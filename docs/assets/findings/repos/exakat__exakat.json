@@ -1369,7 +1369,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"+?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"+?\" in \".+?\" at offset 13 ends the pattern, so it always matches its minimum.",
                     "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -4233,7 +4233,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[$ #?;%^\\*'\\\"\\. <>~&,|\\(\\){}\\[…\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -4383,7 +4383,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[$ #?;%^\\*'\\\"\\. <>~&,|\\(\\){}\\[…\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -4533,7 +4533,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[$ #?;%^\\*'\\\"\\. <>~&,|\\(\\){}\\[…\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -4683,7 +4683,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[$ #?;%^\\*'\\\"\\. <>~&,|\\(\\){}\\[…\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }

@@ -21,7 +21,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(?:[*](?! @method).*\\n)*?\" at offset 16 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 }
@@ -1847,7 +1847,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^\\s!\\-0-9<=>a-z\\(-.]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: '-' (covered by range '('-'.')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -2114,7 +2114,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"_\" at offset 19 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -2387,7 +2387,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(?:,(.).*?(?<!\\\\)(?>\\\\\\\\)*+…\" at offset 60 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 }
@@ -2482,14 +2482,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(?:,(.).*?(?<!\\\\)(?>\\\\\\\\)*+…\" at offset 118 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in \"(?:,(.).*?(?<!\\\\)(?>\\\\\\\\)*+\\g{…\" at offset 118 can cause catastrophic backtracking.",
+                    "message": "Nested quantifiers in \"(?:,(.).*?(?<!\\\\)(?>\\\\\\\\)*+…\" at offset 118 can cause catastrophic backtracking.",
                     "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
                 }
@@ -2997,7 +2997,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\([^\\x17\\s()]*\\)\" and \"[^\\x17\\s)]\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 43 has branches \"\\([^\\x17\\s()]*\\)\" and \"[^\\x17\\s)]\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }

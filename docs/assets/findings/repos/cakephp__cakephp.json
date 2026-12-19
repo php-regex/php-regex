@@ -1,7 +1,7 @@
 {
     "repo": "cakephp/cakephp",
     "github": "cakephp/cakephp",
-    "sha": "40283174c496ae8f8c2fe6dbeb5cb8f8403e5908",
+    "sha": "b4eca9b55c342d25c6b4820d8aac124a432b7fc0",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Console/CommandCollection.php#L75-L81",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/Console/CommandCollection.php#L75-L81",
             "snippet": [
                 {
                     "number": 75,
@@ -217,7 +217,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Console/ConsoleOutput.php#L238-L244",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/Console/ConsoleOutput.php#L238-L244",
             "snippet": [
                 {
                     "number": 238,
@@ -428,7 +428,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\w\\\\\\\\]\" at offset 43 holds redundant elements.",
                     "hint": "Redundant elements: '\\\\' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -436,7 +436,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Core/StaticConfigTrait.php#L217-L223",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/Core/StaticConfigTrait.php#L217-L223",
             "snippet": [
                 {
                     "number": 217,
@@ -523,7 +523,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[^0]{1}\" at offset 3 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -536,7 +536,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Core/functions.php#L442-L448",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/Core/functions.php#L442-L448",
             "snippet": [
                 {
                     "number": 442,
@@ -671,7 +671,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[^0]{1}\" at offset 3 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -684,7 +684,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Core/functions.php#L483-L489",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/Core/functions.php#L483-L489",
             "snippet": [
                 {
                     "number": 483,
@@ -819,7 +819,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\d+\" at offset 25 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -827,7 +827,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Database/Driver/Mysql.php#L332-L338",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/Database/Driver/Mysql.php#L332-L338",
             "snippet": [
                 {
                     "number": 332,
@@ -1042,7 +1042,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Database/Expression/QueryExpression.php#L864-L870",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/Database/Expression/QueryExpression.php#L864-L870",
             "snippet": [
                 {
                     "number": 864,
@@ -1265,7 +1265,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Database/Schema/SqliteSchemaDialect.php#L702-L708",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/Database/Schema/SqliteSchemaDialect.php#L702-L708",
             "snippet": [
                 {
                     "number": 702,
@@ -1536,7 +1536,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Http/HeaderUtility.php#L31-L37",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/Http/HeaderUtility.php#L31-L37",
             "snippet": [
                 {
                     "number": 31,
@@ -1731,7 +1731,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Http/HeaderUtility.php#L52-L58",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/Http/HeaderUtility.php#L52-L58",
             "snippet": [
                 {
                     "number": 52,
@@ -1911,7 +1911,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Http/HeaderUtility.php#L112-L118",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/Http/HeaderUtility.php#L112-L118",
             "snippet": [
                 {
                     "number": 112,
@@ -2106,7 +2106,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[a-z]+\" at offset 1 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -2114,7 +2114,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Mailer/Message.php#L1604-L1610",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/Mailer/Message.php#L1604-L1610",
             "snippet": [
                 {
                     "number": 1604,
@@ -2288,7 +2288,7 @@
                 "limit": 100000
             },
             "subject": "0::0/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-!",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Routing/Router.php#L800-L806",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/Routing/Router.php#L800-L806",
             "snippet": [
                 {
                     "number": 800,
@@ -2388,7 +2388,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/TestSuite/TestCase.php#L794-L800",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/TestSuite/TestCase.php#L794-L800",
             "snippet": [
                 {
                     "number": 794,
@@ -2507,7 +2507,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"+\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"+\" at offset 9 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"+\" matches a literal \"+\". If you meant to quantify a shorthand like \\w, use \\w+ outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 }
@@ -2515,7 +2515,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Utility/Text.php#L619-L625",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/Utility/Text.php#L619-L625",
             "snippet": [
                 {
                     "number": 619,
@@ -2714,7 +2714,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[\\w-]+\" at offset 1 and \"[^>]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -2722,7 +2722,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Utility/Text.php#L634-L640",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/Utility/Text.php#L634-L640",
             "snippet": [
                 {
                     "number": 634,
@@ -2873,14 +2873,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\n\" at offset 77 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\n\" at offset 91 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -2888,7 +2888,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/View/Helper/TextHelper.php#L111-L117",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/View/Helper/TextHelper.php#L111-L117",
             "snippet": [
                 {
                     "number": 111,
@@ -3131,7 +3131,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/View/Helper/TextHelper.php#L240-L246",
+            "permalink": "https://github.com/cakephp/cakephp/blob/b4eca9b55c342d25c6b4820d8aac124a432b7fc0/src/View/Helper/TextHelper.php#L240-L246",
             "snippet": [
                 {
                     "number": 240,

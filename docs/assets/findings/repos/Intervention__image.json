@@ -1,7 +1,7 @@
 {
     "repo": "Intervention/image",
     "github": "Intervention/image",
-    "sha": "baaffa943288190e119f94c94d70589e39db1105",
+    "sha": "ff4599273639b3ac36123f3d4b5cf76db210a1bd",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Intervention/image/blob/baaffa943288190e119f94c94d70589e39db1105/src/Colors/Cmyk/Decoders/StringColorDecoder.php#L13-L19",
+            "permalink": "https://github.com/Intervention/image/blob/ff4599273639b3ac36123f3d4b5cf76db210a1bd/src/Colors/Cmyk/Decoders/StringColorDecoder.php#L13-L19",
             "snippet": [
                 {
                     "number": 13,
@@ -134,7 +134,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Intervention/image/blob/baaffa943288190e119f94c94d70589e39db1105/src/Colors/Hsl/Decoders/StringColorDecoder.php#L16-L22",
+            "permalink": "https://github.com/Intervention/image/blob/ff4599273639b3ac36123f3d4b5cf76db210a1bd/src/Colors/Hsl/Decoders/StringColorDecoder.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,
@@ -235,7 +235,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Intervention/image/blob/baaffa943288190e119f94c94d70589e39db1105/src/Colors/Hsv/Decoders/StringColorDecoder.php#L16-L22",
+            "permalink": "https://github.com/Intervention/image/blob/ff4599273639b3ac36123f3d4b5cf76db210a1bd/src/Colors/Hsv/Decoders/StringColorDecoder.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,
@@ -335,7 +335,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Intervention/image/blob/baaffa943288190e119f94c94d70589e39db1105/src/Colors/Oklab/Decoders/StringColorDecoder.php#L19-L25",
+            "permalink": "https://github.com/Intervention/image/blob/ff4599273639b3ac36123f3d4b5cf76db210a1bd/src/Colors/Oklab/Decoders/StringColorDecoder.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,
@@ -435,7 +435,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Intervention/image/blob/baaffa943288190e119f94c94d70589e39db1105/src/Colors/Oklch/Decoders/StringColorDecoder.php#L19-L25",
+            "permalink": "https://github.com/Intervention/image/blob/ff4599273639b3ac36123f3d4b5cf76db210a1bd/src/Colors/Oklch/Decoders/StringColorDecoder.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,
@@ -510,11 +510,11 @@
             ]
         },
         {
-            "id": "f-4f5eef506f",
+            "id": "f-006b9be8e2",
             "file": "src/Colors/Rgb/Decoders/StringColorDecoder.php",
             "line": 20,
             "column": 5,
-            "pattern": "/^s?rgba? ?\\( ?(?P<r>[0-9]{1,3})([, ]) ?(?P<g>[0-9]{1,3})\\2 ?(?<b>[0-9]{1,3})(?:(?:(?: ?\\/ ?)|(?:[, ]) ?)(?<a>(?:0\\.[0-9]+)|1\\.0|\\.[0-9]+|[0-9]{1,3}%|1|0))? ?\\)$/i",
+            "pattern": "/^s?rgba? ?\\( ?(?P<r>[0-9]{1,3}(?:\\.[0-9]+)?%|[0-9]{1,3})([, ]) ?(?P<g>[0-9]{1,3}(?:\\.[0-9]+)?%|[0-9]{1,3})\\2 ?(?<b>[0-9]{1,3}(?:\\.[0-9]+)?%|[0-9]{1,3})(?:(?:(?: ?\\/ ?)|(?:[, ]) ?)(?<a>(?:0\\.[0-9]+)|1\\.0|\\.[0-9]+|[0-9]{1,3}%|1|0))? ?\\)$/i",
             "source": "preg_match()",
             "location": "via self::PATTERN",
             "level": "warn",
@@ -522,20 +522,20 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.group.redundant",
-                    "message": "Redundant non-capturing group \"(?:[, ])\" at offset 93; it can be removed without changing behavior.",
+                    "message": "Redundant non-capturing group \"(?:[, ])\" at offset 168; it can be removed without changing behavior.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/redundant-non-capturing-group/"
                 }
             ],
             "rewrite": {
-                "optimized": "/^s?rgba? ?\\( ?(?P<r>[0-9]{1,3})([, ]) ?(?P<g>[0-9]{1,3})\\2 ?(?<b>[0-9]{1,3})(?:(?:(?: ?\\/ ?)|[, ] ?)(?<a>(?:0\\.[0-9]+)|1\\.0|\\.[0-9]+|[0-9]{1,3}%|1|0))? ?\\)$/i",
+                "optimized": "/^s?rgba? ?\\( ?(?P<r>[0-9]{1,3}(?:\\.[0-9]+)?%|[0-9]{1,3})([, ]) ?(?P<g>[0-9]{1,3}(?:\\.[0-9]+)?%|[0-9]{1,3})\\2 ?(?<b>[0-9]{1,3}(?:\\.[0-9]+)?%|[0-9]{1,3})(?:(?:(?: ?\\/ ?)|[, ] ?)(?<a>(?:0\\.[0-9]+)|1\\.0|\\.[0-9]+|[0-9]{1,3}%|1|0))? ?\\)$/i",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Intervention/image/blob/baaffa943288190e119f94c94d70589e39db1105/src/Colors/Rgb/Decoders/StringColorDecoder.php#L17-L23",
+            "permalink": "https://github.com/Intervention/image/blob/ff4599273639b3ac36123f3d4b5cf76db210a1bd/src/Colors/Rgb/Decoders/StringColorDecoder.php#L17-L23",
             "snippet": [
                 {
                     "number": 17,
@@ -582,7 +582,7 @@
                     "focus": false,
                     "runs": [
                         [
-                            "        '(?P<r>[0-9]{1,3})([, ]) ?' .",
+                            "        '(?P<r>[0-9]{1,3}(?:\\.[0-9]+)?%|[0-9]{1,3})([, ]) ?' .",
                             ""
                         ]
                     ]
@@ -592,7 +592,7 @@
                     "focus": false,
                     "runs": [
                         [
-                            "        '(?P<g>[0-9]{1,3})\\2 ?' .",
+                            "        '(?P<g>[0-9]{1,3}(?:\\.[0-9]+)?%|[0-9]{1,3})\\2 ?' .",
                             ""
                         ]
                     ]
@@ -602,7 +602,7 @@
                     "focus": false,
                     "runs": [
                         [
-                            "        '(?<b>[0-9]{1,3})' .",
+                            "        '(?<b>[0-9]{1,3}(?:\\.[0-9]+)?%|[0-9]{1,3})' .",
                             ""
                         ]
                     ]

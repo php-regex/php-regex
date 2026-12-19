@@ -1,7 +1,7 @@
 {
     "repo": "infection/infection",
     "github": "infection/infection",
-    "sha": "443a38a434ecf4ee10953aad1b99d311e96da24c",
+    "sha": "f022e0b9f41c922ed26049abd599a5b9e63d2f1e",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/443a38a434ecf4ee10953aad1b99d311e96da24c/src/TestFramework/Coverage/CoverageChecker.php#L171-L177",
+            "permalink": "https://github.com/infection/infection/blob/f022e0b9f41c922ed26049abd599a5b9e63d2f1e/src/TestFramework/Coverage/CoverageChecker.php#L171-L177",
             "snippet": [
                 {
                     "number": 171,
@@ -202,7 +202,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/443a38a434ecf4ee10953aad1b99d311e96da24c/src/TestFramework/Coverage/CoverageChecker.php#L179-L185",
+            "permalink": "https://github.com/infection/infection/blob/f022e0b9f41c922ed26049abd599a5b9e63d2f1e/src/TestFramework/Coverage/CoverageChecker.php#L179-L185",
             "snippet": [
                 {
                     "number": 179,
@@ -357,7 +357,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \":+\" at offset 5 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -365,7 +365,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/443a38a434ecf4ee10953aad1b99d311e96da24c/src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php#L97-L103",
+            "permalink": "https://github.com/infection/infection/blob/f022e0b9f41c922ed26049abd599a5b9e63d2f1e/src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php#L97-L103",
             "snippet": [
                 {
                     "number": 97,
@@ -512,7 +512,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \":+\" at offset 5 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -520,7 +520,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/443a38a434ecf4ee10953aad1b99d311e96da24c/src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php#L100-L106",
+            "permalink": "https://github.com/infection/infection/blob/f022e0b9f41c922ed26049abd599a5b9e63d2f1e/src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php#L100-L106",
             "snippet": [
                 {
                     "number": 100,
@@ -667,7 +667,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"+?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"+?\" in \"[^\\s\\\\]+?\" at offset 1 ends the pattern, so it always matches its minimum.",
                     "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -675,7 +675,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/443a38a434ecf4ee10953aad1b99d311e96da24c/src/TestFramework/PhpUnit/CommandLine/TestFrameworkExtraArgs.php#L132-L138",
+            "permalink": "https://github.com/infection/infection/blob/f022e0b9f41c922ed26049abd599a5b9e63d2f1e/src/TestFramework/PhpUnit/CommandLine/TestFrameworkExtraArgs.php#L132-L138",
             "snippet": [
                 {
                     "number": 132,

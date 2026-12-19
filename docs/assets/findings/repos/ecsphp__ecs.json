@@ -1,7 +1,7 @@
 {
     "repo": "ecsphp/ecs",
     "github": "ecsphp/ecs",
-    "sha": "fae6cc2a835f365362fc03ddd80f6440b9f5cdd0",
+    "sha": "1376e3fec2ffa10083f586b2dd21ccc94c31d61a",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -21,7 +21,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"*\" at offset 2 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 }
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/fae6cc2a835f365362fc03ddd80f6440b9f5cdd0/packages/coding-standard/src/Fixer/Annotation/RemoveEventSubscriberDescriptionFixer.php#L146-L152",
+            "permalink": "https://github.com/ecsphp/ecs/blob/1376e3fec2ffa10083f586b2dd21ccc94c31d61a/packages/coding-standard/src/Fixer/Annotation/RemoveEventSubscriberDescriptionFixer.php#L146-L152",
             "snippet": [
                 {
                     "number": 146,
@@ -152,7 +152,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"*\" at offset 5 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 }
@@ -160,7 +160,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/fae6cc2a835f365362fc03ddd80f6440b9f5cdd0/packages/coding-standard/src/Fixer/Annotation/RemoveMethodNameDuplicateDescriptionFixer.php#L73-L79",
+            "permalink": "https://github.com/ecsphp/ecs/blob/1376e3fec2ffa10083f586b2dd21ccc94c31d61a/packages/coding-standard/src/Fixer/Annotation/RemoveMethodNameDuplicateDescriptionFixer.php#L73-L79",
             "snippet": [
                 {
                     "number": 73,
@@ -315,7 +315,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\n\" at offset 3 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -323,7 +323,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/fae6cc2a835f365362fc03ddd80f6440b9f5cdd0/packages/coding-standard/src/Fixer/Annotation/RemoveMethodNameDuplicateDescriptionFixer.php#L88-L94",
+            "permalink": "https://github.com/ecsphp/ecs/blob/1376e3fec2ffa10083f586b2dd21ccc94c31d61a/packages/coding-standard/src/Fixer/Annotation/RemoveMethodNameDuplicateDescriptionFixer.php#L88-L94",
             "snippet": [
                 {
                     "number": 88,
@@ -459,7 +459,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/fae6cc2a835f365362fc03ddd80f6440b9f5cdd0/packages/coding-standard/src/Fixer/Annotation/RemovePHPStormAnnotationFixer.php#L25-L31",
+            "permalink": "https://github.com/ecsphp/ecs/blob/1376e3fec2ffa10083f586b2dd21ccc94c31d61a/packages/coding-standard/src/Fixer/Annotation/RemovePHPStormAnnotationFixer.php#L25-L31",
             "snippet": [
                 {
                     "number": 25,
@@ -618,7 +618,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\n?\" at offset 5 and \"\\s+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -626,7 +626,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/fae6cc2a835f365362fc03ddd80f6440b9f5cdd0/packages/coding-standard/src/Fixer/Commenting/DoubleAsteriskInlineVarFixer.php#L19-L25",
+            "permalink": "https://github.com/ecsphp/ecs/blob/1376e3fec2ffa10083f586b2dd21ccc94c31d61a/packages/coding-standard/src/Fixer/Commenting/DoubleAsteriskInlineVarFixer.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,
@@ -810,7 +810,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/fae6cc2a835f365362fc03ddd80f6440b9f5cdd0/packages/coding-standard/src/Fixer/Commenting/SingleLineInlineVarDocBlockFixer.php#L24-L30",
+            "permalink": "https://github.com/ecsphp/ecs/blob/1376e3fec2ffa10083f586b2dd21ccc94c31d61a/packages/coding-standard/src/Fixer/Commenting/SingleLineInlineVarDocBlockFixer.php#L24-L30",
             "snippet": [
                 {
                     "number": 24,
@@ -929,7 +929,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\n?\" at offset 5 and \"\\s+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -937,7 +937,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/fae6cc2a835f365362fc03ddd80f6440b9f5cdd0/packages/coding-standard/src/Fixer/Commenting/TypeToVarTagFixer.php#L32-L38",
+            "permalink": "https://github.com/ecsphp/ecs/blob/1376e3fec2ffa10083f586b2dd21ccc94c31d61a/packages/coding-standard/src/Fixer/Commenting/TypeToVarTagFixer.php#L32-L38",
             "snippet": [
                 {
                     "number": 32,

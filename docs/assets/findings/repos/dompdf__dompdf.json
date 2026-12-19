@@ -28,7 +28,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[_a-zA-Z]+\" at offset 4 and \"[_a-zA-Z0-9-]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -270,7 +270,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[_a-zA-Z]+\" at offset 3 and \"[_a-zA-Z0-9-]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -372,7 +372,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[_a-zA-Z]+\" at offset 4 and \"[_a-zA-Z0-9-]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 },
@@ -386,7 +386,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[_a-zA-Z]+\" at offset 54 and \"[_a-zA-Z0-9-]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -489,7 +489,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[_a-zA-Z]+\" at offset 3 and \"[_a-zA-Z0-9-]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1344,7 +1344,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\n\" at offset 3 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -1467,7 +1467,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"_\" at offset 3 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }

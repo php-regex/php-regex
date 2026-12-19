@@ -1,7 +1,7 @@
 {
     "repo": "codeigniter4/CodeIgniter4",
     "github": "codeigniter4/CodeIgniter4",
-    "sha": "9354eb644c3d874d53fc340cdd60f086ac09b7ed",
+    "sha": "d5a25490ca7835930300a8b2dbb7114a18f85c5c",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -21,7 +21,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.assertion",
-                    "message": "Quantifier \"+\" on an assertion changes nothing: PCRE checks it once.",
+                    "message": "Quantifier \"+\" in \"(?<!Test)+\" at offset 3 changes nothing on an assertion: PCRE checks it once.",
                     "hint": "Remove the quantifier.",
                     "docs": "https://php-regex.com/reference/rules/quantified-assertion/"
                 }
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/preload.php#L89-L95",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/d5a25490ca7835930300a8b2dbb7114a18f85c5c/preload.php#L89-L95",
             "snippet": [
                 {
                     "number": 89,
@@ -172,7 +172,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\h*\" at offset 41 and \"[^\\r\\n]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -180,7 +180,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Commands/Encryption/GenerateKey.php#L185-L191",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/d5a25490ca7835930300a8b2dbb7114a18f85c5c/system/Commands/Encryption/GenerateKey.php#L185-L191",
             "snippet": [
                 {
                     "number": 185,
@@ -390,7 +390,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.dotNewline",
-                    "message": "Alternation (.|\\n) is an anti-pattern for matching any character including newlines.",
+                    "message": "Alternation \".|\\n\" at offset 5 is an anti-pattern for matching any character including newlines.",
                     "hint": "Use the \"s\" (PCRE_DOTALL) flag to make \".\" match newlines, or use [\\s\\S] instead of (.|\\n).",
                     "docs": "https://php-regex.com/reference/rules/dot-or-newline-alternation/"
                 }
@@ -403,7 +403,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Database/OCI8/Connection.php#L257-L263",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/d5a25490ca7835930300a8b2dbb7114a18f85c5c/system/Database/OCI8/Connection.php#L257-L263",
             "snippet": [
                 {
                     "number": 257,
@@ -555,7 +555,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Debug/Toolbar.php#L524-L530",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/d5a25490ca7835930300a8b2dbb7114a18f85c5c/system/Debug/Toolbar.php#L524-L530",
             "snippet": [
                 {
                     "number": 524,
@@ -694,7 +694,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/HTTP/RequestTrait.php#L334-L340",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/d5a25490ca7835930300a8b2dbb7114a18f85c5c/system/HTTP/RequestTrait.php#L334-L340",
             "snippet": [
                 {
                     "number": 334,
@@ -857,14 +857,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[octop|vir]\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: 'o' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousPipe",
-                    "message": "Character class contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "message": "Character class \"[octop|vir]\" at offset 1 contains \"|\" which is literal inside []. It looks like an alternation typo.",
                     "hint": "Did you mean an alternation like \"(error|failure)\" instead of a character class?",
                     "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
                 }
@@ -872,7 +872,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Helpers/inflector_helper.php#L33-L39",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/d5a25490ca7835930300a8b2dbb7114a18f85c5c/system/Helpers/inflector_helper.php#L33-L39",
             "snippet": [
                 {
                     "number": 33,
@@ -1015,7 +1015,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Helpers/url_helper.php#L156-L162",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/d5a25490ca7835930300a8b2dbb7114a18f85c5c/system/Helpers/url_helper.php#L156-L162",
             "snippet": [
                 {
                     "number": 156,
@@ -1166,7 +1166,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Helpers/url_helper.php#L187-L193",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/d5a25490ca7835930300a8b2dbb7114a18f85c5c/system/Helpers/url_helper.php#L187-L193",
             "snippet": [
                 {
                     "number": 187,
@@ -1309,7 +1309,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"a?\" at offset 15 and \"[^\\)]{6,}\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1317,7 +1317,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/ThirdParty/Kint/Parser/ColorPlugin.php#L57-L63",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/d5a25490ca7835930300a8b2dbb7114a18f85c5c/system/ThirdParty/Kint/Parser/ColorPlugin.php#L57-L63",
             "snippet": [
                 {
                     "number": 57,
@@ -1524,7 +1524,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class. Holds when DIRECTORY_SEPARATOR is \"/\".",
+                    "message": "Character class \"[\\/\\/]\" at offset 0 holds redundant elements. Holds when DIRECTORY_SEPARATOR is \"/\".",
                     "hint": "Redundant elements: '/' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -1532,7 +1532,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/ThirdParty/Kint/Parser/FsPathPlugin.php#L53-L59",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/d5a25490ca7835930300a8b2dbb7114a18f85c5c/system/ThirdParty/Kint/Parser/FsPathPlugin.php#L53-L59",
             "snippet": [
                 {
                     "number": 53,
@@ -1632,7 +1632,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/ThirdParty/Kint/Renderer/Rich/CallablePlugin.php#L72-L78",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/d5a25490ca7835930300a8b2dbb7114a18f85c5c/system/ThirdParty/Kint/Renderer/Rich/CallablePlugin.php#L72-L78",
             "snippet": [
                 {
                     "number": 72,
@@ -1791,7 +1791,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Typography/Typography.php#L106-L112",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/d5a25490ca7835930300a8b2dbb7114a18f85c5c/system/Typography/Typography.php#L106-L112",
             "snippet": [
                 {
                     "number": 106,
@@ -1926,7 +1926,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Typography/Typography.php#L110-L116",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/d5a25490ca7835930300a8b2dbb7114a18f85c5c/system/Typography/Typography.php#L110-L116",
             "snippet": [
                 {
                     "number": 110,
@@ -2076,7 +2076,7 @@
                 "limit": 100000
             },
             "subject": "<!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!<>",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Typography/Typography.php#L128-L134",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/d5a25490ca7835930300a8b2dbb7114a18f85c5c/system/Typography/Typography.php#L128-L134",
             "snippet": [
                 {
                     "number": 128,
@@ -2304,7 +2304,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/View/Parser.php#L623-L629",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/d5a25490ca7835930300a8b2dbb7114a18f85c5c/system/View/Parser.php#L623-L629",
             "snippet": [
                 {
                     "number": 623,

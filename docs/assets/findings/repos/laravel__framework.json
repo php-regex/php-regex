@@ -1,7 +1,7 @@
 {
     "repo": "laravel/framework",
     "github": "laravel/framework",
-    "sha": "c6db99961bdab3221b9c59cce49dfa780a765695",
+    "sha": "35f808f3d40718901a57de0be946ee479e7faabe",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/Console/Scheduling/Schedule.php#L362-L368",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/Console/Scheduling/Schedule.php#L362-L368",
             "snippet": [
                 {
                     "number": 362,
@@ -180,7 +180,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\w=#\\/\\;,:.&,%?]\" at offset 2 holds redundant elements.",
                     "hint": "Redundant elements: ',' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -188,7 +188,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/Console/View/Components/Task.php#L29-L35",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/Console/View/Components/Task.php#L29-L35",
             "snippet": [
                 {
                     "number": 29,
@@ -351,7 +351,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/Database/Query/Builder.php#L3835-L3841",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/Database/Query/Builder.php#L3835-L3841",
             "snippet": [
                 {
                     "number": 3835,
@@ -458,7 +458,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/Foundation/Exceptions/Renderer/Mappers/BladeMapper.php#L257-L263",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/Foundation/Exceptions/Renderer/Mappers/BladeMapper.php#L257-L263",
             "snippet": [
                 {
                     "number": 257,
@@ -638,7 +638,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/Foundation/Exceptions/Renderer/Mappers/BladeMapper.php#L316-L322",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/Foundation/Exceptions/Renderer/Mappers/BladeMapper.php#L316-L322",
             "snippet": [
                 {
                     "number": 316,
@@ -805,7 +805,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/Mail/Transport/SesTransport.php#L102-L108",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/Mail/Transport/SesTransport.php#L102-L108",
             "snippet": [
                 {
                     "number": 102,
@@ -1024,7 +1024,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/Mail/Transport/SesV2Transport.php#L106-L112",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/Mail/Transport/SesV2Transport.php#L106-L112",
             "snippet": [
                 {
                     "number": 106,
@@ -1235,70 +1235,70 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\s\\x{0009}\\x{0020}\\x{00A0}…\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate), '\\x09' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\x{0009}\" at offset 4 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\s\\x{0009}\\x{0020}\\x{00A0}…\" at offset 471 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate), '\\x09' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\x{0009}\" at offset 474 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\s\\x{0009}\\x{0020}\\x{00A0}…\" at offset 943 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate), '\\x09' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\x{0009}\" at offset 946 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\s\\x{0009}\\x{0020}\\x{00A0}…\" at offset 1411 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate), '\\x09' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\x{0009}\" at offset 1414 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\s\\x{0009}\\x{0020}\\x{00A0}…\" at offset 1880 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate), '\\x09' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\x{0009}\" at offset 1883 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -1306,7 +1306,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/Support/Str.php#L1613-L1619",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/Support/Str.php#L1613-L1619",
             "snippet": [
                 {
                     "number": 1613,
@@ -1393,14 +1393,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\s\\x{0009}\\x{0020}\\x{00A0}…\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate), '\\x09' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\x{0009}\" at offset 4 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -1408,7 +1408,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/Support/Str.php#L1631-L1637",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/Support/Str.php#L1631-L1637",
             "snippet": [
                 {
                     "number": 1631,
@@ -1495,56 +1495,56 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\s\\x{0009}\\x{0020}\\x{00A0}…\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate), '\\x09' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\x{0009}\" at offset 3 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\s\\x{0009}\\x{0020}\\x{00A0}…\" at offset 472 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate), '\\x09' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\x{0009}\" at offset 475 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\s\\x{0009}\\x{0020}\\x{00A0}…\" at offset 940 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate), '\\x09' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\x{0009}\" at offset 943 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\s\\x{0009}\\x{0020}\\x{00A0}…\" at offset 1409 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate), '\\x09' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\x{0009}\" at offset 1412 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -1552,7 +1552,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/Support/Str.php#L1652-L1658",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/Support/Str.php#L1652-L1658",
             "snippet": [
                 {
                     "number": 1652,
@@ -1639,7 +1639,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\??\" at offset 16 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1647,7 +1647,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/Testing/Concerns/TestDatabases.php#L180-L186",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/Testing/Concerns/TestDatabases.php#L180-L186",
             "snippet": [
                 {
                     "number": 180,
@@ -1826,7 +1826,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[-?\\d|*,\\.*]\" at offset 14 holds redundant elements.",
                     "hint": "Redundant elements: '*' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -1834,7 +1834,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/Translation/MessageSelector.php#L58-L64",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/Translation/MessageSelector.php#L58-L64",
             "snippet": [
                 {
                     "number": 58,
@@ -2045,7 +2045,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[-?\\d|*,\\.*]\" at offset 13 holds redundant elements.",
                     "hint": "Redundant elements: '*' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -2053,7 +2053,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/Translation/MessageSelector.php#L92-L98",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/Translation/MessageSelector.php#L92-L98",
             "snippet": [
                 {
                     "number": 92,
@@ -2240,7 +2240,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/View/Compilers/BladeCompiler.php#L984-L990",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/View/Compilers/BladeCompiler.php#L984-L990",
             "snippet": [
                 {
                     "number": 984,
@@ -2398,7 +2398,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"(?:@(?:class)(\\((?:(?>[^()]+)|…\" and \"(?:[\\w\\-:.@%]+(=(?:\\\"[^\\\"]*\\\"|…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 181 has branches \"(?:@(?:class)(\\((?:(?>[^()]+)|…\" and \"(?:[\\w\\-:.@%]+(=(?:\\\"[^\\\"]*\\\"|…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -2406,7 +2406,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/View/Compilers/ComponentTagCompiler.php#L103-L109",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/View/Compilers/ComponentTagCompiler.php#L103-L109",
             "snippet": [
                 {
                     "number": 103,
@@ -2500,7 +2500,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"(?:@(?:class)(\\((?:(?>[^()]+)|…\" and \"(?:[\\w\\-:.@%]+(=(?:\\\"[^\\\"]*\\\"|…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 201 has branches \"(?:@(?:class)(\\((?:(?>[^()]+)|…\" and \"(?:[\\w\\-:.@%]+(=(?:\\\"[^\\\"]*\\\"|…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -2508,7 +2508,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/View/Compilers/ComponentTagCompiler.php#L167-L173",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/View/Compilers/ComponentTagCompiler.php#L167-L173",
             "snippet": [
                 {
                     "number": 167,
@@ -2602,7 +2602,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"(?:@(?:class)(\\((?:(?>[^()]+)|…\" and \"(?:[\\w\\-:.@]+(=(?:\\\"[^\\\"]*\\\"|…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 371 has branches \"(?:@(?:class)(\\((?:(?>[^()]+)|…\" and \"(?:[\\w\\-:.@]+(=(?:\\\"[^\\\"]*\\\"|…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -2610,7 +2610,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/View/Compilers/ComponentTagCompiler.php#L523-L529",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/View/Compilers/ComponentTagCompiler.php#L523-L529",
             "snippet": [
                 {
                     "number": 523,
@@ -2705,7 +2705,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/src/Illuminate/View/Compilers/ComponentTagCompiler.php#L666-L672",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/src/Illuminate/View/Compilers/ComponentTagCompiler.php#L666-L672",
             "snippet": [
                 {
                     "number": 666,
@@ -2848,7 +2848,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/c6db99961bdab3221b9c59cce49dfa780a765695/types/Support/Str.php#L98-L104",
+            "permalink": "https://github.com/laravel/framework/blob/35f808f3d40718901a57de0be946ee479e7faabe/types/Support/Str.php#L98-L104",
             "snippet": [
                 {
                     "number": 98,

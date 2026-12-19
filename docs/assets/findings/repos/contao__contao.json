@@ -1,7 +1,7 @@
 {
     "repo": "contao/contao",
     "github": "contao/contao",
-    "sha": "4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9",
+    "sha": "6ec3bec8913021f65159f15e479aafa1b94c192b",
     "target": {
         "php": "8.4.1",
         "pcre": "10.49",
@@ -21,15 +21,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 4 \"(\\.([^.\\\\/]+?)|)\" has an empty alternative at offset 38.",
+                    "hint": "Write \"?\" inside the group if the empty string should be allowed, as in \"(a?)\" for \"(a|)\": outside, as in \"(a)?\", it leaves the group unset where it now captures \"\".",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/contao/library/Contao/File.php#L896-L902",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/File.php#L896-L902",
             "snippet": [
                 {
                     "number": 896,
@@ -264,7 +264,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/contao/library/Contao/Input.php#L822-L828",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/Input.php#L822-L828",
             "snippet": [
                 {
                     "number": 822,
@@ -563,7 +563,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/contao/library/Contao/Input.php#L915-L921",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/Input.php#L915-L921",
             "snippet": [
                 {
                     "number": 915,
@@ -739,7 +739,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/contao/library/Contao/Input.php#L930-L936",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/Input.php#L930-L936",
             "snippet": [
                 {
                     "number": 930,
@@ -983,7 +983,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/contao/library/Contao/Input.php#L931-L937",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/Input.php#L931-L937",
             "snippet": [
                 {
                     "number": 931,
@@ -1203,7 +1203,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/contao/library/Contao/Input.php#L932-L938",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/Input.php#L932-L938",
             "snippet": [
                 {
                     "number": 932,
@@ -1411,7 +1411,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/contao/library/Contao/Input.php#L933-L939",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/Input.php#L933-L939",
             "snippet": [
                 {
                     "number": 933,
@@ -1607,7 +1607,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/contao/library/Contao/Input.php#L934-L940",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/Input.php#L934-L940",
             "snippet": [
                 {
                     "number": 934,
@@ -1803,7 +1803,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/contao/library/Contao/Input.php#L935-L941",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/Input.php#L935-L941",
             "snippet": [
                 {
                     "number": 935,
@@ -1987,7 +1987,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/contao/library/Contao/Input.php#L936-L942",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/Input.php#L936-L942",
             "snippet": [
                 {
                     "number": 936,
@@ -2207,7 +2207,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/contao/library/Contao/Input.php#L937-L943",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/Input.php#L937-L943",
             "snippet": [
                 {
                     "number": 937,
@@ -2391,7 +2391,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/contao/library/Contao/Input.php#L938-L944",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/Input.php#L938-L944",
             "snippet": [
                 {
                     "number": 938,
@@ -2587,7 +2587,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/contao/library/Contao/Input.php#L939-L945",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/Input.php#L939-L945",
             "snippet": [
                 {
                     "number": 939,
@@ -2778,7 +2778,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/contao/library/Contao/InsertTags.php#L425-L431",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/InsertTags.php#L425-L431",
             "snippet": [
                 {
                     "number": 425,
@@ -2873,7 +2873,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/contao/library/Contao/StringUtil.php#L211-L217",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/StringUtil.php#L211-L217",
             "snippet": [
                 {
                     "number": 211,
@@ -3059,7 +3059,7 @@
                 "limit": 100000
             },
             "subject": "000000000000000000000000000000000000000000000000000000000000!",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/contao/library/Contao/Validator.php#L210-L216",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/Validator.php#L210-L216",
             "snippet": [
                 {
                     "number": 210,
@@ -3249,7 +3249,7 @@
                 "limit": 100000
             },
             "subject": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA!",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/src/Cache/CacheTagManager.php#L332-L338",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/src/Cache/CacheTagManager.php#L332-L338",
             "snippet": [
                 {
                     "number": 332,
@@ -3480,7 +3480,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/src/String/HtmlAttributes.php#L606-L612",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/src/String/HtmlAttributes.php#L606-L612",
             "snippet": [
                 {
                     "number": 606,
@@ -3575,7 +3575,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/contao/contao/blob/4d7de639fa83cb144789e22f6ed6f4e2e91dd7b9/core-bundle/src/String/HtmlAttributes.php#L667-L673",
+            "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/src/String/HtmlAttributes.php#L667-L673",
             "snippet": [
                 {
                     "number": 667,

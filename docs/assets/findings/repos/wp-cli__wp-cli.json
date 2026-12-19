@@ -1,7 +1,7 @@
 {
     "repo": "wp-cli/wp-cli",
     "github": "wp-cli/wp-cli",
-    "sha": "f276e03d73b4f8d2078233df2221cf9ab98d7219",
+    "sha": "d35e706dc467db99ffe40249176c6eb20dd17be6",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/f276e03d73b4f8d2078233df2221cf9ab98d7219/bundle/rmccue/requests/src/IdnaEncoder.php#L141-L147",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/d35e706dc467db99ffe40249176c6eb20dd17be6/bundle/rmccue/requests/src/IdnaEncoder.php#L141-L147",
             "snippet": [
                 {
                     "number": 141,
@@ -177,7 +177,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/f276e03d73b4f8d2078233df2221cf9ab98d7219/bundle/rmccue/requests/src/Requests.php#L765-L771",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/d35e706dc467db99ffe40249176c6eb20dd17be6/bundle/rmccue/requests/src/Requests.php#L765-L771",
             "snippet": [
                 {
                     "number": 765,
@@ -339,7 +339,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/f276e03d73b4f8d2078233df2221cf9ab98d7219/bundle/rmccue/requests/src/Requests.php#L853-L859",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/d35e706dc467db99ffe40249176c6eb20dd17be6/bundle/rmccue/requests/src/Requests.php#L853-L859",
             "snippet": [
                 {
                     "number": 853,
@@ -657,7 +657,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/f276e03d73b4f8d2078233df2221cf9ab98d7219/bundle/rmccue/requests/src/Requests.php#L861-L867",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/d35e706dc467db99ffe40249176c6eb20dd17be6/bundle/rmccue/requests/src/Requests.php#L861-L867",
             "snippet": [
                 {
                     "number": 861,
@@ -940,7 +940,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[A-Za-z0-9-_\\.\\-]\" at offset 2 holds redundant elements.",
                     "hint": "Redundant elements: '-' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -948,7 +948,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/f276e03d73b4f8d2078233df2221cf9ab98d7219/php/WP_CLI/Configurator.php#L155-L161",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/d35e706dc467db99ffe40249176c6eb20dd17be6/php/WP_CLI/Configurator.php#L155-L161",
             "snippet": [
                 {
                     "number": 155,
@@ -1035,7 +1035,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[A-Za-z0-9-_\\.\\-]\" at offset 2 holds redundant elements.",
                     "hint": "Redundant elements: '-' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -1043,7 +1043,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/f276e03d73b4f8d2078233df2221cf9ab98d7219/php/WP_CLI/Configurator.php#L196-L202",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/d35e706dc467db99ffe40249176c6eb20dd17be6/php/WP_CLI/Configurator.php#L196-L202",
             "snippet": [
                 {
                     "number": 196,
@@ -1130,7 +1130,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[A-Za-z0-9-_\\.\\-]\" at offset 2 holds redundant elements.",
                     "hint": "Redundant elements: '-' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -1138,7 +1138,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/f276e03d73b4f8d2078233df2221cf9ab98d7219/php/WP_CLI/Configurator.php#L276-L282",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/d35e706dc467db99ffe40249176c6eb20dd17be6/php/WP_CLI/Configurator.php#L276-L282",
             "snippet": [
                 {
                     "number": 276,
@@ -1225,7 +1225,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[A-Za-z0-9-_\\.\\-]\" at offset 2 holds redundant elements.",
                     "hint": "Redundant elements: '-' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -1233,7 +1233,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/f276e03d73b4f8d2078233df2221cf9ab98d7219/php/WP_CLI/Configurator.php#L483-L489",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/d35e706dc467db99ffe40249176c6eb20dd17be6/php/WP_CLI/Configurator.php#L483-L489",
             "snippet": [
                 {
                     "number": 483,
@@ -1320,7 +1320,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[A-Za-z0-9-_\\.\\-]\" at offset 2 holds redundant elements.",
                     "hint": "Redundant elements: '-' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -1328,7 +1328,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/f276e03d73b4f8d2078233df2221cf9ab98d7219/php/WP_CLI/Runner.php#L1153-L1159",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/d35e706dc467db99ffe40249176c6eb20dd17be6/php/WP_CLI/Runner.php#L1153-L1159",
             "snippet": [
                 {
                     "number": 1153,
@@ -1423,7 +1423,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/f276e03d73b4f8d2078233df2221cf9ab98d7219/php/WP_CLI/Runner.php#L1156-L1162",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/d35e706dc467db99ffe40249176c6eb20dd17be6/php/WP_CLI/Runner.php#L1156-L1162",
             "snippet": [
                 {
                     "number": 1156,
@@ -1582,7 +1582,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[A-Za-z0-9-_\\.\\-]\" at offset 2 holds redundant elements.",
                     "hint": "Redundant elements: '-' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -1590,7 +1590,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/f276e03d73b4f8d2078233df2221cf9ab98d7219/php/WP_CLI/Runner.php#L1899-L1905",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/d35e706dc467db99ffe40249176c6eb20dd17be6/php/WP_CLI/Runner.php#L1899-L1905",
             "snippet": [
                 {
                     "number": 1899,
@@ -1677,7 +1677,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\t\" at offset 3 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -1685,7 +1685,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/f276e03d73b4f8d2078233df2221cf9ab98d7219/php/WP_CLI/SynopsisParser.php#L21-L27",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/d35e706dc467db99ffe40249176c6eb20dd17be6/php/WP_CLI/SynopsisParser.php#L21-L27",
             "snippet": [
                 {
                     "number": 21,
@@ -1808,14 +1808,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.backrefAsOctal",
-                    "message": "Suspicious \\1 inside character class: this is octal (\\x01), not a backreference to group 1.",
+                    "message": "Suspicious \\1 at offset 48 inside character class: this is octal (\\x01), not a backreference to group 1.",
                     "hint": "Backreferences do not work inside character classes. If you intended to match the same text as group 1, move the check outside the class.",
                     "docs": "https://php-regex.com/reference/rules/backreference-written-inside-a-character-class/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.backrefAsOctal",
-                    "message": "Suspicious \\5 inside character class: this is octal (\\x05), not a backreference to group 5.",
+                    "message": "Suspicious \\5 at offset 132 inside character class: this is octal (\\x05), not a backreference to group 5.",
                     "hint": "Backreferences do not work inside character classes. If you intended to match the same text as group 5, move the check outside the class.",
                     "docs": "https://php-regex.com/reference/rules/backreference-written-inside-a-character-class/"
                 }
@@ -1823,7 +1823,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/f276e03d73b4f8d2078233df2221cf9ab98d7219/php/utils.php#L1549-L1555",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/d35e706dc467db99ffe40249176c6eb20dd17be6/php/utils.php#L1549-L1555",
             "snippet": [
                 {
                     "number": 1549,

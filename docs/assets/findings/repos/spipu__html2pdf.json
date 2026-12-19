@@ -1,7 +1,7 @@
 {
     "repo": "spipu/html2pdf",
     "github": "spipu/html2pdf",
-    "sha": "0c76c666ef93124ac2f33defcefbb248ecca16b7",
+    "sha": "a8450a88ab153aade658bd2902821d289b4efc84",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -41,7 +41,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/examples/res/example09.php#L1-L5",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/examples/res/example09.php#L1-L5",
             "snippet": [
                 {
                     "number": 1,
@@ -180,7 +180,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/examples/res/example09.png.php#L1-L6",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/examples/res/example09.png.php#L1-L6",
             "snippet": [
                 {
                     "number": 1,
@@ -313,7 +313,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/examples/res/example09.png.php#L3-L9",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/examples/res/example09.png.php#L3-L9",
             "snippet": [
                 {
                     "number": 3,
@@ -449,7 +449,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Html2Pdf.php#L440-L446",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Html2Pdf.php#L440-L446",
             "snippet": [
                 {
                     "number": 440,
@@ -605,7 +605,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Html2Pdf.php#L441-L447",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Html2Pdf.php#L441-L447",
             "snippet": [
                 {
                     "number": 441,
@@ -761,7 +761,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Html2Pdf.php#L442-L448",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Html2Pdf.php#L442-L448",
             "snippet": [
                 {
                     "number": 442,
@@ -917,7 +917,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Html2Pdf.php#L443-L449",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Html2Pdf.php#L443-L449",
             "snippet": [
                 {
                     "number": 443,
@@ -1073,7 +1073,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Html2Pdf.php#L444-L450",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Html2Pdf.php#L444-L450",
             "snippet": [
                 {
                     "number": 444,
@@ -1229,7 +1229,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Html2Pdf.php#L445-L451",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Html2Pdf.php#L445-L451",
             "snippet": [
                 {
                     "number": 445,
@@ -1385,7 +1385,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Html2Pdf.php#L447-L453",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Html2Pdf.php#L447-L453",
             "snippet": [
                 {
                     "number": 447,
@@ -1541,7 +1541,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Html2Pdf.php#L448-L454",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Html2Pdf.php#L448-L454",
             "snippet": [
                 {
                     "number": 448,
@@ -1697,7 +1697,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Html2Pdf.php#L450-L456",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Html2Pdf.php#L450-L456",
             "snippet": [
                 {
                     "number": 450,
@@ -1853,7 +1853,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Html2Pdf.php#L451-L457",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Html2Pdf.php#L451-L457",
             "snippet": [
                 {
                     "number": 451,
@@ -2009,7 +2009,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Html2Pdf.php#L453-L459",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Html2Pdf.php#L453-L459",
             "snippet": [
                 {
                     "number": 453,
@@ -2165,7 +2165,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Html2Pdf.php#L454-L460",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Html2Pdf.php#L454-L460",
             "snippet": [
                 {
                     "number": 454,
@@ -2298,7 +2298,7 @@
         {
             "id": "f-5dd427d024",
             "file": "src/Parsing/Css.php",
-            "line": 709,
+            "line": 712,
             "column": 36,
             "pattern": "/^[0-9\\.]+$/isU",
             "source": "preg_match()",
@@ -2328,10 +2328,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/Css.php#L706-L712",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/Css.php#L709-L715",
             "snippet": [
                 {
-                    "number": 706,
+                    "number": 709,
                     "focus": false,
                     "runs": [
                         [
@@ -2341,7 +2341,7 @@
                     ]
                 },
                 {
-                    "number": 707,
+                    "number": 710,
                     "focus": false,
                     "runs": [
                         [
@@ -2351,7 +2351,7 @@
                     ]
                 },
                 {
-                    "number": 708,
+                    "number": 711,
                     "focus": false,
                     "runs": [
                         [
@@ -2361,7 +2361,7 @@
                     ]
                 },
                 {
-                    "number": 709,
+                    "number": 712,
                     "focus": true,
                     "runs": [
                         [
@@ -2427,7 +2427,7 @@
                     ]
                 },
                 {
-                    "number": 710,
+                    "number": 713,
                     "focus": false,
                     "runs": [
                         [
@@ -2437,7 +2437,7 @@
                     ]
                 },
                 {
-                    "number": 711,
+                    "number": 714,
                     "focus": false,
                     "runs": [
                         [
@@ -2447,7 +2447,7 @@
                     ]
                 },
                 {
-                    "number": 712,
+                    "number": 715,
                     "focus": false,
                     "runs": [
                         [
@@ -2461,7 +2461,7 @@
         {
             "id": "f-c48f353e32",
             "file": "src/Parsing/Css.php",
-            "line": 1525,
+            "line": 1519,
             "column": 24,
             "pattern": "/([^{}]+){([^}]*)}/isU",
             "source": "preg_match_all()",
@@ -2491,10 +2491,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/Css.php#L1522-L1528",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/Css.php#L1516-L1522",
             "snippet": [
                 {
-                    "number": 1522,
+                    "number": 1516,
                     "focus": false,
                     "runs": [
                         [
@@ -2504,7 +2504,7 @@
                     ]
                 },
                 {
-                    "number": 1523,
+                    "number": 1517,
                     "focus": false,
                     "runs": [
                         [
@@ -2514,7 +2514,7 @@
                     ]
                 },
                 {
-                    "number": 1524,
+                    "number": 1518,
                     "focus": false,
                     "runs": [
                         [
@@ -2524,7 +2524,7 @@
                     ]
                 },
                 {
-                    "number": 1525,
+                    "number": 1519,
                     "focus": true,
                     "runs": [
                         [
@@ -2614,7 +2614,7 @@
                     ]
                 },
                 {
-                    "number": 1526,
+                    "number": 1520,
                     "focus": false,
                     "runs": [
                         [
@@ -2624,7 +2624,7 @@
                     ]
                 },
                 {
-                    "number": 1527,
+                    "number": 1521,
                     "focus": false,
                     "runs": [
                         [
@@ -2634,7 +2634,7 @@
                     ]
                 },
                 {
-                    "number": 1528,
+                    "number": 1522,
                     "focus": false,
                     "runs": [
                         [
@@ -2648,7 +2648,7 @@
         {
             "id": "f-07ba2933ca",
             "file": "src/Parsing/Css.php",
-            "line": 1578,
+            "line": 1572,
             "column": 24,
             "pattern": "/<link([^>]*)>/isU",
             "source": "preg_match_all()",
@@ -2671,10 +2671,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/Css.php#L1575-L1581",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/Css.php#L1569-L1575",
             "snippet": [
                 {
-                    "number": 1575,
+                    "number": 1569,
                     "focus": false,
                     "runs": [
                         [
@@ -2684,7 +2684,7 @@
                     ]
                 },
                 {
-                    "number": 1576,
+                    "number": 1570,
                     "focus": false,
                     "runs": [
                         [
@@ -2694,7 +2694,7 @@
                     ]
                 },
                 {
-                    "number": 1577,
+                    "number": 1571,
                     "focus": false,
                     "runs": [
                         [
@@ -2704,7 +2704,7 @@
                     ]
                 },
                 {
-                    "number": 1578,
+                    "number": 1572,
                     "focus": true,
                     "runs": [
                         [
@@ -2770,7 +2770,7 @@
                     ]
                 },
                 {
-                    "number": 1579,
+                    "number": 1573,
                     "focus": false,
                     "runs": [
                         [
@@ -2780,7 +2780,7 @@
                     ]
                 },
                 {
-                    "number": 1580,
+                    "number": 1574,
                     "focus": false,
                     "runs": [
                         [
@@ -2790,7 +2790,7 @@
                     ]
                 },
                 {
-                    "number": 1581,
+                    "number": 1575,
                     "focus": false,
                     "runs": [
                         [
@@ -2804,7 +2804,7 @@
         {
             "id": "f-482d3f0e8d",
             "file": "src/Parsing/Css.php",
-            "line": 1579,
+            "line": 1573,
             "column": 30,
             "pattern": "/<link[^>]*>/isU",
             "source": "preg_replace()",
@@ -2827,10 +2827,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/Css.php#L1576-L1582",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/Css.php#L1570-L1576",
             "snippet": [
                 {
-                    "number": 1576,
+                    "number": 1570,
                     "focus": false,
                     "runs": [
                         [
@@ -2840,7 +2840,7 @@
                     ]
                 },
                 {
-                    "number": 1577,
+                    "number": 1571,
                     "focus": false,
                     "runs": [
                         [
@@ -2850,7 +2850,7 @@
                     ]
                 },
                 {
-                    "number": 1578,
+                    "number": 1572,
                     "focus": false,
                     "runs": [
                         [
@@ -2860,7 +2860,7 @@
                     ]
                 },
                 {
-                    "number": 1579,
+                    "number": 1573,
                     "focus": true,
                     "runs": [
                         [
@@ -2918,7 +2918,7 @@
                     ]
                 },
                 {
-                    "number": 1580,
+                    "number": 1574,
                     "focus": false,
                     "runs": [
                         [
@@ -2928,7 +2928,7 @@
                     ]
                 },
                 {
-                    "number": 1581,
+                    "number": 1575,
                     "focus": false,
                     "runs": [
                         [
@@ -2938,7 +2938,7 @@
                     ]
                 },
                 {
-                    "number": 1582,
+                    "number": 1576,
                     "focus": false,
                     "runs": [
                         [
@@ -2952,7 +2952,7 @@
         {
             "id": "f-e6c9c83f88",
             "file": "src/Parsing/Css.php",
-            "line": 1583,
+            "line": 1577,
             "column": 30,
             "pattern": "/<\\/link[^>]*>/isU",
             "source": "preg_replace()",
@@ -2975,10 +2975,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/Css.php#L1580-L1586",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/Css.php#L1574-L1580",
             "snippet": [
                 {
-                    "number": 1580,
+                    "number": 1574,
                     "focus": false,
                     "runs": [
                         [
@@ -2988,7 +2988,7 @@
                     ]
                 },
                 {
-                    "number": 1581,
+                    "number": 1575,
                     "focus": false,
                     "runs": [
                         [
@@ -2998,7 +2998,7 @@
                     ]
                 },
                 {
-                    "number": 1582,
+                    "number": 1576,
                     "focus": false,
                     "runs": [
                         [
@@ -3008,7 +3008,7 @@
                     ]
                 },
                 {
-                    "number": 1583,
+                    "number": 1577,
                     "focus": true,
                     "runs": [
                         [
@@ -3066,7 +3066,7 @@
                     ]
                 },
                 {
-                    "number": 1584,
+                    "number": 1578,
                     "focus": false,
                     "runs": [
                         [
@@ -3076,7 +3076,7 @@
                     ]
                 },
                 {
-                    "number": 1585,
+                    "number": 1579,
                     "focus": false,
                     "runs": [
                         [
@@ -3086,7 +3086,7 @@
                     ]
                 },
                 {
-                    "number": 1586,
+                    "number": 1580,
                     "focus": false,
                     "runs": [
                         [
@@ -3100,7 +3100,7 @@
         {
             "id": "f-593924e837",
             "file": "src/Parsing/Css.php",
-            "line": 1610,
+            "line": 1604,
             "column": 45,
             "pattern": "/url\\(([^\\\\][^)]*)\\)/isU",
             "source": "preg_replace()",
@@ -3123,10 +3123,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/Css.php#L1607-L1613",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/Css.php#L1601-L1607",
             "snippet": [
                 {
-                    "number": 1607,
+                    "number": 1601,
                     "focus": false,
                     "runs": [
                         [
@@ -3136,7 +3136,7 @@
                     ]
                 },
                 {
-                    "number": 1608,
+                    "number": 1602,
                     "focus": false,
                     "runs": [
                         [
@@ -3146,7 +3146,7 @@
                     ]
                 },
                 {
-                    "number": 1609,
+                    "number": 1603,
                     "focus": false,
                     "runs": [
                         [
@@ -3156,7 +3156,7 @@
                     ]
                 },
                 {
-                    "number": 1610,
+                    "number": 1604,
                     "focus": true,
                     "runs": [
                         [
@@ -3230,7 +3230,7 @@
                     ]
                 },
                 {
-                    "number": 1611,
+                    "number": 1605,
                     "focus": false,
                     "runs": [
                         [
@@ -3240,7 +3240,7 @@
                     ]
                 },
                 {
-                    "number": 1612,
+                    "number": 1606,
                     "focus": false,
                     "runs": [
                         [
@@ -3250,7 +3250,7 @@
                     ]
                 },
                 {
-                    "number": 1613,
+                    "number": 1607,
                     "focus": false,
                     "runs": [
                         [
@@ -3264,7 +3264,7 @@
         {
             "id": "f-39fb9c6f57",
             "file": "src/Parsing/Css.php",
-            "line": 1611,
+            "line": 1605,
             "column": 45,
             "pattern": "/url\\((\\\\[^)]*)\\)/isU",
             "source": "preg_replace()",
@@ -3287,10 +3287,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/Css.php#L1608-L1614",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/Css.php#L1602-L1608",
             "snippet": [
                 {
-                    "number": 1608,
+                    "number": 1602,
                     "focus": false,
                     "runs": [
                         [
@@ -3300,7 +3300,7 @@
                     ]
                 },
                 {
-                    "number": 1609,
+                    "number": 1603,
                     "focus": false,
                     "runs": [
                         [
@@ -3310,7 +3310,7 @@
                     ]
                 },
                 {
-                    "number": 1610,
+                    "number": 1604,
                     "focus": false,
                     "runs": [
                         [
@@ -3320,7 +3320,7 @@
                     ]
                 },
                 {
-                    "number": 1611,
+                    "number": 1605,
                     "focus": true,
                     "runs": [
                         [
@@ -3390,7 +3390,7 @@
                     ]
                 },
                 {
-                    "number": 1612,
+                    "number": 1606,
                     "focus": false,
                     "runs": [
                         [
@@ -3400,7 +3400,7 @@
                     ]
                 },
                 {
-                    "number": 1613,
+                    "number": 1607,
                     "focus": false,
                     "runs": [
                         [
@@ -3410,7 +3410,7 @@
                     ]
                 },
                 {
-                    "number": 1614,
+                    "number": 1608,
                     "focus": false,
                     "runs": [
                         [
@@ -3454,7 +3454,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/CssConverter.php#L134-L140",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/CssConverter.php#L134-L140",
             "snippet": [
                 {
                     "number": 134,
@@ -3630,7 +3630,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/CssConverter.php#L142-L148",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/CssConverter.php#L142-L148",
             "snippet": [
                 {
                     "number": 142,
@@ -3798,7 +3798,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/CssConverter.php#L151-L157",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/CssConverter.php#L151-L157",
             "snippet": [
                 {
                     "number": 151,
@@ -3898,7 +3898,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/CssConverter.php#L198-L204",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/CssConverter.php#L198-L204",
             "snippet": [
                 {
                     "number": 198,
@@ -4054,7 +4054,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/CssConverter.php#L269-L275",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/CssConverter.php#L269-L275",
             "snippet": [
                 {
                     "number": 269,
@@ -4225,7 +4225,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/CssConverter.php#L312-L318",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/CssConverter.php#L312-L318",
             "snippet": [
                 {
                     "number": 312,
@@ -4408,7 +4408,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/CssConverter.php#L330-L336",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/CssConverter.php#L330-L336",
             "snippet": [
                 {
                     "number": 330,
@@ -4561,7 +4561,7 @@
         {
             "id": "f-4266122c40",
             "file": "src/Parsing/Html.php",
-            "line": 372,
+            "line": 444,
             "column": 24,
             "pattern": "/<body/isU",
             "source": "preg_match()",
@@ -4584,10 +4584,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/Html.php#L369-L375",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/Html.php#L441-L447",
             "snippet": [
                 {
-                    "number": 369,
+                    "number": 441,
                     "focus": false,
                     "runs": [
                         [
@@ -4597,7 +4597,7 @@
                     ]
                 },
                 {
-                    "number": 370,
+                    "number": 442,
                     "focus": false,
                     "runs": [
                         [
@@ -4607,7 +4607,7 @@
                     ]
                 },
                 {
-                    "number": 371,
+                    "number": 443,
                     "focus": false,
                     "runs": [
                         [
@@ -4617,7 +4617,7 @@
                     ]
                 },
                 {
-                    "number": 372,
+                    "number": 444,
                     "focus": true,
                     "runs": [
                         [
@@ -4655,7 +4655,7 @@
                     ]
                 },
                 {
-                    "number": 373,
+                    "number": 445,
                     "focus": false,
                     "runs": [
                         [
@@ -4665,7 +4665,7 @@
                     ]
                 },
                 {
-                    "number": 374,
+                    "number": 446,
                     "focus": false,
                     "runs": [
                         [
@@ -4675,7 +4675,7 @@
                     ]
                 },
                 {
-                    "number": 375,
+                    "number": 447,
                     "focus": false,
                     "runs": [
                         [
@@ -4689,7 +4689,7 @@
         {
             "id": "f-7d9caf22a5",
             "file": "src/Parsing/Html.php",
-            "line": 398,
+            "line": 470,
             "column": 24,
             "pattern": "/<link ([^>]*)[\\/]?>/isU",
             "source": "preg_match_all()",
@@ -4712,10 +4712,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/Html.php#L395-L401",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/Html.php#L467-L473",
             "snippet": [
                 {
-                    "number": 395,
+                    "number": 467,
                     "focus": false,
                     "runs": [
                         [
@@ -4725,7 +4725,7 @@
                     ]
                 },
                 {
-                    "number": 396,
+                    "number": 468,
                     "focus": false,
                     "runs": [
                         [
@@ -4735,7 +4735,7 @@
                     ]
                 },
                 {
-                    "number": 397,
+                    "number": 469,
                     "focus": false,
                     "runs": [
                         [
@@ -4745,7 +4745,7 @@
                     ]
                 },
                 {
-                    "number": 398,
+                    "number": 470,
                     "focus": true,
                     "runs": [
                         [
@@ -4827,7 +4827,7 @@
                     ]
                 },
                 {
-                    "number": 399,
+                    "number": 471,
                     "focus": false,
                     "runs": [
                         [
@@ -4837,7 +4837,7 @@
                     ]
                 },
                 {
-                    "number": 400,
+                    "number": 472,
                     "focus": false,
                     "runs": [
                         [
@@ -4847,7 +4847,7 @@
                     ]
                 },
                 {
-                    "number": 401,
+                    "number": 473,
                     "focus": false,
                     "runs": [
                         [
@@ -4891,7 +4891,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/HtmlLexer.php#L24-L30",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/HtmlLexer.php#L24-L30",
             "snippet": [
                 {
                     "number": 24,
@@ -5086,7 +5086,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/HtmlLexer.php#L25-L31",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/HtmlLexer.php#L25-L31",
             "snippet": [
                 {
                     "number": 25,
@@ -5228,7 +5228,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Quantifier \"+\" is lazy under the U flag and ends the pattern, so it always matches its minimum.",
+                    "message": "Quantifier \"+\" in \"[\\/>\\s]+\" at offset 25 is lazy under the U flag and ends the pattern, so it always matches its minimum.",
                     "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -5242,7 +5242,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/TagParser.php#L39-L45",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/TagParser.php#L39-L45",
             "snippet": [
                 {
                     "number": 39,
@@ -5349,7 +5349,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/TagParser.php#L45-L51",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/TagParser.php#L45-L51",
             "snippet": [
                 {
                     "number": 45,
@@ -5488,7 +5488,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/TagParser.php#L106-L112",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/TagParser.php#L106-L112",
             "snippet": [
                 {
                     "number": 106,
@@ -5651,7 +5651,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/TagParser.php#L114-L120",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/TagParser.php#L114-L120",
             "snippet": [
                 {
                     "number": 114,
@@ -5822,7 +5822,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/TagParser.php#L121-L127",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/TagParser.php#L121-L127",
             "snippet": [
                 {
                     "number": 121,
@@ -5959,7 +5959,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Quantifier \"+\" is lazy under the U flag and ends the pattern, so it always matches its minimum.",
+                    "message": "Quantifier \"+\" in \"[\\s]+\" at offset 0 is lazy under the U flag and ends the pattern, so it always matches its minimum.",
                     "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -5972,7 +5972,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/TagParser.php#L158-L164",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/TagParser.php#L158-L164",
             "snippet": [
                 {
                     "number": 158,
@@ -6115,7 +6115,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/TagParser.php#L206-L212",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/TagParser.php#L206-L212",
             "snippet": [
                 {
                     "number": 206,
@@ -6222,7 +6222,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/TagParser.php#L206-L212",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/TagParser.php#L206-L212",
             "snippet": [
                 {
                     "number": 206,
@@ -6329,7 +6329,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/TagParser.php#L206-L212",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/TagParser.php#L206-L212",
             "snippet": [
                 {
                     "number": 206,
@@ -6436,7 +6436,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Parsing/TextParser.php#L30-L36",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/TextParser.php#L30-L36",
             "snippet": [
                 {
                     "number": 30,
@@ -6568,7 +6568,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Renderer/ListRenderer.php#L317-L323",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Renderer/ListRenderer.php#L317-L323",
             "snippet": [
                 {
                     "number": 317,
@@ -6732,7 +6732,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Renderer/PageRenderer.php#L543-L549",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Renderer/PageRenderer.php#L543-L549",
             "snippet": [
                 {
                     "number": 543,
@@ -6939,7 +6939,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Renderer/PageRenderer.php#L581-L587",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Renderer/PageRenderer.php#L581-L587",
             "snippet": [
                 {
                     "number": 581,
@@ -7110,7 +7110,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Renderer/RectangleRenderer.php#L185-L191",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Renderer/RectangleRenderer.php#L185-L191",
             "snippet": [
                 {
                     "number": 185,
@@ -7297,7 +7297,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Renderer/RectangleRenderer.php#L193-L199",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Renderer/RectangleRenderer.php#L193-L199",
             "snippet": [
                 {
                     "number": 193,
@@ -7477,7 +7477,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Renderer/SvgRenderer.php#L214-L220",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Renderer/SvgRenderer.php#L214-L220",
             "snippet": [
                 {
                     "number": 214,
@@ -7665,7 +7665,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spipu/html2pdf/blob/0c76c666ef93124ac2f33defcefbb248ecca16b7/src/Translation/Locale.php#L40-L46",
+            "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Translation/Locale.php#L40-L46",
             "snippet": [
                 {
                     "number": 40,

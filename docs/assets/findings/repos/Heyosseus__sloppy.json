@@ -21,7 +21,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".*\" and \"\\.{2,}\" at offset 14 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -184,7 +184,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"*\" at offset 4 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 }
@@ -323,7 +323,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"*\" at offset 4 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 }
@@ -462,7 +462,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"*\" at offset 4 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 }
@@ -557,7 +557,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"*\" at offset 4 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 }
@@ -652,7 +652,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"*\" at offset 3 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 }

@@ -1,7 +1,7 @@
 {
     "repo": "DataDog/dd-trace-php",
     "github": "DataDog/dd-trace-php",
-    "sha": "b6459853ada4ec7c157395f92c74660a59ada813",
+    "sha": "ea2e53badfffb7219599c6e18ab9666faf1a4ae9",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -21,7 +21,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"_\" at offset 33 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/appsec/run-tests-internal.php#L3759-L3765",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/appsec/run-tests-internal.php#L3759-L3765",
             "snippet": [
                 {
                     "number": 3759,
@@ -244,7 +244,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[ \\t]*\" at offset 31 and \"[^;#\\r\\n]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -252,7 +252,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/datadog-setup.php#L970-L976",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/datadog-setup.php#L970-L976",
             "snippet": [
                 {
                     "number": 970,
@@ -459,14 +459,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^A-z0-9_\\-]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: '_' (covered by range 'A'-'z')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 2 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 }
@@ -474,7 +474,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/ajax-actions.php#L4115-L4121",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/ajax-actions.php#L4115-L4121",
             "snippet": [
                 {
                     "number": 4115,
@@ -601,14 +601,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^A-z0-9_\\-]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: '_' (covered by range 'A'-'z')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 2 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 }
@@ -616,7 +616,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/ajax-actions.php#L4210-L4216",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/ajax-actions.php#L4210-L4216",
             "snippet": [
                 {
                     "number": 4210,
@@ -743,7 +743,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\)?\" at offset 66 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -751,7 +751,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/class-ftp-pure.php#L106-L112",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/class-ftp-pure.php#L106-L112",
             "snippet": [
                 {
                     "number": 106,
@@ -1074,7 +1074,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\)?\" at offset 66 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1082,7 +1082,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/class-ftp-sockets.php#L127-L133",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/class-ftp-sockets.php#L127-L133",
             "snippet": [
                 {
                     "number": 127,
@@ -1418,7 +1418,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/class-wp-debug-data.php#L701-L707",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/class-wp-debug-data.php#L701-L707",
             "snippet": [
                 {
                     "number": 701,
@@ -1553,7 +1553,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[a-z]{1}\" at offset 2 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -1566,7 +1566,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/class-wp-filesystem-base.php#L213-L219",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/class-wp-filesystem-base.php#L213-L219",
             "snippet": [
                 {
                     "number": 213,
@@ -1730,7 +1730,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/upgrade.php#L2655-L2661",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-admin/includes/upgrade.php#L2655-L2661",
             "snippet": [
                 {
                     "number": 2655,
@@ -1873,7 +1873,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio-video.quicktime.php#L1553-L1559",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio-video.quicktime.php#L1553-L1559",
             "snippet": [
                 {
                     "number": 1553,
@@ -2121,7 +2121,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio-video.riff.php#L1550-L1556",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio-video.riff.php#L1550-L1556",
             "snippet": [
                 {
                     "number": 1550,
@@ -2301,7 +2301,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio-video.riff.php#L1632-L1638",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio-video.riff.php#L1632-L1638",
             "snippet": [
                 {
                     "number": 1632,
@@ -2468,7 +2468,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\x00-\\x40\\xA8\\xB8\\x80-\\xFF]\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: '\\x{A8}' (covered by range '\\x{80}'-'\\x{FF}'), '\\x{B8}' (covered by range '\\x{80}'-'\\x{FF}')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -2476,7 +2476,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.tag.id3v1.php#L68-L74",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.tag.id3v1.php#L68-L74",
             "snippet": [
                 {
                     "number": 68,
@@ -2653,7 +2653,7 @@
                 "limit": 100000
             },
             "subject": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\u0000",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.tag.id3v2.php#L2057-L2063",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.tag.id3v2.php#L2057-L2063",
             "snippet": [
                 {
                     "number": 2057,
@@ -2873,7 +2873,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/Requests/IDNAEncoder.php#L112-L118",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/Requests/IDNAEncoder.php#L112-L118",
             "snippet": [
                 {
                     "number": 112,
@@ -3028,7 +3028,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/SimplePie/Item.php#L2901-L2907",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/SimplePie/Item.php#L2901-L2907",
             "snippet": [
                 {
                     "number": 2901,
@@ -3319,7 +3319,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/SimplePie/Item.php#L2933-L2939",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/SimplePie/Item.php#L2933-L2939",
             "snippet": [
                 {
                     "number": 2933,
@@ -3610,7 +3610,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/SimplePie/Source.php#L558-L564",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/SimplePie/Source.php#L558-L564",
             "snippet": [
                 {
                     "number": 558,
@@ -3901,7 +3901,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/SimplePie/Source.php#L578-L584",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/SimplePie/Source.php#L578-L584",
             "snippet": [
                 {
                     "number": 578,
@@ -4180,7 +4180,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-json.php#L815-L821",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-json.php#L815-L821",
             "snippet": [
                 {
                     "number": 815,
@@ -4379,7 +4379,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-json.php#L824-L830",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-json.php#L824-L830",
             "snippet": [
                 {
                     "number": 824,
@@ -4550,7 +4550,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L737-L743",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L737-L743",
             "snippet": [
                 {
                     "number": 737,
@@ -4669,7 +4669,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(?:.*[a-f0-9][:\\]]){8,}\" at offset 516 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -4683,7 +4683,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(?:.*[a-f0-9]:){6,}\" at offset 606 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -4698,7 +4698,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L1110-L1116",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L1110-L1116",
             "snippet": [
                 {
                     "number": 1110,
@@ -4785,7 +4785,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(?:.*[a-f0-9][:\\]]){8,}\" at offset 428 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -4799,7 +4799,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(?:.*[a-f0-9]:){6,}\" at offset 592 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -4814,7 +4814,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L1124-L1130",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L1124-L1130",
             "snippet": [
                 {
                     "number": 1124,
@@ -4914,7 +4914,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L1142-L1148",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L1142-L1148",
             "snippet": [
                 {
                     "number": 1142,
@@ -5008,15 +5008,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 4 \"(\\.([^\\.\\\\/]+?)|)\" has an empty alternative at offset 39.",
+                    "hint": "Write \"?\" inside the group if the empty string should be allowed, as in \"(a?)\" for \"(a|)\": outside, as in \"(a)?\", it leaves the group unset where it now captures \"\".",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L3671-L3677",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L3671-L3677",
             "snippet": [
                 {
                     "number": 3671,
@@ -5263,7 +5263,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L3751-L3757",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L3751-L3757",
             "snippet": [
                 {
                     "number": 3751,
@@ -5410,7 +5410,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-requests.php#L664-L670",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-requests.php#L664-L670",
             "snippet": [
                 {
                     "number": 664,
@@ -5572,7 +5572,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-requests.php#L749-L755",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-requests.php#L749-L755",
             "snippet": [
                 {
                     "number": 749,
@@ -5890,7 +5890,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-requests.php#L759-L765",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-requests.php#L759-L765",
             "snippet": [
                 {
                     "number": 759,
@@ -6193,7 +6193,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-simplepie.php#L2591-L2597",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-simplepie.php#L2591-L2597",
             "snippet": [
                 {
                     "number": 2591,
@@ -6484,7 +6484,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-simplepie.php#L2623-L2629",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-simplepie.php#L2623-L2629",
             "snippet": [
                 {
                     "number": 2623,
@@ -6775,7 +6775,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-smtp.php#L241-L247",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-smtp.php#L241-L247",
             "snippet": [
                 {
                     "number": 241,
@@ -6928,7 +6928,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[\\/\\!]*?\" at offset 1 and \"[^<>]*?\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -6941,7 +6941,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-snoopy.php#L680-L686",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-snoopy.php#L680-L686",
             "snippet": [
                 {
                     "number": 680,
@@ -7100,7 +7100,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-snoopy.php#L753-L759",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-snoopy.php#L753-L759",
             "snippet": [
                 {
                     "number": 753,
@@ -7240,7 +7240,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-wp-xmlrpc-server.php#L6895-L6901",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-wp-xmlrpc-server.php#L6895-L6901",
             "snippet": [
                 {
                     "number": 6895,
@@ -7396,7 +7396,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/comment.php#L2609-L2615",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/comment.php#L2609-L2615",
             "snippet": [
                 {
                     "number": 2609,
@@ -7560,7 +7560,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/embed.php#L885-L891",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/embed.php#L885-L891",
             "snippet": [
                 {
                     "number": 885,
@@ -7751,7 +7751,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L2020-L2026",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L2020-L2026",
             "snippet": [
                 {
                     "number": 2020,
@@ -7866,7 +7866,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[0-9]{1}\" at offset 2 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -7879,7 +7879,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L2490-L2496",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L2490-L2496",
             "snippet": [
                 {
                     "number": 2490,
@@ -8045,7 +8045,7 @@
                 "limit": 100000
             },
             "subject": "<a-------------------------------------------------------------!>",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L2507-L2513",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L2507-L2513",
             "snippet": [
                 {
                     "number": 2507,
@@ -8145,7 +8145,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L2991-L2997",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L2991-L2997",
             "snippet": [
                 {
                     "number": 2991,
@@ -8332,7 +8332,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"/?\" at offset 19 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -8340,7 +8340,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L4567-L4573",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/formatting.php#L4567-L4573",
             "snippet": [
                 {
                     "number": 4567,
@@ -8523,14 +8523,14 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.multibyteInClassWithoutU",
-                    "message": "Character class holds \"«\", which without /u is the bytes \\xC2 \\xAB: the class matches each byte on its own.",
+                    "message": "Character class holds \"«\" at offset 76, which without /u is the bytes \\xC2 \\xAB: the class matches each byte on its own.",
                     "hint": "Add the /u flag; write the bytes as \\x escapes if bytes are meant.",
                     "docs": "https://php-regex.com/reference/rules/multibyte-character-in-a-class/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\d\" at offset 46 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
@@ -8544,7 +8544,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"[^`!()\\[\\]{};:'\".,<>«»“”‘’\\s]\" and \"(?:[:]\\d+)?/?\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 56 has branches \"[^`!()\\[\\]{};:'\".,<>«»“”‘’\\s]\" and \"(?:[:]\\d+)?/?\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -8552,7 +8552,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php#L793-L799",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php#L793-L799",
             "snippet": [
                 {
                     "number": 793,
@@ -8647,7 +8647,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php#L5364-L5370",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php#L5364-L5370",
             "snippet": [
                 {
                     "number": 5364,
@@ -8790,7 +8790,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php#L5376-L5382",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php#L5376-L5382",
             "snippet": [
                 {
                     "number": 5376,
@@ -8938,7 +8938,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/wp-db.php#L3278-L3284",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/wp-db.php#L3278-L3284",
             "snippet": [
                 {
                     "number": 3278,
@@ -9100,7 +9100,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\s+LOW_PRIORITY\" and \"\\s+QUICK\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 206 has branches \"\\s+LOW_PRIORITY\" and \"\\s+QUICK\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -9108,7 +9108,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/wp-db.php#L3282-L3288",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/wp-db.php#L3282-L3288",
             "snippet": [
                 {
                     "number": 3282,
@@ -9203,7 +9203,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/wp-db.php#L3307-L3313",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/wp-db.php#L3307-L3313",
             "snippet": [
                 {
                     "number": 3307,
@@ -9569,21 +9569,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".*\" and \"\\s+\" at offset 181 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".*\" and \"\\s+\" at offset 356 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".*\" and \"\\s+\" at offset 376 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -9596,7 +9596,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/dockerfiles/testing-environment/Wordpress5/app/wp-includes/wp-db.php#L3313-L3319",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/wp-db.php#L3313-L3319",
             "snippet": [
                 {
                     "number": 3313,
@@ -9683,7 +9683,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"+\" repeats an item that can match the empty string: an empty iteration matches nothing more.",
+                    "message": "Quantifier \"+\" in \"(?:[^;]*+(?:;;)?)++\" at offset 104 repeats an item that can match the empty string: an empty iteration matches nothing more.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 }
@@ -9691,7 +9691,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/src/DDTrace/Integrations/PDO/PDOIntegration.php#L210-L216",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/src/DDTrace/Integrations/PDO/PDOIntegration.php#L210-L216",
             "snippet": [
                 {
                     "number": 210,
@@ -9778,7 +9778,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"+\" repeats an item that can match the empty string: an empty iteration matches nothing more.",
+                    "message": "Quantifier \"+\" in \"(?:[^/:'\"-]++|/\\*(*COMMIT)([^*…\" at offset 0 repeats an item that can match the empty string: an empty iteration matches nothing more.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 }
@@ -9786,7 +9786,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/b6459853ada4ec7c157395f92c74660a59ada813/src/DDTrace/Integrations/PDO/PDOIntegration.php#L367-L373",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/src/DDTrace/Integrations/PDO/PDOIntegration.php#L367-L373",
             "snippet": [
                 {
                     "number": 367,

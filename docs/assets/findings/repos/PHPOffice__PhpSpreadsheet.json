@@ -1,7 +1,7 @@
 {
     "repo": "PHPOffice/PhpSpreadsheet",
     "github": "PHPOffice/PhpSpreadsheet",
-    "sha": "16b1c7f8afbf8a06a7f790817434763f3fc2d7c4",
+    "sha": "11e0deccb7e1538c56733966de46ced269400eb7",
     "target": {
         "php": "8.2.99",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/samples/Pdf/21b_Pdf.php#L10-L16",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/samples/Pdf/21b_Pdf.php#L10-L16",
             "snippet": [
                 {
                     "number": 10,
@@ -175,21 +175,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"([^\\s,!&%^\\/\\*\\+<>=:`-]{0,255}…\" and \"('(?:[^']|'[^!])+?')\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 394 has branches \"([^\\s,!&%^\\/\\*\\+<>=:`-]{0,255}…\" and \"('(?:[^']|'[^!])+?')\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"([^\\s,!&%^\\/\\*\\+<>=:`-]{0,255}…\" and \"('(?:[^']|'[^!])+?')\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 519 has branches \"([^\\s,!&%^\\/\\*\\+<>=:`-]{0,255}…\" and \"('(?:[^']|'[^!])+?')\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"([^\\s,!&%^\\/\\*\\+<>=-]{0,255})\" and \"('(?:[^']|'[^!])+?')\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 643 has branches \"([^\\s,!&%^\\/\\*\\+<>=-]{0,255})\" and \"('(?:[^']|'[^!])+?')\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -205,7 +205,7 @@
                 "limit": 100000
             },
             "subject": "(A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A!)",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1190-L1196",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Calculation.php#L1190-L1196",
             "snippet": [
                 {
                     "number": 1190,
@@ -305,7 +305,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1230-L1236",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Calculation.php#L1230-L1236",
             "snippet": [
                 {
                     "number": 1230,
@@ -412,7 +412,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1501-L1507",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Calculation.php#L1501-L1507",
             "snippet": [
                 {
                     "number": 1501,
@@ -507,7 +507,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1528-L1534",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Calculation.php#L1528-L1534",
             "snippet": [
                 {
                     "number": 1528,
@@ -614,7 +614,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1605-L1611",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Calculation.php#L1605-L1611",
             "snippet": [
                 {
                     "number": 1605,
@@ -714,7 +714,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1619-L1625",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Calculation.php#L1619-L1625",
             "snippet": [
                 {
                     "number": 1619,
@@ -809,7 +809,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1632-L1638",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Calculation.php#L1632-L1638",
             "snippet": [
                 {
                     "number": 1632,
@@ -909,7 +909,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1694-L1700",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Calculation.php#L1694-L1700",
             "snippet": [
                 {
                     "number": 1694,
@@ -1016,7 +1016,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1696-L1702",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Calculation.php#L1696-L1702",
             "snippet": [
                 {
                     "number": 1696,
@@ -1131,7 +1131,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1698-L1704",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Calculation.php#L1698-L1704",
             "snippet": [
                 {
                     "number": 1698,
@@ -1225,7 +1225,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.anchor.impossible.end",
-                    "message": "End anchor '$' appears before consuming characters, making it impossible to match.",
+                    "message": "End anchor '$' at offset 0 appears before consuming characters, making it impossible to match.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/anchor-conflicts/"
                 }
@@ -1233,7 +1233,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1938-L1944",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Calculation.php#L1938-L1944",
             "snippet": [
                 {
                     "number": 1938,
@@ -1328,7 +1328,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L2429-L2435",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Calculation.php#L2429-L2435",
             "snippet": [
                 {
                     "number": 2429,
@@ -1423,7 +1423,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Database/DatabaseAbstract.php#L155-L161",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Database/DatabaseAbstract.php#L155-L161",
             "snippet": [
                 {
                     "number": 155,
@@ -1630,7 +1630,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L30-L36",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L30-L36",
             "snippet": [
                 {
                     "number": 30,
@@ -1850,7 +1850,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
             "snippet": [
                 {
                     "number": 313,
@@ -1950,7 +1950,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
             "snippet": [
                 {
                     "number": 313,
@@ -2050,7 +2050,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
             "snippet": [
                 {
                     "number": 313,
@@ -2150,7 +2150,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
             "snippet": [
                 {
                     "number": 313,
@@ -2237,14 +2237,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[1-9]{1}\" at offset 1 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"E{1}\" at offset 17 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -2257,7 +2257,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/FormulaParser.php#L216-L222",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/FormulaParser.php#L216-L222",
             "snippet": [
                 {
                     "number": 216,
@@ -2436,7 +2436,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Functions.php#L170-L176",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/Functions.php#L170-L176",
             "snippet": [
                 {
                     "number": 170,
@@ -2559,7 +2559,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/LookupRef/Indirect.php#L78-L84",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/LookupRef/Indirect.php#L78-L84",
             "snippet": [
                 {
                     "number": 78,
@@ -2654,7 +2654,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/LookupRef/Offset.php#L125-L131",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Calculation/LookupRef/Offset.php#L125-L131",
             "snippet": [
                 {
                     "number": 125,
@@ -2761,7 +2761,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/DefinedName.php#L114-L120",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/DefinedName.php#L114-L120",
             "snippet": [
                 {
                     "number": 114,
@@ -2861,7 +2861,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Helper/Html.php#L663-L669",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Helper/Html.php#L663-L669",
             "snippet": [
                 {
                     "number": 663,
@@ -2980,15 +2980,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 1 \"(|\\.php)\" has an empty alternative at offset 1.",
+                    "hint": "Write \"??\" inside the group if the empty string should be allowed, as in \"(a??)\" for \"(|a)\": outside, as in \"(a)??\", it leaves the group unset where it now captures \"\".",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Helper/Sample.php#L87-L93",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Helper/Sample.php#L87-L93",
             "snippet": [
                 {
                     "number": 87,
@@ -3131,7 +3131,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L30-L36",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L30-L36",
             "snippet": [
                 {
                     "number": 30,
@@ -3382,7 +3382,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L31-L37",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L31-L37",
             "snippet": [
                 {
                     "number": 31,
@@ -3601,7 +3601,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L32-L38",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L32-L38",
             "snippet": [
                 {
                     "number": 32,
@@ -3792,7 +3792,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L33-L39",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L33-L39",
             "snippet": [
                 {
                     "number": 33,
@@ -3979,7 +3979,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L34-L40",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L34-L40",
             "snippet": [
                 {
                     "number": 34,
@@ -4138,7 +4138,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L35-L41",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L35-L41",
             "snippet": [
                 {
                     "number": 35,
@@ -4273,7 +4273,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L65-L71",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L65-L71",
             "snippet": [
                 {
                     "number": 65,
@@ -4496,7 +4496,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L66-L72",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L66-L72",
             "snippet": [
                 {
                     "number": 66,
@@ -4691,7 +4691,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L67-L73",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L67-L73",
             "snippet": [
                 {
                     "number": 67,
@@ -4882,7 +4882,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L68-L74",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L68-L74",
             "snippet": [
                 {
                     "number": 68,
@@ -5045,7 +5045,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L69-L75",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L69-L75",
             "snippet": [
                 {
                     "number": 69,
@@ -5173,7 +5173,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Security/XmlScanner.php#L7-L13",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Reader/Security/XmlScanner.php#L7-L13",
             "snippet": [
                 {
                     "number": 7,
@@ -5344,7 +5344,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Xlsx.php#L1996-L2002",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Reader/Xlsx.php#L1996-L2002",
             "snippet": [
                 {
                     "number": 1996,
@@ -5552,7 +5552,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/ReferenceHelper.php#L949-L955",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/ReferenceHelper.php#L949-L955",
             "snippet": [
                 {
                     "number": 949,
@@ -5652,7 +5652,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/ReferenceHelper.php#L990-L996",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/ReferenceHelper.php#L990-L996",
             "snippet": [
                 {
                     "number": 990,
@@ -5759,7 +5759,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/ReferenceHelper.php#L1029-L1035",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/ReferenceHelper.php#L1029-L1035",
             "snippet": [
                 {
                     "number": 1029,
@@ -5866,7 +5866,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L14-L20",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L14-L20",
             "snippet": [
                 {
                     "number": 14,
@@ -6077,7 +6077,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L20-L26",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L20-L26",
             "snippet": [
                 {
                     "number": 20,
@@ -6281,7 +6281,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L61-L67",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L61-L67",
             "snippet": [
                 {
                     "number": 61,
@@ -6376,7 +6376,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L206-L212",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L206-L212",
             "snippet": [
                 {
                     "number": 206,
@@ -6512,7 +6512,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L213-L219",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L213-L219",
             "snippet": [
                 {
                     "number": 213,
@@ -6675,7 +6675,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L215-L221",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L215-L221",
             "snippet": [
                 {
                     "number": 215,
@@ -6826,7 +6826,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"#?\" at offset 1 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -6834,7 +6834,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/FractionFormatter.php#L20-L26",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Style/NumberFormat/FractionFormatter.php#L20-L26",
             "snippet": [
                 {
                     "number": 20,
@@ -7001,7 +7001,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[#\\?0]?\" at offset 0 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -7009,7 +7009,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/NumberFormatter.php#L207-L213",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Style/NumberFormat/NumberFormatter.php#L207-L213",
             "snippet": [
                 {
                     "number": 207,
@@ -7208,7 +7208,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/NumberFormatter.php#L273-L279",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Style/NumberFormat/NumberFormatter.php#L273-L279",
             "snippet": [
                 {
                     "number": 273,
@@ -7407,7 +7407,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/PercentageFormatter.php#L45-L51",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Style/NumberFormat/PercentageFormatter.php#L45-L51",
             "snippet": [
                 {
                     "number": 45,
@@ -7574,7 +7574,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/Wizard/Accounting.php#L26-L32",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Style/NumberFormat/Wizard/Accounting.php#L26-L32",
             "snippet": [
                 {
                     "number": 26,
@@ -7713,7 +7713,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/Wizard/CurrencyBase.php#L107-L113",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Style/NumberFormat/Wizard/CurrencyBase.php#L107-L113",
             "snippet": [
                 {
                     "number": 107,
@@ -7840,7 +7840,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Worksheet/Table.php#L117-L123",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Worksheet/Table.php#L117-L123",
             "snippet": [
                 {
                     "number": 117,
@@ -7975,7 +7975,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Worksheet/Table.php#L120-L126",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Worksheet/Table.php#L120-L126",
             "snippet": [
                 {
                     "number": 120,
@@ -8142,7 +8142,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Worksheet/Worksheet.php#L57-L63",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Worksheet/Worksheet.php#L57-L63",
             "snippet": [
                 {
                     "number": 57,
@@ -8301,7 +8301,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Worksheet/Worksheet.php#L1309-L1315",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Worksheet/Worksheet.php#L1309-L1315",
             "snippet": [
                 {
                     "number": 1309,
@@ -8396,7 +8396,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Ods/Formula.php#L59-L65",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Writer/Ods/Formula.php#L59-L65",
             "snippet": [
                 {
                     "number": 59,
@@ -8503,7 +8503,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Ods/Formula.php#L69-L75",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Writer/Ods/Formula.php#L69-L75",
             "snippet": [
                 {
                     "number": 69,
@@ -8603,7 +8603,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Ods/Formula.php#L95-L101",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Writer/Ods/Formula.php#L95-L101",
             "snippet": [
                 {
                     "number": 95,
@@ -8703,7 +8703,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Ods/NamedExpressions.php#L83-L89",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Writer/Ods/NamedExpressions.php#L83-L89",
             "snippet": [
                 {
                     "number": 83,
@@ -8790,7 +8790,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[!?]{1}\" at offset 15 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -8803,7 +8803,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xls/Parser.php#L529-L535",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Writer/Xls/Parser.php#L529-L535",
             "snippet": [
                 {
                     "number": 529,
@@ -8970,7 +8970,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xls/Parser.php#L532-L538",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Writer/Xls/Parser.php#L532-L538",
             "snippet": [
                 {
                     "number": 532,
@@ -9057,7 +9057,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[!?]{1}\" at offset 15 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -9070,7 +9070,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xls/Parser.php#L1142-L1148",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Writer/Xls/Parser.php#L1142-L1148",
             "snippet": [
                 {
                     "number": 1142,
@@ -9237,7 +9237,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xls/Parser.php#L1156-L1162",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Writer/Xls/Parser.php#L1156-L1162",
             "snippet": [
                 {
                     "number": 1156,
@@ -9324,7 +9324,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[!?]{1}\" at offset 15 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -9337,7 +9337,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xls/Parser.php#L1268-L1274",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Writer/Xls/Parser.php#L1268-L1274",
             "snippet": [
                 {
                     "number": 1268,
@@ -9504,7 +9504,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xls/Parser.php#L1473-L1479",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Writer/Xls/Parser.php#L1473-L1479",
             "snippet": [
                 {
                     "number": 1473,
@@ -9604,7 +9604,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xls/Workbook.php#L505-L511",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Writer/Xls/Workbook.php#L505-L511",
             "snippet": [
                 {
                     "number": 505,
@@ -9704,7 +9704,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xlsx/DefinedNames.php#L209-L215",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Writer/Xlsx/DefinedNames.php#L209-L215",
             "snippet": [
                 {
                     "number": 209,
@@ -9798,7 +9798,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.duplicateDisjunction",
-                    "message": "Duplicate alternation branch \"textjoin\".",
+                    "message": "Duplicate alternation branch \"textjoin\" at offset 1575.",
                     "hint": "Remove the redundant alternative.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-alternation-branches/"
                 }
@@ -9812,7 +9812,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xlsx/FunctionPrefix.php#L7-L13",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Writer/Xlsx/FunctionPrefix.php#L7-L13",
             "snippet": [
                 {
                     "number": 7,
@@ -9912,7 +9912,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xlsx/FunctionPrefix.php#L176-L182",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/11e0deccb7e1538c56733966de46ced269400eb7/src/PhpSpreadsheet/Writer/Xlsx/FunctionPrefix.php#L176-L182",
             "snippet": [
                 {
                     "number": 176,

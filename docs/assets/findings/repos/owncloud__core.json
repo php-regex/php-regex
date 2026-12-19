@@ -1,7 +1,7 @@
 {
     "repo": "owncloud/core",
     "github": "owncloud/core",
-    "sha": "6da55c049132a06309be31a6ddb3cd21ca970bf8",
+    "sha": "92103c2bdb91a1b907f2a749012d5fb0274ec020",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -21,7 +21,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\d+\" at offset 5 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/owncloud/core/blob/6da55c049132a06309be31a6ddb3cd21ca970bf8/lib/private/AppConfig.php#L321-L327",
+            "permalink": "https://github.com/owncloud/core/blob/92103c2bdb91a1b907f2a749012d5fb0274ec020/lib/private/AppConfig.php#L321-L327",
             "snippet": [
                 {
                     "number": 321,
@@ -168,7 +168,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"*?\" is followed only by what may match nothing, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"*?\" in \"[\\.]*?\" at offset 12 is followed only by what may match nothing, so it always matches its minimum.",
                     "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -176,7 +176,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/owncloud/core/blob/6da55c049132a06309be31a6ddb3cd21ca970bf8/lib/private/Files/Type/Detection.php#L162-L168",
+            "permalink": "https://github.com/owncloud/core/blob/92103c2bdb91a1b907f2a749012d5fb0274ec020/lib/private/Files/Type/Detection.php#L162-L168",
             "snippet": [
                 {
                     "number": 162,
@@ -352,7 +352,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/owncloud/core/blob/6da55c049132a06309be31a6ddb3cd21ca970bf8/lib/private/Files/View.php#L1943-L1949",
+            "permalink": "https://github.com/owncloud/core/blob/92103c2bdb91a1b907f2a749012d5fb0274ec020/lib/private/Files/View.php#L1943-L1949",
             "snippet": [
                 {
                     "number": 1943,
@@ -452,7 +452,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/owncloud/core/blob/6da55c049132a06309be31a6ddb3cd21ca970bf8/lib/private/legacy/app.php#L1238-L1244",
+            "permalink": "https://github.com/owncloud/core/blob/92103c2bdb91a1b907f2a749012d5fb0274ec020/lib/private/legacy/app.php#L1238-L1244",
             "snippet": [
                 {
                     "number": 1238,
@@ -600,7 +600,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/owncloud/core/blob/6da55c049132a06309be31a6ddb3cd21ca970bf8/lib/private/legacy/app.php#L1244-L1250",
+            "permalink": "https://github.com/owncloud/core/blob/92103c2bdb91a1b907f2a749012d5fb0274ec020/lib/private/legacy/app.php#L1244-L1250",
             "snippet": [
                 {
                     "number": 1244,
@@ -736,7 +736,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/owncloud/core/blob/6da55c049132a06309be31a6ddb3cd21ca970bf8/lib/private/legacy/helper.php#L160-L166",
+            "permalink": "https://github.com/owncloud/core/blob/92103c2bdb91a1b907f2a749012d5fb0274ec020/lib/private/legacy/helper.php#L160-L166",
             "snippet": [
                 {
                     "number": 160,
@@ -883,7 +883,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\d\" at offset 6 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -891,7 +891,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/owncloud/core/blob/6da55c049132a06309be31a6ddb3cd21ca970bf8/lib/private/legacy/helper.php#L608-L614",
+            "permalink": "https://github.com/owncloud/core/blob/92103c2bdb91a1b907f2a749012d5fb0274ec020/lib/private/legacy/helper.php#L608-L614",
             "snippet": [
                 {
                     "number": 608,

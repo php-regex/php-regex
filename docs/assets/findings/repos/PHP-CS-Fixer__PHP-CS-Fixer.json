@@ -1,7 +1,7 @@
 {
     "repo": "PHP-CS-Fixer/PHP-CS-Fixer",
     "github": "PHP-CS-Fixer/PHP-CS-Fixer",
-    "sha": "b7e33865976d97a42197421894643df853b0c1e0",
+    "sha": "1482cf13811f2e8e7a455d9235ab9e1c602e195d",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -21,105 +21,105 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 213 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 472.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inners>(?<array…\" has an empty alternative at offset 811.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?<array_shape_unsealed_typ…\" has an empty alternative at offset 1411.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed_type>(…\" has an empty alternative at offset 1471.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1494.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2243 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_b>…\" has an empty alternative at offset 2373.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_d>…\" has an empty alternative at offset 2621.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template>(?<callab…\" has an empty alternative at offset 2927.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_reference>…\" has an empty alternative at offset 3204.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_variadic>…\" has an empty alternative at offset 3277.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_name>\\h*…\" has an empty alternative at offset 3353.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_optional>…\" has an empty alternative at offset 3421.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_arguments>(?<calla…\" has an empty alternative at offset 3646.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
@@ -133,28 +133,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5465 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5672 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6825 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7670.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
@@ -162,7 +162,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/DocBlock/TypeExpression.php#L475-L481",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/DocBlock/TypeExpression.php#L475-L481",
             "snippet": [
                 {
                     "number": 475,
@@ -249,112 +249,112 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag 'x' is redundant; it is already set by an earlier inline flag group.",
+                    "message": "Inline flag 'x' in \"(?x)\" at offset 71 is redundant; it is already set by an earlier inline flag group.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 274 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 533.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inners>(?<array…\" has an empty alternative at offset 872.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?<array_shape_unsealed_typ…\" has an empty alternative at offset 1472.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed_type>(…\" has an empty alternative at offset 1532.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1555.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2304 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_b>…\" has an empty alternative at offset 2434.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_d>…\" has an empty alternative at offset 2682.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template>(?<callab…\" has an empty alternative at offset 2988.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_reference>…\" has an empty alternative at offset 3265.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_variadic>…\" has an empty alternative at offset 3338.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_name>\\h*…\" has an empty alternative at offset 3414.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_optional>…\" has an empty alternative at offset 3482.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_arguments>(?<calla…\" has an empty alternative at offset 3707.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
@@ -368,28 +368,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5526 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5733 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6886 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7731.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
@@ -397,7 +397,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/DocBlock/TypeExpression.php#L704-L710",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/DocBlock/TypeExpression.php#L704-L710",
             "snippet": [
                 {
                     "number": 704,
@@ -484,119 +484,119 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.lookaround.impossible",
-                    "message": "Lookahead \"(?=1)\" asks for what the pattern after it can never read: the pattern can never match through here.",
+                    "message": "Lookahead \"(?=1)\" at offset 5 asks for what the pattern after it can never read: the pattern can never match through here.",
                     "hint": "Fix the lookahead or what follows it, or remove the branch.",
                     "docs": "https://php-regex.com/reference/rules/impossible-lookaround/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag 'x' is redundant; it is already set by an earlier inline flag group.",
+                    "message": "Inline flag 'x' in \"(?x)\" at offset 80 is redundant; it is already set by an earlier inline flag group.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 283 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 542.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inners>(?<array…\" has an empty alternative at offset 881.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?<array_shape_unsealed_typ…\" has an empty alternative at offset 1481.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed_type>(…\" has an empty alternative at offset 1541.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1564.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2313 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_b>…\" has an empty alternative at offset 2443.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_d>…\" has an empty alternative at offset 2691.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template>(?<callab…\" has an empty alternative at offset 2997.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_reference>…\" has an empty alternative at offset 3274.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_variadic>…\" has an empty alternative at offset 3347.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_name>\\h*…\" has an empty alternative at offset 3423.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_optional>…\" has an empty alternative at offset 3491.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_arguments>(?<calla…\" has an empty alternative at offset 3716.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
@@ -610,28 +610,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5535 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5742 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6895 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7740.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
@@ -639,7 +639,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/DocBlock/TypeExpression.php#L727-L733",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/DocBlock/TypeExpression.php#L727-L733",
             "snippet": [
                 {
                     "number": 727,
@@ -726,112 +726,112 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag 'x' is redundant; it is already set by an earlier inline flag group.",
+                    "message": "Inline flag 'x' in \"(?x)\" at offset 70 is redundant; it is already set by an earlier inline flag group.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 273 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 532.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inners>(?<array…\" has an empty alternative at offset 871.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?<array_shape_unsealed_typ…\" has an empty alternative at offset 1471.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed_type>(…\" has an empty alternative at offset 1531.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1554.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2303 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_b>…\" has an empty alternative at offset 2433.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_d>…\" has an empty alternative at offset 2681.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template>(?<callab…\" has an empty alternative at offset 2987.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_reference>…\" has an empty alternative at offset 3264.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_variadic>…\" has an empty alternative at offset 3337.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_name>\\h*…\" has an empty alternative at offset 3413.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_optional>…\" has an empty alternative at offset 3481.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_arguments>(?<calla…\" has an empty alternative at offset 3706.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
@@ -845,28 +845,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5525 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5732 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6885 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7730.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
@@ -874,7 +874,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/DocBlock/TypeExpression.php#L740-L746",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/DocBlock/TypeExpression.php#L740-L746",
             "snippet": [
                 {
                     "number": 740,
@@ -961,119 +961,119 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.lookaround.impossible",
-                    "message": "Lookahead \"(?=1)\" asks for what the pattern after it can never read: the pattern can never match through here.",
+                    "message": "Lookahead \"(?=1)\" at offset 5 asks for what the pattern after it can never read: the pattern can never match through here.",
                     "hint": "Fix the lookahead or what follows it, or remove the branch.",
                     "docs": "https://php-regex.com/reference/rules/impossible-lookaround/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag 'x' is redundant; it is already set by an earlier inline flag group.",
+                    "message": "Inline flag 'x' in \"(?x)\" at offset 80 is redundant; it is already set by an earlier inline flag group.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 283 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 542.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inners>(?<array…\" has an empty alternative at offset 881.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?<array_shape_unsealed_typ…\" has an empty alternative at offset 1481.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed_type>(…\" has an empty alternative at offset 1541.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1564.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2313 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_b>…\" has an empty alternative at offset 2443.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_d>…\" has an empty alternative at offset 2691.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template>(?<callab…\" has an empty alternative at offset 2997.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_reference>…\" has an empty alternative at offset 3274.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_variadic>…\" has an empty alternative at offset 3347.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_name>\\h*…\" has an empty alternative at offset 3423.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_optional>…\" has an empty alternative at offset 3491.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_arguments>(?<calla…\" has an empty alternative at offset 3716.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
@@ -1087,28 +1087,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5535 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5742 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6895 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7740.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
@@ -1116,7 +1116,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/DocBlock/TypeExpression.php#L777-L783",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/DocBlock/TypeExpression.php#L777-L783",
             "snippet": [
                 {
                     "number": 777,
@@ -1203,112 +1203,112 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag 'x' is redundant; it is already set by an earlier inline flag group.",
+                    "message": "Inline flag 'x' in \"(?x)\" at offset 70 is redundant; it is already set by an earlier inline flag group.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 273 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 532.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inners>(?<array…\" has an empty alternative at offset 871.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?<array_shape_unsealed_typ…\" has an empty alternative at offset 1471.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed_type>(…\" has an empty alternative at offset 1531.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1554.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2303 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_b>…\" has an empty alternative at offset 2433.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_d>…\" has an empty alternative at offset 2681.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template>(?<callab…\" has an empty alternative at offset 2987.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_reference>…\" has an empty alternative at offset 3264.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_variadic>…\" has an empty alternative at offset 3337.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_name>\\h*…\" has an empty alternative at offset 3413.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_optional>…\" has an empty alternative at offset 3481.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_arguments>(?<calla…\" has an empty alternative at offset 3706.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
@@ -1322,28 +1322,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5525 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5732 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6885 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7730.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
@@ -1351,7 +1351,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/DocBlock/TypeExpression.php#L790-L796",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/DocBlock/TypeExpression.php#L790-L796",
             "snippet": [
                 {
                     "number": 790,
@@ -1438,119 +1438,119 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.lookaround.impossible",
-                    "message": "Lookahead \"(?=1)\" asks for what the pattern after it can never read: the pattern can never match through here.",
+                    "message": "Lookahead \"(?=1)\" at offset 5 asks for what the pattern after it can never read: the pattern can never match through here.",
                     "hint": "Fix the lookahead or what follows it, or remove the branch.",
                     "docs": "https://php-regex.com/reference/rules/impossible-lookaround/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag 'x' is redundant; it is already set by an earlier inline flag group.",
+                    "message": "Inline flag 'x' in \"(?x)\" at offset 80 is redundant; it is already set by an earlier inline flag group.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 283 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 542.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inners>(?<array…\" has an empty alternative at offset 881.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?<array_shape_unsealed_typ…\" has an empty alternative at offset 1481.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed_type>(…\" has an empty alternative at offset 1541.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1564.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2313 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_b>…\" has an empty alternative at offset 2443.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_d>…\" has an empty alternative at offset 2691.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template>(?<callab…\" has an empty alternative at offset 2997.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_reference>…\" has an empty alternative at offset 3274.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_variadic>…\" has an empty alternative at offset 3347.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_name>\\h*…\" has an empty alternative at offset 3423.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_optional>…\" has an empty alternative at offset 3491.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_arguments>(?<calla…\" has an empty alternative at offset 3716.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
@@ -1564,28 +1564,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5535 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5742 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6895 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7740.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
@@ -1593,7 +1593,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/DocBlock/TypeExpression.php#L812-L818",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/DocBlock/TypeExpression.php#L812-L818",
             "snippet": [
                 {
                     "number": 812,
@@ -1680,112 +1680,112 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag 'x' is redundant; it is already set by an earlier inline flag group.",
+                    "message": "Inline flag 'x' in \"(?x)\" at offset 70 is redundant; it is already set by an earlier inline flag group.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 273 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 532.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inners>(?<array…\" has an empty alternative at offset 871.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?<array_shape_unsealed_typ…\" has an empty alternative at offset 1471.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed_type>(…\" has an empty alternative at offset 1531.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1554.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2303 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_b>…\" has an empty alternative at offset 2433.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_d>…\" has an empty alternative at offset 2681.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template>(?<callab…\" has an empty alternative at offset 2987.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_reference>…\" has an empty alternative at offset 3264.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_variadic>…\" has an empty alternative at offset 3337.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_name>\\h*…\" has an empty alternative at offset 3413.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_optional>…\" has an empty alternative at offset 3481.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_arguments>(?<calla…\" has an empty alternative at offset 3706.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
@@ -1799,28 +1799,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5525 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5732 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6885 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7730.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
@@ -1828,7 +1828,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/DocBlock/TypeExpression.php#L825-L831",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/DocBlock/TypeExpression.php#L825-L831",
             "snippet": [
                 {
                     "number": 825,
@@ -1923,7 +1923,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/Doctrine/Annotation/Tokens.php#L190-L196",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Doctrine/Annotation/Tokens.php#L190-L196",
             "snippet": [
                 {
                     "number": 190,
@@ -2078,7 +2078,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[\\s\\*]*\" and \"\\*+\" at offset 11 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -2086,7 +2086,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/Fixer/Comment/NoEmptyCommentFixer.php#L157-L163",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Comment/NoEmptyCommentFixer.php#L157-L163",
             "snippet": [
                 {
                     "number": 157,
@@ -2237,112 +2237,112 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag 'x' is redundant; it is already set by an earlier inline flag group.",
+                    "message": "Inline flag 'x' in \"(?x)\" at offset 90 is redundant; it is already set by an earlier inline flag group.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 293 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 552.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inners>(?<array…\" has an empty alternative at offset 891.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?<array_shape_unsealed_typ…\" has an empty alternative at offset 1491.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed_type>(…\" has an empty alternative at offset 1551.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1574.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2323 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_b>…\" has an empty alternative at offset 2453.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_d>…\" has an empty alternative at offset 2701.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template>(?<callab…\" has an empty alternative at offset 3007.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_reference>…\" has an empty alternative at offset 3284.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_variadic>…\" has an empty alternative at offset 3357.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_name>\\h*…\" has an empty alternative at offset 3433.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_optional>…\" has an empty alternative at offset 3501.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_arguments>(?<calla…\" has an empty alternative at offset 3726.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
@@ -2356,28 +2356,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5545 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5752 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6905 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7750.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
@@ -2385,7 +2385,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/Fixer/Import/FullyQualifiedStrictTypesFixer.php#L691-L697",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Import/FullyQualifiedStrictTypesFixer.php#L691-L697",
             "snippet": [
                 {
                     "number": 691,
@@ -2472,112 +2472,112 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag 'x' is redundant; it is already set by an earlier inline flag group.",
+                    "message": "Inline flag 'x' in \"(?x)\" at offset 86 is redundant; it is already set by an earlier inline flag group.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 289 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 548.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inners>(?<array…\" has an empty alternative at offset 887.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?<array_shape_unsealed_typ…\" has an empty alternative at offset 1487.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed_type>(…\" has an empty alternative at offset 1547.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1570.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2319 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_b>…\" has an empty alternative at offset 2449.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_d>…\" has an empty alternative at offset 2697.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template>(?<callab…\" has an empty alternative at offset 3003.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_reference>…\" has an empty alternative at offset 3280.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_variadic>…\" has an empty alternative at offset 3353.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_name>\\h*…\" has an empty alternative at offset 3429.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_optional>…\" has an empty alternative at offset 3497.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_arguments>(?<calla…\" has an empty alternative at offset 3722.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
@@ -2591,28 +2591,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5541 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5748 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6901 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7746.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
@@ -2620,7 +2620,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L586-L592",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L586-L592",
             "snippet": [
                 {
                     "number": 586,
@@ -2707,112 +2707,112 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag 'x' is redundant; it is already set by an earlier inline flag group.",
+                    "message": "Inline flag 'x' in \"(?x)\" at offset 84 is redundant; it is already set by an earlier inline flag group.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 287 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 546.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inners>(?<array…\" has an empty alternative at offset 885.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?<array_shape_unsealed_typ…\" has an empty alternative at offset 1485.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed_type>(…\" has an empty alternative at offset 1545.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1568.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2317 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_b>…\" has an empty alternative at offset 2447.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_d>…\" has an empty alternative at offset 2695.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template>(?<callab…\" has an empty alternative at offset 3001.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_reference>…\" has an empty alternative at offset 3278.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_variadic>…\" has an empty alternative at offset 3351.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_name>\\h*…\" has an empty alternative at offset 3427.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_optional>…\" has an empty alternative at offset 3495.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_arguments>(?<calla…\" has an empty alternative at offset 3720.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
@@ -2826,28 +2826,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5539 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5746 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6899 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7744.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
@@ -2855,7 +2855,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L588-L594",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L588-L594",
             "snippet": [
                 {
                     "number": 588,
@@ -2942,112 +2942,112 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag 'x' is redundant; it is already set by an earlier inline flag group.",
+                    "message": "Inline flag 'x' in \"(?x)\" at offset 87 is redundant; it is already set by an earlier inline flag group.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 290 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 549.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inners>(?<array…\" has an empty alternative at offset 888.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?<array_shape_unsealed_typ…\" has an empty alternative at offset 1488.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed_type>(…\" has an empty alternative at offset 1548.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1571.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2320 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_b>…\" has an empty alternative at offset 2450.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_d>…\" has an empty alternative at offset 2698.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template>(?<callab…\" has an empty alternative at offset 3004.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_reference>…\" has an empty alternative at offset 3281.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_variadic>…\" has an empty alternative at offset 3354.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_name>\\h*…\" has an empty alternative at offset 3430.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_optional>…\" has an empty alternative at offset 3498.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_arguments>(?<calla…\" has an empty alternative at offset 3723.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
@@ -3061,28 +3061,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5542 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5749 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6902 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7747.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
@@ -3090,7 +3090,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L590-L596",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L590-L596",
             "snippet": [
                 {
                     "number": 590,
@@ -3177,112 +3177,112 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag 'x' is redundant; it is already set by an earlier inline flag group.",
+                    "message": "Inline flag 'x' in \"(?x)\" at offset 84 is redundant; it is already set by an earlier inline flag group.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 287 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 546.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inners>(?<array…\" has an empty alternative at offset 885.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?<array_shape_unsealed_typ…\" has an empty alternative at offset 1485.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed_type>(…\" has an empty alternative at offset 1545.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1568.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2317 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_b>…\" has an empty alternative at offset 2447.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_d>…\" has an empty alternative at offset 2695.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template>(?<callab…\" has an empty alternative at offset 3001.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_reference>…\" has an empty alternative at offset 3278.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_variadic>…\" has an empty alternative at offset 3351.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_name>\\h*…\" has an empty alternative at offset 3427.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_optional>…\" has an empty alternative at offset 3495.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_arguments>(?<calla…\" has an empty alternative at offset 3720.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
@@ -3296,28 +3296,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5539 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5746 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6899 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7744.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
@@ -3325,7 +3325,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/Fixer/Phpdoc/PhpdocNoDuplicateTypesFixer.php#L90-L96",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/PhpdocNoDuplicateTypesFixer.php#L90-L96",
             "snippet": [
                 {
                     "number": 90,
@@ -3412,112 +3412,112 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag 'x' is redundant; it is already set by an earlier inline flag group.",
+                    "message": "Inline flag 'x' in \"(?x)\" at offset 84 is redundant; it is already set by an earlier inline flag group.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 287 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 546.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inners>(?<array…\" has an empty alternative at offset 885.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?<array_shape_unsealed_typ…\" has an empty alternative at offset 1485.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed_type>(…\" has an empty alternative at offset 1545.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1568.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2317 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_b>…\" has an empty alternative at offset 2447.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_d>…\" has an empty alternative at offset 2695.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template>(?<callab…\" has an empty alternative at offset 3001.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_reference>…\" has an empty alternative at offset 3278.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_variadic>…\" has an empty alternative at offset 3351.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_name>\\h*…\" has an empty alternative at offset 3427.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_optional>…\" has an empty alternative at offset 3495.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_arguments>(?<calla…\" has an empty alternative at offset 3720.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
@@ -3531,28 +3531,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5539 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5746 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6899 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7744.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
@@ -3560,7 +3560,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/Fixer/Phpdoc/PhpdocNullableTypeFixer.php#L132-L138",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/PhpdocNullableTypeFixer.php#L132-L138",
             "snippet": [
                 {
                     "number": 132,
@@ -3647,7 +3647,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\n\" at offset 6 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -3655,7 +3655,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/Fixer/Phpdoc/PhpdocParamOrderFixer.php#L252-L258",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/PhpdocParamOrderFixer.php#L252-L258",
             "snippet": [
                 {
                     "number": 252,
@@ -3798,7 +3798,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/Fixer/Phpdoc/PhpdocTrimFixer.php#L89-L95",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/PhpdocTrimFixer.php#L89-L95",
             "snippet": [
                 {
                     "number": 89,
@@ -3893,7 +3893,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/Fixer/Phpdoc/PhpdocTrimFixer.php#L108-L114",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/PhpdocTrimFixer.php#L108-L114",
             "snippet": [
                 {
                     "number": 108,
@@ -3980,112 +3980,112 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag 'x' is redundant; it is already set by an earlier inline flag group.",
+                    "message": "Inline flag 'x' in \"(?x)\" at offset 84 is redundant; it is already set by an earlier inline flag group.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 287 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 546.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_inners>(?<array…\" has an empty alternative at offset 885.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?<array_shape_unsealed_typ…\" has an empty alternative at offset 1485.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed_type>(…\" has an empty alternative at offset 1545.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1568.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2317 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_b>…\" has an empty alternative at offset 2447.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template_inner_d>…\" has an empty alternative at offset 2695.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_template>(?<callab…\" has an empty alternative at offset 3001.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_reference>…\" has an empty alternative at offset 3278.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_variadic>…\" has an empty alternative at offset 3351.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_name>\\h*…\" has an empty alternative at offset 3427.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_argument_is_optional>…\" has an empty alternative at offset 3495.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in named group \"(?<callable_arguments>(?<calla…\" has an empty alternative at offset 3720.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 },
@@ -4099,28 +4099,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5539 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5746 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6899 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7744.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
@@ -4128,7 +4128,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/Fixer/Phpdoc/PhpdocTypesOrderFixer.php#L185-L191",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/PhpdocTypesOrderFixer.php#L185-L191",
             "snippet": [
                 {
                     "number": 185,
@@ -4223,7 +4223,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/Fixer/Phpdoc/PhpdocVarAnnotationCorrectOrderFixer.php#L74-L80",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/PhpdocVarAnnotationCorrectOrderFixer.php#L74-L80",
             "snippet": [
                 {
                     "number": 74,
@@ -4486,7 +4486,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"\\R{1}\" at offset 0 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -4499,7 +4499,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/b7e33865976d97a42197421894643df853b0c1e0/src/Fixer/Whitespace/MethodChainingIndentationFixer.php#L182-L188",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Whitespace/MethodChainingIndentationFixer.php#L182-L188",
             "snippet": [
                 {
                     "number": 182,

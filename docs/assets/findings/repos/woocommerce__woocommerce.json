@@ -1,7 +1,7 @@
 {
     "repo": "woocommerce/woocommerce",
     "github": "woocommerce/woocommerce",
-    "sha": "7e68ce989265a1f7e8820423b577072ba202434d",
+    "sha": "a73cd6acf94d17ea7cf5e261c997680787e26be8",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/.github/workflows/scripts/post-request-shared.php#L116-L122",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/.github/workflows/scripts/post-request-shared.php#L116-L122",
             "snippet": [
                 {
                     "number": 116,
@@ -184,7 +184,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/blueprint/src/Importers/ImportRunSql.php#L247-L253",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/blueprint/src/Importers/ImportRunSql.php#L247-L253",
             "snippet": [
                 {
                     "number": 247,
@@ -319,7 +319,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/src/Engine/Renderer/ContentRenderer/class-css-selector-normalizer.php#L99-L105",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/src/Engine/Renderer/ContentRenderer/class-css-selector-normalizer.php#L99-L105",
             "snippet": [
                 {
                     "number": 99,
@@ -426,7 +426,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L150-L156",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L150-L156",
             "snippet": [
                 {
                     "number": 150,
@@ -573,7 +573,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L157-L163",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L157-L163",
             "snippet": [
                 {
                     "number": 157,
@@ -724,7 +724,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L169-L175",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L169-L175",
             "snippet": [
                 {
                     "number": 169,
@@ -871,7 +871,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L176-L182",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L176-L182",
             "snippet": [
                 {
                     "number": 176,
@@ -1010,7 +1010,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L361-L367",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L361-L367",
             "snippet": [
                 {
                     "number": 361,
@@ -1157,7 +1157,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L369-L375",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L369-L375",
             "snippet": [
                 {
                     "number": 369,
@@ -1300,7 +1300,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L641-L647",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L641-L647",
             "snippet": [
                 {
                     "number": 641,
@@ -1435,7 +1435,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L645-L651",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L645-L651",
             "snippet": [
                 {
                     "number": 645,
@@ -1550,7 +1550,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" at offset 13 and \"[^,]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1558,7 +1558,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/src/Engine/class-theme-controller.php#L333-L339",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/src/Engine/class-theme-controller.php#L333-L339",
             "snippet": [
                 {
                     "number": 333,
@@ -1753,7 +1753,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[^>]*\" and \"/?\" at offset 38 can be optimized: one character set is a subset of the other.",
                     "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1761,7 +1761,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-audio.php#L36-L42",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-audio.php#L36-L42",
             "snippet": [
                 {
                     "number": 36,
@@ -1968,7 +1968,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[^>]*\" and \"/?\" at offset 38 can be optimized: one character set is a subset of the other.",
                     "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1976,7 +1976,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-audio.php#L72-L78",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-audio.php#L72-L78",
             "snippet": [
                 {
                     "number": 72,
@@ -2183,7 +2183,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s+\" at offset 22 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -2191,7 +2191,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-text.php#L116-L122",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-text.php#L116-L122",
             "snippet": [
                 {
                     "number": 116,
@@ -2386,7 +2386,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[a-zA-Z]{2,}\" at offset 45 and \"[a-zA-Z0-9\\/?=&%_.~+#-]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -2394,7 +2394,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/src/Integrations/Utils/class-html-processing-helper.php#L743-L749",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/src/Integrations/Utils/class-html-processing-helper.php#L743-L749",
             "snippet": [
                 {
                     "number": 743,
@@ -2725,7 +2725,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L155-L161",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L155-L161",
             "snippet": [
                 {
                     "number": 155,
@@ -2900,7 +2900,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L197-L203",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L197-L203",
             "snippet": [
                 {
                     "number": 197,
@@ -3035,7 +3035,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L242-L248",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L242-L248",
             "snippet": [
                 {
                     "number": 242,
@@ -3170,7 +3170,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Value/CSSString.php#L55-L61",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Value/CSSString.php#L55-L61",
             "snippet": [
                 {
                     "number": 55,
@@ -3289,7 +3289,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"(([a-z0-9]+)_){1}\" at offset 1 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -3302,7 +3302,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/packages/php/woocommerce-analytics/src/class-pixel-builder.php#L41-L47",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/packages/php/woocommerce-analytics/src/class-pixel-builder.php#L41-L47",
             "snippet": [
                 {
                     "number": 41,
@@ -3509,7 +3509,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 42 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 }
@@ -3517,7 +3517,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/includes/admin/class-wc-admin-marketplace-promotions.php#L710-L716",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/includes/admin/class-wc-admin-marketplace-promotions.php#L710-L716",
             "snippet": [
                 {
                     "number": 710,
@@ -3684,7 +3684,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s+\" at offset 7 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -3692,7 +3692,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/includes/admin/helper/class-wc-helper-sanitization.php#L32-L38",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/includes/admin/helper/class-wc-helper-sanitization.php#L32-L38",
             "snippet": [
                 {
                     "number": 32,
@@ -3843,7 +3843,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/includes/admin/helper/class-wc-helper-sanitization.php#L46-L52",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/includes/admin/helper/class-wc-helper-sanitization.php#L46-L52",
             "snippet": [
                 {
                     "number": 46,
@@ -3930,7 +3930,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" at offset 14 and \"[^']*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -3938,7 +3938,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/includes/class-wc-download-handler.php#L654-L660",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/includes/class-wc-download-handler.php#L654-L660",
             "snippet": [
                 {
                     "number": 654,
@@ -4153,7 +4153,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/includes/class-wc-product-download.php#L354-L360",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/includes/class-wc-product-download.php#L354-L360",
             "snippet": [
                 {
                     "number": 354,
@@ -4316,7 +4316,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/includes/emails/class-wc-email.php#L199-L205",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/includes/emails/class-wc-email.php#L199-L205",
             "snippet": [
                 {
                     "number": 199,
@@ -4472,7 +4472,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/includes/import/class-wc-product-csv-importer.php#L1021-L1027",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/includes/import/class-wc-product-csv-importer.php#L1021-L1027",
             "snippet": [
                 {
                     "number": 1021,
@@ -4755,7 +4755,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/includes/rest-api/Controllers/Version3/class-wc-rest-controller.php#L167-L173",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/includes/rest-api/Controllers/Version3/class-wc-rest-controller.php#L167-L173",
             "snippet": [
                 {
                     "number": 167,
@@ -4882,7 +4882,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"(([a-z0-9]+)_){1}\" at offset 1 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -4895,7 +4895,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/includes/tracks/class-wc-tracks-event.php#L18-L24",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/includes/tracks/class-wc-tracks-event.php#L18-L24",
             "snippet": [
                 {
                     "number": 18,
@@ -5110,7 +5110,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L155-L161",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L155-L161",
             "snippet": [
                 {
                     "number": 155,
@@ -5285,7 +5285,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L197-L203",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L197-L203",
             "snippet": [
                 {
                     "number": 197,
@@ -5420,7 +5420,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L242-L248",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L242-L248",
             "snippet": [
                 {
                     "number": 242,
@@ -5555,7 +5555,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/lib/packages/Sabberworm/CSS/Value/CSSString.php#L55-L61",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/lib/packages/Sabberworm/CSS/Value/CSSString.php#L55-L61",
             "snippet": [
                 {
                     "number": 55,
@@ -5674,7 +5674,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.duplicateDisjunction",
-                    "message": "Duplicate alternation branch \"94\".",
+                    "message": "Duplicate alternation branch \"94\" at offset 17.",
+                    "hint": "Remove the redundant alternative.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-alternation-branches/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.duplicateDisjunction",
+                    "message": "Duplicate alternation branch \"94\" at offset 20.",
+                    "hint": "Remove the redundant alternative.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-alternation-branches/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.duplicateDisjunction",
+                    "message": "Duplicate alternation branch \"94\" at offset 23.",
+                    "hint": "Remove the redundant alternative.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-alternation-branches/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.duplicateDisjunction",
+                    "message": "Duplicate alternation branch \"94\" at offset 26.",
                     "hint": "Remove the redundant alternative.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-alternation-branches/"
                 }
@@ -5687,7 +5708,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Admin/Features/Fulfillments/Providers/USPSShippingProvider.php#L107-L113",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Admin/Features/Fulfillments/Providers/USPSShippingProvider.php#L107-L113",
             "snippet": [
                 {
                     "number": 107,
@@ -5899,7 +5920,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L151-L157",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L151-L157",
             "snippet": [
                 {
                     "number": 151,
@@ -6067,7 +6088,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L175-L181",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L175-L181",
             "snippet": [
                 {
                     "number": 175,
@@ -6283,7 +6304,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L193-L199",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L193-L199",
             "snippet": [
                 {
                     "number": 193,
@@ -6451,7 +6472,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L194-L200",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L194-L200",
             "snippet": [
                 {
                     "number": 194,
@@ -6613,7 +6634,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"*?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"*?\" in \" *?\" at offset 5 ends the pattern, so it always matches its minimum.",
                     "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -6621,7 +6642,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Blocks/BlockTypes/CartOrderSummaryBlock.php#L73-L79",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Blocks/BlockTypes/CartOrderSummaryBlock.php#L73-L79",
             "snippet": [
                 {
                     "number": 73,
@@ -6765,7 +6786,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L245-L251",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L245-L251",
             "snippet": [
                 {
                     "number": 245,
@@ -6981,7 +7002,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L286-L292",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L286-L292",
             "snippet": [
                 {
                     "number": 286,
@@ -7149,7 +7170,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L287-L293",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L287-L293",
             "snippet": [
                 {
                     "number": 287,
@@ -7317,7 +7338,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L298-L304",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L298-L304",
             "snippet": [
                 {
                     "number": 298,
@@ -7485,7 +7506,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L302-L308",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L302-L308",
             "snippet": [
                 {
                     "number": 302,
@@ -7653,7 +7674,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L310-L316",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L310-L316",
             "snippet": [
                 {
                     "number": 310,
@@ -7821,7 +7842,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L314-L320",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L314-L320",
             "snippet": [
                 {
                     "number": 314,
@@ -7983,7 +8004,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"*?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"*?\" in \" *?\" at offset 5 ends the pattern, so it always matches its minimum.",
                     "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -7991,7 +8012,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Blocks/BlockTypes/CheckoutOrderSummaryBlock.php#L75-L81",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Blocks/BlockTypes/CheckoutOrderSummaryBlock.php#L75-L81",
             "snippet": [
                 {
                     "number": 75,
@@ -8122,14 +8143,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[A-z0-9\\/_-]\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: '_' (covered by range 'A'-'z')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 2 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 }
@@ -8137,7 +8158,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Blocks/Patterns/PatternRegistry.php#L7-L13",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Blocks/Patterns/PatternRegistry.php#L7-L13",
             "snippet": [
                 {
                     "number": 7,
@@ -8292,7 +8313,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Blocks/Utils/Utils.php#L25-L31",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Blocks/Utils/Utils.php#L25-L31",
             "snippet": [
                 {
                     "number": 25,
@@ -8447,7 +8468,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Blocks/Utils/Utils.php#L26-L32",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Blocks/Utils/Utils.php#L26-L32",
             "snippet": [
                 {
                     "number": 26,
@@ -8594,7 +8615,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[^>]*\" and \"\\/?\" at offset 27 can be optimized: one character set is a subset of the other.",
                     "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -8602,7 +8623,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Internal/Admin/OrderMilestoneEasterEgg.php#L441-L447",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Internal/Admin/OrderMilestoneEasterEgg.php#L441-L447",
             "snippet": [
                 {
                     "number": 441,
@@ -8776,7 +8797,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Internal/AgentReadiness/JsonLd.php#L22-L28",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Internal/AgentReadiness/JsonLd.php#L22-L28",
             "snippet": [
                 {
                     "number": 22,
@@ -9155,7 +9176,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" at offset 14 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -9163,7 +9184,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L70-L76",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L70-L76",
             "snippet": [
                 {
                     "number": 70,
@@ -9314,7 +9335,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" at offset 9 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -9322,7 +9343,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L78-L84",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L78-L84",
             "snippet": [
                 {
                     "number": 78,
@@ -9473,7 +9494,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" at offset 15 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -9481,7 +9502,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L79-L85",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L79-L85",
             "snippet": [
                 {
                     "number": 79,
@@ -9632,7 +9653,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" at offset 13 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -9640,7 +9661,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L80-L86",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L80-L86",
             "snippet": [
                 {
                     "number": 80,
@@ -9791,7 +9812,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" at offset 15 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -9799,7 +9820,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L81-L87",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L81-L87",
             "snippet": [
                 {
                     "number": 81,
@@ -9950,7 +9971,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" at offset 15 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -9958,7 +9979,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L82-L88",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L82-L88",
             "snippet": [
                 {
                     "number": 82,
@@ -10109,7 +10130,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" at offset 18 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -10117,7 +10138,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L83-L89",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L83-L89",
             "snippet": [
                 {
                     "number": 83,
@@ -10276,7 +10297,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/plugins/woocommerce/src/StoreApi/Authentication.php#L457-L463",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/plugins/woocommerce/src/StoreApi/Authentication.php#L457-L463",
             "snippet": [
                 {
                     "number": 457,
@@ -10419,7 +10440,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(\\n\\s+.+)+\" at offset 11 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 }
@@ -10427,7 +10448,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/7e68ce989265a1f7e8820423b577072ba202434d/tools/monorepo/check-changelogger-use.php#L86-L92",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/a73cd6acf94d17ea7cf5e261c997680787e26be8/tools/monorepo/check-changelogger-use.php#L86-L92",
             "snippet": [
                 {
                     "number": 86,

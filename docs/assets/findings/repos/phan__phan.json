@@ -1,7 +1,7 @@
 {
     "repo": "phan/phan",
     "github": "phan/phan",
-    "sha": "95e7a4b09971365a1c97cb7563d78dd81a47c7e1",
+    "sha": "82094912f048d173b03861156380d19049c3724b",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/.phan/plugins/WhitespacePlugin.php#L46-L52",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/.phan/plugins/WhitespacePlugin.php#L46-L52",
             "snippet": [
                 {
                     "number": 46,
@@ -176,7 +176,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/internal/emit_signature_map_for_php_version.php#L27-L33",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/internal/emit_signature_map_for_php_version.php#L27-L33",
             "snippet": [
                 {
                     "number": 27,
@@ -332,7 +332,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/internal/lib/IncompatibleRealStubsSignatureDetector.php#L372-L378",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/internal/lib/IncompatibleRealStubsSignatureDetector.php#L372-L378",
             "snippet": [
                 {
                     "number": 372,
@@ -528,7 +528,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/internal/lib/IncompatibleStubsSignatureDetector.php#L354-L360",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/internal/lib/IncompatibleStubsSignatureDetector.php#L354-L360",
             "snippet": [
                 {
                     "number": 354,
@@ -724,7 +724,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/internal/lib/IncompatibleXMLSignatureDetector.php#L778-L784",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/internal/lib/IncompatibleXMLSignatureDetector.php#L778-L784",
             "snippet": [
                 {
                     "number": 778,
@@ -856,7 +856,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/internal/lib/IncompatibleXMLSignatureDetector.php#L802-L808",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/internal/lib/IncompatibleXMLSignatureDetector.php#L802-L808",
             "snippet": [
                 {
                     "number": 802,
@@ -988,7 +988,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/internal/lib/IncompatibleXMLSignatureDetector.php#L985-L991",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/internal/lib/IncompatibleXMLSignatureDetector.php#L985-L991",
             "snippet": [
                 {
                     "number": 985,
@@ -1120,7 +1120,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/internal/lib/IncompatibleXMLSignatureDetector.php#L1039-L1045",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/internal/lib/IncompatibleXMLSignatureDetector.php#L1039-L1045",
             "snippet": [
                 {
                     "number": 1039,
@@ -1267,14 +1267,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 473 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 550 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
@@ -1344,7 +1344,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1371 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -1358,7 +1358,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" and \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1484 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -1386,21 +1386,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 1790 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 1867 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" and \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1919 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -1464,7 +1464,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/AST/InlineVarComments.php#L536-L542",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/AST/InlineVarComments.php#L536-L542",
             "snippet": [
                 {
                     "number": 536,
@@ -1579,14 +1579,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 482 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 559 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
@@ -1656,7 +1656,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1380 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -1670,7 +1670,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" and \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1493 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -1698,21 +1698,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 1799 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 1876 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" and \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1928 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -1776,7 +1776,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/AST/InlineVarComments.php#L538-L544",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/AST/InlineVarComments.php#L538-L544",
             "snippet": [
                 {
                     "number": 538,
@@ -1891,14 +1891,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 451 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 528 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
@@ -1968,7 +1968,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1349 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -1982,7 +1982,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" and \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1462 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -2010,21 +2010,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 1768 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 1845 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" and \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1897 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -2088,7 +2088,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/BlockAnalysisVisitor.php#L626-L632",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/BlockAnalysisVisitor.php#L626-L632",
             "snippet": [
                 {
                     "number": 626,
@@ -2203,14 +2203,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 481 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 558 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
@@ -2280,7 +2280,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1379 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -2294,7 +2294,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" and \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1492 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -2322,21 +2322,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 1798 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 1875 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" and \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1927 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -2400,7 +2400,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Element/Comment/Builder.php#L244-L250",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Element/Comment/Builder.php#L244-L250",
             "snippet": [
                 {
                     "number": 244,
@@ -2515,14 +2515,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 478 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 555 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
@@ -2585,7 +2585,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1385 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -2599,7 +2599,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" and \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1498 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -2627,21 +2627,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 1804 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 1881 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" and \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1931 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -2705,7 +2705,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Element/Comment/Builder.php#L359-L365",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Element/Comment/Builder.php#L359-L365",
             "snippet": [
                 {
                     "number": 359,
@@ -2820,14 +2820,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 489 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 566 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
@@ -2890,7 +2890,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1396 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -2904,7 +2904,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" and \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1509 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -2932,21 +2932,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 1815 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 1892 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" and \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1942 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -3010,7 +3010,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Element/Comment/Builder.php#L361-L367",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Element/Comment/Builder.php#L361-L367",
             "snippet": [
                 {
                     "number": 361,
@@ -3097,7 +3097,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"*\" at offset 6 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 }
@@ -3105,7 +3105,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Element/Comment/Builder.php#L416-L422",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Element/Comment/Builder.php#L416-L422",
             "snippet": [
                 {
                     "number": 416,
@@ -3440,7 +3440,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set globally.",
+                    "message": "Inline flag '-i' in \"(?-i:numeric)\" at offset 182 overrides a flag set globally.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 }
@@ -3448,7 +3448,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Element/Comment/Builder.php#L492-L498",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Element/Comment/Builder.php#L492-L498",
             "snippet": [
                 {
                     "number": 492,
@@ -3535,7 +3535,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"*\" at offset 5 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 }
@@ -3543,7 +3543,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Element/Comment/Builder.php#L780-L786",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Element/Comment/Builder.php#L780-L786",
             "snippet": [
                 {
                     "number": 780,
@@ -3682,7 +3682,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' overrides a flag set by an earlier inline flag group.",
+                    "message": "Inline flag '-i' in \"(?-i)\" at offset 587 overrides a flag set by an earlier inline flag group.",
                     "hint": "Consider removing the outer flag or limiting it to specific groups.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 }
@@ -3690,7 +3690,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Element/Comment/Builder.php#L999-L1005",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Element/Comment/Builder.php#L999-L1005",
             "snippet": [
                 {
                     "number": 999,
@@ -4669,14 +4669,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 486 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 563 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
@@ -4739,7 +4739,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1384 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -4753,7 +4753,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" and \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1497 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -4781,21 +4781,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 1803 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 1880 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" and \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1932 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -4859,7 +4859,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Element/Comment/Builder.php#L1316-L1322",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Element/Comment/Builder.php#L1316-L1322",
             "snippet": [
                 {
                     "number": 1316,
@@ -4946,7 +4946,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"*\" at offset 5 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 }
@@ -4954,7 +4954,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Element/Comment/Builder.php#L1444-L1450",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Element/Comment/Builder.php#L1444-L1450",
             "snippet": [
                 {
                     "number": 1444,
@@ -5093,7 +5093,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"*\" at offset 4 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 }
@@ -5101,7 +5101,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Element/Comment/Builder.php#L2127-L2133",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Element/Comment/Builder.php#L2127-L2133",
             "snippet": [
                 {
                     "number": 2127,
@@ -5292,14 +5292,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 581 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 658 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
@@ -5369,7 +5369,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1479 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -5383,14 +5383,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\?Closure\" and \"callable\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1531 has branches \"\\\\?Closure\" and \"callable\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" and \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1592 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -5418,21 +5418,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 1898 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 1975 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" and \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 2027 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -5523,14 +5523,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 3231 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 3308 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
@@ -5600,7 +5600,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 4129 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -5614,14 +5614,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\?Closure\" and \"callable\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 4181 has branches \"\\\\?Closure\" and \"callable\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" and \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 4242 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -5649,21 +5649,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 4548 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 4625 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" and \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 4677 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -5727,7 +5727,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Element/Comment/Builder.php#L2903-L2909",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Element/Comment/Builder.php#L2903-L2909",
             "snippet": [
                 {
                     "number": 2903,
@@ -5842,14 +5842,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 590 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 667 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
@@ -5919,7 +5919,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1488 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -5933,14 +5933,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\?Closure\" and \"callable\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1540 has branches \"\\\\?Closure\" and \"callable\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" and \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1601 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -5968,21 +5968,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 1907 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 1984 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" and \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 2036 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -6073,14 +6073,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 3240 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 3317 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
@@ -6150,7 +6150,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 4138 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -6164,14 +6164,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\?Closure\" and \"callable\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 4190 has branches \"\\\\?Closure\" and \"callable\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" and \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 4251 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -6199,21 +6199,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 4557 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 4634 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" and \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 4686 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -6277,7 +6277,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Element/Comment/Builder.php#L2905-L2911",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Element/Comment/Builder.php#L2905-L2911",
             "snippet": [
                 {
                     "number": 2905,
@@ -6364,7 +6364,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^- .\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -6372,7 +6372,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Element/Comment/Builder.php#L3694-L3700",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Element/Comment/Builder.php#L3694-L3700",
             "snippet": [
                 {
                     "number": 3694,
@@ -6519,7 +6519,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^- .\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -6527,7 +6527,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Element/Comment/Builder.php#L3699-L3705",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Element/Comment/Builder.php#L3699-L3705",
             "snippet": [
                 {
                     "number": 3699,
@@ -6674,7 +6674,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^- .\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 28 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -6682,7 +6682,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Element/Comment/Builder.php#L3702-L3708",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Element/Comment/Builder.php#L3702-L3708",
             "snippet": [
                 {
                     "number": 3702,
@@ -6901,7 +6901,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 49 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
@@ -6915,7 +6915,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 126 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -6923,7 +6923,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Type.php#L1289-L1295",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Type.php#L1289-L1295",
             "snippet": [
                 {
                     "number": 1289,
@@ -7033,7 +7033,7 @@
                 "limit": 100000
             },
             "subject": "KEY-OF<\\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* !>",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Type.php#L1398-L1404",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Type.php#L1398-L1404",
             "snippet": [
                 {
                     "number": 1398,
@@ -7460,7 +7460,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 49 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
@@ -7474,7 +7474,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 126 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -7482,7 +7482,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Type.php#L2108-L2114",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Type.php#L2108-L2114",
             "snippet": [
                 {
                     "number": 2108,
@@ -7569,7 +7569,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^- .\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -7577,7 +7577,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Language/Type/LiteralStringType.php#L119-L125",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Language/Type/LiteralStringType.php#L119-L125",
             "snippet": [
                 {
                     "number": 119,
@@ -7737,7 +7737,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Library/ConversionSpec.php#L55-L61",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Library/ConversionSpec.php#L55-L61",
             "snippet": [
                 {
                     "number": 55,
@@ -7824,15 +7824,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 1 \"([A-Za-z_][A-Za-z0-9_]*|)\" has an empty alternative at offset 26.",
+                    "hint": "Write \"?\" inside the group if the empty string should be allowed, as in \"(a?)\" for \"(a|)\": outside, as in \"(a)?\", it leaves the group unset where it now captures \"\".",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Library/RegexKeyExtractor.php#L556-L562",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Library/RegexKeyExtractor.php#L556-L562",
             "snippet": [
                 {
                     "number": 556,
@@ -8055,7 +8055,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"*\" at offset 13 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 }
@@ -8063,7 +8063,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Parse/ParseVisitor.php#L575-L581",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Parse/ParseVisitor.php#L575-L581",
             "snippet": [
                 {
                     "number": 575,
@@ -8266,7 +8266,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"*\" at offset 13 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 },
@@ -8301,14 +8301,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 481 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 558 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
@@ -8372,7 +8372,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Parse/ParseVisitor.php#L589-L595",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Parse/ParseVisitor.php#L589-L595",
             "snippet": [
                 {
                     "number": 589,
@@ -8487,14 +8487,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 423 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 500 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
@@ -8557,7 +8557,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1321 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -8571,7 +8571,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" and \"[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1434 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -8599,21 +8599,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9…\" at offset 1740 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_…\" at offset 1817 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" and \"\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1869 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -8677,7 +8677,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/src/Phan/Plugin/Internal/MethodSearcherPlugin.php#L67-L73",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/src/Phan/Plugin/Internal/MethodSearcherPlugin.php#L67-L73",
             "snippet": [
                 {
                     "number": 67,
@@ -8764,7 +8764,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\w+\" at offset 12 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -8772,7 +8772,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/tool/validate_stubs.php#L90-L96",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/tool/validate_stubs.php#L90-L96",
             "snippet": [
                 {
                     "number": 90,
@@ -8928,7 +8928,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/tool/validate_stubs.php#L92-L98",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/tool/validate_stubs.php#L92-L98",
             "snippet": [
                 {
                     "number": 92,
@@ -9084,7 +9084,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/95e7a4b09971365a1c97cb7563d78dd81a47c7e1/tool/validate_stubs.php#L93-L99",
+            "permalink": "https://github.com/phan/phan/blob/82094912f048d173b03861156380d19049c3724b/tool/validate_stubs.php#L93-L99",
             "snippet": [
                 {
                     "number": 93,

@@ -276,14 +276,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^(\\w|\\d|\\'|\"|\\.|\\!|\\?|;|,|\\|…\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: '|' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\d\" at offset 6 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -426,7 +426,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[(\\'|\"|\\.|\\!|\\?|;|,|\\|\\/|\\-|:|…\" at offset 3 holds redundant elements.",
                     "hint": "Redundant elements: '|' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -868,7 +868,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.dotNewline",
-                    "message": "Alternation (.|\\n) is an anti-pattern for matching any character including newlines.",
+                    "message": "Alternation \".|\\n\" at offset 58 is an anti-pattern for matching any character including newlines.",
                     "hint": "Use the \"s\" (PCRE_DOTALL) flag to make \".\" match newlines, or use [\\s\\S] instead of (.|\\n).",
                     "docs": "https://php-regex.com/reference/rules/dot-or-newline-alternation/"
                 }

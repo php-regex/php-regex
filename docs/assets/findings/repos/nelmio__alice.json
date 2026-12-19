@@ -21,14 +21,14 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.propertyWithoutU",
-                    "message": "Without the /u flag, Unicode property \"\\p{L}\" only covers the first 256 code points.",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 19 only covers the first 256 code points.",
                     "hint": "Add the /u flag to match beyond the first 256 code points.",
                     "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"*?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"*?\" in \".*?\" at offset 39 ends the pattern, so it always matches its minimum.",
                     "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -255,7 +255,7 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.propertyWithoutU",
-                    "message": "Without the /u flag, Unicode property \"\\p{L}\" only covers the first 256 code points.",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 1 only covers the first 256 code points.",
                     "hint": "Add the /u flag to match beyond the first 256 code points.",
                     "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
                 }
@@ -386,7 +386,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"+?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"+?\" in \"[^\\ ]+?\" at offset 30 ends the pattern, so it always matches its minimum.",
                     "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -607,7 +607,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \".\" and \"\\r?\\n\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 9 has branches \".\" and \"\\r?\\n\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -804,7 +804,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \".\" and \"\\r?\\n\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 18 has branches \".\" and \"\\r?\\n\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }

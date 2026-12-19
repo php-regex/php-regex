@@ -21,14 +21,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag '-i' is redundant; the flag is not set at this position.",
+                    "message": "Inline flag '-i' in \"(?-i:GET|POST|OPTIONS|HEAD|DEL…\" at offset 1 is redundant; the flag is not set at this position.",
                     "hint": "Remove '-i' from the inline flag group; it has no effect unless the flag is enabled first.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag '-i' is redundant; the flag is not set at this position.",
+                    "message": "Inline flag '-i' in \"(?-i:HTTP)\" at offset 65 is redundant; the flag is not set at this position.",
                     "hint": "Remove '-i' from the inline flag group; it has no effect unless the flag is enabled first.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 }
@@ -311,7 +311,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\r\" at offset 30 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -522,7 +522,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"+?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"+?\" in \"\\s+?\" at offset 75 ends the pattern, so it always matches its minimum.",
                     "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }

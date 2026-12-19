@@ -21,7 +21,7 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.multibyteInClassWithoutU",
-                    "message": "Character class holds \"°\", which without /u is the bytes \\xC2 \\xB0: the class matches each byte on its own.",
+                    "message": "Character class holds \"°\" at offset 2, which without /u is the bytes \\xC2 \\xB0: the class matches each byte on its own.",
                     "hint": "Add the /u flag; write the bytes as \\x escapes if bytes are meant.",
                     "docs": "https://php-regex.com/reference/rules/multibyte-character-in-a-class/"
                 }
@@ -172,7 +172,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[0-9.a-e:.]\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: '.' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }

@@ -1,7 +1,7 @@
 {
     "repo": "craftcms/cms",
     "github": "craftcms/cms",
-    "sha": "761592a597eb22ceab9aee5d59f5f11935c808e3",
+    "sha": "718f6c8aaeb810dba0faf55ca5aacf0668af8f12",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -11,7 +11,7 @@
         {
             "id": "f-2729d97205",
             "file": "src/db/mysql/Schema.php",
-            "line": 299,
+            "line": 290,
             "column": 19,
             "pattern": "/(UNIQUE\\s+)?KEY\\s+([^\\(\\s]+)\\s*\\(([^\\(\\)]+)\\)/mi",
             "source": "preg_match_all()",
@@ -34,10 +34,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/761592a597eb22ceab9aee5d59f5f11935c808e3/src/db/mysql/Schema.php#L296-L302",
+            "permalink": "https://github.com/craftcms/cms/blob/718f6c8aaeb810dba0faf55ca5aacf0668af8f12/src/db/mysql/Schema.php#L287-L293",
             "snippet": [
                 {
-                    "number": 296,
+                    "number": 287,
                     "focus": false,
                     "runs": [
                         [
@@ -47,7 +47,7 @@
                     ]
                 },
                 {
-                    "number": 297,
+                    "number": 288,
                     "focus": false,
                     "runs": [
                         [
@@ -57,7 +57,7 @@
                     ]
                 },
                 {
-                    "number": 298,
+                    "number": 289,
                     "focus": false,
                     "runs": [
                         [
@@ -67,7 +67,7 @@
                     ]
                 },
                 {
-                    "number": 299,
+                    "number": 290,
                     "focus": true,
                     "runs": [
                         [
@@ -205,7 +205,7 @@
                     ]
                 },
                 {
-                    "number": 300,
+                    "number": 291,
                     "focus": false,
                     "runs": [
                         [
@@ -215,7 +215,7 @@
                     ]
                 },
                 {
-                    "number": 301,
+                    "number": 292,
                     "focus": false,
                     "runs": [
                         [
@@ -225,7 +225,7 @@
                     ]
                 },
                 {
-                    "number": 302,
+                    "number": 293,
                     "focus": false,
                     "runs": [
                         [
@@ -239,7 +239,7 @@
         {
             "id": "f-81b841bc2d",
             "file": "src/db/mysql/Schema.php",
-            "line": 408,
+            "line": 399,
             "column": 23,
             "pattern": "/FOREIGN KEY\\s+\\(([^\\)]+)\\)\\s+REFERENCES\\s+([^\\(^\\s]+)\\s*\\(([^\\)]+)\\)(?:\\s+ON DELETE (\\w+))?(?:\\s+ON UPDATE (\\w+))?/mi",
             "source": "preg_match_all()",
@@ -262,10 +262,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/761592a597eb22ceab9aee5d59f5f11935c808e3/src/db/mysql/Schema.php#L405-L411",
+            "permalink": "https://github.com/craftcms/cms/blob/718f6c8aaeb810dba0faf55ca5aacf0668af8f12/src/db/mysql/Schema.php#L396-L402",
             "snippet": [
                 {
-                    "number": 405,
+                    "number": 396,
                     "focus": false,
                     "runs": [
                         [
@@ -275,7 +275,7 @@
                     ]
                 },
                 {
-                    "number": 406,
+                    "number": 397,
                     "focus": false,
                     "runs": [
                         [
@@ -285,7 +285,7 @@
                     ]
                 },
                 {
-                    "number": 407,
+                    "number": 398,
                     "focus": false,
                     "runs": [
                         [
@@ -295,7 +295,7 @@
                     ]
                 },
                 {
-                    "number": 408,
+                    "number": 399,
                     "focus": true,
                     "runs": [
                         [
@@ -533,7 +533,7 @@
                     ]
                 },
                 {
-                    "number": 409,
+                    "number": 400,
                     "focus": false,
                     "runs": [
                         [
@@ -543,7 +543,7 @@
                     ]
                 },
                 {
-                    "number": 410,
+                    "number": 401,
                     "focus": false,
                     "runs": [
                         [
@@ -553,7 +553,7 @@
                     ]
                 },
                 {
-                    "number": 411,
+                    "number": 402,
                     "focus": false,
                     "runs": [
                         [
@@ -567,7 +567,7 @@
         {
             "id": "f-86a1d19e5c",
             "file": "src/helpers/App.php",
-            "line": 331,
+            "line": 332,
             "column": 25,
             "pattern": "/^--?[\\w-]+$/",
             "source": "preg_match()",
@@ -577,7 +577,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"-?\" at offset 2 and \"[\\w-]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -585,10 +585,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/761592a597eb22ceab9aee5d59f5f11935c808e3/src/helpers/App.php#L328-L334",
+            "permalink": "https://github.com/craftcms/cms/blob/718f6c8aaeb810dba0faf55ca5aacf0668af8f12/src/helpers/App.php#L329-L335",
             "snippet": [
                 {
-                    "number": 328,
+                    "number": 329,
                     "focus": false,
                     "runs": [
                         [
@@ -598,7 +598,7 @@
                     ]
                 },
                 {
-                    "number": 329,
+                    "number": 330,
                     "focus": false,
                     "runs": [
                         [
@@ -608,7 +608,7 @@
                     ]
                 },
                 {
-                    "number": 330,
+                    "number": 331,
                     "focus": false,
                     "runs": [
                         [
@@ -618,7 +618,7 @@
                     ]
                 },
                 {
-                    "number": 331,
+                    "number": 332,
                     "focus": true,
                     "runs": [
                         [
@@ -684,7 +684,7 @@
                     ]
                 },
                 {
-                    "number": 332,
+                    "number": 333,
                     "focus": false,
                     "runs": [
                         [
@@ -694,7 +694,7 @@
                     ]
                 },
                 {
-                    "number": 333,
+                    "number": 334,
                     "focus": false,
                     "runs": [
                         [
@@ -704,7 +704,7 @@
                     ]
                 },
                 {
-                    "number": 334,
+                    "number": 335,
                     "focus": false,
                     "runs": [
                         [
@@ -718,7 +718,7 @@
         {
             "id": "f-b29de38295",
             "file": "src/helpers/ElementHelper.php",
-            "line": 291,
+            "line": 289,
             "column": 29,
             "pattern": "/^\\/+|(?<=\\/)\\/+|\\/+$/",
             "source": "preg_replace()",
@@ -736,10 +736,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/761592a597eb22ceab9aee5d59f5f11935c808e3/src/helpers/ElementHelper.php#L288-L294",
+            "permalink": "https://github.com/craftcms/cms/blob/718f6c8aaeb810dba0faf55ca5aacf0668af8f12/src/helpers/ElementHelper.php#L286-L292",
             "snippet": [
                 {
-                    "number": 288,
+                    "number": 286,
                     "focus": false,
                     "runs": [
                         [
@@ -749,7 +749,7 @@
                     ]
                 },
                 {
-                    "number": 289,
+                    "number": 287,
                     "focus": false,
                     "runs": [
                         [
@@ -759,7 +759,7 @@
                     ]
                 },
                 {
-                    "number": 290,
+                    "number": 288,
                     "focus": false,
                     "runs": [
                         [
@@ -769,7 +769,7 @@
                     ]
                 },
                 {
-                    "number": 291,
+                    "number": 289,
                     "focus": true,
                     "runs": [
                         [
@@ -851,7 +851,7 @@
                     ]
                 },
                 {
-                    "number": 292,
+                    "number": 290,
                     "focus": false,
                     "runs": [
                         [
@@ -861,7 +861,7 @@
                     ]
                 },
                 {
-                    "number": 293,
+                    "number": 291,
                     "focus": false,
                     "runs": [
                         [
@@ -871,7 +871,7 @@
                     ]
                 },
                 {
-                    "number": 294,
+                    "number": 292,
                     "focus": false,
                     "runs": [
                         [
@@ -885,7 +885,7 @@
         {
             "id": "f-c08b7d419a",
             "file": "src/helpers/FileHelper.php",
-            "line": 247,
+            "line": 231,
             "column": 34,
             "pattern": "/\\x{00a0}/iu",
             "source": "preg_replace()",
@@ -903,10 +903,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/761592a597eb22ceab9aee5d59f5f11935c808e3/src/helpers/FileHelper.php#L244-L250",
+            "permalink": "https://github.com/craftcms/cms/blob/718f6c8aaeb810dba0faf55ca5aacf0668af8f12/src/helpers/FileHelper.php#L228-L234",
             "snippet": [
                 {
-                    "number": 244,
+                    "number": 228,
                     "focus": false,
                     "runs": [
                         [
@@ -916,7 +916,7 @@
                     ]
                 },
                 {
-                    "number": 245,
+                    "number": 229,
                     "focus": false,
                     "runs": [
                         [
@@ -926,7 +926,7 @@
                     ]
                 },
                 {
-                    "number": 246,
+                    "number": 230,
                     "focus": false,
                     "runs": [
                         [
@@ -936,7 +936,7 @@
                     ]
                 },
                 {
-                    "number": 247,
+                    "number": 231,
                     "focus": true,
                     "runs": [
                         [
@@ -974,7 +974,7 @@
                     ]
                 },
                 {
-                    "number": 248,
+                    "number": 232,
                     "focus": false,
                     "runs": [
                         [
@@ -984,7 +984,7 @@
                     ]
                 },
                 {
-                    "number": 249,
+                    "number": 233,
                     "focus": false,
                     "runs": [
                         [
@@ -994,7 +994,7 @@
                     ]
                 },
                 {
-                    "number": 250,
+                    "number": 234,
                     "focus": false,
                     "runs": [
                         [
@@ -1008,7 +1008,7 @@
         {
             "id": "f-fa07087d3b",
             "file": "src/helpers/Html.php",
-            "line": 875,
+            "line": 863,
             "column": 40,
             "pattern": "/([,\\s+]+)/",
             "source": "preg_split()",
@@ -1018,7 +1018,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"+\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"+\" at offset 5 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"+\" matches a literal \"+\". If you meant to quantify a shorthand like \\w, use \\w+ outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 }
@@ -1026,10 +1026,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/761592a597eb22ceab9aee5d59f5f11935c808e3/src/helpers/Html.php#L872-L878",
+            "permalink": "https://github.com/craftcms/cms/blob/718f6c8aaeb810dba0faf55ca5aacf0668af8f12/src/helpers/Html.php#L860-L866",
             "snippet": [
                 {
-                    "number": 872,
+                    "number": 860,
                     "focus": false,
                     "runs": [
                         [
@@ -1039,7 +1039,7 @@
                     ]
                 },
                 {
-                    "number": 873,
+                    "number": 861,
                     "focus": false,
                     "runs": [
                         [
@@ -1049,7 +1049,7 @@
                     ]
                 },
                 {
-                    "number": 874,
+                    "number": 862,
                     "focus": false,
                     "runs": [
                         [
@@ -1059,7 +1059,7 @@
                     ]
                 },
                 {
-                    "number": 875,
+                    "number": 863,
                     "focus": true,
                     "runs": [
                         [
@@ -1121,7 +1121,7 @@
                     ]
                 },
                 {
-                    "number": 876,
+                    "number": 864,
                     "focus": false,
                     "runs": [
                         [
@@ -1131,7 +1131,7 @@
                     ]
                 },
                 {
-                    "number": 877,
+                    "number": 865,
                     "focus": false,
                     "runs": [
                         [
@@ -1141,7 +1141,7 @@
                     ]
                 },
                 {
-                    "number": 878,
+                    "number": 866,
                     "focus": false,
                     "runs": [
                         [
@@ -1155,7 +1155,7 @@
         {
             "id": "f-4a22e31d85",
             "file": "src/helpers/Json.php",
-            "line": 92,
+            "line": 90,
             "column": 25,
             "pattern": "/^\\s*\\{\\s*[\\r\\n]+([ \\t]+)\"/",
             "source": "preg_match()",
@@ -1165,7 +1165,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" and \"[\\r\\n]+\" at offset 9 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1173,10 +1173,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/761592a597eb22ceab9aee5d59f5f11935c808e3/src/helpers/Json.php#L89-L95",
+            "permalink": "https://github.com/craftcms/cms/blob/718f6c8aaeb810dba0faf55ca5aacf0668af8f12/src/helpers/Json.php#L87-L93",
             "snippet": [
                 {
-                    "number": 89,
+                    "number": 87,
                     "focus": false,
                     "runs": [
                         [
@@ -1186,7 +1186,7 @@
                     ]
                 },
                 {
-                    "number": 90,
+                    "number": 88,
                     "focus": false,
                     "runs": [
                         [
@@ -1196,7 +1196,7 @@
                     ]
                 },
                 {
-                    "number": 91,
+                    "number": 89,
                     "focus": false,
                     "runs": [
                         [
@@ -1206,7 +1206,7 @@
                     ]
                 },
                 {
-                    "number": 92,
+                    "number": 90,
                     "focus": true,
                     "runs": [
                         [
@@ -1304,7 +1304,7 @@
                     ]
                 },
                 {
-                    "number": 93,
+                    "number": 91,
                     "focus": false,
                     "runs": [
                         [
@@ -1314,7 +1314,7 @@
                     ]
                 },
                 {
-                    "number": 94,
+                    "number": 92,
                     "focus": false,
                     "runs": [
                         [
@@ -1324,7 +1324,7 @@
                     ]
                 },
                 {
-                    "number": 95,
+                    "number": 93,
                     "focus": false,
                     "runs": [
                         [
@@ -1371,7 +1371,7 @@
                 "limit": 100000
             },
             "subject": "<0 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\"!>",
-            "permalink": "https://github.com/craftcms/cms/blob/761592a597eb22ceab9aee5d59f5f11935c808e3/src/helpers/StringHelper.php#L1012-L1018",
+            "permalink": "https://github.com/craftcms/cms/blob/718f6c8aaeb810dba0faf55ca5aacf0668af8f12/src/helpers/StringHelper.php#L1012-L1018",
             "snippet": [
                 {
                     "number": 1012,
@@ -1658,7 +1658,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".*\" and \"/?\" at offset 13 can be optimized: one character set is a subset of the other.",
                     "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1666,7 +1666,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/761592a597eb22ceab9aee5d59f5f11935c808e3/src/helpers/StringHelper.php#L1413-L1419",
+            "permalink": "https://github.com/craftcms/cms/blob/718f6c8aaeb810dba0faf55ca5aacf0668af8f12/src/helpers/StringHelper.php#L1413-L1419",
             "snippet": [
                 {
                     "number": 1413,
@@ -1832,14 +1832,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s?\" at offset 41 and \"[^{]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Quantifier \"*\" is lazy under the U flag and ends the pattern, so it always matches its minimum.",
+                    "message": "Quantifier \"*\" in \"\\s*\" at offset 57 is lazy under the U flag and ends the pattern, so it always matches its minimum.",
                     "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -1852,7 +1852,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/761592a597eb22ceab9aee5d59f5f11935c808e3/src/helpers/StringHelper.php#L1831-L1837",
+            "permalink": "https://github.com/craftcms/cms/blob/718f6c8aaeb810dba0faf55ca5aacf0668af8f12/src/helpers/StringHelper.php#L1831-L1837",
             "snippet": [
                 {
                     "number": 1831,
@@ -2091,7 +2091,7 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.multibyteInClassWithoutU",
-                    "message": "Character class holds \"‘\", which without /u is the bytes \\xE2 \\x80 \\x98: the class matches each byte on its own.",
+                    "message": "Character class holds \"‘\" at offset 3, which without /u is the bytes \\xE2 \\x80 \\x98: the class matches each byte on its own.",
                     "hint": "Add the /u flag; write the bytes as \\x escapes if bytes are meant.",
                     "docs": "https://php-regex.com/reference/rules/multibyte-character-in-a-class/"
                 }
@@ -2099,7 +2099,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/761592a597eb22ceab9aee5d59f5f11935c808e3/src/helpers/StringHelper.php#L2467-L2473",
+            "permalink": "https://github.com/craftcms/cms/blob/718f6c8aaeb810dba0faf55ca5aacf0668af8f12/src/helpers/StringHelper.php#L2467-L2473",
             "snippet": [
                 {
                     "number": 2467,
@@ -2218,7 +2218,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/761592a597eb22ceab9aee5d59f5f11935c808e3/src/models/ProjectConfigData.php#L170-L176",
+            "permalink": "https://github.com/craftcms/cms/blob/718f6c8aaeb810dba0faf55ca5aacf0668af8f12/src/models/ProjectConfigData.php#L170-L176",
             "snippet": [
                 {
                     "number": 170,
@@ -2313,7 +2313,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/761592a597eb22ceab9aee5d59f5f11935c808e3/src/models/ProjectConfigData.php#L190-L196",
+            "permalink": "https://github.com/craftcms/cms/blob/718f6c8aaeb810dba0faf55ca5aacf0668af8f12/src/models/ProjectConfigData.php#L190-L196",
             "snippet": [
                 {
                     "number": 190,
@@ -2390,7 +2390,7 @@
         {
             "id": "f-d75ef8b0b7",
             "file": "src/services/Composer.php",
-            "line": 307,
+            "line": 308,
             "column": 24,
             "pattern": "/^(?:php(?:-64bit|-ipv6|-zts|-debug)?|hhvm|(?:ext|lib)-[a-z0-9](?:[_.-]?[a-z0-9]+)*|composer(?:-(?:plugin|runtime)-api)?)$/iD",
             "source": "preg_match()",
@@ -2423,10 +2423,10 @@
                 "limit": 100000
             },
             "subject": "EXT-0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!",
-            "permalink": "https://github.com/craftcms/cms/blob/761592a597eb22ceab9aee5d59f5f11935c808e3/src/services/Composer.php#L304-L310",
+            "permalink": "https://github.com/craftcms/cms/blob/718f6c8aaeb810dba0faf55ca5aacf0668af8f12/src/services/Composer.php#L305-L311",
             "snippet": [
                 {
-                    "number": 304,
+                    "number": 305,
                     "focus": false,
                     "runs": [
                         [
@@ -2436,7 +2436,7 @@
                     ]
                 },
                 {
-                    "number": 305,
+                    "number": 306,
                     "focus": false,
                     "runs": [
                         [
@@ -2446,7 +2446,7 @@
                     ]
                 },
                 {
-                    "number": 306,
+                    "number": 307,
                     "focus": false,
                     "runs": [
                         [
@@ -2456,7 +2456,7 @@
                     ]
                 },
                 {
-                    "number": 307,
+                    "number": 308,
                     "focus": true,
                     "runs": [
                         [
@@ -2722,7 +2722,7 @@
                     ]
                 },
                 {
-                    "number": 308,
+                    "number": 309,
                     "focus": false,
                     "runs": [
                         [
@@ -2732,7 +2732,7 @@
                     ]
                 },
                 {
-                    "number": 309,
+                    "number": 310,
                     "focus": false,
                     "runs": [
                         [
@@ -2742,7 +2742,7 @@
                     ]
                 },
                 {
-                    "number": 310,
+                    "number": 311,
                     "focus": false,
                     "runs": [
                         [
@@ -2756,7 +2756,7 @@
         {
             "id": "f-72d0151c91",
             "file": "src/web/RedirectRule.php",
-            "line": 74,
+            "line": 73,
             "column": 51,
             "pattern": "/<([\\w._-]+):?([^>]+)?>/",
             "source": "preg_replace_callback()",
@@ -2766,7 +2766,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"_\" at offset 6 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -2774,10 +2774,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/761592a597eb22ceab9aee5d59f5f11935c808e3/src/web/RedirectRule.php#L71-L77",
+            "permalink": "https://github.com/craftcms/cms/blob/718f6c8aaeb810dba0faf55ca5aacf0668af8f12/src/web/RedirectRule.php#L70-L76",
             "snippet": [
                 {
-                    "number": 71,
+                    "number": 70,
                     "focus": false,
                     "runs": [
                         [
@@ -2787,7 +2787,7 @@
                     ]
                 },
                 {
-                    "number": 72,
+                    "number": 71,
                     "focus": false,
                     "runs": [
                         [
@@ -2797,7 +2797,7 @@
                     ]
                 },
                 {
-                    "number": 73,
+                    "number": 72,
                     "focus": false,
                     "runs": [
                         [
@@ -2807,7 +2807,7 @@
                     ]
                 },
                 {
-                    "number": 74,
+                    "number": 73,
                     "focus": true,
                     "runs": [
                         [
@@ -2909,7 +2909,7 @@
                     ]
                 },
                 {
-                    "number": 75,
+                    "number": 74,
                     "focus": false,
                     "runs": [
                         [
@@ -2919,7 +2919,7 @@
                     ]
                 },
                 {
-                    "number": 76,
+                    "number": 75,
                     "focus": false,
                     "runs": [
                         [
@@ -2929,7 +2929,7 @@
                     ]
                 },
                 {
-                    "number": 77,
+                    "number": 76,
                     "focus": false,
                     "runs": [
                         [
@@ -2943,7 +2943,7 @@
         {
             "id": "f-c80a0b0e37",
             "file": "src/web/twig/variables/Cp.php",
-            "line": 395,
+            "line": 396,
             "column": 51,
             "pattern": "/[^\\w\\-_]/",
             "source": "preg_replace()",
@@ -2953,7 +2953,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"_\" at offset 6 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -2961,24 +2961,14 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/761592a597eb22ceab9aee5d59f5f11935c808e3/src/web/twig/variables/Cp.php#L392-L398",
+            "permalink": "https://github.com/craftcms/cms/blob/718f6c8aaeb810dba0faf55ca5aacf0668af8f12/src/web/twig/variables/Cp.php#L393-L399",
             "snippet": [
-                {
-                    "number": 392,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
                 {
                     "number": 393,
                     "focus": false,
                     "runs": [
                         [
-                            "            $item['subnav'] ??= false;",
+                            "",
                             ""
                         ]
                     ]
@@ -2988,13 +2978,23 @@
                     "focus": false,
                     "runs": [
                         [
-                            "",
+                            "            $item['subnav'] ??= false;",
                             ""
                         ]
                     ]
                 },
                 {
                     "number": 395,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 396,
                     "focus": true,
                     "runs": [
                         [
@@ -3032,7 +3032,7 @@
                     ]
                 },
                 {
-                    "number": 396,
+                    "number": 397,
                     "focus": false,
                     "runs": [
                         [
@@ -3042,7 +3042,7 @@
                     ]
                 },
                 {
-                    "number": 397,
+                    "number": 398,
                     "focus": false,
                     "runs": [
                         [
@@ -3052,7 +3052,7 @@
                     ]
                 },
                 {
-                    "number": 398,
+                    "number": 399,
                     "focus": false,
                     "runs": [
                         [

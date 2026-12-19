@@ -299,7 +299,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\t\" at offset 10 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -462,14 +462,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[ \\t\\x0d\\n\\r\\f]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: '\\x0D' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\x0d\" at offset 4 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -612,7 +612,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"\\_\" at offset 21 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -962,7 +962,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[a-zA-Z_\\x80-\\xff\\][\\a-zA-Z0-9…\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: range 'a'-'z' (covered by range '\\x07'-'z'), '_' (covered by range '\\x07'-'z'), ']' (covered by range '\\x07'-'z'), '[' (covered by range '\\x07'-'z') (and 3 more).",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }

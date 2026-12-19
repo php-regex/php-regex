@@ -1,7 +1,7 @@
 {
     "repo": "api-platform/core",
     "github": "api-platform/core",
-    "sha": "f49aa32b8226b6015d29141e534e6c6bb507126e",
+    "sha": "f115d93ca1e08895e5e881c535101fec347b21d6",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -21,7 +21,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
+                    "message": "Character class element \"_\" at offset 7 is a duplicate that adds no new match.",
                     "hint": "Remove the redundant character class element.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/api-platform/core/blob/f49aa32b8226b6015d29141e534e6c6bb507126e/src/JsonApi/Serializer/ItemNormalizerTrait.php#L171-L177",
+            "permalink": "https://github.com/api-platform/core/blob/f115d93ca1e08895e5e881c535101fec347b21d6/src/JsonApi/Serializer/ItemNormalizerTrait.php#L171-L177",
             "snippet": [
                 {
                     "number": 171,
@@ -172,7 +172,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"+\" repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
+                    "message": "Quantifier \"+\" in \"(^|_|\\.)+\" at offset 0 repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 }
@@ -180,7 +180,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/api-platform/core/blob/f49aa32b8226b6015d29141e534e6c6bb507126e/src/Metadata/Util/CamelCaseToSnakeCaseNameConverter.php#L53-L59",
+            "permalink": "https://github.com/api-platform/core/blob/f115d93ca1e08895e5e881c535101fec347b21d6/src/Metadata/Util/CamelCaseToSnakeCaseNameConverter.php#L53-L59",
             "snippet": [
                 {
                     "number": 53,
@@ -339,7 +339,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/api-platform/core/blob/f49aa32b8226b6015d29141e534e6c6bb507126e/src/Metadata/Util/CompositeIdentifierParser.php#L22-L28",
+            "permalink": "https://github.com/api-platform/core/blob/f115d93ca1e08895e5e881c535101fec347b21d6/src/Metadata/Util/CompositeIdentifierParser.php#L22-L28",
             "snippet": [
                 {
                     "number": 22,

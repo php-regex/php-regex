@@ -28,7 +28,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^\\\\\\\\]\" at offset 241 holds redundant elements.",
                     "hint": "Redundant elements: '\\\\' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }

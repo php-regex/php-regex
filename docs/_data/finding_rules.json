@@ -126,7 +126,7 @@
         ]
     },
     "regex.lint.alternation.duplicateDisjunction": {
-        "findings": 10,
+        "findings": 14,
         "projects": 5,
         "docs": "/reference/rules/duplicate-alternation-branches/",
         "examples": [
@@ -421,7 +421,7 @@
                 "repo": "craftcms/cms",
                 "id": "f-fa07087d3b",
                 "file": "src/helpers/Html.php",
-                "line": 875,
+                "line": 863,
                 "pattern": "/([,\\s+]+)/"
             },
             {
@@ -692,7 +692,7 @@
         ]
     },
     "regex.lint.flag.useless.i": {
-        "findings": 540,
+        "findings": 541,
         "projects": 86,
         "docs": "/reference/rules/useless-flag-i-caseless/",
         "examples": [
@@ -812,7 +812,7 @@
                 "repo": "freescout-help-desk/freescout",
                 "id": "f-21dc8c8a8f",
                 "file": "app/Console/Commands/FetchEmails.php",
-                "line": 1133,
+                "line": 1156,
                 "pattern": "/^[\\s]*@fwd/su"
             }
         ]
@@ -860,17 +860,10 @@
         ]
     },
     "regex.lint.group.alwaysEmptyCapture": {
-        "findings": 4,
-        "projects": 4,
+        "findings": 3,
+        "projects": 3,
         "docs": "/reference/rules/capture-that-never-captures-text/",
         "examples": [
-            {
-                "repo": "freescout-help-desk/freescout",
-                "id": "f-d6d18b0d06",
-                "file": "app/Thread.php",
-                "line": 435,
-                "pattern": "/target=['\"]?(.*?)['\"]?/i"
-            },
             {
                 "repo": "magento/magento2",
                 "id": "f-9e2d7bc086",
@@ -1021,7 +1014,7 @@
                 "repo": "freescout-help-desk/freescout",
                 "id": "f-7a259bf246",
                 "file": "app/Misc/Helper.php",
-                "line": 2117,
+                "line": 2160,
                 "pattern": "/<!--(.|\\s)*?-->/"
             },
             {
@@ -1132,8 +1125,8 @@
         ]
     },
     "regex.lint.quantifier.lazyEnd": {
-        "findings": 51,
-        "projects": 29,
+        "findings": 50,
+        "projects": 28,
         "docs": "/reference/rules/lazy-quantifier-at-the-end/",
         "examples": [
             {
@@ -1158,18 +1151,18 @@
                 "pattern": "#href=([\\\"']??)([^\\\" >]*?)\\1[^>]*#isU"
             },
             {
-                "repo": "freescout-help-desk/freescout",
-                "id": "f-d6d18b0d06",
-                "file": "app/Thread.php",
-                "line": 435,
-                "pattern": "/target=['\"]?(.*?)['\"]?/i"
-            },
-            {
                 "repo": "magento/magento2",
                 "id": "f-91b9d88162",
                 "file": "app/code/Magento/Config/Model/Config/Structure/ElementVisibility/ConcealInProduction.php",
                 "line": 90,
                 "pattern": "/(?<group>(?<section>.*?)\\/.*?)\\/.*?/"
+            },
+            {
+                "repo": "nelmio/alice",
+                "id": "f-943d00785d",
+                "file": "src/FixtureBuilder/ExpressionLanguage/Lexer/FunctionTreeTokenizer.php",
+                "line": 47,
+                "pattern": "/(.*?)<((?:.*?:)?(?:\\p{L}|_|[0-9])+?)\\((.*?)/"
             }
         ]
     },

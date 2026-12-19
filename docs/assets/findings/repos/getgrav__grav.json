@@ -21,7 +21,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"\\/{1}\" at offset 1 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -421,7 +421,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" and \"[\\r\\n]+\" at offset 3 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -888,7 +888,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[a-zd]\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: 'd' (covered by range 'a'-'z')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -2121,7 +2121,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.group.alwaysEmptyCapture",
-                    "message": "Capturing group \"(\\d+)\" never captures any text: it is empty or unset wherever the pattern matches.",
+                    "message": "Capturing group 3 \"(\\d+)\" never captures any text: it is empty or unset wherever the pattern matches.",
                     "hint": "Remove the group, or check what precedes it: a greedy repeat may take everything the group could read.",
                     "docs": "https://php-regex.com/reference/rules/capture-that-never-captures-text/"
                 }
@@ -3806,7 +3806,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.backrefAsOctal",
-                    "message": "Suspicious \\2 inside character class: this is octal (\\x02), not a backreference to group 2.",
+                    "message": "Suspicious \\2 at offset 9 inside character class: this is octal (\\x02), not a backreference to group 2.",
                     "hint": "Backreferences do not work inside character classes. If you intended to match the same text as group 2, move the check outside the class.",
                     "docs": "https://php-regex.com/reference/rules/backreference-written-inside-a-character-class/"
                 }

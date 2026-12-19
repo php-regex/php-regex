@@ -21,7 +21,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.dotNewline",
-                    "message": "Alternation (.|\\n) is an anti-pattern for matching any character including newlines.",
+                    "message": "Alternation \".|\\n\" at offset 8 is an anti-pattern for matching any character including newlines.",
                     "hint": "Use the \"s\" (PCRE_DOTALL) flag to make \".\" match newlines, or use [\\s\\S] instead of (.|\\n).",
                     "docs": "https://php-regex.com/reference/rules/dot-or-newline-alternation/"
                 }
@@ -176,7 +176,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.dotNewline",
-                    "message": "Alternation (.|\\n) is an anti-pattern for matching any character including newlines.",
+                    "message": "Alternation \".|\\n\" at offset 41 is an anti-pattern for matching any character including newlines.",
                     "hint": "Use the \"s\" (PCRE_DOTALL) flag to make \".\" match newlines, or use [\\s\\S] instead of (.|\\n).",
                     "docs": "https://php-regex.com/reference/rules/dot-or-newline-alternation/"
                 }
@@ -395,7 +395,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.dotNewline",
-                    "message": "Alternation (.|\\n) is an anti-pattern for matching any character including newlines.",
+                    "message": "Alternation \".|\\n\" at offset 19 is an anti-pattern for matching any character including newlines.",
                     "hint": "Use the \"s\" (PCRE_DOTALL) flag to make \".\" match newlines, or use [\\s\\S] instead of (.|\\n).",
                     "docs": "https://php-regex.com/reference/rules/dot-or-newline-alternation/"
                 }
@@ -574,7 +574,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"?\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"?\" at offset 11 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"?\" matches a literal \"?\". If you meant to quantify a shorthand like \\w, use \\w? outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 }
@@ -745,7 +745,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"?\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"?\" at offset 3 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"?\" matches a literal \"?\". If you meant to quantify a shorthand like \\w, use \\w? outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 }
@@ -3016,7 +3016,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"?\" is a literal character inside a character class, not a quantifier.",
+                    "message": "\"?\" at offset 3 is a literal character inside a character class, not a quantifier.",
                     "hint": "Inside [...], \"?\" matches a literal \"?\". If you meant to quantify a shorthand like \\w, use \\w? outside the class.",
                     "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
                 }
@@ -3139,7 +3139,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.dotNewline",
-                    "message": "Alternation (.|\\n) is an anti-pattern for matching any character including newlines.",
+                    "message": "Alternation \".|\\n\" at offset 36 is an anti-pattern for matching any character including newlines.",
                     "hint": "Use the \"s\" (PCRE_DOTALL) flag to make \".\" match newlines, or use [\\s\\S] instead of (.|\\n).",
                     "docs": "https://php-regex.com/reference/rules/dot-or-newline-alternation/"
                 }

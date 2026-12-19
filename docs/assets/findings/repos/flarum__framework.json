@@ -21,14 +21,14 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.multibyteInClassWithoutU",
-                    "message": "Character class holds \"“\", which without /u is the bytes \\xE2 \\x80 \\x9C: the class matches each byte on its own.",
+                    "message": "Character class holds \"“\" at offset 5, which without /u is the bytes \\xE2 \\x80 \\x9C: the class matches each byte on its own.",
                     "hint": "Add the /u flag; write the bytes as \\x escapes if bytes are meant.",
                     "docs": "https://php-regex.com/reference/rules/multibyte-character-in-a-class/"
                 },
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.multibyteInClassWithoutU",
-                    "message": "Character class holds \"”\", which without /u is the bytes \\xE2 \\x80 \\x9D: the class matches each byte on its own.",
+                    "message": "Character class holds \"”\" at offset 53, which without /u is the bytes \\xE2 \\x80 \\x9D: the class matches each byte on its own.",
                     "hint": "Add the /u flag; write the bytes as \\x escapes if bytes are meant.",
                     "docs": "https://php-regex.com/reference/rules/multibyte-character-in-a-class/"
                 }
@@ -307,14 +307,14 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.multibyteInClassWithoutU",
-                    "message": "Character class holds \"“\", which without /u is the bytes \\xE2 \\x80 \\x9C: the class matches each byte on its own.",
+                    "message": "Character class holds \"“\" at offset 5, which without /u is the bytes \\xE2 \\x80 \\x9C: the class matches each byte on its own.",
                     "hint": "Add the /u flag; write the bytes as \\x escapes if bytes are meant.",
                     "docs": "https://php-regex.com/reference/rules/multibyte-character-in-a-class/"
                 },
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.multibyteInClassWithoutU",
-                    "message": "Character class holds \"”\", which without /u is the bytes \\xE2 \\x80 \\x9D: the class matches each byte on its own.",
+                    "message": "Character class holds \"”\" at offset 53, which without /u is the bytes \\xE2 \\x80 \\x9D: the class matches each byte on its own.",
                     "hint": "Add the /u flag; write the bytes as \\x escapes if bytes are meant.",
                     "docs": "https://php-regex.com/reference/rules/multibyte-character-in-a-class/"
                 }
@@ -593,14 +593,14 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.multibyteInClassWithoutU",
-                    "message": "Character class holds \"“\", which without /u is the bytes \\xE2 \\x80 \\x9C: the class matches each byte on its own.",
+                    "message": "Character class holds \"“\" at offset 5, which without /u is the bytes \\xE2 \\x80 \\x9C: the class matches each byte on its own.",
                     "hint": "Add the /u flag; write the bytes as \\x escapes if bytes are meant.",
                     "docs": "https://php-regex.com/reference/rules/multibyte-character-in-a-class/"
                 },
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.multibyteInClassWithoutU",
-                    "message": "Character class holds \"”\", which without /u is the bytes \\xE2 \\x80 \\x9D: the class matches each byte on its own.",
+                    "message": "Character class holds \"”\" at offset 52, which without /u is the bytes \\xE2 \\x80 \\x9D: the class matches each byte on its own.",
                     "hint": "Add the /u flag; write the bytes as \\x escapes if bytes are meant.",
                     "docs": "https://php-regex.com/reference/rules/multibyte-character-in-a-class/"
                 }
