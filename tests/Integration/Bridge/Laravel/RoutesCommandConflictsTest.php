@@ -313,6 +313,29 @@ final class RoutesCommandConflictsTest extends LaravelTestCase
     }
 
     /**
+     * The router tries a route for HEAD only while it keeps HEAD: a route
+     * for GET a later route took HEAD from no longer takes a HEAD request.
+     */
+    #[Test]
+    public function test_a_route_that_lost_head_takes_no_head_request(): void
+    {
+        Route::get('/x/{id}', static fn (): string => '')->where('id', 'b')->name('x.get');
+        Route::match(['HEAD'], '/x/b', static fn (): string => '')->name('x.head');
+        Route::match(['HEAD', 'POST'], '/x/{id}', static fn (): string => '')->where('id', 'c')->name('x.other');
+
+        // Oracle: the first route keeps GET alone, and HEAD of its path goes
+        // to the route declared for it.
+        $this->assertSame('x.get', $this->matched('GET', '/x/b'));
+        $this->assertSame('x.head', $this->matched('HEAD', '/x/b'));
+        $this->assertSame('x.other', $this->matched('HEAD', '/x/c'));
+
+        [$exitCode, $output] = $this->runCommand('regex:routes', ['--show-overlaps' => true]);
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('PASS  No route conflicts detected.', $output);
+    }
+
+    /**
      * Under route:cache the compiled matcher tries every route the
      * collection lists in its order, the replaced one included: the
      * earlier route answers the method the later one replaced.

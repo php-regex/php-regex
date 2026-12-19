@@ -227,7 +227,8 @@ CHANGELOG
    trailing slashes trimmed off before it is decoded (an encoded slash,
    `%2F`, still ends it), under their methods, schemes, domains and `where()`
    constraints. A route a later one replaced for a method, domain and path
-   is read for the methods it keeps, the later route in its place; under
+   is read for the methods it keeps, the later route in its place (a
+   route for GET that lost HEAD takes no HEAD request); under
    `route:cache`, a route is read on the schemes its compiled route holds,
    none before Laravel 13, as the compiled matcher checks them. It exits
    with 1 when it lists one, `-v` adds the counts of the analysis, and the

@@ -40,6 +40,7 @@ final class RouteTable
      * @param bool                  $sortsByHost                whether it sorts the routes by their host, and may try a later one first
      * @param bool                  $groupsHostsOnAnyVariable   whether it groups the routes on any variable of their host
      * @param RouteMatcher|null     $matcher                    the matcher the framework runs, null when there is none to ask
+     * @param bool                  $takesHeadWithGet           whether a route for GET takes a HEAD request too, as Symfony's matchers send it; false where a route takes the methods it lists alone
      */
     public function __construct(
         public readonly array $routes,
@@ -49,16 +50,19 @@ final class RouteTable
         public readonly bool $sortsByHost = true,
         public readonly bool $groupsHostsOnAnyVariable = false,
         public readonly ?RouteMatcher $matcher = null,
+        public readonly bool $takesHeadWithGet = true,
     ) {}
 
     /**
      * The routes of a router that tries them in their order on the path
-     * with its trailing slashes trimmed off, as Laravel's does.
+     * with its trailing slashes trimmed off, as Laravel's does: a route
+     * for GET lists HEAD there, and a route a later one took HEAD from
+     * takes no HEAD request.
      *
      * @param list<RouteDefinition> $routes
      */
     public static function trimmingTheSlash(array $routes): self
     {
-        return new self($routes, readsTheSlash: false, sortsByHost: false);
+        return new self($routes, readsTheSlash: false, sortsByHost: false, takesHeadWithGet: false);
     }
 }
