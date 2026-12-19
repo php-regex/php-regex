@@ -406,7 +406,13 @@ final class RedosProfiler extends AbstractNodeVisitor
         // --- Standard ReDoS logic for the loops the engine may retry ---
 
         $this->endsAtomicBody = false;
-        $this->totalQuantifierDepth++;
+        // A repeat whose body reads no character stays at one place: PCRE2
+        // ends a loop of it after an iteration that matched empty, and the
+        // counts it holds, "(?:\b(?<=\w){2,3})+?", have no input to split.
+        $readsNoCharacter = Nullability::readsNoCharacter($node->node);
+        if (!$readsNoCharacter) {
+            $this->totalQuantifierDepth++;
+        }
         $isUnbounded = $this->isUnbounded($node);
 
         // Check if the immediate target is an atomic group (e.g., (? >...)+)
@@ -420,8 +426,9 @@ final class RedosProfiler extends AbstractNodeVisitor
         $entersLongCount = !$isUnbounded && !$isTargetAtomic && null !== $qMax && $qMin !== $qMax && $qMax > self::UNROLLED_COUNT;
         $loopsAround = $this->unboundedQuantifierDepth;
         $isNestedUnbounded = !$isTargetAtomic && $qMin !== $qMax && $loopsAround > 0;
+        $splitsInput = ($entersUnbounded || $entersLongCount) && !$readsNoCharacter;
 
-        if ($entersUnbounded || $entersLongCount) {
+        if ($splitsInput) {
             $this->unboundedQuantifierDepth++;
             $this->repeatingLoopDepth++;
         }
@@ -560,7 +567,7 @@ final class RedosProfiler extends AbstractNodeVisitor
 
         $this->endsAtomicBody = $wasAtomic;
         [$this->unboundedQuantifierDepth, $this->totalQuantifierDepth] = $depths;
-        if ($entersUnbounded || $entersLongCount) {
+        if ($splitsInput) {
             $this->repeatingLoopDepth--;
         }
 

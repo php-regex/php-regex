@@ -44,6 +44,7 @@ use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Redos\Exception\ModelLimitException;
+use PHPRegex\Redos\Nullability;
 
 /**
  * Builds the prioritized NFA of a pattern, Thompson style, from its AST.
@@ -1579,7 +1580,12 @@ final class PnfaBuilder
 
         $min = $bounds->min;
         $max = $bounds->max;
-        if (null !== $max && $max > 1) {
+        // An exact count of a body that reads no character, "(?=\w){2}",
+        // tests one place as many times: its copies share no input, and
+        // stand one after the other as written. A loop in the body, which
+        // may run once or not at all at that place, is left out.
+        $tests = null !== $max && $max > 1 && $min === $max && Nullability::readsNoCharacter($node->node) && !self::holdsUnboundedRepeat($node->node);
+        if (null !== $max && $max > 1 && !$tests) {
             // The copies of a bounded repeat each may match empty: PCRE tries
             // every way to share the input among them, outside the model.
             if (self::nullable($node->node)) {

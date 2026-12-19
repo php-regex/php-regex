@@ -342,15 +342,16 @@ final class PosixWordBoundaryTest extends TestCase
 
     /**
      * The hotspot the ReDoS analysis places on a counted edge is the edge
-     * and its count.
+     * and its count. A count of variable length is left to the heuristics,
+     * which place it; an exact one the proof reads as its copies.
      */
     #[Test]
     public function test_a_hotspot_on_a_quantified_edge_is_the_edge_and_its_quantifier(): void
     {
-        $hotspots = Regex::create(['cache' => null])->redos('/x[[:<:]]{2}a/')->hotspots;
+        $hotspots = Regex::create(['cache' => null])->redos('/x[[:<:]]{2,3}a/')->hotspots;
 
         $this->assertNotSame([], $hotspots);
-        $this->assertSame('[[:<:]]{2}', substr('x[[:<:]]{2}a', $hotspots[0]->start, $hotspots[0]->end - $hotspots[0]->start));
+        $this->assertSame('[[:<:]]{2,3}', substr('x[[:<:]]{2,3}a', $hotspots[0]->start, $hotspots[0]->end - $hotspots[0]->start));
     }
 
     /**

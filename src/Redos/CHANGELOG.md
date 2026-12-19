@@ -17,6 +17,16 @@ CHANGELOG
    Where `$searchCost` holds a witness the analysis stops there, every
    match paying that cost already: `$everyMatchSearchCost` is `null` and
    `isEveryMatchSearchRead()` true, as for `/a+b/`.
+ * A repeat of assertions reads no character. The proof reads an exact
+   count of them as its copies written one after the other:
+   `/(\b(?=\w){2} +)*a/` and `/([[:<:]]{2} +)*a/`, whose lookahead wants a
+   word character where ` +` reads a space, are safe (proven), and a
+   count of a loop of them, `/(?:(?:(?=a)+){2}a)*b/`, stays with the
+   heuristics. For the heuristics a loop whose body reads no character
+   splits no input, and the counts it holds do not nest in it:
+   `/(?:\b(?<=\w){2,3})+?/` and `/(?:[[:>:]]{2,3})+?/`, which PCRE2 runs
+   through 16,000 bytes in under a millisecond, are medium. All four were
+   critical.
  * The JSON of a `RedosAnalysis` names the engine that ran it `runtime`,
    `{"php": "8.4.26", "pcre": "10.49"}`, keyed as its `target` is. The PHP
    properties keep their names, `$phpVersion` and `$pcreVersion`.
