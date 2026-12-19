@@ -44,6 +44,17 @@ final class SourceQuote
      */
     private const BYTES_PER_COLUMN = 8;
 
+    /**
+     * How far apart() reads two nodes for where they part, in columns.
+     */
+    private const APART_COLUMNS = 240;
+
+    /**
+     * How much of what two nodes share apart() keeps before where they
+     * part, in columns at least.
+     */
+    private const BEFORE_THE_PART = 8;
+
     private function __construct() {}
 
     /**
@@ -59,6 +70,50 @@ final class SourceQuote
     public static function of(NodeInterface $node, LintContext $context): string
     {
         return self::cut(self::shown($node, $context, self::COLUMNS), self::COLUMNS);
+    }
+
+    /**
+     * Two nodes as of() quotes them, but each from a little before where
+     * they part, after "…", where both quotes would read alike: two
+     * branches with a long common start read apart. Read up to
+     * APART_COLUMNS columns, past which they stay as of() quotes them.
+     *
+     * @return array{string, string}
+     */
+    public static function apart(NodeInterface $one, NodeInterface $other, LintContext $context): array
+    {
+        $quotes = [self::of($one, $context), self::of($other, $context)];
+        if ($quotes[0] !== $quotes[1]) {
+            return $quotes;
+        }
+
+        $tokens = [self::tokens(self::shown($one, $context, self::APART_COLUMNS)), self::tokens(self::shown($other, $context, self::APART_COLUMNS))];
+        $common = 0;
+        while (isset($tokens[0][$common], $tokens[1][$common]) && $tokens[0][$common] === $tokens[1][$common]) {
+            $common++;
+        }
+
+        if (!isset($tokens[0][$common]) && !isset($tokens[1][$common])) {
+            return $quotes;
+        }
+
+        $from = $common;
+        for ($columns = 0; $from > 0 && $columns < self::BEFORE_THE_PART; $columns += mb_strlen($tokens[0][$from], 'UTF-8')) {
+            $from--;
+        }
+
+        // The context kept never pushes the place out of the quote: a wide
+        // escape before it is left out whole, never cut.
+        $part = max(mb_strlen($tokens[0][$common] ?? '', 'UTF-8'), mb_strlen($tokens[1][$common] ?? '', 'UTF-8'));
+        while ($from < $common && $columns + $part > self::COLUMNS - 1) {
+            $columns -= mb_strlen($tokens[0][$from], 'UTF-8');
+            $from++;
+        }
+
+        return [
+            '…'.self::cut(implode('', \array_slice($tokens[0], $from)), self::COLUMNS - 1),
+            '…'.self::cut(implode('', \array_slice($tokens[1], $from)), self::COLUMNS - 1),
+        ];
     }
 
     /**
@@ -120,8 +175,7 @@ final class SourceQuote
         }
 
         $kept = '';
-        LibraryPcre::matchAll('/\\\\[xoNpPgk]\{[^}]*\}?|\\\\[gk]<[^>]*>?|\\\\[gk]\'[^\']*\'?|\\\\g[-+]?\d+|\\\\x[0-9A-Fa-f]{1,2}|\\\\[pP][A-Za-z]|\\\\c.|\\\\\d+|\\\\.|./su', $shown, $tokens);
-        foreach ($tokens[0] ?? [] as $token) {
+        foreach (self::tokens($shown) as $token) {
             if (mb_strlen($kept.$token, 'UTF-8') > $columns) {
                 break;
             }
@@ -130,6 +184,19 @@ final class SourceQuote
         }
 
         return $kept.'…';
+    }
+
+    /**
+     * The shown text cut into what the reader takes as one: an escape
+     * whole, or one character.
+     *
+     * @return list<string>
+     */
+    private static function tokens(string $shown): array
+    {
+        LibraryPcre::matchAll('/\\\\[xoNpPgk]\{[^}]*\}?|\\\\[gk]<[^>]*>?|\\\\[gk]\'[^\']*\'?|\\\\g[-+]?\d+|\\\\x[0-9A-Fa-f]{1,2}|\\\\[pP][A-Za-z]|\\\\c.|\\\\\d+|\\\\.|./su', $shown, $tokens);
+
+        return $tokens[0] ?? [];
     }
 
     /**

@@ -61,12 +61,12 @@ final class LookaroundEdgeQuantifierTest extends TestCase
      */
     public static function provideEdgeQuantifiers(): iterable
     {
-        yield 'a range ending a lookahead' => ['pattern' => '/x(?=a{2,6})/', 'rewrite' => '/x(?=a{2})/', 'message' => '"a{2,6}" ends a lookahead: only its minimum is ever checked, "(?=a{2})" asserts the same.'];
-        yield 'a star ending a lookahead' => ['pattern' => '/(?=ab*)/', 'rewrite' => '/(?=a)/', 'message' => '"b*" ends a lookahead: only its minimum is ever checked, "(?=a)" asserts the same.'];
-        yield 'a lazy plus ending a lookahead' => ['pattern' => '/(?=a+?)a/', 'rewrite' => '/(?=a)a/', 'message' => '"a+?" ends a lookahead: only its minimum is ever checked, "(?=a)" asserts the same.'];
-        yield 'a range ending a negative lookahead' => ['pattern' => '/(?!a{2,6})a/', 'rewrite' => '/(?!a{2})a/', 'message' => '"a{2,6}" ends a lookahead: only its minimum is ever checked, "(?!a{2})" asserts the same.'];
-        yield 'a range starting a lookbehind' => ['pattern' => '/(?<=a{2,6})b/', 'rewrite' => '/(?<=a{2})b/', 'message' => '"a{2,6}" starts a lookbehind: only its minimum is ever checked, "(?<=a{2})" asserts the same.'];
-        yield 'a range ending one alternative' => ['pattern' => '/(?=b|a{2,3})/', 'rewrite' => '/(?=b|a{2})/', 'message' => '"a{2,3}" ends a lookahead: only its minimum is ever checked, "(?=b|a{2})" asserts the same.'];
+        yield 'a range ending a lookahead' => ['pattern' => '/x(?=a{2,6})/', 'rewrite' => '/x(?=a{2})/', 'message' => '"a{2,6}" at offset 4 ends a lookahead: only its minimum is ever checked, "(?=a{2})" asserts the same.'];
+        yield 'a star ending a lookahead' => ['pattern' => '/(?=ab*)/', 'rewrite' => '/(?=a)/', 'message' => '"b*" at offset 4 ends a lookahead: only its minimum is ever checked, "(?=a)" asserts the same.'];
+        yield 'a lazy plus ending a lookahead' => ['pattern' => '/(?=a+?)a/', 'rewrite' => '/(?=a)a/', 'message' => '"a+?" at offset 3 ends a lookahead: only its minimum is ever checked, "(?=a)" asserts the same.'];
+        yield 'a range ending a negative lookahead' => ['pattern' => '/(?!a{2,6})a/', 'rewrite' => '/(?!a{2})a/', 'message' => '"a{2,6}" at offset 3 ends a lookahead: only its minimum is ever checked, "(?!a{2})" asserts the same.'];
+        yield 'a range starting a lookbehind' => ['pattern' => '/(?<=a{2,6})b/', 'rewrite' => '/(?<=a{2})b/', 'message' => '"a{2,6}" at offset 4 starts a lookbehind: only its minimum is ever checked, "(?<=a{2})" asserts the same.'];
+        yield 'a range ending one alternative' => ['pattern' => '/(?=b|a{2,3})/', 'rewrite' => '/(?=b|a{2})/', 'message' => '"a{2,3}" at offset 5 ends a lookahead: only its minimum is ever checked, "(?=b|a{2})" asserts the same.'];
     }
 
     #[Test]

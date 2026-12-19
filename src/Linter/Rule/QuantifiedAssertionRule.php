@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\NodeInterface;
@@ -74,28 +75,31 @@ final class QuantifiedAssertionRule extends AbstractLintRule
             // it, so "/[[:<:]]*a/" matches as "/\ba/" and not as "/a/".
             $edge = substr($context->pattern->source, $node->getStartPosition(), 7);
             if (isset(self::WORD_EDGES[$edge])) {
-                return [new RuleViolation(
+                return [RuleViolation::at(
                     self::ID,
-                    \sprintf('Quantifier "%s" lets the match skip the word character "%s" looks for: its word boundary stays.', $node->quantifier, $edge),
+                    self::quantifier($node, $context),
                     $node->getStartPosition(),
+                    \sprintf(' lets the match skip the word character "%s" looks for: its word boundary stays.', $edge),
                     \sprintf('The pattern matches as with "\b" here: write "\b", or remove the quantifier to require the %s of a word.', self::WORD_EDGES[$edge]),
                     end: $node->getEndPosition(),
                 )];
             }
 
-            return [new RuleViolation(
+            return [RuleViolation::at(
                 self::ID,
-                \sprintf('Quantifier "%s" lets the match skip the assertion, so it constrains nothing.', $node->quantifier),
+                self::quantifier($node, $context),
                 $node->getStartPosition(),
+                ' lets the match skip the assertion, so it constrains nothing.',
                 'Remove the quantifier to require the assertion, or remove the assertion.',
                 end: $node->getEndPosition(),
             )];
         }
 
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            \sprintf('Quantifier "%s" on an assertion changes nothing: PCRE checks it once.', $node->quantifier),
+            self::quantifier($node, $context),
             $node->getStartPosition(),
+            ' changes nothing on an assertion: PCRE checks it once.',
             'Remove the quantifier.',
             end: $node->getEndPosition(),
         )];
@@ -114,5 +118,13 @@ final class QuantifiedAssertionRule extends AbstractLintRule
         }
 
         return false;
+    }
+
+    /**
+     * The quantifier, then the assertion it repeats with it, as written.
+     */
+    private static function quantifier(QuantifierNode $node, LintContext $context): string
+    {
+        return \sprintf('Quantifier "%s" in "%s"', $node->quantifier, SourceQuote::of($node, $context));
     }
 }

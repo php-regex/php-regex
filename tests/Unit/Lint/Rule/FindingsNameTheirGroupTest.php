@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
+use PHPRegex\Linter\Rule\AlwaysEmptyCaptureRule;
 use PHPRegex\Linter\Rule\GroupIndex;
 use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Linter\Rule\NestedQuantifierRule;
@@ -20,6 +21,7 @@ use PHPRegex\Linter\Rule\PatternInfo;
 use PHPRegex\Linter\Rule\QuantifiedCapturingGroupRule;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Parser\Analysis\CharSetAnalyzer;
+use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Tests\Support\PcreGates;
@@ -259,6 +261,33 @@ final class FindingsNameTheirGroupTest extends TestCase
         $this->assertCount(1, $violations);
         $this->assertSame('Quantified named group "(?<n>a)" with "+": only the last iteration\'s capture is retained.', $violations[0]->message);
         $this->assertNull($violations[0]->messageWithoutOffset);
+    }
+
+    #[Test]
+    public function test_a_capture_that_never_captures_without_group_numbers_reads_its_offset(): void
+    {
+        // The group is empty wherever the pattern matches.
+        $this->assertSame(1, preg_match('/a+(a*)/', 'aa', $matches));
+        $this->assertSame(['aa', ''], $matches);
+
+        $tree = Regex::create(['cache' => null])->parse('/a+(a*)/');
+        $this->assertInstanceOf(SequenceNode::class, $tree->pattern);
+        $group = $tree->pattern->children[1];
+        $this->assertInstanceOf(GroupNode::class, $group);
+
+        $context = new LintContext(
+            new PatternInfo($tree->flags, $tree->delimiter, 'a+(a*)', false, 'a+(a*)'),
+            new GroupIndex(0, [], [], [], false),
+            new CharSetAnalyzer($tree->flags),
+        );
+        $context->pushParent($tree->pattern);
+
+        $violations = (new AlwaysEmptyCaptureRule())->check($group, $context);
+
+        $this->assertCount(1, $violations);
+        $this->assertSame('Capturing group "(a*)" at offset 2 never captures any text: it is empty or unset wherever the pattern matches.', $violations[0]->message);
+        $this->assertSame(2, $violations[0]->offset);
+        $this->assertSame('Capturing group "(a*)" never captures any text: it is empty or unset wherever the pattern matches.', $violations[0]->messageWithoutOffset);
     }
 
     /**

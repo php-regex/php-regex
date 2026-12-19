@@ -70,15 +70,11 @@ final class BackrefAsOctalInCharClassRule extends AbstractLintRule
                 continue;
             }
 
-            return [new RuleViolation(
+            return [RuleViolation::at(
                 self::ID,
-                \sprintf(
-                    'Suspicious \\%d inside character class: this is octal (\\x%02X), not a backreference to group %d.',
-                    $num,
-                    $part->codePoint,
-                    $num,
-                ),
+                \sprintf('Suspicious \\%d', $num),
                 $part->startPosition,
+                \sprintf(' inside character class: this is octal (\\x%02X), not a backreference to group %d.', $part->codePoint, $num),
                 \sprintf(
                     'Backreferences do not work inside character classes. '
                     .'If you intended to match the same text as group %d, move the check outside the class.',

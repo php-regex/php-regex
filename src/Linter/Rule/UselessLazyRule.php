@@ -105,10 +105,11 @@ final class UselessLazyRule extends AbstractLintRule
 
         $written = LanguageQuestions::text($node, $context);
 
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            \sprintf('Lazy quantifier "%s" matches what "%s" matches: the lazy marker changes nothing.', $written, substr($written, 0, -1)),
+            \sprintf('Lazy quantifier "%s"', $written),
             $start,
+            \sprintf(' matches what "%s" matches: the lazy marker changes nothing.', substr($written, 0, -1)),
             'Drop the "?".',
             LintSeverity::Style,
             $end,

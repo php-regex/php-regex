@@ -45,20 +45,22 @@ final class SuspiciousEscapeRule extends AbstractLintRule
         }
 
         if (CharLiteralType::Unicode === $node->type && $node->codePoint > 0x10FFFF) {
-            return [new RuleViolation(
+            return [RuleViolation::at(
                 self::ID,
-                \sprintf('Suspicious Unicode escape "%s" (out of range).', $node->originalRepresentation),
+                \sprintf('Suspicious Unicode escape "%s"', $node->originalRepresentation),
                 $node->startPosition,
+                ' (out of range).',
                 end: $node->getEndPosition(),
             )];
         }
 
         // Past "\377", an octal escape is a code point in UTF mode only.
         if (\in_array($node->type, [CharLiteralType::Octal, CharLiteralType::OctalLegacy], true) && $node->codePoint > 0xFF && !$context->pattern->unicodeMode) {
-            return [new RuleViolation(
+            return [RuleViolation::at(
                 self::ID,
-                \sprintf('Suspicious octal escape "%s" (out of range).', $node->originalRepresentation),
+                \sprintf('Suspicious octal escape "%s"', $node->originalRepresentation),
                 $node->startPosition,
+                ' (out of range).',
                 end: $node->getEndPosition(),
             )];
         }
@@ -69,10 +71,11 @@ final class SuspiciousEscapeRule extends AbstractLintRule
             if (LibraryPcre::match('/^\\\\N\\{(.+)}$/', $name, $matches) && !LibraryPcre::match('/^U\\+[0-9A-Fa-f]+$/', $matches[1])) {
                 $char = \IntlChar::charFromName($matches[1]);
                 if (null === $char) {
-                    return [new RuleViolation(
+                    return [RuleViolation::at(
                         self::ID,
-                        \sprintf('Unknown Unicode character name "%s".', $matches[1]),
+                        \sprintf('Unknown Unicode character name "%s"', $matches[1]),
                         $node->startPosition,
+                        '.',
                         end: $node->getEndPosition(),
                     )];
                 }

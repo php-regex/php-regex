@@ -434,7 +434,7 @@ final class ReDoSRegressionTest extends TestCase
         $issues = $visitor->analyze(Regex::create()->parse('/a(?=$)b/'));
         $messages = array_map(static fn (object $issue): string => $issue->message, $issues);
 
-        $this->assertContains("End anchor '(?=\$)' appears before consuming characters, making it impossible to match.", $messages);
+        $this->assertContains("End anchor '(?=\$)' at offset 1 appears before consuming characters, making it impossible to match.", $messages);
     }
 
     // -------------------------------------------------------------------------

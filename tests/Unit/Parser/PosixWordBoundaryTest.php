@@ -435,7 +435,7 @@ final class PosixWordBoundaryTest extends TestCase
         $issues = Regex::create(['cache' => null])->lint('/[[:<:]]*a/');
         $this->assertCount(1, $issues);
         $this->assertSame('regex.lint.quantifier.assertion', $issues[0]->id);
-        $this->assertSame('Quantifier "*" lets the match skip the word character "[[:<:]]" looks for: its word boundary stays.', $issues[0]->message);
+        $this->assertSame('Quantifier "*" in "[[:<:]]*" at offset 0 lets the match skip the word character "[[:<:]]" looks for: its word boundary stays.', $issues[0]->message);
         $this->assertSame('The pattern matches as with "\b" here: write "\b", or remove the quantifier to require the start of a word.', $issues[0]->hint);
     }
 

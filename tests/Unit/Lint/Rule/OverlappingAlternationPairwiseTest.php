@@ -62,7 +62,7 @@ final class OverlappingAlternationPairwiseTest extends TestCase
      */
     public static function provideAlternations(): iterable
     {
-        $literal = static fn (string $one, string $other): string => \sprintf('%s: Alternation branches "%s" and "%s" overlap.', OverlappingAlternationRule::ID_OVERLAP, $one, $other);
+        $literal = static fn (string $one, string $other): string => \sprintf('%s: Alternation at offset 3 has branches "%s" and "%s" that overlap.', OverlappingAlternationRule::ID_OVERLAP, $one, $other);
         $charset = static fn (string $one, string $other): string => \sprintf('%s: Alternation at offset 3 has branches "%s" and "%s" with overlapping character sets, which may cause unnecessary backtracking.', OverlappingAlternationRule::ID_CHARSET, $one, $other);
 
         yield 'equal branches' => ['branches' => ['ab', 'ab'], 'flags' => '', 'expected' => $charset('ab', 'ab')];
@@ -118,7 +118,7 @@ final class OverlappingAlternationPairwiseTest extends TestCase
 
         yield 'a bare (?i) carried into the next branches' => [
             'pattern' => '/(?:(?i)ab|x|AB)+/',
-            'expected' => [OverlappingAlternationRule::ID_OVERLAP.': Alternation branches "ab" and "AB" overlap.'],
+            'expected' => [OverlappingAlternationRule::ID_OVERLAP.': Alternation at offset 3 has branches "ab" and "AB" that overlap.'],
         ];
         // The byte folds as the target's tables say, asked of PCRE:
         // preg_match("/\xE9/i", "c") is 0 in the C locale.

@@ -116,10 +116,11 @@ final class LazyToClassRule extends AbstractLintRule
         $before = \is_int($index) && $index > 0 && $children[$index - 1] instanceof LiteralNode ? LanguageQuestions::text($children[$index - 1], $context) : '';
         $suggested = $before.$class.LanguageQuestions::text($closing, $context);
 
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            \sprintf('Lazy quantifier "%s" backtracks one character at a time up to the closing "%s"; a negated class reads the run at once and matches the same text.', LanguageQuestions::text($node, $context), LanguageQuestions::text($closing, $context)),
+            \sprintf('Lazy quantifier "%s"', LanguageQuestions::text($node, $context)),
             $start,
+            \sprintf(' backtracks one character at a time up to the closing "%s"; a negated class reads the run at once and matches the same text.', LanguageQuestions::text($closing, $context)),
             \sprintf('Write "%s" instead.', $suggested),
             LintSeverity::Perf,
             $end,

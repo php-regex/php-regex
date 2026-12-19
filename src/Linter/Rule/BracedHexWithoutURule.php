@@ -53,10 +53,11 @@ final class BracedHexWithoutURule extends AbstractLintRule
             && CodePoints::isBracedUnicodeEscape($node->originalRepresentation)
             && $node->codePoint > 0xFF
         ) {
-            return [new RuleViolation(
+            return [RuleViolation::at(
                 self::ID,
-                \sprintf('Unicode escape "%s" requires /u flag for code points > U+FF.', $node->originalRepresentation),
+                \sprintf('Unicode escape "%s"', $node->originalRepresentation),
                 $node->startPosition,
+                ' requires /u flag for code points > U+FF.',
                 'Add /u flag or use byte-level encoding.',
                 LintSeverity::Error,
                 end: $node->getEndPosition(),

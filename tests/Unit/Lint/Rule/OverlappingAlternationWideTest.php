@@ -98,12 +98,12 @@ final class OverlappingAlternationWideTest extends TestCase
         yield 'texts' => [
             'suffix' => '',
             'flags' => '',
-            'expected' => ['regex.lint.alternation.overlap: Alternation branches "é_name_120" and "é_name_12" overlap.'],
+            'expected' => ['regex.lint.alternation.overlap: Alternation at offset 3 has branches "é_name_120" and "é_name_12" that overlap.'],
         ];
         yield 'texts under u' => [
             'suffix' => '',
             'flags' => 'u',
-            'expected' => ['regex.lint.alternation.overlap: Alternation branches "é_name_120" and "é_name_12" overlap.'],
+            'expected' => ['regex.lint.alternation.overlap: Alternation at offset 3 has branches "é_name_120" and "é_name_12" that overlap.'],
         ];
         yield 'texts before a class' => [
             'suffix' => '[xy]',

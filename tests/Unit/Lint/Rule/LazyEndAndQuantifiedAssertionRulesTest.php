@@ -267,7 +267,7 @@ final class LazyEndAndQuantifiedAssertionRulesTest extends TestCase
         $violation = $this->violation('/(?1)x(a+?)z|(b)c+?/', self::LAZY_END);
 
         $this->assertInstanceOf(RuleViolation::class, $violation);
-        $this->assertSame('Lazy quantifier "+?" ends the pattern, so it always matches its minimum.', $violation->message);
+        $this->assertSame('Lazy quantifier "+?" in "c+?" at offset 15 ends the pattern, so it always matches its minimum.', $violation->message);
     }
 
     /**
@@ -279,19 +279,19 @@ final class LazyEndAndQuantifiedAssertionRulesTest extends TestCase
     {
         yield 'R escape under U and u' => [
             'pattern' => '/\R+/Uu',
-            'message' => 'Quantifier "+" is lazy under the U flag and ends the pattern, so it always matches its minimum.',
+            'message' => 'Quantifier "+" in "\R+" at offset 0 is lazy under the U flag and ends the pattern, so it always matches its minimum.',
         ];
         yield 'dot star under U' => [
             'pattern' => '/a.*/U',
-            'message' => 'Quantifier "*" is lazy under the U flag and ends the pattern, so it always matches its minimum.',
+            'message' => 'Quantifier "*" in ".*" at offset 1 is lazy under the U flag and ends the pattern, so it always matches its minimum.',
         ];
         yield 'inline U' => [
             'pattern' => '/(?U)a\d+/',
-            'message' => 'Quantifier "+" is lazy under the U flag and ends the pattern, so it always matches its minimum.',
+            'message' => 'Quantifier "+" in "\d+" at offset 5 is lazy under the U flag and ends the pattern, so it always matches its minimum.',
         ];
         yield 'explicit lazy keeps its message' => [
             'pattern' => '/a\d+?/',
-            'message' => 'Lazy quantifier "+?" ends the pattern, so it always matches its minimum.',
+            'message' => 'Lazy quantifier "+?" in "\d+?" at offset 1 ends the pattern, so it always matches its minimum.',
         ];
     }
 
