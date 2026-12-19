@@ -1922,12 +1922,6 @@ final class PatternPrinter extends AbstractNodeVisitor
     }
 
     /**
-     * Whether the delimiter is a character the two parts of an edge hold
-     * once spelled out, "(?:\b(?=\w))": written there it would end the
-     * pattern. "(" pairs with ")", which that text balances, and "<" with
-     * ">", under which a lookbehind is written by its name.
-     */
-    /**
      * The body of a pattern whose edges spelled out look at "\p{Xwd}": one
      * read under Unicode properties, by u or "(*UCP)", that may set an ASCII
      * option. Elsewhere the look is "\w", which matches the same there.
@@ -1942,6 +1936,12 @@ final class PatternPrinter extends AbstractNodeVisitor
         return false !== strpos($node->flags, 'u') || \in_array('UCP', self::startOptions($node->pattern), true) ? $source : null;
     }
 
+    /**
+     * Whether the delimiter is a character the two parts of an edge hold
+     * once spelled out, "(?:\b(?=\w))": written there it would end the
+     * pattern. "(" pairs with ")", which that text balances, and "<" with
+     * ">", under which a lookbehind is written by its name.
+     */
     private function endsOnASpelledEdge(): bool
     {
         return $this->delimiter === $this->closingDelimiter && false !== strpos('?:=)', $this->delimiter);
