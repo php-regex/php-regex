@@ -892,10 +892,10 @@ final class PatternFunctionPrescanTest extends TestCase
     }
 
     /**
-     * A package Composer links from a path repository is a working copy: the
-     * dependencies Composer installed in it, in its vendor/ and in the
-     * vendor/ of each tool it installs apart, are not what the application
-     * runs, and are not read. Its own files are.
+     * A linked directory with no composer.json of its own is read whole, as
+     * a working copy: the dependencies Composer installed in it, in its
+     * vendor/ and in the vendor/ of each tool it installs apart, are not
+     * what the application runs, and are not read. Its own files are.
      *
      * @param \Closure(): ExtractorInterface $strategy
      */
@@ -984,6 +984,128 @@ final class PatternFunctionPrescanTest extends TestCase
             yield $name.', link sorted before the package' => ['strategy' => $strategy, 'link' => 'a-link'];
             yield $name.', link sorted after the package' => ['strategy' => $strategy, 'link' => 'z-link'];
         }
+    }
+
+    /**
+     * A package Composer links from a path repository gives the application
+     * what Composer autoloads from it, as it would from any dependency: the
+     * psr-4, psr-0 and classmap paths and the files of its "autoload",
+     * without what "exclude-from-classmap" leaves out. Its "autoload-dev"
+     * and the rest of its working copy are not read. A file it names twice,
+     * or links twice, is read once; a file it names that is missing, not.
+     *
+     * @param \Closure(): ExtractorInterface $strategy
+     */
+    #[Test]
+    #[DataProvider('provideStrategies')]
+    public function test_a_linked_package_is_read_at_its_autoload_paths(\Closure $strategy): void
+    {
+        $calls = '';
+        foreach (['src', 'more', 'legacy', 'classes', 'excluded', 'mapped', 'unmapped', 'globbed', 'helpers', 'dev', 'corpus'] as $name) {
+            $calls .= "\\App\\{$name}('/{$name}(/');\n";
+        }
+        $project = $this->makeProject([
+            'app/caller.php' => "<?php\n".$calls,
+            'packages/lib/composer.json' => json_encode([
+                'name' => 'acme/lib',
+                'autoload' => [
+                    'psr-4' => ['Acme\\' => 'src/', 'Acme\\More\\' => ['./more', 'missing/']],
+                    'psr-0' => ['Acme_' => 'legacy/'],
+                    'classmap' => ['classes/', 'single/mapped.php', 'glob/*/lib'],
+                    'files' => ['helpers/functions.php', 'src/Src.php', 'helpers/missing.php'],
+                    'exclude-from-classmap' => ['classes/**/Tests/'],
+                ],
+                'autoload-dev' => ['psr-4' => ['Acme\\Tests\\' => 'tests/']],
+            ], \JSON_THROW_ON_ERROR),
+            'packages/lib/src/Src.php' => self::marked('src'),
+            'packages/lib/more/More.php' => self::marked('more'),
+            'packages/lib/legacy/Acme/Legacy.php' => self::marked('legacy'),
+            'packages/lib/classes/Classes.php' => self::marked('classes'),
+            'packages/lib/classes/deep/Tests/Excluded.php' => self::marked('excluded'),
+            'packages/lib/single/mapped.php' => self::marked('mapped'),
+            'packages/lib/single/unmapped.php' => self::marked('unmapped'),
+            'packages/lib/glob/one/lib/Globbed.php' => self::marked('globbed'),
+            'packages/lib/helpers/functions.php' => self::marked('helpers'),
+            'packages/lib/tests/Dev.php' => self::marked('dev'),
+            'packages/lib/corpus/acme/big/Corpus.php' => self::marked('corpus'),
+            'vendor/acme/.keep' => '',
+        ]);
+        $this->assertTrue(symlink($project.'/packages/lib', $project.'/vendor/acme/lib'));
+        $this->assertTrue(symlink($project.'/packages/lib', $project.'/vendor/acme/again'));
+        $progress = new RecordingLintProgress();
+
+        $occurrences = (new PatternExtractor($strategy()))->extract([$project.'/app'], ['vendor'], $progress, vendorPaths: [$project.'/vendor']);
+
+        $this->assertSame(['/src(/', '/more(/', '/legacy(/', '/classes(/', '/mapped(/', '/globbed(/', '/helpers(/'], self::patterns($occurrences));
+        $this->assertSame([
+            [LintProgress::STEP_FILES, null, 1],
+            [LintProgress::STEP_DECLARATIONS, 8, 8],
+            [LintProgress::STEP_PATTERNS, 1, 1],
+        ], $progress->stepSums());
+    }
+
+    /**
+     * A package autoloading from its own directory is read whole, but not
+     * the Composer installations its working copy holds.
+     *
+     * @param \Closure(): ExtractorInterface $strategy
+     */
+    #[Test]
+    #[DataProvider('provideStrategies')]
+    public function test_a_linked_package_autoloading_from_its_root_skips_its_composer_installations(\Closure $strategy): void
+    {
+        $project = $this->makeProject([
+            'app/caller.php' => "<?php\n\\App\\grep('/b02(/', 'x');\n\\App\\dependency('/dep(/');\n",
+            'packages/lib/composer.json' => '{"autoload": {"psr-4": {"App\\\\": ""}}}',
+            'packages/lib/Helpers.php' => self::HELPER,
+            'packages/lib/vendor/autoload.php' => "<?php\n",
+            'packages/lib/vendor/composer/installed.json' => '{"packages": []}',
+            'packages/lib/vendor/acme/dep/functions.php' => self::marked('dependency'),
+            'vendor/acme/.keep' => '',
+        ]);
+        $this->assertTrue(symlink($project.'/packages/lib', $project.'/vendor/acme/lib'));
+
+        $occurrences = (new PatternExtractor($strategy()))->extract([$project.'/app'], ['vendor'], vendorPaths: [$project.'/vendor']);
+
+        $this->assertSame(['/b02(/'], self::patterns($occurrences));
+    }
+
+    /**
+     * A composer.json with no "autoload" gives the application nothing to
+     * load, so nothing is read from the package; one that is not a JSON
+     * object says nothing, and the package is read whole, as a linked
+     * directory with no composer.json.
+     *
+     * @param list<string> $expected
+     */
+    #[Test]
+    #[DataProvider('provideManifests')]
+    public function test_a_linked_package_manifest_decides_what_is_read(?string $manifest, array $expected): void
+    {
+        $files = [
+            'app/caller.php' => self::CALLER,
+            'packages/lib/src/Helpers.php' => self::HELPER,
+            'vendor/acme/.keep' => '',
+        ];
+        if (null !== $manifest) {
+            $files['packages/lib/composer.json'] = $manifest;
+        }
+        $project = $this->makeProject($files);
+        $this->assertTrue(symlink($project.'/packages/lib', $project.'/vendor/acme/lib'));
+
+        $occurrences = (new PatternExtractor(new TokenBasedExtractionStrategy()))->extract([$project.'/app'], ['vendor'], vendorPaths: [$project.'/vendor']);
+
+        $this->assertSame($expected, self::patterns($occurrences));
+    }
+
+    public static function provideManifests(): iterable
+    {
+        yield 'no autoload' => ['manifest' => '{"name": "acme/lib"}', 'expected' => []];
+        yield 'an empty autoload' => ['manifest' => '{"autoload": {}}', 'expected' => []];
+        yield 'paths that are not strings' => ['manifest' => '{"autoload": {"psr-4": {"App\\\\": [1, null]}, "psr-0": "src", "classmap": {"a": 2}, "files": [3], "exclude-from-classmap": [4]}}', 'expected' => []];
+        yield 'not JSON' => ['manifest' => '{', 'expected' => ['/b02(/']];
+        yield 'not an object' => ['manifest' => '"src"', 'expected' => ['/b02(/']];
+        yield 'no manifest' => ['manifest' => null, 'expected' => ['/b02(/']];
     }
 
     /**
