@@ -217,7 +217,7 @@ vendor/bin/regex --no-ansi analyze '/(a+)+$/'
   Mode       : THEORETICAL
   Confidence : MEDIUM
   Attack: "a" x n . "!"
-  Hotspot:   1-3
+  Hotspot:   0-5
 
   [4/4] Explanation
 Regex matches

@@ -6,6 +6,20 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * A proven ReDoS names the loop its attack pumps: `$vulnerablePart`, the
+   one hotspot and `$culpritNode` are the repeat whose rounds read the pump
+   in more than one way, the outermost one, or the first loop of a
+   polynomial chain, which the proof now keeps the place of. They came from
+   the structural heuristics, which named the first loop of the shape, or
+   nothing: on
+   `/^\[([^]]+)\]: *(\S+(?: +(?:"(?:[^"]|\\.)*"|'(?:[^']|\\.)*'|\((?:[^()]|\\.)*\)))?)\s*\Z/m`
+   the attack `"[\n]:! (" . "\n\\!" x n` pumps `(?:[^()]|\\.)*` at 61-75,
+   where `[^"]|\\.` at 31-39 was named; `/^(a+)+$/` names `(a+)+`, not
+   `a+`; `/^(crop)(-[\d]{1,3}-[\d]{1,3}(?:-[\d]{1,3}(?:\.\d+)?)?)*$/`,
+   where nothing was named, its outer loop. The heuristics run only without
+   a proof: a proven verdict carries none of their findings, and its
+   `$recommendations` hold one advice, to make that loop possessive or
+   atomic, in place of their generic lines.
  * `RedosAnalysis::isSearchRead()` and `isEveryMatchSearchRead()` say
    whether the analysis read the search of `preg_match()`, and what the
    functions that look for every match add to it: a `null` `$searchCost`, or
@@ -17,6 +31,26 @@ CHANGELOG
    Where `$searchCost` holds a witness the analysis stops there, every
    match paying that cost already: `$everyMatchSearchCost` is `null` and
    `isEveryMatchSearchRead()` true, as for `/a+b/`.
+ * A repeat of assertions reads no character. The proof reads a count of
+   them as its copies written one after the other, each optional copy one
+   more way on at the same place, and a lookaround repeated without bound
+   as PCRE2 runs it, at most once past its minimum, `(?=a)+` as
+   `(?=a){1,2}`: `/(\b(?=\w){2} +)*a/` and `/([[:<:]]{2} +)*a/`, whose
+   lookahead wants a word character where ` +` reads a space, and
+   `/(?:\b(?<=\w){2,3})+?/` and `/(?:[[:>:]]{2,3})+?/`, which PCRE2 runs
+   through 16,000 bytes in under a millisecond, are safe (proven), where
+   they were critical. `/(?:(?=a)+a)*b/` and `/(?:(?=a){2,}a)*b/`, two
+   ways through each iteration (94 then 1,534 steps on 4 then 8 `a` and a
+   `!`), were safe (proven) and are critical; so are `/(?:(?=a)?a)*b/`,
+   `/(?:(?=a){1,2}a)*b/` and `/(?:(?:(?=a)|(?=\w))a)*b/`, which the
+   heuristics called safe or low: they read a variable count of
+   assertions, or two branches that read nothing, in a loop as ways
+   through that nothing around keeps apart. A count of a loop of them,
+   `/(?:(?:(?=a)+){2}a)*b/`, stays with the heuristics.
+ * The proof reads the lookahead of `[[:<:]]` and `[[:>:]]` as the word
+   character it is, `\w` under the options in force, where it read no
+   character: `/(?: | )*[[:<:]]/` is exponential (proven), as
+   `/(?: | )*\b(?=\w)/` is, where its ambiguity had no witness.
  * The JSON of a `RedosAnalysis` names the engine that ran it `runtime`,
    `{"php": "8.4.26", "pcre": "10.49"}`, keyed as its `target` is. The PHP
    properties keep their names, `$phpVersion` and `$pcreVersion`.

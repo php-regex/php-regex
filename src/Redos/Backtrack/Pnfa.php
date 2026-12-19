@@ -175,6 +175,13 @@ final class Pnfa
     public array $abstractedLoops = [];
 
     /**
+     * @var array<int, array{int, int}> where the pattern writes the repeat
+     *                                  each loop is made of, from its first
+     *                                  byte to the one after its quantifier
+     */
+    public array $loopSpans = [];
+
+    /**
      * @var array<int, int> where the pattern writes the atom of each repeat
      *                      of one character PCRE2 makes possessive beside an
      *                      item that reads one of its characters, and where

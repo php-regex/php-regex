@@ -331,7 +331,7 @@ final class ErrorFactory
         if (str_contains($recommendations, 'possessive')) {
             $additionalLinks[] = 'Read more about possessive quantifiers: '.self::DOC_LINKS['possessive quantifiers'];
         }
-        if (str_contains($recommendations, 'atomic groups')) {
+        if (str_contains($recommendations, 'atomic group')) {
             $additionalLinks[] = 'Read more about atomic groups: '.self::DOC_LINKS['atomic groups'];
         }
 

@@ -132,7 +132,7 @@ vendor/bin/regex analyze '/(a|aa)*$/'
   Mode       : THEORETICAL
   Confidence : MEDIUM
   Attack: "aaa" x n . "!"
-  Hotspot:   1-5
+  Hotspot:   0-7
 ```
 
 Read `"aaa" x n . "!"` as PHP: `str_repeat("aaa", $n) . "!"`. Each part is a PHP double-quoted literal, with everything outside printable ASCII escaped (`\x00`, `\n`, `\t`, `\xFF` without `/u`, `\u{202E}` under `/u`), so it pastes into PHP and gives the same bytes; an empty prefix or suffix is left out. `RedosWitness` builds the raw input:
@@ -184,7 +184,7 @@ vendor/bin/regex analyze '/(a+)+b/' --redos-mode=confirmed
   Confidence : HIGH
   Attack: "a" x n . "!b"
   Replayed on PCRE2 10.49: preg_match fails from length 18 (backtrack_limit 100000, JIT off).
-  Hotspot:   1-3
+  Hotspot:   0-5
 ```
 
 The length counts the bytes of the replayed input, here 17 `a`, the `!` and the `b`. The suffix `!b` is what makes PCRE run the loop: without the `b` it would give up at once, and without the `!` the pattern would match.
@@ -495,7 +495,7 @@ Next to `severity`, `score`, `confidence`, `findings`, `hotspots`, `recommendati
 | `analysisVersion` | `string` | `RedosAnalyzer::ANALYSIS_VERSION`, raised when the model changes |
 | `searchCost` | `?RedosSearchCost` | the witness of a quadratic unanchored search, looked for when one attempt is proven linear; `null` when none was found, never a proof of a linear search |
 
-`findings` and `hotspots` come from the structural heuristics, `severity` from the proof when there is one. A proof that one attempt is linear settles the verdict, so the result carries none of the heuristics' output: no `findings`, `hotspots` or `recommendations`, and no `vulnerablePart`, `trigger`, `falsePositiveRisk`, `suggestedRewrite` or `culpritNode`. `/a+/` and `/^(?:a|ab)+c/`, which the heuristics alone call `medium` and `critical`, are `safe (proven)` with none of them, so `analyze` and `debug` print no hotspot, culprit or finding and generate no attack subject. A proven vulnerable verdict and a heuristic one keep them: they point at the loop at fault.
+`severity` comes from the proof when there is one, from the structural heuristics otherwise, and so do `findings` and `hotspots`: the heuristics speak only without a proof. A proof that one attempt is linear settles the verdict, so the result carries none of their output: no `findings`, `hotspots` or `recommendations`, and no `vulnerablePart`, `trigger`, `falsePositiveRisk`, `suggestedRewrite` or `culpritNode`. `/a+/` and `/^(?:a|ab)+c/`, which the heuristics alone call `medium` and `critical`, are `safe (proven)` with none of them, so `analyze` and `debug` print no hotspot, culprit or finding and generate no attack subject. A proven vulnerable verdict names the loop its attack pumps: `vulnerablePart`, the one hotspot and `culpritNode` are that repeat, the outermost one whose rounds read the pump in more than one way, or the first loop of a polynomial chain, and `recommendations` holds one advice for its class, to make it possessive or atomic. `findings`, `trigger`, `falsePositiveRisk` and `suggestedRewrite` stay empty. `/^(a+)+$/` names `(a+)+` at 1-6, the loop whose rounds split the run of `a`, where the heuristics name `a+`; on `/^\[([^]]+)\]: *(\S+(?: +(?:"(?:[^"]|\\.)*"|'(?:[^']|\\.)*'|\((?:[^()]|\\.)*\)))?)\s*\Z/m` the attack `"[\n]:! (" . "\n\\!" x n` pumps `(?:[^()]|\\.)*` at 61-75, the third of three alike loops, the one in parentheses. Making that loop possessive, or atomic, stops the attack. A heuristic verdict keeps the heuristics' output: it points at the loop at fault.
 
 `isSafe()` keeps its meaning (`safe` or `low`); `isProvenSafe()` is true only for a proven linear attempt whose search has no quadratic witness. A witness of the search of `preg_match()`, or of that of every match, that the model does not read exactly, and that no replay confirms, leaves that search unread: `isSearchRead()`, or `isEveryMatchSearchRead()`, is then false and so is `isProvenSafe()`, and `abstractions` lists `unanchored search not read exactly`, or `search of every match not read exactly`, while `proof`, `severity` and the headline keep the verdict of the attempt (see [The cost of an unanchored search](#the-cost-of-an-unanchored-search) and [The search of the functions that look for every match](#the-search-of-the-functions-that-look-for-every-match)). `hasQuadraticSearch()` says whether `searchCost` or `everyMatchSearchCost` holds one; `severity` and `headline()` speak of one attempt:
 

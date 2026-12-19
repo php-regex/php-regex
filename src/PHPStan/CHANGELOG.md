@@ -6,6 +6,9 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The tip of a proven `regex.lint.redos` error holds one advice on the loop
+   the attack pumps, after the attack, where it listed the generic lines of
+   the heuristics; the link to atomic groups follows any advice naming one.
  * A lint issue keeps the quote its message gives of the piece it is about,
    and says its offset in the tip, `At offset 4 of the pattern.`, instead of
    the message: a baseline holds the message, so an edit early in a pattern
