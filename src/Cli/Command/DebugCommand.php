@@ -267,7 +267,7 @@ final class DebugCommand extends AbstractCommand implements JsonCommandInterface
             $output->write('  Confidence: '.Ascii::upper($analysis->confidence->value)."\n");
 
             if (null !== $analysis->vulnerablePart) {
-                $output->write('  Culprit:    '.$analysis->vulnerablePart."\n");
+                $output->write('  Culprit:    '.$spell($analysis->vulnerablePart)."\n");
             }
 
             if (null !== $analysis->trigger && '' !== $analysis->trigger) {

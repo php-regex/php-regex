@@ -6,6 +6,20 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * A proven ReDoS names the loop its attack pumps: `$vulnerablePart`, the
+   one hotspot and `$culpritNode` are the repeat whose rounds read the pump
+   in more than one way, the outermost one, or the first loop of a
+   polynomial chain, which the proof now keeps the place of. They came from
+   the structural heuristics, which named the first loop of the shape, or
+   nothing: on
+   `/^\[([^]]+)\]: *(\S+(?: +(?:"(?:[^"]|\\.)*"|'(?:[^']|\\.)*'|\((?:[^()]|\\.)*\)))?)\s*\Z/m`
+   the attack `"[\n]:! (" . "\n\\!" x n` pumps `(?:[^()]|\\.)*` at 61-75,
+   where `[^"]|\\.` at 31-39 was named; `/^(a+)+$/` names `(a+)+`, not
+   `a+`; `/^(crop)(-[\d]{1,3}-[\d]{1,3}(?:-[\d]{1,3}(?:\.\d+)?)?)*$/`,
+   where nothing was named, its outer loop. The heuristics run only without
+   a proof: a proven verdict carries none of their findings, and its
+   `$recommendations` hold one advice, to make that loop possessive or
+   atomic, in place of their generic lines.
  * `RedosAnalysis::isSearchRead()` and `isEveryMatchSearchRead()` say
    whether the analysis read the search of `preg_match()`, and what the
    functions that look for every match add to it: a `null` `$searchCost`, or

@@ -36,16 +36,26 @@ use PHPUnit\Framework\TestCase;
  */
 final class RedosHintsIssueTest extends TestCase
 {
+    /**
+     * A heuristic verdict lists each rewrite its findings carry; a proven
+     * one the one advice of its class.
+     */
     #[Test]
     public function test_a_redos_issue_carries_the_lines_and_their_join(): void
     {
-        $issue = self::redosIssue(self::lint('/(a+)+$/'));
-        $analysis = $issue->analysis;
-        $this->assertInstanceOf(RedosAnalysis::class, $analysis);
+        $suggestions = [];
+        foreach (['/(a+)+\1$/', '/(a+)+$/'] as $pattern) {
+            $issue = self::redosIssue(self::lint($pattern));
+            $analysis = $issue->analysis;
+            $this->assertInstanceOf(RedosAnalysis::class, $analysis);
 
-        $this->assertSame(RedosHints::forAnalysis($analysis, '/(a+)+$/'), $issue->hints);
-        $this->assertSame(implode(' ', $issue->hints), $issue->hint);
-        $this->assertGreaterThan(1, \count(array_filter($issue->hints, static fn (string $line): bool => str_starts_with($line, RedosHints::SUGGESTION))));
+            $this->assertSame(RedosHints::forAnalysis($analysis, $pattern), $issue->hints);
+            $this->assertSame(implode(' ', $issue->hints), $issue->hint);
+            $suggestions[$pattern] = \count(array_filter($issue->hints, static fn (string $line): bool => str_starts_with($line, RedosHints::SUGGESTION)));
+        }
+
+        $this->assertGreaterThan(1, $suggestions['/(a+)+\1$/']);
+        $this->assertSame(1, $suggestions['/(a+)+$/']);
     }
 
     #[Test]

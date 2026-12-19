@@ -1649,20 +1649,23 @@ final class PnfaBuilder
             $first = \count($pnfa->kinds);
 
             try {
-                return $this->repeat($body, $min, $max, $next, $leave, $greedy, $flags, $pnfa, $search);
+                return $this->repeat($node, $body, $min, $max, $next, $leave, $greedy, $flags, $pnfa, $search);
             } finally {
                 $this->approximating--;
                 self::keepWhole($pnfa, $first);
             }
         }
 
-        return $this->repeat($body, $min, $max, $next, $leave, $greedy, $flags, $pnfa, $search);
+        return $this->repeat($node, $body, $min, $max, $next, $leave, $greedy, $flags, $pnfa, $search);
     }
 
-    private function repeat(NodeInterface $body, int $min, ?int $max, int $next, int $leave, bool $greedy, int $flags, Pnfa $pnfa, int $search): int
+    /**
+     * @param QuantifierNode $node the repeat as the pattern writes it, whose place its loop keeps
+     */
+    private function repeat(QuantifierNode $node, NodeInterface $body, int $min, ?int $max, int $next, int $leave, bool $greedy, int $flags, Pnfa $pnfa, int $search): int
     {
         if (null === $max) {
-            $entry = $this->loop($body, $next, $leave, 0 === $min, $greedy, $flags, $pnfa, $search);
+            $entry = $this->loop($body, $next, $leave, 0 === $min, $greedy, $flags, $pnfa, $search, $node);
             for ($copy = 1; $copy < $min; $copy++) {
                 $entry = $this->node($body, $entry, $flags, $pnfa, $search);
             }
@@ -2015,14 +2018,21 @@ final class PnfaBuilder
 
     /**
      * An unbounded loop over one copy of the body. An iteration that read
-     * nothing ends the loop, as in PCRE.
+     * nothing ends the loop, as in PCRE. A loop is numbered before its body
+     * is built: a loop inside it has a higher number.
+     *
+     * @param QuantifierNode|null $repeat the repeat the loop is made of, whose place it keeps; none for a loop the model builds for itself
      */
-    private function loop(NodeInterface $body, int $next, int $leave, bool $optional, bool $greedy, int $flags, Pnfa $pnfa, int $search): int
+    private function loop(NodeInterface $body, int $next, int $leave, bool $optional, bool $greedy, int $flags, Pnfa $pnfa, int $search, ?QuantifierNode $repeat = null): int
     {
         $loop = $this->loops++;
         if ($this->abstractedLoop) {
             $pnfa->abstractedLoops[$loop] = true;
             $this->abstractedLoop = false;
+        }
+
+        if (null !== $repeat) {
+            $pnfa->loopSpans[$loop] = [$repeat->getStartPosition(), $repeat->getEndPosition()];
         }
 
         $head = $pnfa->epsilon();

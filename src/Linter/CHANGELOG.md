@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The hint of a proven `regex.lint.redos` issue keeps the attack, the loop
+   it pumps and its offsets, and one advice: the generic lines of the
+   heuristics, the rewrites guessed from the pattern's text and the test
+   advice are left out.
  * The rewrite suggested for a route requirement, which keeps the flags the
    router adds, no longer names a flag removed: `{^[0-9]+$}sD` is offered
    `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its

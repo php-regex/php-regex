@@ -23,17 +23,21 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The hotspots come from the heuristic profiler, the verdict from the proof.
- * When the proof says no input drives one attempt beyond linear steps, the
- * analysis carries no hotspot, finding or culprit, and the console points
- * at no part of the pattern as risky: a hotspot under "safe (proven)" would
- * read as a contradiction.
+ * The verdict comes from the proof, and so do the hotspot and the culprit
+ * when there is one. When the proof says no input drives one attempt beyond
+ * linear steps, the analysis carries no hotspot, finding or culprit, and the
+ * console points at no part of the pattern as risky: a hotspot under "safe
+ * (proven)" would read as a contradiction. When it proves an attack, they
+ * name the loop the attack pumps; the profiler's findings and trigger speak
+ * only where nothing is proven.
  */
 final class ProvenSafeHotspotTest extends TestCase
 {
     private const PROVEN_SAFE = '/a+/';
 
     private const VULNERABLE = '/(a+)+$/';
+
+    private const UNPROVEN = '/(a+)+\\1$/';
 
     #[Test]
     public function test_a_proven_safe_analysis_carries_no_hotspot(): void
@@ -56,7 +60,7 @@ final class ProvenSafeHotspotTest extends TestCase
     #[Test]
     public function test_analyze_prints_the_hotspot_of_a_vulnerable_pattern(): void
     {
-        $this->assertStringContainsString('Hotspot:   1-3', $this->runCommand(new AnalyzeCommand(), 'analyze', [self::VULNERABLE]));
+        $this->assertStringContainsString('Hotspot:   0-5', $this->runCommand(new AnalyzeCommand(), 'analyze', [self::VULNERABLE]));
     }
 
     #[Test]
@@ -79,12 +83,23 @@ final class ProvenSafeHotspotTest extends TestCase
     }
 
     #[Test]
-    public function test_debug_lists_the_findings_of_a_vulnerable_pattern(): void
+    public function test_debug_lists_the_findings_of_a_pattern_nothing_proves(): void
+    {
+        $buffer = $this->runCommand(new DebugCommand(), 'debug', [self::UNPROVEN, '--redos-mode=theoretical']);
+
+        $this->assertStringContainsString('(heuristic)', $buffer);
+        $this->assertStringContainsString('Findings', $buffer);
+        $this->assertStringContainsString('Hotspots:', $buffer);
+    }
+
+    #[Test]
+    public function test_debug_lists_no_findings_for_a_proven_vulnerable_pattern(): void
     {
         $buffer = $this->runCommand(new DebugCommand(), 'debug', [self::VULNERABLE]);
 
-        $this->assertStringContainsString('Findings', $buffer);
-        $this->assertStringContainsString('Hotspots:', $buffer);
+        $this->assertStringContainsString('(proven)', $buffer);
+        $this->assertStringNotContainsString('Findings', $buffer);
+        $this->assertStringContainsString('Hotspots:   1', $buffer);
     }
 
     /**
@@ -108,9 +123,18 @@ final class ProvenSafeHotspotTest extends TestCase
     {
         $buffer = $this->runCommand(new DebugCommand(), 'debug', [self::VULNERABLE]);
 
-        $this->assertStringContainsString('Culprit:    a+', $buffer);
-        $this->assertStringContainsString('Trigger:', $buffer);
+        $this->assertStringContainsString("Culprit:    (a+)+\n", $buffer);
+        $this->assertStringNotContainsString('Trigger:', $buffer);
         $this->assertMatchesRegularExpression('/^  Input:      "a+!" \(auto\)$/m', $buffer);
+    }
+
+    #[Test]
+    public function test_debug_blames_the_profiler_culprit_and_its_trigger_for_a_pattern_nothing_proves(): void
+    {
+        $buffer = $this->runCommand(new DebugCommand(), 'debug', [self::UNPROVEN, '--redos-mode=theoretical']);
+
+        $this->assertStringContainsString("Culprit:    a+\n", $buffer);
+        $this->assertStringContainsString('Trigger:', $buffer);
     }
 
     #[Test]

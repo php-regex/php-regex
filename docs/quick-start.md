@@ -64,7 +64,7 @@ The verdict comes first, before the explanation of the pattern:
   Mode: THEORETICAL
   Confidence: MEDIUM
   Attack: "a" x n . "!"
-  Hotspot:   4-6
+  Hotspot:   1-8
 ```
 
 `Attack:` is the input that makes the pattern blow up, written as PHP: `"a" x n . "!"` means `str_repeat("a", $n) . "!"`. The longer the run of `a`, the longer one match attempt takes: the time roughly doubles with every extra character. [Watch it backtrack, step by step](/#pattern=%2F%5E%28%3F%3Aa%2B%29%2B%24%2F&subject=aaaaab) — the Step through tab draws every retry the engine makes.

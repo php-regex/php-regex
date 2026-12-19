@@ -46,7 +46,13 @@ final class RedosToolTest extends TestCase
         $result = ToolCatalog::create()->get('regex_redos')->tool->execute(['pattern' => '/^(a+)+$/']);
 
         $this->assertStringStartsWith("Exponential backtracking (proven)\n", $result->text);
-        $this->assertStringContainsString('Nested unbounded quantifiers detected', $result->text);
+        $redos = JsonContract::asArray($result->structured['redos']);
+        $this->assertIsArray($redos['recommendations']);
+        $this->assertCount(1, $redos['recommendations']);
+        $advice = $redos['recommendations'][0];
+        $this->assertIsString($advice);
+        $this->assertSame("Exponential backtracking (proven)\n".$advice, $result->text);
+        $this->assertStringContainsString('(?>...)', $result->text);
     }
 
     #[Test]

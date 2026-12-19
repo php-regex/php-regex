@@ -80,7 +80,7 @@ final class DebugHeatmapCaretTest extends TestCase
         $this->assertTrue(EngineProbe::compiles($pattern), 'Oracle: PCRE2 compiles '.json_encode($pattern).'.');
         $hotspot = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Theoretical))->primaryHotspot();
         $this->assertInstanceOf(Hotspot::class, $hotspot);
-        $this->assertSame("\e|\e", substr($pattern, 1 + $hotspot->start, $hotspot->end - $hotspot->start));
+        $this->assertSame("(\e|\e)+", substr($pattern, 1 + $hotspot->start, $hotspot->end - $hotspot->start));
 
         $lines = explode("\n", $this->runDebug([$pattern, '--redos-mode=theoretical']));
         $buffer = implode("\n", $lines);
@@ -93,7 +93,7 @@ final class DebugHeatmapCaretTest extends TestCase
 
         $caret = $lines[$carets[0]];
         $column = strspn($caret, ' ');
-        $this->assertSame('\x1B|\x1B', substr($patternLine, $column, \strlen($caret) - $column), $buffer);
+        $this->assertSame('(\x1B|\x1B)+', substr($patternLine, $column, \strlen($caret) - $column), $buffer);
 
         $invalid = $this->runDebug(["/a\e[2Jb/"]);
         $this->assertSame(0, preg_match('/[\x00-\x08\x0B-\x1F\x7F]/', $invalid), bin2hex($invalid));
