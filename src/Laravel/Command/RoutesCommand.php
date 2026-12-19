@@ -20,6 +20,8 @@ use PHPRegex\Laravel\Routing\RouteConstraintNormalizer;
 use PHPRegex\Laravel\Routing\RouteTableReader;
 use PHPRegex\Linter\Console\ConsoleWriter;
 use PHPRegex\Parser\Json\JsonDocument;
+use PHPRegex\Toolkit\Console\CommandResult;
+use PHPRegex\Toolkit\Console\CommandScreen;
 use PHPRegex\Toolkit\Console\ConsoleIo;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Toolkit\Report\ConsoleReportFormatter;
@@ -38,6 +40,11 @@ use PHPRegex\Toolkit\Routing\RouteConflictSection;
 final class RoutesCommand extends Command
 {
     use ReadsStringInput;
+
+    /**
+     * The formats the command writes.
+     */
+    private const FORMATS = ['console', 'json'];
 
     /**
      * The name and signature of the console command.
@@ -101,6 +108,11 @@ final class RoutesCommand extends Command
         $validate = (bool) $this->option('validate');
         $showOverlaps = (bool) $this->option('show-overlaps');
         $format = strtolower($this->stringOption('format'));
+        if (!\in_array($format, self::FORMATS, true)) {
+            $output = $this->output->getOutput();
+
+            return ConsoleIo::write($output, CommandResult::usage(CommandScreen::invalidValue('format', $this->stringOption('format'), CommandScreen::choices(self::FORMATS)), false, ConsoleIo::context($output)));
+        }
 
         $routes = $this->router->getRoutes();
         $routeData = [];

@@ -216,6 +216,8 @@ final class PackageManifestTest extends TestCase
             'Toolkit\Console\CommandResult', 'Toolkit\Console\CompareCommandRunner', 'Toolkit\Console\ConsoleContext',
             'Toolkit\Console\ConsoleIo', 'Toolkit\Console\ExplainCommandRunner', 'Toolkit\Console\TargetRange',
             'Toolkit\Console\TranspileCommandRunner',
+            // regex:routes refuses a value as the other commands word it.
+            'Toolkit\Console\CommandScreen',
             // regex:routes finds the shadowed and overlapping routes with the
             // analysis Symfony's regex:routes runs, and prints its report.
             'Toolkit\Report\ConsoleReportFormatter', 'Toolkit\Report\JsonReportFormatter', 'Toolkit\Report\SectionedReport',
