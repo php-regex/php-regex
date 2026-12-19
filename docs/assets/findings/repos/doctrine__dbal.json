@@ -1,7 +1,7 @@
 {
     "repo": "doctrine/dbal",
     "github": "doctrine/dbal",
-    "sha": "4d4b832fb6ce8afb18c90dc83aa36072e5570611",
+    "sha": "3c49b74a57ac441c31fe52babe82c4db94ab5faf",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/doctrine/dbal/blob/4d4b832fb6ce8afb18c90dc83aa36072e5570611/src/Platforms/SQLServerPlatform.php#L1305-L1311",
+            "permalink": "https://github.com/doctrine/dbal/blob/3c49b74a57ac441c31fe52babe82c4db94ab5faf/src/Platforms/SQLServerPlatform.php#L1305-L1311",
             "snippet": [
                 {
                     "number": 1305,
@@ -190,7 +190,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/doctrine/dbal/blob/4d4b832fb6ce8afb18c90dc83aa36072e5570611/src/Platforms/SQLite/SQLiteMetadataProvider.php#L636-L642",
+            "permalink": "https://github.com/doctrine/dbal/blob/3c49b74a57ac441c31fe52babe82c4db94ab5faf/src/Platforms/SQLite/SQLiteMetadataProvider.php#L636-L642",
             "snippet": [
                 {
                     "number": 636,
@@ -290,7 +290,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/doctrine/dbal/blob/4d4b832fb6ce8afb18c90dc83aa36072e5570611/src/Platforms/SQLite/SQLiteMetadataProvider.php#L784-L790",
+            "permalink": "https://github.com/doctrine/dbal/blob/3c49b74a57ac441c31fe52babe82c4db94ab5faf/src/Platforms/SQLite/SQLiteMetadataProvider.php#L784-L790",
             "snippet": [
                 {
                     "number": 784,
@@ -438,7 +438,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/doctrine/dbal/blob/4d4b832fb6ce8afb18c90dc83aa36072e5570611/src/Schema/SQLiteSchemaManager.php#L264-L270",
+            "permalink": "https://github.com/doctrine/dbal/blob/3c49b74a57ac441c31fe52babe82c4db94ab5faf/src/Schema/SQLiteSchemaManager.php#L264-L270",
             "snippet": [
                 {
                     "number": 264,
@@ -586,7 +586,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/doctrine/dbal/blob/4d4b832fb6ce8afb18c90dc83aa36072e5570611/src/Schema/SQLiteSchemaManager.php#L340-L346",
+            "permalink": "https://github.com/doctrine/dbal/blob/3c49b74a57ac441c31fe52babe82c4db94ab5faf/src/Schema/SQLiteSchemaManager.php#L340-L346",
             "snippet": [
                 {
                     "number": 340,

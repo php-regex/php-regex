@@ -1,7 +1,7 @@
 {
     "repo": "PHPOffice/PhpSpreadsheet",
     "github": "PHPOffice/PhpSpreadsheet",
-    "sha": "0e3bac3b91b150faefea87969a7f8870298eac8b",
+    "sha": "16b1c7f8afbf8a06a7f790817434763f3fc2d7c4",
     "target": {
         "php": "8.2.99",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/samples/Pdf/21b_Pdf.php#L10-L16",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/samples/Pdf/21b_Pdf.php#L10-L16",
             "snippet": [
                 {
                     "number": 10,
@@ -149,11 +149,11 @@
             ]
         },
         {
-            "id": "f-1f40e96247",
+            "id": "f-13ca330706",
             "file": "src/PhpSpreadsheet/Calculation/Calculation.php",
-            "line": 1201,
+            "line": 1193,
             "column": 37,
-            "pattern": "/((?:[,(]|^)\\s*)([(](?:((([^\\s,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.])(?::((([^\\s,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.]))?|((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*))(?:\\s*,\\s*(?:((([^\\s,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.])(?::((([^\\s,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.]))?|((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)))+\\s*[)])/i",
+            "pattern": "/((?:[,(]|^)\\s*)([(](?:((([^\\s,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.])(?::((([^\\s,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.]))?|((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*))(?:\\s*,\\s*(?:((([^\\s,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.])(?::((([^\\s,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.]))?|((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)))+\\s*[)])/i",
             "source": "Preg::replaceCallback()",
             "location": "via self::UNIONABLE_COMMAS",
             "level": "fail",
@@ -162,34 +162,34 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"(A\" . \" ,'0'!A\" x n . \"!)\" Replayed on PCRE2 10.49: preg_match fails from length 88 (backtrack_limit 100000, JIT off). The risky part is: ((([^\\s,!&%\\^\\/*+<>=:`\\-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.])(?::((([^\\s,!&%\\^\\/*+<>=:`\\-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.]))?|((([^\\s,!&%\\^\\/*+<>=\\-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?([_\\p{L}][_\\p{L}\\p{N}.]*) Hotspot offsets: 374-712 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Nested bounded quantifiers detected. May cause polynomial backtracking. Consider simplifying the pattern or using atomic groups (?>...). Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Flatten nested quantifiers or introduce atomic groups. Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): replace nested quantifiers like (a+)+ with atomic groups (?>a+) or possessive quantifiers a++. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"(A\" . \" ,'0'!A\" x n . \"!)\" Replayed on PCRE2 10.49: preg_match fails from length 88 (backtrack_limit 100000, JIT off). The risky part is: ((([^\\s,!&%\\^\\/*+<>=:`\\-]{0,255})|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.])(?::((([^\\s,!&%\\^\\/*+<>=:`\\-]{0,255})|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.]))?|((([^\\s,!&%\\^\\/*+<>=\\-]{0,255})|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?([_\\p{L}][_\\p{L}\\p{N}.]*) Hotspot offsets: 392-748 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Nested bounded quantifiers detected. May cause polynomial backtracking. Consider simplifying the pattern or using atomic groups (?>...). Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Flatten nested quantifiers or introduce atomic groups. Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): replace nested quantifiers like (a+)+ with atomic groups (?>a+) or possessive quantifiers a++. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in \"(?:\\s*,\\s*(?:((([^\\s,!&%^\\/\\*…\" at offset 361 can cause catastrophic backtracking.",
+                    "message": "Nested quantifiers in \"(?:\\s*,\\s*(?:((([^\\s,!&%^\\/\\*…\" at offset 379 can cause catastrophic backtracking.",
                     "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"([^\\s,!&%^\\/\\*\\+<>=:`-]*)\" and \"('(?:[^']|'[^!])+?')\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation branches \"([^\\s,!&%^\\/\\*\\+<>=:`-]{0,255}…\" and \"('(?:[^']|'[^!])+?')\" have overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"([^\\s,!&%^\\/\\*\\+<>=:`-]*)\" and \"('(?:[^']|'[^!])+?')\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation branches \"([^\\s,!&%^\\/\\*\\+<>=:`-]{0,255}…\" and \"('(?:[^']|'[^!])+?')\" have overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"([^\\s,!&%^\\/\\*\\+<>=-]*)\" and \"('(?:[^']|'[^!])+?')\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation branches \"([^\\s,!&%^\\/\\*\\+<>=-]{0,255})\" and \"('(?:[^']|'[^!])+?')\" have overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -205,10 +205,10 @@
                 "limit": 100000
             },
             "subject": "(A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A!)",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/Calculation.php#L1198-L1204",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1190-L1196",
             "snippet": [
                 {
-                    "number": 1198,
+                    "number": 1190,
                     "focus": false,
                     "runs": [
                         [
@@ -218,7 +218,7 @@
                     ]
                 },
                 {
-                    "number": 1199,
+                    "number": 1191,
                     "focus": false,
                     "runs": [
                         [
@@ -228,7 +228,7 @@
                     ]
                 },
                 {
-                    "number": 1200,
+                    "number": 1192,
                     "focus": false,
                     "runs": [
                         [
@@ -238,7 +238,7 @@
                     ]
                 },
                 {
-                    "number": 1201,
+                    "number": 1193,
                     "focus": true,
                     "runs": [
                         [
@@ -248,7 +248,7 @@
                     ]
                 },
                 {
-                    "number": 1202,
+                    "number": 1194,
                     "focus": false,
                     "runs": [
                         [
@@ -258,7 +258,7 @@
                     ]
                 },
                 {
-                    "number": 1203,
+                    "number": 1195,
                     "focus": false,
                     "runs": [
                         [
@@ -268,7 +268,7 @@
                     ]
                 },
                 {
-                    "number": 1204,
+                    "number": 1196,
                     "focus": false,
                     "runs": [
                         [
@@ -280,11 +280,11 @@
             ]
         },
         {
-            "id": "f-9737acf1ae",
+            "id": "f-24dce95ff8",
             "file": "src/PhpSpreadsheet/Calculation/Calculation.php",
-            "line": 1229,
+            "line": 1233,
             "column": 30,
-            "pattern": "/^((?<string>\"(?:[^\"]|\"\")*\")|(?<function>@?(?:_xlfn\\.)?(?:_xlws\\.)?((?:__xludf\\.)?[\\p{L}][\\p{L}\\p{N}\\.]*)[\\s]*\\()|(?<cellRef>((([^\\s,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.]))|(?<colRange>(((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\".(?:[^\\\"]|\\\"[^!])?\\\"))!)?(\\$?[a-z]{1,3})):(?![.*]))|(?<rowRange>(((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?[1-9][0-9]{0,6})):(?![.*]))|(?<number>[-+]?\\d*\\.?\\d+(e[-+]?\\d+)?)|(?<openBrace>\\()|(?<structuredReference>([\\p{L}_\\\\][\\p{L}\\p{N}\\._]+)?(\\[(?:[^\\d\\]+-])?))|(?<definedName>((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*))|(?<error>\\#[A-Z][A-Z0_\\/]*[!\\?]?))/sui",
+            "pattern": "/((?<string>\"(?:[^\"]|\"\")*\")|(?<function>@?(?:_xlfn\\.)?(?:_xlws\\.)?((?:__xludf\\.)?[\\p{L}][\\p{L}\\p{N}\\.]*)[\\s]*\\()|(?<cellRef>((([^\\s,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.]))|(?<colRange>(((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\".(?:[^\\\"]|\\\"[^!])?\\\"))!)?(\\$?[a-z]{1,3})):(?![.*]))|(?<rowRange>(((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?[1-9][0-9]{0,6})):(?![.*]))|(?<number>[-+]?\\d*\\.?\\d+(e[-+]?\\d+)?)|(?<openBrace>\\()|(?<structuredReference>([\\p{L}_\\\\][\\p{L}\\p{N}\\._]+)?(\\[(?:[^\\d\\]+-])?))|(?<definedName>((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*))|(?<error>\\#[A-Z][A-Z0_\\/]*[!\\?]?))/suiA",
             "source": "preg_match()",
             "location": "via $regexpMatchString",
             "level": "warn",
@@ -292,23 +292,23 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.group.redundant",
-                    "message": "Redundant non-capturing group \"(?:[^\\d\\]+-])\" at offset 594; it can be removed without changing behavior.",
+                    "message": "Redundant non-capturing group \"(?:[^\\d\\]+-])\" at offset 611; it can be removed without changing behavior.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/redundant-non-capturing-group/"
                 }
             ],
             "rewrite": {
-                "optimized": "/^((?<string>\"(?:[^\"]|\"\")*\")|(?<function>@?(?:_xlfn\\.)?(?:_xlws\\.)?((?:__xludf\\.)?[\\p{L}][\\p{L}\\p{N}.]*)[\\s]*\\()|(?<cellRef>((([^\\s,!&%\\^\\/*+<>=:`\\-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.]))|(?<colRange>(((([^\\s(,!&%\\^\\/*+<>=:`\\-]*)|('(?:[^']|'[^!])+?')|(\".(?:[^\"]|\"[^!])?\"))!)?(\\$?[a-z]{1,3})):(?![.*]))|(?<rowRange>(((([^\\s(,!&%\\^\\/*+<>=:`\\-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?(\\$?[1-9][0-9]{0,6})):(?![.*]))|(?<number>[\\-+]?\\d*\\.?\\d+(e[\\-+]?\\d+)?)|(?<openBrace>\\()|(?<structuredReference>([\\p{L}_\\\\][\\p{L}\\p{N}._]+)?(\\[[^\\d\\]+\\-]?))|(?<definedName>((([^\\s,!&%\\^\\/*+<>=\\-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?([_\\p{L}][_\\p{L}\\p{N}.]*))|(?<error>#[A-Z][A-Z0_\\/]*[!?]?))/sui",
+                "optimized": "/((?<string>\"(?:[^\"]|\"\")*\")|(?<function>@?(?:_xlfn\\.)?(?:_xlws\\.)?((?:__xludf\\.)?[\\p{L}][\\p{L}\\p{N}.]*)[\\s]*\\()|(?<cellRef>((([^\\s,!&%\\^\\/*+<>=:`\\-]{0,255})|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.]))|(?<colRange>(((([^\\s(,!&%\\^\\/*+<>=:`\\-]{0,255})|('(?:[^']|'[^!])+?')|(\".(?:[^\"]|\"[^!])?\"))!)?(\\$?[a-z]{1,3})):(?![.*]))|(?<rowRange>(((([^\\s(,!&%\\^\\/*+<>=:`\\-]{0,255})|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?(\\$?[1-9][0-9]{0,6})):(?![.*]))|(?<number>[\\-+]?\\d*\\.?\\d+(e[\\-+]?\\d+)?)|(?<openBrace>\\()|(?<structuredReference>([\\p{L}_\\\\][\\p{L}\\p{N}._]+)?(\\[[^\\d\\]+\\-]?))|(?<definedName>((([^\\s,!&%\\^\\/*+<>=\\-]{0,255})|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?([_\\p{L}][_\\p{L}\\p{N}.]*))|(?<error>#[A-Z][A-Z0_\\/]*[!?]?))/suiA",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/Calculation.php#L1226-L1232",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1230-L1236",
             "snippet": [
                 {
-                    "number": 1226,
+                    "number": 1230,
                     "focus": false,
                     "runs": [
                         [
@@ -318,7 +318,7 @@
                     ]
                 },
                 {
-                    "number": 1227,
+                    "number": 1231,
                     "focus": false,
                     "runs": [
                         [
@@ -328,7 +328,7 @@
                     ]
                 },
                 {
-                    "number": 1228,
+                    "number": 1232,
                     "focus": false,
                     "runs": [
                         [
@@ -338,17 +338,17 @@
                     ]
                 },
                 {
-                    "number": 1229,
+                    "number": 1233,
                     "focus": true,
                     "runs": [
                         [
-                            "        $regexpMatchString = '/^((?<string>' . self::CALCULATION_REGEXP_STRING",
+                            "        $regexpMatchString = '/((?<string>' . self::CALCULATION_REGEXP_STRING",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 1230,
+                    "number": 1234,
                     "focus": false,
                     "runs": [
                         [
@@ -358,7 +358,7 @@
                     ]
                 },
                 {
-                    "number": 1231,
+                    "number": 1235,
                     "focus": false,
                     "runs": [
                         [
@@ -368,7 +368,7 @@
                     ]
                 },
                 {
-                    "number": 1232,
+                    "number": 1236,
                     "focus": false,
                     "runs": [
                         [
@@ -382,7 +382,7 @@
         {
             "id": "f-8ab53966bd",
             "file": "src/PhpSpreadsheet/Calculation/Calculation.php",
-            "line": 1500,
+            "line": 1504,
             "column": 38,
             "pattern": "/^([\\p{L}_\\\\][\\p{L}\\p{N}\\._]+)?(\\[(?:[^\\d\\]+-])?)$/miu",
             "source": "preg_match()",
@@ -412,10 +412,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/Calculation.php#L1497-L1503",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1501-L1507",
             "snippet": [
                 {
-                    "number": 1497,
+                    "number": 1501,
                     "focus": false,
                     "runs": [
                         [
@@ -425,7 +425,7 @@
                     ]
                 },
                 {
-                    "number": 1498,
+                    "number": 1502,
                     "focus": false,
                     "runs": [
                         [
@@ -435,7 +435,7 @@
                     ]
                 },
                 {
-                    "number": 1499,
+                    "number": 1503,
                     "focus": false,
                     "runs": [
                         [
@@ -445,7 +445,7 @@
                     ]
                 },
                 {
-                    "number": 1500,
+                    "number": 1504,
                     "focus": true,
                     "runs": [
                         [
@@ -455,7 +455,7 @@
                     ]
                 },
                 {
-                    "number": 1501,
+                    "number": 1505,
                     "focus": false,
                     "runs": [
                         [
@@ -465,7 +465,7 @@
                     ]
                 },
                 {
-                    "number": 1502,
+                    "number": 1506,
                     "focus": false,
                     "runs": [
                         [
@@ -475,7 +475,7 @@
                     ]
                 },
                 {
-                    "number": 1503,
+                    "number": 1507,
                     "focus": false,
                     "runs": [
                         [
@@ -487,11 +487,11 @@
             ]
         },
         {
-            "id": "f-6364b4bf33",
+            "id": "f-40ddf3c332",
             "file": "src/PhpSpreadsheet/Calculation/Calculation.php",
-            "line": 1527,
+            "line": 1531,
             "column": 44,
-            "pattern": "/^((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/mui",
+            "pattern": "/^((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/mui",
             "source": "preg_match()",
             "location": null,
             "level": "warn",
@@ -507,10 +507,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/Calculation.php#L1524-L1530",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1528-L1534",
             "snippet": [
                 {
-                    "number": 1524,
+                    "number": 1528,
                     "focus": false,
                     "runs": [
                         [
@@ -520,7 +520,7 @@
                     ]
                 },
                 {
-                    "number": 1525,
+                    "number": 1529,
                     "focus": false,
                     "runs": [
                         [
@@ -530,7 +530,7 @@
                     ]
                 },
                 {
-                    "number": 1526,
+                    "number": 1530,
                     "focus": false,
                     "runs": [
                         [
@@ -540,7 +540,7 @@
                     ]
                 },
                 {
-                    "number": 1527,
+                    "number": 1531,
                     "focus": true,
                     "runs": [
                         [
@@ -550,7 +550,7 @@
                     ]
                 },
                 {
-                    "number": 1528,
+                    "number": 1532,
                     "focus": false,
                     "runs": [
                         [
@@ -560,7 +560,7 @@
                     ]
                 },
                 {
-                    "number": 1529,
+                    "number": 1533,
                     "focus": false,
                     "runs": [
                         [
@@ -570,7 +570,7 @@
                     ]
                 },
                 {
-                    "number": 1530,
+                    "number": 1534,
                     "focus": false,
                     "runs": [
                         [
@@ -582,11 +582,11 @@
             ]
         },
         {
-            "id": "f-61b120a819",
+            "id": "f-dc7715681e",
             "file": "src/PhpSpreadsheet/Calculation/Calculation.php",
-            "line": 1604,
+            "line": 1608,
             "column": 36,
-            "pattern": "/^(((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?[1-9][0-9]{0,6})):(?![.*])/miu",
+            "pattern": "/(((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?[1-9][0-9]{0,6})):(?![.*])/miuA",
             "source": "preg_match()",
             "location": null,
             "level": "warn",
@@ -597,15 +597,27 @@
                     "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.flag.useless.m",
+                    "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
+                    "hint": null,
+                    "docs": "https://php-regex.com/reference/rules/useless-flag-m-multiline/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?[1-9][0-9]{0,6})):(?![.*])/iuA",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/Calculation.php#L1601-L1607",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1605-L1611",
             "snippet": [
                 {
-                    "number": 1601,
+                    "number": 1605,
                     "focus": false,
                     "runs": [
                         [
@@ -615,7 +627,7 @@
                     ]
                 },
                 {
-                    "number": 1602,
+                    "number": 1606,
                     "focus": false,
                     "runs": [
                         [
@@ -625,7 +637,7 @@
                     ]
                 },
                 {
-                    "number": 1603,
+                    "number": 1607,
                     "focus": false,
                     "runs": [
                         [
@@ -635,17 +647,17 @@
                     ]
                 },
                 {
-                    "number": 1604,
+                    "number": 1608,
                     "focus": true,
                     "runs": [
                         [
-                            "                        preg_match('/^' . self::CALCULATION_REGEXP_ROW_RANGE . '/miu', substr($formula, $index), $rowRangeReference)",
+                            "                        preg_match('/' . self::CALCULATION_REGEXP_ROW_RANGE . '/miuA', $formula, $rowRangeReference, offset: $index)",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 1605,
+                    "number": 1609,
                     "focus": false,
                     "runs": [
                         [
@@ -655,7 +667,7 @@
                     ]
                 },
                 {
-                    "number": 1606,
+                    "number": 1610,
                     "focus": false,
                     "runs": [
                         [
@@ -665,7 +677,7 @@
                     ]
                 },
                 {
-                    "number": 1607,
+                    "number": 1611,
                     "focus": false,
                     "runs": [
                         [
@@ -677,11 +689,111 @@
             ]
         },
         {
-            "id": "f-1fca3420a3",
+            "id": "f-016b65976a",
             "file": "src/PhpSpreadsheet/Calculation/Calculation.php",
-            "line": 1631,
+            "line": 1622,
+            "column": 36,
+            "pattern": "/(((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\".(?:[^\\\"]|\\\"[^!])?\\\"))!)?(\\$?[a-z]{1,3})):(?![.*])/miuA",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.flag.useless.m",
+                    "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
+                    "hint": null,
+                    "docs": "https://php-regex.com/reference/rules/useless-flag-m-multiline/"
+                }
+            ],
+            "rewrite": {
+                "optimized": "/(((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\".(?:[^\\\"]|\\\"[^!])?\\\"))!)?(\\$?[a-z]{1,3})):(?![.*])/iuA",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1619-L1625",
+            "snippet": [
+                {
+                    "number": 1619,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        $val = \"{$rowRangeReference[2]}{$column}{$rowRangeReference[7]}\";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1620,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        $stackItemReference = $val;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1621,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    } elseif (",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1622,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                        preg_match('/' . self::CALCULATION_REGEXP_COLUMN_RANGE . '/miuA', $formula, $columnRangeReference, offset: $index)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1623,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    ) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1624,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        $val = $columnRangeReference[1];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1625,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        $length = strlen($val);",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-6a2a4d4282",
+            "file": "src/PhpSpreadsheet/Calculation/Calculation.php",
+            "line": 1635,
             "column": 42,
-            "pattern": "/^((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*).*/miu",
+            "pattern": "/^((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*).*/miu",
             "source": "preg_match()",
             "location": null,
             "level": "warn",
@@ -697,10 +809,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/Calculation.php#L1628-L1634",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1632-L1638",
             "snippet": [
                 {
-                    "number": 1628,
+                    "number": 1632,
                     "focus": false,
                     "runs": [
                         [
@@ -710,7 +822,7 @@
                     ]
                 },
                 {
-                    "number": 1629,
+                    "number": 1633,
                     "focus": false,
                     "runs": [
                         [
@@ -720,7 +832,7 @@
                     ]
                 },
                 {
-                    "number": 1630,
+                    "number": 1634,
                     "focus": false,
                     "runs": [
                         [
@@ -730,7 +842,7 @@
                     ]
                 },
                 {
-                    "number": 1631,
+                    "number": 1635,
                     "focus": true,
                     "runs": [
                         [
@@ -740,7 +852,7 @@
                     ]
                 },
                 {
-                    "number": 1632,
+                    "number": 1636,
                     "focus": false,
                     "runs": [
                         [
@@ -750,7 +862,7 @@
                     ]
                 },
                 {
-                    "number": 1633,
+                    "number": 1637,
                     "focus": false,
                     "runs": [
                         [
@@ -760,7 +872,7 @@
                     ]
                 },
                 {
-                    "number": 1634,
+                    "number": 1638,
                     "focus": false,
                     "runs": [
                         [
@@ -772,30 +884,55 @@
             ]
         },
         {
-            "id": "f-1fca3420a3-2",
+            "id": "f-ccac9e32dc",
             "file": "src/PhpSpreadsheet/Calculation/Calculation.php",
-            "line": 1695,
-            "column": 40,
-            "pattern": "/^((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*).*/miu",
+            "line": 1697,
+            "column": 37,
+            "pattern": "/((([^\\s,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.]).*/miuA",
             "source": "preg_match()",
             "location": null,
             "level": "warn",
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
+                    "rule": "regex.lint.flag.useless.m",
+                    "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
                     "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
+                    "docs": "https://php-regex.com/reference/rules/useless-flag-m-multiline/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/((([^\\s,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.]).*/iuA",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/Calculation.php#L1692-L1698",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1694-L1700",
             "snippet": [
                 {
-                    "number": 1692,
+                    "number": 1694,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    && is_array($output[$countOutputMinus1])",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1695,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    && array_key_exists('type', $output[$countOutputMinus1])",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1696,
                     "focus": false,
                     "runs": [
                         [
@@ -805,51 +942,11 @@
                     ]
                 },
                 {
-                    "number": 1693,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                        (preg_match('/^' . self::CALCULATION_REGEXP_CELLREF . '.*/miu', substr($formula, $index), $match))",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1694,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                            && ($output[$countOutputMinus1]['type'] === 'Cell Reference')",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1695,
+                    "number": 1697,
                     "focus": true,
                     "runs": [
                         [
-                            "                        || (preg_match('/^' . self::CALCULATION_REGEXP_DEFINEDNAME . '.*/miu', substr($formula, $index), $match))",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1696,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                            && ($output[$countOutputMinus1]['type'] === 'Defined Name' || $output[$countOutputMinus1]['type'] === 'Value')",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1697,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                        || (preg_match('/^' . self::CALCULATION_REGEXP_STRUCTURED_REFERENCE . '.*/miu', substr($formula, $index), $match))",
+                            "                        (preg_match('/' . self::CALCULATION_REGEXP_CELLREF . '.*/miuA', $formula, $match, offset: $index)",
                             ""
                         ]
                     ]
@@ -859,7 +956,27 @@
                     "focus": false,
                     "runs": [
                         [
-                            "                            && ($output[$countOutputMinus1]['type'] === Operands\\StructuredReference::NAME || $output[$countOutputMinus1]['type'] === 'Value')",
+                            "                            && ($output[$countOutputMinus1]['type'] === 'Cell Reference'))",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1699,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        || (preg_match('/' . self::CALCULATION_REGEXP_DEFINEDNAME . '.*/miuA', $formula, $match, offset: $index)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1700,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                            && ($output[$countOutputMinus1]['type'] === 'Defined Name' || $output[$countOutputMinus1]['type'] === 'Value'))",
                             ""
                         ]
                     ]
@@ -867,11 +984,11 @@
             ]
         },
         {
-            "id": "f-b540ce7e97",
+            "id": "f-ee4c7d3798",
             "file": "src/PhpSpreadsheet/Calculation/Calculation.php",
-            "line": 1697,
+            "line": 1699,
             "column": 40,
-            "pattern": "/^([\\p{L}_\\\\][\\p{L}\\p{N}\\._]+)?(\\[(?:[^\\d\\]+-])?).*/miu",
+            "pattern": "/((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*).*/miuA",
             "source": "preg_match()",
             "location": null,
             "level": "warn",
@@ -885,58 +1002,38 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.group.redundant",
-                    "message": "Redundant non-capturing group \"(?:[^\\d\\]+-])\" at offset 33; it can be removed without changing behavior.",
+                    "rule": "regex.lint.flag.useless.m",
+                    "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
                     "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/redundant-non-capturing-group/"
+                    "docs": "https://php-regex.com/reference/rules/useless-flag-m-multiline/"
                 }
             ],
             "rewrite": {
-                "optimized": "/^([\\p{L}_\\\\][\\p{L}\\p{N}._]+)?(\\[[^\\d\\]+\\-]?).*/miu",
+                "optimized": "/((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*).*/iuA",
                 "changes": [
-                    "Removed a group that changes nothing."
+                    "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/Calculation.php#L1694-L1700",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1696-L1702",
             "snippet": [
-                {
-                    "number": 1694,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                            && ($output[$countOutputMinus1]['type'] === 'Cell Reference')",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1695,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                        || (preg_match('/^' . self::CALCULATION_REGEXP_DEFINEDNAME . '.*/miu', substr($formula, $index), $match))",
-                            ""
-                        ]
-                    ]
-                },
                 {
                     "number": 1696,
                     "focus": false,
                     "runs": [
                         [
-                            "                            && ($output[$countOutputMinus1]['type'] === 'Defined Name' || $output[$countOutputMinus1]['type'] === 'Value')",
+                            "                    && (",
                             ""
                         ]
                     ]
                 },
                 {
                     "number": 1697,
-                    "focus": true,
+                    "focus": false,
                     "runs": [
                         [
-                            "                        || (preg_match('/^' . self::CALCULATION_REGEXP_STRUCTURED_REFERENCE . '.*/miu', substr($formula, $index), $match))",
+                            "                        (preg_match('/' . self::CALCULATION_REGEXP_CELLREF . '.*/miuA', $formula, $match, offset: $index)",
                             ""
                         ]
                     ]
@@ -946,7 +1043,102 @@
                     "focus": false,
                     "runs": [
                         [
-                            "                            && ($output[$countOutputMinus1]['type'] === Operands\\StructuredReference::NAME || $output[$countOutputMinus1]['type'] === 'Value')",
+                            "                            && ($output[$countOutputMinus1]['type'] === 'Cell Reference'))",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1699,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                        || (preg_match('/' . self::CALCULATION_REGEXP_DEFINEDNAME . '.*/miuA', $formula, $match, offset: $index)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1700,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                            && ($output[$countOutputMinus1]['type'] === 'Defined Name' || $output[$countOutputMinus1]['type'] === 'Value'))",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1701,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        || (preg_match('/' . self::CALCULATION_REGEXP_STRUCTURED_REFERENCE . '.*/miuA', $formula, $match, offset: $index)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1702,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                            && ($output[$countOutputMinus1]['type'] === Operands\\StructuredReference::NAME || $output[$countOutputMinus1]['type'] === 'Value'))",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-23fc6328a0",
+            "file": "src/PhpSpreadsheet/Calculation/Calculation.php",
+            "line": 1701,
+            "column": 40,
+            "pattern": "/([\\p{L}_\\\\][\\p{L}\\p{N}\\._]+)?(\\[(?:[^\\d\\]+-])?).*/miuA",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.flag.useless.i",
+                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
+                    "hint": null,
+                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.flag.useless.m",
+                    "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
+                    "hint": null,
+                    "docs": "https://php-regex.com/reference/rules/useless-flag-m-multiline/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.group.redundant",
+                    "message": "Redundant non-capturing group \"(?:[^\\d\\]+-])\" at offset 32; it can be removed without changing behavior.",
+                    "hint": null,
+                    "docs": "https://php-regex.com/reference/rules/redundant-non-capturing-group/"
+                }
+            ],
+            "rewrite": {
+                "optimized": "/([\\p{L}_\\\\][\\p{L}\\p{N}._]+)?(\\[[^\\d\\]+\\-]?).*/iuA",
+                "changes": [
+                    "Removed a group that changes nothing.",
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1698-L1704",
+            "snippet": [
+                {
+                    "number": 1698,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                            && ($output[$countOutputMinus1]['type'] === 'Cell Reference'))",
                             ""
                         ]
                     ]
@@ -956,13 +1148,53 @@
                     "focus": false,
                     "runs": [
                         [
-                            "                    )",
+                            "                        || (preg_match('/' . self::CALCULATION_REGEXP_DEFINEDNAME . '.*/miuA', $formula, $match, offset: $index)",
                             ""
                         ]
                     ]
                 },
                 {
                     "number": 1700,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                            && ($output[$countOutputMinus1]['type'] === 'Defined Name' || $output[$countOutputMinus1]['type'] === 'Value'))",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1701,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                        || (preg_match('/' . self::CALCULATION_REGEXP_STRUCTURED_REFERENCE . '.*/miuA', $formula, $match, offset: $index)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1702,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                            && ($output[$countOutputMinus1]['type'] === Operands\\StructuredReference::NAME || $output[$countOutputMinus1]['type'] === 'Value'))",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1703,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    )",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1704,
                     "focus": false,
                     "runs": [
                         [
@@ -974,11 +1206,11 @@
             ]
         },
         {
-            "id": "f-5894c342e1",
+            "id": "f-3c6e651f17",
             "file": "src/PhpSpreadsheet/Calculation/Calculation.php",
-            "line": 1936,
+            "line": 1941,
             "column": 44,
-            "pattern": "/$((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)^/mui",
+            "pattern": "/$((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)^/mui",
             "source": "preg_match()",
             "location": null,
             "level": "warn",
@@ -1001,10 +1233,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/Calculation.php#L1933-L1939",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L1938-L1944",
             "snippet": [
                 {
-                    "number": 1933,
+                    "number": 1938,
                     "focus": false,
                     "runs": [
                         [
@@ -1014,7 +1246,7 @@
                     ]
                 },
                 {
-                    "number": 1934,
+                    "number": 1939,
                     "focus": false,
                     "runs": [
                         [
@@ -1024,7 +1256,7 @@
                     ]
                 },
                 {
-                    "number": 1935,
+                    "number": 1940,
                     "focus": false,
                     "runs": [
                         [
@@ -1034,7 +1266,7 @@
                     ]
                 },
                 {
-                    "number": 1936,
+                    "number": 1941,
                     "focus": true,
                     "runs": [
                         [
@@ -1044,7 +1276,7 @@
                     ]
                 },
                 {
-                    "number": 1937,
+                    "number": 1942,
                     "focus": false,
                     "runs": [
                         [
@@ -1054,7 +1286,7 @@
                     ]
                 },
                 {
-                    "number": 1938,
+                    "number": 1943,
                     "focus": false,
                     "runs": [
                         [
@@ -1064,7 +1296,7 @@
                     ]
                 },
                 {
-                    "number": 1939,
+                    "number": 1944,
                     "focus": false,
                     "runs": [
                         [
@@ -1076,11 +1308,11 @@
             ]
         },
         {
-            "id": "f-5ef32ccd26",
+            "id": "f-59fc1cc231",
             "file": "src/PhpSpreadsheet/Calculation/Calculation.php",
-            "line": 2427,
+            "line": 2432,
             "column": 38,
-            "pattern": "/^((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/miu",
+            "pattern": "/^((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/miu",
             "source": "preg_match()",
             "location": null,
             "level": "warn",
@@ -1096,10 +1328,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/Calculation.php#L2424-L2430",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Calculation.php#L2429-L2435",
             "snippet": [
                 {
-                    "number": 2424,
+                    "number": 2429,
                     "focus": false,
                     "runs": [
                         [
@@ -1109,7 +1341,7 @@
                     ]
                 },
                 {
-                    "number": 2425,
+                    "number": 2430,
                     "focus": false,
                     "runs": [
                         [
@@ -1119,7 +1351,7 @@
                     ]
                 },
                 {
-                    "number": 2426,
+                    "number": 2431,
                     "focus": false,
                     "runs": [
                         [
@@ -1129,7 +1361,7 @@
                     ]
                 },
                 {
-                    "number": 2427,
+                    "number": 2432,
                     "focus": true,
                     "runs": [
                         [
@@ -1139,7 +1371,7 @@
                     ]
                 },
                 {
-                    "number": 2428,
+                    "number": 2433,
                     "focus": false,
                     "runs": [
                         [
@@ -1149,7 +1381,7 @@
                     ]
                 },
                 {
-                    "number": 2429,
+                    "number": 2434,
                     "focus": false,
                     "runs": [
                         [
@@ -1159,7 +1391,7 @@
                     ]
                 },
                 {
-                    "number": 2430,
+                    "number": 2435,
                     "focus": false,
                     "runs": [
                         [
@@ -1191,7 +1423,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/Database/DatabaseAbstract.php#L155-L161",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Database/DatabaseAbstract.php#L155-L161",
             "snippet": [
                 {
                     "number": 155,
@@ -1398,7 +1630,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L30-L36",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L30-L36",
             "snippet": [
                 {
                     "number": 30,
@@ -1618,7 +1850,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
             "snippet": [
                 {
                     "number": 313,
@@ -1718,7 +1950,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
             "snippet": [
                 {
                     "number": 313,
@@ -1818,7 +2050,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
             "snippet": [
                 {
                     "number": 313,
@@ -1918,7 +2150,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
             "snippet": [
                 {
                     "number": 313,
@@ -2025,7 +2257,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/FormulaParser.php#L216-L222",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/FormulaParser.php#L216-L222",
             "snippet": [
                 {
                     "number": 216,
@@ -2204,7 +2436,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/Functions.php#L170-L176",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/Functions.php#L170-L176",
             "snippet": [
                 {
                     "number": 170,
@@ -2327,7 +2559,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/LookupRef/Indirect.php#L78-L84",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/LookupRef/Indirect.php#L78-L84",
             "snippet": [
                 {
                     "number": 78,
@@ -2402,11 +2634,11 @@
             ]
         },
         {
-            "id": "f-2838bdbf98",
+            "id": "f-e682a252d7",
             "file": "src/PhpSpreadsheet/Calculation/LookupRef/Offset.php",
             "line": 128,
             "column": 24,
-            "pattern": "/^((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/mui",
+            "pattern": "/^((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/mui",
             "source": "preg_match()",
             "location": null,
             "level": "warn",
@@ -2422,7 +2654,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Calculation/LookupRef/Offset.php#L125-L131",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Calculation/LookupRef/Offset.php#L125-L131",
             "snippet": [
                 {
                     "number": 125,
@@ -2529,7 +2761,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/DefinedName.php#L114-L120",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/DefinedName.php#L114-L120",
             "snippet": [
                 {
                     "number": 114,
@@ -2629,7 +2861,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Helper/Html.php#L663-L669",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Helper/Html.php#L663-L669",
             "snippet": [
                 {
                     "number": 663,
@@ -2756,7 +2988,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Helper/Sample.php#L87-L93",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Helper/Sample.php#L87-L93",
             "snippet": [
                 {
                     "number": 87,
@@ -2899,7 +3131,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L30-L36",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L30-L36",
             "snippet": [
                 {
                     "number": 30,
@@ -3150,7 +3382,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L31-L37",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L31-L37",
             "snippet": [
                 {
                     "number": 31,
@@ -3369,7 +3601,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L32-L38",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L32-L38",
             "snippet": [
                 {
                     "number": 32,
@@ -3560,7 +3792,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L33-L39",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L33-L39",
             "snippet": [
                 {
                     "number": 33,
@@ -3747,7 +3979,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L34-L40",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L34-L40",
             "snippet": [
                 {
                     "number": 34,
@@ -3906,7 +4138,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L35-L41",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L35-L41",
             "snippet": [
                 {
                     "number": 35,
@@ -4041,7 +4273,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L65-L71",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L65-L71",
             "snippet": [
                 {
                     "number": 65,
@@ -4264,7 +4496,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L66-L72",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L66-L72",
             "snippet": [
                 {
                     "number": 66,
@@ -4459,7 +4691,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L67-L73",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L67-L73",
             "snippet": [
                 {
                     "number": 67,
@@ -4650,7 +4882,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L68-L74",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L68-L74",
             "snippet": [
                 {
                     "number": 68,
@@ -4813,7 +5045,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L69-L75",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L69-L75",
             "snippet": [
                 {
                     "number": 69,
@@ -4941,7 +5173,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Reader/Security/XmlScanner.php#L7-L13",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Security/XmlScanner.php#L7-L13",
             "snippet": [
                 {
                     "number": 7,
@@ -5094,7 +5326,7 @@
         {
             "id": "f-afb6474d7e",
             "file": "src/PhpSpreadsheet/Reader/Xlsx.php",
-            "line": 1984,
+            "line": 1999,
             "column": 78,
             "pattern": "/[ ,](?=([^']*'[^']*')*[^']*$)/miuU",
             "source": "Preg::split()",
@@ -5112,10 +5344,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Reader/Xlsx.php#L1981-L1987",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Reader/Xlsx.php#L1996-L2002",
             "snippet": [
                 {
-                    "number": 1981,
+                    "number": 1996,
                     "focus": false,
                     "runs": [
                         [
@@ -5125,7 +5357,7 @@
                     ]
                 },
                 {
-                    "number": 1982,
+                    "number": 1997,
                     "focus": false,
                     "runs": [
                         [
@@ -5135,7 +5367,7 @@
                     ]
                 },
                 {
-                    "number": 1983,
+                    "number": 1998,
                     "focus": false,
                     "runs": [
                         [
@@ -5145,7 +5377,7 @@
                     ]
                 },
                 {
-                    "number": 1984,
+                    "number": 1999,
                     "focus": true,
                     "runs": [
                         [
@@ -5263,7 +5495,7 @@
                     ]
                 },
                 {
-                    "number": 1985,
+                    "number": 2000,
                     "focus": false,
                     "runs": [
                         [
@@ -5273,7 +5505,7 @@
                     ]
                 },
                 {
-                    "number": 1986,
+                    "number": 2001,
                     "focus": false,
                     "runs": [
                         [
@@ -5283,7 +5515,7 @@
                     ]
                 },
                 {
-                    "number": 1987,
+                    "number": 2002,
                     "focus": false,
                     "runs": [
                         [
@@ -5295,418 +5527,11 @@
             ]
         },
         {
-            "id": "f-0c3deaf257",
+            "id": "f-74075e88c1",
             "file": "src/PhpSpreadsheet/ReferenceHelper.php",
-            "line": 816,
-            "column": 46,
-            "pattern": "/((\\w*|'[^!]*')!)?(\\$?\\d+):(\\$?\\d+)/mui",
-            "source": "preg_match_all()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.m",
-                    "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-m-multiline/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/((\\w*|'[^!]*')!)?(\\$?\\d+):(\\$?\\d+)/ui",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/ReferenceHelper.php#L813-L819",
-            "snippet": [
-                {
-                    "number": 813,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $newCellTokens = $cellTokens = [];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 814,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                //    Search for row ranges (e.g. 'Sheet1'!3:5 or 3:5) with or without $ absolutes (e.g. $3:5)",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 815,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $formulaBlockx = ' ' . (preg_replace_callback(self::SHEETNAME_PART_WITH_SLASHES, $callback, $formulaBlock) ?? $formulaBlock) . ' ';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 816,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "                $matchCount = preg_match_all('/' . self::REFHELPER_REGEXP_ROWRANGE . '/mui', $formulaBlockx, $matches, PREG_SET_ORDER);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 817,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                if ($matchCount > 0) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 818,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                    foreach ($matches as $match) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 819,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                        $fromString = self::sheetnameBeforeCells($match[2], $worksheetName, \"{$match[3]}:{$match[4]}\");",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-600ca442e7",
-            "file": "src/PhpSpreadsheet/ReferenceHelper.php",
-            "line": 840,
-            "column": 46,
-            "pattern": "/((\\w*|'[^!]*')!)?(\\$?[a-z]{1,3}):(\\$?[a-z]{1,3})/mui",
-            "source": "preg_match_all()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.m",
-                    "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-m-multiline/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/((\\w*|'[^!]*')!)?(\\$?[a-z]{1,3}):(\\$?[a-z]{1,3})/ui",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/ReferenceHelper.php#L837-L843",
-            "snippet": [
-                {
-                    "number": 837,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                }",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 838,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                //    Search for column ranges (e.g. 'Sheet1'!C:E or C:E) with or without $ absolutes (e.g. $C:E)",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 839,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $formulaBlockx = ' ' . (preg_replace_callback(self::SHEETNAME_PART_WITH_SLASHES, $callback, $formulaBlock) ?? $formulaBlock) . ' ';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 840,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "                $matchCount = preg_match_all('/' . self::REFHELPER_REGEXP_COLRANGE . '/mui', $formulaBlockx, $matches, PREG_SET_ORDER);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 841,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                if ($matchCount > 0) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 842,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                    foreach ($matches as $match) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 843,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                        $fromString = self::sheetnameBeforeCells($match[2], $worksheetName, \"{$match[3]}:{$match[4]}\");",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-0a37d1d085",
-            "file": "src/PhpSpreadsheet/ReferenceHelper.php",
-            "line": 864,
-            "column": 46,
-            "pattern": "/((\\w*|'[^!]*')!)?(\\$?[a-z]{1,3}\\$?\\d+):(\\$?[a-z]{1,3}\\$?\\d+)/mui",
-            "source": "preg_match_all()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.m",
-                    "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-m-multiline/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/((\\w*|'[^!]*')!)?(\\$?[a-z]{1,3}\\$?\\d+):(\\$?[a-z]{1,3}\\$?\\d+)/ui",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/ReferenceHelper.php#L861-L867",
-            "snippet": [
-                {
-                    "number": 861,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                }",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 862,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                //    Search for cell ranges (e.g. 'Sheet1'!A3:C5 or A3:C5) with or without $ absolutes (e.g. $A1:C$5)",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 863,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $formulaBlockx = ' ' . (preg_replace_callback(self::SHEETNAME_PART_WITH_SLASHES, $callback, \"$formulaBlock\") ?? \"$formulaBlock\") . ' ';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 864,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "                $matchCount = preg_match_all('/' . self::REFHELPER_REGEXP_CELLRANGE . '/mui', $formulaBlockx, $matches, PREG_SET_ORDER);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 865,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                if ($matchCount > 0) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 866,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                    foreach ($matches as $match) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 867,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                        $fromString = self::sheetnameBeforeCells($match[2], $worksheetName, \"{$match[3]}:{$match[4]}\");",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-c64d8aff40",
-            "file": "src/PhpSpreadsheet/ReferenceHelper.php",
-            "line": 890,
-            "column": 46,
-            "pattern": "/((\\w*|'[^!]*')!)?(?<![:a-z1-9_\\.\\$])(\\$?[a-z]{1,3}\\$?\\d+)(?=[^:!\\d'(])/mui",
-            "source": "preg_match_all()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.m",
-                    "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-m-multiline/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/((\\w*|'[^!]*')!)?(?<![:a-z1-9_\\.\\$])(\\$?[a-z]{1,3}\\$?\\d+)(?=[^:!\\d'(])/ui",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/ReferenceHelper.php#L887-L893",
-            "snippet": [
-                {
-                    "number": 887,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                //    Search for cell references (e.g. 'Sheet1'!A3 or C5) with or without $ absolutes (e.g. $A1 or C$5)",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 888,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 889,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $formulaBlockx = ' ' . (preg_replace_callback(self::SHEETNAME_PART_WITH_SLASHES, $callback, $formulaBlock) ?? $formulaBlock) . ' ';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 890,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "                $matchCount = preg_match_all('/' . self::REFHELPER_REGEXP_CELLREF . '/mui', $formulaBlockx, $matches, PREG_SET_ORDER);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 891,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 892,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                if ($matchCount > 0) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 893,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                    foreach ($matches as $match) {",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-08c2aeca3d",
-            "file": "src/PhpSpreadsheet/ReferenceHelper.php",
-            "line": 954,
+            "line": 952,
             "column": 13,
-            "pattern": "/((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?\\b[a-z]{1,3})(\\$?\\d{1,7})(?![\\w.(])/mui",
+            "pattern": "/((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?\\b[a-z]{1,3})(\\$?\\d{1,7})(?![\\w.(])/mui",
             "source": "preg_match_all()",
             "location": null,
             "level": "warn",
@@ -5720,17 +5545,17 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?\\b[a-z]{1,3})(\\$?\\d{1,7})(?![\\w.(])/ui",
+                "optimized": "/((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?\\b[a-z]{1,3})(\\$?\\d{1,7})(?![\\w.(])/ui",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/ReferenceHelper.php#L951-L957",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/ReferenceHelper.php#L949-L955",
             "snippet": [
                 {
-                    "number": 951,
+                    "number": 949,
                     "focus": false,
                     "runs": [
                         [
@@ -5740,7 +5565,7 @@
                     ]
                 },
                 {
-                    "number": 952,
+                    "number": 950,
                     "focus": false,
                     "runs": [
                         [
@@ -5750,7 +5575,7 @@
                     ]
                 },
                 {
-                    "number": 953,
+                    "number": 951,
                     "focus": false,
                     "runs": [
                         [
@@ -5760,7 +5585,7 @@
                     ]
                 },
                 {
-                    "number": 954,
+                    "number": 952,
                     "focus": true,
                     "runs": [
                         [
@@ -5770,7 +5595,7 @@
                     ]
                 },
                 {
-                    "number": 955,
+                    "number": 953,
                     "focus": false,
                     "runs": [
                         [
@@ -5780,7 +5605,7 @@
                     ]
                 },
                 {
-                    "number": 956,
+                    "number": 954,
                     "focus": false,
                     "runs": [
                         [
@@ -5790,7 +5615,7 @@
                     ]
                 },
                 {
-                    "number": 957,
+                    "number": 955,
                     "focus": false,
                     "runs": [
                         [
@@ -5804,7 +5629,7 @@
         {
             "id": "f-d10c074be8",
             "file": "src/PhpSpreadsheet/ReferenceHelper.php",
-            "line": 995,
+            "line": 993,
             "column": 13,
             "pattern": "/(\\$?[a-z]{1,3}):(\\$?[a-z]{1,3})/mui",
             "source": "preg_match_all()",
@@ -5827,10 +5652,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/ReferenceHelper.php#L992-L998",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/ReferenceHelper.php#L990-L996",
             "snippet": [
                 {
-                    "number": 992,
+                    "number": 990,
                     "focus": false,
                     "runs": [
                         [
@@ -5840,7 +5665,7 @@
                     ]
                 },
                 {
-                    "number": 993,
+                    "number": 991,
                     "focus": false,
                     "runs": [
                         [
@@ -5850,7 +5675,7 @@
                     ]
                 },
                 {
-                    "number": 994,
+                    "number": 992,
                     "focus": false,
                     "runs": [
                         [
@@ -5860,7 +5685,7 @@
                     ]
                 },
                 {
-                    "number": 995,
+                    "number": 993,
                     "focus": true,
                     "runs": [
                         [
@@ -5870,7 +5695,7 @@
                     ]
                 },
                 {
-                    "number": 996,
+                    "number": 994,
                     "focus": false,
                     "runs": [
                         [
@@ -5880,7 +5705,7 @@
                     ]
                 },
                 {
-                    "number": 997,
+                    "number": 995,
                     "focus": false,
                     "runs": [
                         [
@@ -5890,7 +5715,7 @@
                     ]
                 },
                 {
-                    "number": 998,
+                    "number": 996,
                     "focus": false,
                     "runs": [
                         [
@@ -5904,7 +5729,7 @@
         {
             "id": "f-e254a411f1",
             "file": "src/PhpSpreadsheet/ReferenceHelper.php",
-            "line": 1034,
+            "line": 1032,
             "column": 13,
             "pattern": "/(\\$?\\d{1,7}):(\\$?\\d{1,7})/mui",
             "source": "preg_match_all()",
@@ -5934,10 +5759,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/ReferenceHelper.php#L1031-L1037",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/ReferenceHelper.php#L1029-L1035",
             "snippet": [
                 {
-                    "number": 1031,
+                    "number": 1029,
                     "focus": false,
                     "runs": [
                         [
@@ -5947,7 +5772,7 @@
                     ]
                 },
                 {
-                    "number": 1032,
+                    "number": 1030,
                     "focus": false,
                     "runs": [
                         [
@@ -5957,7 +5782,7 @@
                     ]
                 },
                 {
-                    "number": 1033,
+                    "number": 1031,
                     "focus": false,
                     "runs": [
                         [
@@ -5967,7 +5792,7 @@
                     ]
                 },
                 {
-                    "number": 1034,
+                    "number": 1032,
                     "focus": true,
                     "runs": [
                         [
@@ -5977,7 +5802,7 @@
                     ]
                 },
                 {
-                    "number": 1035,
+                    "number": 1033,
                     "focus": false,
                     "runs": [
                         [
@@ -5987,7 +5812,7 @@
                     ]
                 },
                 {
-                    "number": 1036,
+                    "number": 1034,
                     "focus": false,
                     "runs": [
                         [
@@ -5997,7 +5822,7 @@
                     ]
                 },
                 {
-                    "number": 1037,
+                    "number": 1035,
                     "focus": false,
                     "runs": [
                         [
@@ -6041,7 +5866,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L14-L20",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L14-L20",
             "snippet": [
                 {
                     "number": 14,
@@ -6252,7 +6077,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L20-L26",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L20-L26",
             "snippet": [
                 {
                     "number": 20,
@@ -6456,7 +6281,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L61-L67",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L61-L67",
             "snippet": [
                 {
                     "number": 61,
@@ -6551,7 +6376,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L206-L212",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L206-L212",
             "snippet": [
                 {
                     "number": 206,
@@ -6687,7 +6512,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L213-L219",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L213-L219",
             "snippet": [
                 {
                     "number": 213,
@@ -6850,7 +6675,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L215-L221",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L215-L221",
             "snippet": [
                 {
                     "number": 215,
@@ -7009,7 +6834,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Style/NumberFormat/FractionFormatter.php#L20-L26",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/FractionFormatter.php#L20-L26",
             "snippet": [
                 {
                     "number": 20,
@@ -7184,7 +7009,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Style/NumberFormat/NumberFormatter.php#L207-L213",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/NumberFormatter.php#L207-L213",
             "snippet": [
                 {
                     "number": 207,
@@ -7383,7 +7208,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Style/NumberFormat/NumberFormatter.php#L273-L279",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/NumberFormatter.php#L273-L279",
             "snippet": [
                 {
                     "number": 273,
@@ -7582,7 +7407,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Style/NumberFormat/PercentageFormatter.php#L45-L51",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/PercentageFormatter.php#L45-L51",
             "snippet": [
                 {
                     "number": 45,
@@ -7749,7 +7574,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Style/NumberFormat/Wizard/Accounting.php#L26-L32",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/Wizard/Accounting.php#L26-L32",
             "snippet": [
                 {
                     "number": 26,
@@ -7888,7 +7713,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Style/NumberFormat/Wizard/CurrencyBase.php#L107-L113",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Style/NumberFormat/Wizard/CurrencyBase.php#L107-L113",
             "snippet": [
                 {
                     "number": 107,
@@ -8015,7 +7840,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Worksheet/Table.php#L117-L123",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Worksheet/Table.php#L117-L123",
             "snippet": [
                 {
                     "number": 117,
@@ -8150,7 +7975,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Worksheet/Table.php#L120-L126",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Worksheet/Table.php#L120-L126",
             "snippet": [
                 {
                     "number": 120,
@@ -8317,7 +8142,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Worksheet/Worksheet.php#L57-L63",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Worksheet/Worksheet.php#L57-L63",
             "snippet": [
                 {
                     "number": 57,
@@ -8456,11 +8281,11 @@
             ]
         },
         {
-            "id": "f-a2b6e36871",
+            "id": "f-3e3dc2aa88",
             "file": "src/PhpSpreadsheet/Worksheet/Worksheet.php",
-            "line": 1307,
+            "line": 1312,
             "column": 30,
-            "pattern": "/^((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/iu",
+            "pattern": "/^((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/iu",
             "source": "Preg::isMatch()",
             "location": null,
             "level": "warn",
@@ -8476,10 +8301,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Worksheet/Worksheet.php#L1304-L1310",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Worksheet/Worksheet.php#L1309-L1315",
             "snippet": [
                 {
-                    "number": 1304,
+                    "number": 1309,
                     "focus": false,
                     "runs": [
                         [
@@ -8489,7 +8314,7 @@
                     ]
                 },
                 {
-                    "number": 1305,
+                    "number": 1310,
                     "focus": false,
                     "runs": [
                         [
@@ -8499,7 +8324,7 @@
                     ]
                 },
                 {
-                    "number": 1306,
+                    "number": 1311,
                     "focus": false,
                     "runs": [
                         [
@@ -8509,7 +8334,7 @@
                     ]
                 },
                 {
-                    "number": 1307,
+                    "number": 1312,
                     "focus": true,
                     "runs": [
                         [
@@ -8519,7 +8344,7 @@
                     ]
                 },
                 {
-                    "number": 1308,
+                    "number": 1313,
                     "focus": false,
                     "runs": [
                         [
@@ -8529,7 +8354,7 @@
                     ]
                 },
                 {
-                    "number": 1309,
+                    "number": 1314,
                     "focus": false,
                     "runs": [
                         [
@@ -8539,7 +8364,7 @@
                     ]
                 },
                 {
-                    "number": 1310,
+                    "number": 1315,
                     "focus": false,
                     "runs": [
                         [
@@ -8571,7 +8396,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Writer/Ods/Formula.php#L59-L65",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Ods/Formula.php#L59-L65",
             "snippet": [
                 {
                     "number": 59,
@@ -8646,11 +8471,11 @@
             ]
         },
         {
-            "id": "f-228506ec6d",
+            "id": "f-35ad0873a7",
             "file": "src/PhpSpreadsheet/Writer/Ods/Formula.php",
             "line": 72,
             "column": 13,
-            "pattern": "/((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)/mui",
+            "pattern": "/((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)/mui",
             "source": "Preg::matchAllWithOffsets()",
             "location": null,
             "level": "warn",
@@ -8671,14 +8496,14 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)/ui",
+                "optimized": "/((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)/ui",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Writer/Ods/Formula.php#L69-L75",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Ods/Formula.php#L69-L75",
             "snippet": [
                 {
                     "number": 69,
@@ -8753,11 +8578,11 @@
             ]
         },
         {
-            "id": "f-c09a949645",
+            "id": "f-58384e1a5b",
             "file": "src/PhpSpreadsheet/Writer/Ods/Formula.php",
             "line": 98,
             "column": 13,
-            "pattern": "/((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?\\b[a-z]{1,3})(\\$?\\d{1,7})(?![\\w.(])/mui",
+            "pattern": "/((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?\\b[a-z]{1,3})(\\$?\\d{1,7})(?![\\w.(])/mui",
             "source": "Preg::matchAllWithOffsets()",
             "location": null,
             "level": "warn",
@@ -8771,14 +8596,14 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?\\b[a-z]{1,3})(\\$?\\d{1,7})(?![\\w.(])/ui",
+                "optimized": "/((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?\\b[a-z]{1,3})(\\$?\\d{1,7})(?![\\w.(])/ui",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Writer/Ods/Formula.php#L95-L101",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Ods/Formula.php#L95-L101",
             "snippet": [
                 {
                     "number": 95,
@@ -8853,11 +8678,11 @@
             ]
         },
         {
-            "id": "f-53fd05ff96",
+            "id": "f-b991485c46",
             "file": "src/PhpSpreadsheet/Writer/Ods/NamedExpressions.php",
             "line": 86,
             "column": 13,
-            "pattern": "/((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?\\b[a-z]{1,3})(\\$?\\d{1,7})(?![\\w.(])/mui",
+            "pattern": "/((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?\\b[a-z]{1,3})(\\$?\\d{1,7})(?![\\w.(])/mui",
             "source": "Preg::matchAllWithOffsets()",
             "location": null,
             "level": "warn",
@@ -8871,14 +8696,14 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?\\b[a-z]{1,3})(\\$?\\d{1,7})(?![\\w.(])/ui",
+                "optimized": "/((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?\\b[a-z]{1,3})(\\$?\\d{1,7})(?![\\w.(])/ui",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Writer/Ods/NamedExpressions.php#L83-L89",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Ods/NamedExpressions.php#L83-L89",
             "snippet": [
                 {
                     "number": 83,
@@ -8978,7 +8803,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Writer/Xls/Parser.php#L529-L535",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xls/Parser.php#L529-L535",
             "snippet": [
                 {
                     "number": 529,
@@ -9125,11 +8950,11 @@
             ]
         },
         {
-            "id": "f-8547cbfb72",
+            "id": "f-96d0870e78",
             "file": "src/PhpSpreadsheet/Writer/Xls/Parser.php",
             "line": 535,
             "column": 27,
-            "pattern": "/^((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/mui",
+            "pattern": "/^((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/mui",
             "source": "Preg::isMatch()",
             "location": null,
             "level": "warn",
@@ -9145,7 +8970,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Writer/Xls/Parser.php#L532-L538",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xls/Parser.php#L532-L538",
             "snippet": [
                 {
                     "number": 532,
@@ -9245,7 +9070,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Writer/Xls/Parser.php#L1142-L1148",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xls/Parser.php#L1142-L1148",
             "snippet": [
                 {
                     "number": 1142,
@@ -9392,11 +9217,11 @@
             ]
         },
         {
-            "id": "f-788fff29d5",
+            "id": "f-643777429a",
             "file": "src/PhpSpreadsheet/Writer/Xls/Parser.php",
             "line": 1159,
             "column": 17,
-            "pattern": "/^((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/miu",
+            "pattern": "/^((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/miu",
             "source": "Preg::isMatch()",
             "location": null,
             "level": "warn",
@@ -9412,7 +9237,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Writer/Xls/Parser.php#L1156-L1162",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xls/Parser.php#L1156-L1162",
             "snippet": [
                 {
                     "number": 1156,
@@ -9512,7 +9337,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Writer/Xls/Parser.php#L1268-L1274",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xls/Parser.php#L1268-L1274",
             "snippet": [
                 {
                     "number": 1268,
@@ -9659,11 +9484,11 @@
             ]
         },
         {
-            "id": "f-788fff29d5-2",
+            "id": "f-643777429a-2",
             "file": "src/PhpSpreadsheet/Writer/Xls/Parser.php",
             "line": 1476,
             "column": 17,
-            "pattern": "/^((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/miu",
+            "pattern": "/^((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/miu",
             "source": "Preg::isMatch()",
             "location": null,
             "level": "warn",
@@ -9679,7 +9504,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Writer/Xls/Parser.php#L1473-L1479",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xls/Parser.php#L1473-L1479",
             "snippet": [
                 {
                     "number": 1473,
@@ -9754,11 +9579,11 @@
             ]
         },
         {
-            "id": "f-cda87f1fad",
+            "id": "f-3289c5c126",
             "file": "src/PhpSpreadsheet/Writer/Xls/Workbook.php",
             "line": 508,
             "column": 13,
-            "pattern": "/((([^\\s,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.])/mui",
+            "pattern": "/((([^\\s,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.])/mui",
             "source": "Preg::matchAllWithOffsets()",
             "location": null,
             "level": "warn",
@@ -9772,14 +9597,14 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/((([^\\s,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.])/ui",
+                "optimized": "/((([^\\s,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.])/ui",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Writer/Xls/Workbook.php#L505-L511",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xls/Workbook.php#L505-L511",
             "snippet": [
                 {
                     "number": 505,
@@ -9854,11 +9679,11 @@
             ]
         },
         {
-            "id": "f-9d5ff476d5",
+            "id": "f-aad47b29a1",
             "file": "src/PhpSpreadsheet/Writer/Xlsx/DefinedNames.php",
             "line": 212,
             "column": 13,
-            "pattern": "/((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?\\b[a-z]{1,3})(\\$?\\d{1,7})(?![\\w.(])/mui",
+            "pattern": "/((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?\\b[a-z]{1,3})(\\$?\\d{1,7})(?![\\w.(])/mui",
             "source": "Preg::matchAllWithOffsets()",
             "location": null,
             "level": "warn",
@@ -9872,14 +9697,14 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?\\b[a-z]{1,3})(\\$?\\d{1,7})(?![\\w.(])/ui",
+                "optimized": "/((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?\\b[a-z]{1,3})(\\$?\\d{1,7})(?![\\w.(])/ui",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Writer/Xlsx/DefinedNames.php#L209-L215",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xlsx/DefinedNames.php#L209-L215",
             "snippet": [
                 {
                     "number": 209,
@@ -9987,7 +9812,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Writer/Xlsx/FunctionPrefix.php#L7-L13",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xlsx/FunctionPrefix.php#L7-L13",
             "snippet": [
                 {
                     "number": 7,
@@ -10087,7 +9912,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/0e3bac3b91b150faefea87969a7f8870298eac8b/src/PhpSpreadsheet/Writer/Xlsx/FunctionPrefix.php#L176-L182",
+            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/16b1c7f8afbf8a06a7f790817434763f3fc2d7c4/src/PhpSpreadsheet/Writer/Xlsx/FunctionPrefix.php#L176-L182",
             "snippet": [
                 {
                     "number": 176,

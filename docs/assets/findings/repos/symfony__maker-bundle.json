@@ -1,7 +1,7 @@
 {
     "repo": "symfony/maker-bundle",
     "github": "symfony/maker-bundle",
-    "sha": "4c90cc4851c3b082c5fdabcda1276ded34ff5bf9",
+    "sha": "0b700f6cdf1b27ee9afe7f52217954f97df0a58e",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -51,7 +51,7 @@
                 "limit": 100000
             },
             "subject": "CREATED: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\!.",
-            "permalink": "https://github.com/symfony/maker-bundle/blob/4c90cc4851c3b082c5fdabcda1276ded34ff5bf9/src/Test/MakerTestEnvironment.php#L26-L32",
+            "permalink": "https://github.com/symfony/maker-bundle/blob/0b700f6cdf1b27ee9afe7f52217954f97df0a58e/src/Test/MakerTestEnvironment.php#L26-L32",
             "snippet": [
                 {
                     "number": 26,

@@ -1,7 +1,7 @@
 {
     "repo": "symfony/ai",
     "github": "symfony/ai",
-    "sha": "9370089499aaeec971ef9a83c01dcc52b1b02975",
+    "sha": "83f4750314d0f95f5c6ffe41bf2966e454d80e93",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/ai/blob/9370089499aaeec971ef9a83c01dcc52b1b02975/.github/affected-packages.php#L139-L145",
+            "permalink": "https://github.com/symfony/ai/blob/83f4750314d0f95f5c6ffe41bf2966e454d80e93/.github/affected-packages.php#L139-L145",
             "snippet": [
                 {
                     "number": 139,
@@ -182,7 +182,7 @@
         {
             "id": "f-8559c9e3be",
             "file": "src/platform/src/Bridge/OpenAi/Gpt/ResultConverter.php",
-            "line": 78,
+            "line": 83,
             "column": 25,
             "pattern": "/^(?:\\d+(?:\\.\\d+)?(?:ms|h|m|s))+$/",
             "source": "preg_match()",
@@ -200,10 +200,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/ai/blob/9370089499aaeec971ef9a83c01dcc52b1b02975/src/platform/src/Bridge/OpenAi/Gpt/ResultConverter.php#L75-L81",
+            "permalink": "https://github.com/symfony/ai/blob/83f4750314d0f95f5c6ffe41bf2966e454d80e93/src/platform/src/Bridge/OpenAi/Gpt/ResultConverter.php#L80-L86",
             "snippet": [
                 {
-                    "number": 75,
+                    "number": 80,
                     "focus": false,
                     "runs": [
                         [
@@ -213,7 +213,7 @@
                     ]
                 },
                 {
-                    "number": 76,
+                    "number": 81,
                     "focus": false,
                     "runs": [
                         [
@@ -223,7 +223,7 @@
                     ]
                 },
                 {
-                    "number": 77,
+                    "number": 82,
                     "focus": false,
                     "runs": [
                         [
@@ -233,7 +233,7 @@
                     ]
                 },
                 {
-                    "number": 78,
+                    "number": 83,
                     "focus": true,
                     "runs": [
                         [
@@ -347,7 +347,7 @@
                     ]
                 },
                 {
-                    "number": 79,
+                    "number": 84,
                     "focus": false,
                     "runs": [
                         [
@@ -357,7 +357,7 @@
                     ]
                 },
                 {
-                    "number": 80,
+                    "number": 85,
                     "focus": false,
                     "runs": [
                         [
@@ -367,7 +367,7 @@
                     ]
                 },
                 {
-                    "number": 81,
+                    "number": 86,
                     "focus": false,
                     "runs": [
                         [

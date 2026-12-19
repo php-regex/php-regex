@@ -1,7 +1,7 @@
 {
     "repo": "facebookincubator/Facebook-Pixel-for-Wordpress",
     "github": "facebookincubator/Facebook-Pixel-for-Wordpress",
-    "sha": "2e912cf1278108e3ed6d96f2a7357340f79a6487",
+    "sha": "513a1d5fc51fb018d5d04d3ece0e6ba10067e738",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/facebookincubator/Facebook-Pixel-for-Wordpress/blob/2e912cf1278108e3ed6d96f2a7357340f79a6487/FacebookAds/Object/ServerSide/Normalizer.php#L245-L251",
+            "permalink": "https://github.com/facebookincubator/Facebook-Pixel-for-Wordpress/blob/513a1d5fc51fb018d5d04d3ece0e6ba10067e738/FacebookAds/Object/ServerSide/Normalizer.php#L245-L251",
             "snippet": [
                 {
                     "number": 245,

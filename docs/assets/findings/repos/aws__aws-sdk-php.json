@@ -1,7 +1,7 @@
 {
     "repo": "aws/aws-sdk-php",
     "github": "aws/aws-sdk-php",
-    "sha": "3591cb25c39d7092278e232a7c16fd195efdee5a",
+    "sha": "293c414b9539b51b22e78f25f00c31ac62b665e0",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/aws/aws-sdk-php/blob/3591cb25c39d7092278e232a7c16fd195efdee5a/src/CloudFront/Signer.php#L171-L177",
+            "permalink": "https://github.com/aws/aws-sdk-php/blob/293c414b9539b51b22e78f25f00c31ac62b665e0/src/CloudFront/Signer.php#L171-L177",
             "snippet": [
                 {
                     "number": 171,
@@ -212,7 +212,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/aws/aws-sdk-php/blob/3591cb25c39d7092278e232a7c16fd195efdee5a/src/EndpointV2/Ruleset/RulesetStandardLibrary.php#L13-L19",
+            "permalink": "https://github.com/aws/aws-sdk-php/blob/293c414b9539b51b22e78f25f00c31ac62b665e0/src/EndpointV2/Ruleset/RulesetStandardLibrary.php#L13-L19",
             "snippet": [
                 {
                     "number": 13,

@@ -1,7 +1,7 @@
 {
     "repo": "symfony/ux",
     "github": "symfony/ux",
-    "sha": "adf45840e31bd03084d8596a477cb6d53814e3ff",
+    "sha": "b18d316f97827908962fbbacf694197350a8c60a",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -51,7 +51,7 @@
                 "limit": 100000
             },
             "subject": "0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!/",
-            "permalink": "https://github.com/symfony/ux/blob/adf45840e31bd03084d8596a477cb6d53814e3ff/src/Toolkit/src/Assert.php#L51-L57",
+            "permalink": "https://github.com/symfony/ux/blob/b18d316f97827908962fbbacf694197350a8c60a/src/Toolkit/src/Assert.php#L51-L57",
             "snippet": [
                 {
                     "number": 51,
@@ -366,7 +366,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/ux/blob/adf45840e31bd03084d8596a477cb6d53814e3ff/src/Toolkit/src/Registry/GitHubRegistry.php#L47-L53",
+            "permalink": "https://github.com/symfony/ux/blob/b18d316f97827908962fbbacf694197350a8c60a/src/Toolkit/src/Registry/GitHubRegistry.php#L47-L53",
             "snippet": [
                 {
                     "number": 47,

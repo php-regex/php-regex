@@ -1,7 +1,7 @@
 {
     "repo": "phpDocumentor/phpDocumentor",
     "github": "phpDocumentor/phpDocumentor",
-    "sha": "ec05c15c275b64e7279cba9217d90ac8e3c91405",
+    "sha": "4976ffce7ba7a5bc2adf7dc6dbb3eaa824b7ddda",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpDocumentor/phpDocumentor/blob/ec05c15c275b64e7279cba9217d90ac8e3c91405/src/phpDocumentor/UriFactory.php#L29-L35",
+            "permalink": "https://github.com/phpDocumentor/phpDocumentor/blob/4976ffce7ba7a5bc2adf7dc6dbb3eaa824b7ddda/src/phpDocumentor/UriFactory.php#L29-L35",
             "snippet": [
                 {
                     "number": 29,

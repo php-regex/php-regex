@@ -1,7 +1,7 @@
 {
     "repo": "TYPO3/Fluid",
     "github": "TYPO3/Fluid",
-    "sha": "11306865fb39b87b62c86a617e62fe1a4aa1ead2",
+    "sha": "deb7cb85090ee340fd4ca45e9249876b1bd80dcd",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/Fluid/blob/11306865fb39b87b62c86a617e62fe1a4aa1ead2/src/Core/Parser/SyntaxTree/Expression/MathExpressionNode.php#L41-L47",
+            "permalink": "https://github.com/TYPO3/Fluid/blob/deb7cb85090ee340fd4ca45e9249876b1bd80dcd/src/Core/Parser/SyntaxTree/Expression/MathExpressionNode.php#L41-L47",
             "snippet": [
                 {
                     "number": 41,
@@ -214,7 +214,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/Fluid/blob/11306865fb39b87b62c86a617e62fe1a4aa1ead2/src/Core/Parser/SyntaxTree/Expression/TernaryExpressionNode.php#L45-L51",
+            "permalink": "https://github.com/TYPO3/Fluid/blob/deb7cb85090ee340fd4ca45e9249876b1bd80dcd/src/Core/Parser/SyntaxTree/Expression/TernaryExpressionNode.php#L45-L51",
             "snippet": [
                 {
                     "number": 45,
@@ -358,7 +358,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/Fluid/blob/11306865fb39b87b62c86a617e62fe1a4aa1ead2/src/Core/Parser/SyntaxTree/Expression/TernaryExpressionNode.php#L105-L111",
+            "permalink": "https://github.com/TYPO3/Fluid/blob/deb7cb85090ee340fd4ca45e9249876b1bd80dcd/src/Core/Parser/SyntaxTree/Expression/TernaryExpressionNode.php#L105-L111",
             "snippet": [
                 {
                     "number": 105,
@@ -497,7 +497,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/Fluid/blob/11306865fb39b87b62c86a617e62fe1a4aa1ead2/src/Core/Parser/TemplateProcessor/NamespaceDetectionTemplateProcessor.php#L50-L56",
+            "permalink": "https://github.com/TYPO3/Fluid/blob/deb7cb85090ee340fd4ca45e9249876b1bd80dcd/src/Core/Parser/TemplateProcessor/NamespaceDetectionTemplateProcessor.php#L50-L56",
             "snippet": [
                 {
                     "number": 50,

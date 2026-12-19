@@ -1,7 +1,7 @@
 {
     "repo": "phpmd/phpmd",
     "github": "phpmd/phpmd",
-    "sha": "467024d7d0d2ef9665a56a2ba956eeea3d8125dd",
+    "sha": "7780e1f7a9d567a9b76168e62b1a49fe0b7a6af1",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpmd/phpmd/blob/467024d7d0d2ef9665a56a2ba956eeea3d8125dd/public/scripts/update-rules.php#L67-L73",
+            "permalink": "https://github.com/phpmd/phpmd/blob/7780e1f7a9d567a9b76168e62b1a49fe0b7a6af1/public/scripts/update-rules.php#L67-L73",
             "snippet": [
                 {
                     "number": 67,

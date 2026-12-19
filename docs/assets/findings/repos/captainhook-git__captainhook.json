@@ -1,7 +1,7 @@
 {
     "repo": "captainhook-git/captainhook",
     "github": "captainhook-git/captainhook",
-    "sha": "b321c1cb28dc90f4f66eca3ed1d1cd0f9ef6e703",
+    "sha": "a4552a5dc3be19e6de1bd79507f961cc35993df6",
     "target": {
         "php": "8.0",
         "pcre": "10.35",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/captainhook-git/captainhook/blob/b321c1cb28dc90f4f66eca3ed1d1cd0f9ef6e703/src/Runner/Action/PHP.php#L156-L162",
+            "permalink": "https://github.com/captainhook-git/captainhook/blob/a4552a5dc3be19e6de1bd79507f961cc35993df6/src/Runner/Action/PHP.php#L156-L162",
             "snippet": [
                 {
                     "number": 156,

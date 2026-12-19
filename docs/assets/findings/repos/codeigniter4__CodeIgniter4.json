@@ -1,7 +1,7 @@
 {
     "repo": "codeigniter4/CodeIgniter4",
     "github": "codeigniter4/CodeIgniter4",
-    "sha": "4760f7762cecce1b66d9d9a30389291a91f3f47f",
+    "sha": "9354eb644c3d874d53fc340cdd60f086ac09b7ed",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/4760f7762cecce1b66d9d9a30389291a91f3f47f/preload.php#L89-L95",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/preload.php#L89-L95",
             "snippet": [
                 {
                     "number": 89,
@@ -162,7 +162,7 @@
         {
             "id": "f-c7f820e827",
             "file": "system/Commands/Encryption/GenerateKey.php",
-            "line": 187,
+            "line": 188,
             "column": 29,
             "pattern": "/^\\h*#\\h*(?:export\\h+)?encryption\\.key\\h*=\\h*[^\\r\\n]*$/m",
             "source": "preg_match()",
@@ -180,10 +180,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/4760f7762cecce1b66d9d9a30389291a91f3f47f/system/Commands/Encryption/GenerateKey.php#L184-L190",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Commands/Encryption/GenerateKey.php#L185-L191",
             "snippet": [
                 {
-                    "number": 184,
+                    "number": 185,
                     "focus": false,
                     "runs": [
                         [
@@ -193,7 +193,7 @@
                     ]
                 },
                 {
-                    "number": 185,
+                    "number": 186,
                     "focus": false,
                     "runs": [
                         [
@@ -203,7 +203,7 @@
                     ]
                 },
                 {
-                    "number": 186,
+                    "number": 187,
                     "focus": false,
                     "runs": [
                         [
@@ -213,7 +213,7 @@
                     ]
                 },
                 {
-                    "number": 187,
+                    "number": 188,
                     "focus": true,
                     "runs": [
                         [
@@ -339,7 +339,7 @@
                     ]
                 },
                 {
-                    "number": 188,
+                    "number": 189,
                     "focus": false,
                     "runs": [
                         [
@@ -349,7 +349,7 @@
                     ]
                 },
                 {
-                    "number": 189,
+                    "number": 190,
                     "focus": false,
                     "runs": [
                         [
@@ -359,7 +359,7 @@
                     ]
                 },
                 {
-                    "number": 190,
+                    "number": 191,
                     "focus": false,
                     "runs": [
                         [
@@ -403,7 +403,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/4760f7762cecce1b66d9d9a30389291a91f3f47f/system/Database/OCI8/Connection.php#L257-L263",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Database/OCI8/Connection.php#L257-L263",
             "snippet": [
                 {
                     "number": 257,
@@ -555,7 +555,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/4760f7762cecce1b66d9d9a30389291a91f3f47f/system/Debug/Toolbar.php#L524-L530",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Debug/Toolbar.php#L524-L530",
             "snippet": [
                 {
                     "number": 524,
@@ -694,7 +694,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/4760f7762cecce1b66d9d9a30389291a91f3f47f/system/HTTP/RequestTrait.php#L334-L340",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/HTTP/RequestTrait.php#L334-L340",
             "snippet": [
                 {
                     "number": 334,
@@ -847,7 +847,7 @@
         {
             "id": "f-390ccc56d5",
             "file": "system/Helpers/inflector_helper.php",
-            "line": 38,
+            "line": 36,
             "column": 13,
             "pattern": "/([octop|vir])i$/",
             "source": "preg_match()",
@@ -872,10 +872,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/4760f7762cecce1b66d9d9a30389291a91f3f47f/system/Helpers/inflector_helper.php#L35-L41",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Helpers/inflector_helper.php#L33-L39",
             "snippet": [
                 {
-                    "number": 35,
+                    "number": 33,
                     "focus": false,
                     "runs": [
                         [
@@ -885,7 +885,7 @@
                     ]
                 },
                 {
-                    "number": 36,
+                    "number": 34,
                     "focus": false,
                     "runs": [
                         [
@@ -895,7 +895,7 @@
                     ]
                 },
                 {
-                    "number": 37,
+                    "number": 35,
                     "focus": false,
                     "runs": [
                         [
@@ -905,7 +905,7 @@
                     ]
                 },
                 {
-                    "number": 38,
+                    "number": 36,
                     "focus": true,
                     "runs": [
                         [
@@ -963,7 +963,7 @@
                     ]
                 },
                 {
-                    "number": 39,
+                    "number": 37,
                     "focus": false,
                     "runs": [
                         [
@@ -973,7 +973,7 @@
                     ]
                 },
                 {
-                    "number": 40,
+                    "number": 38,
                     "focus": false,
                     "runs": [
                         [
@@ -983,7 +983,7 @@
                     ]
                 },
                 {
-                    "number": 41,
+                    "number": 39,
                     "focus": false,
                     "runs": [
                         [
@@ -1015,7 +1015,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/4760f7762cecce1b66d9d9a30389291a91f3f47f/system/Helpers/url_helper.php#L156-L162",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Helpers/url_helper.php#L156-L162",
             "snippet": [
                 {
                     "number": 156,
@@ -1166,7 +1166,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/4760f7762cecce1b66d9d9a30389291a91f3f47f/system/Helpers/url_helper.php#L187-L193",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Helpers/url_helper.php#L187-L193",
             "snippet": [
                 {
                     "number": 187,
@@ -1317,7 +1317,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/4760f7762cecce1b66d9d9a30389291a91f3f47f/system/ThirdParty/Kint/Parser/ColorPlugin.php#L57-L63",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/ThirdParty/Kint/Parser/ColorPlugin.php#L57-L63",
             "snippet": [
                 {
                     "number": 57,
@@ -1532,7 +1532,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/4760f7762cecce1b66d9d9a30389291a91f3f47f/system/ThirdParty/Kint/Parser/FsPathPlugin.php#L53-L59",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/ThirdParty/Kint/Parser/FsPathPlugin.php#L53-L59",
             "snippet": [
                 {
                     "number": 53,
@@ -1632,7 +1632,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/4760f7762cecce1b66d9d9a30389291a91f3f47f/system/ThirdParty/Kint/Renderer/Rich/CallablePlugin.php#L72-L78",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/ThirdParty/Kint/Renderer/Rich/CallablePlugin.php#L72-L78",
             "snippet": [
                 {
                     "number": 72,
@@ -1773,7 +1773,7 @@
         {
             "id": "f-5703786811",
             "file": "system/Typography/Typography.php",
-            "line": 111,
+            "line": 109,
             "column": 38,
             "pattern": "#<.+?>#si",
             "source": "preg_replace_callback()",
@@ -1791,10 +1791,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/4760f7762cecce1b66d9d9a30389291a91f3f47f/system/Typography/Typography.php#L108-L114",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Typography/Typography.php#L106-L112",
             "snippet": [
                 {
-                    "number": 108,
+                    "number": 106,
                     "focus": false,
                     "runs": [
                         [
@@ -1804,7 +1804,7 @@
                     ]
                 },
                 {
-                    "number": 109,
+                    "number": 107,
                     "focus": false,
                     "runs": [
                         [
@@ -1814,7 +1814,7 @@
                     ]
                 },
                 {
-                    "number": 110,
+                    "number": 108,
                     "focus": false,
                     "runs": [
                         [
@@ -1824,7 +1824,7 @@
                     ]
                 },
                 {
-                    "number": 111,
+                    "number": 109,
                     "focus": true,
                     "runs": [
                         [
@@ -1874,7 +1874,7 @@
                     ]
                 },
                 {
-                    "number": 112,
+                    "number": 110,
                     "focus": false,
                     "runs": [
                         [
@@ -1884,7 +1884,7 @@
                     ]
                 },
                 {
-                    "number": 113,
+                    "number": 111,
                     "focus": false,
                     "runs": [
                         [
@@ -1894,7 +1894,7 @@
                     ]
                 },
                 {
-                    "number": 114,
+                    "number": 112,
                     "focus": false,
                     "runs": [
                         [
@@ -1908,7 +1908,7 @@
         {
             "id": "f-ed490bac85",
             "file": "system/Typography/Typography.php",
-            "line": 115,
+            "line": 113,
             "column": 42,
             "pattern": "#\\{.+?\\}#si",
             "source": "preg_replace_callback()",
@@ -1926,10 +1926,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/4760f7762cecce1b66d9d9a30389291a91f3f47f/system/Typography/Typography.php#L112-L118",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Typography/Typography.php#L110-L116",
             "snippet": [
                 {
-                    "number": 112,
+                    "number": 110,
                     "focus": false,
                     "runs": [
                         [
@@ -1939,7 +1939,7 @@
                     ]
                 },
                 {
-                    "number": 113,
+                    "number": 111,
                     "focus": false,
                     "runs": [
                         [
@@ -1949,7 +1949,7 @@
                     ]
                 },
                 {
-                    "number": 114,
+                    "number": 112,
                     "focus": false,
                     "runs": [
                         [
@@ -1959,7 +1959,7 @@
                     ]
                 },
                 {
-                    "number": 115,
+                    "number": 113,
                     "focus": true,
                     "runs": [
                         [
@@ -2009,7 +2009,7 @@
                     ]
                 },
                 {
-                    "number": 116,
+                    "number": 114,
                     "focus": false,
                     "runs": [
                         [
@@ -2019,7 +2019,7 @@
                     ]
                 },
                 {
-                    "number": 117,
+                    "number": 115,
                     "focus": false,
                     "runs": [
                         [
@@ -2029,7 +2029,7 @@
                     ]
                 },
                 {
-                    "number": 118,
+                    "number": 116,
                     "focus": false,
                     "runs": [
                         [
@@ -2043,7 +2043,7 @@
         {
             "id": "f-2a2a566c79",
             "file": "system/Typography/Typography.php",
-            "line": 133,
+            "line": 131,
             "column": 30,
             "pattern": "/(<(?:[^<>]+(?:\"[^\"]*\"|'[^']*')?)+>)/",
             "source": "preg_split()",
@@ -2076,10 +2076,10 @@
                 "limit": 100000
             },
             "subject": "<!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!<>",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/4760f7762cecce1b66d9d9a30389291a91f3f47f/system/Typography/Typography.php#L130-L136",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/Typography/Typography.php#L128-L134",
             "snippet": [
                 {
-                    "number": 130,
+                    "number": 128,
                     "focus": false,
                     "runs": [
                         [
@@ -2089,7 +2089,7 @@
                     ]
                 },
                 {
-                    "number": 131,
+                    "number": 129,
                     "focus": false,
                     "runs": [
                         [
@@ -2099,7 +2099,7 @@
                     ]
                 },
                 {
-                    "number": 132,
+                    "number": 130,
                     "focus": false,
                     "runs": [
                         [
@@ -2109,7 +2109,7 @@
                     ]
                 },
                 {
-                    "number": 133,
+                    "number": 131,
                     "focus": true,
                     "runs": [
                         [
@@ -2247,7 +2247,7 @@
                     ]
                 },
                 {
-                    "number": 134,
+                    "number": 132,
                     "focus": false,
                     "runs": [
                         [
@@ -2257,7 +2257,7 @@
                     ]
                 },
                 {
-                    "number": 135,
+                    "number": 133,
                     "focus": false,
                     "runs": [
                         [
@@ -2267,7 +2267,7 @@
                     ]
                 },
                 {
-                    "number": 136,
+                    "number": 134,
                     "focus": false,
                     "runs": [
                         [
@@ -2281,7 +2281,7 @@
         {
             "id": "f-20657c84c8",
             "file": "system/View/Parser.php",
-            "line": 628,
+            "line": 626,
             "column": 20,
             "pattern": "/\\{\\s*noparse\\s*\\}(.*?)\\{\\s*\\/noparse\\s*\\}/ums",
             "source": "preg_match_all()",
@@ -2304,10 +2304,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/4760f7762cecce1b66d9d9a30389291a91f3f47f/system/View/Parser.php#L625-L631",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/9354eb644c3d874d53fc340cdd60f086ac09b7ed/system/View/Parser.php#L623-L629",
             "snippet": [
                 {
-                    "number": 625,
+                    "number": 623,
                     "focus": false,
                     "runs": [
                         [
@@ -2317,7 +2317,7 @@
                     ]
                 },
                 {
-                    "number": 626,
+                    "number": 624,
                     "focus": false,
                     "runs": [
                         [
@@ -2327,7 +2327,7 @@
                     ]
                 },
                 {
-                    "number": 627,
+                    "number": 625,
                     "focus": false,
                     "runs": [
                         [
@@ -2337,7 +2337,7 @@
                     ]
                 },
                 {
-                    "number": 628,
+                    "number": 626,
                     "focus": true,
                     "runs": [
                         [
@@ -2443,7 +2443,7 @@
                     ]
                 },
                 {
-                    "number": 629,
+                    "number": 627,
                     "focus": false,
                     "runs": [
                         [
@@ -2453,7 +2453,7 @@
                     ]
                 },
                 {
-                    "number": 630,
+                    "number": 628,
                     "focus": false,
                     "runs": [
                         [
@@ -2463,7 +2463,7 @@
                     ]
                 },
                 {
-                    "number": 631,
+                    "number": 629,
                     "focus": false,
                     "runs": [
                         [

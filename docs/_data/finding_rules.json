@@ -154,7 +154,7 @@
         ]
     },
     "regex.lint.alternation.empty": {
-        "findings": 264,
+        "findings": 278,
         "projects": 36,
         "docs": "/reference/rules/empty-alternatives/",
         "examples": [
@@ -176,7 +176,7 @@
                 "repo": "Automattic/jetpack",
                 "id": "f-dbbb6bb8d5",
                 "file": "projects/packages/google-analytics/src/class-ga-manager.php",
-                "line": 26,
+                "line": 27,
                 "pattern": "/^(|UA-\\d+-\\d+|G-[A-Z0-9]+)$/i"
             },
             {
@@ -187,17 +187,17 @@
                 "pattern": "{([^:]+|)}"
             },
             {
-                "repo": "DataDog/dd-trace-php",
-                "id": "f-7814457b27",
-                "file": "dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php",
-                "line": 3674,
-                "pattern": "%^(.*?)[\\\\/]*(([^/\\\\]*?)(\\.([^\\.\\\\/]+?)|))[\\\\/\\.]*$%im"
+                "repo": "pimcore/pimcore",
+                "id": "f-401a65acef",
+                "file": "models/Element/Service.php",
+                "line": 560,
+                "pattern": "/_copy(|_\\d*)$/"
             }
         ]
     },
     "regex.lint.alternation.overlap": {
-        "findings": 8,
-        "projects": 7,
+        "findings": 10,
+        "projects": 8,
         "docs": "/reference/rules/overlapping-alternation-branches/",
         "examples": [
             {
@@ -225,21 +225,21 @@
                 "repo": "symfony/ai",
                 "id": "f-8559c9e3be",
                 "file": "src/platform/src/Bridge/OpenAi/Gpt/ResultConverter.php",
-                "line": 78,
+                "line": 83,
                 "pattern": "/^(?:\\d+(?:\\.\\d+)?(?:ms|h|m|s))+$/"
             },
             {
-                "repo": "magento/magento2",
-                "id": "f-9a2b5251bc",
-                "file": "lib/internal/Magento/Framework/View/Element/Html/Link/Current.php",
-                "line": 30,
-                "pattern": "/(\\/index|(\\/))+($|\\/$)/"
+                "repo": "WhichBrowser/Parser",
+                "id": "f-0be2e2511e",
+                "file": "bin/update-models-android.php",
+                "line": 469,
+                "pattern": "/(?:[\\s\\-]+(?:EEA|ROW|EU|NEU|US|USA|GL|Global))+$/i"
             }
         ]
     },
     "regex.lint.anchor.alternationPrecedence": {
-        "findings": 66,
-        "projects": 37,
+        "findings": 69,
+        "projects": 38,
         "docs": "/reference/rules/anchor-precedence-in-alternation/",
         "examples": [
             {
@@ -290,6 +290,13 @@
                 "file": "public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php",
                 "line": 1891,
                 "pattern": "/$((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)^/mui"
+            },
+            {
+                "repo": "PHPOffice/PhpSpreadsheet",
+                "id": "f-3c6e651f17",
+                "file": "src/PhpSpreadsheet/Calculation/Calculation.php",
+                "line": 1941,
+                "pattern": "/$((([^\\s,!&%^\\/\\*\\+<>=-]{0,255})|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)^/mui"
             }
         ]
     },
@@ -350,7 +357,7 @@
         ]
     },
     "regex.lint.charclass.duplicateChars": {
-        "findings": 293,
+        "findings": 292,
         "projects": 70,
         "docs": "/reference/rules/duplicate-character-class-elements/",
         "examples": [
@@ -365,7 +372,7 @@
                 "repo": "wikimedia/mediawiki",
                 "id": "f-3b17c688d3",
                 "file": "includes/Rest/Router.php",
-                "line": 37,
+                "line": 39,
                 "pattern": "!^/([-_.\\w]+(?:/v[-_.\\w]+)?)(/.*)$!"
             },
             {
@@ -414,7 +421,7 @@
                 "repo": "craftcms/cms",
                 "id": "f-fa07087d3b",
                 "file": "src/helpers/Html.php",
-                "line": 867,
+                "line": 875,
                 "pattern": "/([,\\s+]+)/"
             },
             {
@@ -434,7 +441,7 @@
         ]
     },
     "regex.lint.charclass.redundant": {
-        "findings": 276,
+        "findings": 277,
         "projects": 58,
         "docs": "/reference/rules/redundant-character-class-elements/",
         "examples": [
@@ -533,7 +540,7 @@
                 "repo": "salesagility/SuiteCRM",
                 "id": "f-1b91b7c2ba",
                 "file": "include/utils.php",
-                "line": 4995,
+                "line": 5028,
                 "pattern": "/^[A-z]:/i"
             },
             {
@@ -616,13 +623,13 @@
         ]
     },
     "regex.lint.flag.override": {
-        "findings": 72,
+        "findings": 77,
         "projects": 2,
         "docs": "/reference/rules/inline-flag-override/",
         "examples": []
     },
     "regex.lint.flag.redundant": {
-        "findings": 19,
+        "findings": 20,
         "projects": 4,
         "docs": "/reference/rules/inline-flag-redundant/",
         "examples": [
@@ -630,7 +637,7 @@
                 "repo": "symfony/symfony",
                 "id": "f-9676c0b4f4",
                 "file": "src/Symfony/Component/Routing/RouteCompiler.php",
-                "line": 262,
+                "line": 265,
                 "pattern": "/[\\x80-\\xFF]|(?<!\\\\)\\\\(?:\\\\\\\\)*+(?-i:X|[pP][\\{CLMNPSZ]|x\\{[A-Fa-f0-9]{3})/"
             },
             {
@@ -685,7 +692,7 @@
         ]
     },
     "regex.lint.flag.useless.i": {
-        "findings": 546,
+        "findings": 540,
         "projects": 86,
         "docs": "/reference/rules/useless-flag-i-caseless/",
         "examples": [
@@ -727,8 +734,8 @@
         ]
     },
     "regex.lint.flag.useless.m": {
-        "findings": 467,
-        "projects": 79,
+        "findings": 469,
+        "projects": 80,
         "docs": "/reference/rules/useless-flag-m-multiline/",
         "examples": [
             {
@@ -756,7 +763,7 @@
                 "repo": "Automattic/jetpack",
                 "id": "f-5feaa737e3",
                 "file": "projects/packages/forms/src/contact-form/class-contact-form-plugin.php",
-                "line": 4001,
+                "line": 4097,
                 "pattern": "/.*Array\\s\\( (.*)\\)/msx"
             },
             {
@@ -769,8 +776,8 @@
         ]
     },
     "regex.lint.flag.useless.s": {
-        "findings": 689,
-        "projects": 87,
+        "findings": 680,
+        "projects": 88,
         "docs": "/reference/rules/useless-flag-s-dotall/",
         "examples": [
             {
@@ -985,8 +992,8 @@
         "examples": []
     },
     "regex.lint.overlap.charset": {
-        "findings": 117,
-        "projects": 27,
+        "findings": 111,
+        "projects": 26,
         "docs": "/reference/rules/overlapping-character-sets/",
         "examples": [
             {
@@ -1041,8 +1048,8 @@
         ]
     },
     "regex.lint.quantifier.concatenation": {
-        "findings": 253,
-        "projects": 76,
+        "findings": 255,
+        "projects": 77,
         "docs": "/reference/rules/optimal-quantifier-concatenation/",
         "examples": [
             {
@@ -1167,8 +1174,8 @@
         ]
     },
     "regex.lint.quantifier.nested": {
-        "findings": 606,
-        "projects": 94,
+        "findings": 603,
+        "projects": 95,
         "docs": "/reference/rules/nested-quantifiers-redos-risk/",
         "examples": [
             {
@@ -1223,8 +1230,8 @@
         ]
     },
     "regex.lint.quantifier.useless": {
-        "findings": 124,
-        "projects": 42,
+        "findings": 122,
+        "projects": 41,
         "docs": "/reference/rules/useless-quantifier/",
         "examples": [
             {
@@ -1279,7 +1286,7 @@
         ]
     },
     "regex.lint.redos": {
-        "findings": 136,
+        "findings": 137,
         "projects": 69,
         "docs": "/reference/rules/catastrophic-backtracking/",
         "examples": [
