@@ -333,6 +333,25 @@ final class RoutesCommandConflictsTest extends LaravelTestCase
         $this->assertStringContainsString('↳ Scope: POST', $output);
     }
 
+    /**
+     * The example path is printed as written, a console tag in it too.
+     */
+    #[Test]
+    public function test_the_example_path_keeps_a_console_tag_as_text(): void
+    {
+        Route::get('/{p}', static fn (): string => '')->name('any');
+        Route::get('/<error>x', static fn (): string => '')->name('tagged');
+
+        // Oracle: the earlier route takes the later one's path.
+        $this->assertSame('any', $this->matched('GET', '/<error>x'));
+
+        [$exitCode, $output] = $this->runCommand('regex:routes');
+
+        $this->assertSame(1, $exitCode, $output);
+        $this->assertStringContainsString('FAIL  any (#1) ↳ tagged (#2)', $output);
+        $this->assertStringContainsString('↳ Example: "/<error>x"', $output);
+    }
+
     #[Test]
     public function test_the_json_document_holds_the_conflicts(): void
     {
