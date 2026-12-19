@@ -1,0 +1,257 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Generator;
+
+use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Generator\SampleGenerator;
+use PHPRegex\Parser\ErrorCode;
+use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * A sample asked for no length is searched in a time of the order of one
+ * asked for a most. The strings checked past the first draws, and every
+ * draw with text around it, are given a share of the backtrack limit
+ * spread over the starts of the string: one the engine needs more on is
+ * one it gave up on, and is not checked again with text around it.
+ */
+final class SampleWithoutALengthTest extends TestCase
+{
+    use PcreGates;
+
+    use PhpUnitForwardCompat;
+
+    /**
+     * A pattern built by a fuzzer, of nested possessive repeats, a
+     * reference in the group it names and a condition, which the engine
+     * searches long: at the seed of the first row, a draw of 480,944
+     * bytes took two seconds to refuse, and as long again for each of the
+     * nine times it was given with text around it, 18.7 s in all; at the
+     * seed of the second, one of 2,310 bytes took a second and a half.
+     * Asked for two to eight characters, either is refused in a few
+     * hundredths of a second.
+     */
+    private const SLOW_TO_REFUSE = '/(?>[a-zA-Z]{1,40}((?=a-{2}?a_{1,40}?)+\s\Za|\g1{1,40}?|(?(1)aa++\ba|[^a]{3,5}\B)*+\g1(?<!a|bc)){2,}?)/ixuU';
+
+    #[Test]
+    #[DataProvider('provideSeedsOfASlowRefusal')]
+    public function test_a_refusal_without_a_length_costs_what_one_under_a_most_costs(int $seed): void
+    {
+        // The engine reads the pattern, and refuses a short subject of the
+        // letters it starts with without an error.
+        $this->requiresCompile(self::SLOW_TO_REFUSE);
+        $this->assertSame(0, preg_match(self::SLOW_TO_REFUSE, str_repeat('ab', 50)));
+        $this->assertSame(\PREG_NO_ERROR, preg_last_error());
+
+        $generator = new SampleGenerator(seed: $seed);
+        $refusal = static function (int $minLength, ?int $maxLength) use ($generator): string {
+            try {
+                return 'A sample was given: '.$generator->generate(self::SLOW_TO_REFUSE, $minLength, $maxLength);
+            } catch (SampleGenerationException $exception) {
+                return $exception->errorCode->value.' '.$exception->getMessage();
+            }
+        };
+
+        $this->assertMatchesRegularExpression('/^'.preg_quote(ErrorCode::GenerateNoMatch->value.' No sample matching '.self::SLOW_TO_REFUSE.' was found: the engine gave up checking ', '/').'[1-8] of the samples \(Backtrack limit exhausted\)\.$/', $refusal(0, null));
+
+        $seconds = CpuClock::leastInTurn([
+            'most' => static function () use ($refusal): void {
+                $refusal(2, 8);
+            },
+            'none' => static function () use ($refusal): void {
+                $refusal(0, null);
+            },
+        ]);
+
+        $this->assertLessThan(40 * $seconds['most'], $seconds['none'], \sprintf('%.3f s for a refusal of two to eight characters, %.3f s for one of no length', $seconds['most'], $seconds['none']));
+    }
+
+    /**
+     * @return iterable<string, array{seed: int}>
+     */
+    public static function provideSeedsOfASlowRefusal(): iterable
+    {
+        yield 'a long draw' => ['seed' => 3];
+        yield 'a short draw the engine searches long' => ['seed' => 15];
+    }
+
+    /**
+     * The draws a sample is owed are checked under the caller's limits:
+     * the only sample of 5,000 characters takes the engine a step for
+     * each, past the share of a string that long, and is still given.
+     */
+    #[Test]
+    public function test_a_first_draw_past_its_share_is_checked_under_the_callers_limits(): void
+    {
+        $pattern = '/^(?:a|b){5000}$/';
+        $sample = str_repeat('a', 5000);
+        $this->assertSame(1, preg_match($pattern, $sample));
+        $limit = \ini_get('pcre.backtrack_limit');
+        ini_set('pcre.backtrack_limit', (string) intdiv(1048576, 5001));
+
+        try {
+            $this->assertFalse(@preg_match($pattern, $sample));
+            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+        } finally {
+            ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
+        }
+
+        for ($seed = 1; $seed <= 4; $seed++) {
+            $drawn = (new SampleGenerator(seed: $seed))->generate($pattern);
+
+            $this->assertSame(1, preg_match($pattern, $drawn), \sprintf('Seed %d drew %s.', $seed, $drawn));
+        }
+    }
+
+    /**
+     * A string past the draws a sample is owed is checked first where the
+     * sample starts, under the caller's limits, and at every start under
+     * a share only where it is refused there: the 300 turns of this
+     * pattern take the engine more steps than a share of 150,000 bytes,
+     * and the draws of the seeds below that end in "x" match. Seeds 1 and
+     * 6 find theirs past the first two draws.
+     */
+    #[Test]
+    public function test_a_later_draw_the_engine_matches_where_it_starts_is_given(): void
+    {
+        $pattern = '/^(?:[ab]{1000}|x){300}(?<![ab])/';
+        $matched = str_repeat(str_repeat('a', 1000), 299).'x';
+        $this->assertSame(1, preg_match($pattern, $matched));
+        $this->assertSame(0, preg_match($pattern, str_repeat(str_repeat('a', 1000), 300)));
+        $limit = \ini_get('pcre.backtrack_limit');
+        ini_set('pcre.backtrack_limit', (string) intdiv(1048576, \strlen($matched) + 1));
+
+        try {
+            $this->assertFalse(@preg_match($pattern, $matched));
+            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+        } finally {
+            ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
+        }
+
+        foreach ([1, 6] as $seed) {
+            $drawn = (new SampleGenerator(seed: $seed))->generate($pattern);
+
+            $this->assertSame(1, preg_match($pattern, $drawn), \sprintf('Seed %d drew %d bytes.', $seed, \strlen($drawn)));
+        }
+    }
+
+    /**
+     * The two draws owed are checked under the caller's limits, and their
+     * 900,000 bytes or so end the draws; each of them given with text
+     * around it is checked under a share, of two steps a start, which the
+     * 300 turns of the pattern pass: the engine gives up on eight of them,
+     * where checked under the caller's limits each would have been refused
+     * after as many steps as a start of the draw took.
+     */
+    #[Test]
+    #[DataProvider('provideLongDrawsTheEngineRefuses')]
+    public function test_the_owed_draws_given_with_text_around_them_are_checked_under_a_share(string $pattern, string $refused): void
+    {
+        $this->assertSame(0, preg_match($pattern, $refused));
+        $this->assertSame(0, preg_match($pattern, ' '.$refused.' '));
+        $limit = \ini_get('pcre.backtrack_limit');
+        ini_set('pcre.backtrack_limit', (string) intdiv(1048576, \strlen($refused) + 2));
+
+        try {
+            $this->assertFalse(@preg_match($pattern, $refused.' '));
+            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+        } finally {
+            ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
+        }
+
+        try {
+            (new SampleGenerator(seed: 1))->generate($pattern);
+            self::fail('A sample was given for a pattern nothing matches.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame('No sample matching '.$pattern.' was found: the engine gave up checking 8 of the samples (Backtrack limit exhausted).', $exception->getMessage());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, refused: string}>
+     */
+    public static function provideLongDrawsTheEngineRefuses(): iterable
+    {
+        yield 'turns of a set or a letter, then a lookbehind none of them passes' => [
+            'pattern' => '/^(?:[ab]{3000}|x){300}(?<![abx])/',
+            'refused' => str_repeat(str_repeat('a', 3000), 150).str_repeat('x', 150),
+        ];
+    }
+
+    /**
+     * A draw given with text around it is checked under its share, as the
+     * later draws are, the call without $matches included: where "\K"
+     * moves the start of the match past its end, PHP fails the call given
+     * $matches, and the one given none answers. "ab" is refused, as "(?!^)"
+     * reads its start, and "aab" is the sample.
+     */
+    #[Test]
+    #[DataProvider('provideKeepsPastTheEnd')]
+    public function test_a_draw_with_text_before_it_whose_keep_passes_its_end_is_given(string $pattern, string $refused, string $sample): void
+    {
+        $this->assertSame(0, preg_match($pattern, $refused));
+        if (false === @preg_match($pattern, $sample) && \PREG_INTERNAL_ERROR === preg_last_error()) {
+            // An engine that answers no call of such a match, as PCRE2 10.46
+            // linked to PHP 8.6 on Ubuntu 26.04 does, checks no sample.
+            $this->expectException(SampleGenerationException::class);
+
+            (new SampleGenerator(seed: 1))->generate($pattern);
+        }
+
+        $this->assertSame(1, preg_match($pattern, $sample));
+        $this->assertFalse(@preg_match($pattern, $sample, $groups));
+
+        $this->assertSame($sample, (new SampleGenerator(seed: 1))->generate($pattern));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, refused: string, sample: string}>
+     */
+    public static function provideKeepsPastTheEnd(): iterable
+    {
+        yield 'a keep in a lookahead after a match not at the start' => ['pattern' => '/(?!^)a(?=b\K)/', 'refused' => 'ab', 'sample' => 'aab'];
+    }
+
+    /**
+     * A share is never more than the caller's backtrack limit lets a start
+     * take: under a limit of 100, below what the 300 characters of the
+     * sample take, every check is given up on, the shared ones too, where
+     * a share of 3,483 steps would have matched.
+     */
+    #[Test]
+    public function test_a_share_never_raises_the_callers_limit(): void
+    {
+        $pattern = '/^(?:a|b){300}$/';
+        $limit = \ini_get('pcre.backtrack_limit');
+        ini_set('pcre.backtrack_limit', '100');
+
+        try {
+            $this->assertFalse(@preg_match($pattern, str_repeat('a', 300)));
+            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+
+            (new SampleGenerator(seed: 1))->generate($pattern);
+            self::fail('A sample was given past the caller\'s limit.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame('No sample matching '.$pattern.' was found: the engine gave up checking 8 of the samples (Backtrack limit exhausted).', $exception->getMessage());
+        } finally {
+            ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
+        }
+
+        $this->assertSame(1, preg_match($pattern, str_repeat('a', 300)));
+    }
+}
