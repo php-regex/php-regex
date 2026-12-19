@@ -16,6 +16,11 @@ namespace PHPRegex\Symfony\Analyzer;
 use PHPRegex\Symfony\Validator\RegexConstraintAnalyzer;
 use PHPRegex\Symfony\Validator\RegexConstraintReport;
 use PHPRegex\Symfony\Validator\ValidatedClassLocator;
+use PHPRegex\Toolkit\Report\AnalysisIssue;
+use PHPRegex\Toolkit\Report\AnalysisNotice;
+use PHPRegex\Toolkit\Report\CheckOutcome;
+use PHPRegex\Toolkit\Report\IssueDetail;
+use PHPRegex\Toolkit\Report\ReportSection;
 
 /**
  * The validator section of regex:analyze, and regex:validator on its own:

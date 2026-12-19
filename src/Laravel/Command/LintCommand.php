@@ -28,6 +28,7 @@ use PHPRegex\Linter\LintSetup;
 use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
+use PHPRegex\Toolkit\Console\ConsoleIo;
 use PHPRegex\Toolkit\Regex;
 
 /**
@@ -85,6 +86,10 @@ final class LintCommand extends Command
      */
     public function handle(): int
     {
+        if (null !== $refused = ConsoleIo::options($this->input, $this->getDefinition(), $this->output->getOutput())) {
+            return $refused;
+        }
+
         // A null or empty php-regex.paths reads app/, the published default.
         // The configured paths are the application's, read from its base
         // path whatever directory the command runs from; the paths given on

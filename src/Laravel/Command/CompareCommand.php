@@ -44,6 +44,10 @@ final class CompareCommand extends Command
 
     public function handle(): int
     {
+        if (null !== $refused = ConsoleIo::options($this->input, $this->getDefinition(), $this->output->getOutput())) {
+            return $refused;
+        }
+
         return ConsoleIo::write($this->output->getOutput(), CompareCommandRunner::run(
             ConsoleIo::argument($this->input, 'pattern1'),
             ConsoleIo::argument($this->input, 'pattern2'),

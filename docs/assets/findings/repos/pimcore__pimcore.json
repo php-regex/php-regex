@@ -1951,16 +1951,8 @@
                 }
             ],
             "rewrite": null,
-            "witness": {
-                "prefix": "0",
-                "pump": ":00",
-                "suffix": "!",
-                "n": 56,
-                "length": 44,
-                "pcre": "10.49",
-                "limit": 100000
-            },
-            "subject": "0:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00!",
+            "witness": null,
+            "subject": "",
             "permalink": "https://github.com/pimcore/pimcore/blob/8a63db55200ea62df53c5454b39dbdd8a7f8fbe0/lib/Video/Adapter/Ffmpeg.php#L25-L31",
             "snippet": [
                 {

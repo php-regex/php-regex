@@ -37,6 +37,15 @@ CHANGELOG
  * The console report shows the rewrite of a pattern under `x` written on
    one line as the two lines of any other, with no `---` between them: only
    a pattern laid out over lines gets the diff of its lines.
+ * A package Composer links from a path repository is read for the
+   functions marked `#[RegexPattern]` at what Composer autoloads from it,
+   the `psr-4`, `psr-0`, `classmap` and `files` of its `autoload`, without
+   what `exclude-from-classmap` leaves out: an application whose `vendor/`
+   links a whole repository no longer reads its tests, its tools, the
+   libraries it is developed with and every other working file before it
+   lints. A linked directory with no `composer.json` is still read whole,
+   except the Composer installations inside it; one that a package installed
+   in `vendor/` ships is still read.
  * The rewrite suggested for a route requirement, which keeps the flags the
    router adds, no longer names a flag removed: `{^[0-9]+$}sD` is offered
    `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its

@@ -55,14 +55,15 @@ use PHPRegex\Redos\RedosSearchCost;
 use PHPRegex\Redos\RedosWitness;
 use PHPRegex\Symfony\Analyzer\SecurityAnalyzer;
 use PHPRegex\Symfony\Command\LintCommand as SymfonyLintCommand;
-use PHPRegex\Symfony\Routing\RouteConflictReport;
-use PHPRegex\Symfony\Routing\RouteReachabilityReport;
 use PHPRegex\Symfony\Security\SecurityAccessControlReport;
 use PHPRegex\Symfony\Security\SecurityConfigExtractor;
 use PHPRegex\Symfony\Security\SecurityFirewallReport;
 use PHPRegex\Symfony\Validator\RegexConstraintAnalyzer;
 use PHPRegex\Toolkit\Console\CompareCommandRunner;
 use PHPRegex\Toolkit\Regex;
+use PHPRegex\Toolkit\Report\JsonReportFormatter;
+use PHPRegex\Toolkit\Routing\RouteConflictReport;
+use PHPRegex\Toolkit\Routing\RouteReachabilityReport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -140,6 +141,7 @@ final class TypeAliasInventoryTest extends TestCase
         SymfonyLintCommand::class => ['RegexOptions'],
         RouteReachabilityReport::class => ['RouteReach'],
         RegexConstraintAnalyzer::class => ['ValidatorFinding'],
+        JsonReportFormatter::class => ['JsonSection'],
 
         // Exported before the named-shape change and frozen since.
         RailroadLayoutVisitor::class => ['SvgBox', 'SvgLayout', 'SvgMarker', 'SvgNode', 'SvgPath', 'SvgPoint', 'SvgText'],

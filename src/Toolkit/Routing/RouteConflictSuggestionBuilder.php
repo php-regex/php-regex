@@ -11,9 +11,10 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Symfony\Routing;
+namespace PHPRegex\Toolkit\Routing;
 
 use PHPRegex\Parser\Engine\PcreEngine;
+use PHPRegex\Parser\Text\Ascii;
 
 /**
  * @internal
@@ -175,7 +176,7 @@ final class RouteConflictSuggestionBuilder
 
     private function suggestRequirementPattern(string $variable): ?string
     {
-        $normalized = strtolower($variable);
+        $normalized = Ascii::lower($variable);
 
         if ('uuid' === $normalized || str_contains($normalized, 'uuid')) {
             return '[0-9a-fA-F-]{36}';

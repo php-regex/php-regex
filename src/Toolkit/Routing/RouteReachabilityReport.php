@@ -11,7 +11,7 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Symfony\Routing;
+namespace PHPRegex\Toolkit\Routing;
 
 /**
  * The requests each route keeps once the routes the matcher tries before

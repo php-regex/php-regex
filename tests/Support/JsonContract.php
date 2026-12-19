@@ -133,7 +133,7 @@ final class JsonContract
         'symfony_analyze.sections[].issues[].details[]' => ['label', 'value', 'kind'],
 
         // Laravel's regex:routes --format=json
-        'laravel_routes' => ['routes', 'issues', 'summary'],
+        'laravel_routes' => ['routes', 'issues', 'summary', 'conflicts'],
         'laravel_routes.routes[]' => ['name', 'uri', 'methods', 'action', 'constraints'],
         'laravel_routes.routes[].constraints[]' => ['parameter', 'pattern', 'valid', 'error'],
         'laravel_routes.issues[]' => ['route', 'parameter', 'pattern', 'error'],
@@ -200,6 +200,9 @@ final class JsonContract
         // its debug rows as its meta rows.
         'symfony_analyze.sections[].warnings[]' => 'symfony_analyze.sections[].summary[]',
         'symfony_analyze.sections[].debug[]' => 'symfony_analyze.sections[].meta[]',
+        // Laravel's regex:routes reports the route conflicts in the section
+        // Symfony's regex:routes and regex:analyze write.
+        'laravel_routes.conflicts' => 'symfony_analyze.sections[]',
         // compare names its target as the other single-pattern commands
         // do, and gives the verdict of each version on each pattern.
         'compare.target' => 'lint.target',

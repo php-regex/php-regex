@@ -14,14 +14,14 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Bridge\Symfony\Analyzer;
 
 use PHPRegex\Symfony\Analyzer\AnalysisContext;
-use PHPRegex\Symfony\Analyzer\AnalysisIssue;
-use PHPRegex\Symfony\Analyzer\AnalysisNotice;
-use PHPRegex\Symfony\Analyzer\IssueDetail;
-use PHPRegex\Symfony\Analyzer\ReportSection;
 use PHPRegex\Symfony\Analyzer\RoutesAnalyzer;
 use PHPRegex\Symfony\Routing\RouteConflictAnalyzer;
 use PHPRegex\Tests\Unit\Bridge\Symfony\Routing\FrameworkMatcher;
 use PHPRegex\Toolkit\Regex;
+use PHPRegex\Toolkit\Report\AnalysisIssue;
+use PHPRegex\Toolkit\Report\AnalysisNotice;
+use PHPRegex\Toolkit\Report\IssueDetail;
+use PHPRegex\Toolkit\Report\ReportSection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -247,6 +247,21 @@ final class RoutesAnalyzerTest extends TestCase
         ], $debug);
         $this->assertIsString($skipped);
         $this->assertStringStartsWith('Route compile failed: ', $skipped);
+    }
+
+    /**
+     * Read against every earlier route at once, the debug rows also count
+     * the pairs compared and the routes the matcher refused.
+     */
+    #[Test]
+    public function test_the_debug_rows_count_the_reachability_reading(): void
+    {
+        $section = $this->analyze(self::conflictingRoutes(), new AnalysisContext(null, null, debug: true, reachability: true));
+
+        $this->assertArrayHasKey('Reachability pairs compared', $section->debug);
+        $this->assertArrayHasKey('Reachability routes refused', $section->debug);
+        $this->assertSame(0, $section->debug['Reachability routes refused']);
+        $this->assertGreaterThan(0, $section->debug['Reachability pairs compared']);
     }
 
     /**

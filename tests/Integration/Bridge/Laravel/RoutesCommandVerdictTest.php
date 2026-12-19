@@ -67,6 +67,38 @@ final class RoutesCommandVerdictTest extends LaravelTestCase
 
         $this->assertStringContainsString('✗ v = (unclosed', $output);
         $this->assertStringContainsString('✓ id = \d+', $output);
+        $this->assertStringContainsString('1 invalid constraint(s) found.', $output);
+        $this->assertStringNotContainsString('All route constraints are valid.', $output);
+    }
+
+    #[Test]
+    public function test_validate_says_when_every_constraint_is_valid(): void
+    {
+        Route::get('/y/{id}', static fn (): string => '')->where('id', '\d+')->name('numeric');
+        // Oracle: the constraint compiles.
+        $this->assertSame(1, preg_match('{^\d+$}', '42'));
+
+        $this->assertSame(0, Artisan::call('regex:routes', ['--validate' => true]));
+        $output = Artisan::output();
+
+        $this->assertStringContainsString('All route constraints are valid.', $output);
+        $this->assertStringNotContainsString('invalid constraint(s) found.', $output);
+    }
+
+    /**
+     * A format the command does not write is a usage error, as it is for
+     * the other commands: no report, and exit 2.
+     */
+    #[Test]
+    public function test_an_unknown_format_is_a_usage_error(): void
+    {
+        Route::get('/y/{id}', static fn (): string => '')->where('id', '\d+')->name('numeric');
+
+        $this->assertSame(2, Artisan::call('regex:routes', ['--format' => 'yaml']));
+        $this->assertSame("Error: Invalid value for --format: 'yaml'. Use console or json.\n", Artisan::output());
+
+        $this->assertSame(0, Artisan::call('regex:routes', ['--format' => 'JSON']));
+        $this->assertIsArray(json_decode(Artisan::output(), true));
     }
 
     /**

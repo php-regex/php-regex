@@ -190,6 +190,42 @@ final class FindingsReportTest extends TestCase
         $this->assertSame('', $finding['subject']);
     }
 
+    /**
+     * A bounded repeat caps the cost: four times the pumps the replay gave
+     * up at, under the library's 100 000 limit, stays under PHP's default
+     * one, so the text field would get a string PHP matches through.
+     */
+    #[Test]
+    public function test_a_witness_php_gets_through_under_its_default_limit_is_left_out(): void
+    {
+        $pattern = '/^-?(\d+\.?\d*|\.\d+)(:-?(\d+\.?\d*|\.\d+)){0,15}\z/';
+        // The oracle: the replay's length gives up under 100 000, four
+        // times its pumps does not under PHP's default 1 000 000.
+        $jit = (string) \ini_get('pcre.jit');
+        $limit = (string) \ini_get('pcre.backtrack_limit');
+        ini_set('pcre.jit', '0');
+
+        try {
+            ini_set('pcre.backtrack_limit', '100000');
+            $this->assertFalse(@preg_match($pattern, '0'.str_repeat(':00', 14).'!'), 'The replay gives up at 14 pumps.');
+            ini_set('pcre.backtrack_limit', '1000000');
+            $this->assertSame(0, @preg_match($pattern, '0'.str_repeat(':00', 56).'!'), 'PHP matches 56 pumps through.');
+        } finally {
+            ini_set('pcre.jit', $jit);
+            ini_set('pcre.backtrack_limit', $limit);
+        }
+        $this->repository('acme/tool', ['src/Mix.php' => "<?php\n\npreg_match('".$pattern."', \$x);\n"], false);
+        $this->lint('acme/tool');
+
+        [$exit, $output] = $this->report();
+
+        $this->assertSame(0, $exit, $output);
+        $finding = $this->finding($pattern);
+        $this->assertSame('regex.lint.redos', $finding['issues'][0]['rule']);
+        $this->assertNull($finding['witness'], 'The card never spells a string PHP matches through.');
+        $this->assertSame('', $finding['subject']);
+    }
+
     #[Test]
     public function test_the_snippet_is_cut_from_the_clone_at_its_commit(): void
     {

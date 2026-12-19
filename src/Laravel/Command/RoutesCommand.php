@@ -17,19 +17,34 @@ use Illuminate\Console\Command;
 use Illuminate\Routing\Router;
 use PHPRegex\Laravel\Routing\RouteAction;
 use PHPRegex\Laravel\Routing\RouteConstraintNormalizer;
+use PHPRegex\Laravel\Routing\RouteTableReader;
 use PHPRegex\Linter\Console\ConsoleWriter;
 use PHPRegex\Parser\Json\JsonDocument;
+use PHPRegex\Toolkit\Console\CommandResult;
+use PHPRegex\Toolkit\Console\CommandScreen;
+use PHPRegex\Toolkit\Console\ConsoleIo;
 use PHPRegex\Toolkit\Regex;
+use PHPRegex\Toolkit\Report\ConsoleReportFormatter;
+use PHPRegex\Toolkit\Report\JsonReportFormatter;
+use PHPRegex\Toolkit\Report\SectionedReport;
+use PHPRegex\Toolkit\Routing\RouteConflictAnalyzer;
+use PHPRegex\Toolkit\Routing\RouteConflictSection;
 
 /**
- * Lists the Laravel routes that have a regex constraint, and validates the
- * constraints.
+ * Lists the Laravel routes that have a regex constraint, validates the
+ * constraints, and finds the routes an earlier one shadows or overlaps, as
+ * Symfony's regex:routes finds them.
  *
  * @internal
  */
 final class RoutesCommand extends Command
 {
     use ReadsStringInput;
+
+    /**
+     * The formats the command writes.
+     */
+    private const FORMATS = ['console', 'json'];
 
     /**
      * The name and signature of the console command.
@@ -39,6 +54,7 @@ final class RoutesCommand extends Command
     protected $signature = 'regex:routes
         {--show-constraints : Show route constraints}
         {--validate : Validate all route constraints}
+        {--show-overlaps : Include partial overlaps in the report}
         {--format=console : Output format (console, json)}';
 
     /**
@@ -46,7 +62,7 @@ final class RoutesCommand extends Command
      *
      * @var string
      */
-    protected $description = 'List the routes that have a regex constraint, and validate the constraints';
+    protected $description = 'List the routes that have a regex constraint, validate the constraints, and find the shadowed and overlapping routes';
 
     /**
      * The console command help text.
@@ -58,13 +74,24 @@ final class RoutesCommand extends Command
         each constraint; --validate compiles each one as the router matches it,
         anchored and under the s, D and u flags, marks it valid or invalid, and
         exits with 1 when one is invalid.
+
+        It then reports the routes an earlier route shadows: every request of
+        theirs goes to the earlier one, read as the router matches it, in the
+        order the routes were declared, the fallback last, on the path with its
+        trailing slashes trimmed off, under their methods, schemes, domains and
+        constraints. --show-overlaps lists the routes that share only some
+        requests too. It exits with 1 when it lists one. With -v, it also prints
+        the counts of the analysis and why a route was skipped.
         HELP;
+
+    private readonly RouteConflictAnalyzer $conflicts;
 
     public function __construct(
         private readonly Router $router,
         private readonly Regex $regex,
         private readonly RouteConstraintNormalizer $normalizer = new RouteConstraintNormalizer(),
     ) {
+        $this->conflicts = new RouteConflictAnalyzer($regex);
         parent::__construct();
     }
 
@@ -73,9 +100,19 @@ final class RoutesCommand extends Command
      */
     public function handle(): int
     {
+        if (null !== $refused = ConsoleIo::options($this->input, $this->getDefinition(), $this->output->getOutput())) {
+            return $refused;
+        }
+
         $showConstraints = (bool) $this->option('show-constraints');
         $validate = (bool) $this->option('validate');
+        $showOverlaps = (bool) $this->option('show-overlaps');
         $format = strtolower($this->stringOption('format'));
+        if (!\in_array($format, self::FORMATS, true)) {
+            $output = $this->output->getOutput();
+
+            return ConsoleIo::write($output, CommandResult::usage(CommandScreen::invalidValue('format', $this->stringOption('format'), CommandScreen::choices(self::FORMATS)), false, ConsoleIo::context($output)));
+        }
 
         $routes = $this->router->getRoutes();
         $routeData = [];
@@ -129,6 +166,12 @@ final class RoutesCommand extends Command
             $routeData[] = $routeInfo;
         }
 
+        $debug = $this->output->isVerbose();
+        $section = [] === $routeData
+            ? RouteConflictSection::noRoutes()
+            : (new RouteConflictSection())->build($this->conflicts->analyze(RouteTableReader::read($routes), $showOverlaps), $showOverlaps, $debug);
+        $exitCode = [] !== $issues || [] !== $section->issues ? self::FAILURE : self::SUCCESS;
+
         if ('json' === $format) {
             ConsoleWriter::document($this->output, JsonDocument::encode([
                 'routes' => $routeData,
@@ -138,21 +181,37 @@ final class RoutesCommand extends Command
                     'routes_with_constraints' => \count(array_filter($routeData, static fn (array $r): bool => !empty($r['constraints']))),
                     'total_issues' => \count($issues),
                 ],
+                'conflicts' => (new JsonReportFormatter())->section($section, $debug),
             ]));
 
-            return \count($issues) > 0 ? self::FAILURE : self::SUCCESS;
+            return $exitCode;
         }
 
-        // Console output
-        $this->line('<fg=cyan;options=bold>PHPRegex</> <fg=yellow>'.Regex::VERSION.'</> - Route Analysis');
-        $this->newLine();
+        $formatter = new ConsoleReportFormatter();
+        $formatter->renderBanner($this->output);
+        $this->listConstraints($routeData, \count($issues), $showConstraints, $validate);
+        $formatter->render(new SectionedReport([$section]), $this->output, false, $debug);
+        $formatter->renderFooter($this->output);
 
-        $routesWithConstraints = array_filter($routeData, static fn (array $r): bool => !empty($r['constraints']));
+        return $exitCode;
+    }
 
-        if (empty($routesWithConstraints)) {
+    /**
+     * The routes that have a constraint, and the verdict on them once
+     * validated.
+     *
+     * @param list<array{name: string, uri: string, methods: list<string>, action: string, constraints: list<array{parameter: int|string, pattern: string, valid: bool|null, error: string|null}>}> $routeData
+     * @param int                                                                                                                                                                                   $invalid   the constraints found invalid
+     */
+    private function listConstraints(array $routeData, int $invalid, bool $showConstraints, bool $validate): void
+    {
+        $routesWithConstraints = array_filter($routeData, static fn (array $r): bool => [] !== $r['constraints']);
+
+        if ([] === $routesWithConstraints) {
             $this->info('No routes with regex constraints found.');
+            $this->newLine();
 
-            return self::SUCCESS;
+            return;
         }
 
         $this->line('<fg=white;options=bold>Routes with Constraints:</> '.\count($routesWithConstraints));
@@ -184,17 +243,12 @@ final class RoutesCommand extends Command
             $this->newLine();
         }
 
-        if (!empty($issues)) {
+        if (0 !== $invalid) {
+            $this->error($invalid.' invalid constraint(s) found.');
             $this->newLine();
-            $this->error(\count($issues).' invalid constraint(s) found.');
-
-            return self::FAILURE;
-        }
-
-        if ($validate) {
+        } elseif ($validate) {
             $this->info('All route constraints are valid.');
+            $this->newLine();
         }
-
-        return self::SUCCESS;
     }
 }
