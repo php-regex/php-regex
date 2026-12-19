@@ -30,6 +30,8 @@ use PHPRegex\Cli\GlobalOptions;
 use PHPRegex\Cli\Input;
 use PHPRegex\Linter\Config\LintConfigLoader;
 use PHPRegex\Linter\Config\LintDefaultsBuilder;
+use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\TemporaryProject;
 use PHPRegex\Tests\TestUtils\OutputFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -45,6 +47,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ErrorStreamColourTest extends TestCase
 {
+    use PcreGates;
     use TemporaryProject;
 
     /**
@@ -92,10 +95,12 @@ final class ErrorStreamColourTest extends TestCase
     #[Test]
     public function test_a_warning_about_the_range_takes_the_colours_of_the_error_stream(): void
     {
-        // Oracle: the running PCRE2 reads "{,2}" as a repeat, where PHP 8.2's
-        // PCRE2 10.40 reads it as text.
-        $this->assertSame(1, preg_match('/^a{,2}$/', 'aa'));
-        $this->assertSame(0, preg_match('/^a{,2}$/', 'a{,2}'));
+        // Oracle: PCRE2 10.43 and later read "{,2}" as a repeat, where PHP
+        // 8.2's PCRE2 10.40 reads it as text.
+        if (PcreTarget::runtime()->pcreAtLeast('10.43')) {
+            $this->assertSame(1, preg_match('/^a{,2}$/', 'aa'));
+            $this->assertSame(0, preg_match('/^a{,2}$/', 'a{,2}'));
+        }
 
         foreach ([[true, false], [false, true]] as [$ansi, $errorAnsi]) {
             $errors = $this->errorsOf(new ValidateCommand(), 'validate', ['/a{,2}/'], ['php_version' => '^8.2'], 0, $ansi, $errorAnsi);
@@ -103,6 +108,9 @@ final class ErrorStreamColourTest extends TestCase
             $this->assertSame($errorAnsi, str_contains($errors, "\e["), $errors);
             $this->assertStringStartsWith('Warning: From PHP 8.4 (PCRE2 ', (string) preg_replace('/\e\[[0-9;]*m/', '', $errors));
         }
+
+        // On an older engine, everything above but the oracle has run.
+        $this->requiresPcre2('10.43', 'The repeat "{,2}"');
     }
 
     #[Test]
@@ -121,9 +129,12 @@ final class ErrorStreamColourTest extends TestCase
     #[Test]
     public function test_a_layout_left_as_written_takes_the_colours_of_the_error_stream(): void
     {
-        // Oracle: the running PCRE2 reads the spaced braces as a quantifier.
-        $this->assertSame(1, preg_match('/^a{ 1,2 }b$/', 'aab'));
-        $this->assertSame(0, preg_match('/^a{ 1,2 }b$/', 'a{ 1,2 }b'));
+        // Oracle: PCRE2 10.43 and later read the spaced braces as a
+        // quantifier.
+        if (PcreTarget::runtime()->pcreAtLeast('10.43')) {
+            $this->assertSame(1, preg_match('/^a{ 1,2 }b$/', 'aab'));
+            $this->assertSame(0, preg_match('/^a{ 1,2 }b$/', 'a{ 1,2 }b'));
+        }
 
         foreach ([[true, false], [false, true]] as [$ansi, $errorAnsi]) {
             $errors = $this->errorsOf(new FormatCommand(), 'format', ['/a{ 1,2 }b/', '--width=10'], [], 0, $ansi, $errorAnsi);
@@ -131,6 +142,9 @@ final class ErrorStreamColourTest extends TestCase
             $this->assertSame($errorAnsi, str_contains($errors, "\e["), $errors);
             $this->assertStringStartsWith('Note: left as written: a quantifier written with spaces', (string) preg_replace('/\e\[[0-9;]*m/', '', $errors));
         }
+
+        // On an older engine, everything above but the oracle has run.
+        $this->requiresPcre2('10.43', 'The quantifier "{ 1,2 }"');
     }
 
     #[Test]
