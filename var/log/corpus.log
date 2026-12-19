@@ -19667,7 +19667,7 @@ corpus/phan/phan/src/Phan/AST/InlineVarComments.php:541:37
        ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
          need.
 
-corpus/phan/phan/src/Phan/AST/TolerantASTConverter/TolerantASTConverterWithNodeMapping.php:334:24
+corpus/phan/phan/src/Phan/AST/TolerantASTConverter/TolerantASTConverterWithNodeMapping.php:333:24
     → /\\?[a-z_\x7f-\xff][a-z0-9_\x7f-\xff]*(\\[a-z_\x7f-\xff][a-z0-9_\x7f-\xff]*)*/i
    INFO  Quantified capturing group 1 "(\\[a-z_\x7f-\xff][a-z0-9_\x7f…" with "*": only the last iteration's capture is
        retained.
@@ -19795,7 +19795,7 @@ corpus/phan/phan/src/Phan/BlockAnalysisVisitor.php:632:9
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/phan/phan/src/Phan/CLI.php:2674:40
+corpus/phan/phan/src/Phan/CLI.php:2672:40
     → @^(\.[/\\]+)+@
    INFO  Quantified capturing group 1 "(\.[/\\]+)" with "+": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
@@ -20673,18 +20673,18 @@ corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:2976:40
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:3697:30
+corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:3695:30
     → /[^- .\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff]/
    WARN  Character class "[^- .\/?:;!#%^*_+=a-zA-Z0-9_…" at offset 0 holds redundant elements.
        ↳ Redundant elements: '_' (duplicate)
 
-corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:3702:24
+corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:3700:24
     → /[^- .\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]/
    ↳ via $pattern
    WARN  Character class "[^- .\/?:;"!#$%^&*_+=a-zA-Z0-9…" at offset 0 holds redundant elements.
        ↳ Redundant elements: '_' (duplicate)
 
-corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:3705:24
+corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:3703:24
     → /\\(?:['\\]|x[0-9a-fA-F]{2})|[^- .\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]/
    ↳ via $pattern
    WARN  Character class "[^- .\/?:;"!#$%^&*_+=a-zA-Z0-9…" at offset 28 holds redundant elements.
@@ -20704,7 +20704,7 @@ corpus/phan/phan/src/Phan/Language/FQSEN/FullyQualifiedGlobalStructuralElement.p
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/phan/phan/src/Phan/Language/Type.php:1292:25
+corpus/phan/phan/src/Phan/Language/Type.php:1286:25
     → /^(\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)|'(?:[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]|\\(?:['\\]|x[0-9a-fA-F]{2}))*'|"(?:[- ,.\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff])*"))$/D
    WARN  Character class "[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9…" at offset 49 holds redundant elements.
        ↳ Redundant elements: '_' (duplicate)
@@ -20713,7 +20713,7 @@ corpus/phan/phan/src/Phan/Language/Type.php:1292:25
    WARN  Character class "[- ,.\/?:;!#%^*_+=a-zA-Z0-9_…" at offset 126 holds redundant elements.
        ↳ Redundant elements: '_' (duplicate)
 
-corpus/phan/phan/src/Phan/Language/Type.php:1401:61
+corpus/phan/phan/src/Phan/Language/Type.php:1395:61
     → /^(key|value)-of\s*<\s*\(?\s*(?:\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff\\]*::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*\s*\|?\s*)+\)?\s*>$/Di
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "KEY-OF<" . "\\A::* " x n . "!>"
@@ -20734,7 +20734,7 @@ corpus/phan/phan/src/Phan/Language/Type.php:1401:61
        ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
          need.
 
-corpus/phan/phan/src/Phan/Language/Type.php:2111:25
+corpus/phan/phan/src/Phan/Language/Type.php:2098:25
     → /^(\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)|'(?:[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]|\\(?:['\\]|x[0-9a-fA-F]{2}))*'|"(?:[- ,.\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff])*"))$/D
    WARN  Character class "[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9…" at offset 49 holds redundant elements.
        ↳ Redundant elements: '_' (duplicate)
@@ -20844,7 +20844,7 @@ corpus/phan/phan/src/Phan/Plugin/Internal/BaselineLoadingPlugin.php:195:31
    INFO  Quantified capturing group 1 "(\./)" with "+": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/phan/phan/src/Phan/Plugin/Internal/BuiltinSuppressionPlugin.php:202:42
+corpus/phan/phan/src/Phan/Plugin/Internal/BuiltinSuppressionPlugin.php:200:42
     → /@phan-(suppress-(next(?:-next)?|current|previous)-line|file-suppress)\s+(([a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(-[a-zA-Z0-9_\x7f-\xff]+)*)(,\s*([a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(-[a-zA-Z0-9_\x7f-\xff]+)*))*)/
    ↳ via self::SUPPRESS_ISSUE_REGEX
    INFO  Quantified capturing group 5 "(-[a-zA-Z0-9_\x7f-\xff]+)" with "*": only the last iteration's capture is
@@ -23217,12 +23217,12 @@ corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_message_part.php:213:
    WARN  Character class element "\r" at offset 4 is a duplicate that adds no new match.
        ↳ Remove the redundant character class element.
 
-corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:357:33
+corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:361:33
     → /\r?\n(\t| )+/
    INFO  Quantified capturing group 1 "(\t| )" with "+": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:413:28
+corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:417:28
     → /(.*)<(([^\s:]+|("\s*(?:[^"\f\n\r\t\v\b\s]+\s*)+"))@\S+)$/
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "<\"" . "!" x n . "!@"
@@ -23246,7 +23246,7 @@ corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:413:28
    WARN  Character class element "\f" at offset 26 is a duplicate that adds no new match.
        ↳ Remove the redundant character class element.
 
-corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:419:34
+corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:423:34
     → /^(([^\s:]+|("\s*(?:[^"\f\n\r\t\v\b\s]+\s*)+"))@\S+)$/
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "\"" . "!" x n . "!@"
@@ -23269,7 +23269,7 @@ corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:419:34
    WARN  Character class element "\f" at offset 22 is a duplicate that adds no new match.
        ↳ Remove the redundant character class element.
 
-corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:427:34
+corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:431:34
     → /(([^\s:]+|("\s*(?:[^"\f\n\r\t\v\b\s]+\s*)+"))@\S+)/
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "\"" . "!" x n . "!@"
@@ -23292,7 +23292,7 @@ corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:427:34
    WARN  Character class element "\f" at offset 21 is a duplicate that adds no new match.
        ↳ Remove the redundant character class element.
 
-corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:570:36
+corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:574:36
     → /^>+ {0,1}$/
    TIP 
        - /^>+ {0,1}$/
@@ -28076,7 +28076,7 @@ corpus/voku/email-check/src/voku/helper/EmailCheck.php:207:26
 ### corpus/voku/portable-utf8 — Target: PHP 7.3, PCRE2 10.32 (composer.json require.php) — exit 1
 Note: composer.json require.php allows PHP 7.1, and PHP 7.2 and earlier ship PCRE1, which this library does not judge: judging from PHP 7.3, the lowest version it allows on PCRE2.
 Note: PCRE2 10.32, 10.33 and 10.35 are judged with the PCRE2 10.39 rules, the oldest this library knows in full.
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:1337:13
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:1330:13
     → #@media\s+(?:only\s)?(?:[\s{(]|screen|all)\s?[^{]+{.*}\s*}\s*#isumU
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
    WARN  Concatenated quantifiers "\s?" at offset 41 and "[^{]+" can be optimized: one character set is a subset of the
@@ -28089,12 +28089,12 @@ corpus/voku/portable-utf8/src/voku/helper/UTF8.php:1337:13
        - #@media\s+(?:only\s)?(?:[\s{(]|screen|all)\s?[^{]+{.*}\s*}\s*#isumU
        + #@media\s+(?:only\s)?(?:[\s{(]|screen|all)\s?[^{]+{.*}\s*}\s*#isuU
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3026:25
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3033:25
     → /^(?:\\u|U\+|)([a-zA-Z0-9]{4,6})$/
    WARN  Alternation in group "(?:\\u|U\+|)" has an empty alternative at offset 12.
        ↳ Use a quantifier (e.g., "?") if the empty string should be allowed.
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3931:25
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3938:25
     → /<\/?\w+(?:(?:\s+\w+(?:\s*=\s*(?:".*?"|'.*?'|[^'">\s]+))?)*\s*|\s*)\/?>/u
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "<0" . " 0=\"\" 0=\"\"" x n . "!>"
@@ -28119,7 +28119,7 @@ corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3931:25
        ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
          need.
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3938:25
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3945:25
     → /<\/?[\w\x{200B}-\x{2027}\x{202A}-\x{202E}\x{2030}-\x{205E}\x{2060}-\x{2BFF}\x{3030}\x{303D}\x{3297}\x{3299}\x{FE0F}\x{1F000}-\x{1FAFF}\x{E0020}-\x{E007F}]+(?:(?:\s+[\w\x{200B}-\x{2027}\x{202A}-\x{202E}\x{2030}-\x{205E}\x{2060}-\x{2BFF}\x{3030}\x{303D}\x{3297}\x{3299}\x{FE0F}\x{1F000}-\x{1FAFF}\x{E0020}-\x{E007F}]+(?:\s*=\s*(?:".*?"|'.*?'|[^'">\s]+))?)*\s*|\s*)\/?>/u
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "<0" . " 0=\"\" 0=\"\"" x n . "!>"
@@ -28144,7 +28144,7 @@ corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3938:25
        ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
          need.
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3980:22
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3987:22
     → /^(?:http(?:s)?:\/\/).*?(?:\.localhost)/iu
    ↳ via $regex
    WARN  Redundant non-capturing group "(?:s)" at offset 8; it can be removed without changing behavior.
@@ -28152,7 +28152,7 @@ corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3980:22
        - /^(?:http(?:s)?:\/\/).*?(?:\.localhost)/iu
        + /^(?:https?:\/\/).*?\.localhost/iu
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3987:18
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3994:18
     → /^(?:http(?:s)?:\/\/)(?:[\p{L}0-9][\p{L}0-9_-]*(?:\.[\p{L}0-9][\p{L}0-9_-]*))(?:\d+)?(?:\/\.*)?/iu
    ↳ via $regex
    WARN  Redundant non-capturing group "(?:s)" at offset 8; it can be removed without changing behavior.
@@ -28160,7 +28160,7 @@ corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3987:18
        - /^(?:http(?:s)?:\/\/)(?:[\p{L}0-9][\p{L}0-9_-]*(?:\.[\p{L}0-9][\p{L}0-9_-]*))(?:\d+)?(?:\/\.*)?/iu
        + /^(?:https?:\/\/)(?:[\p{L}0-9][\p{L}0-9_\-]*(?:\.[\p{L}0-9][\p{L}0-9_\-]*))(?:\d+)?(?:\/\.*)?/iu
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:5539:39
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:5551:39
     → #/\r\n|\r|\n|<br.*/?>#isU
    WARN  Concatenated quantifiers ".*" and "/?" at offset 13 can be optimized: one character set is a subset of the
        other.
