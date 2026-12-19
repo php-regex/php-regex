@@ -382,6 +382,60 @@ final class ConsoleFormatterTest extends TestCase
         $this->assertStringContainsString('-', $output);
     }
 
+    /**
+     * A pattern under x written on one line has no layout to diff: its
+     * rewrite is the two lines of any other, with no separator between.
+     */
+    #[Test]
+    public function test_format_one_line_extended_optimization_as_one_line_diff(): void
+    {
+        $formatter = new ConsoleFormatter(config: new OutputConfiguration(ansi: false));
+        $original = '/.*Array\s\( (.*)\)/msx';
+        $optimized = '/.*Array\s\( (.*)\)/sx';
+
+        $output = $formatter->format(new LintReport([[
+            'file' => 'test.php',
+            'line' => 10,
+            'pattern' => $original,
+            'issues' => [],
+            'optimizations' => [[
+                'file' => 'test.php',
+                'line' => 10,
+                'optimization' => new OptimizationResult($original, $optimized, ['Removed a flag nothing in the pattern reads.']),
+                'savings' => 1,
+            ]],
+        ]], ['errors' => 0, 'warnings' => 0, 'optimizations' => 1]));
+
+        $this->assertStringContainsString("         - /.*Array\\s\\( (.*)\\)/msx\n         + /.*Array\\s\\( (.*)\\)/sx\n", $output);
+        $this->assertStringNotContainsString('---', $output);
+    }
+
+    /**
+     * A pattern laid out over lines under x keeps the diff of its lines.
+     */
+    #[Test]
+    public function test_format_laid_out_extended_optimization_as_its_lines(): void
+    {
+        $formatter = new ConsoleFormatter(config: new OutputConfiguration(ansi: false));
+        $original = "/\n  a{1}\n  b\n/x";
+        $optimized = "/\n  a\n  b\n/x";
+
+        $output = $formatter->format(new LintReport([[
+            'file' => 'test.php',
+            'line' => 10,
+            'pattern' => $original,
+            'issues' => [],
+            'optimizations' => [[
+                'file' => 'test.php',
+                'line' => 10,
+                'optimization' => new OptimizationResult($original, $optimized, ['Removed a quantifier that repeats once.']),
+                'savings' => 3,
+            ]],
+        ]], ['errors' => 0, 'warnings' => 0, 'optimizations' => 1]));
+
+        $this->assertStringContainsString("         -   a{1}\n         ---\n         +   a\n", $output);
+    }
+
     #[Test]
     public function test_format_without_ansi(): void
     {
@@ -649,8 +703,12 @@ final class ConsoleFormatterTest extends TestCase
     {
         $formatter = new ConsoleFormatter();
 
-        $this->assertFalse($this->invokePrivate($formatter, 'isExtendedModePattern', ''));
-        $this->assertFalse($this->invokePrivate($formatter, 'isExtendedModePattern', '/'));
+        $this->assertFalse($this->invokePrivate($formatter, 'isLaidOut', ''));
+        $this->assertFalse($this->invokePrivate($formatter, 'isLaidOut', '/'));
+        $this->assertFalse($this->invokePrivate($formatter, 'isLaidOut', '/a b/x'), 'One line has no layout, whatever its flags.');
+        $this->assertFalse($this->invokePrivate($formatter, 'isLaidOut', "/a\nb/"), 'Without x a line break is a character.');
+        $this->assertTrue($this->invokePrivate($formatter, 'isLaidOut', "/a\nb/x"));
+        $this->assertTrue($this->invokePrivate($formatter, 'isLaidOut', "/a\rb/x"));
     }
 
     #[Test]

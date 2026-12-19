@@ -6,6 +6,9 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The console report shows the rewrite of a pattern under `x` written on
+   one line as the two lines of any other, with no `---` between them: only
+   a pattern laid out over lines gets the diff of its lines.
  * The rewrite suggested for a route requirement, which keeps the flags the
    router adds, no longer names a flag removed: `{^[0-9]+$}sD` is offered
    `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its
