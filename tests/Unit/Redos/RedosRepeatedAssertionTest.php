@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Redos;
 
+use PHPRegex\Redos\RedosComplexity;
+use PHPRegex\Redos\RedosMode;
+use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
@@ -122,5 +125,26 @@ final class RedosRepeatedAssertionTest extends TestCase
 
         $this->assertFalse($analysis->isProvenSafe());
         $this->assertSame(RedosSeverity::Critical, $analysis->severity);
+    }
+
+    /**
+     * "[[:<:]]" is "\b(?=\w)": its lookahead reads a word character, under
+     * the options in force, as the one written out does. Read as no
+     * character at all, it never held, and the proof found no witness past
+     * a loop of spaces before it. The engine, 64, 1,024 then 16,384 steps
+     * on 4, 8 then 12 spaces and "!", gives up on the witness.
+     */
+    #[Test]
+    public function test_the_start_of_a_word_looks_at_a_word_character(): void
+    {
+        $counted = PcreAttemptSteps::counted('/(*NO_START_OPT)(?: | )*[[:<:]]/');
+        $this->assertGreaterThan(8 * PcreAttemptSteps::steps($counted, '    !'), PcreAttemptSteps::steps($counted, '        !'), 'Oracle: the engine goes exponential.');
+        $this->assertFalse(@preg_match('/(?: | )*[[:<:]]/', str_repeat(' ', 40).'!'), 'Oracle: the engine gives up.');
+
+        $analysis = Regex::create(['cache' => null])->redos('/(?: | )*[[:<:]]/', new RedosOptions(RedosMode::Confirmed));
+
+        $this->assertSame(RedosProof::Proven, $analysis->proof);
+        $this->assertSame(RedosComplexity::Exponential, $analysis->complexity);
+        $this->assertTrue($analysis->replayed);
     }
 }

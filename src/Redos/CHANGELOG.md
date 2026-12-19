@@ -27,6 +27,10 @@ CHANGELOG
    `/(?:\b(?<=\w){2,3})+?/` and `/(?:[[:>:]]{2,3})+?/`, which PCRE2 runs
    through 16,000 bytes in under a millisecond, are medium. All four were
    critical.
+ * The proof reads the lookahead of `[[:<:]]` and `[[:>:]]` as the word
+   character it is, `\w` under the options in force, where it read no
+   character: `/(?: | )*[[:<:]]/` is exponential (proven), as
+   `/(?: | )*\b(?=\w)/` is, where its ambiguity had no witness.
  * The JSON of a `RedosAnalysis` names the engine that ran it `runtime`,
    `{"php": "8.4.26", "pcre": "10.49"}`, keyed as its `target` is. The PHP
    properties keep their names, `$phpVersion` and `$pcreVersion`.

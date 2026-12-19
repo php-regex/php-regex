@@ -2156,7 +2156,13 @@ final class PnfaBuilder
             return $this->query($this->text($node), $flags);
         }
 
-        if ($node instanceof DotNode || $node instanceof CharTypeNode || $node instanceof UnicodePropNode || $node instanceof ExtendedCharClassNode) {
+        // A type is read by its letter: the look of "[[:<:]]" and "[[:>:]]",
+        // a "\w" PCRE2 writes for them, stands on the edge's own text.
+        if ($node instanceof CharTypeNode) {
+            return $this->query('\\'.$node->value, $flags);
+        }
+
+        if ($node instanceof DotNode || $node instanceof UnicodePropNode || $node instanceof ExtendedCharClassNode) {
             return $this->query($this->text($node), $flags);
         }
 
