@@ -51,25 +51,56 @@ final class RouteTableReader
                 $pieces[] = [$route->isFallback, $index, $index, $route, self::methodsOf($route)];
             }
         } else {
+            // The router tries each method in the order of its table.
+            // Laravel 10 keys the list by the last method and the path: a
+            // later route with that key takes the slot of the earlier one,
+            // which the tables of its other methods may still hold.
+            $tables = [];
+            foreach ($collection->getRoutesByMethod() as $method => $table) {
+                foreach (\is_array($table) ? $table : [] as $key => $route) {
+                    if ($route instanceof Route) {
+                        $tables[(string) $method][(string) $key] = $route;
+                        if (!\in_array($route, $routes, true)) {
+                            $routes[] = $route;
+                        }
+                    }
+                }
+            }
             // The place of each method, domain and path: the first route
             // the collection lists with them, which holds the place of the
             // first route declared with them.
-            $places = $kept = [];
+            $places = [];
             foreach ($routes as $index => $route) {
                 foreach (self::methodsOf($route) as $method) {
-                    $places[$method][self::keyOf($route)] ??= $index;
-                    $kept[$method] ??= $collection->get($method);
+                    $places[$method][self::keyOf($route)] ??= [$index, 0];
+                }
+            }
+            // A place that does not move on along the table of its method
+            // goes right after the one before.
+            $placed = [];
+            foreach ($tables as $method => $table) {
+                $last = [];
+                foreach ($table as $key => $route) {
+                    $place = $places[$method][$key] ?? [(int) array_search($route, $routes, true), 0];
+                    $before = $last[(int) $route->isFallback] ?? null;
+                    if (null !== $before && $place <= $before) {
+                        $place = [$before[0], $before[1] + 1];
+                    }
+                    $last[(int) $route->isFallback] = $place;
+                    $placed[spl_object_id($route)][$method] = $place;
                 }
             }
 
             foreach ($routes as $index => $route) {
                 $methodsByPlace = [];
                 foreach (self::methodsOf($route) as $method) {
-                    if ($route === ($kept[$method][self::keyOf($route)] ?? null)) {
-                        $methodsByPlace[$places[$method][self::keyOf($route)]][] = $method;
+                    $place = $placed[spl_object_id($route)][$method] ?? null;
+                    if (null !== $place) {
+                        $methodsByPlace[$place[0].'.'.$place[1]] ??= [$place, []];
+                        $methodsByPlace[$place[0].'.'.$place[1]][1][] = $method;
                     }
                 }
-                foreach ($methodsByPlace as $place => $methods) {
+                foreach ($methodsByPlace as [$place, $methods]) {
                     $pieces[] = [$route->isFallback, $place, $index, $route, $methods];
                 }
             }
