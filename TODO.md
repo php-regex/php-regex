@@ -35,7 +35,7 @@
     misses `+-^` in `[\w!#$&.+-^_]` (Adyen `HeaderSelector.php:123`), a
     range over digits and capitals meant as three characters, where
     `[ -~]` is meant.
-  - `alternation.precedence` leaves alone every alternation anchored on
+  - `anchor.alternationPrecedence` leaves alone every alternation anchored on
     one side per branch, to spare the trim idiom `/^\s+|\s+$/`, and so
     misses `/^([12345]{1}\d{2})|([12345]{1}XX)$/` (swagger-php), which
     matches `123abc` and `abc123XX`: the trim idiom repeats one piece in
@@ -45,19 +45,24 @@
     gives `#[^a-zA-Z0-9\-\_]#i`), 10 for `D`, 4 for `x`.
     `FlagRewrites::removeUselessFlags()` drops `s` and `m` only: drop a
     flag on the verdict of the `flag.useless.*` rules, not a copy of it.
+    In `deptrac.yaml`, `Linter` depends on `Optimizer` and not the other
+    way around, so the linter either passes those flags in or the check
+    moves below both.
   - A pattern under `x` on one line gets the diff of a layout, a `---`
-    between its `-` and `+` lines (`/.*Array\s\( (.*)\)/msx`):
-    `ConsoleFormatter::isExtendedModePattern()` reads the flag, not the
-    lines.
+    between its `-` and `+` lines (10 single-line blocks, e.g.
+    `/.*Array\s\( (.*)\)/msx`): `ConsoleFormatter::isExtendedModePattern()`
+    reads the flag, not whether the pattern spans several lines.
   - The rewrite escapes a hyphen that closes a class, `[a-zA-Z-]` into
     `[a-zA-Z\-]` (php7mar `options.php:174`): longer, and nothing gained.
 - **A proven ReDoS names the part its attack pumps, a spec first**: the
   witness comes from the proof, the risky part and the hotspot offsets
-  from the heuristics, which name the first loop of the shape. The attack
-  `"[\n]:! (" . "\n\\!" x n` on `KeepAChangelogParser.php:76` pumps
-  `\((?:[^()]|\\.)*\)`, and the report names `[^"]|\\.` at 31-39; `"-" x n`
-  on `recipe.php:508` pumps `(?:[\-–—]+|…)+`, and the report names
-  `(?:^|\n|<p>)+`. The proof keeps no place in the pattern
+  from the heuristics, which name the first loop of the shape — or
+  nothing when they miss it (`s9e/TextFormatter`
+  `patchElementInspector.php:153`, `thephpleague/glide` `Size.php:119`).
+  The attack `"[\n]:! (" . "\n\\!" x n` on `KeepAChangelogParser.php:76`
+  pumps `\((?:[^()]|\\.)*\)`, and the report names `[^"]|\\.` at 31-39;
+  `"-" x n` on `recipe.php:508` pumps `(?:[\-–—]+|…)+`, and the report
+  names `^|\n|<p>`. The proof keeps no place in the pattern
   (`ProofResult` holds the prefix, pump and suffix only): carry the offset
   of the pumped loop up from the automaton, and let the heuristics speak
   only without a proof. The ten or so generic lines under each proven
