@@ -199,13 +199,14 @@ final class ConsoleFormatter extends AbstractOutputFormatter
 
     /**
      * A rewrite on one line as the two lines it changes, the part they
-     * share dimmed; a pattern under x as the lines of the layout it keeps.
+     * share dimmed; a pattern laid out over lines under x as the lines of
+     * the layout it keeps.
      */
     private function formatOptimizationDiff(OptimizationResult $optimization): string
     {
         $original = $optimization->original;
         $optimized = $optimization->optimized;
-        if (self::isExtendedModePattern($original) || self::isExtendedModePattern($optimized)) {
+        if (self::isLaidOut($original) || self::isLaidOut($optimized)) {
             return $this->formatMultilineDiff($original, $optimized);
         }
 
@@ -292,8 +293,16 @@ final class ConsoleFormatter extends AbstractOutputFormatter
         return '' === $normalized ? [] : explode("\n", $normalized);
     }
 
-    private static function isExtendedModePattern(string $pattern): bool
+    /**
+     * Whether the pattern is laid out over lines under x: one written on
+     * one line has no layout to diff, whatever its flags.
+     */
+    private static function isLaidOut(string $pattern): bool
     {
+        if (false === strpbrk($pattern, "\n\r")) {
+            return false;
+        }
+
         try {
             [, $flags] = PatternParser::extractPatternAndFlags($pattern);
         } catch (ParserException) {
