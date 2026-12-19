@@ -390,8 +390,10 @@ final class PackageManifestTest extends TestCase
             'Linter\Formatter\AnsiMarkup', 'Linter\Formatter\CommandLayout', 'Linter\Formatter\ConsoleBadge',
             'Linter\Formatter\ConsoleMarkup', 'Linter\Formatter\ConsoleStyle', 'Linter\Formatter\ReportSpelling',
             'Parser\Json\JsonDocument', 'Parser\Printer\DisplayEscaper',
-            // An option's value is read in ASCII case, as PHP 8.2 maps it.
-            'Parser\Text\Ascii',
+            // An option's value, a method, a scheme and a host are read in
+            // ASCII case, and a route regex's flags byte by byte, as PHP 8.2
+            // maps and splits them.
+            'Parser\Text\Ascii', 'Parser\Text\Bytes',
             // The report of the route conflicts is written in lint's console
             // layout, and a route regex is read under the running PCRE.
             'Linter\Console\ConsoleWriter', 'Parser\Engine\LibraryPcre',

@@ -42,6 +42,8 @@ use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\NodeFinder;
+use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Parser\Text\Bytes;
 use PHPRegex\Toolkit\Regex;
 
 /**
@@ -653,7 +655,7 @@ final class RouteConflictAnalyzer
             $shared++;
         }
 
-        if ($shared < $longest && strtolower($earlier['host'][-1 - $shared]) === strtolower($later['host'][-1 - $shared])) {
+        if ($shared < $longest && Ascii::lower($earlier['host'][-1 - $shared]) === Ascii::lower($later['host'][-1 - $shared])) {
             return true;
         }
 
@@ -1874,7 +1876,7 @@ final class RouteConflictAnalyzer
         $ignored = [];
         $unsupported = [];
 
-        foreach (\str_split($flags) as $flag) {
+        foreach (Bytes::split($flags) as $flag) {
             if (\in_array($flag, self::SUPPORTED_FLAGS, true)) {
                 $normalizedFlags .= $flag;
 
@@ -2038,7 +2040,7 @@ final class RouteConflictAnalyzer
             if (!\is_string($method) || '' === $method) {
                 continue;
             }
-            $normalized[] = strtoupper($method);
+            $normalized[] = Ascii::upper($method);
         }
 
         return [] === $normalized ? self::NO_REQUEST : array_values(array_unique($normalized));
@@ -2060,7 +2062,7 @@ final class RouteConflictAnalyzer
             if (!\is_string($scheme) || '' === $scheme) {
                 continue;
             }
-            $normalized[] = strtolower($scheme);
+            $normalized[] = Ascii::lower($scheme);
         }
 
         return [] === $normalized ? self::NO_REQUEST : array_values(array_unique($normalized));
@@ -2200,7 +2202,7 @@ final class RouteConflictAnalyzer
 
     private function resolveMinimizationAlgorithm(): MinimizationAlgorithm
     {
-        $normalized = \strtolower(\trim($this->minimizationAlgorithm, " \t\n\r\0\x0B"));
+        $normalized = Ascii::lower(\trim($this->minimizationAlgorithm, " \t\n\r\0\x0B"));
         $algorithm = MinimizationAlgorithm::tryFrom($normalized);
 
         return $algorithm ?? MinimizationAlgorithm::Hopcroft;
