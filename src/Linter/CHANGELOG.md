@@ -6,6 +6,12 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The functions marked `#[RegexPattern]` are no longer read in the
+   dependencies Composer installed inside a package it links from a path
+   repository, in that package's `vendor/` or a tool's: an application whose
+   `vendor/` links a working copy no longer reads every library that copy is
+   developed with before it lints. The package's own files are still read,
+   and so is a Composer installation a package installed in `vendor/` ships.
  * The rewrite suggested for a route requirement, which keeps the flags the
    router adds, no longer names a flag removed: `{^[0-9]+$}sD` is offered
    `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its

@@ -1311,7 +1311,9 @@ still knows a helper declared in a project file it does not lint. The
 `vendor/` and the `regex.json` used are those of the directory the lint runs
 from. A declaration file or directory that cannot be read, or a file too
 large for `memory_limit`, is skipped silently; a package Composer links into
-`vendor/` from a path repository is read through its symlink.
+`vendor/` from a path repository is read through its symlink, without the
+dependencies Composer installed inside it, in its own `vendor/` or in a
+tool's: the application's `vendor/` holds the ones it runs.
 
 When several declarations name one function, a configured spec
 (`--pattern-function`, `extraction.functions`) always wins over a declaration

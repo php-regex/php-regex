@@ -385,6 +385,14 @@ final class PatternExtractor
      * directory once, so a symlink loop ends. A linted directory is not
      * entered: the lint's own walk listed its files.
      *
+     * A linked directory is a working copy, and the Composer installations
+     * in it (its vendor/, the vendor/ of a tool it installs apart) are what
+     * it is developed with: the application installs its dependencies in
+     * its own vendor/, so they are not read. One that a package installed
+     * in vendor/ ships is read, as that package's code loads it. Every
+     * directory reached without a link is walked before those reached
+     * through one, so a directory both reach is read whichever comes first.
+     *
      * @param array<string>       $roots
      * @param array<string, true> $linted the real path of each linted directory
      *
@@ -401,23 +409,39 @@ final class PatternExtractor
                 continue;
             }
 
-            $pending = [rtrim(Path::fromHost($root), '/')];
-            while ([] !== $pending) {
-                $directory = array_pop($pending);
+            // Each directory reached without a link, with the real path it
+            // has unless it is a link: a link, a junction on Windows as a
+            // symlink, resolves elsewhere.
+            $direct = [[rtrim(Path::fromHost($root), '/'), null]];
+            $throughLink = [];
+            while ([] !== $direct || [] !== $throughLink) {
+                $linked = [] === $direct;
+                [$directory, $unlinked] = $linked ? [array_pop($throughLink), null] : array_pop($direct);
                 $real = realpath($directory);
-                $entries = false === $real || isset($visited[$real]) ? false : @scandir($directory);
+                if (null !== $unlinked && $real !== $unlinked) {
+                    $throughLink[] = $directory;
+
+                    continue;
+                }
+
+                $entries = false === $real || isset($visited[$real]) || ($linked && self::isComposerInstallation($directory)) ? false : @scandir($directory);
                 if (false === $entries) {
                     continue;
                 }
 
                 $visited[(string) $real] = true;
+                $parent = rtrim((string) $real, \DIRECTORY_SEPARATOR);
                 foreach ($entries as $entry) {
                     $path = $directory.'/'.$entry;
                     if ('.' === $entry || '..' === $entry) {
                         continue;
                     }
                     if (is_dir($path)) {
-                        $pending[] = $path;
+                        if ($linked) {
+                            $throughLink[] = $path;
+                        } else {
+                            $direct[] = [$path, $parent.\DIRECTORY_SEPARATOR.$entry];
+                        }
                     } elseif (str_ends_with($entry, '.php') && !$this->isTemplateFile($entry) && is_file($path)) {
                         $files[] = $path;
                     }
@@ -426,6 +450,15 @@ final class PatternExtractor
         }
 
         return $files;
+    }
+
+    /**
+     * Whether a directory holds what Composer installs: the list of the
+     * packages it installed there.
+     */
+    private static function isComposerInstallation(string $directory): bool
+    {
+        return is_file($directory.'/composer/installed.json');
     }
 
     /**

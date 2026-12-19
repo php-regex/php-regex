@@ -892,6 +892,101 @@ final class PatternFunctionPrescanTest extends TestCase
     }
 
     /**
+     * A package Composer links from a path repository is a working copy: the
+     * dependencies Composer installed in it, in its vendor/ and in the
+     * vendor/ of each tool it installs apart, are not what the application
+     * runs, and are not read. Its own files are.
+     *
+     * @param \Closure(): ExtractorInterface $strategy
+     */
+    #[Test]
+    #[DataProvider('provideStrategies')]
+    public function test_the_composer_installations_inside_a_linked_package_are_not_read(\Closure $strategy): void
+    {
+        $project = $this->makeProject([
+            'app/caller.php' => "<?php\n\\App\\grep('/b02(/', 'x');\n\\App\\dependency('/dep(/');\n\\App\\tool('/tool(/');\n",
+            'packages/lib/src/Helpers.php' => self::HELPER,
+            'packages/lib/vendor/autoload.php' => "<?php\n",
+            'packages/lib/vendor/composer/installed.json' => '{"packages": []}',
+            'packages/lib/vendor/acme/dep/functions.php' => self::marked('dependency'),
+            'packages/lib/tools/x/vendor/autoload.php' => "<?php\n",
+            'packages/lib/tools/x/vendor/composer/installed.json' => '{"packages": []}',
+            'packages/lib/tools/x/vendor/acme/tool/functions.php' => self::marked('tool'),
+            'vendor/acme/.keep' => '',
+        ]);
+        $this->assertTrue(symlink($project.'/packages/lib', $project.'/vendor/acme/lib'));
+        $progress = new RecordingLintProgress();
+
+        $occurrences = (new PatternExtractor($strategy()))->extract([$project.'/app'], ['vendor'], $progress, vendorPaths: [$project.'/vendor']);
+
+        $this->assertSame(['/b02(/'], self::patterns($occurrences));
+        $this->assertSame([
+            [LintProgress::STEP_FILES, null, 1],
+            [LintProgress::STEP_DECLARATIONS, 2, 2],
+            [LintProgress::STEP_PATTERNS, 1, 1],
+        ], $progress->stepSums());
+    }
+
+    /**
+     * A package installed in vendor/ may ship its dependencies in a Composer
+     * installation of its own, which its code loads: it is read. So is the
+     * vendor/ of a linked package that holds no Composer installation, a
+     * directory the package keeps under that name.
+     *
+     * @param \Closure(): ExtractorInterface $strategy
+     */
+    #[Test]
+    #[DataProvider('provideStrategies')]
+    public function test_a_shipped_composer_installation_and_a_plain_vendor_directory_are_read(\Closure $strategy): void
+    {
+        $project = $this->makeProject([
+            'app/caller.php' => "<?php\n\\App\\grep('/b02(/', 'x');\n\\App\\bundled('/bundled(/');\n\\App\\kept('/kept(/');\n",
+            'vendor/acme/bundler/vendor/autoload.php' => "<?php\n",
+            'vendor/acme/bundler/vendor/composer/installed.json' => '{"packages": []}',
+            'vendor/acme/bundler/vendor/acme/grep/functions.php' => self::HELPER,
+            'vendor/acme/bundler/vendor/acme/bundled/functions.php' => self::marked('bundled'),
+            'packages/lib/vendor/kept/functions.php' => self::marked('kept'),
+        ]);
+        $this->assertTrue(symlink($project.'/packages/lib', $project.'/vendor/acme/lib'));
+
+        $occurrences = (new PatternExtractor($strategy()))->extract([$project.'/app'], ['vendor'], vendorPaths: [$project.'/vendor']);
+
+        $this->assertSame(['/b02(/', '/bundled(/', '/kept(/'], self::patterns($occurrences));
+    }
+
+    /**
+     * A Composer installation a package installed in vendor/ ships is read
+     * when a linked package links to it too, whichever of the two the walk
+     * meets first.
+     *
+     * @param \Closure(): ExtractorInterface $strategy
+     */
+    #[Test]
+    #[DataProvider('provideLinkNames')]
+    public function test_a_composer_installation_reached_directly_and_through_a_link_is_read(\Closure $strategy, string $link): void
+    {
+        $project = $this->makeProject([
+            'app/caller.php' => self::CALLER,
+            'vendor/acme/bundler/vendor/autoload.php' => "<?php\n",
+            'vendor/acme/bundler/vendor/composer/installed.json' => '{"packages": []}',
+            'vendor/acme/bundler/vendor/acme/grep/functions.php' => self::HELPER,
+        ]);
+        $this->assertTrue(symlink($project.'/vendor/acme/bundler', $project.'/vendor/acme/'.$link));
+
+        $occurrences = (new PatternExtractor($strategy()))->extract([$project.'/app'], ['vendor'], vendorPaths: [$project.'/vendor']);
+
+        $this->assertSame(['/b02(/'], self::patterns($occurrences));
+    }
+
+    public static function provideLinkNames(): iterable
+    {
+        foreach (self::provideStrategies() as $name => ['strategy' => $strategy]) {
+            yield $name.', link sorted before the package' => ['strategy' => $strategy, 'link' => 'a-link'];
+            yield $name.', link sorted after the package' => ['strategy' => $strategy, 'link' => 'z-link'];
+        }
+    }
+
+    /**
      * An unqualified call in a namespace calls that namespace's function
      * when it is declared, marked or not: a global function a library marks
      * does not capture it. Where the namespace declares none, the global one
@@ -984,6 +1079,14 @@ final class PatternFunctionPrescanTest extends TestCase
     {
         yield 'tokens' => ['strategy' => static fn (): TokenBasedExtractionStrategy => new TokenBasedExtractionStrategy(['grep#0'])];
         yield 'php-parser' => ['strategy' => static fn (): PhpParserExtractionStrategy => new PhpParserExtractionStrategy(['grep#0'])];
+    }
+
+    /**
+     * A file declaring App\<name>(), its first parameter marked.
+     */
+    private static function marked(string $name): string
+    {
+        return "<?php\nnamespace App;\nuse PHPRegex\\Parser\\Attribute\\RegexPattern;\nfunction {$name}(#[RegexPattern] string \$regex) {}\n";
     }
 
     /**
