@@ -1085,23 +1085,20 @@ final class PosixWordBoundaryTest extends TestCase
     }
 
     /**
-     * A known gap, held here so that a change shows. Under "(?aW)", or
-     * "(?a)" for every ASCII option, with Unicode properties on ("u", or
-     * "(*UCP)" at the start), PCRE2 keeps the "\b" of an edge to ASCII and
-     * still looks at a word character of Unicode: it writes "\p{Xwd}" for
-     * the look whatever the ASCII options say (pcre2_compile.c). The tree
-     * holds "\w" there, which the option narrows as it narrows the "\b":
-     * read from the tree, the edge finds nothing between an ASCII letter
-     * and a letter past ASCII, where PCRE2 finds a word that starts or
-     * ends. The tree has no node for a property the pattern does not
-     * spell, since what reads a property reads its name back from the
-     * source.
+     * Under "(?aW)", or "(?a)" for every ASCII option, with Unicode
+     * properties on ("u", or "(*UCP)" at the start), PCRE2 keeps the "\b"
+     * of an edge to ASCII and still looks at a word character of Unicode:
+     * it writes "\p{Xwd}" for the look whatever the ASCII options say
+     * (pcre2_compile.c). The tree holds the "\w" of the edge there, which
+     * the option does not narrow: between an ASCII letter and a letter past
+     * ASCII the edge finds a word that starts or ends, as PCRE2 does, and
+     * the edge spelled out from the tree looks at "\p{Xwd}".
      *
      * @param list<string> $subjects
      */
     #[Test]
     #[DataProvider('provideEdgesTheAsciiWordOptionReaches')]
-    public function test_an_edge_under_the_ascii_word_option_is_read_with_a_narrower_look_than_pcre(string $pattern, array $subjects): void
+    public function test_an_edge_under_the_ascii_word_option_looks_at_a_unicode_word_character_as_pcre_does(string $pattern, array $subjects): void
     {
         $regex = Regex::create(['cache' => null]);
 
@@ -1120,14 +1117,15 @@ final class PosixWordBoundaryTest extends TestCase
         $narrowed = self::matchesOfEach(str_replace(['[[:<:]]', '[[:>:]]'], ['\b(?=\w)', '\b(?<=\w)'], $pattern), $subjects);
         $this->assertNotSame($expected, $narrowed, 'Oracle: '.$pattern);
 
-        // The tree: "\b" and a look at "\w", and what is spelled out from
-        // it matches as that reading does.
+        // The tree: "\b" and a look at the "\w" of the edge, and what is
+        // spelled out from it matches as PCRE2 does.
         $tree = $regex->parse($pattern);
         $this->assertSame('w', self::wordOfFirstEdge($tree->pattern), $pattern);
 
         $spelled = $tree->accept(PatternPrinter::normalized());
         $this->assertStringNotContainsString('[[:', $spelled);
-        $this->assertSame($narrowed, self::matchesOfEach($spelled, $subjects), \sprintf('%s spelled %s', $pattern, $spelled));
+        $this->assertStringContainsString('\p{Xwd}', $spelled);
+        $this->assertSame($expected, self::matchesOfEach($spelled, $subjects), \sprintf('%s spelled %s', $pattern, $spelled));
         $this->assertTrue($regex->validate($pattern)->isValid, $pattern);
     }
 
@@ -1233,16 +1231,16 @@ final class PosixWordBoundaryTest extends TestCase
     }
 
     /**
-     * The same gap, where it is seen: the solver finds no subject for an
-     * edge between an ASCII letter and a letter past ASCII under "(?aW)",
-     * which PCRE2 matches.
+     * The solver reads the look of an edge as PCRE2 does: under "(?aW)" it
+     * finds the subject of an edge between an ASCII letter and a letter
+     * past ASCII, which PCRE2 matches.
      */
     #[Test]
-    public function test_the_solver_finds_no_subject_for_an_edge_under_the_ascii_word_option(): void
+    public function test_the_solver_finds_the_subject_pcre_matches_for_an_edge_under_the_ascii_word_option(): void
     {
         $solver = new LanguageSolver();
 
-        foreach (['/(?aW)a[[:<:]]é/u' => 'aé', '/(?aW)é[[:>:]]a/u' => 'éa'] as $pattern => $subject) {
+        foreach (['/(?aW)a[[:<:]]é/u' => 'aé', '/(?aW)é[[:>:]]a/u' => 'éa', '/(?a)a[[:<:]]é/u' => 'aé', '/(*UCP)(?aW)é[[:>:]]a/u' => 'éa'] as $pattern => $subject) {
             if (version_compare(explode(' ', \PCRE_VERSION)[0], '10.43', '<')) {
                 // PCRE2 reads the ASCII options from 10.43 on.
                 $this->assertFalse(EngineProbe::compiles($pattern), 'Oracle: '.$pattern);
@@ -1254,25 +1252,30 @@ final class PosixWordBoundaryTest extends TestCase
             $this->assertSame(1, preg_match($pattern, $subject, $found, \PREG_OFFSET_CAPTURE), 'Oracle: '.$pattern);
             $this->assertSame([[$subject, 0]], $found, 'Oracle: '.$pattern);
 
-            $this->assertNull($solver->language($pattern)->shortestExample(), $pattern);
+            $this->assertSame($subject, $solver->language($pattern)->shortestExample(), $pattern);
         }
 
         // Without the option the solver finds what PCRE2 matches.
         $this->assertSame(1, preg_match('/ [[:<:]]é/u', ' é'), 'Oracle');
         $this->assertSame(' é', $solver->language('/ [[:<:]]é/u')->shortestExample());
+
+        // A "\w" the pattern writes is one the option narrows.
+        if (version_compare(explode(' ', \PCRE_VERSION)[0], '10.43', '>=')) {
+            $this->assertSame(0, preg_match('/(?aW)a\b(?=\w)é/u', 'aé'), 'Oracle');
+            $this->assertNull($solver->language('/(?aW)a\b(?=\w)é/u')->shortestExample());
+        }
     }
 
     /**
-     * Where the pattern holds an inline "a", the size taken for "\d", "\s"
-     * and "\w" under Unicode properties is the one unit they compile to
-     * when the option reaches them, never the three of a property: no
-     * pattern is refused for a size it may not have. A count PCRE2 finds
-     * too large is then taken as valid, for a written "\w" as for the look
-     * of an edge, which is a property whatever the option says.
+     * Under Unicode properties "\d", "\s" and "\w" compile to one unit
+     * where the ASCII option of each reaches them, and to the three of a
+     * property elsewhere; the look of an edge is a property whatever the
+     * options say. A count is too large one past the last PCRE2 compiles,
+     * the option set, turned off, or ended with its group.
      */
     #[Test]
     #[DataProvider('provideCountsUnderAsciiOptions')]
-    public function test_under_an_ascii_option_a_count_pcre_finds_too_large_is_taken_as_valid(string $template, int $last): void
+    public function test_under_an_ascii_option_a_count_is_too_large_where_pcre_says_so(string $template, int $last): void
     {
         foreach ([$last => true, $last + 1 => false] as $count => $compiles) {
             $pattern = str_replace('N', (string) $count, $template);
@@ -1288,16 +1291,21 @@ final class PosixWordBoundaryTest extends TestCase
 
             $warning = EngineProbe::warning($pattern);
             $this->assertSame($compiles, null === $warning, 'Oracle: '.$pattern);
+
+            $result = $regex->validate($pattern);
+            $this->assertSame($compiles, $result->isValid, $pattern);
             if (null !== $warning) {
-                $this->assertStringContainsString('regular expression is too large', $warning);
+                $this->assertSame(1, preg_match('/regular expression is too large at offset (\d+)$/', $warning, $refused), $warning);
+                $this->assertSame(ErrorCode::PatternTooLarge, $result->errorCode, $pattern);
+                $this->assertSame((int) $refused[1], $result->offset, $pattern);
             }
 
-            // Without the option the size is the engine's, to the count.
-            $bare = str_replace(['(?aW)', '(?aD)', '(?a)'], '', $pattern);
-            $this->assertSame($compiles, EngineProbe::compiles($bare), 'Oracle: '.$bare);
-            $this->assertSame($compiles, $regex->validate($bare)->isValid, $bare);
+            // PCRE2 10.44 compiles each to the same size.
+            $this->assertSame($compiles, Regex::create(['cache' => null, 'pcre_version' => '10.44'])->validate($pattern)->isValid, $pattern.' for PCRE2 10.44');
 
-            $this->assertTrue($regex->validate($pattern)->isValid, $pattern);
+            // Without the options the size is the engine's too.
+            $bare = str_replace(['(?aW)', '(?aD)', '(?aS)', '(?a)', '(?-aW)', '(?aW:'], ['', '', '', '', '', '(?:'], $pattern);
+            $this->assertSame(EngineProbe::compiles($bare), $regex->validate($bare)->isValid, $bare);
         }
     }
 
@@ -1308,10 +1316,23 @@ final class PosixWordBoundaryTest extends TestCase
      */
     public static function provideCountsUnderAsciiOptions(): iterable
     {
+        // The look of an edge, whatever the options.
         yield 'the start of a word under (?aW)' => ['template' => '/(?aW)[[:<:]]{N}a/u', 'last' => 7280];
         yield 'the end of a word under (?a)' => ['template' => '/(?a)[[:>:]]{N}a/u', 'last' => 5460];
         yield 'the start of a word under (?aD)' => ['template' => '/(?aD)[[:<:]]{N}a/u', 'last' => 7280];
+        yield 'the start of a word under (*UCP) and (?aW)' => ['template' => '/(*UCP)(?aW)[[:<:]]{N}a/', 'last' => 7280];
+        // A written type, which its own option alone narrows.
         yield 'a written look at \w under (?aD)' => ['template' => '/(?aD)\b(?=\w){N}a/u', 'last' => 7280];
+        yield 'a written look at \w under (?aW)' => ['template' => '/(?aW)\b(?=\w){N}a/u', 'last' => 9360];
+        yield 'a written look at \w under (?a)' => ['template' => '/(?a)\b(?=\w){N}a/u', 'last' => 9360];
+        yield 'a written look at \d under (?aD)' => ['template' => '/(?aD)(?=\d){N}a/u', 'last' => 9361];
+        yield 'a written look at \s under (?aS)' => ['template' => '/(?aS)(?=\s){N}a/u', 'last' => 9361];
+        yield 'a written look at \d under (?aW)' => ['template' => '/(?aW)(?=\d){N}a/u', 'last' => 7280];
+        // The option turned off, ended with its group, or carried past "|".
+        yield 'a written look at \w, (?aW) turned off' => ['template' => '/(?aW)(?-aW)\b(?=\w){N}a/u', 'last' => 7280];
+        yield 'a written look at \w, (?aW) ended with its group' => ['template' => '/(?:(?aW)x)\b(?=\w){N}a/u', 'last' => 7279];
+        yield 'a written look at \w, (?aW) carried past |' => ['template' => '/(?:(?aW)x|\b(?=\w){N}a)/u', 'last' => 9359];
+        yield 'a written look at \w in a group of (?aW)' => ['template' => '/(?aW:\b(?=\w){N})a/u', 'last' => 9360];
     }
 
     /**

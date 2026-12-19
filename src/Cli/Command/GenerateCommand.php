@@ -202,7 +202,7 @@ final class GenerateCommand extends AbstractCommand implements JsonCommandInterf
         if ($json) {
             $output->writeDocument(JsonDocument::error($message, JsonDocument::STAGE_PATTERN));
         } else {
-            $output->writeError($output->error('Error: '.$shown)."\n");
+            $output->writeError($output->errorText('Error: '.$shown)."\n");
         }
 
         return self::FAILURE;

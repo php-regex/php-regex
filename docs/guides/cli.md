@@ -243,7 +243,7 @@ PHPRegex CLI provides these commands:
 | Option                | Description                       |
 |-----------------------|-----------------------------------|
 | `--ansi`              | Force ANSI colors                 |
-| `--no-ansi`           | Disable ANSI colors; without either, a terminal gets colors, a pipe does not, and `NO_COLOR` turns them off, `FORCE_COLOR` on, `TERM=dumb` off, as in Symfony's console (`FORCE_COLOR` from Symfony 7.2 on) |
+| `--no-ansi`           | Disable ANSI colors; without either, each stream is read on its own (the error lines take the colors of the error output, so `2>errors.log` holds none), a terminal gets colors, a pipe does not, and `NO_COLOR` turns them off, `FORCE_COLOR` on, `TERM=dumb` off, as in Symfony's console (`FORCE_COLOR` from Symfony 7.2 on) |
 | `-q, --quiet`         | Suppress output; a JSON, GitHub, Checkstyle or JUnit report, or `explain`'s HTML fragment, is still printed |
 | `--silent`            | Same as `--quiet`                 |
 | `--php-version <ver>` | Target PHP version for validation |

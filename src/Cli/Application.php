@@ -105,7 +105,7 @@ final class Application
             } catch (InternalFailureException $e) {
                 // The library could not finish: what to do about it, not
                 // where in the library it stopped.
-                $this->output->writeError($this->output->error('Error: '.$e->getMessage())."\n");
+                $this->output->writeError($this->output->errorText('Error: '.$e->getMessage())."\n");
 
                 return CommandInterface::FAILURE;
             }
@@ -338,11 +338,17 @@ final class Application
 
     private function configureOutput(GlobalOptions $options): void
     {
-        $this->output->setAnsi($this->shouldUseAnsi($options->ansi));
+        $this->output->setAnsi($this->shouldUseAnsi($options->ansi, \STDOUT));
+        // Each stream takes colour as it is a terminal or not: an error line
+        // redirected to a file holds no escape sequence.
+        $this->output->setErrorAnsi($this->shouldUseAnsi($options->ansi, \STDERR));
         $this->output->setQuiet($options->quiet);
     }
 
-    private function shouldUseAnsi(?bool $forced): bool
+    /**
+     * @param resource $stream
+     */
+    private function shouldUseAnsi(?bool $forced, $stream): bool
     {
         // Where Symfony's console reads each: the two settings in $_SERVER
         // first, TERM in the environment.
@@ -354,9 +360,9 @@ final class Application
 
         return $forced ?? self::colourByDefault(
             $environment,
-            stream_isatty(\STDOUT),
+            stream_isatty($stream),
             Path::onWindows(),
-            \function_exists('sapi_windows_vt100_support') && sapi_windows_vt100_support(\STDOUT),
+            \function_exists('sapi_windows_vt100_support') && sapi_windows_vt100_support($stream),
         );
     }
 

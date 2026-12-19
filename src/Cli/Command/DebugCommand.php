@@ -88,7 +88,7 @@ final class DebugCommand extends AbstractCommand implements JsonCommandInterface
                 if ($json) {
                     $output->writeDocument(JsonDocument::error($configResult->error, JsonDocument::STAGE_CONFIG));
                 } else {
-                    $output->writeError($output->error('Error: '.ReportSpelling::displayField($configResult->error)."\n"));
+                    $output->writeError($output->errorText('Error: '.ReportSpelling::displayField($configResult->error)."\n"));
                 }
 
                 return self::INVALID;
