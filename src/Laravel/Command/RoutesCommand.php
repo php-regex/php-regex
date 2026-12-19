@@ -157,7 +157,7 @@ final class RoutesCommand extends Command
         $debug = $this->output->isVerbose();
         $section = [] === $routeData
             ? RouteConflictSection::noRoutes()
-            : (new RouteConflictSection())->build($this->conflicts->analyze(RouteTableReader::read($routes->getRoutes()), $showOverlaps), $showOverlaps, $debug);
+            : (new RouteConflictSection())->build($this->conflicts->analyze(RouteTableReader::read($routes), $showOverlaps), $showOverlaps, $debug);
         $exitCode = [] !== $issues || [] !== $section->issues ? self::FAILURE : self::SUCCESS;
 
         if ('json' === $format) {

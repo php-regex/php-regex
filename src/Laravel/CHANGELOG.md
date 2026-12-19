@@ -225,8 +225,10 @@ CHANGELOG
    the Symfony bundle's `regex:routes`: the routes read in the order the
    router tries them, the fallback last, the path with its trailing
    slashes trimmed off, under their methods, schemes, domains and `where()`
-   constraints. It exits with 1 when it lists one, `-v` adds the counts of
-   the analysis, and the JSON report gains a `conflicts` section.
+   constraints. A route a later one replaced for a method, domain and path
+   is read for the methods it keeps, the later route in its place. It exits
+   with 1 when it lists one, `-v` adds the counts of the analysis, and the
+   JSON report gains a `conflicts` section.
  * An error line takes the colours of the error output, not those of the
    standard output.
  * An option given from code, through `Artisan::call()`, is read as the

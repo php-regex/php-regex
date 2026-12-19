@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Integration\Bridge\Laravel;
 
 use Illuminate\Http\Request;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 use Orchestra\Testbench\Attributes\WithConfig;
@@ -229,6 +230,107 @@ final class RoutesCommandConflictsTest extends LaravelTestCase
         $conflicts = JsonContract::asArray($document['conflicts']);
         $this->assertSame([['label' => 'Routes', 'value' => 0]], $conflicts['meta']);
         $this->assertSame([['severity' => 'pass', 'message' => 'No routes found.']], $conflicts['summary']);
+    }
+
+    /**
+     * The router keeps one route for each method of a path: a later route
+     * on the same method and path replaces the earlier one for that method,
+     * in the place the earlier one held. The earlier route keeps the other
+     * methods, and nothing shadows the later one.
+     */
+    #[Test]
+    public function test_a_route_replaced_for_one_method_keeps_the_others(): void
+    {
+        Route::match(['GET', 'POST'], '/a', static fn (): string => '')->name('a.both');
+        Route::post('/a', static fn (): string => '')->name('a.post');
+
+        // Oracle: the later route answers POST, the earlier one GET.
+        $this->assertSame('a.post', $this->matched('POST', '/a'));
+        $this->assertSame('a.both', $this->matched('GET', '/a'));
+
+        [$exitCode, $output] = $this->runCommand('regex:routes', ['--show-overlaps' => true]);
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringNotContainsString('a.both (#', $output);
+        $this->assertStringNotContainsString('a.post (#', $output);
+    }
+
+    /**
+     * The replacing route is tried in the place of the route it replaced:
+     * a route declared between them comes after it.
+     */
+    #[Test]
+    public function test_a_route_that_replaces_another_is_tried_in_its_place(): void
+    {
+        Route::match(['GET', 'POST'], '/b', static fn (): string => '')->name('b.both');
+        Route::post('/{x}', static fn (): string => '')->name('any.post');
+        Route::post('/b', static fn (): string => '')->name('b.post');
+
+        // Oracle: the replacing route answers its path before the route
+        // declared between them.
+        $this->assertSame('b.post', $this->matched('POST', '/b'));
+        $this->assertSame('any.post', $this->matched('POST', '/c'));
+        $this->assertSame('b.both', $this->matched('GET', '/b'));
+
+        [$exitCode, $output] = $this->runCommand('regex:routes');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringNotContainsString('shadowed routes detected', $output);
+        $this->assertStringNotContainsString('↳ b.post', $output);
+    }
+
+    /**
+     * A route whose every method a later route took is tried for none; the
+     * route that took them answers each method in the place the first route
+     * of that method and path held, which may differ from one method to the
+     * next.
+     */
+    #[Test]
+    public function test_a_route_replaced_for_every_method_is_tried_for_none(): void
+    {
+        Route::get('/c', static fn (): string => '')->name('c.get');
+        Route::post('/{z}', static fn (): string => '')->name('any.post');
+        Route::match(['GET', 'POST'], '/c', static fn (): string => '')->name('c.both');
+
+        // Oracle: the later route answers GET in the place of the first
+        // one, and POST after the route with a variable, which takes it.
+        $this->assertSame('c.both', $this->matched('GET', '/c'));
+        $this->assertSame('c.both', $this->matched('HEAD', '/c'));
+        $this->assertSame('any.post', $this->matched('POST', '/c'));
+
+        [$exitCode, $output] = $this->runCommand('regex:routes', ['--show-overlaps' => true]);
+
+        $this->assertSame(1, $exitCode, $output);
+        $this->assertStringContainsString('FAIL  1 shadowed routes detected.', $output);
+        $this->assertMatchesRegularExpression('/FAIL  any\.post \(#\d\) ↳ c\.both \(#\d\)/', $output);
+        $this->assertStringContainsString('↳ Scope: POST', $output);
+        $this->assertStringNotContainsString('c.get (#', $output);
+    }
+
+    /**
+     * Under route:cache the compiled matcher tries every route the
+     * collection lists in its order, the replaced one included: the
+     * earlier route answers the method the later one replaced.
+     */
+    #[Test]
+    public function test_the_cached_routes_are_read_as_the_compiled_matcher_tries_them(): void
+    {
+        Route::match(['GET', 'POST'], '/a', static fn (): string => '')->name('a.both');
+        Route::post('/a', static fn (): string => '')->name('a.post');
+        $router = $this->application()->make(Router::class);
+        $this->assertInstanceOf(Router::class, $router);
+        $routes = $router->getRoutes();
+        $this->assertInstanceOf(RouteCollection::class, $routes);
+        $router->setCompiledRoutes($routes->compile());
+
+        // Oracle: the compiled matcher answers POST with the earlier route.
+        $this->assertSame('a.both', $this->matched('POST', '/a'));
+
+        [$exitCode, $output] = $this->runCommand('regex:routes');
+
+        $this->assertSame(1, $exitCode, $output);
+        $this->assertStringContainsString('FAIL  a.both (#1) ↳ a.post (#2)', $output);
+        $this->assertStringContainsString('↳ Scope: POST', $output);
     }
 
     #[Test]

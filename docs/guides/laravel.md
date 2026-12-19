@@ -461,7 +461,16 @@ earlier route takes every request it takes, its methods (`HEAD` with
 constraints included. `/users/{id}` declared before `/users/create` takes
 `/users/create`; `whereNumber('id')` leaves it to the later route. Two routes
 that share some requests but not all are an **overlap**, listed with
-`--show-overlaps`. A route an earlier one shadows, or with `--show-overlaps`
+`--show-overlaps`.
+
+The router keeps one route for each method, domain and path. A later
+`Route::post('/a')` replaces `Route::match(['GET', 'POST'], '/a')` for `POST`
+and is tried in its place, so the earlier route is read for `GET` and `HEAD`
+alone and nothing shadows the later one. A route that every method was taken
+from is tried for no request and is left out. Under `route:cache` the
+compiled matcher replaces nothing: it tries every route in the order the
+collection lists them, so the earlier route answers `POST /a`, and the
+command run with the cached routes reports the later one as shadowed. A route an earlier one shadows, or with `--show-overlaps`
 overlaps, makes the command exit with 1; `-v` adds the counts of the
 analysis and why a route was left out of it.
 

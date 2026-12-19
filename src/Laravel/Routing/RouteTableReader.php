@@ -14,42 +14,92 @@ declare(strict_types=1);
 namespace PHPRegex\Laravel\Routing;
 
 use Illuminate\Routing\Route;
+use Illuminate\Routing\RouteCollection;
+use Illuminate\Routing\RouteCollectionInterface;
 use PHPRegex\Toolkit\Routing\RouteDefinition;
 use PHPRegex\Toolkit\Routing\RouteTable;
 
 /**
  * The routes of the application as the conflict analysis reads them, in
- * the order Laravel's router tries them: the order the collection lists
- * them, the order they were declared (the routes on a domain first, on the
- * releases that try them first), the fallback routes last; the compiled
- * matcher of route:cache keeps that order. The router compiles each route with
- * symfony/routing's compiler, its where() constraints as requirements, and
- * matches the path with its trailing slashes trimmed off; it takes a
- * request on the route's methods, on HTTP alone for an http route and on
- * HTTPS alone for a secure one, and on its domain.
+ * the order Laravel's router tries them, the fallback routes last. The
+ * router compiles each route with symfony/routing's compiler, its where()
+ * constraints as requirements, and matches the path with its trailing
+ * slashes trimmed off; it takes a request on the route's methods, on HTTP
+ * alone for an http route and on HTTPS alone for a secure one, and on its
+ * domain.
+ *
+ * The router keeps one route for each method, domain and path: a later
+ * route on the same three replaces the earlier one for that method, and
+ * is tried in the place the first route of that method, domain and path
+ * held. A route is read for the methods it keeps, once for each place it
+ * is tried in, and a route that kept none is left out: the router tries it
+ * for no request. The compiled matcher of route:cache replaces none: it
+ * tries every route the collection lists, in that order.
  *
  * @internal
  */
 final class RouteTableReader
 {
-    /**
-     * @param iterable<Route> $routes
-     */
-    public static function read(iterable $routes): RouteTable
+    public static function read(RouteCollectionInterface $collection): RouteTable
     {
-        $tried = $fallbacks = [];
-        foreach ($routes as $route) {
-            if ($route->isFallback) {
-                $fallbacks[] = self::definition($route);
-            } else {
-                $tried[] = self::definition($route);
+        $routes = array_values($collection->getRoutes());
+        $pieces = [];
+        if (!$collection instanceof RouteCollection) {
+            foreach ($routes as $index => $route) {
+                $pieces[] = [$route->isFallback, $index, $index, $route, self::methodsOf($route)];
+            }
+        } else {
+            // The place of each method, domain and path: the first route
+            // the collection lists with them, which holds the place of the
+            // first route declared with them.
+            $places = $kept = [];
+            foreach ($routes as $index => $route) {
+                foreach (self::methodsOf($route) as $method) {
+                    $places[$method][self::keyOf($route)] ??= $index;
+                    $kept[$method] ??= $collection->get($method);
+                }
+            }
+
+            foreach ($routes as $index => $route) {
+                $methodsByPlace = [];
+                foreach (self::methodsOf($route) as $method) {
+                    if ($route === ($kept[$method][self::keyOf($route)] ?? null)) {
+                        $methodsByPlace[$places[$method][self::keyOf($route)]][] = $method;
+                    }
+                }
+                foreach ($methodsByPlace as $place => $methods) {
+                    $pieces[] = [$route->isFallback, $place, $index, $route, $methods];
+                }
             }
         }
 
-        return RouteTable::trimmingTheSlash([...$tried, ...$fallbacks]);
+        // The fallback routes last, then each route in its place; two
+        // routes in one place share no method, and keep the order listed.
+        usort($pieces, static fn (array $left, array $right): int => [$left[0], $left[1], $left[2]] <=> [$right[0], $right[1], $right[2]]);
+
+        return RouteTable::trimmingTheSlash(array_map(static fn (array $piece): RouteDefinition => self::definition($piece[3], $piece[4]), $pieces));
     }
 
-    private static function definition(Route $route): RouteDefinition
+    /**
+     * @return list<string>
+     */
+    private static function methodsOf(Route $route): array
+    {
+        return array_values(array_filter($route->methods(), \is_string(...)));
+    }
+
+    /**
+     * What the router keys a route by, beside its method.
+     */
+    private static function keyOf(Route $route): string
+    {
+        return ($route->getDomain() ?? '').$route->uri();
+    }
+
+    /**
+     * @param list<string> $methods the methods the router tries the route for
+     */
+    private static function definition(Route $route, array $methods): RouteDefinition
     {
         $name = $route->getName() ?? $route->uri();
         $path = '/'.ltrim($route->uri(), '/');
@@ -94,7 +144,7 @@ final class RouteTableReader
             $route->getDomain() ?? '',
             $compiled->getHostRegex(),
             $requirements,
-            array_values(array_filter($route->methods(), \is_string(...))),
+            $methods,
             match (true) {
                 $route->httpOnly() => ['http'],
                 $route->secure() => ['https'],
