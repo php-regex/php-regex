@@ -226,7 +226,9 @@ CHANGELOG
    router tries them, the fallback last, the path with its trailing
    slashes trimmed off, under their methods, schemes, domains and `where()`
    constraints. A route a later one replaced for a method, domain and path
-   is read for the methods it keeps, the later route in its place. It exits
+   is read for the methods it keeps, the later route in its place; under
+   `route:cache`, a route is read on the schemes its compiled route holds,
+   none before Laravel 13, as the compiled matcher checks them. It exits
    with 1 when it lists one, `-v` adds the counts of the analysis, and the
    JSON report gains a `conflicts` section. A `--format` other than
    `console` or `json` is a usage error that exits with 2, where it printed
