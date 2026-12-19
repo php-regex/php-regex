@@ -204,6 +204,10 @@ final class SampleWithoutALengthTest extends TestCase
     #[DataProvider('provideKeepsPastTheEnd')]
     public function test_a_draw_with_text_before_it_whose_keep_passes_its_end_is_given(string $pattern, string $refused, string $sample): void
     {
+        // PHP 8.5 and later compile without the flag that lets "\K" stand
+        // in a lookaround: the pattern runs on PHP 8.4 and earlier only.
+        $this->requiresCompile($pattern, 'a keep in a lookahead');
+
         $this->assertSame(0, preg_match($pattern, $refused));
         if (false === @preg_match($pattern, $sample) && \PREG_INTERNAL_ERROR === preg_last_error()) {
             // An engine that answers no call of such a match, as PCRE2 10.46
