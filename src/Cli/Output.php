@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Cli;
 
+use PHPRegex\Parser\Engine\LibraryPcre;
+
 /**
  * @internal
  */
@@ -186,7 +188,7 @@ final class Output
     {
         $stream = $this->errorStream();
         if (\is_resource($stream)) {
-            fwrite($stream, $this->isErrorAnsi() ? $text : (string) preg_replace('/\e\[[0-9;]*m/', '', $text));
+            fwrite($stream, $this->isErrorAnsi() ? $text : (LibraryPcre::replace('/\e\[[0-9;]*m/', '', $text) ?? $text));
         }
     }
 
