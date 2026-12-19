@@ -15,6 +15,7 @@ namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\CaptureWitness;
 use PHPRegex\Linter\Rule\Support\EndOfLineTail;
+use PHPRegex\Linter\Rule\Support\GroupLabel;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\QuestionBudget;
@@ -27,6 +28,7 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\Text\Ascii;
 
 /**
  * Detects a capturing group that captures "" wherever it takes part: in
@@ -117,13 +119,15 @@ final class AlwaysEmptyCaptureRule extends AbstractLintRule
             return [];
         }
 
-        return [new RuleViolation(
-            self::ID,
-            \sprintf('Capturing group "%s" never captures any text: it is empty or unset wherever the pattern matches.', LanguageQuestions::text($node, $context)),
-            $node->getStartPosition(),
-            'Remove the group, or check what precedes it: a greedy repeat may take everything the group could read.',
-            end: $node->getEndPosition(),
-        )];
+        $after = ' never captures any text: it is empty or unset wherever the pattern matches.';
+        $hint = 'Remove the group, or check what precedes it: a greedy repeat may take everything the group could read.';
+        $label = GroupLabel::of($node, $context);
+        if (null === $label) {
+            // A group whose number is not known is quoted where it starts.
+            return [RuleViolation::at(self::ID, \sprintf('Capturing group "%s"', LanguageQuestions::text($node, $context)), $node->getStartPosition(), $after, $hint, end: $node->getEndPosition())];
+        }
+
+        return [new RuleViolation(self::ID, Ascii::upperFirst($label).$after, $node->getStartPosition(), $hint, end: $node->getEndPosition())];
     }
 
     /**

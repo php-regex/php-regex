@@ -15,7 +15,7 @@ rule_ids:
 
 **Example:**
 ```php
-// WARNING: "*" is a literal character inside a character class, not a quantifier
+// WARNING: "*" at offset 4 is a literal character inside a character class, not a quantifier
 preg_match('/^[\w*]$/', '*');    // 1: the class matches a "*"
 
 // PREFERRED: Quantify the shorthand

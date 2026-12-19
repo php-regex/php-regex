@@ -607,6 +607,26 @@ CHANGELOG
    or `(?-U)` that changes them inside the alternation leaves no hint in a
    capturing group or in the pattern, where the spelling depends on whether
    the quantifier is written after its atom or around a new group.
+ * The messages of the other rules that report a piece of the pattern give
+   its offset too, after the piece they quote: `Lookahead "(?=a)" at offset
+   0 asks for …` for `/(?=a)b/`, `Suspicious \1 at offset 4 inside
+   character class …` for `/(a)[\1]/`. A quantifier shows the item it
+   repeats, `Lazy quantifier "+?" in "\d+?" at offset 1 …` for `/a\d+?/`,
+   and a group that never captures its label, `Capturing group 2 "(b*)" …`
+   for `/a+(a*)b+(b*)/`.
+   `regex.lint.alternation.overlap` reads as `regex.lint.overlap.charset`
+   does, `Alternation at offset 3 has branches "a" and "ab" that overlap.`
+   for `/(?:a|ab)+/`.
+   `regex.lint.alternation.duplicateDisjunction` reports every branch
+   written again, each at its offset, where it reported the first one
+   alone: `/^(?:ab|cd|ab|ef|cd)$/` gives `"ab"` at offset 10 and `"cd"` at
+   offset 16. A branch read with other flags than the one it repeats is no
+   duplicate: in `/(?:a|b(?i)|a)/` the last `a` matches `A`, which nothing
+   else does. Two branches with overlapping character sets that read alike
+   for their first 30 characters are quoted from a little before the place
+   they differ. `regex.lint.anchor.alternationPrecedence` and the useless
+   flags `D`, `i`, `m`, `s` and `x`, which report once per pattern, keep
+   their messages.
  * `regex.lint.quantifier.nested` looks for the inner loop past a count
    fixed above zero and inside it: `/^(?:\d{4}|[a-z]+)+$/`,
    `/^(?:[0-9]{2}\w+)+$/` and `/^(?:(?:a+){2})+$/`, which it missed, are

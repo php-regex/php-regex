@@ -49,22 +49,22 @@ final class QuotedPieceSpellingTest extends TestCase
         yield 'a duplicate branch of quoted text' => [
             'pattern' => '/\Q(?x)a # c\E|\Q(?x)a # c\E/',
             'text' => '(?x)a # c',
-            'message' => 'Duplicate alternation branch "(?x)a # c".',
+            'message' => 'Duplicate alternation branch "(?x)a # c" at offset 16.',
         ];
         yield 'a duplicate branch that sets x' => [
             'pattern' => "/(?:(?x)a # c\n|(?x)a # c\n)/",
             'text' => 'a',
-            'message' => 'Duplicate alternation branch "(?x)a # c\n".',
+            'message' => 'Duplicate alternation branch "(?x)a # c\n" at offset 14.',
         ];
         yield 'overlapping branches of quoted text' => [
             'pattern' => '/(?:\Q(?x)\E|\Q(?x)a # c\E)+/',
             'text' => '(?x)a # c',
-            'message' => 'Alternation branches "(?x)" and "(?x)a # c" overlap.',
+            'message' => 'Alternation at offset 3 has branches "(?x)" and "(?x)a # c" that overlap.',
         ];
         yield 'overlapping branches of escaped text' => [
             'pattern' => '/(?:\(\?x\)|\(\?x\)a\ \#\ c)+/',
             'text' => '(?x)a # c',
-            'message' => 'Alternation branches "(?x)" and "(?x)a # c" overlap.',
+            'message' => 'Alternation at offset 3 has branches "(?x)" and "(?x)a # c" that overlap.',
         ];
         yield 'overlapping character sets' => [
             'pattern' => '/(?:\Q(?x)a # c\E|[(]b)+/',

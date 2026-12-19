@@ -134,13 +134,13 @@ final class LinterRulesTest extends TestCase
             'pattern' => '/(?:a\\\\|a\\\\b)+/',
             'first' => 'a\\',
             'second' => 'a\\b',
-            'message' => 'Alternation branches "a\\\\" and "a\\\\b" overlap.',
+            'message' => 'Alternation at offset 3 has branches "a\\\\" and "a\\\\b" that overlap.',
         ];
         yield 'branches holding a backslash and a Q' => [
             'pattern' => '/(?:a\\\\Q|a\\\\Qb)+/',
             'first' => 'a\\Q',
             'second' => 'a\\Qb',
-            'message' => 'Alternation branches "a\\\\Q" and "a\\\\Qb" overlap.',
+            'message' => 'Alternation at offset 3 has branches "a\\\\Q" and "a\\\\Qb" that overlap.',
         ];
     }
 
@@ -314,7 +314,7 @@ final class LinterRulesTest extends TestCase
     public static function provideUnicodeNamedEscapes(): iterable
     {
         yield 'known name' => ['pattern' => '/\\N{LATIN SMALL LETTER A}/u', 'expected' => []];
-        yield 'unknown name' => ['pattern' => '/\\N{NO SUCH CHARACTER}/u', 'expected' => ['Unknown Unicode character name "NO SUCH CHARACTER".']];
+        yield 'unknown name' => ['pattern' => '/\\N{NO SUCH CHARACTER}/u', 'expected' => ['Unknown Unicode character name "NO SUCH CHARACTER" at offset 0.']];
     }
 
     /**

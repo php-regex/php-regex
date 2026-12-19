@@ -49,14 +49,14 @@ final class UselessLazyTest extends TestCase
      */
     public static function provideUselessLazy(): iterable
     {
-        yield 'a run before a character it cannot take' => ['pattern' => '/(a+?)b/', 'greedy' => '/(a+)b/', 'message' => 'Lazy quantifier "a+?" matches what "a+" matches: the lazy marker changes nothing.'];
-        yield 'a fixed count' => ['pattern' => '/a{3}?b/', 'greedy' => '/a{3}b/', 'message' => 'Lazy quantifier "a{3}?" matches what "a{3}" matches: the lazy marker changes nothing.'];
-        yield 'a fixed count at the end' => ['pattern' => '/a{2}?/', 'greedy' => '/a{2}/', 'message' => 'Lazy quantifier "a{2}?" matches what "a{2}" matches: the lazy marker changes nothing.'];
-        yield 'an optional item' => ['pattern' => '/a??b/', 'greedy' => '/a?b/', 'message' => 'Lazy quantifier "a??" matches what "a?" matches: the lazy marker changes nothing.'];
-        yield 'digits before a non-digit' => ['pattern' => '/(\d+?)\D/', 'greedy' => '/(\d+)\D/', 'message' => 'Lazy quantifier "\d+?" matches what "\d+" matches: the lazy marker changes nothing.'];
-        yield 'a class before a character outside it' => ['pattern' => '/[a-c]*?d/', 'greedy' => '/[a-c]*d/', 'message' => 'Lazy quantifier "[a-c]*?" matches what "[a-c]*" matches: the lazy marker changes nothing.'];
-        yield 'a bounded run' => ['pattern' => '/a{2,3}?b/', 'greedy' => '/a{2,3}b/', 'message' => 'Lazy quantifier "a{2,3}?" matches what "a{2,3}" matches: the lazy marker changes nothing.'];
-        yield 'beside a call of a group that reads a character' => ['pattern' => '/(x)?(?:(?1)|b+?c)/', 'greedy' => '/(x)?(?:(?1)|b+c)/', 'message' => 'Lazy quantifier "b+?" matches what "b+" matches: the lazy marker changes nothing.'];
+        yield 'a run before a character it cannot take' => ['pattern' => '/(a+?)b/', 'greedy' => '/(a+)b/', 'message' => 'Lazy quantifier "a+?" at offset 1 matches what "a+" matches: the lazy marker changes nothing.'];
+        yield 'a fixed count' => ['pattern' => '/a{3}?b/', 'greedy' => '/a{3}b/', 'message' => 'Lazy quantifier "a{3}?" at offset 0 matches what "a{3}" matches: the lazy marker changes nothing.'];
+        yield 'a fixed count at the end' => ['pattern' => '/a{2}?/', 'greedy' => '/a{2}/', 'message' => 'Lazy quantifier "a{2}?" at offset 0 matches what "a{2}" matches: the lazy marker changes nothing.'];
+        yield 'an optional item' => ['pattern' => '/a??b/', 'greedy' => '/a?b/', 'message' => 'Lazy quantifier "a??" at offset 0 matches what "a?" matches: the lazy marker changes nothing.'];
+        yield 'digits before a non-digit' => ['pattern' => '/(\d+?)\D/', 'greedy' => '/(\d+)\D/', 'message' => 'Lazy quantifier "\d+?" at offset 1 matches what "\d+" matches: the lazy marker changes nothing.'];
+        yield 'a class before a character outside it' => ['pattern' => '/[a-c]*?d/', 'greedy' => '/[a-c]*d/', 'message' => 'Lazy quantifier "[a-c]*?" at offset 0 matches what "[a-c]*" matches: the lazy marker changes nothing.'];
+        yield 'a bounded run' => ['pattern' => '/a{2,3}?b/', 'greedy' => '/a{2,3}b/', 'message' => 'Lazy quantifier "a{2,3}?" at offset 0 matches what "a{2,3}" matches: the lazy marker changes nothing.'];
+        yield 'beside a call of a group that reads a character' => ['pattern' => '/(x)?(?:(?1)|b+?c)/', 'greedy' => '/(x)?(?:(?1)|b+c)/', 'message' => 'Lazy quantifier "b+?" at offset 12 matches what "b+" matches: the lazy marker changes nothing.'];
     }
 
     #[Test]
@@ -163,8 +163,8 @@ final class UselessLazyTest extends TestCase
             }
         }
 
-        $this->assertSame(['Lazy quantifier "a+?" matches what "a+" matches: the lazy marker changes nothing.'], $this->messages('/^x|(a+?)b/', true));
-        $this->assertSame(['Lazy quantifier "a+?" matches what "a+" matches: the lazy marker changes nothing.'], $this->messages('/\Ax|(a+?)b/', true));
+        $this->assertSame(['Lazy quantifier "a+?" at offset 4 matches what "a+" matches: the lazy marker changes nothing.'], $this->messages('/^x|(a+?)b/', true));
+        $this->assertSame(['Lazy quantifier "a+?" at offset 5 matches what "a+" matches: the lazy marker changes nothing.'], $this->messages('/\Ax|(a+?)b/', true));
     }
 
     #[Test]

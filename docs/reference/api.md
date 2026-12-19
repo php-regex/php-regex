@@ -438,7 +438,7 @@ use PHPRegex\Toolkit\Regex;
 
 foreach (Regex::create()->lint('/(?=a)b/') as $violation) {
     echo $violation->id, PHP_EOL;       // regex.lint.lookaround.impossible
-    echo $violation->message, PHP_EOL;  // Lookahead "(?=a)" asks for what the pattern after it can never read: ...
+    echo $violation->message, PHP_EOL;  // Lookahead "(?=a)" at offset 0 asks for what the pattern after it can never read: ...
     echo $violation->offset, PHP_EOL;   // 0, in bytes from the start of the pattern body
 }
 ```

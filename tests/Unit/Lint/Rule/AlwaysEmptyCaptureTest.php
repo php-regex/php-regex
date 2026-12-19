@@ -45,7 +45,7 @@ final class AlwaysEmptyCaptureTest extends TestCase
 
         $this->assertTrue($matched, $pattern);
         $this->assertSame(
-            [\sprintf('Capturing group "%s" never captures any text: it is empty or unset wherever the pattern matches.', $group)],
+            [$group.' never captures any text: it is empty or unset wherever the pattern matches.'],
             $this->messages($pattern),
         );
     }
@@ -55,16 +55,16 @@ final class AlwaysEmptyCaptureTest extends TestCase
      */
     public static function provideStarvedGroups(): iterable
     {
-        yield 'a run before the same run' => ['pattern' => '/a+(a*)/', 'group' => '(a*)'];
-        yield 'word characters before digits' => ['pattern' => '/^\w+(\d*)$/', 'group' => '(\d*)'];
-        yield 'an optional digit after digits' => ['pattern' => '/\d+(\d?)x/', 'group' => '(\d?)'];
-        yield 'one alternative' => ['pattern' => '/a+(a*)|b/', 'group' => '(a*)'];
-        yield 'a named group' => ['pattern' => '/x+(?<n>x*)y/', 'group' => '(?<n>x*)'];
-        yield 'anchored at both ends' => ['pattern' => '/^\d+(\d*)$/', 'group' => '(\d*)'];
-        yield 'a greedy run under U' => ['pattern' => '/a+?(a*)b/U', 'group' => '(a*)'];
-        yield 'a class before a narrower class' => ['pattern' => '/[a-z]+([a-c]*)\d/', 'group' => '([a-c]*)'];
-        yield 'before groups that capture' => ['pattern' => '/x+(x*)(y)?/', 'group' => '(x*)'];
-        yield 'beside a call of a group that reads a character' => ['pattern' => '/(?:(?2)|a+(a*)b)(x)?/', 'group' => '(a*)'];
+        yield 'a run before the same run' => ['pattern' => '/a+(a*)/', 'group' => 'Capturing group 1 "(a*)"'];
+        yield 'word characters before digits' => ['pattern' => '/^\w+(\d*)$/', 'group' => 'Capturing group 1 "(\d*)"'];
+        yield 'an optional digit after digits' => ['pattern' => '/\d+(\d?)x/', 'group' => 'Capturing group 1 "(\d?)"'];
+        yield 'one alternative' => ['pattern' => '/a+(a*)|b/', 'group' => 'Capturing group 1 "(a*)"'];
+        yield 'a named group' => ['pattern' => '/x+(?<n>x*)y/', 'group' => 'Named group "(?<n>x*)"'];
+        yield 'anchored at both ends' => ['pattern' => '/^\d+(\d*)$/', 'group' => 'Capturing group 1 "(\d*)"'];
+        yield 'a greedy run under U' => ['pattern' => '/a+?(a*)b/U', 'group' => 'Capturing group 1 "(a*)"'];
+        yield 'a class before a narrower class' => ['pattern' => '/[a-z]+([a-c]*)\d/', 'group' => 'Capturing group 1 "([a-c]*)"'];
+        yield 'before groups that capture' => ['pattern' => '/x+(x*)(y)?/', 'group' => 'Capturing group 1 "(x*)"'];
+        yield 'beside a call of a group that reads a character' => ['pattern' => '/(?:(?2)|a+(a*)b)(x)?/', 'group' => 'Capturing group 1 "(a*)"'];
     }
 
     /**

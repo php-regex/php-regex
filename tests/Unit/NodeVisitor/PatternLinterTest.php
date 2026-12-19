@@ -189,7 +189,7 @@ final class PatternLinterTest extends TestCase
         $regex = Regex::create()->parse('/\\d+/m');
         $linter = new PatternLinter();
         $violations = $linter->analyze($regex);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->messageWithoutOffset ?? $issue->message, $violations);
 
         $found = false;
         foreach ($warnings as $warning) {
@@ -210,7 +210,7 @@ final class PatternLinterTest extends TestCase
         $regex = Regex::create()->parse('/^test$/m');
         $linter = new PatternLinter();
         $violations = $linter->analyze($regex);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->messageWithoutOffset ?? $issue->message, $violations);
 
         // The message checked is the one the rule emits, so this can fail.
         $this->assertNotContains("Flag 'm' is useless: the pattern contains no ^ or $ anchor.", $warnings);
@@ -223,7 +223,7 @@ final class PatternLinterTest extends TestCase
         $regex = Regex::create()->parse('/foo^bar/');
         $linter = new PatternLinter();
         $violations = $linter->analyze($regex);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->messageWithoutOffset ?? $issue->message, $violations);
 
         $this->assertContains("Start anchor '^' appears after consuming characters, making it impossible to match.", $warnings);
     }
@@ -234,7 +234,7 @@ final class PatternLinterTest extends TestCase
         $regex = Regex::create()->parse('/$foo/');
         $linter = new PatternLinter();
         $violations = $linter->analyze($regex);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->messageWithoutOffset ?? $issue->message, $violations);
 
         $this->assertContains("End anchor '$' appears before consuming characters, making it impossible to match.", $warnings);
     }
@@ -267,7 +267,7 @@ final class PatternLinterTest extends TestCase
         $regex = Regex::create()->parse('/^foo$/');
         $linter = new PatternLinter();
         $violations = $linter->analyze($regex);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->messageWithoutOffset ?? $issue->message, $violations);
 
         $this->assertNotContains("Start anchor '^' appears after consuming characters", $warnings);
         $this->assertNotContains("End anchor '$' appears before consuming characters", $warnings);
@@ -279,7 +279,7 @@ final class PatternLinterTest extends TestCase
         $regex = Regex::create()->parse('/^header\n^body/m');
         $linter = new PatternLinter();
         $violations = $linter->analyze($regex);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->messageWithoutOffset ?? $issue->message, $violations);
 
         $this->assertNotContains("Start anchor '^' appears after consuming characters", $warnings);
     }
@@ -290,7 +290,7 @@ final class PatternLinterTest extends TestCase
         $regex = Regex::create()->parse('/foo^bar/');
         $linter = new PatternLinter();
         $violations = $linter->analyze($regex);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->messageWithoutOffset ?? $issue->message, $violations);
 
         $this->assertContains("Start anchor '^' appears after consuming characters, making it impossible to match.", $warnings);
     }
@@ -301,7 +301,7 @@ final class PatternLinterTest extends TestCase
         $regex = Regex::create()->parse('/foo\\n^bar/');
         $linter = new PatternLinter();
         $violations = $linter->analyze($regex);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->messageWithoutOffset ?? $issue->message, $violations);
 
         $this->assertContains("Start anchor '^' appears after consuming characters, making it impossible to match.", $warnings);
     }
@@ -312,7 +312,7 @@ final class PatternLinterTest extends TestCase
         $regex = Regex::create()->parse('/foo\\$bar/');
         $linter = new PatternLinter();
         $violations = $linter->analyze($regex);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->messageWithoutOffset ?? $issue->message, $violations);
 
         $this->assertNotContains("End anchor '$' appears before consuming characters, making it impossible to match.", $warnings);
         $this->assertNotContains("Start anchor '^' appears after consuming characters, making it impossible to match.", $warnings);
@@ -325,7 +325,7 @@ final class PatternLinterTest extends TestCase
         $regex = Regex::create()->parse($pattern);
         $linter = new PatternLinter();
         $violations = $linter->analyze($regex);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->messageWithoutOffset ?? $issue->message, $violations);
 
         $startMessage = "Start anchor '^' appears after consuming characters, making it impossible to match.";
         $endMessage = "End anchor '$' appears before consuming characters, making it impossible to match.";

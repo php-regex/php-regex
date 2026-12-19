@@ -37,6 +37,20 @@ final class FindingsNameTheirPlaceTest extends TestCase
     use LinearTimeAssertions;
 
     /**
+     * The rules a pattern reports once at most, each with why, and a
+     * pattern that would carry two findings were the rule reported per
+     * piece: a finding about the whole pattern needs no place.
+     */
+    private const ONCE_PER_PATTERN = [
+        'regex.lint.anchor.alternationPrecedence' => ['the alternation the pattern is', '/^ab|cd|ef|gh$/'],
+        'regex.lint.flag.useless.D' => ['a modifier of the pattern', '/a(?:b)/D'],
+        'regex.lint.flag.useless.i' => ['a modifier of the pattern', '/1(?:2)/i'],
+        'regex.lint.flag.useless.m' => ['a modifier of the pattern', '/a(?:b)/m'],
+        'regex.lint.flag.useless.s' => ['a modifier of the pattern', '/a(?:b)/s'],
+        'regex.lint.flag.useless.x' => ['a modifier of the pattern', '/a(?:b)/x'],
+    ];
+
+    /**
      * @param list<string>        $messages the messages of the rule, in the order of their offsets
      * @param array<string, bool> $rules    the rules turned on or off beside the defaults
      */
@@ -672,6 +686,294 @@ final class FindingsNameTheirPlaceTest extends TestCase
                 'Alternation "\n|." at offset 8 is an anti-pattern for matching any character including newlines.',
             ],
         ];
+
+        yield 'branches written twice in two alternations' => [
+            'pattern' => '/(?:a|a)x(?:b|b)/',
+            'ruleId' => 'regex.lint.alternation.duplicateDisjunction',
+            'messages' => [
+                'Duplicate alternation branch "a" at offset 5.',
+                'Duplicate alternation branch "b" at offset 13.',
+            ],
+        ];
+
+        // Each branch written again is reported, not the first alone.
+        yield 'every branch written again in one alternation' => [
+            'pattern' => '/^(?:ab|cd|ab|ef|cd)$/',
+            'ruleId' => 'regex.lint.alternation.duplicateDisjunction',
+            'messages' => [
+                'Duplicate alternation branch "ab" at offset 10.',
+                'Duplicate alternation branch "cd" at offset 16.',
+            ],
+        ];
+
+        yield 'a branch written three times' => [
+            'pattern' => '/(?:ab|ab|ab)/',
+            'ruleId' => 'regex.lint.alternation.duplicateDisjunction',
+            'messages' => [
+                'Duplicate alternation branch "ab" at offset 6.',
+                'Duplicate alternation branch "ab" at offset 9.',
+            ],
+        ];
+
+        yield 'branches that overlap in two alternations' => [
+            'pattern' => '/(?:a|ab)+x(?:c|cd)+/',
+            'ruleId' => 'regex.lint.alternation.overlap',
+            'messages' => [
+                'Alternation at offset 3 has branches "a" and "ab" that overlap.',
+                'Alternation at offset 13 has branches "c" and "cd" that overlap.',
+            ],
+        ];
+
+        // Two branches whose quotes would read alike are quoted from a
+        // little before where they part.
+        yield 'branches with overlapping sets that part past thirty columns' => [
+            'pattern' => '/(?:[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*::|[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*\\\\)+x(?:[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*::|[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*\\\\)+/',
+            'ruleId' => 'regex.lint.overlap.charset',
+            'messages' => [
+                'Alternation at offset 3 has branches "…\x7f-\xff]*::" and "…\x7f-\xff]*\\\\" with overlapping character sets, which may cause unnecessary backtracking.',
+                'Alternation at offset 94 has branches "…\x7f-\xff]*::" and "…\x7f-\xff]*\\\\" with overlapping character sets, which may cause unnecessary backtracking.',
+            ],
+        ];
+
+        yield 'two backreferences written in classes' => [
+            'pattern' => '/(a)(b)[\1][\2]/',
+            'ruleId' => 'regex.lint.charclass.backrefAsOctal',
+            'messages' => [
+                'Suspicious \1 at offset 7 inside character class: this is octal (\x01), not a backreference to group 1.',
+                'Suspicious \2 at offset 11 inside character class: this is octal (\x02), not a backreference to group 2.',
+            ],
+        ];
+
+        yield 'the same backreference written in two classes' => [
+            'pattern' => '/(a)[\1]x[\1]/',
+            'ruleId' => 'regex.lint.charclass.backrefAsOctal',
+            'messages' => [
+                'Suspicious \1 at offset 4 inside character class: this is octal (\x01), not a backreference to group 1.',
+                'Suspicious \1 at offset 9 inside character class: this is octal (\x01), not a backreference to group 1.',
+            ],
+        ];
+
+        yield 'quantifiers inside two classes' => [
+            'pattern' => '/[\w*]x[\d*]/',
+            'ruleId' => 'regex.lint.charclass.literalMetachar',
+            'messages' => [
+                '"*" at offset 3 is a literal character inside a character class, not a quantifier.',
+                '"*" at offset 9 is a literal character inside a character class, not a quantifier.',
+            ],
+        ];
+
+        yield 'classes of one character' => [
+            'pattern' => '/[a]b[a]/',
+            'ruleId' => 'regex.lint.charclass.single',
+            'messages' => [
+                'Character class "[a]" at offset 0 holds one character, which reads the same without the class.',
+                'Character class "[a]" at offset 4 holds one character, which reads the same without the class.',
+            ],
+            'rules' => ['charclass.single' => true],
+        ];
+
+        yield 'empty groups' => [
+            'pattern' => '/a(?:)b(?:)c/',
+            'ruleId' => 'regex.lint.group.empty',
+            'messages' => [
+                'Empty group "(?:)" at offset 1 matches nothing and changes nothing.',
+                'Empty group "(?:)" at offset 6 matches nothing and changes nothing.',
+            ],
+        ];
+
+        yield 'groups that capture nothing and change nothing' => [
+            'pattern' => '/(?:a)(?:a)/',
+            'ruleId' => 'regex.lint.group.redundant',
+            'messages' => [
+                'Redundant non-capturing group "(?:a)" at offset 0; it can be removed without changing behavior.',
+                'Redundant non-capturing group "(?:a)" at offset 5; it can be removed without changing behavior.',
+            ],
+        ];
+
+        yield 'start anchors after characters' => [
+            'pattern' => '/a^bc^d/',
+            'ruleId' => 'regex.lint.anchor.impossible.start',
+            'messages' => [
+                'Start anchor \'^\' at offset 1 appears after consuming characters, making it impossible to match.',
+                'Start anchor \'^\' at offset 4 appears after consuming characters, making it impossible to match.',
+            ],
+        ];
+
+        yield 'start anchors after a character that ends no line' => [
+            'pattern' => '/a^b|c^d/m',
+            'ruleId' => 'regex.lint.anchor.impossible.start',
+            'messages' => [
+                'Start anchor \'^\' at offset 1 comes after a character that ends no line, making it impossible to match.',
+                'Start anchor \'^\' at offset 5 comes after a character that ends no line, making it impossible to match.',
+            ],
+        ];
+
+        yield 'start anchors at the end of the subject' => [
+            'pattern' => '/\n\z^|\n\z^/m',
+            'ruleId' => 'regex.lint.anchor.impossible.start',
+            'messages' => [
+                'Start anchor \'^\' at offset 4 stands at the end of the subject after consuming characters, making it impossible to match.',
+                'Start anchor \'^\' at offset 10 stands at the end of the subject after consuming characters, making it impossible to match.',
+            ],
+        ];
+
+        yield 'end anchors before characters' => [
+            'pattern' => '/a$bc$d/',
+            'ruleId' => 'regex.lint.anchor.impossible.end',
+            'messages' => [
+                'End anchor \'$\' at offset 1 appears before consuming characters, making it impossible to match.',
+                'End anchor \'$\' at offset 4 appears before consuming characters, making it impossible to match.',
+            ],
+        ];
+
+        yield 'word boundaries between word characters' => [
+            'pattern' => '/a\bb-c\bd/',
+            'ruleId' => 'regex.lint.anchor.impossible.boundary',
+            'messages' => [
+                'Word boundary \'\b\' at offset 1 sits between two word characters, so it can never match.',
+                'Word boundary \'\b\' at offset 6 sits between two word characters, so it can never match.',
+            ],
+        ];
+
+        yield 'non-boundaries between a word and a non-word character' => [
+            'pattern' => '/a\B-b\B-/',
+            'ruleId' => 'regex.lint.anchor.impossible.boundary',
+            'messages' => [
+                'Non-boundary \'\B\' at offset 1 sits between a word and a non-word character, so it can never match.',
+                'Non-boundary \'\B\' at offset 5 sits between a word and a non-word character, so it can never match.',
+            ],
+        ];
+
+        yield 'lookaheads the pattern after them never reads' => [
+            'pattern' => '/(?=a)b(?=a)b/',
+            'ruleId' => 'regex.lint.lookaround.impossible',
+            'messages' => [
+                'Lookahead "(?=a)" at offset 0 asks for what the pattern after it can never read: the pattern can never match through here.',
+                'Lookahead "(?=a)" at offset 6 asks for what the pattern after it can never read: the pattern can never match through here.',
+            ],
+        ];
+
+        yield 'negative lookaheads that forbid what follows' => [
+            'pattern' => '/(?!a)a(?!b)b/',
+            'ruleId' => 'regex.lint.lookaround.impossible',
+            'messages' => [
+                'Negative lookahead "(?!a)" at offset 0 forbids whatever the pattern after it reads: the pattern can never match through here.',
+                'Negative lookahead "(?!b)" at offset 6 forbids whatever the pattern after it reads: the pattern can never match through here.',
+            ],
+        ];
+
+        yield 'repeats that end lookaheads' => [
+            'pattern' => '/(?=a+)x(?=a+)y/',
+            'ruleId' => 'regex.lint.lookaround.edgeQuantifier',
+            'messages' => [
+                '"a+" at offset 3 ends a lookahead: only its minimum is ever checked, "(?=a)" asserts the same.',
+                '"a+" at offset 10 ends a lookahead: only its minimum is ever checked, "(?=a)" asserts the same.',
+            ],
+            'rules' => ['lookaround.edgeQuantifier' => true],
+        ];
+
+        yield 'lookaheads that end lookaheads' => [
+            'pattern' => '/(?=a(?=b))x(?=a(?=b))/',
+            'ruleId' => 'regex.lint.lookaround.redundant',
+            'messages' => [
+                '"(?=b)" at offset 4 ends a lookahead, which can hold its body: "(?=ab)" asserts the same.',
+                '"(?=b)" at offset 15 ends a lookahead, which can hold its body: "(?=ab)" asserts the same.',
+            ],
+            'rules' => ['lookaround.redundant' => true],
+        ];
+
+        yield 'quantified lookaheads checked once' => [
+            'pattern' => '/(?=a){2}b(?=a){2}c/',
+            'ruleId' => 'regex.lint.quantifier.assertion',
+            'messages' => [
+                'Quantifier "{2}" in "(?=a){2}" at offset 0 changes nothing on an assertion: PCRE checks it once.',
+                'Quantifier "{2}" in "(?=a){2}" at offset 9 changes nothing on an assertion: PCRE checks it once.',
+            ],
+        ];
+
+        yield 'quantified lookaheads the match may skip' => [
+            'pattern' => '/(?=a)?b(?=a)?c/',
+            'ruleId' => 'regex.lint.quantifier.assertion',
+            'messages' => [
+                'Quantifier "?" in "(?=a)?" at offset 0 lets the match skip the assertion, so it constrains nothing.',
+                'Quantifier "?" in "(?=a)?" at offset 7 lets the match skip the assertion, so it constrains nothing.',
+            ],
+        ];
+
+        yield 'quantified word starts the match may skip' => [
+            'pattern' => '/a[[:<:]]*b[[:<:]]*c/',
+            'ruleId' => 'regex.lint.quantifier.assertion',
+            'messages' => [
+                'Quantifier "*" in "[[:<:]]*" at offset 1 lets the match skip the word character "[[:<:]]" looks for: its word boundary stays.',
+                'Quantifier "*" in "[[:<:]]*" at offset 10 lets the match skip the word character "[[:<:]]" looks for: its word boundary stays.',
+            ],
+        ];
+
+        yield 'lazy quantifiers that end the pattern' => [
+            'pattern' => '/a+?|a+?/',
+            'ruleId' => 'regex.lint.quantifier.lazyEnd',
+            'messages' => [
+                'Lazy quantifier "+?" in "a+?" at offset 0 ends the pattern, so it always matches its minimum.',
+                'Lazy quantifier "+?" in "a+?" at offset 4 ends the pattern, so it always matches its minimum.',
+            ],
+        ];
+
+        yield 'quantifiers lazy under U that end the pattern' => [
+            'pattern' => '/a+|a+/U',
+            'ruleId' => 'regex.lint.quantifier.lazyEnd',
+            'messages' => [
+                'Quantifier "+" in "a+" at offset 0 is lazy under the U flag and ends the pattern, so it always matches its minimum.',
+                'Quantifier "+" in "a+" at offset 3 is lazy under the U flag and ends the pattern, so it always matches its minimum.',
+            ],
+        ];
+
+        yield 'lazy quantifiers up to a closing quote' => [
+            'pattern' => '/x".*?"|y".*?"/',
+            'ruleId' => 'regex.lint.quantifier.lazyToClass',
+            'messages' => [
+                'Lazy quantifier ".*?" at offset 2 backtracks one character at a time up to the closing """; a negated class reads the run at once and matches the same text.',
+                'Lazy quantifier ".*?" at offset 9 backtracks one character at a time up to the closing """; a negated class reads the run at once and matches the same text.',
+            ],
+            'rules' => ['quantifier.lazyToClass' => true],
+        ];
+
+        yield 'possessive repeats that take what follows' => [
+            'pattern' => '/a++a|a++a/',
+            'ruleId' => 'regex.lint.quantifier.possessiveImpossible',
+            'messages' => [
+                '"a++" at offset 0 never gives back a character, and takes every one "a" could read: the pattern can never match through here.',
+                '"a++" at offset 5 never gives back a character, and takes every one "a" could read: the pattern can never match through here.',
+            ],
+        ];
+
+        yield 'lazy quantifiers of a fixed count' => [
+            'pattern' => '/a{2}?b{2}?/',
+            'ruleId' => 'regex.lint.quantifier.uselessLazy',
+            'messages' => [
+                'Lazy quantifier "a{2}?" at offset 0 matches what "a{2}" matches: the lazy marker changes nothing.',
+                'Lazy quantifier "b{2}?" at offset 5 matches what "b{2}" matches: the lazy marker changes nothing.',
+            ],
+            'rules' => ['quantifier.uselessLazy' => true],
+        ];
+
+        yield 'a character past ASCII quantified twice without u' => [
+            'pattern' => '/é+aé+/',
+            'ruleId' => 'regex.lint.unicode.quantifiedMultibyteWithoutU',
+            'messages' => [
+                'Quantifier "+" repeats only the last byte of "é" at offset 1 without /u.',
+                'Quantifier "+" repeats only the last byte of "é" at offset 5 without /u.',
+            ],
+        ];
+
+        yield 'a shorthand twice without u' => [
+            'pattern' => '/\wa\w/',
+            'ruleId' => 'regex.lint.unicode.shorthandWithoutU',
+            'messages' => [
+                'Shorthand "\w" at offset 0 matches only ASCII without /u flag.',
+                'Shorthand "\w" at offset 3 matches only ASCII without /u flag.',
+            ],
+            'rules' => ['unicode.shorthandWithoutU' => true],
+        ];
     }
 
     /**
@@ -737,6 +1039,138 @@ final class FindingsNameTheirPlaceTest extends TestCase
             'messages' => [
                 'Nested quantifiers in capturing group 1 "(a+)" at offset 3 can cause catastrophic backtracking.',
                 'Nested quantifiers in capturing group 1 "(b+)" at offset 9 can cause catastrophic backtracking.',
+            ],
+        ];
+
+        yield 'captures that never hold any text' => [
+            'pattern' => '/a+(a*)b+(b*)/',
+            'ruleId' => 'regex.lint.group.alwaysEmptyCapture',
+            'messages' => [
+                'Capturing group 1 "(a*)" never captures any text: it is empty or unset wherever the pattern matches.',
+                'Capturing group 2 "(b*)" never captures any text: it is empty or unset wherever the pattern matches.',
+            ],
+        ];
+
+        yield 'named captures that never hold any text' => [
+            'pattern' => '/a+(?<x>a*)b+(?<y>b*)/',
+            'ruleId' => 'regex.lint.group.alwaysEmptyCapture',
+            'messages' => [
+                'Named group "(?<x>a*)" never captures any text: it is empty or unset wherever the pattern matches.',
+                'Named group "(?<y>b*)" never captures any text: it is empty or unset wherever the pattern matches.',
+            ],
+        ];
+
+        yield 'captures under one duplicate name that never hold any text' => [
+            'pattern' => '/(?J)a+(?<n>a*)x|b+(?<n>b*)y/',
+            'ruleId' => 'regex.lint.group.alwaysEmptyCapture',
+            'messages' => [
+                'Named group "(?<n>a*)" at offset 6 never captures any text: it is empty or unset wherever the pattern matches.',
+                'Named group "(?<n>b*)" at offset 18 never captures any text: it is empty or unset wherever the pattern matches.',
+            ],
+        ];
+    }
+
+    /**
+     * Every rule of the linter shows above two findings that read apart,
+     * or reports once per pattern for the reason its entry gives: a rule
+     * added to the catalog takes one side or the other.
+     */
+    #[Test]
+    public function test_every_rule_names_the_place_of_its_findings_or_says_why_it_needs_none(): void
+    {
+        $shown = ['regex.lint.backref.undefined' => true];
+        foreach ([self::provideFindingsThatRepeat(), self::provideGroupsNamedByTheirLabel(), self::provideFindingsOnPatternsPcreRefuses()] as $rows) {
+            foreach ($rows as $row) {
+                $shown[$row['ruleId']] = true;
+            }
+        }
+
+        $catalog = array_map(static fn (string $id): string => 'regex.lint.'.$id, RuleCatalog::lintRuleIds());
+        foreach ($catalog as $id) {
+            $this->assertTrue(isset($shown[$id]) xor isset(self::ONCE_PER_PATTERN[$id]), $id.' shows two findings apart, or says why it reports once per pattern, not both.');
+        }
+
+        $this->assertSame([], array_diff(array_keys($shown), $catalog), 'Each rule shown is in the catalog.');
+        $this->assertSame([], array_diff(array_keys(self::ONCE_PER_PATTERN), $catalog), 'Each rule reported once per pattern is in the catalog.');
+    }
+
+    /**
+     * A rule reported once per pattern is, on a pattern whose pieces would
+     * each carry it.
+     */
+    #[Test]
+    public function test_a_rule_without_a_place_reports_once_per_pattern(): void
+    {
+        foreach (self::ONCE_PER_PATTERN as $id => [$why, $pattern]) {
+            $this->assertSame(0, preg_match($pattern, ''), 'Oracle: PCRE2 compiles '.$pattern.'.');
+            $this->assertCount(1, self::violations($pattern, $id), $id.', '.$why.', reports '.$pattern.' once.');
+        }
+    }
+
+    /**
+     * A finding on a pattern PCRE2 refuses to compile names its place as
+     * well: the linter reads what the pattern writes. Without intl there is
+     * no name to look a "\N{name}" up by, and the rule says nothing of it.
+     *
+     * @param list<string> $messages the messages of the rule, in the order of their offsets
+     */
+    #[Test]
+    #[DataProvider('provideFindingsOnPatternsPcreRefuses')]
+    public function test_each_finding_on_a_pattern_pcre_refuses_names_its_place(string $pattern, string $ruleId, array $messages): void
+    {
+        $this->assertFalse(@preg_match($pattern, ''), 'Oracle: PCRE2 refuses '.json_encode($pattern).'.');
+        if (str_contains($pattern, '\N{') && !class_exists(\IntlChar::class)) {
+            $messages = [];
+        }
+
+        $violations = self::violations($pattern, $ruleId);
+        $found = array_map(static fn (RuleViolation $violation): string => $violation->message, $violations);
+
+        $this->assertSame($messages, $found, $pattern);
+        $this->assertSame($found, array_values(array_unique($found)), 'Two findings of one rule read apart.');
+        foreach ($violations as $violation) {
+            $this->assertNamesItsOffset($violation);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, ruleId: string, messages: list<string>}>
+     */
+    public static function provideFindingsOnPatternsPcreRefuses(): iterable
+    {
+        yield 'code points past U+FF without u' => [
+            'pattern' => '/\x{100}a\x{100}/',
+            'ruleId' => 'regex.lint.unicode.bracedHexWithoutU',
+            'messages' => [
+                'Unicode escape "\x{100}" at offset 0 requires /u flag for code points > U+FF.',
+                'Unicode escape "\x{100}" at offset 8 requires /u flag for code points > U+FF.',
+            ],
+        ];
+
+        yield 'code points past Unicode' => [
+            'pattern' => '/\x{110000}a\x{110000}/u',
+            'ruleId' => 'regex.lint.escape.suspicious',
+            'messages' => [
+                'Suspicious Unicode escape "\x{110000}" at offset 0 (out of range).',
+                'Suspicious Unicode escape "\x{110000}" at offset 11 (out of range).',
+            ],
+        ];
+
+        yield 'octal escapes past every code point' => [
+            'pattern' => '/\o{777777777}a\o{777777777}/',
+            'ruleId' => 'regex.lint.escape.suspicious',
+            'messages' => [
+                'Suspicious octal escape "\o{777777777}" at offset 0 (out of range).',
+                'Suspicious octal escape "\o{777777777}" at offset 14 (out of range).',
+            ],
+        ];
+
+        yield 'character names Unicode does not have' => [
+            'pattern' => '/\N{FOO}a\N{FOO}/u',
+            'ruleId' => 'regex.lint.escape.suspicious',
+            'messages' => [
+                'Unknown Unicode character name "FOO" at offset 0.',
+                'Unknown Unicode character name "FOO" at offset 8.',
             ],
         ];
     }

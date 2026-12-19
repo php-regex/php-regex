@@ -232,7 +232,7 @@ final class SingleCharClassRuleTest extends TestCase
 
         $violation = $this->violation('/x[\Qa\E]y/', self::ENABLED);
         $this->assertInstanceOf(RuleViolation::class, $violation);
-        $this->assertSame('Character class "[\Qa\E]" holds one character, which reads the same without the class.', $violation->message);
+        $this->assertSame('Character class "[\Qa\E]" at offset 1 holds one character, which reads the same without the class.', $violation->message);
         $this->assertSame('Write "a" instead.', $violation->hint);
     }
 

@@ -108,15 +108,11 @@ final class RedundantLookaroundRule extends AbstractLintRule
         $written = LanguageQuestions::text($outer, $context);
         $rewrite = substr($written, 0, $inner->getStartPosition() - $outerStart).$body.substr($written, $inner->getEndPosition() - $outerStart);
 
-        return new RuleViolation(
+        return RuleViolation::at(
             self::ID,
-            \sprintf(
-                '"%s" %s, which can hold its body: "%s" asserts the same.',
-                LanguageQuestions::text($inner, $context),
-                $behind ? 'starts a lookbehind' : 'ends a lookahead',
-                $rewrite,
-            ),
+            \sprintf('"%s"', LanguageQuestions::text($inner, $context)),
             $inner->getStartPosition(),
+            \sprintf(' %s, which can hold its body: "%s" asserts the same.', $behind ? 'starts a lookbehind' : 'ends a lookahead', $rewrite),
             \sprintf('Write "%s".', $rewrite),
             LintSeverity::Style,
             end: $inner->getEndPosition(),
