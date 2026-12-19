@@ -11,15 +11,16 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Symfony\Analyzer;
+namespace PHPRegex\Toolkit\Report;
 
 /**
  * @internal
  */
-enum CheckOutcome: string
+final class IssueDetail
 {
-    case Pass = 'pass';
-    case Warn = 'warn';
-    case Fail = 'fail';
-    case Critical = 'critical';
+    public function __construct(
+        public readonly string $label,
+        public readonly string $value,
+        public readonly string $kind = 'text',
+    ) {}
 }

@@ -23,6 +23,11 @@ use PHPRegex\Symfony\Security\SecurityConfigExtractor;
 use PHPRegex\Symfony\Security\SecurityConfigLocator;
 use PHPRegex\Symfony\Security\SecurityFirewallAnalyzer;
 use PHPRegex\Symfony\Security\SecurityFirewallReport;
+use PHPRegex\Toolkit\Report\AnalysisIssue;
+use PHPRegex\Toolkit\Report\AnalysisNotice;
+use PHPRegex\Toolkit\Report\CheckOutcome;
+use PHPRegex\Toolkit\Report\IssueDetail;
+use PHPRegex\Toolkit\Report\ReportSection;
 
 /**
  * @internal

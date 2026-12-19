@@ -60,7 +60,7 @@ final class CommandResult
             return new self(self::INVALID, JsonDocument::error($message, $stage), document: true);
         }
 
-        $markup = $console->bareLayout()->markup();
+        $markup = $console->errorMarkup();
 
         return new self(self::INVALID, errors: $markup->style($markup->escape('Error: '.$message), ConsoleStyle::Error)."\n");
     }

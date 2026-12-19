@@ -11,12 +11,15 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Symfony\Analyzer;
+namespace PHPRegex\Toolkit\Report;
 
 /**
+ * The sections a report command prints: Symfony's regex:analyze, and the
+ * regex:routes of both bridges.
+ *
  * @internal
  */
-final class SecurityReport
+final class SectionedReport
 {
     /**
      * @param array<int, ReportSection> $sections

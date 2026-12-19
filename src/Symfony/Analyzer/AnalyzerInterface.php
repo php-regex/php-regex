@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Symfony\Analyzer;
 
+use PHPRegex\Toolkit\Report\ReportSection;
+
 /**
  * @internal
  */

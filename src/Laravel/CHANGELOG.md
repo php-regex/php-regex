@@ -220,3 +220,25 @@ CHANGELOG
  * The `Regex` facade lists the lengths `generate()` takes, and
    `generateDistinct()`, `generateNearMiss()` and `generateNearMisses()`,
    among its `@method` lines.
+ * `regex:routes` finds the routes an earlier route shadows, and with
+   `--show-overlaps` those it overlaps, with the analysis and the report of
+   the Symfony bundle's `regex:routes`: the routes read in the order the
+   router tries them, the fallback last, the path with its written
+   trailing slashes trimmed off before it is decoded (an encoded slash,
+   `%2F`, still ends it), under their methods, schemes, domains and `where()`
+   constraints. A route a later one replaced for a method, domain and path
+   is read for the methods it keeps, the later route in its place (a
+   route for GET that lost HEAD takes no HEAD request); under
+   `route:cache`, a route is read on the schemes its compiled route holds,
+   none before Laravel 13, as the compiled matcher checks them. It exits
+   with 1 when it lists one, `-v` adds the counts of the analysis, and the
+   JSON report gains a `conflicts` section. A `--format` other than
+   `console` or `json` is a usage error that exits with 2, where it printed
+   the console report.
+ * An error line takes the colours of the error output, not those of the
+   standard output.
+ * An option given from code, through `Artisan::call()`, is read as the
+   command line gives it: a number as its digits (`'--jobs' => 4`, which
+   was refused). A list where one value goes, or a boolean, is a usage
+   error naming the option, exit code 2, where it was ignored: `The
+   "--format" option takes a string, array given.`

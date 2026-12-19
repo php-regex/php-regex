@@ -13,16 +13,15 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Integration\Bridge\Laravel;
 
-use Illuminate\Support\Facades\Artisan;
 use PHPRegex\Laravel\PHPRegexServiceProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
- * regex:routes lists the routes that have a constraint and validates the
- * constraints; it detects no conflict between routes, and its description,
- * its help and the docs no longer promise one.
+ * regex:routes lists the routes that have a constraint, validates the
+ * constraints, and finds the shadowed and overlapping routes, as Symfony's
+ * regex:routes finds them: its description, its help and the docs say so.
  */
 #[Group('documentation')]
 final class RoutesCommandDescriptionTest extends LaravelTestCase
@@ -32,9 +31,9 @@ final class RoutesCommandDescriptionTest extends LaravelTestCase
     {
         $command = $this->registeredCommand('regex:routes');
 
-        $this->assertSame('List the routes that have a regex constraint, and validate the constraints', $command->getDescription());
+        $this->assertSame('List the routes that have a regex constraint, validate the constraints, and find the shadowed and overlapping routes', $command->getDescription());
         $this->assertStringContainsString('--validate', $command->getHelp());
-        $this->assertStringNotContainsStringIgnoringCase('conflict', $command->getDescription().$command->getHelp());
+        $this->assertStringContainsString('--show-overlaps', $command->getHelp());
     }
 
     #[Test]
@@ -44,7 +43,7 @@ final class RoutesCommandDescriptionTest extends LaravelTestCase
         $contents = file_get_contents(\dirname(__DIR__, 4).'/'.$document);
         $this->assertIsString($contents);
 
-        $this->assertStringContainsString('| `regex:routes`    | List and validate route constraints          |', $contents);
+        $this->assertStringContainsString('| `regex:routes`    | Validate route constraints, find shadowed and overlapping routes |', $contents);
     }
 
     /**

@@ -33,6 +33,9 @@ Features
 * Five artisan commands: `regex:lint`, `regex:routes`, `regex:explain`, `regex:compare` and `regex:transpile`, with the options of the same commands in the CLI and the Symfony bundle
 * `regex:lint` reads your PHP files, your route constraints and your validator rules in one pass, a route constraint
   anchored and flagged as the router matches it
+* `regex:routes` finds the routes an earlier route shadows, and with `--show-overlaps` those it overlaps, with the
+  analysis and the report of the Symfony bundle's `regex:routes`, read in the order the router tries them, under their
+  methods, schemes, domains and `where()` constraints
 * A `regex:` or `not_regex:` validation rule is read as Laravel reads it: a rules string is split on every `|`, one
   inside the pattern included, so `'code' => 'required|regex:/^(?:a|b)$/'` is linted as the `/^(?:a` Laravel runs (write
   such a rule as an array element), the rules given to `Rule::when()` or `$validator->sometimes()` are split too, and
@@ -155,18 +158,19 @@ array through `OptimizerOptions::fromArray()` throws `InvalidRegexOptionExceptio
 Artisan commands
 ----------------
 
-| Command           | Description                                  |
-|-------------------|----------------------------------------------|
-| `regex:lint`      | Lint the regex patterns of your PHP code     |
-| `regex:compare`   | Compare two patterns with automata           |
-| `regex:explain`   | Explain a pattern in plain English           |
-| `regex:routes`    | List and validate route constraints          |
-| `regex:transpile` | Translate a pattern for another regex engine |
+| Command           | Description                                                      |
+|-------------------|------------------------------------------------------------------|
+| `regex:lint`      | Lint the regex patterns of your PHP code                         |
+| `regex:compare`   | Compare two patterns with automata                               |
+| `regex:explain`   | Explain a pattern in plain English                               |
+| `regex:routes`    | Validate route constraints, find shadowed and overlapping routes |
+| `regex:transpile` | Translate a pattern for another regex engine                     |
 
 ```bash
 php artisan regex:lint
 php artisan regex:lint app/ tests/ --format=json
 php artisan regex:routes --validate
+php artisan regex:routes --show-overlaps
 php artisan regex:compare '/[0-9]+/' '/\d+/' --method=equivalence
 ```
 

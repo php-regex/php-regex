@@ -40,6 +40,10 @@ final class ExplainCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (null !== $refused = ConsoleIo::options($input, $this->getDefinition(), $output)) {
+            return $refused;
+        }
+
         return ConsoleIo::write($output, ExplainCommandRunner::run(
             ConsoleIo::argument($input, 'pattern'),
             ConsoleIo::option($input, 'format'),

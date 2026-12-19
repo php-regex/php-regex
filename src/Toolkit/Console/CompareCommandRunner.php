@@ -163,8 +163,8 @@ final class CompareCommandRunner
             .$layout->step(2, 2, 'Comparison');
         // Each pattern is judged over the range, whatever the comparison
         // makes of it; each line names the one it is about.
-        $report1 = $range->report($pattern1, $layout->markup(), 'Pattern 1: ');
-        $report2 = $range->report($pattern2, $layout->markup(), 'Pattern 2: ');
+        $report1 = $range->report($pattern1, $console->errorMarkup(), 'Pattern 1: ');
+        $report2 = $range->report($pattern2, $console->errorMarkup(), 'Pattern 2: ');
         $errors = $report1['errors'].$report2['errors'];
         $notices = ($console->visuals && !$json ? '' : CommandScreen::notices($range)).$report1['notices'].$report2['notices'];
 

@@ -15,9 +15,9 @@ namespace PHPRegex\Tests\Unit\Bridge\Symfony\Command;
 
 use PHPRegex\Symfony\Command\RoutesCommand;
 use PHPRegex\Symfony\Routing\RouteConflictAnalyzer;
-use PHPRegex\Symfony\Routing\RouteConflictSuggestionBuilder;
 use PHPRegex\Tests\Unit\Bridge\Symfony\Routing\FrameworkMatcher;
 use PHPRegex\Toolkit\Regex;
+use PHPRegex\Toolkit\Routing\RouteConflictSuggestionBuilder;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Output\OutputInterface;

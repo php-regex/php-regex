@@ -23,6 +23,7 @@ use PHPRegex\Linter\LintService;
 use PHPRegex\Linter\LintSetup;
 use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Parser\Cache\CacheInterface;
+use PHPRegex\Toolkit\Console\ConsoleIo;
 use PHPRegex\Toolkit\Regex;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -163,6 +164,10 @@ final class LintCommand extends Command
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (null !== $refused = ConsoleIo::options($input, $this->getDefinition(), $output)) {
+            return $refused;
+        }
+
         // The configured paths are the project's, read from its directory
         // whatever directory the command runs from; the paths given on the
         // command line are read from the working directory, as lint:yaml

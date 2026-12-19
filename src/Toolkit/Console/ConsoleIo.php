@@ -16,6 +16,8 @@ namespace PHPRegex\Toolkit\Console;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\Json\JsonDocument;
+use PHPRegex\Parser\Text\Ascii;
+use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -31,9 +33,16 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 final class ConsoleIo
 {
+    /**
+     * The console of the output: the error lines take the colours of the
+     * error output they are written to, and of the standard output when
+     * there is none apart (Artisan::call() buffers one stream).
+     */
     public static function context(OutputInterface $output): ConsoleContext
     {
-        return new ConsoleContext($output->isDecorated(), $output->isVerbose());
+        $errors = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
+
+        return new ConsoleContext($output->isDecorated(), $output->isVerbose(), errorsDecorated: $errors->isDecorated());
     }
 
     /**
@@ -47,11 +56,58 @@ final class ConsoleIo
         return \is_string($value) ? $value : null;
     }
 
+    /**
+     * An option, null when it holds no string: an option given from code
+     * has been read by options() first.
+     */
     public static function option(InputInterface $input, string $name): ?string
     {
         $value = $input->getOption($name);
 
         return \is_string($value) ? $value : null;
+    }
+
+    /**
+     * Read the options given from code, an ArrayInput or Artisan::call(),
+     * as the command line gives them: a number as the digits written, one
+     * value of an option that takes several as a list of one. A value no
+     * command line gives, a list where one value goes, a boolean, an
+     * object, is refused as a usage error naming the option, written as
+     * the command writes one (the envelope when it was asked for JSON);
+     * the exit code then, null when every option is usable.
+     */
+    public static function options(InputInterface $input, InputDefinition $definition, OutputInterface $output): ?int
+    {
+        foreach ($definition->getOptions() as $option) {
+            $name = $option->getName();
+            if (!$option->acceptValue() || !$input->hasOption($name)) {
+                continue;
+            }
+
+            // The values of the option, one but for an option that takes
+            // several; null, given without a value, where the command line
+            // gives it so: for an option that takes one, or whose value is
+            // optional.
+            $value = $input->getOption($name);
+            $items = !$option->isArray() ? [$value] : (\is_array($value) ? array_values($value) : (null === $value ? [] : [$value]));
+            $read = [];
+            foreach ($items as $item) {
+                if (\is_int($item) || \is_float($item)) {
+                    $item = (string) $item;
+                }
+                if (!\is_string($item) && !(null === $item && (!$option->isArray() || $option->isValueOptional()))) {
+                    $message = \sprintf('The "--%s" option takes %s, %s given.', $name, $option->isArray() ? 'strings' : 'a string', get_debug_type($item));
+                    $format = $definition->hasOption('format') ? $input->getOption('format') : null;
+
+                    return self::write($output, CommandResult::usage($message, \is_string($format) && 'json' === Ascii::lower(trim($format)), self::context($output)));
+                }
+                $read[] = $item;
+            }
+
+            $input->setOption($name, $option->isArray() ? $read : $read[0]);
+        }
+
+        return null;
     }
 
     /**

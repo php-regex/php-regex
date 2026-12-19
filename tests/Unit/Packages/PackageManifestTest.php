@@ -216,6 +216,13 @@ final class PackageManifestTest extends TestCase
             'Toolkit\Console\CommandResult', 'Toolkit\Console\CompareCommandRunner', 'Toolkit\Console\ConsoleContext',
             'Toolkit\Console\ConsoleIo', 'Toolkit\Console\ExplainCommandRunner', 'Toolkit\Console\TargetRange',
             'Toolkit\Console\TranspileCommandRunner',
+            // regex:routes refuses a value as the other commands word it.
+            'Toolkit\Console\CommandScreen',
+            // regex:routes finds the shadowed and overlapping routes with the
+            // analysis Symfony's regex:routes runs, and prints its report.
+            'Toolkit\Report\ConsoleReportFormatter', 'Toolkit\Report\JsonReportFormatter', 'Toolkit\Report\SectionedReport',
+            'Toolkit\Routing\RouteConflictAnalyzer', 'Toolkit\Routing\RouteConflictSection', 'Toolkit\Routing\RouteDefinition',
+            'Toolkit\Routing\RouteTable',
             // A php_version of another type is refused in lint's words,
             // naming the Composer constraint it takes.
             'Linter\Config\TargetSpec',
@@ -362,6 +369,15 @@ final class PackageManifestTest extends TestCase
             'Toolkit\Console\CommandResult', 'Toolkit\Console\CompareCommandRunner', 'Toolkit\Console\ConsoleContext',
             'Toolkit\Console\ConsoleIo', 'Toolkit\Console\ExplainCommandRunner', 'Toolkit\Console\TargetRange',
             'Toolkit\Console\TranspileCommandRunner',
+            // regex:routes, regex:security, regex:validator and regex:analyze
+            // print the report Laravel's regex:routes prints, the route
+            // conflicts found by the analysis both bridges run.
+            'Toolkit\Report\AnalysisIssue', 'Toolkit\Report\AnalysisNotice', 'Toolkit\Report\CheckOutcome',
+            'Toolkit\Report\ConsoleReportFormatter', 'Toolkit\Report\IssueDetail', 'Toolkit\Report\JsonReportFormatter',
+            'Toolkit\Report\ReportSection', 'Toolkit\Report\SectionedReport',
+            'Toolkit\Routing\RouteConflictAnalyzer', 'Toolkit\Routing\RouteConflictReport', 'Toolkit\Routing\RouteConflictSection',
+            'Toolkit\Routing\RouteConflictSuggestionBuilder', 'Toolkit\Routing\RouteDefinition', 'Toolkit\Routing\RouteMatcher',
+            'Toolkit\Routing\RouteReachabilityReport', 'Toolkit\Routing\RouteTable',
         ],
         // The HTML pattern attribute takes no flag: /i is spelled out
         // with the characters the running PCRE takes for each atom.
@@ -374,8 +390,13 @@ final class PackageManifestTest extends TestCase
             'Linter\Formatter\AnsiMarkup', 'Linter\Formatter\CommandLayout', 'Linter\Formatter\ConsoleBadge',
             'Linter\Formatter\ConsoleMarkup', 'Linter\Formatter\ConsoleStyle', 'Linter\Formatter\ReportSpelling',
             'Parser\Json\JsonDocument', 'Parser\Printer\DisplayEscaper',
-            // An option's value is read in ASCII case, as PHP 8.2 maps it.
-            'Parser\Text\Ascii',
+            // An option's value, a method, a scheme and a host are read in
+            // ASCII case, and a route regex's flags byte by byte, as PHP 8.2
+            // maps and splits them.
+            'Parser\Text\Ascii', 'Parser\Text\Bytes',
+            // The report of the route conflicts is written in lint's console
+            // layout, and a route regex is read under the running PCRE.
+            'Linter\Console\ConsoleWriter', 'Parser\Engine\LibraryPcre',
         ],
         'Transpiler' => [
             'Parser\Exception\Snippet', 'Parser\Hir\CharSet', 'Parser\Hir\ClassSetProvider',

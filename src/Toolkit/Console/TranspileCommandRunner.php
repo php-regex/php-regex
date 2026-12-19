@@ -132,7 +132,7 @@ final class TranspileCommandRunner
                 : new CommandResult(CommandResult::FAILURE, $screen.CommandScreen::invalidPattern($layout, $regex, $validation, $pattern), notices: $notices);
         }
 
-        $report = $range->report($pattern, $layout->markup());
+        $report = $range->report($pattern, $console->errorMarkup());
 
         try {
             $result = (new Transpiler($regex->parser()))->transpile($pattern, $chosen, $options);
