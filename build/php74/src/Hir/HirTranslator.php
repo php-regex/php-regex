@@ -48,6 +48,7 @@ use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\ConditionParser;
 use PHPRegex\Parser\Syntax\StartOptions;
+use PHPRegex\Parser\Validation\CompiledLength;
 
 /**
  * Translates the AST of a pattern into its Hir.
@@ -473,7 +474,7 @@ final class HirTranslator
             case 'N' === $node->value:
                 return $this->notAtCrLf($this->classOf('\\N', $node, $flags));
             default:
-                return $this->classOf('\\'.$node->value, $node, $flags);
+                return $this->classOf('\\'.$node->value, $node, CompiledLength::isWordEdgeLook($node, $this->source) ? $flags & ~self::ASCII_WORD : $flags);
         }
     }
 
@@ -687,12 +688,12 @@ final class HirTranslator
         if ([] !== $codePoints) {
             $flat[] = new LiteralHir($codePoints, $literalStart, $literalEnd);
         }
-        $matchSubject694 = \count($flat);
+        $matchSubject695 = \count($flat);
 
         switch (true) {
-            case 0 === $matchSubject694:
+            case 0 === $matchSubject695:
                 return new EmptyHir($start, $end);
-            case 1 === $matchSubject694:
+            case 1 === $matchSubject695:
                 return $flat[0];
             default:
                 return new ConcatHir($flat, $start, $end);

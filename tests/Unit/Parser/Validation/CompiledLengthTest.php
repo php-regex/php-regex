@@ -220,6 +220,26 @@ final class CompiledLengthTest extends TestCase
         yield 'start of the match reset' => ['pattern' => '/\\K/', 'length' => 8];
         yield 'types' => ['pattern' => '/\\d\\w\\s/', 'length' => 10];
         yield 'types under UCP' => ['pattern' => '/\\d\\w\\s/u', 'length' => 16];
+        // Under UCP a type is one unit where its ASCII option reaches it, a
+        // property of three elsewhere; the look of an edge is "\p{Xwd}"
+        // whatever the options.
+        yield 'type under UCP and an inline a' => ['pattern' => '/(?a)\\d/u', 'length' => 8];
+        yield 'counted type under UCP and an inline a' => ['pattern' => '/(?a)\\d{2}/u', 'length' => 11];
+        yield 'digit type under UCP and its own ASCII option' => ['pattern' => '/(?aD)\\d/u', 'length' => 8];
+        yield 'space type under UCP and its own ASCII option' => ['pattern' => '/(?aS)\\s/u', 'length' => 8];
+        yield 'word type under UCP and its own ASCII option' => ['pattern' => '/(?aW)\\w/u', 'length' => 8];
+        yield 'digit type under UCP and the ASCII option of another' => ['pattern' => '/(?aW)\\d/u', 'length' => 10];
+        yield 'word type under UCP, its ASCII option turned off' => ['pattern' => '/(?aW)(?-aW)\\w/u', 'length' => 10];
+        yield 'word type under UCP, its ASCII option ended with its group' => ['pattern' => '/(?:(?aW)x)\\w/u', 'length' => 18];
+        yield 'word type under UCP, its ASCII option carried past a bar' => ['pattern' => '/(?:(?aW)x|\\w)/u', 'length' => 19];
+        yield 'word type under UCP, its ASCII option ended with the group it holds' => ['pattern' => '/(?aW:\\w)\\w/u', 'length' => 17];
+        yield 'word type under UCP, its ASCII option kept by a caret' => ['pattern' => '/(?^aW)(?^)\\w/u', 'length' => 8];
+        yield 'negated types under UCP and an inline a' => ['pattern' => '/(?a)\\W\\D\\S/u', 'length' => 10];
+        yield 'word type under (*UCP) and its own ASCII option' => ['pattern' => '/(*UCP)(?aW)\\w/', 'length' => 8];
+        yield 'digit type under UCP and the ASCII option of POSIX classes' => ['pattern' => '/(?aP)\\d/u', 'length' => 10];
+        yield 'word type under UCP and the ASCII option of POSIX digits' => ['pattern' => '/(?aT)\\w/u', 'length' => 10];
+        yield 'word type under UCP and the ASCII options of POSIX classes and words' => ['pattern' => '/(?aPaW)\\w/u', 'length' => 8];
+        yield 'start of a word under UCP and the ASCII word option' => ['pattern' => '/(?aW)[[:<:]]/u', 'length' => 17];
         yield 'other types' => ['pattern' => '/\\h\\v\\R\\X\\N/', 'length' => 12];
         yield 'property' => ['pattern' => '/\\p{L}/', 'length' => 10];
         yield 'caseless property' => ['pattern' => '/\\p{Lu}/i', 'length' => 10];
@@ -667,9 +687,9 @@ final class CompiledLengthTest extends TestCase
         yield 'class of every ASCII character in a POSIX name' => ['pattern' => '/[[:ascii:]]/'];
         yield 'class of two bytes past ASCII' => ['pattern' => '/[\\xe9\\xc9]/'];
         yield 'caseless class of every ASCII character and a byte past it' => ['pattern' => '/[\\x00-\\x7f\\xe9]/i'];
-        // An inline "a" may hold the types to ASCII under UCP.
-        yield 'type under UCP and an inline a' => ['pattern' => '/(?a)\\d/u'];
-        yield 'counted type under UCP and an inline a' => ['pattern' => '/(?a)\\d{2}/u'];
+        // An inline "a" may hold the types of a class to ASCII under UCP.
+        yield 'class holding a type under UCP and an inline a' => ['pattern' => '/(?a)[\\d]/u'];
+        yield 'class holding the word type under UCP and an inline a' => ['pattern' => '/(?a)[\\w]/u'];
         yield 'condition on a name no group holds' => ['pattern' => '/(?(<x>)a|b)/'];
     }
 
@@ -703,7 +723,7 @@ final class CompiledLengthTest extends TestCase
     public static function provideCeilings(): iterable
     {
         yield 'character past 255 without UTF' => ['pattern' => '/\\x{100}/', 'ceiling' => null];
-        yield 'type under UCP and an inline a' => ['pattern' => '/(?a)\\d/u', 'ceiling' => null];
+        yield 'class holding a type under UCP and an inline a' => ['pattern' => '/(?a)[\\d]/u', 'ceiling' => null];
     }
 
     /**
