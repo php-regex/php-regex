@@ -978,6 +978,42 @@ final class PatternFunctionPrescanTest extends TestCase
         $this->assertSame(['/b02(/'], self::patterns($occurrences));
     }
 
+    /**
+     * The same holds across the library paths: one that links to a package
+     * another reaches without a link leaves the package read whole,
+     * whichever of the two paths is given first.
+     */
+    #[Test]
+    #[DataProvider('provideRootOrders')]
+    public function test_a_composer_installation_reached_directly_from_another_library_path_is_read(bool $linkFirst): void
+    {
+        $project = $this->makeProject([
+            'app/caller.php' => self::CALLER,
+            'aliases/.keep' => '',
+            'vendor/acme/bundler/vendor/autoload.php' => "<?php\n",
+            'vendor/acme/bundler/vendor/composer/installed.json' => '{"packages": []}',
+            'vendor/acme/bundler/vendor/acme/grep/functions.php' => self::HELPER,
+        ]);
+        $this->assertTrue(symlink($project.'/vendor/acme/bundler', $project.'/aliases/lib'));
+        $roots = $linkFirst ? [$project.'/aliases', $project.'/vendor'] : [$project.'/vendor', $project.'/aliases'];
+        $progress = new RecordingLintProgress();
+
+        $occurrences = (new PatternExtractor(new TokenBasedExtractionStrategy()))->extract([$project.'/app'], ['vendor'], $progress, vendorPaths: $roots);
+
+        $this->assertSame(['/b02(/'], self::patterns($occurrences));
+        $this->assertSame([
+            [LintProgress::STEP_FILES, null, 1],
+            [LintProgress::STEP_DECLARATIONS, 3, 3],
+            [LintProgress::STEP_PATTERNS, 1, 1],
+        ], $progress->stepSums());
+    }
+
+    public static function provideRootOrders(): iterable
+    {
+        yield 'the linking path first' => ['linkFirst' => true];
+        yield 'the linking path last' => ['linkFirst' => false];
+    }
+
     public static function provideLinkNames(): iterable
     {
         foreach (self::provideStrategies() as $name => ['strategy' => $strategy]) {
@@ -1073,8 +1109,8 @@ final class PatternFunctionPrescanTest extends TestCase
     /**
      * A composer.json with no "autoload" gives the application nothing to
      * load, so nothing is read from the package; one that is not a JSON
-     * object says nothing, and the package is read whole, as a linked
-     * directory with no composer.json.
+     * object, a list among them, says nothing, and the package is read
+     * whole, as a linked directory with no composer.json.
      *
      * @param list<string> $expected
      */
@@ -1098,6 +1134,37 @@ final class PatternFunctionPrescanTest extends TestCase
         $this->assertSame($expected, self::patterns($occurrences));
     }
 
+    /**
+     * An "exclude-from-classmap" pattern is read as Composer reads it,
+     * whichever separators spell it, repeated or not.
+     */
+    #[Test]
+    #[DataProvider('provideExclusionSpellings')]
+    public function test_an_exclusion_leaves_out_what_it_names_however_it_is_spelled(string $pattern): void
+    {
+        $project = $this->makeProject([
+            'app/caller.php' => "<?php\n\\App\\grep('/b02(/', 'x');\n\\App\\fixture('/fixture(/');\n",
+            'packages/lib/composer.json' => json_encode(['autoload' => ['classmap' => ['src/'], 'exclude-from-classmap' => [$pattern]]], \JSON_THROW_ON_ERROR),
+            'packages/lib/src/Helpers.php' => self::HELPER,
+            'packages/lib/src/Tests/Fixture.php' => self::marked('fixture'),
+            'vendor/acme/.keep' => '',
+        ]);
+        $this->assertTrue(symlink($project.'/packages/lib', $project.'/vendor/acme/lib'));
+
+        $occurrences = (new PatternExtractor(new TokenBasedExtractionStrategy()))->extract([$project.'/app'], ['vendor'], vendorPaths: [$project.'/vendor']);
+
+        $this->assertSame(['/b02(/'], self::patterns($occurrences));
+    }
+
+    public static function provideExclusionSpellings(): iterable
+    {
+        yield 'one separator' => ['pattern' => 'src/Tests/'];
+        yield 'repeated separators' => ['pattern' => 'src//Tests//'];
+        yield 'a backslash' => ['pattern' => 'src\\Tests'];
+        yield 'doubled backslashes' => ['pattern' => 'src\\\\Tests'];
+        yield 'leading dot and slashes' => ['pattern' => './/src///Tests'];
+    }
+
     public static function provideManifests(): iterable
     {
         yield 'no autoload' => ['manifest' => '{"name": "acme/lib"}', 'expected' => []];
@@ -1105,6 +1172,10 @@ final class PatternFunctionPrescanTest extends TestCase
         yield 'paths that are not strings' => ['manifest' => '{"autoload": {"psr-4": {"App\\\\": [1, null]}, "psr-0": "src", "classmap": {"a": 2}, "files": [3], "exclude-from-classmap": [4]}}', 'expected' => []];
         yield 'not JSON' => ['manifest' => '{', 'expected' => ['/b02(/']];
         yield 'not an object' => ['manifest' => '"src"', 'expected' => ['/b02(/']];
+        yield 'an empty list' => ['manifest' => ' []', 'expected' => ['/b02(/']];
+        yield 'a list' => ['manifest' => '["src"]', 'expected' => ['/b02(/']];
+        yield 'an empty object' => ['manifest' => "\n {}", 'expected' => []];
+        yield 'an object with numbered keys' => ['manifest' => '{"0": "src"}', 'expected' => []];
         yield 'no manifest' => ['manifest' => null, 'expected' => ['/b02(/']];
     }
 
