@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Extraction;
 
+use PHPRegex\Linter\PatternUse;
+
 /**
  * A call whose argument at a known position carries a regex pattern.
  *
@@ -81,6 +83,13 @@ final class PatternFunction
     public readonly array $moreParameterNames;
 
     /**
+     * What the call does with its patterns: match, replace or split, as
+     * $everyMatch says when $use is left out; a function the library does
+     * not know is of unknown use.
+     */
+    public readonly PatternUse $use;
+
+    /**
      * @param string                                      $label               name used in reports, e.g. "preg_match" or "Preg::match"
      * @param int                                         $argumentIndex       zero-based position of the pattern argument
      * @param bool                                        $keysArePatterns     when the argument is an array literal, whether its keys
@@ -126,6 +135,8 @@ final class PatternFunction
      * @param array{int, string}|null                     $callbackArgument    with $everyMatch preg_replace, the position and the
      *                                                                         name of the replacement which, as a closure, makes
      *                                                                         the call run preg_replace_callback() instead
+     * @param PatternUse|null                             $use                 what the call does with its patterns; null reads it
+     *                                                                         from $everyMatch, a match when that is null
      */
     public function __construct(
         public readonly string $label,
@@ -145,11 +156,13 @@ final class PatternFunction
         public readonly ?array $limitArgument = null,
         public readonly ?array $loopArgument = null,
         public readonly ?array $callbackArgument = null,
+        ?PatternUse $use = null,
     ) {
         // Sorted and without duplicates: the order the declarations were
         // read in makes no other function.
         $this->parameterNames = self::sortedNames($parameterNames);
         $this->moreParameterNames = array_map(self::sortedNames(...), $moreParameterNames);
+        $this->use = $use ?? PatternUse::ofLoop($everyMatch);
     }
 
     /**
@@ -219,7 +232,10 @@ final class PatternFunction
      */
     public function decidedBy(?int $value): self
     {
-        return $this->with(everyMatch: null === $value ? null : $this->loopArgument[2][$value] ?? null);
+        $everyMatch = null === $value ? null : $this->loopArgument[2][$value] ?? null;
+
+        // A mode the call does not spell out leaves its use unknown.
+        return $this->with(everyMatch: $everyMatch, use: null === $value ? PatternUse::Unknown : PatternUse::ofLoop($everyMatch));
     }
 
     /**
@@ -294,6 +310,7 @@ final class PatternFunction
         ?array $optionPath = null,
         ?bool $optionPathRequired = null,
         string|false|null $everyMatch = false,
+        ?PatternUse $use = null,
     ): self {
         return new self(
             $this->label,
@@ -313,6 +330,7 @@ final class PatternFunction
             $this->limitArgument,
             $this->loopArgument,
             $this->callbackArgument,
+            $use ?? $this->use,
         );
     }
 }

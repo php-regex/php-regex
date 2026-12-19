@@ -487,7 +487,7 @@ final class AnalysisService
 
         $issues = [];
         $spelling = null;
-        foreach ($linter->analyze($ast) as $issue) {
+        foreach ($linter->analyze($ast, $occurrence->use) as $issue) {
             if ($skipRiskAnalysis && isset(RedosVerdict::HEURISTIC_ISSUE_IDS[$issue->id])) {
                 continue;
             }

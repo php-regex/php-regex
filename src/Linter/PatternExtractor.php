@@ -43,6 +43,7 @@ final class PatternExtractor
 {
     private const WORKER_ALLOWED_CLASSES = [
         PatternOccurrence::class,
+        PatternUse::class,
         IgnoreMarker::class,
         TargetMarker::class,
         TargetConstraint::class,

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Extraction;
 
+use PHPRegex\Linter\PatternUse;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Text\Ascii;
 
@@ -279,6 +280,7 @@ final class PatternFunctionRegistry
                 moreArgumentIndexes: \array_slice($indexes, 1),
                 parameterNames: $parameterNames[0],
                 moreParameterNames: \array_slice($parameterNames, 1),
+                use: $function->use,
             );
             if ($isMethod) {
                 $methods[$key] = $union;
@@ -541,13 +543,15 @@ final class PatternFunctionRegistry
             // space or comment stands before the keyword: see matchesContent().
             $needle = Ascii::lower($shortClass);
 
-            return [$key, true, new PatternFunction($shortClass.'::'.$method, $argumentIndex, $keysArePatterns, parameterNames: $parameterNames), [$needle.'::', $needle.' as']];
+            // A function the configuration or a marker names may match,
+            // replace or split: its use is unknown.
+            return [$key, true, new PatternFunction($shortClass.'::'.$method, $argumentIndex, $keysArePatterns, parameterNames: $parameterNames, use: PatternUse::Unknown), [$needle.'::', $needle.' as']];
         }
 
         $separator = strrpos($name, '\\');
         $shortName = false === $separator ? $name : substr($name, $separator + 1);
 
-        return [$key, false, new PatternFunction($shortName, $argumentIndex, $keysArePatterns, parameterNames: $parameterNames), [Ascii::lower($shortName)]];
+        return [$key, false, new PatternFunction($shortName, $argumentIndex, $keysArePatterns, parameterNames: $parameterNames, use: PatternUse::Unknown), [Ascii::lower($shortName)]];
     }
 
     /**

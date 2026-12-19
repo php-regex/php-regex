@@ -14,6 +14,9 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Extraction;
 
 use PHPRegex\Linter\Extraction\PatternFunction;
+use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
+use PHPRegex\Linter\Extraction\PregFunctions;
+use PHPRegex\Linter\PatternUse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -56,5 +59,68 @@ final class PatternFunctionTest extends TestCase
         foreach ($split as $each) {
             $this->assertSame([$each], $each->eachArgument());
         }
+    }
+
+    /**
+     * @return iterable<string, array{function: PatternFunction, use: PatternUse}>
+     */
+    public static function provideUses(): iterable
+    {
+        $native = PatternFunctionRegistry::native();
+        $iterator = $native->lookupConstructor('RegexIterator');
+        self::assertInstanceOf(PatternFunction::class, $iterator);
+
+        foreach (['preg_match' => PatternUse::Match, 'preg_match_all' => PatternUse::Match, 'preg_grep' => PatternUse::Match, 'preg_replace' => PatternUse::Replace, 'preg_replace_callback' => PatternUse::Replace, 'preg_replace_callback_array' => PatternUse::Replace, 'preg_filter' => PatternUse::Replace, 'preg_split' => PatternUse::Split, 'filter_var' => PatternUse::Match] as $name => $use) {
+            $function = $native->lookupFunction($name);
+            self::assertInstanceOf(PatternFunction::class, $function);
+            yield $name => ['function' => $function, 'use' => $use];
+        }
+
+        $split = $native->lookupFunction('preg_split');
+        $replace = $native->lookupFunction('preg_replace');
+        self::assertInstanceOf(PatternFunction::class, $split);
+        self::assertInstanceOf(PatternFunction::class, $replace);
+        // A literal limit bounds the loop, not what the call does.
+        yield 'preg_split with a limit' => ['function' => $split->bounded(), 'use' => PatternUse::Split];
+        yield 'preg_replace with a limit' => ['function' => $replace->bounded(), 'use' => PatternUse::Replace];
+        yield 'RegexIterator, mode left out' => ['function' => $iterator, 'use' => PatternUse::Match];
+        yield 'RegexIterator::MATCH' => ['function' => $iterator->decidedBy(0), 'use' => PatternUse::Match];
+        yield 'RegexIterator::SPLIT' => ['function' => $iterator->decidedBy(3), 'use' => PatternUse::Split];
+        yield 'RegexIterator::REPLACE' => ['function' => $iterator->decidedBy(4), 'use' => PatternUse::Replace];
+        yield 'RegexIterator, mode unknown' => ['function' => $iterator->decidedBy(null), 'use' => PatternUse::Unknown];
+        yield 'the loop of preg_match()' => ['function' => new PatternFunction('match', everyMatch: PregFunctions::MATCH_LOOP), 'use' => PatternUse::Match];
+        yield 'a loop of no preg function' => ['function' => new PatternFunction('match', everyMatch: 'other'), 'use' => PatternUse::Unknown];
+        yield 'a use given' => ['function' => new PatternFunction('match', use: PatternUse::Split), 'use' => PatternUse::Split];
+    }
+
+    #[Test]
+    #[DataProvider('provideUses')]
+    public function test_use_says_what_the_call_does_with_its_pattern(PatternFunction $function, PatternUse $use): void
+    {
+        $this->assertSame($use, $function->use);
+        foreach ($function->eachArgument() as $each) {
+            $this->assertSame($use, $each->use);
+        }
+    }
+
+    /**
+     * A function the configuration names, or a marker declares, may match,
+     * replace or split: what it does with the pattern is unknown.
+     */
+    #[Test]
+    public function test_a_function_the_project_names_is_of_unknown_use(): void
+    {
+        $configured = PatternFunctionRegistry::native()->withCustomFunctions(['strip#0', 'App\\Text::strip#0']);
+        // Two declarations of one function read the union of the
+        // parameters they mark.
+        $declared = PatternFunctionRegistry::native()->withDeclaredFunctions(['strip#0', 'strip#1', 'App\\Text::strip#0']);
+
+        foreach ([$configured, $declared] as $registry) {
+            foreach ([$registry->lookupFunction('strip'), $registry->lookupMethod('App\\Text', 'strip')] as $function) {
+                $this->assertInstanceOf(PatternFunction::class, $function);
+                $this->assertSame(PatternUse::Unknown, $function->use);
+            }
+        }
+        $this->assertSame([1], $declared->lookupFunction('strip')?->moreArgumentIndexes);
     }
 }

@@ -253,7 +253,7 @@
             },
             "charclass.suspiciousRange": {
               "type": "boolean",
-              "description": "Warn about suspicious character ranges like [A-z].",
+              "description": "Warn about suspicious character ranges like [A-z] or [+-^].",
               "default": true
             },
             "charclass.suspiciousPipe": {
@@ -383,7 +383,7 @@
             },
             "anchor.alternationPrecedence": {
               "type": "boolean",
-              "description": "Warn when an anchor on the first or last alternative leaves another alternative unanchored, as in ^a|b.",
+              "description": "Warn when an anchor on the first or last alternative holds for that alternative alone, as in ^a|b or ^a|b$.",
               "default": true
             },
             "quantifier.possessiveImpossible": {

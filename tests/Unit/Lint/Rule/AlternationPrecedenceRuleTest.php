@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\PatternUse;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -25,8 +26,10 @@ use PHPUnit\Framework\TestCase;
  * An anchor binds tighter than "|": "/^a|b|c$/" is "^a" or "b" or "c$".
  * The rule speaks of intent, never claims the pattern is wrong: it fires
  * when the first or the last top-level branch is anchored and at least one
- * branch has no anchor on either side, and stays silent when every branch
- * is anchored on one side (the trim idiom "/^\s+|\s+$/").
+ * branch has no anchor on either side, or when the two branches are each
+ * anchored on one side but are not the same piece; it stays silent on the
+ * trim idiom "/^\s+|\s+$/", whose two branches are one piece anchored at
+ * either end.
  */
 final class AlternationPrecedenceRuleTest extends TestCase
 {
@@ -381,7 +384,13 @@ final class AlternationPrecedenceRuleTest extends TestCase
     public static function provideAlternationsAnchoredOnPurpose(): iterable
     {
         yield 'trim idiom' => ['pattern' => '/^\s+|\s+$/'];
-        yield 'one anchor per branch, first and last' => ['pattern' => '/^a|b$/'];
+        yield 'trim idiom, any length' => ['pattern' => '/^\s*|\s*$/'];
+        yield 'trim idiom on the subject edges' => ['pattern' => '/\A\s+|\s+\z/'];
+        yield 'trim idiom under u' => ['pattern' => '/^[\s\x{FEFF}]+|[\s\x{FEFF}]+$/u'];
+        yield 'trim idiom on slashes' => ['pattern' => '#^/+|/+$#'];
+        yield 'trim idiom laid out under x' => ['pattern' => "/^ \\s+ # lead\n| \\s+ $ # trail\n/x"];
+        yield 'trim idiom with comments beside the anchors' => ['pattern' => '/^(?#lead)\s+|\s+(?#trail)$/'];
+        yield 'one piece at either end' => ['pattern' => '/^a|a$/'];
         yield 'every branch starts anchored' => ['pattern' => '/^a|^b/'];
         yield 'every branch anchored on both sides' => ['pattern' => '/^a$|^b$/'];
         yield 'grouped already' => ['pattern' => '/^(?:a|b)$/'];
@@ -391,17 +400,18 @@ final class AlternationPrecedenceRuleTest extends TestCase
         // (or "or the start"): the anchor is the alternative, not a slip.
         yield 'last alternative only an end anchor' => ['pattern' => '/(\s+2>&1)*(\s*\|)|$/'];
         yield 'first alternative only a start anchor' => ['pattern' => '/^|,/'];
-        yield 'previous match end and an end anchor' => ['pattern' => '/\Ga|b$/'];
+        yield 'previous match end and an end anchor' => ['pattern' => '/\Ga|a$/'];
         // Groups that change nothing about where the branch matches, and a
-        // lookaround that only asserts the anchor, leave it in force.
-        yield 'end anchor inside a non-capturing group' => ['pattern' => '/^a|(?:b$)/'];
-        yield 'end anchor inside a capturing group' => ['pattern' => '/^a|(b$)/'];
-        yield 'end anchor inside an atomic group' => ['pattern' => '/^a|(?>b$)/'];
-        yield 'end anchor inside a one-branch reset group' => ['pattern' => '/^a|(?|b$)/'];
-        yield 'start anchor inside a group' => ['pattern' => '/(?:^a)|b$/'];
-        yield 'lookahead asserting the end' => ['pattern' => '/^a|b(?=$)/'];
-        yield 'lookbehind asserting the start' => ['pattern' => '/(?<=^)a|b$/'];
+        // lookaround that only asserts the anchor, leave it in force: the
+        // piece is the same without its anchor.
+        yield 'anchors inside non-capturing groups' => ['pattern' => '/(?:^a)|(?:a$)/'];
+        yield 'anchors inside capturing groups' => ['pattern' => '/(^\s+)|(\s+$)/'];
+        yield 'anchors inside atomic groups' => ['pattern' => '/(?>^a)|(?>a$)/'];
+        yield 'anchors inside one-branch reset groups' => ['pattern' => '/(?|^a)|(?|a$)/'];
+        yield 'lookahead asserting the end' => ['pattern' => '/^a|a(?=$)/'];
+        yield 'lookbehind asserting the start' => ['pattern' => '/(?<=^)a|a$/'];
         yield 'options before the start anchor of every branch' => ['pattern' => '/(?i)^a|^b/'];
+        yield 'options before the start anchor of the trim idiom' => ['pattern' => '/(?i)^\s+|\s+$/'];
         // An anchor on an inner side, as SonarPHP reads it: the anchors are
         // placed branch by branch ("trim, and replace anywhere").
         yield 'middle branch anchored at the end' => ['pattern' => '#^ +| +$|,#'];
@@ -412,6 +422,65 @@ final class AlternationPrecedenceRuleTest extends TestCase
         // preg_match('/__|this$/A', 'x__') is 0.
         yield 'start anchored by the A modifier' => ['pattern' => '/__|this$/A'];
         yield 'start anchored by the A modifier, several branches' => ['pattern' => '/ʟ_|__|GLOBALS$|this$/A'];
+    }
+
+    /**
+     * Two branches each anchored on one side, as "^a|b$", bind as two
+     * patterns: one matches at the start whatever follows it, the other at
+     * the end whatever precedes it. Unless they are the same piece, as in
+     * the trim idiom, the rule reports them.
+     *
+     * @param list<string> $subjects
+     */
+    #[Test]
+    #[DataProvider('provideBranchesAnchoredOnOneSideEach')]
+    public function test_two_branches_anchored_on_one_side_each_are_reported_unless_one_piece(string $pattern, string $first, string $last, string $grouped, array $subjects): void
+    {
+        // Oracle, PHP 8.4 / PCRE2 10.49: each subject matches the pattern,
+        // through one anchor only, and not the grouped form.
+        foreach ($subjects as $subject) {
+            $this->assertSame(1, preg_match($pattern, $subject), $pattern.' on '.$subject);
+            $this->assertSame(0, preg_match('/'.$grouped.'/', $subject), $grouped.' on '.$subject);
+        }
+
+        $violation = $this->violation($pattern);
+        $this->assertInstanceOf(RuleViolation::class, $violation, $pattern);
+        $this->assertSame(LintSeverity::Warning, $violation->severity);
+        $this->assertSame(\sprintf('An anchor holds for its own alternative only: "%s" matches whatever follows it, and "%s" whatever precedes it.', $first, $last), $violation->message);
+        $this->assertSame(\sprintf('If the anchors are meant for every alternative, group them: "%s".', $grouped), $violation->hint);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, first: string, last: string, grouped: string, subjects: list<string>}>
+     */
+    public static function provideBranchesAnchoredOnOneSideEach(): iterable
+    {
+        // A status code or a range of them, as "1XX": "123abc" and
+        // "abc123XX" match.
+        yield 'status code or range' => [
+            'pattern' => '/^([12345]{1}\d{2})|([12345]{1}XX)$/',
+            'first' => '^([12345]{1}\d{2})',
+            'last' => '([12345]{1}XX)$',
+            'grouped' => '^(?:([12345]{1}\d{2})|([12345]{1}XX))$',
+            'subjects' => ['123abc', 'abc123XX'],
+        ];
+        yield 'one anchor per branch, first and last' => ['pattern' => '/^a|b$/', 'first' => '^a', 'last' => 'b$', 'grouped' => '^(?:a|b)$', 'subjects' => ['ax', 'xb']];
+        yield 'previous match end and an end anchor' => ['pattern' => '/\Ga|b$/', 'first' => '\Ga', 'last' => 'b$', 'grouped' => '\G(?:a|b)$', 'subjects' => ['ax', 'xb']];
+        yield 'subject edges' => ['pattern' => '/\As+|t+\z/', 'first' => '\As+', 'last' => 't+\z', 'grouped' => '\A(?:s+|t+)\z', 'subjects' => ['sx', 'xt']];
+        // A piece read another way at each end is another piece.
+        yield 'trim at one end, any length at the other' => ['pattern' => '/^\s+|\s*$/', 'first' => '^\s+', 'last' => '\s*$', 'grouped' => '^(?:\s+|\s*)$', 'subjects' => [' x', 'x']];
+        // Groups that change nothing about where the branch matches, and a
+        // lookaround that only asserts the anchor, leave it in force: the
+        // branches are anchored, not bare.
+        yield 'end anchor inside a non-capturing group' => ['pattern' => '/^a|(?:b$)/', 'first' => '^a', 'last' => '(?:b$)', 'grouped' => '^(?:a|(?:b))$', 'subjects' => ['ax', 'xb']];
+        yield 'end anchor inside a capturing group' => ['pattern' => '/^a|(b$)/', 'first' => '^a', 'last' => '(b$)', 'grouped' => '^(?:a|(b))$', 'subjects' => ['ax', 'xb']];
+        yield 'end anchor inside an atomic group' => ['pattern' => '/^a|(?>b$)/', 'first' => '^a', 'last' => '(?>b$)', 'grouped' => '^(?:a|(?>b))$', 'subjects' => ['ax', 'xb']];
+        yield 'end anchor inside a one-branch reset group' => ['pattern' => '/^a|(?|b$)/', 'first' => '^a', 'last' => '(?|b$)', 'grouped' => '^(?:a|(?|b))$', 'subjects' => ['ax', 'xb']];
+        yield 'start anchor inside a group' => ['pattern' => '/(?:^a)|b$/', 'first' => '(?:^a)', 'last' => 'b$', 'grouped' => '^(?:(?:a)|b)$', 'subjects' => ['ax', 'xb']];
+        yield 'lookahead asserting the end' => ['pattern' => '/^a|b(?=$)/', 'first' => '^a', 'last' => 'b(?=$)', 'grouped' => '^(?:a|b)$', 'subjects' => ['ax', 'xb']];
+        yield 'lookbehind asserting the start' => ['pattern' => '/(?<=^)a|b$/', 'first' => '(?<=^)a', 'last' => 'b$', 'grouped' => '^(?:a|b)$', 'subjects' => ['ax', 'xb']];
+        // A branch of verbs and comments only, between them, is passed over.
+        yield 'verb-only branch between them' => ['pattern' => '/^a|(*F)|b$/', 'first' => '^a', 'last' => 'b$', 'grouped' => '^(?:a|(*F)|b)$', 'subjects' => ['ax', 'xb']];
     }
 
     /**
@@ -441,19 +510,62 @@ final class AlternationPrecedenceRuleTest extends TestCase
     }
 
     /**
+     * A call that replaces or splits strips, or cuts at, either end: the
+     * two pieces are meant. A call that matches, or one of unknown use,
+     * reads them as a slip.
+     *
+     * @param list<string> $subjects
+     */
+    #[Test]
+    #[DataProvider('provideBranchesAnchoredOnOneSideEach')]
+    public function test_two_branches_anchored_on_one_side_each_are_left_alone_in_a_replacement_or_a_split(string $pattern, string $first, string $last, string $grouped, array $subjects): void
+    {
+        // Oracle, PHP 8.4 / PCRE2 10.49: a replacement finds a piece to
+        // take out in each subject, through one anchor only; a split cuts
+        // it there.
+        foreach ($subjects as $subject) {
+            preg_replace_callback($pattern, static fn (): string => '', $subject, -1, $count);
+            $this->assertGreaterThanOrEqual(1, $count, $pattern.' on '.$subject);
+            $this->assertGreaterThan(1, \count(preg_split($pattern, $subject) ?: []), $pattern.' on '.$subject);
+        }
+
+        $this->assertNotInstanceOf(RuleViolation::class, $this->violation($pattern, PatternUse::Replace), $pattern);
+        $this->assertNotInstanceOf(RuleViolation::class, $this->violation($pattern, PatternUse::Split), $pattern);
+        $this->assertInstanceOf(RuleViolation::class, $this->violation($pattern, PatternUse::Match), $pattern);
+        $this->assertInstanceOf(RuleViolation::class, $this->violation($pattern, PatternUse::Unknown), $pattern);
+    }
+
+    /**
+     * An alternative anchored on neither side matches anywhere: reported
+     * whatever the call does with the pattern.
+     */
+    #[Test]
+    public function test_a_bare_branch_is_reported_whatever_the_use(): void
+    {
+        // Oracle, PHP 8.4 / PCRE2 10.49: "c" is taken out inside the subject.
+        $this->assertSame('xx', preg_replace('/^a|c|b$/', '', 'xcx'));
+
+        foreach (PatternUse::cases() as $use) {
+            $violation = $this->violation('/^a|c|b$/', $use);
+            $this->assertInstanceOf(RuleViolation::class, $violation, $use->name);
+            $this->assertSame('An anchor holds for its own alternative only: "c" matches anywhere in the subject.', $violation->message);
+        }
+    }
+
+    /**
      * @return array<RuleViolation>
      */
-    private function lint(string $pattern): array
+    private function lint(string $pattern, PatternUse $use = PatternUse::Unknown): array
     {
         $linter = new PatternLinter();
-        $issues = $linter->analyze(Regex::create()->parse($pattern));
+        $issues = $linter->analyze(Regex::create()->parse($pattern), $use);
 
         return $issues;
     }
 
-    private function violation(string $pattern): ?RuleViolation
+    private function violation(string $pattern, PatternUse $use = PatternUse::Unknown): ?RuleViolation
     {
-        foreach ($this->lint($pattern) as $violation) {
+        foreach ($this->lint($pattern, $use) as $violation) {
             if (self::ID === $violation->id) {
                 return $violation;
             }

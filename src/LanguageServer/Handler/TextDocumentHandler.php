@@ -31,6 +31,7 @@ use PHPRegex\Linter\Extraction\PregFunctions;
 use PHPRegex\Linter\Extraction\TargetMarker;
 use PHPRegex\Linter\Extraction\TargetMarkers;
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\PatternUse;
 use PHPRegex\Linter\RangeFindings;
 use PHPRegex\Linter\RangeWording;
 use PHPRegex\Linter\RedosVerdict;
@@ -93,11 +94,12 @@ final class TextDocumentHandler
 
     /**
      * What each pattern was found to hold at the lowest version judging
-     * it, by that version and the pattern: the same for every place the
-     * pattern stands, so an edit analyses only the patterns whose text it
-     * changed, and the push of every version reads again what the floor's
-     * push read. The lint rules and the ReDoS settings are the server's,
-     * fixed.
+     * it, by that version, what the call does with the pattern (a lint rule
+     * reads "^<|>$" otherwise in a test and in a replacement) and the
+     * pattern: the same for every place the pattern stands in such a call,
+     * so an edit analyses only the patterns whose text it changed, and the
+     * push of every version reads again what the floor's push read. The
+     * lint rules and the ReDoS settings are the server's, fixed.
      *
      * @var array<string, Analysis>
      */
@@ -501,7 +503,7 @@ final class TextDocumentHandler
         // Offsets count in bytes of the pattern body; the span places
         // them through the literal's escapes, in UTF-16 columns.
         $span = PatternSpan::of($occurrence, $positions);
-        $analysis = $this->analysis($occurrence->pattern, $regex, $range);
+        $analysis = $this->analysis($occurrence->pattern, $regex, $range, $occurrence->use);
 
         if ('invalid' === $analysis[0]) {
             // A pattern PCRE refuses gets that error, and no lint issue.
@@ -576,9 +578,9 @@ final class TextDocumentHandler
      *
      * @return Analysis
      */
-    private function analysis(string $pattern, Regex $regex, array $range): array
+    private function analysis(string $pattern, Regex $regex, array $range, PatternUse $use): array
     {
-        $analysis = $this->floorAnalysis($pattern, $regex);
+        $analysis = $this->floorAnalysis($pattern, $regex, $use);
         if ([] === $range || 'read' !== $analysis[0]) {
             return $analysis;
         }
@@ -606,9 +608,9 @@ final class TextDocumentHandler
      *
      * @return Analysis
      */
-    private function floorAnalysis(string $pattern, Regex $regex): array
+    private function floorAnalysis(string $pattern, Regex $regex, PatternUse $use): array
     {
-        $key = spl_object_id($regex)."\0".$pattern;
+        $key = spl_object_id($regex)."\0".$use->value."\0".$pattern;
         if (isset($this->analyses[$key])) {
             $analysis = $this->analyses[$key];
             // Read again, it is the latest.
@@ -624,7 +626,7 @@ final class TextDocumentHandler
             if (!$validation->isValid && null !== $validation->errorCode) {
                 $analysis = ['invalid', $validation];
             } else {
-                $issues = (new PatternLinter($regex->target(), $this->lintRules))->analyze($ast);
+                $issues = (new PatternLinter($regex->target(), $this->lintRules))->analyze($ast, $use);
 
                 $redos = RedosMode::Off === $this->redosMode ? null : $regex->redos($pattern, new RedosOptions($this->redosMode, $this->redosThreshold));
                 $analysis = ['read', $ast->source ?? '', $issues, $redos, null, null];

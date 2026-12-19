@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Linter;
 
 use PHPRegex\Linter\Exception\UnknownLintRuleException;
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\PatternUse;
 use PHPRegex\Linter\Rule\LintRuleRegistry;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleViolation;
@@ -97,8 +98,11 @@ final class PatternLinterSurfaceTest extends TestCase
     public function test_the_entry_point_takes_the_root_and_the_walk_is_internal(): void
     {
         $analyze = new \ReflectionMethod(PatternLinter::class, 'analyze');
-        $this->assertSame(['ast'], array_map(static fn (\ReflectionParameter $parameter): string => $parameter->getName(), $analyze->getParameters()));
+        $this->assertSame(['ast', 'use'], array_map(static fn (\ReflectionParameter $parameter): string => $parameter->getName(), $analyze->getParameters()));
         $this->assertSame(RegexNode::class, (string) $analyze->getParameters()[0]->getType());
+        // What the call does with the pattern is optional: unknown when left out.
+        $this->assertSame(PatternUse::class, (string) $analyze->getParameters()[1]->getType());
+        $this->assertSame(PatternUse::Unknown, $analyze->getParameters()[1]->getDefaultValue());
         $this->assertStringContainsString('@return list<RuleViolation>', (string) $analyze->getDocComment());
 
         $visits = [];

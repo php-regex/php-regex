@@ -1131,6 +1131,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
             column: $patternInfo['column'] ?? null,
             fileOffset: $patternInfo['offset'] ?? null,
             everyMatch: $patternFunction->everyMatch,
+            use: $patternFunction->use,
         );
     }
 

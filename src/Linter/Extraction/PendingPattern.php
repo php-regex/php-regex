@@ -101,6 +101,7 @@ final class PendingPattern
                 argumentLength: null === $pattern['file'] ? null : $argument[1] ?? null,
                 variant: $pattern['variant'],
                 everyMatch: $pattern['loops'] ? $this->function->everyMatch : null,
+                use: $this->function->use,
             ))->guardedBy($pattern['guard']);
         }
 
