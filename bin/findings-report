@@ -406,6 +406,13 @@ function witness(string $pattern, array $analysis): ?array
     }
     $n = null === $length ? WITNESS_REPS : max(1, intdiv($length - $fixed, $pump)) * SUBJECT_FACTOR;
     $n = min($n, intdiv(SUBJECT_CAP - $fixed, $pump));
+    // A bounded repeat caps the cost: more pumps may not reach PHP's
+    // default limit, and the text field would get a string PHP matches
+    // through.
+    $raw = $built->build($n);
+    if (!givesUp($pattern, $raw)) {
+        return null;
+    }
 
     return [
         'shown' => [
@@ -417,8 +424,32 @@ function witness(string $pattern, array $analysis): ?array
             'pcre' => explode(' ', (string) ($analysis['runtime']['pcre'] ?? \PCRE_VERSION))[0],
             'limit' => (int) ($analysis['confirmation']['backtrack_limit'] ?? 0),
         ],
-        'raw' => $built->build($n),
+        'raw' => $raw,
     ];
+}
+
+/**
+ * Whether preg_match() gives up on the subject, JIT off, under PHP's
+ * default backtrack limit: in a process of its own, as PHP keeps a pattern
+ * it compiled with the JIT, and turning pcre.jit off does not recompile it.
+ */
+function givesUp(string $pattern, string $subject): bool
+{
+    $process = proc_open(
+        [\PHP_BINARY, '-n', '-d', 'pcre.jit=0', '-d', 'pcre.backtrack_limit=1000000', '-r', 'var_export(@preg_match(base64_decode($argv[1]), base64_decode($argv[2]))); echo " ", preg_last_error();', base64_encode($pattern), base64_encode($subject)],
+        [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+        $pipes,
+    );
+    if (!\is_resource($process)) {
+        return false;
+    }
+    $output = trim((string) stream_get_contents($pipes[1]));
+    stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    proc_close($process);
+
+    return \in_array($output, ['false '.\PREG_BACKTRACK_LIMIT_ERROR, 'false '.\PREG_RECURSION_LIMIT_ERROR], true);
 }
 
 /**
