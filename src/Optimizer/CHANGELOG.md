@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * A rewrite writes a hyphen first or last in a class without a backslash:
+   `#--[a-zA-Z-]{2,}|-[a-zA-Z]{1}#` becomes `#--[a-zA-Z-]{2,}|-[a-zA-Z]#`,
+   no longer `#--[a-zA-Z\-]{2,}|-[a-zA-Z]#`. A hyphen between two members
+   keeps its backslash.
  * The `word` option and `RewriteKind::Word` are gone: a word class is never
    written `\w`, which follows the locale without `u`.
    `canonicalize_char_classes` keeps a class whose members would only move
