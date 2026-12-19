@@ -13,9 +13,10 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Bridge\Symfony\Routing;
 
+use PHPRegex\Symfony\Routing\CompiledRouteMatcher;
 use PHPRegex\Symfony\Routing\RouteConflictAnalyzer;
-use PHPRegex\Symfony\Routing\RouteConflictSuggestionBuilder;
 use PHPRegex\Toolkit\Regex;
+use PHPRegex\Toolkit\Routing\RouteConflictSuggestionBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -30,14 +31,18 @@ use Symfony\Component\Routing\RouteCollection;
 
 final class RouteConflictAnalyzerTest extends TestCase
 {
+    /**
+     * The bridge reads the route and the collection natively: what the
+     * compiler gives is copied into the shape the shared analysis reads.
+     */
     #[Test]
-    public function test_the_resolvers_take_the_compiled_route_natively(): void
+    public function test_the_readers_take_the_routes_natively(): void
     {
-        foreach (['resolveHostRegex', 'resolveStaticPrefix'] as $method) {
-            $type = (new \ReflectionMethod(RouteConflictAnalyzer::class, $method))->getParameters()[0]->getType();
+        foreach ([[RouteConflictAnalyzer::class, 'definition', 1, Route::class], [CompiledRouteMatcher::class, 'compile', 0, RouteCollection::class]] as [$class, $method, $position, $expected]) {
+            $type = (new \ReflectionMethod($class, $method))->getParameters()[$position]->getType();
             $this->assertInstanceOf(\ReflectionNamedType::class, $type);
 
-            $this->assertSame(CompiledRoute::class, $type->getName(), $method.' lost its native CompiledRoute type.');
+            $this->assertSame($expected, $type->getName(), $method.' lost its native type.');
         }
     }
 

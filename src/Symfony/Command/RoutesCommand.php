@@ -14,11 +14,11 @@ declare(strict_types=1);
 namespace PHPRegex\Symfony\Command;
 
 use PHPRegex\Symfony\Analyzer\AnalysisContext;
-use PHPRegex\Symfony\Analyzer\Formatter\ConsoleReportFormatter;
 use PHPRegex\Symfony\Analyzer\RoutesAnalyzer;
-use PHPRegex\Symfony\Analyzer\SecurityReport;
 use PHPRegex\Symfony\Routing\RouteConflictAnalyzer;
-use PHPRegex\Symfony\Routing\RouteConflictSuggestionBuilder;
+use PHPRegex\Toolkit\Report\ConsoleReportFormatter;
+use PHPRegex\Toolkit\Report\SectionedReport;
+use PHPRegex\Toolkit\Routing\RouteConflictSuggestionBuilder;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -91,7 +91,7 @@ final class RoutesCommand extends Command
             debug: $output->isVerbose(),
             reachability: (bool) $input->getOption('reachability'),
         );
-        $report = new SecurityReport($this->routes->analyze($context));
+        $report = new SectionedReport($this->routes->analyze($context));
 
         $this->formatter->render($report, $io, true, $context->debug);
 

@@ -19,12 +19,13 @@ use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Symfony\Analyzer\AnalysisContext;
 use PHPRegex\Symfony\Analyzer\AnalyzerInterface;
-use PHPRegex\Symfony\Analyzer\CheckOutcome;
-use PHPRegex\Symfony\Analyzer\Formatter\ConsoleReportFormatter;
-use PHPRegex\Symfony\Analyzer\Formatter\JsonReportFormatter;
-use PHPRegex\Symfony\Analyzer\ReportSection;
-use PHPRegex\Symfony\Analyzer\SecurityReport;
 use PHPRegex\Symfony\Exception\SecurityConfigException;
+use PHPRegex\Toolkit\Console\ConsoleIo;
+use PHPRegex\Toolkit\Report\CheckOutcome;
+use PHPRegex\Toolkit\Report\ConsoleReportFormatter;
+use PHPRegex\Toolkit\Report\JsonReportFormatter;
+use PHPRegex\Toolkit\Report\ReportSection;
+use PHPRegex\Toolkit\Report\SectionedReport;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -121,6 +122,10 @@ final class AnalyzeCommand extends Command
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (null !== $refused = ConsoleIo::options($input, $this->getDefinition(), $output)) {
+            return $refused;
+        }
+
         $io = new SymfonyStyle($input, $output);
 
         $format = $this->resolveFormat($input, $io);
@@ -222,7 +227,7 @@ final class AnalyzeCommand extends Command
             }
         }
 
-        $report = new SecurityReport($sections);
+        $report = new SectionedReport($sections);
 
         if (null !== $progressBar) {
             $progressBar->finish();
@@ -352,7 +357,7 @@ final class AnalyzeCommand extends Command
     /**
      * @param array<int, string> $failOn
      */
-    private function shouldFail(SecurityReport $report, array $failOn): bool
+    private function shouldFail(SectionedReport $report, array $failOn): bool
     {
         if (\in_array('none', $failOn, true)) {
             return false;

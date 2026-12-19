@@ -14,17 +14,17 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Bridge\Symfony\Security;
 
 use PHPRegex\Symfony\Analyzer\AnalysisContext;
-use PHPRegex\Symfony\Analyzer\AnalysisIssue;
-use PHPRegex\Symfony\Analyzer\Formatter\ConsoleReportFormatter;
-use PHPRegex\Symfony\Analyzer\Formatter\JsonReportFormatter;
-use PHPRegex\Symfony\Analyzer\IssueDetail;
 use PHPRegex\Symfony\Analyzer\SecurityAnalyzer;
-use PHPRegex\Symfony\Analyzer\SecurityReport;
 use PHPRegex\Symfony\Security\SecurityAccessControlAnalyzer;
 use PHPRegex\Symfony\Security\SecurityConfigExtractor;
 use PHPRegex\Symfony\Security\SecurityConfigLocator;
 use PHPRegex\Symfony\Security\SecurityFirewallAnalyzer;
 use PHPRegex\Toolkit\Regex;
+use PHPRegex\Toolkit\Report\AnalysisIssue;
+use PHPRegex\Toolkit\Report\ConsoleReportFormatter;
+use PHPRegex\Toolkit\Report\IssueDetail;
+use PHPRegex\Toolkit\Report\JsonReportFormatter;
+use PHPRegex\Toolkit\Report\SectionedReport;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -112,7 +112,7 @@ final class SecurityAnalyzerRedosVerdictTest extends TestCase
         $this->fail('No firewall section in the security report.');
     }
 
-    private function report(): SecurityReport
+    private function report(): SectionedReport
     {
         $analyzer = new SecurityAnalyzer(
             new SecurityConfigExtractor(),
@@ -121,7 +121,7 @@ final class SecurityAnalyzerRedosVerdictTest extends TestCase
             new SecurityFirewallAnalyzer(Regex::create()),
         );
 
-        return new SecurityReport($analyzer->analyze(new AnalysisContext(
+        return new SectionedReport($analyzer->analyze(new AnalysisContext(
             null,
             null,
             securityConfigPaths: [\dirname(__DIR__, 4).'/Fixtures/Symfony/security_access_control.yaml'],

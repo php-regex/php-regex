@@ -11,18 +11,18 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Symfony\Output;
+namespace PHPRegex\Toolkit\Report;
 
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 
 /**
- * The parts of a line the bundle's reports write alike; the lines every
- * bridge writes alike are Linter\Console\ConsoleWriter's.
+ * The parts of a line the sectioned reports write alike; the lines every
+ * front end writes alike are Linter\Console\ConsoleWriter's.
  *
  * @internal
  */
-final class ConsoleWriter
+final class ReportMarkup
 {
     /**
      * A "label : value" line of a report's header, the labels padded to
@@ -59,7 +59,8 @@ final class ConsoleWriter
     }
 
     /**
-     * A subject as a string literal would spell it; "-" when there is none.
+     * A subject as a string literal would spell it, a console tag in it
+     * escaped; "-" when there is none.
      */
     public static function example(?string $example): string
     {
@@ -67,6 +68,10 @@ final class ConsoleWriter
             return '-';
         }
 
-        return DisplayEscaper::quote($example, '<fg=cyan>', '</>');
+        if ('' === $example) {
+            return DisplayEscaper::quote($example);
+        }
+
+        return '<fg=cyan>'.OutputFormatter::escape(DisplayEscaper::quote($example)).'</>';
     }
 }

@@ -43,6 +43,10 @@ final class TranspileCommand extends Command
 
     public function handle(): int
     {
+        if (null !== $refused = ConsoleIo::options($this->input, $this->getDefinition(), $this->output->getOutput())) {
+            return $refused;
+        }
+
         return ConsoleIo::write($this->output->getOutput(), TranspileCommandRunner::run(
             ConsoleIo::argument($this->input, 'pattern'),
             ConsoleIo::option($this->input, 'dialect'),

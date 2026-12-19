@@ -16,15 +16,16 @@ namespace PHPRegex\Symfony\Command;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Symfony\Analyzer\AnalysisContext;
-use PHPRegex\Symfony\Analyzer\Formatter\ConsoleReportFormatter;
 use PHPRegex\Symfony\Analyzer\SecurityAnalyzer;
-use PHPRegex\Symfony\Analyzer\SecurityReport;
 use PHPRegex\Symfony\Exception\SecurityConfigException;
 use PHPRegex\Symfony\Security\SecurityAccessControlAnalyzer;
 use PHPRegex\Symfony\Security\SecurityAccessSuggestionBuilder;
 use PHPRegex\Symfony\Security\SecurityConfigExtractor;
 use PHPRegex\Symfony\Security\SecurityConfigLocator;
 use PHPRegex\Symfony\Security\SecurityFirewallAnalyzer;
+use PHPRegex\Toolkit\Console\ConsoleIo;
+use PHPRegex\Toolkit\Report\ConsoleReportFormatter;
+use PHPRegex\Toolkit\Report\SectionedReport;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -101,6 +102,10 @@ final class SecurityCommand extends Command
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (null !== $refused = ConsoleIo::options($input, $this->getDefinition(), $output)) {
+            return $refused;
+        }
+
         $io = new SymfonyStyle($input, $output);
 
         $threshold = $this->resolveThreshold($input, $io);
@@ -135,7 +140,7 @@ final class SecurityCommand extends Command
             return Command::INVALID;
         }
 
-        $report = new SecurityReport($this->security->sections($config, $context));
+        $report = new SectionedReport($this->security->sections($config, $context));
         $this->formatter->render($report, $io, true, $context->debug);
 
         return $report->hasAnyIssues() ? Command::FAILURE : Command::SUCCESS;

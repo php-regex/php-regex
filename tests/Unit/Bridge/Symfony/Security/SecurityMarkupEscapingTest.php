@@ -15,14 +15,7 @@ namespace PHPRegex\Tests\Unit\Bridge\Symfony\Security;
 
 use PHPRegex\Redos\RedosWitness;
 use PHPRegex\Symfony\Analyzer\AnalysisContext;
-use PHPRegex\Symfony\Analyzer\AnalysisIssue;
-use PHPRegex\Symfony\Analyzer\CheckOutcome;
-use PHPRegex\Symfony\Analyzer\Formatter\ConsoleReportFormatter;
-use PHPRegex\Symfony\Analyzer\Formatter\JsonReportFormatter;
-use PHPRegex\Symfony\Analyzer\IssueDetail;
-use PHPRegex\Symfony\Analyzer\ReportSection;
 use PHPRegex\Symfony\Analyzer\SecurityAnalyzer;
-use PHPRegex\Symfony\Analyzer\SecurityReport;
 use PHPRegex\Symfony\Command\SecurityCommand;
 use PHPRegex\Symfony\Security\SecurityAccessControlAnalyzer;
 use PHPRegex\Symfony\Security\SecurityAccessSuggestionBuilder;
@@ -31,6 +24,13 @@ use PHPRegex\Symfony\Security\SecurityConfigLocator;
 use PHPRegex\Symfony\Security\SecurityFirewallAnalyzer;
 use PHPRegex\Tests\Support\TemporaryProject;
 use PHPRegex\Toolkit\Regex;
+use PHPRegex\Toolkit\Report\AnalysisIssue;
+use PHPRegex\Toolkit\Report\CheckOutcome;
+use PHPRegex\Toolkit\Report\ConsoleReportFormatter;
+use PHPRegex\Toolkit\Report\IssueDetail;
+use PHPRegex\Toolkit\Report\JsonReportFormatter;
+use PHPRegex\Toolkit\Report\ReportSection;
+use PHPRegex\Toolkit\Report\SectionedReport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -60,7 +60,7 @@ final class SecurityMarkupEscapingTest extends TestCase
     {
         $value = "é<error>x</error>\nPASS\r\t\x1B[2J\x00\x7F\u{202E}";
         $detail = new IssueDetail('Value', $value, $kind);
-        $report = new SecurityReport([new ReportSection('security', 'Security', issues: [
+        $report = new SectionedReport([new ReportSection('security', 'Security', issues: [
             new AnalysisIssue('test', CheckOutcome::Warn, 'Finding', [$detail]),
         ])]);
         $buffer = new BufferedOutput();
@@ -86,7 +86,7 @@ final class SecurityMarkupEscapingTest extends TestCase
             new SecurityAccessControlAnalyzer(Regex::create()),
             new SecurityFirewallAnalyzer(Regex::create()),
         );
-        $report = new SecurityReport($analyzer->analyze(new AnalysisContext(
+        $report = new SectionedReport($analyzer->analyze(new AnalysisContext(
             $project, null, securityConfigPaths: [$project.'/security.yaml'],
         )));
         $buffer = new BufferedOutput();
@@ -111,7 +111,7 @@ final class SecurityMarkupEscapingTest extends TestCase
     #[Test]
     public function test_console_report_prints_a_text_detail_literally(): void
     {
-        $report = new SecurityReport([new ReportSection('security_firewall', 'Security Firewall Regex', issues: [
+        $report = new SectionedReport([new ReportSection('security_firewall', 'Security Firewall Regex', issues: [
             new AnalysisIssue('redos', CheckOutcome::Critical, 'main', [new IssueDetail('Verdict', '<error>x</error>')]),
         ])]);
 
@@ -124,7 +124,7 @@ final class SecurityMarkupEscapingTest extends TestCase
     #[Test]
     public function test_the_console_report_prints_a_pattern_detail_literally(): void
     {
-        $report = new SecurityReport([new ReportSection('security_firewall', 'Security Firewall Regex', issues: [
+        $report = new SectionedReport([new ReportSection('security_firewall', 'Security Firewall Regex', issues: [
             new AnalysisIssue('redos', CheckOutcome::Critical, 'main', [new IssueDetail('Pattern', '(<error>x</error>)+', 'pattern')]),
         ])]);
 
