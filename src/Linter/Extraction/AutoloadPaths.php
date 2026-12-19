@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Extraction;
 
+use PHPRegex\Parser\Engine\LibraryPcre;
+
 /**
  * What Composer autoloads from a package it installs, read from the
  * "autoload" section of the package's own composer.json: the psr-4 and
@@ -114,7 +116,7 @@ final class AutoloadPaths
      */
     public function excludes(string $path): bool
     {
-        return null !== $this->excluded && 1 === preg_match($this->excluded, $path);
+        return null !== $this->excluded && 1 === LibraryPcre::match($this->excluded, $path);
     }
 
     /**
