@@ -55,7 +55,9 @@ final class AutoloadPaths
             return null;
         }
 
-        if (!\is_array($data)) {
+        // A list decodes to an array as an object does, and an empty one
+        // as the empty object: what opens the document tells them apart.
+        if (!\is_array($data) || !str_starts_with(ltrim($json), '{')) {
             return null;
         }
 

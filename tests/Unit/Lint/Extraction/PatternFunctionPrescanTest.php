@@ -1073,8 +1073,8 @@ final class PatternFunctionPrescanTest extends TestCase
     /**
      * A composer.json with no "autoload" gives the application nothing to
      * load, so nothing is read from the package; one that is not a JSON
-     * object says nothing, and the package is read whole, as a linked
-     * directory with no composer.json.
+     * object, a list among them, says nothing, and the package is read
+     * whole, as a linked directory with no composer.json.
      *
      * @param list<string> $expected
      */
@@ -1105,6 +1105,10 @@ final class PatternFunctionPrescanTest extends TestCase
         yield 'paths that are not strings' => ['manifest' => '{"autoload": {"psr-4": {"App\\\\": [1, null]}, "psr-0": "src", "classmap": {"a": 2}, "files": [3], "exclude-from-classmap": [4]}}', 'expected' => []];
         yield 'not JSON' => ['manifest' => '{', 'expected' => ['/b02(/']];
         yield 'not an object' => ['manifest' => '"src"', 'expected' => ['/b02(/']];
+        yield 'an empty list' => ['manifest' => ' []', 'expected' => ['/b02(/']];
+        yield 'a list' => ['manifest' => '["src"]', 'expected' => ['/b02(/']];
+        yield 'an empty object' => ['manifest' => "\n {}", 'expected' => []];
+        yield 'an object with numbered keys' => ['manifest' => '{"0": "src"}', 'expected' => []];
         yield 'no manifest' => ['manifest' => null, 'expected' => ['/b02(/']];
     }
 
