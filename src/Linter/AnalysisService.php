@@ -69,6 +69,11 @@ final class AnalysisService
 
     private const ISSUE_ID_MEANING_CHANGES = RuleCatalog::MEANING_CHANGES;
 
+    /**
+     * The identifier of each useless-flag rule, before the flag it judges.
+     */
+    private const USELESS_FLAG_PREFIX = 'regex.lint.flag.useless.';
+
     private readonly RedosSeverity $redosSeverityThreshold;
 
     private readonly IgnoreList $redosIgnoreList;
@@ -289,13 +294,15 @@ final class AnalysisService
     }
 
     /**
-     * @param array<PatternOccurrence>                                       $patterns
-     * @param (\Closure(int): void)|null                                     $done     told of each pattern analysed
-     * @param array<string, array{0: ValidationResult, 1: string|null}>|null $analyzed given, what was read of each
-     *                                                                                 pattern: its validation, the
-     *                                                                                 serialized tree of a valid one
+     * @param array<PatternOccurrence>                                                  $patterns
+     * @param (\Closure(int): void)|null                                                $done     told of each pattern analysed
+     * @param array<string, array{0: ValidationResult, 1: string|null, 2: string}>|null $analyzed given, what was read of each
+     *                                                                                            pattern: its validation, the
+     *                                                                                            serialized tree of a valid one,
+     *                                                                                            the flags the lint rules call
+     *                                                                                            useless
      *
-     * @param-out ($analyzed is null ? null : array<string, array{0: ValidationResult, 1: string|null}>) $analyzed
+     * @param-out ($analyzed is null ? null : array<string, array{0: ValidationResult, 1: string|null, 2: string}>) $analyzed
      *
      * @return list<LintIssue>
      */
@@ -323,10 +330,10 @@ final class AnalysisService
      * other versions of the range, then the lint rules and the risk
      * analysis of a pattern the floor accepts.
      *
-     * @param array<string, array{0: ValidationResult, 1: string|null}>|null $analyzed
-     * @param array<string, string>                                          $files    the files read, by name
+     * @param array<string, array{0: ValidationResult, 1: string|null, 2: string}>|null $analyzed
+     * @param array<string, string>                                                     $files    the files read, by name
      *
-     * @param-out ($analyzed is null ? null : array<string, array{0: ValidationResult, 1: string|null}>) $analyzed
+     * @param-out ($analyzed is null ? null : array<string, array{0: ValidationResult, 1: string|null, 2: string}>) $analyzed
      *
      * @return list<LintIssue>
      */
@@ -364,7 +371,7 @@ final class AnalysisService
         $validation = $this->regex->validate($occurrence->pattern);
         if (!$validation->isValid) {
             if (null !== $analyzed) {
-                $analyzed[$occurrence->pattern] = [$validation, null];
+                $analyzed[$occurrence->pattern] = [$validation, null, ''];
             }
 
             return $this->validationIssues($occurrence, $validation);
@@ -373,13 +380,12 @@ final class AnalysisService
         // Valid on the floor: a later PHP of the range may refuse it. The
         // lint rules and the risk analysis still judge the floor.
         $ast = $this->regex->parse($occurrence->pattern);
-        if (null !== $analyzed) {
-            $analyzed[$occurrence->pattern] = [$validation, AstSerializer::serialize($ast)];
-        }
-
         $issues = $this->rangeIssues($occurrence, $ast);
         $skipRiskAnalysis = $this->shouldSkipRiskAnalysis($occurrence);
         $lintIssues = $this->lintEnabled ? $this->lintIssues($occurrence, $ast, $skipRiskAnalysis, $files) : [];
+        if (null !== $analyzed) {
+            $analyzed[$occurrence->pattern] = [$validation, AstSerializer::serialize($ast), self::uselessFlags($lintIssues)];
+        }
         if ($skipRiskAnalysis) {
             return [...$issues, ...$lintIssues];
         }
@@ -396,6 +402,25 @@ final class AnalysisService
         }
 
         return [...$issues, ...$lintIssues, ...$this->riskIssues($occurrence, $validation, $redos)];
+    }
+
+    /**
+     * The flags the useless-flag rules call useless among the findings,
+     * "regex.lint.flag.useless.i" giving "i": the rewrite a run suggests
+     * drops them.
+     *
+     * @param list<LintIssue> $issues
+     */
+    private static function uselessFlags(array $issues): string
+    {
+        $flags = '';
+        foreach ($issues as $issue) {
+            if (str_starts_with((string) $issue->issueId, self::USELESS_FLAG_PREFIX)) {
+                $flags .= substr((string) $issue->issueId, \strlen(self::USELESS_FLAG_PREFIX));
+            }
+        }
+
+        return $flags;
     }
 
     /**
@@ -669,9 +694,9 @@ final class AnalysisService
     }
 
     /**
-     * @param array<PatternOccurrence>                                  $patterns
-     * @param array<string, array{0: ValidationResult, 1: string|null}> $analyzed what the analysis read of each pattern
-     * @param (\Closure(int): void)|null                                $done     told of each pattern looked at
+     * @param array<PatternOccurrence>                                             $patterns
+     * @param array<string, array{0: ValidationResult, 1: string|null, 2: string}> $analyzed what the analysis read of each pattern
+     * @param (\Closure(int): void)|null                                           $done     told of each pattern looked at
      *
      * @return list<OptimizationEntry>
      */
@@ -699,7 +724,7 @@ final class AnalysisService
     }
 
     /**
-     * @param array{0: ValidationResult, 1: string|null}|null $analyzed what the analysis read of the pattern
+     * @param array{0: ValidationResult, 1: string|null, 2: string}|null $analyzed what the analysis read of the pattern
      *
      * @return OptimizationEntry|null
      */
@@ -709,8 +734,13 @@ final class AnalysisService
             return null;
         }
 
-        [$validation, $tree] = $analyzed ?? [$this->regex->validate($occurrence->pattern), null];
+        [$validation, $tree, $uselessFlags] = $analyzed ?? [$this->regex->validate($occurrence->pattern), null, ''];
         $source = $occurrence->source;
+        // The flags of a route requirement are the router's: the rewrite is
+        // made under them, as the requirement is matched.
+        if (str_starts_with($source, 'route:')) {
+            $uselessFlags = '';
+        }
         if (!$validation->isValid) {
             return null;
         }
@@ -738,7 +768,7 @@ final class AnalysisService
         }
 
         try {
-            $optimization = (new Optimizer($this->regex))->optimize($occurrence->pattern, $options);
+            $optimization = (new Optimizer($this->regex))->optimize($occurrence->pattern, $options, $uselessFlags);
 
             // The router splices a requirement into the pattern it compiles,
             // after the text of the path and before the rest of it: a

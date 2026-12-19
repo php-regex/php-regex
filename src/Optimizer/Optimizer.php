@@ -57,9 +57,13 @@ final class Optimizer
     /**
      * Optimize a regular expression for better performance.
      *
-     * @param string                $regex   The regular expression to optimize
-     * @param OptimizerOptions|null $options What may be rewritten; null reads the defaults. A config
-     *                                       array becomes one through OptimizerOptions::fromArray()
+     * @param string                $regex       The regular expression to optimize
+     * @param OptimizerOptions|null $options     What may be rewritten; null reads the defaults. A config
+     *                                           array becomes one through OptimizerOptions::fromArray()
+     * @param string                $unusedFlags the flags the caller found the pattern does not read,
+     *                                           as the linter's useless-flag rules judge them: each "i",
+     *                                           "m", "s", "x" or "D" given goes, and the pattern without
+     *                                           them is rewritten and checked; any other flag stays
      *
      * @throws ParserException when the pattern does not parse: directly, on a delimiter or
      *                         modifier the reader refuses, or as one of its leaves
@@ -70,7 +74,7 @@ final class Optimizer
      *
      * @return OptimizationResult Optimization results with changes applied
      */
-    public function optimize(string $regex, ?OptimizerOptions $options = null): OptimizationResult
+    public function optimize(string $regex, ?OptimizerOptions $options = null, string $unusedFlags = ''): OptimizationResult
     {
         $options ??= new OptimizerOptions();
         $ast = $this->parser->parse($regex);
@@ -83,6 +87,20 @@ final class Optimizer
         // its bound with zeros only, the last before its closing brace.
         if (self::closesABraceOnAZero($regex) && ZeroRepeatReading::movesTheStart($ast->pattern)) {
             return new OptimizationResult($regex, $regex, []);
+        }
+
+        // The pattern without the flags the caller found unread matches what
+        // it matches: that one is rewritten, and checked against the rewrite
+        // under the same flags, which the check needs to prove a pattern
+        // that reads the text before where the search starts.
+        $read = $this->withoutFlags($regex, $ast, $unusedFlags);
+        if ($read !== $regex) {
+            $rewrite = $this->optimize($read, $options);
+            // The flag is named last, as the rewriter names the "s" and the
+            // "m" it drops once it has rewritten the rest.
+            $kinds = [...array_filter($rewrite->kinds, static fn (RewriteKind $kind): bool => RewriteKind::UnusedFlag !== $kind), RewriteKind::UnusedFlag];
+
+            return new OptimizationResult($regex, $rewrite->optimized, kinds: array_values($kinds), proven: $rewrite->proven);
         }
 
         $optimizer = self::rewriter($options, $options->possessive);
@@ -424,6 +442,29 @@ final class Optimizer
         } catch (ExceptionInterface) {
             return false;
         }
+    }
+
+    /**
+     * The pattern as written without the flags given that set a mode a
+     * pattern may leave unread, "i", "m", "s", "x" or "D": "u", "n" or "U"
+     * change how the pattern itself is read.
+     */
+    private function withoutFlags(string $regex, RegexNode $ast, string $unusedFlags): string
+    {
+        $flags = $ast->flags;
+        for ($i = 0, $count = \strlen($unusedFlags); $i < $count; $i++) {
+            if (str_contains('imsxD', $unusedFlags[$i])) {
+                $flags = str_replace($unusedFlags[$i], '', $flags);
+            }
+        }
+
+        if ($flags === $ast->flags) {
+            return $regex;
+        }
+
+        [$pattern, , $delimiter] = PatternParser::extractPatternAndFlags($regex, $this->parser->target());
+
+        return $delimiter.$pattern.Delimiters::closing($delimiter).$flags;
     }
 
     /**

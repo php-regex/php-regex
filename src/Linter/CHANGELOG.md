@@ -6,6 +6,12 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The rewrite a lint run suggests drops every flag its
+   `regex.lint.flag.useless.*` findings call useless, not only an `s` or an
+   `m`: `#[^a-zA-Z0-9\-\_]#is` is offered `#[^a-zA-Z0-9\-\_]#`, no longer
+   `#[^a-zA-Z0-9\-\_]#i`, and `/^<svg[\s>]/iD` is offered `/^<svg[\s>]/i`.
+   A rule the configuration turns off drops nothing, and a route
+   requirement keeps the flags the router adds.
  * The console report shows the rewrite of a pattern under `x` written on
    one line as the two lines of any other, with no `---` between them: only
    a pattern laid out over lines gets the diff of its lines.

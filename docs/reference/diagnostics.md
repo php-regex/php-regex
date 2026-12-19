@@ -279,7 +279,11 @@ vendor/bin/regex lint app/ --no-ansi
 
 Each finding opens on `file:line:column` and the pattern, then one line per issue,
 its badge (`FAIL`, `WARN` or `INFO`) and its hint, and a `TIP` for a shorter
-equivalent. Warnings alone leave the exit code at 0.
+equivalent. The `TIP` drops every flag a `regex.lint.flag.useless.*` warning
+above it calls useless: `#[^a-zA-Z0-9\-\_]#is` is offered `#[^a-zA-Z0-9\-\_]#`.
+A pattern on one line gets its `-` and `+` lines, whatever its flags; a pattern
+laid out over lines under `x` gets the diff of its lines, a `---` between the
+lines a change removes and those it adds. Warnings alone leave the exit code at 0.
 
 ### JSON Output for CI
 

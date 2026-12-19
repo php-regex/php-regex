@@ -1,0 +1,147 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Optimizer;
+
+use PHPRegex\Optimizer\Optimizer;
+use PHPRegex\Optimizer\OptimizerOptions;
+use PHPRegex\Optimizer\RewriteKind;
+use PHPRegex\Parser\RegexParser;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The flags a caller found the pattern does not read, as the linter's
+ * useless-flag rules judge them, go from the rewrite with the "s" and the
+ * "m" the optimizer drops on its own; the rest of the pattern is rewritten
+ * without them. Given none, the optimizer drops the "s" and the "m" alone.
+ */
+final class UnusedFlagsTheCallerFoundTest extends TestCase
+{
+    private const SUBJECTS = ['', 'a', 'A', 'ab', 'AB', '_', '-', '1', '1a', '1A', ' ', "\n", "a\n", "<svg>\n", '<SVG ', '<svg>', 'http://x', 'HTTPS://x', 'FTP:', '//', '%41', 'é', "<pre>a</pre>\n", "  <PRE>\nx</PRE>", '[x]', 'xyz', '9Z'];
+
+    #[Test]
+    #[DataProvider('provideUnusedFlags')]
+    public function test_the_flags_the_caller_found_unused_go(string $pattern, string $unusedFlags, string $optimized, string $withoutThem): void
+    {
+        // Oracle, PHP 8.4 / PCRE2 10.49: the rewrite finds what the pattern
+        // finds, the same groups at the same offsets.
+        foreach (self::SUBJECTS as $subject) {
+            $this->assertSame(self::matched($pattern, $subject), self::matched($optimized, $subject), \sprintf('Oracle: %s and %s differ on %s.', $pattern, $optimized, var_export($subject, true)));
+        }
+
+        foreach ([true, false] as $verifyWithAutomata) {
+            $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
+            $options = new OptimizerOptions(verifyWithAutomata: $verifyWithAutomata);
+
+            $result = $optimizer->optimize($pattern, $options, $unusedFlags);
+            $this->assertSame($optimized, $result->optimized);
+            $this->assertContains(RewriteKind::UnusedFlag, $result->kinds);
+
+            $this->assertSame($withoutThem, $optimizer->optimize($pattern, $options)->optimized, 'Given none, the optimizer drops the "s" and the "m" alone.');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, unusedFlags: string, optimized: string, withoutThem: string}>
+     */
+    public static function provideUnusedFlags(): iterable
+    {
+        yield 'an i beside an s' => ['pattern' => '#[^a-zA-Z0-9\-\_]#is', 'unusedFlags' => 'i', 'optimized' => '#[^a-zA-Z0-9\-\_]#', 'withoutThem' => '#[^a-zA-Z0-9\-\_]#i'];
+        yield 'a D alone' => ['pattern' => '/^<svg[\s>]/iD', 'unusedFlags' => 'D', 'optimized' => '/^<svg[\s>]/i', 'withoutThem' => '/^<svg[\s>]/iD'];
+        yield 'a D beside an s' => ['pattern' => '%[^:/@?&=#]+%usD', 'unusedFlags' => 'D', 'optimized' => '%[^:/@?&=#]+%u', 'withoutThem' => '%[^:/@?&=#]+%uD'];
+        yield 'an x' => ['pattern' => '~^((https?|ftp|file):)?//~xi', 'unusedFlags' => 'x', 'optimized' => '~^((https?|ftp|file):)?//~i', 'withoutThem' => '~^((https?|ftp|file):)?//~xi'];
+        yield 'an x beside a dot that reads s' => ['pattern' => '{(\s*<pre>.+?</pre>)}sx', 'unusedFlags' => 'x', 'optimized' => '{(\s*<pre>.+?</pre>)}s', 'withoutThem' => '{(\s*<pre>.+?</pre>)}sx'];
+        yield 'an x beside another rewrite' => ['pattern' => '/[0-9]{1}a/xi', 'unusedFlags' => 'x', 'optimized' => '/\da/i', 'withoutThem' => '/\da/xi'];
+        yield 'an i an inline option sets again' => ['pattern' => '/(?i)a/i', 'unusedFlags' => 'i', 'optimized' => '/(?i)a/', 'withoutThem' => '/(?i)a/i'];
+        yield 'an i beside a word boundary' => ['pattern' => '/[0-9]-\b/i', 'unusedFlags' => 'i', 'optimized' => '/\d-\b/', 'withoutThem' => '/\d-\b/i'];
+        yield 'an i beside a start anchor under m' => ['pattern' => '#(^|\s)[+-,]+([\pL\pM]+)#mui', 'unusedFlags' => 'i', 'optimized' => '#(^|\s)[+,]+([\pL\pM]+)#mu', 'withoutThem' => '#(^|\s)[+,]+([\pL\pM]+)#mui'];
+    }
+
+    /**
+     * The check compares the rewrite with the pattern under the flags left,
+     * which it needs to prove a pattern that reads the text before where the
+     * search starts: the other rewrites ship beside the flag, proven, a
+     * possessive one included.
+     */
+    #[Test]
+    #[DataProvider('provideProvenRewrites')]
+    public function test_the_rewrite_beside_the_flags_is_proven(string $pattern, string $unusedFlags, bool $possessive, string $optimized): void
+    {
+        // Oracle, PHP 8.4 / PCRE2 10.49: the rewrite finds what the pattern
+        // finds, the same groups at the same offsets.
+        foreach (self::SUBJECTS as $subject) {
+            $this->assertSame(self::matched($pattern, $subject), self::matched($optimized, $subject), \sprintf('Oracle: %s and %s differ on %s.', $pattern, $optimized, var_export($subject, true)));
+        }
+
+        $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern, new OptimizerOptions(possessive: $possessive), $unusedFlags);
+
+        $this->assertSame($optimized, $result->optimized);
+        $this->assertSame(RewriteKind::UnusedFlag, $result->kinds[\count($result->kinds) - 1], 'The flag is named last, as the "s" and the "m" are.');
+        $this->assertContains(RewriteKind::Digits, $result->kinds);
+        $this->assertCount(\count(array_unique(array_map(static fn (RewriteKind $kind): string => $kind->name, $result->kinds))), $result->kinds, 'Each kind is named once.');
+        $this->assertTrue($result->proven);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, unusedFlags: string, possessive: bool, optimized: string}>
+     */
+    public static function provideProvenRewrites(): iterable
+    {
+        yield 'a word boundary' => ['pattern' => '/[0-9]-\b/i', 'unusedFlags' => 'i', 'possessive' => false, 'optimized' => '/\d-\b/'];
+        yield 'a word boundary, possessive refused' => ['pattern' => '/[0-9]+y\b/sx', 'unusedFlags' => 'x', 'possessive' => true, 'optimized' => '/\d+y\b/'];
+        yield 'possessive' => ['pattern' => '/[0-9]+-/D', 'unusedFlags' => 'D', 'possessive' => true, 'optimized' => '/\d++-/'];
+        yield 'an s the caller names too' => ['pattern' => '/[0-9]+-/sD', 'unusedFlags' => 'sD', 'possessive' => true, 'optimized' => '/\d++-/'];
+    }
+
+    /**
+     * A flag the pattern does not hold leaves it as written.
+     */
+    #[Test]
+    public function test_a_flag_the_pattern_does_not_hold_changes_nothing(): void
+    {
+        $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize('/a.c/s', null, 'm');
+
+        $this->assertSame('/a.c/s', $result->optimized);
+        $this->assertFalse($result->isChanged());
+    }
+
+    /**
+     * Only a flag that sets a mode the pattern may leave unread goes: "u",
+     * "U" or "n" change how the pattern itself is read.
+     */
+    #[Test]
+    public function test_a_flag_that_changes_how_the_pattern_reads_stays(): void
+    {
+        // Oracle, PHP 8.4 / PCRE2 10.49: "u" decides what "." matches in "é".
+        preg_match('/./u', 'é', $withU);
+        preg_match('/./', 'é', $withoutU);
+        $this->assertSame([['é'], ["\xC3"]], [$withU, $withoutU]);
+
+        $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize('/./u', null, 'uUn');
+
+        $this->assertSame('/./u', $result->optimized);
+        $this->assertFalse($result->isChanged());
+    }
+
+    /**
+     * @return array{int|false, array<int|string, array{string, int}>}
+     */
+    private static function matched(string $pattern, string $subject): array
+    {
+        $result = preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE);
+
+        return [$result, $matches];
+    }
+}
