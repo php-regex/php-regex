@@ -21,6 +21,8 @@ Nor is a backreference that a loop around it and its group runs after an earlier
 
 The other branch of a conditional is such a way too: `/^(?(1)\1|(a))+$/` matches `aa`, its first iteration capturing `a`, its second reading it. Under a test of the group itself, the "no" branch runs only while the group is unset, and a reference to it there is reported: in `/(?:(?(1)b|\1)(a))+/` it never matches.
 
+A reference to a group that always captures an empty string is reported only where the group has always taken part by the time the reference runs. A reference to a group that did not take part fails, so where the group may be skipped the reference is a test: `/(\b)?a\1/` does not match `ba`, which `/(\b)?a/` matches, and it is not reported. The same holds for a group in another alternative, under a count that may be zero, or in a negative lookaround.
+
 **Example:**
 ```php
 // WARNING: Backreference appears before the group closes
