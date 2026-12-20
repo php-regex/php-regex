@@ -318,7 +318,18 @@ final class SearchCostProver
      * each call of the loop starts where the last match ended. Its
      * RedosSearchCost names SearchCostCause::ShortMatch. A short match
      * behind a lookaround, as in "(?<=a)a(?:a+\d)?", is given only when
-     * replayed.
+     * replayed. The retry after an empty match at a call's start may be
+     * the attempt that settles on the short match, as in "a+b|a??".
+     *
+     * Without either, the search of a call past the first, which starts
+     * after a character, where "^", "\A", "\b", "\B" or "\G" holds or
+     * fails as that character makes it: read as find() reads its search, a
+     * prefix led by that character, as "\s+$" in "^\s*|\s+$" is after a
+     * character where "^" fails. Its RedosSearchCost names
+     * SearchCostCause::UnanchoredSearch. Without any, a pattern holding a
+     * lookaround is read again with each lookaround's body in place, as
+     * find() does, so that what a body reads at each call is counted, as
+     * in "\G(?!a+b)a": such a witness is given only when replayed.
      *
      * False when the witness found goes through a shape the model does not
      * read exactly, a lookaround, an atomic body or a bounded repeat it
@@ -414,6 +425,7 @@ final class SearchCostProver
         }
 
         [$automaton, $budget] = $search;
+        $searched = $automaton;
         $pnfa = $automaton->pnfa;
         $unicode = $pnfa->unicode;
         $sets = [];
@@ -448,8 +460,10 @@ final class SearchCostProver
         // A call of the loop of every match tries the offset it is given
         // alone under the A modifier, and where a search would be tied to
         // its start, as behind "\G": the loop ends where one fails.
-        $tied = $everyMatch && (str_contains($regex->flags, 'A')
-            || false !== (self::start($regex->pattern, $sets, str_contains($regex->flags, 'm'), $unicode, $caseless, $ucp, $target, false, $anchorsDotStar, $startsAtLines ? $dotLeaves : null)[0] ?? null));
+        // Past that attempt, a call searches on as preg_match() does: a
+        // leading ".*" starts its later attempts at line starts alone.
+        $alone = $everyMatch ? self::start($regex->pattern, $sets, str_contains($regex->flags, 'm'), $unicode, $caseless, $ucp, $target, false, $anchorsDotStar, $startsAtLines ? $dotLeaves : null) : $start;
+        $tied = $everyMatch && (str_contains($regex->flags, 'A') || false !== ($alone[0] ?? null));
         $jumps = [];
         self::jumps($regex->pattern, $sets, $unicode, $caseless, $ucp, $target, $jumps);
         // "(*NOTEMPTY)" refuses an empty match at every attempt,
@@ -517,6 +531,53 @@ final class SearchCostProver
                 $cause = null === $found ? SearchCostCause::ShortMatch : SearchCostCause::EmptyMatchRetry;
                 $found ??= $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied, $capped);
                 $exact = false;
+            }
+
+            // The body of a lookaround runs at every call that reaches it:
+            // read in place, a branch tried first that ends nowhere, with
+            // the lookaround taken to hold after it, a body that reads the
+            // rest of the run before a short or an empty match makes each
+            // call pay it, as "(?!a+b)" does in "\G(?!a+b)a". That is not
+            // the way the engine goes: the witness is not read exactly.
+            if ($everyMatch && null === $found && !$matchLoop && [] !== $pnfa->marks) {
+                $pnfa = (new PnfaBuilder($regex, $budget, self::MAX_MATCH_WORDS, $target, true, true))->build()[0];
+                // A body read in place may look at the character before the
+                // attempt: its calls start after each kind of character.
+                $automaton = new ItemAutomaton($pnfa, $budget, $pnfa->looksBehindStart ? self::CONTEXTS : [ItemAutomaton::CONTEXT_START]);
+                $starts = self::starts($automaton, $first, $unicode);
+                $found = null === $refused ? null : $this->retryWitness($automaton, $budget, $required, $lineStart ? $lineEnds : null, $afterReturn, $jumps, $pnfa->readsFinalNewline, $refused, $starts, true, $tied, $capped);
+                $cause = null === $found ? SearchCostCause::ShortMatch : SearchCostCause::EmptyMatchRetry;
+                $found ??= $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied, $capped);
+                $exact = false;
+                // The replay counts what the body's repeats read too.
+                foreach ($pnfa->sets as $state => $set) {
+                    if (Pnfa::CHAR === $pnfa->kinds[$state]) {
+                        $sets[$pnfa->offsets[$state] ?? 0] ??= $set;
+                    }
+                }
+            }
+
+            // A call of the loop past the first starts where the last match
+            // ended, past the subject's start: "^" without m and "\A" fail
+            // there, "^" under m holds after a newline alone, "\b" at the
+            // edge of a word. Where the first call ends on an empty match
+            // such an assertion lets it make, the next one searches the run
+            // with what is left of the pattern, as "\s+$" does in
+            // "^\s*|\s+$": read as the search of preg_match() is, from the
+            // attempt that starts that call. A call tied to its start tries
+            // one attempt.
+            if ($everyMatch && null === $found && !$tied && $searched->pnfa->looksBehindStart) {
+                $refusedAlone = match (true) {
+                    \in_array('NOTEMPTY', $startOptions, true) => self::EMPTY_REFUSED_AT_START | self::EMPTY_REFUSED_LATER,
+                    $emptyRefused => self::EMPTY_REFUSED_AT_START,
+                    default => 0,
+                };
+                $found = $this->laterCall($searched, $budget, $required, true === ($alone[1] ?? null) ? $lineEnds : null, $afterReturn, $jumps, $refusedAlone, self::starts($searched, $first, $unicode), !$matchLoop, $capped);
+                if (null !== $found) {
+                    $pnfa = $searched->pnfa;
+                    $cause = SearchCostCause::UnanchoredSearch;
+                    $exact = [] === $pnfa->marks && $found['exact'];
+                }
             }
 
             // The loop of a lazy Strings::matchAll() is not read so: behind a
@@ -587,7 +648,10 @@ final class SearchCostProver
         // runs there.
         // "\G" holds where a replay pins an attempt, as it does at each call
         // of the loop of every match, never at a later attempt of a search.
-        $pinnable = $everyMatch || !self::holds($regex->pattern, static fn (NodeInterface $node): bool => $node instanceof AssertionNode && 'G' === $node->value);
+        // The search of a later call of the loop of every match is one search
+        // of its own: past its first attempt, "\G" holds nowhere.
+        $laterCall = $everyMatch && SearchCostCause::UnanchoredSearch === $cause;
+        $pinnable = ($everyMatch && !$laterCall) || !self::holds($regex->pattern, static fn (NodeInterface $node): bool => $node instanceof AssertionNode && 'G' === $node->value);
         $counted = self::countingReads($pattern, $regex, $sets, $unicode, $caseless, $ucp, $pnfa->madePossessive, $target);
         $replayed = null;
         $measured = true;
@@ -595,15 +659,17 @@ final class SearchCostProver
         // the loop of every match never makes, past a first call that
         // matches the whole run, or between calls that pass over them: that
         // loop is followed from the subject's start first, and the replay
-        // pins two of its own calls.
-        $fromTheStart = $everyMatch && !$exact;
+        // pins two of its own calls. The replay of a later call follows
+        // that loop itself.
+        $fromTheStart = $everyMatch && !$exact && !$laterCall;
 
         try {
-            CharacterTables::under($target->locale, function () use ($pinnable, $breakers, $counted, $prefix, $run, $options, $cause, $matchLoop, $fromTheStart, &$replayed, &$measured): void {
+            CharacterTables::under($target->locale, function () use ($pinnable, $breakers, $counted, $prefix, $run, $options, $cause, $matchLoop, $fromTheStart, $laterCall, &$replayed, &$measured): void {
                 foreach ($pinnable ? $breakers : [] as $breaker) {
                     $calls = $fromTheStart ? $this->replayer->callsFromTheStart($counted, $prefix, $run, $breaker, $options, !$matchLoop) : null;
                     $pinned = $calls ?: null;
                     $replays = $fromTheStart && null === $pinned ? $calls : match (true) {
+                        $laterCall => $this->replayer->replaysLaterCall($counted, $prefix, $run, $breaker, $options, !$matchLoop),
                         $matchLoop => $this->replayer->replaysMatchLoop($counted, $prefix, $run, $breaker, $options, $pinned),
                         default => match ($cause) {
                             SearchCostCause::ShortMatch => $this->replayer->replaysShortMatches($counted, $prefix, $run, $breaker, $options, $pinned),
@@ -1491,6 +1557,139 @@ final class SearchCostProver
     }
 
     /**
+     * The witness of the search a later call of the loop of every match
+     * runs: the call starts after a character, where "^" without m and
+     * "\A" fail and "\G" holds, and its search reads the run as the search
+     * of preg_match() does, each of its attempts to the end of the run.
+     * That character leads the witness. The witness is read exactly where
+     * the first call ends on an empty match before it, at the subject's
+     * start, and the retry PHP makes there fails on the whole witness, so
+     * that the next call starts right after it; a loop of preg_match()
+     * calls goes one byte on, which under u that character must be. Where
+     * a call starts after a character of each kind the same way the
+     * search starts at the subject's start, nothing is read: that search
+     * gave no witness.
+     *
+     * @param array{int, ?int}|null $required  as witness() takes it
+     * @param CharSet|null          $lineStart as witness() takes it
+     * @param array<int, true>      $jumps
+     * @param int                   $refused   the attempts of that search that refuse an empty match
+     * @param array<int, int>|null  $starts
+     * @param bool                  $retries   whether the loop is PHP's own, which retries after an empty
+     *                                         match, or one of preg_match() calls
+     *
+     * @param-out bool $capped
+     *
+     * @throws ModelLimitException
+     *
+     * @return array{prefix: list<int>, run: list<int>, breakers: non-empty-list<list<int>>, exact: bool}|null
+     */
+    private function laterCall(ItemAutomaton $automaton, Budget $budget, ?array $required, ?CharSet $lineStart, bool $afterReturn, array $jumps, int $refused, ?array $starts, bool $retries, bool &$capped): ?array
+    {
+        // The characters a call may start after, by the kind each leaves.
+        // PCRE2 tries the offset a call is given whatever comes before it,
+        // a leading ".*" too, and its later attempts at line starts alone.
+        $after = [];
+        foreach ([...$automaton->representatives, ...($automaton->pnfa->hasLineStart ? [0x0A] : [])] as $character) {
+            $after[self::contextOf($automaton, $character)][$character] = true;
+        }
+
+        $inexact = null;
+        $read = [];
+        foreach ($after as $context => $characters) {
+            $lead = $automaton->searchStart($context);
+            $key = implode(',', $lead);
+            if ($lead === $automaton->initials[0]['items'] || isset($read[$key])) {
+                continue;
+            }
+
+            $read[$key] = true;
+            $found = $this->witness($automaton, $budget, $required, $lineStart, $afterReturn, $jumps, $automaton->pnfa->readsFinalNewline, $refused, $starts, $capped, $lead);
+            if (null === $found) {
+                continue;
+            }
+
+            foreach ($characters as $character => $_) {
+                $breakers = array_values(array_filter(
+                    $found['breakers'],
+                    static fn (array $breaker): bool => (!$automaton->pnfa->unicode || $retries || $character < 0x80)
+                        && self::endsBefore($automaton, $character, $found['prefix'], $found['run'], $breaker, $retries),
+                ));
+                if ([] !== $breakers) {
+                    return ['prefix' => [$character, ...$found['prefix']], 'run' => $found['run'], 'breakers' => $breakers, 'exact' => true];
+                }
+            }
+
+            $inexact ??= ['prefix' => [array_key_first($characters), ...$found['prefix']], 'run' => $found['run'], 'breakers' => $found['breakers'], 'exact' => false];
+        }
+
+        return $inexact;
+    }
+
+    /**
+     * Whether the first call of the loop of every match, on the character,
+     * the prefix, the run repeated any number of times and the breaker,
+     * ends on an empty match where the subject starts, and the retry PHP
+     * makes there, which refuses it, fails on all of it: the next call
+     * starts after the character. A loop of preg_match() calls makes no
+     * retry.
+     *
+     * @param list<int> $prefix  characters
+     * @param list<int> $run     characters
+     * @param list<int> $breaker characters
+     *
+     * @throws ModelLimitException
+     */
+    private static function endsBefore(ItemAutomaton $automaton, int $character, array $prefix, array $run, array $breaker, bool $retries): bool
+    {
+        $start = $automaton->initials[0]['items'];
+        if (!self::matchesEmptyBefore($automaton, $start, $character)) {
+            return false;
+        }
+
+        if (!$retries) {
+            return true;
+        }
+
+        $set = self::readWord($automaton, self::attempt($automaton, $start, self::EMPTY_REFUSED_AT_START, self::EMPTY_REFUSED_AT_START), [$character, ...$prefix]);
+
+        // The run repeated any number of times: the sets at the end of each
+        // word, until they repeat, each before the breaker.
+        $seen = [];
+        while (null !== $set && !isset($seen[$key = implode(',', array_keys($set))])) {
+            $seen[$key] = true;
+            $set = self::readWord($automaton, $set, $run);
+            $end = null === $set ? null : self::readWord($automaton, $set, $breaker);
+            if (null === $end || $automaton->acceptsAtEnd($end)) {
+                return false;
+            }
+        }
+
+        return null !== $set;
+    }
+
+    /**
+     * The items alive once the word is read from the set, as stepSet()
+     * gives them; null where one of them succeeds on the way.
+     *
+     * @param array<int, true> $set
+     * @param list<int>        $word characters
+     *
+     * @return array<int, true>|null
+     */
+    private static function readWord(ItemAutomaton $automaton, array $set, array $word): ?array
+    {
+        foreach ($word as $read) {
+            $set = $automaton->stepSet($set, $automaton->classOf($read));
+            if (null === $set) {
+                return null;
+            }
+        }
+
+        return $set;
+    }
+
+    /**
      * The first run word that enters its own cycle and that no attempt it
      * starts succeeds on, after the shortest prefix that
      * keeps the first attempt from succeeding, with the breakers found after
@@ -1511,6 +1710,9 @@ final class SearchCostProver
      *                                            when one starts anywhere
      * @param bool                  $capped       whether a run may lie unread: past the run words tried for the
      *                                            retry, past what is read over the attempts alive otherwise
+     * @param list<int>|null        $lead         the items of the attempt the search starts with: the one at the
+     *                                            subject's start when null, or the one of a later call of the
+     *                                            loop of every match
      *
      * @param-out bool $capped
      *
@@ -1518,7 +1720,7 @@ final class SearchCostProver
      *
      * @return array{prefix: list<int>, run: list<int>, breakers: non-empty-list<list<int>>}|null
      */
-    private function witness(ItemAutomaton $automaton, Budget $budget, ?array $required, ?CharSet $lineStart, bool $afterReturn, array $jumps, bool $finalNewline, int $refused, ?array $starts, bool &$capped): ?array
+    private function witness(ItemAutomaton $automaton, Budget $budget, ?array $required, ?CharSet $lineStart, bool $afterReturn, array $jumps, bool $finalNewline, int $refused, ?array $starts, bool &$capped, ?array $lead = null): ?array
     {
         $prefixes = [[]];
         for ($class = 0; $class < $automaton->classCount() && \count($prefixes) <= self::MAX_PREFIXES; $class++) {
@@ -1551,9 +1753,9 @@ final class SearchCostProver
             // reads the run too, and no attempt succeeds inside it.
             foreach ($prefixes as $prefix) {
                 $first = [] === $prefix
-                    ? self::attempt($automaton, $automaton->initials[0]['items'], $refused, self::EMPTY_REFUSED_AT_START)
+                    ? self::attempt($automaton, $lead ?? $automaton->initials[0]['items'], $refused, self::EMPTY_REFUSED_AT_START)
                     : self::later($automaton, $automaton->representatives[$prefix[\count($prefix) - 1]], $refused);
-                $inside = $this->entersItself($automaton, $budget, $first, $word, $jumps) ? $this->runEnd($automaton, $prefix, $word, $refused) : null;
+                $inside = $this->entersItself($automaton, $budget, $first, $word, $jumps) ? $this->runEnd($automaton, $prefix, $word, $refused, $lead) : null;
                 if (null === $inside) {
                     continue;
                 }
@@ -1582,7 +1784,7 @@ final class SearchCostProver
         }
 
         $read = true;
-        $found = $this->liveWitness($automaton, $budget, $required, $lineStart, $afterReturn, $jumps, $finalNewline, $refused, $starts, $read);
+        $found = $this->liveWitness($automaton, $budget, $required, $lineStart, $afterReturn, $jumps, $finalNewline, $refused, $starts, $read, $lead);
         $capped = $capped || !$read;
 
         return $found;
@@ -1603,6 +1805,7 @@ final class SearchCostProver
      * @param array<int, true>      $jumps
      * @param array<int, int>|null  $starts
      * @param bool                  $read     whether every run was read: each gave a witness or costs nothing
+     * @param list<int>|null        $lead     as witness() takes it
      *
      * @param-out bool $read
      *
@@ -1610,7 +1813,7 @@ final class SearchCostProver
      *
      * @return array{prefix: list<int>, run: list<int>, breakers: non-empty-list<list<int>>}|null
      */
-    private function liveWitness(ItemAutomaton $automaton, Budget $budget, ?array $required, ?CharSet $lineStart, bool $afterReturn, array $jumps, bool $finalNewline, int $refused, ?array $starts, bool &$read): ?array
+    private function liveWitness(ItemAutomaton $automaton, Budget $budget, ?array $required, ?CharSet $lineStart, bool $afterReturn, array $jumps, bool $finalNewline, int $refused, ?array $starts, bool &$read, ?array $lead = null): ?array
     {
         // Under "(*CRLF)" a line starts after a line feed only where a
         // carriage return comes before it. The sets tell where the carriage
@@ -1619,7 +1822,7 @@ final class SearchCostProver
         // and the search goes unread.
         $return = $afterReturn && null !== $lineStart ? $automaton->classOf(0x0D) : null;
         $told = null === $return || 0x0D === $automaton->representatives[$return];
-        $first = self::attempt($automaton, $automaton->initials[0]['items'], $refused, self::EMPTY_REFUSED_AT_START);
+        $first = self::attempt($automaton, $lead ?? $automaton->initials[0]['items'], $refused, self::EMPTY_REFUSED_AT_START);
         $later = [];
         $lines = null === $lineStart ? null : [];
         foreach ($automaton->representatives as $class => $character) {
@@ -1649,7 +1852,7 @@ final class SearchCostProver
             null,
         ));
         foreach ($runs->runs() as [$prefix, $word, $inside]) {
-            $found = $this->liveWitnessOf($automaton, $budget, $prefix, $word, $inside, $required, $jumps, $finalNewline, $refused, $starts);
+            $found = $this->liveWitnessOf($automaton, $budget, $prefix, $word, $inside, $required, $jumps, $finalNewline, $refused, $starts, $lead);
             if (\is_array($found)) {
                 return $found;
             }
@@ -1675,12 +1878,13 @@ final class SearchCostProver
      * @param array{int, ?int}|null $required
      * @param array<int, true>      $jumps
      * @param array<int, int>|null  $starts
+     * @param list<int>|null        $lead     as witness() takes it
      *
      * @throws ModelLimitException
      *
      * @return array{prefix: list<int>, run: list<int>, breakers: non-empty-list<list<int>>}|false|null
      */
-    private function liveWitnessOf(ItemAutomaton $automaton, Budget $budget, array $prefix, array $word, array $inside, ?array $required, array $jumps, bool $finalNewline, int $refused, ?array $starts): array|false|null
+    private function liveWitnessOf(ItemAutomaton $automaton, Budget $budget, array $prefix, array $word, array $inside, ?array $required, array $jumps, bool $finalNewline, int $refused, ?array $starts, ?array $lead = null): array|false|null
     {
         $last = $automaton->representatives[$word[\count($word) - 1]];
         $run = self::characters($automaton, $word, $starts);
@@ -1700,9 +1904,9 @@ final class SearchCostProver
         $repeated = self::repeatedBy($word);
         foreach (false === $breaker ? [] : [...$prefixes, $prefix] as $leading) {
             $first = [] === $leading
-                ? self::attempt($automaton, $automaton->initials[0]['items'], $refused, self::EMPTY_REFUSED_AT_START)
+                ? self::attempt($automaton, $lead ?? $automaton->initials[0]['items'], $refused, self::EMPTY_REFUSED_AT_START)
                 : self::later($automaton, $automaton->representatives[$leading[\count($leading) - 1]], $refused);
-            $end = $this->entersItself($automaton, $budget, $first, $repeated, $jumps) ? $this->runEnd($automaton, $leading, $repeated, $refused) : null;
+            $end = $this->entersItself($automaton, $budget, $first, $repeated, $jumps) ? $this->runEnd($automaton, $leading, $repeated, $refused, $lead) : null;
             $breakers = null === $end ? [] : $this->breakers($automaton, $budget, $end, $missing, $finalNewline ? $last : null);
             if ([] !== $breakers) {
                 return [
@@ -1919,14 +2123,28 @@ final class SearchCostProver
         $calls = [[0, $automaton->initials[0]['items']]];
         $started = [];
         $after = [];
+        // PHP's own loop retries after an empty match, unless the pattern
+        // refuses every one at the start of a call.
+        $retries = !$emptyToo && !$emptyRefused;
         for ($index = 0; $index < \count($calls); $index++) {
             [$phase, $items] = $calls[$index];
-            $match = self::attemptMatch($automaton, $budget, $items, $word, $phase, $emptyRefused, $starts, $emptyToo, $exact, $capped);
+            $match = self::attemptMatch($automaton, $budget, $items, $word, $phase, $emptyRefused, $starts, $emptyToo || $retries, $exact, $capped);
             for ($moved = 0; 0 === $index && $searches && false === $match && $moved < $length; $moved++) {
                 $items = $automaton->laterStart(self::contextOf($automaton, $automaton->representatives[$word[$phase]]));
                 $phase = ($phase + 1) % $length;
-                $match = self::attemptMatch($automaton, $budget, $items, $word, $phase, $emptyRefused, $starts, $emptyToo, $exact, $capped);
+                $match = self::attemptMatch($automaton, $budget, $items, $word, $phase, $emptyRefused, $starts, $emptyToo || $retries, $exact, $capped);
                 $started[0] = false;
+            }
+
+            // After an empty match PHP calls the engine again where it
+            // stands, refusing an empty match there: that retry tries the
+            // paths the attempt tried before its empty match again, and the
+            // ones after it, and the call ends on its short match. The
+            // paths it tries first may read the rest of the run, as the
+            // "a+b" of "a+b|a??" and of "|a+b|a" does before one "a"
+            // matches.
+            if ($retries && \is_array($match) && 0 === $match[0]) {
+                $match = self::attemptMatch($automaton, $budget, $items, $word, $phase, true, $starts, false, $exact, $capped);
             }
 
             if (!\is_array($match)) {
@@ -2866,19 +3084,20 @@ final class SearchCostProver
      * @param list<int>           $prefix  classes
      * @param non-empty-list<int> $word
      * @param int                 $refused the attempts that refuse an empty match
+     * @param list<int>|null      $lead    as witness() takes it
      *
      * @throws ModelLimitException
      *
      * @return array<int, true>|null
      */
-    private function runEnd(ItemAutomaton $automaton, array $prefix, array $word, int $refused): ?array
+    private function runEnd(ItemAutomaton $automaton, array $prefix, array $word, int $refused, ?array $lead = null): ?array
     {
         $later = [];
         foreach ($word as $index => $class) {
             $later[$index + 1 === \count($word) ? 0 : $index + 1] = self::later($automaton, $automaton->representatives[$class], $refused);
         }
 
-        $current = self::attempt($automaton, $automaton->initials[0]['items'], $refused, self::EMPTY_REFUSED_AT_START);
+        $current = self::attempt($automaton, $lead ?? $automaton->initials[0]['items'], $refused, self::EMPTY_REFUSED_AT_START);
         foreach ($prefix as $class) {
             $current = $automaton->stepSet($current, $class);
             if (null === $current) {

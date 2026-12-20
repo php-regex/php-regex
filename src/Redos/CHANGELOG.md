@@ -405,6 +405,27 @@ CHANGELOG
    run. The linter and the PHPStan extension ask for it at the calls that
    run such a loop; `RedosAnalyzer::analyze()` keeps the cost of the
    functions that look for every match.
+ * The search of every match reads three shapes it proved safe though
+   quadratic, each measured with `pcre.jit=0`. A call past the first, which
+   starts where `^` without `m` and `\A` fail, `^` under `m` holds after a
+   newline alone and `\b` at the edge of a word, is read as a search of its
+   own, its witness led by the character it starts after:
+   `/^\s*|\s+$/` through `preg_replace()` (1,320 ms on 16,000 spaces between
+   two `x`), `/^\s*|\s*$/`, `/a*\A/`, `/\s*^/m` and `/b*\b/` are reported
+   with `$cause` `UnanchoredSearch` and the message `Quadratic search past
+   the first match`. The retry after an empty match that reads the run,
+   then matches short, is read as short matches: `/a+b|a??/` (127 ms
+   through `preg_match_all()` on 16,000 `a`), `/|a+b|a/` and
+   `/a+b|(?:)|aa/`; confirmed mode replays that retry too. What a
+   lookaround's body reads at each call is read, with each body in place,
+   where the search of every match gives no witness otherwise: such a
+   witness stands on the replay alone, so `/\G(?!a+b)a/` (63 ms),
+   `/(?=a+)a/A` and `/|(?!a*b)/` are reported in confirmed mode and no
+   longer proven safe in theoretical mode. Linear patterns pay for it:
+   `/(?! +)[^x]/A`, whose lookahead ends each call on a run of spaces, is
+   no longer proven safe either. `/(?:a+\d)?|a/` is now reported for the
+   functions that look for every match, as for a lazy
+   `Strings::matchAll()`.
  * The search cost lets the attempts after the run match: the search tries
    those the breaker starts, and the one at the subject's end, once every
    attempt of the run has read to its end and failed. `/\s*$/` (131, 521

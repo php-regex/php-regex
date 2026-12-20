@@ -69,6 +69,19 @@ interface SearchCostReplayerInterface
     public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): ?bool;
 
     /**
+     * Whether the loop of the functions that look for every match,
+     * followed from the subject's start, makes a call at or before the
+     * run's start that searches the whole run without a match before the
+     * breaker, its attempts inside the run each reading what is left of
+     * it; null when the limits of the options leave the replay unable to
+     * finish its count.
+     *
+     * @param bool $retries whether the loop is PHP's own, which retries after an empty match, or
+     *                      one of preg_match() calls, which goes one byte on
+     */
+    public function replaysLaterCall(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): ?bool;
+
+    /**
      * The two calls of the loop of every match, followed from the subject's
      * start, that the replays of that loop pin: the first it makes a quarter
      * through the run or past it, and the first it makes a quarter of the

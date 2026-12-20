@@ -264,8 +264,9 @@ final class RedosMatchLoopSearchCostTest extends TestCase
      * preg_match_all() makes there reads the rest of the run. The cost of
      * the functions that look for every match is not the cost of this
      * loop, and the reverse: after the empty match of "(?:a+\d)?|a", which
-     * the attempt finds once it has read the run, PHP's retry ends on the
-     * "a", and that loop is not read.
+     * the attempt finds once it has read the run, PHP's retry reads the run
+     * again before it ends on the "a": a cost of short matches for the
+     * functions that look for every match too.
      */
     #[Test]
     public function test_match_loop_makes_no_retry_after_an_empty_match(): void
@@ -283,7 +284,7 @@ final class RedosMatchLoopSearchCostTest extends TestCase
         $this->assertNull($analyzer->analyzeMatchLoop($lazy)->everyMatchSearchCost, $lazy.' through the loop');
 
         $branch = '/(?:a+\d)?|a/';
-        $this->assertNull($analyzer->analyze($branch)->everyMatchSearchCost, $branch.' through the functions that look for every match');
+        $this->assertSame(SearchCostCause::ShortMatch, $analyzer->analyze($branch)->everyMatchSearchCost?->cause, $branch.' through the functions that look for every match');
         $this->assertSame(SearchCostCause::ShortMatch, $analyzer->analyzeMatchLoop($branch)->everyMatchSearchCost?->cause, $branch.' through the loop');
     }
 

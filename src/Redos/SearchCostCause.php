@@ -25,7 +25,9 @@ enum SearchCostCause: string
     /**
      * The unanchored search starts an attempt at each position of the run,
      * and each fails on the breaker: the cost of every search,
-     * RedosAnalysis::$searchCost.
+     * RedosAnalysis::$searchCost. For RedosAnalysis::$everyMatchSearchCost,
+     * that search is the one of a call past the first, which starts where
+     * an assertion that held for the first no longer does.
      */
     case UnanchoredSearch = 'unanchored_search';
 

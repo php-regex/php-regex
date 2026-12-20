@@ -242,6 +242,16 @@ final class RedosVerdict
             );
         }
 
+        // A call past the first searches the run where an assertion that
+        // held for the first one no longer does.
+        if (SearchCostCause::UnanchoredSearch === $cost->cause) {
+            return \sprintf(
+                "Quadratic search past the first match: one attempt is linear (proven), and preg_match() stops at its first match, but %s() starts its next calls where the last match ended, where \"^\" and \"\\A\" no longer hold, \"^\" under m holds after a newline alone and \"\\b\" at the edge of a word, and one of them searches the run with what is left of the pattern, each of its attempts reading to the end of the run; that is quadratic in PCRE2's interpreter (pcre.jit=0, a build without JIT, or (*NO_JIT)), and the JIT may avoid it for some patterns. Severity: %s.",
+                $function,
+                Ascii::upper(self::searchSeverity()->value),
+            );
+        }
+
         return \sprintf(
             "Quadratic search after an empty match: one attempt is linear (proven), but %s() finds an empty match at each position of the run and, as PHP does after every empty match, tries that position again for a non-empty one, which reads to the end of the run; PHP runs that retry in PCRE2's interpreter, whatever pcre.jit. Severity: %s.",
             $function,
@@ -257,6 +267,20 @@ final class RedosVerdict
      */
     public static function everyMatchEvidence(RedosSearchCost $cost, string $pcreVersion): array
     {
+        if (SearchCostCause::UnanchoredSearch === $cost->cause) {
+            return [
+                'Attack: '.$cost->render().'.',
+                'pcre.backtrack_limit does not stop it: the limit counts each attempt apart.',
+                ...match ($cost->replayed) {
+                    true => [\sprintf('Replayed on PCRE2 %s without the JIT: an attempt of that call started further from the end of the run takes more steps.', $pcreVersion)],
+                    false => [\sprintf('Not confirmed by the step replay on PCRE2 %s.', $pcreVersion)],
+                    null => [],
+                },
+                'preg_match() and preg_grep() stop at the first match, before the run.',
+                'Bound the length of the run; an alternative tied to the subject\'s start does not protect the others past it.',
+            ];
+        }
+
         $lines = [
             'Attack: '.$cost->render().'.',
             'pcre.backtrack_limit does not stop it: the limit counts each call apart.',

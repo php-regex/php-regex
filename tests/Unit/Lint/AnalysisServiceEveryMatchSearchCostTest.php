@@ -259,6 +259,60 @@ final class AnalysisServiceEveryMatchSearchCostTest extends TestCase
     }
 
     /**
+     * The words of the finding when a call of the loop past the first
+     * searches the run, frozen in the hints a report shows.
+     */
+    #[Test]
+    public function test_every_match_search_cost_words_of_a_later_call(): void
+    {
+        $cost = new RedosSearchCost(2, SearchCostCause::UnanchoredSearch, '!', ' ', '!', false);
+
+        $this->assertSame(
+            "Quadratic search past the first match: one attempt is linear (proven), and preg_match() stops at its first match, but preg_replace() starts its next calls where the last match ended, where \"^\" and \"\\A\" no longer hold, \"^\" under m holds after a newline alone and \"\\b\" at the edge of a word, and one of them searches the run with what is left of the pattern, each of its attempts reading to the end of the run; that is quadratic in PCRE2's interpreter (pcre.jit=0, a build without JIT, or (*NO_JIT)), and the JIT may avoid it for some patterns. Severity: MEDIUM.",
+            RedosVerdict::everyMatchMessage('preg_replace', $cost),
+        );
+
+        $this->assertSame([
+            'Attack: "!" . " " x n . "!".',
+            'pcre.backtrack_limit does not stop it: the limit counts each attempt apart.',
+            'preg_match() and preg_grep() stop at the first match, before the run.',
+            'Bound the length of the run; an alternative tied to the subject\'s start does not protect the others past it.',
+        ], RedosVerdict::everyMatchEvidence($cost, '10.49'));
+
+        $this->assertContains('Replayed on PCRE2 10.49 without the JIT: an attempt of that call started further from the end of the run takes more steps.', RedosVerdict::everyMatchEvidence(new RedosSearchCost(2, SearchCostCause::UnanchoredSearch, '!', ' ', '!', false, true), '10.49'));
+        $this->assertContains('Not confirmed by the step replay on PCRE2 10.49.', RedosVerdict::everyMatchEvidence(new RedosSearchCost(2, SearchCostCause::UnanchoredSearch, '!', ' ', '!', false, false), '10.49'));
+    }
+
+    /**
+     * "^\s*|\s+$" ends its first call on the empty match "^\s*" makes at
+     * the subject's start; the next call starts past it, where "^" fails,
+     * and "\s+$" reads the rest of the run from each of its positions: the
+     * cost is raised at the calls that loop, in the words of a later call.
+     */
+    #[Test]
+    public function test_every_match_search_cost_of_a_later_call_is_raised_at_the_calls_that_loop(): void
+    {
+        $pattern = '/^\s*|\s+$/';
+        $subject = 'x'.str_repeat(' ', 1000).'x';
+        $this->assertSame(1, preg_match_all(PcreInterpreter::pattern($pattern), $subject), 'Oracle: preg_match_all() finds more than the empty match at the subject\'s start.');
+        $attempt = PcreAttemptSteps::pinned($pattern);
+        $this->assertGreaterThanOrEqual(250, PcreAttemptSteps::steps($attempt, $subject, 251) - PcreAttemptSteps::steps($attempt, $subject, 501), 'Oracle: the attempts of the second call do not read the run.');
+
+        $issues = self::searchIssues(self::service('medium'), new PatternOccurrence($pattern, 'file.php', 1, 'preg_replace()', everyMatch: 'preg_replace'));
+
+        $this->assertCount(1, $issues);
+        $analysis = $issues[0]->analysis;
+        $this->assertInstanceOf(RedosAnalysis::class, $analysis);
+        $cost = $analysis->everyMatchSearchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $cost);
+        $this->assertSame(SearchCostCause::UnanchoredSearch, $cost->cause);
+        $this->assertStringStartsWith('Quadratic search past the first match:', (string) $issues[0]->message);
+        $this->assertSame(RedosVerdict::everyMatchEvidence($cost, $analysis->pcreVersion), $issues[0]->hints);
+
+        $this->assertSame([], self::searchIssues(self::service('low'), new PatternOccurrence($pattern, 'file.php', 1, 'preg_match()')));
+    }
+
+    /**
      * Each short match of "a*b|a" on a run of "a" is found after "a*b"
      * read the rest of the run: the cost is raised at the calls that loop,
      * in the words of short matches, and not at preg_match().

@@ -225,31 +225,45 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     lookaround is read so too, before the short matches: `/(?<=a)(?:a+\d)?/` is reported (133 ms). A lazy
     `Strings::matchAll()` does not read its short matches behind a lookaround: where it finds no witness, its
     search goes unread, as for `/(?=a)a(?:a+\d)?/A` (18 then 67 ms on 8,000 then 16,000 `a`).
-  - **A call that starts past the place where an assertion holds** is not read as a search of its own. `^` without
-    `m` and `\A` hold at the subject's start alone, `^` under `m` after a newline, `\b` at the edge of a word: the
-    first call may end on an empty match there, and each call after it starts further on, where the assertion
-    fails, and searches the run with what is left of the pattern. The analysis reads the search from the subject's
-    start: it holds no witness and leaves nothing unread, so `isProvenSafe()` is true, though the loop is quadratic
-    in the interpreter. Measured with PHP 8.4.28 and PCRE2 10.49, n = 2,000 / 4,000 / 8,000 / 16,000, `pcre.jit=0`:
-    `/^\s*|\s+$/` through `preg_replace()` on `"x" . " " x n . "x"` takes 22 / 82 / 330 / 1,320 ms, `\s+$` reading
-    the rest of the run at every offset, where `preg_match()` takes 0.01 ms; so do `/^\s*|\s*$/` (20 / 83 / 330 /
-    1,330 ms), `/a*\A/` on `"b" . "a" x n . "b"` (20 / 79 / 310 / 1,240 ms), `/\s*^/m` on `"x\n" . " " x n . "x"`
-    (21 / 87 / 350 / 1,360 ms) and `/b*\b/` on `"\n" . "b" x n . "1"` (25 / 98 / 390 / 1,580 ms). With `pcre.jit=1`
-    each takes 0.3 ms at most. `preg_match()` given an offset past the subject's start is such a call, not the
-    search the analysis reads: `preg_match('/^\s*|\s+$/', $subject, $matches, 0, 1)` takes 21 / 83 / 330 /
-    1,370 ms.
-  - **What a lookaround's body reads at each call** is not counted: the search of every match is read with each
-    lookaround taken to hold. A lookaround that reads the rest of the run before a short or an empty match reads
-    it again at each call, and the analysis holds no witness and leaves nothing unread: `/\G(?!a+b)a/` through
+  - **A call that starts past the place where an assertion holds** is read as a search of its own, from the run
+    words and the runs no word tried gives (see the search of `preg_match()`), where the pattern holds an assertion
+    that looks at the place or the character before an attempt: `^`, `\A`, `\b`, `\B` or `\G`. The call is read
+    after one character of each kind such an assertion tells apart, a newline, a word character and any other, and
+    that character leads the witness: the second call of `/^\s*|\s+$/` starts after a character where `^` fails,
+    and searches the run with `\s+$` alone. The witness is read exactly where the first call ends
+    on an empty match at the subject's start, before that character, and PHP's retry there fails on the whole
+    witness, so that the second call starts right after it; a lazy `Strings::matchAll()`, which makes no retry,
+    goes one byte on, and under `u` the character must be one byte. Any other such witness stands on the replay:
+    confirmed mode follows the loop from the subject's start, PHP's retry included, to the first call that starts
+    past that character's place, which must find no match before the breaker, and replays its attempts at a
+    quarter and half-way through the run, as for `search_cost`. The cost is reported with `cause`
+    `UnanchoredSearch`, and the lint message starts with `Quadratic search past the first match`. Measured with
+    PHP 8.4.28 and PCRE2 10.49, n = 2,000 / 4,000 / 8,000 / 16,000, `pcre.jit=0`: `/^\s*|\s+$/` through
+    `preg_replace()` on `"x" . " " x n . "x"` takes 22 / 82 / 330 / 1,320 ms, `\s+$` reading the rest of the run at
+    every offset, where `preg_match()` takes 0.01 ms; so do `/^\s*|\s*$/` (20 / 83 / 330 / 1,330 ms), `/a*\A/` on
+    `"b" . "a" x n . "b"` (20 / 79 / 310 / 1,240 ms), `/\s*^/m` on `"x\n" . " " x n . "x"` (21 / 87 / 350 /
+    1,360 ms) and `/b*\b/` on `"\n" . "b" x n . "1"` (25 / 98 / 390 / 1,580 ms); with `pcre.jit=1` each takes
+    0.3 ms at most. Each is reported. `/^\s*|x/` and `/\b\S+\b/`, whose later calls cost nothing, are not.
+  - **`preg_match()` given an offset** past the subject's start makes such a call, and the analysis does not read
+    it: the cost of a later call is raised only at the functions that look for every match.
+    `preg_match('/^\s*|\s+$/', $subject, $matches, 0, 1)` takes 21 / 83 / 330 / 1,370 ms, measured as above.
+  - **What a lookaround's body reads at each call** is counted for the search of every match: where the search,
+    read with each lookaround taken to hold, gives no witness, it is read again with each lookaround's body in
+    place, no success counted behind a lookaround, as for the search of `preg_match()`. A witness so read stands on
+    the replay alone, followed through the loop from the subject's start, so that it is reported in confirmed
+    mode only and leaves the search of every match unread in theoretical mode: `/\G(?!a+b)a/` through
     `preg_match_all()` on `"a" x n`, measured the same way, takes 1.1 / 4.1 / 16 / 63 ms, `/(?=a+)a/A` 1.1 / 4.2 /
     16 / 63 ms and `/|(?!a*b)/` 1.2 / 4.4 / 17 / 65 ms, where `preg_match()` takes 0.01 ms; with `pcre.jit=1`,
-    0.7 / 2.7 / 11 / 43 ms, 0.7 / 2.7 / 11 / 43 ms and 1.1 / 4.2 / 17 / 64 ms.
-  - **A retry that reads the run, then matches short** is neither witness: that of the retry fails once it has
-    read the run, and that of short matches is the match the first attempt of each call settles on. Each call of
-    `/a+b|a??/` ends on an empty match once `a+b` has read the rest of the run, and its retry reads it again
-    before `a??` takes one `a`: 2.2 / 8.3 / 33 / 127 ms through `preg_match_all()` on `"a" x n`, measured the same
-    way, 1.8 / 7.1 / 27 / 107 ms with `pcre.jit=1`, and 0.02 ms for `preg_match()`. The analysis holds no witness
-    and leaves nothing unread.
+    0.7 / 2.7 / 11 / 43 ms, 0.7 / 2.7 / 11 / 43 ms and 1.1 / 4.2 / 17 / 64 ms. Each is reported in confirmed mode,
+    as short matches or the retry after an empty match. `/\G(?!ab)a/` and `/(?<=a)a/`, whose lookarounds read a
+    character or two, stay proven safe.
+  - **A retry that reads the run, then matches short** is read as short matches: the retry PHP makes after an
+    empty match at a call's start is the attempt that settles on the short match. Each call of `/a+b|a??/` ends on
+    an empty match once `a+b` has read the rest of the run, and its retry reads it again before `a??` takes one
+    `a`: 2.2 / 8.3 / 33 / 127 ms through `preg_match_all()` on `"a" x n`, measured the same way, 1.8 / 7.1 / 27 /
+    107 ms with `pcre.jit=1`, and 0.02 ms for `preg_match()`. It is reported, and so are `/|a+b|a/` and
+    `/a+b|(?:)|aa/`; `/a??|a+b/`, whose retry takes one `a` before `a+b` is tried, is not. The replay of short
+    matches runs that retry too where the pinned attempt matches empty.
   - **A call whose loop an argument decides** is reported only when the call spells out a value that makes it loop:
     a `RegexIterator` mode in a variable, or changed later with `setMode()`, is not read. A lazy `Strings::matchAll()`
     of nette/utils loops through `preg_match()` from the end of each match, one byte on after an empty one, with no

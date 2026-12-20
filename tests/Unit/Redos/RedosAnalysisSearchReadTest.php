@@ -46,7 +46,10 @@ final class RedosAnalysisSearchReadTest extends TestCase
      * fails, and the search starts an attempt at each: 1.1 then 16 ms on
      * 2,000 then 8,000 spaces. The oracle asks for eight times as long on
      * four times the run. The model counts no success behind a lookaround
-     * and finds no witness: the search goes unread.
+     * and finds no witness: the search goes unread. So does the search of
+     * every match, read again with the lookahead's body in place: the model
+     * does not know that body ends the attempt where it reads the run, and
+     * no replay confirms a witness the engine refutes.
      */
     #[Test]
     public function test_the_search_is_unread_behind_a_lookahead_that_reads_the_run(): void
@@ -72,8 +75,8 @@ final class RedosAnalysisSearchReadTest extends TestCase
         $this->assertNull($analysis->searchCost);
         $this->assertContains(self::UNREAD_SEARCH, $analysis->abstractions);
         $this->assertFalse($analysis->isSearchRead());
-        $this->assertNotContains(self::UNREAD_EVERY_MATCH, $analysis->abstractions);
-        $this->assertTrue($analysis->isEveryMatchSearchRead(), 'What the functions that look for every match add was read.');
+        $this->assertContains(self::UNREAD_EVERY_MATCH, $analysis->abstractions);
+        $this->assertFalse($analysis->isEveryMatchSearchRead(), 'What the lookahead\'s body reads at each call of the loop of every match is not read exactly.');
         $this->assertFalse($analysis->isProvenSafe());
     }
 
@@ -134,10 +137,46 @@ final class RedosAnalysisSearchReadTest extends TestCase
     }
 
     /**
+     * The A modifier ties each call to the offset it is given: the search
+     * of preg_match() is read, whatever the pattern does behind a
+     * lookahead. The loop of every match ends at the first call that fails,
+     * here the first, on a space, and costs nothing; D changes what "$"
+     * matches, not what is retried. The model reads the lookahead's body at
+     * each call without knowing that it ends the attempt, and holds a
+     * witness the engine refutes: the search of every match goes unread,
+     * the price of reading what a lookaround's body reads at each call.
+     */
+    #[Test]
+    #[DataProvider('provideTiedBehindALookahead')]
+    public function test_the_search_of_every_match_is_unread_behind_a_lookahead_that_ends_each_call(string $pattern): void
+    {
+        $subject = str_repeat(' ', 1000).'!';
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), $subject), 'Oracle: the first attempt fails on the first space.');
+        $this->assertSame(0, preg_match_all(PcreInterpreter::pattern($pattern), $subject), 'Oracle: the loop of every match ends at its first call.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Linear], [$analysis->proof, $analysis->complexity], $pattern);
+        $this->assertTrue($analysis->isSearchRead(), $pattern);
+        $this->assertFalse($analysis->isEveryMatchSearchRead(), $pattern);
+        $this->assertFalse($analysis->hasQuadraticSearch(), $pattern);
+        $this->assertFalse($analysis->isProvenSafe(), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideTiedBehindALookahead(): iterable
+    {
+        yield 'tied to its start by A, behind a lookahead' => ['pattern' => '/(?! +)[^x]/A'];
+        yield 'tied to its start by A and under D' => ['pattern' => '/(?! +)[^x]/AD'];
+    }
+
+    /**
      * Both searches read and nothing found: the pattern is proven safe.
      * The A modifier ties the one attempt to the offset given, so there
-     * is no search to leave unread, whatever the pattern does behind a
-     * lookahead; D changes what "$" matches, not what is retried.
+     * is no search to leave unread; D changes what "$" matches, not what
+     * is retried.
      */
     #[Test]
     #[DataProvider('provideSearchesRead')]
@@ -162,10 +201,6 @@ final class RedosAnalysisSearchReadTest extends TestCase
         yield 'a literal' => ['pattern' => '/abc/', 'subject' => 'xxabcxx', 'found' => 1];
         yield 'anchored at both ends' => ['pattern' => '/^a+$/', 'subject' => "aaa\n", 'found' => 1];
         yield 'anchored at both ends, under D' => ['pattern' => '/^a+$/D', 'subject' => "aaa\n", 'found' => 0];
-        // Without A the search goes on to the "!" (1); with it the one
-        // attempt fails on the first space.
-        yield 'tied to its start by A, behind a lookahead' => ['pattern' => '/(?! +)[^x]/A', 'subject' => '  !', 'found' => 0];
-        yield 'tied to its start by A and under D' => ['pattern' => '/(?! +)[^x]/AD', 'subject' => '  !', 'found' => 0];
         yield 'a loop tied to its start by A' => ['pattern' => '/a+b/A', 'subject' => '!ab', 'found' => 0];
     }
 

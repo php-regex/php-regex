@@ -1539,6 +1539,11 @@ final class RedosSearchCostTest extends TestCase
                 throw new \LogicException('The replay of a loop of preg_match() calls is not asked.');
             }
 
+            public function replaysLaterCall(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): bool
+            {
+                throw new \LogicException('The replay of a later call is not asked.');
+            }
+
             public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): array
             {
                 throw new \LogicException('The replay from the start is not asked.');
@@ -1587,6 +1592,11 @@ final class RedosSearchCostTest extends TestCase
             public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
             {
                 throw new \LogicException('The replay of a loop of preg_match() calls is not asked.');
+            }
+
+            public function replaysLaterCall(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): bool
+            {
+                throw new \LogicException('The replay of a later call is not asked.');
             }
 
             public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): array
