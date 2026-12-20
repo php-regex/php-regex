@@ -30,6 +30,8 @@ use PHPRegex\Cli\GlobalOptions;
 use PHPRegex\Cli\Input;
 use PHPRegex\Linter\Config\LintConfigLoader;
 use PHPRegex\Linter\Config\LintDefaultsBuilder;
+use PHPRegex\Linter\Config\ProjectTarget;
+use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\TemporaryProject;
@@ -102,11 +104,24 @@ final class ErrorStreamColourTest extends TestCase
             $this->assertSame(0, preg_match('/^a{,2}$/', 'a{,2}'));
         }
 
+        // The first version of the range whose engine reads the repeat: the
+        // running PHP's minor is judged with the running PCRE2, so a PHP 8.3
+        // linked to PCRE2 10.49 warns from 8.3, a bundled one from 8.4.
+        $from = null;
+        foreach (ProjectTarget::fromSources(['php_version' => '^8.2'], [], null, [])->range() as $target) {
+            if ($target->pcreAtLeast('10.43')) {
+                $from = $target;
+
+                break;
+            }
+        }
+        $this->assertNotNull($from, 'Every PHP from 8.4 bundles PCRE2 10.44.');
+
         foreach ([[true, false], [false, true]] as [$ansi, $errorAnsi]) {
             $errors = $this->errorsOf(new ValidateCommand(), 'validate', ['/a{,2}/'], ['php_version' => '^8.2'], 0, $ansi, $errorAnsi);
 
             $this->assertSame($errorAnsi, str_contains($errors, "\e["), $errors);
-            $this->assertStringStartsWith('Warning: From PHP 8.4 (PCRE2 ', (string) preg_replace('/\e\[[0-9;]*m/', '', $errors));
+            $this->assertStringStartsWith(\sprintf('Warning: From PHP %s (PCRE2 %s)', ProjectTarget::phpLabel($from->phpVersionId), $from->pcreVersion), (string) preg_replace('/\e\[[0-9;]*m/', '', $errors));
         }
 
         // On an older engine, everything above but the oracle has run.
@@ -160,6 +175,32 @@ final class ErrorStreamColourTest extends TestCase
             $this->assertSame($errorAnsi, str_contains($errors, "\e["), $errors);
             $this->assertStringStartsWith('Error: On PHP 8.5 and later: \K is not allowed in a lookaround', (string) preg_replace('/\e\[[0-9;]*m/', '', $errors));
         }
+    }
+
+    /**
+     * The colours come off without the engine: an error line still reaches
+     * the error stream where PCRE cannot run, under a backtrack limit of 0
+     * that a disabled ini_set() leaves in place.
+     */
+    #[Test]
+    public function test_an_error_line_loses_its_colours_where_the_engine_cannot_run(): void
+    {
+        $output = OutputFactory::create(true);
+        $output->setErrorAnsi(false);
+
+        $limit = (string) ini_get('pcre.backtrack_limit');
+        ini_set('pcre.backtrack_limit', '0');
+        LibraryPcre::useIniSetter(static fn (): false => false);
+        try {
+            // Oracle: under that limit the engine gives up on the line.
+            $this->assertNull(@preg_replace('/\e\[[0-9;]*m/', '', "\e[31mError: y\e[0m"));
+            $output->writeError("\e[31mError: y\e[0m \e[1;33mz\e[m \e[ q\n");
+        } finally {
+            LibraryPcre::useIniSetter(null);
+            ini_set('pcre.backtrack_limit', $limit);
+        }
+
+        $this->assertSame("Error: y z \e[ q\n", OutputFactory::errors($output));
     }
 
     /**

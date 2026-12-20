@@ -13,8 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Cli;
 
-use PHPRegex\Parser\Engine\LibraryPcre;
-
 /**
  * @internal
  */
@@ -188,7 +186,7 @@ final class Output
     {
         $stream = $this->errorStream();
         if (\is_resource($stream)) {
-            fwrite($stream, $this->isErrorAnsi() ? $text : (LibraryPcre::replace('/\e\[[0-9;]*m/', '', $text) ?? $text));
+            fwrite($stream, $this->isErrorAnsi() ? $text : self::withoutColours($text));
         }
     }
 
@@ -345,6 +343,30 @@ final class Output
         $this->progressNote = null;
         $this->progressLabel = null;
         $this->progressLabelDrawn = null;
+    }
+
+    /**
+     * The text without its colour sequences, an escape, "[", digits and
+     * semicolons, then "m", read without the engine: an error reaches its
+     * stream even where PCRE cannot run.
+     */
+    private static function withoutColours(string $text): string
+    {
+        $plain = '';
+        $offset = 0;
+        while (false !== $escape = strpos($text, "\e[", $offset)) {
+            $end = $escape + 2 + strspn($text, '0123456789;', $escape + 2);
+            if ('m' !== ($text[$end] ?? '')) {
+                $plain .= substr($text, $offset, $escape + 1 - $offset);
+                $offset = $escape + 1;
+
+                continue;
+            }
+            $plain .= substr($text, $offset, $escape - $offset);
+            $offset = $end + 1;
+        }
+
+        return $plain.substr($text, $offset);
     }
 
     private function shouldSkipProgress(?int $total): bool

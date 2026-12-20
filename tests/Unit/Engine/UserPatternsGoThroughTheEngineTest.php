@@ -46,7 +46,6 @@ final class UserPatternsGoThroughTheEngineTest extends TestCase
         'src/Cli/Command/HelpCommand.php',
         'src/Cli/Command/LintCommand.php',
         'src/Cli/Command/RedosBenchmark.php',
-        'src/Cli/Output.php',
         'src/Cli/SelfUpdate/SelfUpdater.php',
         'src/Parser/Syntax/CodePointReader.php',
         'src/Parser/Printer/DisplayEscaper.php',
