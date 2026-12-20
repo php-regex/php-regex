@@ -602,4 +602,10 @@ return [
     // an engine that does not compile the pattern skips the row.
     ['source' => 'parity: substring scan', 'pattern' => '/(a)(*scs:(1)(a))(b)/', 'subjects' => ['ab']],
     ['source' => 'parity: substring scan', 'pattern' => '/(a)(*scs:(1)(a))(?(2)(b)|c)/', 'subjects' => ['ab']],
+    // A single match takes the empty "^" first; a scan resumes after it, where
+    // "^" no longer matches, and reads the later branches: preg_match_all()
+    // writes [['', 'b'], ['', 'b']] for the first on "xb",
+    // [[''], ['ab']] under PREG_SET_ORDER for the second on "xab" (PHP 8.4.29).
+    ['source' => 'parity: a scan past an empty first branch', 'pattern' => '/^|(b)/', 'subjects' => ['xb']],
+    ['source' => 'parity: a scan past an empty first branch', 'pattern' => '/(?:^|ab)(?:(c)|d)?/', 'subjects' => ['xab']],
 ];

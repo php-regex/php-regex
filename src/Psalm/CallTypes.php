@@ -131,7 +131,15 @@ final class CallTypes
             $flags = $flagsType->getSingleIntLiteral()->value;
         }
 
-        ['type' => $type, 'keys' => $keys] = self::type($parser, $pattern, $shape, $flags, $matchAll, $codebase, $matched);
+        // A callback receives each match of a scan, which resumes after an
+        // empty match; from another offset than 0, "^" no longer matches.
+        // Either reaches the branches an empty "^" hides from the start.
+        $reading = match (true) {
+            $matchAll => $matched ? 'all matched' : 'all',
+            'preg_replace_callback' === $function, !self::fromTheStart($arguments['offset'] ?? null, $nodeTypes) => 'scan',
+            default => 'one',
+        };
+        ['type' => $type, 'keys' => $keys] = self::type($parser, $pattern, $shape, $flags, $reading, $codebase);
 
         // Past this many keys Psalm keeps no array shape.
         return $keys > $codebase->config->max_shaped_array_size ? null : $type;
@@ -212,14 +220,36 @@ final class CallTypes
     }
 
     /**
+     * Whether the offset argument is absent or the constant 0: a match from
+     * the start of the subject.
+     */
+    private static function fromTheStart(?Expr $offset, NodeTypeProvider $nodeTypes): bool
+    {
+        if (null === $offset) {
+            return true;
+        }
+
+        $type = $nodeTypes->getType($offset);
+
+        return null !== $type && $type->isSingleIntLiteral() && 0 === $type->getSingleIntLiteral()->value;
+    }
+
+    /**
+     * @param 'one'|'scan'|'all'|'all matched' $reading
+     *
      * @return CachedType
      */
-    private static function type(RegexParser $parser, string $pattern, CaptureShape $shape, int $flags, bool $matchAll, Codebase $codebase, bool $matched = false): array
+    private static function type(RegexParser $parser, string $pattern, CaptureShape $shape, int $flags, string $reading, Codebase $codebase): array
     {
-        $key = implode("\0", [CallTarget::key($parser), $pattern, $matchAll ? ($matched ? 'all matched' : 'all') : 'one', $flags, $codebase->config->max_string_length]);
+        $key = implode("\0", [CallTarget::key($parser), $pattern, $reading, $flags, $codebase->config->max_string_length]);
+        $matchAll = 'all' === $reading || 'all matched' === $reading;
 
         return self::$types[$key] ??= [
-            'type' => $matchAll ? MatchesType::ofMatchAll($shape, $flags, $matched) : MatchesType::ofMatch($shape, $flags),
+            'type' => match ($reading) {
+                'one' => MatchesType::ofMatch($shape, $flags),
+                'scan' => MatchesType::ofScan($shape, $flags),
+                default => MatchesType::ofMatchAll($shape, $flags, 'all matched' === $reading),
+            },
             'keys' => MatchesType::keyCount($shape, $flags, $matchAll),
         ];
     }

@@ -49,7 +49,8 @@ final class CaptureShape
     ) {}
 
     /**
-     * The array shape of $matches after preg_match() returned 1, written as a
+     * The array shape of $matches after preg_match() returned 1 from offset 0
+     * (scanShape() from any other), written as a
      * PHPStan type, "array{0: 'a'|'ab', 1: 'a', 2?: 'b'}" for /(a)(b)?/, its keys in the order
      * preg_match() writes them, or the union of the shapes of the cases when
      * the pattern is split and PHPStan keeps that union as array shapes (the
@@ -114,8 +115,9 @@ final class CaptureShape
      * match did.
      *
      * Under PREG_SET_ORDER: a list of what preg_match() writes at each match,
-     * "list<S>" where S is matchShape() for the same PREG_OFFSET_CAPTURE and
-     * PREG_UNMATCHED_AS_NULL flags.
+     * "list<S>" where S is scanShape() for the same PREG_OFFSET_CAPTURE and
+     * PREG_UNMATCHED_AS_NULL flags: matchShape(), the whole widened where a
+     * scan reaches past an empty first branch.
      *
      * @throws InvalidRegexOptionException when the low byte of $flags is neither 0, PREG_PATTERN_ORDER nor PREG_SET_ORDER, as when both orders are set
      */
@@ -139,16 +141,14 @@ final class CaptureShape
      * hands its callback on each call and the shape of one row under
      * PREG_SET_ORDER. A scan resumes after an empty match, so the whole
      * widens to the scan values — a zero-width first branch that wins the
-     * single match does not win the scan. The flags are read as
-     * matchShape() reads them.
+     * single match does not win the scan, in each case of a split pattern
+     * too. It is also what preg_match() writes from an offset other than 0,
+     * where "^" no longer matches. The flags are read as matchShape() reads
+     * them.
      */
     public function scanShape(int $flags = 0): string
     {
-        if (null === $this->scanWhole) {
-            return $this->matchShape($flags);
-        }
-
-        return (new self($this->scanWhole, $this->groups, $this->marks, $this->cases))->matchShape($flags);
+        return $this->scanned()->matchShape($flags);
     }
 
     /**
@@ -214,6 +214,19 @@ final class CaptureShape
     private static function keyName(CaptureKey $key): string
     {
         return $key->key.($key->optional ? '?' : '');
+    }
+
+    /**
+     * The shape read for a scan: the whole widened to the scan values, here
+     * and in each case.
+     */
+    private function scanned(): self
+    {
+        if (null === $this->scanWhole && [] === $this->cases) {
+            return $this;
+        }
+
+        return new self($this->scanWhole ?? $this->whole, $this->groups, $this->marks, array_map(static fn (self $case): self => $case->scanned(), $this->cases), subject: $this->subject);
     }
 
     /**

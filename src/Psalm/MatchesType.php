@@ -106,7 +106,7 @@ final class MatchesType
 
         $flags &= \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL;
         if (\PREG_SET_ORDER === $order) {
-            $entry = null === $shape->scanWhole ? self::ofMatch($shape, $flags) : self::ofScanRows($shape, $flags);
+            $entry = self::ofScan($shape, $flags);
 
             return $matched ? Type::getNonEmptyList($entry) : Type::getList($entry);
         }
@@ -134,14 +134,31 @@ final class MatchesType
     }
 
     /**
-     * One row of a set-order scan: a scan resumes after an empty match, so
-     * the whole a row reads joins the later branches' values.
+     * What one match of a scan writes: each array the callback of
+     * preg_replace_callback() receives, each row of preg_match_all() under
+     * PREG_SET_ORDER. A scan resumes after an empty match, where "^" no
+     * longer matches, so the whole joins the later branches' values, in each
+     * case of a split pattern too. preg_match() from an offset other than 0
+     * writes no more. The flags are read as ofMatch() reads them.
+     *
+     * @throws InvalidRegexOptionException when $flags has a bit of the low byte set, as PREG_SET_ORDER does
      */
-    private static function ofScanRows(CaptureShape $shape, int $flags): Union
+    public static function ofScan(CaptureShape $shape, int $flags = 0): Union
     {
-        $scanShape = new CaptureShape($shape->scanWhole ?? $shape->whole, $shape->groups, $shape->marks, $shape->cases);
+        return self::ofMatch(self::scanned($shape), $flags);
+    }
 
-        return self::ofMatch($scanShape, $flags);
+    /**
+     * The shape read for a scan: the whole widened to the scan values, here
+     * and in each case.
+     */
+    private static function scanned(CaptureShape $shape): CaptureShape
+    {
+        if (null === $shape->scanWhole && [] === $shape->cases) {
+            return $shape;
+        }
+
+        return new CaptureShape($shape->scanWhole ?? $shape->whole, $shape->groups, $shape->marks, array_map(self::scanned(...), $shape->cases), subject: $shape->subject);
     }
 
     /**

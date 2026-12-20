@@ -18,10 +18,10 @@ declare(strict_types=1);
  * @return array{version: string, digests: array<string, string>}
  */
 return [
-    'version' => '22',
+    'version' => '23',
     'digests' => [
         '/(a)(z)?/' => 'fceffee5528c62d919aa50fe9f9a0e4f57b34252',
-        '/(?:(?=y)|(x))(^|a)/' => '453f67da55628c7a1a58e8208b3bcf6cc60e3898',
+        '/(?:(?=y)|(x))(^|a)/' => '65089d05ccd465fd14b858f02e6fce96f0154939',
         '/(z)?(a)/' => 'dad1b8133f483a94938631586006071bd8a02a22',
         '/(a)(x)?(b)/' => '42286fc71583e598aa68333d4df2b0b7050a4a98',
         '/(a)|b/' => '72ec808872dba8c3fbd9ecfad9d0712566db2121',
@@ -521,5 +521,7 @@ u/x' => '88ca49fb2d88671cedd9fb2488d7a05b788f3e92',
         '/^(?(1)(a)(?m)|b$)/' => '772ecb78b42329e4e4517e095faa928ebacf43fa',
         '/(a)(*scs:(1)(a))(b)/' => '9893eaa437ab8eba0c73f7d1e2308e6b035e8cbc',
         '/(a)(*scs:(1)(a))(?(2)(b)|c)/' => '8b09c70898c5535d0df129f658b3689e7c2f2dc1',
+        '/^|(b)/' => 'be9690d6a5ca1a2ab9693667488853e331bed91d',
+        '/(?:^|ab)(?:(c)|d)?/' => '259f69f8a81c4b3ad858af137c0cd70bec266a19',
     ],
 ];

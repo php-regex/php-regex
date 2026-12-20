@@ -1274,7 +1274,7 @@ final class CaptureShapeAnalyzerTest extends TestCase
      * preg_match_all('/(a)(b)?(c)?/', 'a ab', $m, PREG_SET_ORDER) ->
      * [["a","a"],["ab","a","b"]], with PREG_UNMATCHED_AS_NULL
      * [["a","a",null,null],["ab","a","b",null]] (PHP 8.4.26, PCRE2 10.49).
-     * The element is matchShape() under the same offset and null flags,
+     * The element is scanShape() under the same offset and null flags,
      * the union of the cases included. Replayed on the subjects, one by one
      * and concatenated, each set the engine writes follows the merged shape,
      * and one case when the pattern splits.
@@ -1293,7 +1293,7 @@ final class CaptureShapeAnalyzerTest extends TestCase
         $replayed = array_values(array_unique([implode('', $subjects), ...$subjects]));
 
         foreach (self::FLAG_SETS as $flags) {
-            $this->assertSame('list<'.$shape->matchShape($flags).'>', $shape->matchAllShape(\PREG_SET_ORDER | $flags), \sprintf('%s with flags %d', $pattern, $flags));
+            $this->assertSame('list<'.$shape->scanShape($flags).'>', $shape->matchAllShape(\PREG_SET_ORDER | $flags), \sprintf('%s with flags %d', $pattern, $flags));
 
             foreach ($replayed as $subject) {
                 $sets = [];

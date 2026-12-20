@@ -124,3 +124,11 @@ CHANGELOG
    to 7.22, where PHP holds `['x', 'x']`. A throw in a `catch` reaches the
    `finally` of its `try`; past a `try` whose `catch` is empty, `$matches`
    holds the same.
+ * The callback of `preg_replace_callback()`, each match of
+   `preg_match_all()` under `PREG_SET_ORDER`, and `$matches` of a
+   `preg_match()` call from an offset other than a constant 0 read past an
+   empty first branch: a scan resumes after an empty match, and `^` matches
+   at no other offset. The callback of `/^|1?$/` was typed `list{''}`, where
+   it receives `['1']` on `1`; `preg_match('/^|a/', 'xa', $m, 0, 1)` was
+   typed `list{''}`, where PHP writes `['a']`. They are `list{''|'1'}` and
+   `list{''|'a'}`.

@@ -84,7 +84,8 @@ $m: list{list{non-falsy-string, int<0, max>}, list{non-empty-string, int<0, max>
 included. It returns `false` and leaves `[]` for an offset past the subject,
 and for a match that ends before it starts (`\K` in a lookahead): the plugin
 types the call only for a pattern without `\K` and an offset absent or a
-constant ≤ 0 (PHP reads a negative offset as 0).
+constant ≤ 0 (a negative offset counts from the end of the subject and stops
+at its start).
 
 ```php
 preg_match_all('/#([a-z]+)/', $text, $m);
@@ -120,7 +121,11 @@ $m: list{non-empty-list<non-falsy-string>, non-empty-list<non-falsy-string>}
 
 The callback receives what `preg_match()` writes on a match, the flags of the
 call included: its parameter takes the shape of the pattern. Psalm types an
-untyped closure parameter from it, and narrows an `array` one.
+untyped closure parameter from it, and narrows an `array` one. A scan resumes
+after an empty match, where `^` no longer matches: the callback of `/^|a/`
+receives `''` then `'a'` on `xa`, and `$m` is `list{''|'a'}` where
+`preg_match()` from offset 0 writes `list{''}`. So does `preg_match()` from
+any other offset, or one not known.
 
 ```php
 preg_replace_callback('/#([a-z]+)(?::(\d+))?/', static function (array $m): string {

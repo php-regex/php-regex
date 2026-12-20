@@ -33,8 +33,9 @@ $shape->matchShape();             // "array{0: non-falsy-string, 1: 'GET'|'POST'
 ```
 
 `matchAllShape()` types what `preg_match_all()` writes, in either order
-([`preg_match_all()`](#preg_match_all)), and `matchShape()` also types the array a replace
-callback receives ([Replace callbacks](#replace-callbacks)).
+([`preg_match_all()`](#preg_match_all)), and `scanShape()` types the array a replace
+callback receives ([Replace callbacks](#replace-callbacks)) and what `preg_match()` writes
+from another offset than 0.
 
 An application that already uses the facade gets the same answer in one call. It
 parses through the facade's cache, and an invalid pattern throws what `parse()` throws:
@@ -236,8 +237,8 @@ of the digits proves `digitsOnly`, the other one `lowercase`, and the merged sub
 proves `lowercase` alone.
 ## The shape of `$matches`
 
-`matchShape(int $flags = 0)` writes the array `preg_match()` fills on success as a type
-in PHPStan's syntax: array shapes, constant strings, `int<a, b>`, `non-empty-string`,
+`matchShape(int $flags = 0)` writes the array `preg_match()` fills on success from offset
+0 as a type in PHPStan's syntax: array shapes, constant strings, `int<a, b>`, `non-empty-string`,
 `non-falsy-string`, `numeric-string`, `decimal-int-string`, `lowercase-string`,
 `uppercase-string`, and a union of shapes when the pattern has
 [cases](#cases). The records it is written from, above, are engine-neutral: any other
@@ -539,7 +540,7 @@ an exhausted backtrack limit, returns `false` too but stays within the shape: ev
 is written, its list holding the matches found before the error, none for
 `preg_match_all('/(a)/u', "\xff", $m)` (`[[], []]`). An adapter types the call only where
 neither case can happen: a pattern without `\K` and an offset absent or a constant ≤ 0
-(PHP reads a negative offset as 0).
+(a negative offset counts from the end of the subject and stops at its start).
 
 ### Pattern order
 
@@ -587,9 +588,10 @@ Two keys differ from `preg_match()`:
 
 Under `PREG_SET_ORDER` each element of the list is what `preg_match()` writes at that
 match, trailing unset groups left out unless `PREG_UNMATCHED_AS_NULL`. The shape is
-`list<S>`, where `S` is exactly `matchShape()` under the same `PREG_OFFSET_CAPTURE` and
+`list<S>`, where `S` is exactly `scanShape()` under the same `PREG_OFFSET_CAPTURE` and
 `PREG_UNMATCHED_AS_NULL` flags, the union of the cases and its budget of 256 value types
-included:
+included (see [Replace callbacks](#replace-callbacks) for how it differs from
+`matchShape()`):
 
 ```php
 // preg_match_all('/(a)(b)?(c)?/', 'a ab', $m, PREG_SET_ORDER): [['a', 'a'], ['ab', 'a', 'b']]
@@ -614,18 +616,30 @@ values 1 and 2, so PHP reads them as the two orders.
 
 The callback of `preg_replace_callback()`, and each callback of
 `preg_replace_callback_array()`, receives at each match what `preg_match()` writes there.
-Its array is typed `matchShape($flags & (PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL))`
+Its array is typed `scanShape($flags & (PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL))`
 for the `$flags` passed to the replace call, which ignores every other bit:
 
 ```php
 // preg_replace_callback('/(a)(b)?(c)?/', $callback, 'a'): $callback(['a', 'a'])
-$shape->matchShape();
+$shape->scanShape();
 // array{0: 'a'|'ac'|'ab'|'abc', 1: 'a', 2?: ''|'b', 3?: 'c'}
 
 // preg_replace_callback('/(a)(b)?(c)?/', $callback, 'a', -1, $count, PREG_UNMATCHED_AS_NULL):
 // $callback(['a', 'a', null, null])
-$shape->matchShape(PREG_UNMATCHED_AS_NULL);
+$shape->scanShape(PREG_UNMATCHED_AS_NULL);
 // array{0: 'a'|'ac'|'ab'|'abc', 1: 'a', 2: 'b'|null, 3: 'c'|null}
+```
+
+`scanShape()` is `matchShape()` but where an empty first branch hides the later ones from
+a match at the start of the subject. A scan resumes after an empty match, where `^` no
+longer matches, and so does `preg_match()` from another offset than 0: `/^|a/` writes `''`
+from offset 0 on `xa`, but the callback receives `''` then `'a'`, and
+`preg_match('/^|a/', 'xa', $m, 0, 1)` writes `'a'`. The whole widens there, in each case
+of a split pattern too:
+
+```php
+$shape->matchShape(); // for /^|a/: array{0: ''}
+$shape->scanShape();  // for /^|a/: array{0: ''|'a'}
 ```
 
 ## Soundness
