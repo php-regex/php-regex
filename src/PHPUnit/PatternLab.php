@@ -16,6 +16,7 @@ namespace PHPRegex\PHPUnit;
 use PHPRegex\Parser\Analysis\PatternInfo;
 use PHPRegex\Parser\Analysis\PatternInfoAnalyzer;
 use PHPRegex\Parser\Engine\PcreEngine;
+use PHPRegex\Parser\Engine\PcreLimits;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Redos\RedosAnalysis;
@@ -271,9 +272,12 @@ final class PatternLab
         $value = substr($value, 0, 8192);
         self::appendExport("'");
         for ($at = 0, $length = \strlen($value); $at < $length && !self::$exportCut;) {
-            if (1 === preg_match(self::VISIBLE_RUN, $value, $run, 0, $at)) {
-                self::appendExport(str_replace(['\\', "'"], ['\\\\', "\\'"], $run[0]));
-                $at += \strlen($run[0]);
+            // Under PHP's default limits, not a caller's smaller ones: a run
+            // the engine gives up on would come out as escapes.
+            $run = (self::$engine ??= new PcreEngine())->match(self::VISIBLE_RUN, $value, 0, $at, new PcreLimits(1_000_000, 100_000))->groups[0] ?? null;
+            if (\is_string($run)) {
+                self::appendExport(str_replace(['\\', "'"], ['\\\\', "\\'"], $run));
+                $at += \strlen($run);
 
                 continue;
             }

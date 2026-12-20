@@ -180,6 +180,33 @@ final class PatternLabTest extends TestCase
     }
 
     /**
+     * The visible runs are read under PHP's default limits: a suite that
+     * runs with a small backtrack limit still reads "abc" as written, not as
+     * escapes.
+     */
+    #[Test]
+    public function test_export_reads_a_visible_run_under_a_small_backtrack_limit(): void
+    {
+        $jit = (string) \ini_get('pcre.jit');
+        $backtrackLimit = (string) \ini_get('pcre.backtrack_limit');
+        ini_set('pcre.jit', '0');
+        ini_set('pcre.backtrack_limit', '1');
+
+        try {
+            // The oracle: the run is no answer under that limit.
+            $this->assertFalse(preg_match('/\G(?:[\x20-\x7E])++/', 'abc'));
+            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+
+            $export = PatternLab::export('abc');
+        } finally {
+            ini_set('pcre.jit', $jit);
+            ini_set('pcre.backtrack_limit', $backtrackLimit);
+        }
+
+        $this->assertSame("'abc'", $export);
+    }
+
+    /**
      * Two subjects the engine tells apart are never printed alike, nor with
      * a byte the reader cannot see.
      */
