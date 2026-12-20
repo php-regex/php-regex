@@ -203,6 +203,26 @@ namespace PHPRegex\Tests\Unit\Cache {
             $cache->write($cache->generateKey('/file/'), $this->tree('/file/'));
         }
 
+        /**
+         * A directory no filesystem call takes, one holding a NUL byte: a
+         * write that cannot happen, as on a directory that cannot be
+         * created, and a parse that parses.
+         */
+        #[Test]
+        public function test_a_directory_holding_a_nul_byte_is_one_it_cannot_write_to(): void
+        {
+            $cache = new FilesystemCache($this->cacheDir."\0sub");
+            $key = $cache->generateKey('/nul/');
+
+            $this->assertNull($cache->load($key));
+            $this->assertSame('/', Regex::create(['cache' => $cache])->parse('/nul/')->delimiter);
+            $this->assertTrue(Regex::create(['cache' => $this->cacheDir."\0sub"])->validate('/nul/')->isValid);
+
+            $this->expectException(CacheException::class);
+            $this->expectExceptionMessageIsOrContains('Unable to create the cache directory');
+            $cache->write($key, $this->tree('/nul/'));
+        }
+
         #[Test]
         public function test_load_handles_corrupted_file(): void
         {

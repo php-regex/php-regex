@@ -138,7 +138,9 @@ final class FilesystemCache implements ClearableCacheInterface
 
     private function createDirectory(string $directory): void
     {
-        if (!is_dir($directory) && !@mkdir($directory, 0o700, true) && !is_dir($directory)) {
+        // No filesystem call takes a path holding a NUL byte: mkdir() throws
+        // a ValueError where a directory it cannot create is a failed write.
+        if (str_contains($directory, "\0") || (!is_dir($directory) && !@mkdir($directory, 0o700, true) && !is_dir($directory))) {
             throw new CacheException(\sprintf('Unable to create the cache directory "%s".', $directory));
         }
     }

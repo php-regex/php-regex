@@ -25,6 +25,14 @@ CHANGELOG
    running engine: 10.45 reads them caselessly as every cased letter. For
    a PCRE2 10.50 target on PCRE2 10.44, `/(?i)(?=\p{Lt})A/u`, which finds
    `A`, no longer reads as a pattern that matches nothing.
+ * A cached tree is stored after a checksum, in a directory and in a PSR
+   pool: one that went wrong since it was written, a property missing, a
+   node swapped or a letter changed, is a miss and the pattern is read
+   again, where it came back as a tree every call then failed on with an
+   `Error` or a `TypeError`. Trees stored before are read as misses once.
+ * `FilesystemCache` under a directory holding a NUL byte is a cache it
+   cannot write to, a miss and a write that does not happen, where the
+   parse failed with a `ValueError`.
  * `PatternPrinter` writes a hyphen first or last in a class without a
    backslash, where it is a member as written: `normalized()` prints both
    `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a
