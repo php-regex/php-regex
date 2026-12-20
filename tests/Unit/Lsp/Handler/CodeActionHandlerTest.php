@@ -917,7 +917,9 @@ final class CodeActionHandlerTest extends TestCase
         // The fixed literal spells the pattern with u right after its
         // closing delimiter, which the engine compiles.
         $this->assertSame(substr_replace($pattern, 'u', (int) strrpos($pattern, '/') + 1, 0), $expected);
-        $this->assertSame(0, preg_match($expected, ''));
+        // PHP before 8.2 refuses a NUL byte written raw in a pattern; its
+        // "\0" escape is the same byte to the engine.
+        $this->assertSame(0, preg_match(\PHP_VERSION_ID >= 80200 ? $expected : str_replace("\0", '\0', $expected), ''));
 
         $source = "<?php\n\npreg_match(".$literal.", \$s);\n";
         $fix = self::action($this->codeActions($source, ['line' => 2, 'character' => 12], ['line' => 2, 'character' => 12]), 'Add /u flag for Unicode support');
