@@ -115,7 +115,7 @@ final class ErrorStreamColourTest extends TestCase
                 break;
             }
         }
-        $this->assertNotNull($from, 'Every PHP from 8.4 bundles PCRE2 10.44.');
+        $this->assertInstanceOf(PcreTarget::class, $from, 'Every PHP from 8.4 bundles PCRE2 10.44.');
 
         foreach ([[true, false], [false, true]] as [$ansi, $errorAnsi]) {
             $errors = $this->errorsOf(new ValidateCommand(), 'validate', ['/a{,2}/'], ['php_version' => '^8.2'], 0, $ansi, $errorAnsi);
@@ -191,6 +191,7 @@ final class ErrorStreamColourTest extends TestCase
         $limit = (string) ini_get('pcre.backtrack_limit');
         ini_set('pcre.backtrack_limit', '0');
         LibraryPcre::useIniSetter(static fn (): false => false);
+
         try {
             // Oracle: under that limit the engine gives up on the line.
             $this->assertNull(@preg_replace('/\e\[[0-9;]*m/', '', "\e[31mError: y\e[0m"));
