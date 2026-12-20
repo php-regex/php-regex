@@ -245,7 +245,7 @@ final class UselessBackrefRule extends AbstractLintRule
             return false;
         }
 
-        $tested = ctype_digit($condition->ref)
+        $tested = '' !== $condition->ref && \strlen($condition->ref) === strspn($condition->ref, '0123456789')
             ? [$context->groups->capturingGroups[(int) $condition->ref] ?? null]
             : $context->groups->capturingGroupsByName[$condition->ref] ?? [];
 
