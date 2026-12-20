@@ -577,6 +577,35 @@ final class EveryMatchCallTest extends TestCase
     }
 
     /**
+     * A literal two calls read is reported once, with the use a rule reads
+     * most of: one call that tests a subject with it makes it a test,
+     * whichever comes first, and one only replaced or split stays so.
+     */
+    #[Test]
+    #[DataProvider('provideCallsSharingALiteral')]
+    public function test_a_literal_two_calls_read_takes_the_use_that_tests(string $first, string $second, PatternUse $use): void
+    {
+        $code = "<?php\nconst P = '/^a|b\$/';\n\$s = 'x';\n".$first."\n".$second."\n";
+        $expected = [['/^a|b$/', $use]];
+        $this->assertSame($expected, $this->usesWith(new TokenBasedExtractionStrategy([], PatternFunctionRegistry::native()), $code));
+        if (class_exists(ParserFactory::class)) {
+            $this->assertSame($expected, $this->usesWith(new PhpParserExtractionStrategy([], PatternFunctionRegistry::native()), $code));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{first: string, second: string, use: PatternUse}>
+     */
+    public static function provideCallsSharingALiteral(): iterable
+    {
+        yield 'a replacement, then a test' => ['first' => "preg_replace(P, '', \$s);", 'second' => 'preg_match(P, $s);', 'use' => PatternUse::Match];
+        yield 'a test, then a replacement' => ['first' => 'preg_match(P, $s);', 'second' => "preg_replace(P, '', \$s);", 'use' => PatternUse::Match];
+        yield 'a split, then a test' => ['first' => 'preg_split(P, $s);', 'second' => 'preg_match_all(P, $s);', 'use' => PatternUse::Match];
+        yield 'a replacement, then a split' => ['first' => "preg_replace(P, '', \$s);", 'second' => 'preg_split(P, $s);', 'use' => PatternUse::Replace];
+        yield 'two replacements' => ['first' => "preg_replace(P, '', \$s);", 'second' => "preg_filter(P, '', \$s);", 'use' => PatternUse::Replace];
+    }
+
+    /**
      * How many matches the function makes with the probe on the subject,
      * under the limit when one is given: the oracle of the loop.
      */

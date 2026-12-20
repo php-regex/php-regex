@@ -27,7 +27,9 @@ CHANGELOG
    the trim idiom `/^\s+|\s+$/`, whose two alternatives are the same piece
    apart from the anchor. `PatternLinter::analyze()` takes what the call
    does with the pattern as a new `PatternUse`, `Unknown` when left out;
-   `regex lint`, PHPStan and the language server pass it.
+   `regex lint`, PHPStan and the language server pass it. A pattern several
+   calls read through one constant is judged as a test when one of them
+   tests a subject with it, whichever is read first.
  * The rewrite a lint run suggests drops every flag its
    `regex.lint.flag.useless.*` findings call useless, not only an `s` or an
    `m`: `#[^a-zA-Z0-9\-\_]#is` is offered `#[^a-zA-Z0-9\-\_]#`, no longer

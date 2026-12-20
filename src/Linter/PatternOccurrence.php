@@ -264,6 +264,17 @@ final class PatternOccurrence
     }
 
     /**
+     * The same occurrence, with what the calls that read its literal do
+     * with it, as one use.
+     *
+     * @internal
+     */
+    public function withUse(PatternUse $use): self
+    {
+        return $use === $this->use ? $this : new self($this->pattern, $this->file, $this->line, $this->source, $this->displayPattern, $this->location, $this->isIgnored, $this->column, $this->fileOffset, $this->unread, $this->parserFallback, $this->ignores, $this->guard, $this->targets, $this->argumentOffset, $this->argumentLength, $this->state, $this->expression, $this->variant, $this->everyMatch, $this->everyMatchElsewhere, $use);
+    }
+
+    /**
      * A file the extractor could not read, and why.
      *
      * @internal

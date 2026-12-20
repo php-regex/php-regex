@@ -36,6 +36,21 @@ enum PatternUse: string
     case Unknown = 'unknown';
 
     /**
+     * The use of a pattern two calls read, which the lint reads once: the
+     * one a rule reads most of, a call of unknown use first, then a test, a
+     * replacement and a split. "^<|>$" one call tests a subject with is a
+     * slip there, whatever the other does with it.
+     *
+     * @internal read by the extraction
+     */
+    public function with(self $other): self
+    {
+        $rank = [self::Unknown->value => 3, self::Match->value => 2, self::Replace->value => 1, self::Split->value => 0];
+
+        return $rank[$other->value] > $rank[$this->value] ? $other : $this;
+    }
+
+    /**
      * The use of a call that runs the preg function given when it looks for
      * every match, null for one that stops at the first: a match.
      *
