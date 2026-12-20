@@ -22,12 +22,15 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Routing\CompiledRoute;
 use Symfony\Component\Routing\Exception\MethodNotAllowedException;
+use Symfony\Component\Routing\Exception\ResourceNotFoundException;
+use Symfony\Component\Routing\Loader\ClosureLoader;
 use Symfony\Component\Routing\Matcher\CompiledUrlMatcher;
 use Symfony\Component\Routing\Matcher\Dumper\CompiledUrlMatcherDumper;
 use Symfony\Component\Routing\Matcher\UrlMatcher;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
+use Symfony\Component\Routing\Router;
 
 final class RouteConflictAnalyzerTest extends TestCase
 {
@@ -44,6 +47,62 @@ final class RouteConflictAnalyzerTest extends TestCase
 
             $this->assertSame($expected, $type->getName(), $method.' lost its native type.');
         }
+    }
+
+    /**
+     * A warm cache holds the dumped matcher, never the routes: the router
+     * loads them again as written, so the bridge reads a slash a variable
+     * takes, a "%2F" in a static path and a variable kept off the slash as
+     * it does without the cache, and the dumped matcher answers each
+     * request as the one the bridge compiles.
+     */
+    #[Test]
+    public function test_the_routes_of_a_warm_cache_read_a_slash_as_the_routes_written(): void
+    {
+        $collection = new RouteCollection();
+        $collection->add('a_any', new Route('/a/{b}', requirements: ['b' => '.+']));
+        $collection->add('a_static', new Route('/a/x/y'));
+        $collection->add('encoded', new Route('/p%2Fq'));
+        $collection->add('decoded', new Route('/p/q'));
+        $collection->add('slug', new Route('/s/{slug}', requirements: ['slug' => '[^/]++']));
+        $collection->add('s_static', new Route('/s/x'));
+        $cacheDir = sys_get_temp_dir().'/regex-parser-route-cache-'.bin2hex(random_bytes(6));
+        $router = static fn (): Router => new Router(new ClosureLoader(), static fn (): RouteCollection => clone $collection, ['cache_dir' => $cacheDir]);
+
+        try {
+            $router()->getMatcher();
+            $this->assertFileExists($cacheDir.'/url_matching_routes.php');
+            $warm = $router();
+            $loaded = $warm->getRouteCollection();
+            [$compiled] = CompiledRouteMatcher::compile($collection);
+            $this->assertInstanceOf(CompiledRouteMatcher::class, $compiled);
+
+            // Oracle: the dumped matcher of the cache answers each request as
+            // the matcher the bridge compiles, given the decoded path.
+            $answers = [
+                '/a/x/y' => 'a_any', '/a/x%2Fy' => 'a_any', '/a/x/' => 'a_any', '/a/x%2F' => 'a_any',
+                '/p/q' => 'decoded', '/p%2Fq' => 'decoded', '/p%252Fq' => 'encoded',
+                '/s/x' => 'slug', '/s/x%2Fy' => null,
+            ];
+            foreach ($answers as $path => $name) {
+                try {
+                    $cached = $warm->match($path)['_route'] ?? null;
+                } catch (ResourceNotFoundException) {
+                    $cached = null;
+                }
+                $this->assertSame([$name, $name], [$cached, $compiled->answer(['method' => 'GET', 'scheme' => 'http', 'host' => 'localhost', 'path' => rawurldecode($path)])[0]], 'Oracle: '.$path.'.');
+            }
+        } finally {
+            @unlink($cacheDir.'/url_matching_routes.php');
+            @unlink($cacheDir.'/url_matching_routes.php.meta');
+            @rmdir($cacheDir);
+        }
+
+        $this->assertSame(array_map(static fn (Route $route): array => [$route->getPath(), $route->getRequirements()], $collection->all()), array_map(static fn (Route $route): array => [$route->getPath(), $route->getRequirements()], $loaded->all()));
+        $analyzer = new RouteConflictAnalyzer(Regex::create(['cache' => null]));
+        $report = $analyzer->analyze($collection);
+        $this->assertNotSame([], $report->conflicts);
+        $this->assertEquals($report, $analyzer->analyze($loaded));
     }
 
     #[Test]
