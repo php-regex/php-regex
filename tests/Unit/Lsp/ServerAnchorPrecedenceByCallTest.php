@@ -152,6 +152,110 @@ final class ServerAnchorPrecedenceByCallTest extends TestCase
         $this->assertSame([7], $this->linesOf($this->uri('src/Http/Controller.php')));
     }
 
+    /**
+     * The code actions offered on each call answer the findings published
+     * for that call only: none answers the anchor finding, which a quick fix
+     * judging the pattern without its call would offer where the call
+     * replaces or splits, and the same pattern gets the same actions
+     * whatever the call does with it.
+     */
+    #[Test]
+    public function test_the_code_actions_answer_only_the_findings_published_for_the_call(): void
+    {
+        // Oracle, PHP 8.4 / PCRE2 10.49: a test matches a subject opening
+        // with a letter alone; a replacement strips both ends; without u,
+        // \p{L} reads the two bytes of "é" one by one, and the second is no
+        // letter.
+        $this->assertSame(1, preg_match('/^\p{L}+|>$/', 'a-'));
+        $this->assertSame('<b', preg_replace('/^\p{L}+|>$/', '', 'a<b>'));
+        $this->assertSame(0, preg_match('/^\p{L}+$/', 'é'));
+        $this->assertSame(1, preg_match('/^\p{L}+$/u', 'é'));
+
+        $this->initialize();
+        $this->send($this->didOpen($this->uri('a.php'), "<?php\npreg_replace('/^\\p{L}+|>\$/', '', \$subject);\npreg_split('/^\\p{L}+|>\$/', \$subject);\npreg_match('/^\\p{L}+|>\$/', \$subject);\n"));
+        $published = $this->published($this->uri('a.php'));
+
+        $titles = [];
+        foreach ([1, 2, 3] as $line) {
+            $diagnostics = array_values(array_filter($published, static fn (array $diagnostic): bool => \is_array($diagnostic['range'] ?? null) && \is_array($diagnostic['range']['start'] ?? null) && $line === ($diagnostic['range']['start']['line'] ?? null)));
+            $codes = array_map(static fn (array $diagnostic): mixed => $diagnostic['code'] ?? null, $diagnostics);
+            $this->assertSame(3 === $line, \in_array(self::ID, $codes, true), 'Line '.$line.' is published the anchor finding where the call matches only.');
+            $this->assertContains('regex.lint.unicode.propertyWithoutU', $codes, 'Line '.$line.' is published the Unicode finding whatever the call.');
+
+            $titles[$line] = [];
+            foreach ($this->codeActions($this->uri('a.php'), 10 + $line, $line, $diagnostics) as $action) {
+                $this->assertIsArray($action);
+                foreach (\is_array($action['diagnostics'] ?? null) ? $action['diagnostics'] : [] as $answered) {
+                    $this->assertIsArray($answered);
+                    $this->assertNotSame(self::ID, $answered['code'] ?? null, 'No action of line '.$line.' answers the anchor finding.');
+                    $this->assertContains($answered['code'] ?? null, $codes, 'An action of line '.$line.' answers a finding published there.');
+                }
+                $titles[$line][] = $action['title'] ?? null;
+            }
+        }
+
+        $this->assertContains('Add /u flag for Unicode support', $titles[3], 'The test is offered the Unicode quick fix.');
+        $this->assertSame($titles[3], $titles[1], 'A replacement of the pattern is offered what a test of it is.');
+        $this->assertSame($titles[3], $titles[2], 'A split of the pattern is offered what a test of it is.');
+    }
+
+    /**
+     * The diagnostics last published for a document.
+     *
+     * @return list<array<mixed>>
+     */
+    private function published(string $uri): array
+    {
+        rewind($this->output);
+        $published = null;
+        foreach (preg_split('/Content-Length: \d+\r\n\r\n/', (string) stream_get_contents($this->output)) ?: [] as $body) {
+            $message = json_decode($body, true);
+            if (\is_array($message) && 'textDocument/publishDiagnostics' === ($message['method'] ?? null) && \is_array($message['params'] ?? null)
+                && $uri === ($message['params']['uri'] ?? null) && \is_array($message['params']['diagnostics'] ?? null)) {
+                $published = $message['params']['diagnostics'];
+            }
+        }
+        $this->assertIsArray($published, 'The server published no diagnostics for '.$uri.'.');
+
+        $diagnostics = [];
+        foreach ($published as $diagnostic) {
+            $this->assertIsArray($diagnostic);
+            $diagnostics[] = $diagnostic;
+        }
+
+        return $diagnostics;
+    }
+
+    /**
+     * The code actions the server answers for a whole line of the
+     * document, the client sending the diagnostics given.
+     *
+     * @param list<array<mixed>> $diagnostics
+     *
+     * @return list<mixed>
+     */
+    private function codeActions(string $uri, int $id, int $line, array $diagnostics): array
+    {
+        $from = $this->written();
+        $this->send(['id' => $id, 'method' => 'textDocument/codeAction', 'params' => [
+            'textDocument' => ['uri' => $uri],
+            'range' => ['start' => ['line' => $line, 'character' => 0], 'end' => ['line' => $line, 'character' => 80]],
+            'context' => ['diagnostics' => $diagnostics],
+        ]]);
+
+        fseek($this->output, $from);
+        foreach (preg_split('/Content-Length: \d+\r\n\r\n/', (string) stream_get_contents($this->output)) ?: [] as $body) {
+            $message = json_decode($body, true);
+            if (\is_array($message) && $id === ($message['id'] ?? null)) {
+                $this->assertIsArray($message['result'] ?? null, 'The server answers the code action request.');
+
+                return array_values($message['result']);
+            }
+        }
+
+        self::fail('The server did not answer the code action request '.$id.'.');
+    }
+
     private function initialize(): void
     {
         $this->server = new Server(null, $this->input, transport: new Transport($this->output));
