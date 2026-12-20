@@ -34,7 +34,7 @@ final class LazyToClassRuleTest extends TestCase
 
     private const ENABLED = ['quantifier.lazyToClass' => true];
 
-    private const SUBJECTS = ['', '"', '""', '"a"', '"a"b"', "\"a\"\n\"b\"", "\"a\nb\"", "\"a\rb\"", "\"a\r\nb\"", 'x"a"b"x', '"a"b"x', "'a'b'", "x'a'"];
+    private const SUBJECTS = ['', '"', '""', '"a"', '"a"b"', "\"a\"\n\"b\"", "\"a\nb\"", "\"a\rb\"", "\"a\r\nb\"", 'x"a"b"x', '"a"b"x', "'a'b'", "x'a'", "\"a\tb\t", "\"\x1Ba\x1B"];
 
     #[Test]
     public function test_the_rule_is_off_by_default(): void
@@ -70,6 +70,9 @@ final class LazyToClassRuleTest extends TestCase
         yield 'dot all' => ['pattern' => '/".*?"/s', 'rewrite' => '/"[^"]*"/s', 'tip' => '"[^"]*"'];
         yield 'single quotes' => ['pattern' => "/'.*?'/", 'rewrite' => "/'[^'\\n]*'/", 'tip' => "'[^'\\n]*'"];
         yield 'after a prefix' => ['pattern' => '/x".*?"/', 'rewrite' => '/x"[^"\n]*"/', 'tip' => '"[^"\n]*"'];
+        // The class writes a control character as an escape, never raw.
+        yield 'a tab written as an escape' => ['pattern' => '/".*?\t/', 'rewrite' => '/"[^\t\n]*\t/', 'tip' => '"[^\t\n]*\t"'];
+        yield 'an escape character' => ['pattern' => '/".*?\e/', 'rewrite' => '/"[^\x1B\n]*\e/', 'tip' => '"[^\x1B\n]*\e"'];
     }
 
     /**

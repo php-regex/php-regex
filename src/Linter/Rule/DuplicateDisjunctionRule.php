@@ -71,10 +71,14 @@ final class DuplicateDisjunctionRule extends AbstractLintRule
 
             $compiler = PatternPrinter::asWritten();
             $signature = $alt->accept($compiler);
-            $read = self::flagsItReadsWith($alt, $flags[$index] ?? '')."\0".$signature;
+            [$readWith, $settings] = self::flagsItReadsWith($alt, $flags[$index] ?? '');
+            // The settings at its head are read into its flags: "a" after
+            // "(?i)a" reads as that branch does.
+            $read = $readWith."\0".(str_starts_with($signature, $settings) ? substr($signature, \strlen($settings)) : $signature);
             // Each branch written again, and read with the same flags, is
-            // reported where it stands.
-            if (isset($seen[$read])) {
+            // reported where it stands, unless a setting in it reaches the
+            // branches after it, which read otherwise without it.
+            if (isset($seen[$read]) && (!isset($flags[$index + 1]) || $flags[$index + 1] === ($flags[$index] ?? ''))) {
                 // The branch as written, a piece of the body spelled in the
                 // pattern's mode, never read again as a pattern; the printed
                 // form when the body is unknown.
@@ -103,19 +107,24 @@ final class DuplicateDisjunctionRule extends AbstractLintRule
     /**
      * The flags a branch reads its first item with: those in effect where
      * it starts, changed by the standalone settings written at its head,
-     * so "(?x)a" reads the same after a branch that sets x as before it.
+     * so "(?x)a" reads the same after a branch that sets x as before it;
+     * then those settings, printed.
+     *
+     * @return array{string, string}
      */
-    private static function flagsItReadsWith(NodeInterface $alt, string $flags): string
+    private static function flagsItReadsWith(NodeInterface $alt, string $flags): array
     {
+        $settings = '';
         foreach ($alt instanceof SequenceNode ? $alt->children : [$alt] as $child) {
             if (!NodePredicates::isStandaloneInlineFlagsGroup($child)) {
                 break;
             }
 
             $flags = FlagScope::flagsAfter($child, $flags);
+            $settings .= $child->accept(PatternPrinter::asWritten());
         }
 
-        return $flags;
+        return [$flags, $settings];
     }
 
     private function alternativeHasCapturingGroupOrBackref(NodeInterface $node): bool
