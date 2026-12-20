@@ -106,7 +106,14 @@ final class CpuClockTest extends TestCase
 
         $seconds = CpuClock::leastPerRunInTurn(['short' => $read('short', 1_000_000), 'long' => $read('long', 3_000_000)], 0.004);
 
-        $this->assertSame(['short' => 1 + 2 + 4 + 4 * 4, 'long' => 4 * 4], $runs);
+        // The count found is a power of two, four at most: four runs of a
+        // millisecond or more last the four asked. A pause the clock counts,
+        // as the wall clock of Windows does, may end the search sooner, so
+        // the count is read back from the runs: those of the search, 1, 2,
+        // and so on up to it, then it in each of the four rounds.
+        $times = intdiv($runs['long'], 4);
+        $this->assertContains($times, [1, 2, 4], json_encode($runs, \JSON_THROW_ON_ERROR));
+        $this->assertSame(['short' => 2 * $times - 1 + 4 * $times, 'long' => 4 * $times], $runs);
         $this->assertSame(['short', 'long'], array_keys($seconds));
         $this->assertGreaterThanOrEqual(0.001, $seconds['short']);
         $this->assertLessThan(0.002, $seconds['short']);

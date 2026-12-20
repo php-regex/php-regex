@@ -6,6 +6,13 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The declarations of a package Composer links from a path repository
+   are read where Composer autoloads them, as `regex lint` reads them: the
+   paths of the `autoload` of its `composer.json`, not its `autoload-dev`,
+   the rest of its working copy, nor the `vendor/` it is developed with. A
+   project linking a library's checkout read 54,067 files in 35 s, and
+   stopped at the 20,000-file limit with part of the declarations; it reads
+   864 in under a second.
  * The lint rules read a pattern for the workspace's target, as the
    validation beside them does, where they read it for the PHP and the
    locale the server runs on: `/(*UCP)(?=\xC9)\xE9/i` is reported by

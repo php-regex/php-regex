@@ -119,6 +119,7 @@ final class RuleCatalog
         DollarNewlineRule::ID => ['Report a final $ in a pattern anchored at its start, which also matches before a trailing newline (info).', false, 'https://php-regex.com/reference/rules/dollar-before-a-trailing-newline/'],
         InvisibleCharacterRule::ID => ['Warn about a control character, or a character that hides or moves text, written raw in a pattern.', true, 'https://php-regex.com/reference/rules/invisible-character-written-raw/'],
         RedundantLookaroundRule::ID => ['Report a lookaround at the edge of a lookaround read the same way, which can hold its body (style).', false, 'https://php-regex.com/reference/rules/lookaround-inside-a-lookaround/'],
+        JitCrashRule::ID => ['Error when the JIT of the target\'s PCRE2 crashes on the pattern: on 10.47 to 10.49, a possessive group a call inside it returns, as (a(?R(1)))*+.', true, 'https://php-regex.com/reference/rules/pattern-the-jit-crashes-on/'],
     ];
 
     /**

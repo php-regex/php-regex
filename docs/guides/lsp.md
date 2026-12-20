@@ -382,7 +382,9 @@ The server finds the declarations in three places:
   known. This scan also stops after 20,000 PHP files and logs a warning
   (`Functions declaring #[RegexPattern] were read from the first PHP files of
   vendor/ only.`): a helper declared in a library past that point is not
-  known to the server, though `regex lint` still reads it. A document opened from `vendor/` gives its declarations and gets no
+  known to the server, though `regex lint` still reads it. A package Composer
+  links from a path repository gives what Composer autoloads from it, as in
+  [`regex lint`](cli.md#your-own-helpers), not its whole working copy. A document opened from `vendor/` gives its declarations and gets no
   diagnostics. A project declaration wins over a library's of the same
   function. When the editor reports `vendor/composer/installed.json` changed,
   the libraries are read again;
@@ -902,6 +904,7 @@ analyzed for a limit is published as a Warning carrying the limit's code,
 | `regex.lint.quantifier.uselessLazy` | Information | `(a+?)b` matches as `(a+)b` (style, off by default) |
 | `regex.lint.lookaround.edgeQuantifier` | Information | `(?=a{2,6})` asserts what `(?=a{2})` asserts (perf, off by default) |
 | `regex.lint.lookaround.redundant` | Information | `(?=a(?=b))` asserts what `(?=ab)` asserts (style, off by default) |
+| `regex.lint.compat.jitCrash` | Error | `(a(?R(1)))*+b`, which the JIT of PCRE2 10.47 to 10.49 crashes on, when the target runs one of them |
 | `regex.lint.quantifier.lazyToClass` | Information | `".*?"` where `"[^"\n]*"` reads the run at once (perf, off by default) |
 | `regex.lint.redos` | Error when confirmed at high severity or above, else Warning | The verdict of the [ReDoS analysis](#redos-analysis), when it is on |
 | `regex.lint.redos.search` | Warning | The quadratic cost of an unanchored search, or of the loop of a call that looks for every match, when the analysis is on |

@@ -414,6 +414,11 @@ enum PcreFeature
     case PossessiveReferenceRepeatedInPlace;
 
     /**
+     * The JIT sizes the frame of a possessive capturing group a call inside it returns, where 10.47 to 10.49 write past it (advisory GHSA-xp6h-2mfg-88g9).
+     */
+    case JitSizesAGroupACallReturns;
+
+    /**
      * The PCRE2 release the behaviour arrived in, as "10.45".
      */
     public function release(): string
@@ -489,6 +494,7 @@ enum PcreFeature
             self::ExtendedClassBesideLookbehindCompiles,
             self::TooLargeAtGroupEndReportedAtPatternEnd,
             self::PossessiveReferenceRepeatedInPlace => '10.48',
+            self::JitSizesAGroupACallReturns => '10.50',
         };
     }
 }

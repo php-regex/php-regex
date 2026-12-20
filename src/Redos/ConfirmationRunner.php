@@ -25,6 +25,7 @@ use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Redos\Backtrack\LastCodeUnit;
@@ -32,8 +33,10 @@ use PHPRegex\Redos\Backtrack\WitnessReplayer;
 
 /**
  * Runs the pattern on inputs growing in length, through the engine: without
- * the JIT, a pattern holding "(*SKIP:NAME)" aside, which runs under the JIT,
- * under the limits of the options, the ini left as it was found.
+ * the JIT, a pattern holding "(*SKIP:NAME)" aside, which runs under the JIT
+ * unless it holds a call returning groups on PCRE2 10.47 to 10.49, whose JIT
+ * may write out of bounds there, under the limits of the options, the ini
+ * left as it was found.
  *
  * An exponential verdict with a witness is replayed, in the call of
  * preg_match() the witness names (RedosWitness::$call): the witness is built
@@ -108,7 +111,9 @@ final class ConfirmationRunner implements ConfirmationRunnerInterface
         $lengths = $this->buildLengths($baseLength, $options);
         $tree = self::tree($regex);
         $required = null === $tree ? null : self::requiredCharacter($tree);
-        $underTheJit = null !== $tree && self::skipsToAName($tree->pattern);
+        // The JIT of PCRE2 10.47 to 10.49 may write out of bounds on a call
+        // that returns groups: the pattern runs without it there.
+        $underTheJit = null !== $tree && self::skipsToAName($tree->pattern) && !PcreTarget::runtime()->jitMayWriteOutOfBounds($tree);
         $engine = $underTheJit ? PcreEngine::withJit() : $this->engine;
 
         $samples = [];

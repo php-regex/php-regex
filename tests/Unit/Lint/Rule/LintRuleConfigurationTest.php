@@ -111,6 +111,7 @@ final class LintRuleConfigurationTest extends TestCase
         yield 'anchor.dollarNewline' => ['key' => 'anchor.dollarNewline', 'default' => false];
         yield 'literal.invisible' => ['key' => 'literal.invisible', 'default' => true];
         yield 'lookaround.redundant' => ['key' => 'lookaround.redundant', 'default' => false];
+        yield 'compat.jitCrash' => ['key' => 'compat.jitCrash', 'default' => true];
     }
 
     /**

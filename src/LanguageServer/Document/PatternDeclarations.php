@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\LanguageServer\Document;
 
+use PHPRegex\Linter\Extraction\DeclarationFiles;
 use PHPRegex\Linter\Extraction\MemoryBudget;
 use PHPRegex\Linter\Extraction\PatternAttributeScanner;
 use PHPRegex\Linter\Extraction\ProjectConstants;
@@ -229,8 +230,9 @@ final class PatternDeclarations
     /**
      * Reads the PHP files under the libraries' directory, vendor/, for
      * declarations, as `regex lint` reads them: a symlinked package is
-     * followed, each real directory once. What they hold is never
-     * diagnosed. False when the scan stopped at the file limit.
+     * followed, each real directory once, and gives what Composer
+     * autoloads from it, not its whole working copy. What they hold is
+     * never diagnosed. False when the scan stopped at the file limit.
      */
     public function scanLibraries(string $directory): bool
     {
@@ -244,40 +246,20 @@ final class PatternDeclarations
         $this->plainNames = null;
 
         $read = 0;
-        $visited = [];
-        $pending = [$directory];
-        while ([] !== $pending) {
-            $current = array_pop($pending);
-            $real = realpath($current);
-            $entries = false === $real || isset($visited[$real]) ? false : @scandir($current);
-            if (false === $entries) {
-                continue;
+        foreach (DeclarationFiles::walk([$directory], [], $this->isPhpFile(...)) as $path) {
+            if (++$read > $this->fileLimit) {
+                return false;
             }
 
-            $visited[$real] = true;
-            foreach ($entries as $entry) {
-                $path = $current.'/'.$entry;
-                if ('.' === $entry || '..' === $entry) {
-                    continue;
-                }
-
-                if (is_dir($path)) {
-                    $pending[] = $path;
-                } elseif ($this->isPhpFile($path)) {
-                    if (++$read > $this->fileLimit) {
-                        return false;
-                    }
-
-                    $this->libraryPaths[$path] = true;
-                    $content = self::contentOf($path);
-                    $specs = null === $content ? [] : self::scan($content);
-                    if ([] !== $specs) {
-                        $this->libraries[$path] = $specs;
-                    }
-
-                    $this->keepConstants('libraries', $path, $content);
-                }
+            $path = self::normalize($path);
+            $this->libraryPaths[$path] = true;
+            $content = self::contentOf($path);
+            $specs = null === $content ? [] : self::scan($content);
+            if ([] !== $specs) {
+                $this->libraries[$path] = $specs;
             }
+
+            $this->keepConstants('libraries', $path, $content);
         }
 
         return true;
@@ -311,7 +293,10 @@ final class PatternDeclarations
             return false;
         }
 
-        if ($library && !$this->isPhpFile($path)) {
+        // A library file is read again where the scan read it, whatever its
+        // suffix: a linked package gives what Composer autoloads from it,
+        // and the rest of its working copy stays out as the scan left it.
+        if ($library && !isset($this->libraryPaths[$path]) && (!$this->isPhpFile($path) || (!$workspace && $this->inALinkedPackage($path)))) {
             return false;
         }
 
@@ -521,6 +506,25 @@ final class PatternDeclarations
     public function readsWorkspacePath(string $path): bool
     {
         return $this->inWorkspace($path);
+    }
+
+    /**
+     * Whether a library path is reached through a linked directory: a
+     * directory between it and the libraries' directory whose real path is
+     * not under its parent's, as a link, or a junction on Windows, resolves.
+     */
+    private function inALinkedPackage(string $path): bool
+    {
+        $root = (string) $this->libraryDirectory;
+        for ($directory = \dirname($path); str_starts_with($directory, $root.'/'); $directory = \dirname($directory)) {
+            $real = realpath($directory);
+            $parent = realpath(\dirname($directory));
+            if (false !== $real && false !== $parent && $real !== rtrim($parent, \DIRECTORY_SEPARATOR).\DIRECTORY_SEPARATOR.basename($directory)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
