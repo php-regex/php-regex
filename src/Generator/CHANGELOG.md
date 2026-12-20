@@ -167,3 +167,10 @@ CHANGELOG
    draw of 480,944 bytes having been searched ten times. The first two draws
    are checked under the caller's limits alone, so the samples they give do
    not change.
+ * A sample or a near miss asked for a fewest and no most is searched under
+   the same share of the backtrack limit: the pattern above asked for five
+   characters or more is refused in 0.25 s where it took 50 s, and a near
+   miss of it in 0.17 s where it took 37 s. A sample of a length every draw
+   is refused at, given with text around it to the engine and searched long
+   at every start, is refused as one the engine gave up on:
+   `/^(?:a{16})*(?<=b)$/` asked for 320,000 bytes or more.
