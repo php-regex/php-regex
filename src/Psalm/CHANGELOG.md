@@ -126,9 +126,11 @@ CHANGELOG
    holds the same.
  * The callback of `preg_replace_callback()`, each match of
    `preg_match_all()` under `PREG_SET_ORDER`, and `$matches` of a
-   `preg_match()` call from an offset other than a constant 0 read past an
-   empty first branch: a scan resumes after an empty match, and `^` matches
-   at no other offset. The callback of `/^|1?$/` was typed `list{''}`, where
-   it receives `['1']` on `1`; `preg_match('/^|a/', 'xa', $m, 0, 1)` was
-   typed `list{''}`, where PHP writes `['a']`. They are `list{''|'1'}` and
-   `list{''|'a'}`.
+   `preg_match()` call from an offset other than a constant 0, a negative or
+   unknown one included, read past a zero-width first branch (`^`, `\A`,
+   `\b`): it wins the match from the start of the subject alone. The
+   callback of `/^|1?$/` was typed `list{''}`, where it receives `['1']` on
+   `1`; `preg_match('/^|a/', 'xa', $m, 0, 1)` was typed `list{''}`, where
+   PHP writes `['a']`, and Psalm reported `'a' === $m[0]` as never true; so
+   was `$m[0]` of `preg_match_all('/^|(b)/', $s, $m)`. They are
+   `list{''|'1'}`, `list{''|'a'}` and `list<''|'b'>`.

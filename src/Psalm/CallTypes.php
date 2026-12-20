@@ -131,9 +131,9 @@ final class CallTypes
             $flags = $flagsType->getSingleIntLiteral()->value;
         }
 
-        // A callback receives each match of a scan, which resumes after an
-        // empty match; from another offset than 0, "^" no longer matches.
-        // Either reaches the branches an empty "^" hides from the start.
+        // A zero-width first branch wins the match from the start of the
+        // subject alone: the callback of a scan, and preg_match() from an
+        // offset, read the whole a scan reads.
         $reading = match (true) {
             $matchAll => $matched ? 'all matched' : 'all',
             'preg_replace_callback' === $function, !self::fromTheStart($arguments['offset'] ?? null, $nodeTypes) => 'scan',
@@ -205,8 +205,9 @@ final class CallTypes
     }
 
     /**
-     * Whether the offset argument is absent or a constant <= 0: PHP clamps
-     * a negative offset to the start of the subject.
+     * Whether the offset argument is absent or a constant <= 0: PHP counts
+     * a negative offset back from the end of the subject, and from its
+     * start once that reaches past it.
      */
     private static function offsetNeverPastTheSubject(?Expr $offset, NodeTypeProvider $nodeTypes): bool
     {
@@ -220,8 +221,9 @@ final class CallTypes
     }
 
     /**
-     * Whether the offset argument is absent or the constant 0: a match from
-     * the start of the subject.
+     * Whether the offset argument is absent or the constant 0: any other
+     * offset, a negative one included (preg_match('/^|b/', 'xb', $m, 0, -1)
+     * writes ['b']), may start the match past the start of the subject.
      */
     private static function fromTheStart(?Expr $offset, NodeTypeProvider $nodeTypes): bool
     {

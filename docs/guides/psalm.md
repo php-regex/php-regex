@@ -68,6 +68,22 @@ before a set one. The shape is then a `list{…}`, which passes where a
 `list<string>` is expected. A named group puts its name in, and the shape
 stays an `array{…}`.
 
+A zero-width first branch, `^`, `\A` or `\b`, wins the one match from the
+start of the subject, and no other: from an offset other than `0`, a
+negative or unknown one included, `$matches` holds the later branches'
+values too. `preg_match('/^|b/', 'xb', $m)` writes `['']`, and
+`preg_match('/^|b/', 'xb', $m, 0, 1)` writes `['b']`:
+
+```php
+if (preg_match('/^|b/', $text, $m, 0, $offset)) {
+    /** @psalm-trace $m */
+}
+```
+
+```
+$m: list{''|'b'}
+```
+
 `PREG_OFFSET_CAPTURE` and `PREG_UNMATCHED_AS_NULL` are read:
 
 ```php
@@ -84,8 +100,8 @@ $m: list{list{non-falsy-string, int<0, max>}, list{non-empty-string, int<0, max>
 included. It returns `false` and leaves `[]` for an offset past the subject,
 and for a match that ends before it starts (`\K` in a lookahead): the plugin
 types the call only for a pattern without `\K` and an offset absent or a
-constant ≤ 0 (a negative offset counts from the end of the subject and stops
-at its start).
+constant ≤ 0 (PHP counts a negative offset back from the end of the
+subject, and from its start once that reaches past it).
 
 ```php
 preg_match_all('/#([a-z]+)/', $text, $m);
@@ -121,11 +137,7 @@ $m: list{non-empty-list<non-falsy-string>, non-empty-list<non-falsy-string>}
 
 The callback receives what `preg_match()` writes on a match, the flags of the
 call included: its parameter takes the shape of the pattern. Psalm types an
-untyped closure parameter from it, and narrows an `array` one. A scan resumes
-after an empty match, where `^` no longer matches: the callback of `/^|a/`
-receives `''` then `'a'` on `xa`, and `$m` is `list{''|'a'}` where
-`preg_match()` from offset 0 writes `list{''}`. So does `preg_match()` from
-any other offset, or one not known.
+untyped closure parameter from it, and narrows an `array` one.
 
 ```php
 preg_replace_callback('/#([a-z]+)(?::(\d+))?/', static function (array $m): string {
@@ -138,6 +150,12 @@ preg_replace_callback('/#([a-z]+)(?::(\d+))?/', static function (array $m): stri
 ```
 $m: list{0: non-falsy-string, 1: non-falsy-string, 2?: non-empty-string}
 ```
+
+The call scans the subject, and a scan tries again at the same place after
+an empty match without letting it be empty: a zero-width first branch does
+not win its matches. `preg_replace_callback('/^|b/', $callback, 'b')` calls
+`$callback([''])`, then `$callback(['b'])`, and the parameter is
+`list{''|'b'}`. The same holds for each list of `preg_match_all()`.
 
 The pattern and the flags must be constant: a literal, a constant, a variable
 holding one literal, or a pattern built with `preg_quote()`. Psalm reads the

@@ -134,12 +134,14 @@ final class MatchesType
     }
 
     /**
-     * What one match of a scan writes: each array the callback of
-     * preg_replace_callback() receives, each row of preg_match_all() under
-     * PREG_SET_ORDER. A scan resumes after an empty match, where "^" no
-     * longer matches, so the whole joins the later branches' values, in each
-     * case of a split pattern too. preg_match() from an offset other than 0
-     * writes no more. The flags are read as ofMatch() reads them.
+     * What one match of a scan writes, CaptureShape::scanShape() as Psalm
+     * atomics: a row under PREG_SET_ORDER, the array the callback of
+     * preg_replace_callback() receives, and what preg_match() writes from
+     * an offset. A zero-width first branch wins the match from the start of
+     * the subject alone: a scan resumes after an empty match, and from an
+     * offset "^" and "\A" never match, nor "\b" inside a word, so the whole
+     * joins the later branches' values, in each case of a split pattern
+     * too. The flags are read as ofMatch() reads them.
      *
      * @throws InvalidRegexOptionException when $flags has a bit of the low byte set, as PREG_SET_ORDER does
      */
