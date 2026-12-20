@@ -198,6 +198,8 @@ final class PackageManifestTest extends TestCase
             'Linter\Extraction\TargetMarker', 'Linter\Extraction\TargetMarkers',
             'Linter\Extraction\TokenBasedExtractionStrategy', 'Linter\RedosVerdict',
             'Linter\Rule\InvisibleCharacterRule', 'Linter\Rule\RuleCatalog', 'Linter\Rule\RuleId', 'Parser\Text\Ascii', 'Parser\Text\Path', 'Parser\Engine\IniFlag',
+            // The modifiers a call adds are read one byte at a time.
+            'Parser\Text\Bytes',
             'Parser\Engine\LibraryPcre',
             // A hover, a diagnostic or a fix quoting bytes that are no
             // UTF-8 spells them as the JSON reports do, so the answer
