@@ -225,7 +225,7 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
     private static function isReadWhole(NodeInterface $element, bool $unicodeMode): bool
     {
         if ($element instanceof CharTypeNode) {
-            return !$unicodeMode && ctype_lower($element->value);
+            return !$unicodeMode && \in_array($element->value, ['d', 's', 'w'], true);
         }
 
         if ($element instanceof PosixClassNode) {
