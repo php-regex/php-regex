@@ -29,11 +29,11 @@ use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
  * Detects a pattern the JIT of the target's PCRE2 crashes on: from 10.47
- * through 10.49, a capturing group repeated possessively, needed once at
- * most and without an upper bound, that holds a call returning that group,
- * as "(a(?R(1)))*+". The JIT sizes the frame of the group wrongly and
- * writes past it (advisory GHSA-xp6h-2mfg-88g9, fixed in 10.50). A bounded
- * repeat, one that needs the group twice, an atomic group and a group the
+ * through 10.49, a capturing group repeated possessively without an upper
+ * bound that holds a call returning that group, as "(a(?R(1)))*+". The JIT
+ * sizes the frame of the group wrongly and writes past it (advisory
+ * GHSA-xp6h-2mfg-88g9, fixed in 10.50, whose regression test is
+ * "(a(?R(1))){2,}+b"). A bounded repeat, an atomic group and a group the
  * repeat is not on were not seen to crash, and are left alone, as is a
  * pattern that turns the JIT off with "(*NO_JIT)".
  *
@@ -69,8 +69,8 @@ final class JitCrashRule extends AbstractLintRule
             return [];
         }
 
-        [$min, $max] = QuantifierMath::parseRange($node);
-        if (null !== $max || $min > 1 || \in_array('NO_JIT', StartOptions::items($context->pattern->source), true)) {
+        [, $max] = QuantifierMath::parseRange($node);
+        if (null !== $max || \in_array('NO_JIT', StartOptions::items($context->pattern->source), true)) {
             return [];
         }
 

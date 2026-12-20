@@ -77,7 +77,8 @@ on (`"aaab"`, `"aak"`):
 | shape | result |
 |---|---|
 | the group repeated with `*+`, `++`, `{0,}+` or `{1,}+`, the call anywhere in it, in a nested group or a lookahead too | the process dies (SIGBUS, SIGSEGV, or an abort on a huge allocation) |
-| the group repeated with `?+`, `{0,5}+` or `{2,}+`, inside `(?>...)`, under a greedy repeat, or inside a non-capturing group the repeat is on | no crash |
+| the group repeated with `{2,}+`, the shape of the fix's regression test | no crash seen, reported all the same |
+| the group repeated with `?+` or `{0,5}+`, inside `(?>...)`, under a greedy repeat, or inside a non-capturing group the repeat is on | no crash |
 | the call returning another group than the possessive one around it | no crash |
 
 What this library does about it:

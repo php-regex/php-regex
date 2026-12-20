@@ -88,6 +88,34 @@ final class JitCrashRuleTest extends TestCase
     }
 
     /**
+     * A repeat that needs the group twice or more and has no upper bound is
+     * the shape of the regression test the fix adds upstream,
+     * "/(a(?R(1))){2,}+b/" (PCRE2Project/pcre2@b8457cc): the JIT of 10.49
+     * was not seen to crash on it here, and a write out of bounds need not
+     * crash to corrupt memory, so the rule reports it as the advisory names
+     * it.
+     *
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideShapesTheFixTests(): iterable
+    {
+        yield 'twice at least' => ['pattern' => '/(?:(a)((?1(2))){2,}+X|k)/'];
+        yield 'twice at least, a recursion' => ['pattern' => '/(a(?R(1))){2,}+b/'];
+        yield 'three times at least' => ['pattern' => '/(a(?R(1))){3,}+b/'];
+    }
+
+    #[Test]
+    #[DataProvider('provideShapesTheFixTests')]
+    public function test_a_repeat_without_an_upper_bound_the_fix_tests_is_an_error(string $pattern): void
+    {
+        $issues = self::issues($pattern, '10.49');
+
+        $this->assertCount(1, $issues, $pattern);
+        $this->assertSame(LintSeverity::Error, $issues[0]->severity);
+        $this->assertCount(0, self::issues($pattern, '10.50'), $pattern);
+    }
+
+    /**
      * The repeats that need the group twice, or bound it, the atomic group,
      * a greedy repeat, a group the repeat is not on, a call returning
      * another group or none, and "(*NO_JIT)": the JIT of 10.49 answers as
@@ -99,8 +127,6 @@ final class JitCrashRuleTest extends TestCase
     {
         yield 'once at most' => ['pattern' => '/(?:(a)((?1(2)))?+X|k)/', 'subject' => 'aak'];
         yield 'an upper bound' => ['pattern' => '/(?:(a)((?1(2))){0,5}+X|k)/', 'subject' => 'aak'];
-        yield 'twice at least' => ['pattern' => '/(?:(a)((?1(2))){2,}+X|k)/', 'subject' => 'aaaak'];
-        yield 'twice at least, a recursion' => ['pattern' => '/(a(?R(1))){2,}+b/', 'subject' => 'aaab'];
         yield 'an atomic group around a greedy repeat' => ['pattern' => '/(?:(a)(?>((?1(2)))+)X|k)/', 'subject' => 'aak'];
         yield 'a greedy repeat' => ['pattern' => '/(a(?R(1)))*b/', 'subject' => 'aaab'];
         yield 'a group without a name or a number under the repeat' => ['pattern' => '/(?:(a(?R(1))))*+b/', 'subject' => 'aaab'];

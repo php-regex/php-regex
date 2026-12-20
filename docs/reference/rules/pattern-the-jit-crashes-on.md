@@ -12,7 +12,7 @@ rule_ids:
 **Identifier:** `regex.lint.compat.jitCrash`
 
 **When it triggers:** The project's target runs PCRE2 10.47, 10.48 or 10.49, and a capturing
-group repeated possessively without an upper bound (`*+`, `++`, `{0,}+`, `{1,}+`) holds a call
+group repeated possessively without an upper bound (`*+`, `++`, `{n,}+`) holds a call
 that returns that same group: `/(a(?R(1)))*+b/`, `(?1(2))` inside group 2 under `++`,
 `/(?<n>a(?R(<n>)))*+b/`. The call may stand anywhere in the group, in a nested group, an
 alternative or a lookahead. The JIT of those releases gives the group a frame of the wrong size
@@ -20,10 +20,11 @@ and writes past it (advisory GHSA-xp6h-2mfg-88g9, fixed in PCRE2 10.50): PHP 8.4
 10.49 dies on `"aaab"` with SIGBUS or SIGSEGV. The interpreter is safe. PHP bundles none of these
 releases; a PHP linked to the system's PCRE2, as Homebrew builds it, runs them.
 
-The rule reports the shapes the JIT of 10.49 was seen to crash on, and those only: a bounded
-repeat (`?+`, `{0,5}+`), one that needs the group twice (`{2,}+`), an atomic group around a
-greedy repeat, a greedy repeat, a group the repeat is not on, and a call that returns another
-group are left alone. So is a pattern that starts with `(*NO_JIT)`, and a target of PCRE2 10.50
+The rule reports the shapes the JIT of 10.49 was seen to crash on, and a repeat that needs the
+group twice or more (`{2,}+`), the shape of the regression test the fix adds, on which a write
+out of bounds need not crash to corrupt memory. A bounded repeat (`?+`, `{0,5}+`), an atomic
+group around a greedy repeat, a greedy repeat, a group the repeat is not on, and a call that
+returns another group are left alone. So is a pattern that starts with `(*NO_JIT)`, and a target of PCRE2 10.50
 or later. The [PCRE page](../../concepts/pcre.md#a-jit-bug-in-pcre2-1047-to-1049) lists what was
 measured.
 
