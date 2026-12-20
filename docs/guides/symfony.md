@@ -595,9 +595,13 @@ boolean for a flag, is refused with exit code 2 and a message naming the
 option or the argument (`The "--format" option takes a string, array
 given.`, `The "--no-routes" option takes a boolean, string given.`); the
 flags of the application, `--verbose` among them, are read as Symfony
-reads them. An error line, and the progress bar of `regex:analyze`, take
-the colours of the error output they are written to, not those of the
-standard output.
+reads them. Every command writes an error that stops it to stderr,
+`regex:analyze`, `regex:security`, `regex:validator` and `regex:routes`
+included (`[ERROR] Router service is not available. …`); the standard
+output holds the report alone, or the JSON envelope under `--format=json`.
+An error line, and the progress bar of `regex:analyze`, take the colours
+of the error output they are written to, not those of the standard
+output.
 
 Their console reports print what the configuration holds, paths, roles,
 patterns and the attacks drawn from them, in display form: a line break, a

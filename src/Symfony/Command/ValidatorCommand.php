@@ -94,7 +94,7 @@ final class ValidatorCommand extends Command
         $format = $input->getOption('format');
         $json = 'json' === $format;
         if (!$json && 'console' !== $format) {
-            $io->error('The --format value must be one of: console, json.');
+            $io->getErrorStyle()->error('The --format value must be one of: console, json.');
 
             return Command::INVALID;
         }
@@ -104,7 +104,7 @@ final class ValidatorCommand extends Command
             if ($json) {
                 ConsoleWriter::document($output, JsonDocument::error($message, JsonDocument::STAGE_CONFIG));
             } else {
-                $io->error($message);
+                $io->getErrorStyle()->error($message);
             }
 
             return Command::INVALID;

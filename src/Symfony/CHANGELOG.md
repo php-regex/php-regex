@@ -558,3 +558,8 @@ CHANGELOG
  * The progress bar of `regex:analyze` is drawn as the error output it is
    written to takes colour: a terminal there draws it with the standard
    output piped, and a file there gets none.
+ * `regex:analyze`, `regex:security`, `regex:validator` and `regex:routes`
+   write an error that stops them to stderr, as `regex:explain` and
+   `regex:lint` do, where they wrote it among the report on stdout; the
+   exit code stays 2, and under `--format=json` the envelope is still the
+   only thing on stdout.

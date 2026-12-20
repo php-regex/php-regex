@@ -84,7 +84,7 @@ final class RoutesCommand extends Command
         $io = new SymfonyStyle($input, $output);
 
         if (null === $this->router) {
-            $io->error('Router service is not available. Install Symfony Routing or enable the router service.');
+            $io->getErrorStyle()->error('Router service is not available. Install Symfony Routing or enable the router service.');
 
             return Command::INVALID;
         }

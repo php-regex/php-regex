@@ -260,7 +260,7 @@ final class AnalyzeCommand extends Command
         }
 
         if (!\in_array($format, [self::FORMAT_CONSOLE, self::FORMAT_JSON], true)) {
-            $io->error('The --format value must be one of: console, json.');
+            $io->getErrorStyle()->error('The --format value must be one of: console, json.');
 
             return null;
         }
@@ -277,7 +277,7 @@ final class AnalyzeCommand extends Command
         if ($json) {
             ConsoleWriter::document($output, JsonDocument::error($message, $stage));
         } else {
-            $io->error($message);
+            $io->getErrorStyle()->error($message);
         }
 
         return Command::INVALID;
