@@ -17,6 +17,11 @@ use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassHir;
 use PHPRegex\Parser\Hir\Hir;
+use PHPRegex\Parser\Node\CharLiteralNode;
+use PHPRegex\Parser\Node\ControlCharNode;
+use PHPRegex\Parser\Node\LiteralNode;
+use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreTarget;
 
 /**
@@ -58,6 +63,44 @@ final class LastByteLookedForAlone
         }
 
         return self::find($form, CharSet::single(0xFF)->union(CharSet::single($other))->key());
+    }
+
+    /**
+     * The first item of the pattern that names the byte 0xFF, however it is
+     * spelled, where the tables of the target give it another case and the
+     * pattern is read as bytes: null elsewhere. Read before the pattern is
+     * translated, wider than in(): "[\xFE-\xFF]" and "\xFF" read in its own
+     * case name it too. A rewrite of such a pattern is not proven: PCRE2
+     * compiles "[\xFF\xDF]" as 0xFF looked for alone under ru_RU.KOI8-R,
+     * and "[\xDF\xFF]", the same set, as 0xDF looked for in either case.
+     */
+    public static function named(RegexNode $regex, PcreTarget $target): ?NodeInterface
+    {
+        if ($regex->isUnicode() || 0xFF === CharacterTables::forLocale($target->locale)->otherCase(0xFF, $target)) {
+            return null;
+        }
+
+        return self::naming($regex);
+    }
+
+    private static function naming(NodeInterface $node): ?NodeInterface
+    {
+        if ($node instanceof CharLiteralNode || $node instanceof ControlCharNode) {
+            return 0xFF === $node->codePoint ? $node : null;
+        }
+
+        if ($node instanceof LiteralNode && str_contains($node->value, "\xFF")) {
+            return $node;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            $found = self::naming($child);
+            if (null !== $found) {
+                return $found;
+            }
+        }
+
+        return null;
     }
 
     private static function find(Hir $hir, string $pair): ?ClassHir

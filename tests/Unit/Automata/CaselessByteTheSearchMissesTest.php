@@ -121,6 +121,75 @@ final class CaselessByteTheSearchMissesTest extends TestCase
     }
 
     /**
+     * PCRE2 compiles a class of a byte and the other case the tables give
+     * it, written in that order, as the byte read caselessly: "[\xFF\xDF]"
+     * is 0xFF looked for alone under ru_RU.KOI8-R, and "[\xDF\xFF]" is 0xDF,
+     * looked for in either case. Both are the same set, yet "/a[\xFF\xDF]/"
+     * finds nothing in "a\xDF", with the JIT and without, where
+     * "/a[\xDF\xFF]/" finds it: a rewrite of one into the other is not
+     * proven, nor any that holds the byte 0xFF.
+     */
+    #[Test]
+    #[DataProvider('provideLocalesThatPairTheLastByte')]
+    public function test_a_rewrite_of_the_byte_the_search_looks_for_alone_is_not_proven(string $locale, string $other): void
+    {
+        $this->requiresLocale($locale, 'A rewrite of the byte 0xFF');
+        $left = '/a[\xFF'.$other.']/';
+        $right = '/a['.$other.'\xFF]/';
+        $found = [];
+        CharacterTables::under($locale, static function () use ($left, $right, &$found): void {
+            $subject = 'a'.stripcslashes(substr($right, 3, 4));
+            $found = [preg_match($left, $subject), preg_match($right, $subject), preg_match('/(*NO_JIT)'.substr($left, 1), $subject), preg_match('/(*NO_JIT)'.substr($right, 1), $subject)];
+        });
+        $this->assertSame([0, 1, 0, 1], $found, 'Oracle: under '.$locale);
+
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => $locale]));
+        $this->assertFalse($solver->readAlike($left, $right), $locale);
+        $this->assertFalse($solver->rewritesAlikeInPlace($left, $right), $locale);
+        $this->assertNull($solver->runsOfEveryCall($left, $right), $locale);
+    }
+
+    /**
+     * @return iterable<string, array{locale: string, other: string}>
+     */
+    public static function provideLocalesThatPairTheLastByte(): iterable
+    {
+        yield 'KOI8-R' => ['locale' => 'ru_RU.KOI8-R', 'other' => '\xDF'];
+        yield 'Latin-9' => ['locale' => 'fr_FR.ISO8859-15', 'other' => '\xBE'];
+    }
+
+    /**
+     * The same on every machine, under the cases of KOI8-R given under a
+     * name no machine sets: a pattern that names the byte 0xFF, whatever
+     * its spelling, is kept as written before it is read. Under C, whose
+     * tables give 0xFF no other case, the two classes are one, and run
+     * alike in place; readAlike() keeps 0xFF apart there for "\w" around
+     * it, which a target of C may hold it in.
+     */
+    #[Test]
+    public function test_a_rewrite_that_names_the_byte_is_not_proven_under_tables_that_pair_it(): void
+    {
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => self::givenTables()]));
+        foreach ([
+            'the class in the other order' => ['/a[\xFF\xDF]/', '/a[\xDF\xFF]/'],
+            'the byte read caselessly' => ['/a\xFF/i', '/a[\xFF\xDF]/'],
+            'in octal' => ['/a\377/i', '/a(?:\377)/i'],
+            'written as itself' => ["/a\xFF/i", "/a(?:\xFF)/i"],
+            'quoted' => ["/a\Q\xFF\E/i", "/a\xFF/i"],
+            'the end of a range' => ['/a[\xFE-\xFF]/i', '/a[\xDE\xDF\xFE\xFF]/'],
+        ] as $name => [$left, $right]) {
+            $this->assertFalse($solver->readAlike($left, $right), $name);
+            $this->assertFalse($solver->rewritesAlikeInPlace($left, $right), $name);
+            $this->assertNull($solver->runsOfEveryCall($left, $right), $name);
+        }
+
+        $this->assertSame([1, 1], [preg_match('/a[\xFF\xDF]/', "a\xDF"), preg_match('/a[\xDF\xFF]/', "a\xDF")], 'Oracle: under C');
+        $underC = new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => CharacterTables::BUILT_IN]));
+        $this->assertTrue($underC->rewritesAlikeInPlace('/a[\xFF\xDF]/', '/a[\xDF\xFF]/'));
+        $this->assertSame([], $underC->runsOfEveryCall('/a[\xFF\xDF]/', '/a[\xDF\xFF]/'));
+    }
+
+    /**
      * The same reading on every machine, under the cases of KOI8-R given
      * under a name no machine sets: one character of 0xFF and the byte the
      * tables pair it with is the byte looked for alone.
@@ -128,17 +197,7 @@ final class CaselessByteTheSearchMissesTest extends TestCase
     #[Test]
     public function test_the_byte_and_the_case_the_given_tables_pair_it_with_are_found(): void
     {
-        $given = 'xx_XX.LASTBYTEALONE';
-        $cases = '';
-        for ($byte = 0; $byte < 256; $byte++) {
-            $cases .= \chr(match ($byte) {
-                0xFF => 0xDF,
-                0xDF => 0xFF,
-                default => $byte,
-            });
-        }
-        CharacterTables::useTables($given, $cases);
-        $target = PcreTarget::runtime()->withLocale($given);
+        $target = PcreTarget::runtime()->withLocale(self::givenTables());
 
         $pair = new ClassHir(CharSet::fromRanges([[0xDF, 0xDF], [0xFF, 0xFF]]), 3, 7);
         $repeated = new ConcatHir([new LiteralHir([0x61], 0, 1), new RepetitionHir($pair, 1, null, Greed::Greedy, 1, 8)], 0, 8);
@@ -154,6 +213,26 @@ final class CaselessByteTheSearchMissesTest extends TestCase
         ] as $name => [$hir, $under, $unicode]) {
             $this->assertNull(LastByteLookedForAlone::in($hir, $under, $unicode), $name);
         }
+    }
+
+    /**
+     * The cases of KOI8-R for 0xFF and 0xDF, given under a name no machine
+     * sets, and that name.
+     */
+    private static function givenTables(): string
+    {
+        $given = 'xx_XX.LASTBYTEALONE';
+        $cases = '';
+        for ($byte = 0; $byte < 256; $byte++) {
+            $cases .= \chr(match ($byte) {
+                0xFF => 0xDF,
+                0xDF => 0xFF,
+                default => $byte,
+            });
+        }
+        CharacterTables::useTables($given, $cases);
+
+        return $given;
     }
 
     /**

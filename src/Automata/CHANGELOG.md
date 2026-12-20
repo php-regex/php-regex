@@ -305,7 +305,18 @@ CHANGELOG
    still answers that two patterns have no string in common, and
    `subsetOf()` that its strings are all another's, and `equivalent()`,
    `language()`, `compile()`, `acceptsPrefix()`, `nfa()` and
-   `matchEquivalent()` refuse it.
+   `matchEquivalent()` refuse it. PCRE2 compiles `[\xFF\xDF]` as 0xFF
+   looked for alone there, and `[\xDF\xFF]`, the same set, as 0xDF looked
+   for in either case: `/a[\xFF\xDF]/` finds nothing in `"a\xDF"` where
+   `/a[\xDF\xFF]/` finds it, and `rewritesAlikeInPlace()` and
+   `runsOfEveryCall()` held them alike. For such a target `readAlike()`,
+   `rewritesAlikeInPlace()` and `runsOfEveryCall()` prove nothing of a
+   pattern that names the byte 0xFF, and the pattern is kept as written.
+ * Past the limits of both searches, `equivalent()` answers two patterns
+   with no string in common as different, with the shortest string of each:
+   matched whole, `/[ab]*a[ab]{25}/` and `/[ab]*b[ab]{25}/` differ on 26
+   `a` and on `b` before 25 `a`, where their DFA passed the 10,000-state
+   limit and the comparison was refused.
  * Without `u`, under a target that names no locale but C,
    `matchEquivalent()`, `equivalent()`, `intersection()` and `subsetOf()`
    refuse a possessive quantifier, or an atomic group, proven on a byte past

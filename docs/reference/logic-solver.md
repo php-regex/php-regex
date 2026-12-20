@@ -250,6 +250,12 @@ answers that two patterns have no string in common, and `subsetOf()` that its st
 all another's, and `equivalent()`, `language()`, `compile()`, `acceptsPrefix()` and
 `matchEquivalent()` refuse it. Where 0xFF stands is not read: `/a\xFFb/i`, which looks for
 `a` and `b`, is refused too. A class that holds a third byte, `[\xFF\xDFa]`, is read.
+PCRE2 compiles a class of a byte and its other case, in that order, as the byte read
+caselessly: `[\xFF\xDF]` looks for 0xFF alone, and `[\xDF\xFF]`, the same set, for 0xDF
+in either case, so `/a[\xFF\xDF]/` finds nothing in `"a\xDF"` where `/a[\xDF\xFF]/` finds
+it. For such a target `readAlike()`, `rewritesAlikeInPlace()` and `runsOfEveryCall()`
+prove nothing of a pattern that names the byte 0xFF, however it is written, and the
+pattern is kept as written.
 
 A lookaround is read, and never run. Two patterns that hold one write the same `$matches`
 when the solver builds one automaton for both, the lookaround and its body included:
@@ -846,6 +852,14 @@ patterns under its own limits: the answer is the eager one's, and so is a
 refusal. For a pattern read as UTF-8 beside one read as bytes, the search is
 the eager one.
 
+Where the eager search gives up past a limit too, `equivalent()` asks the
+product of the NFAs whether the two patterns have a string in common. Two that
+have none differ by the shortest string of each, which the product finds
+without a DFA: matched whole, `/[ab]*a[ab]{25}/` and `/[ab]*b[ab]{25}/`,
+whose DFA passes the 10,000-state limit, differ on 26 `a` and on `b` before
+25 `a`. Two patterns that meet are refused as before, as these two are when
+searched.
+
 A DFA cache does not choose the search: the lazy one runs first with a cache
 as without one, and the eager one, when it runs, reads its DFAs from the cache
 and compiles into it. Beside the cache, the solver keeps the NFA of each
@@ -1080,3 +1094,10 @@ Use this to surface safe failure messages in CI or tooling.
   `U+D800`-`U+DFFF`; without `/u` the alphabet is the 256 bytes, and a
   multi-byte subject is read byte by byte, as the engine does without `/u`.
 - Partial matching is modeled as **Σ\* L Σ\***; an anchor reads where it stands.
+- A language holds every string a pattern matches however long the engine
+  takes to find it: the match limits, `(*LIMIT_MATCH=…)`, `(*LIMIT_DEPTH=…)`,
+  `(*LIMIT_HEAP=…)`, `pcre.backtrack_limit` and `pcre.recursion_limit`, are
+  not read. Where the engine runs out of one, `preg_match()` returns `false`
+  and `preg_last_error()` names the limit, neither a match nor its absence:
+  without the JIT, `/(*LIMIT_MATCH=10)(?:a|b)*c/` gives up on `"abab…abc"`,
+  and the solver answers it equivalent to `/(?:a|b)*c/`.

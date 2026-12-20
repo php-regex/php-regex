@@ -220,7 +220,13 @@ final class LanguageSolver
             }
         }
 
-        [$leftDfa, $rightDfa] = $this->buildDfas($left, $right, $options, $nfas);
+        try {
+            [$leftDfa, $rightDfa] = $this->buildDfas($left, $right, $options, $nfas);
+        } catch (ComplexityException $limit) {
+            // Two languages with no string in common differ by a string of
+            // each, which the product of their NFAs finds without a DFA.
+            return ($limit->isLimitReached() ? $this->disjointlyApart($left, $right, $options) : null) ?? throw $limit;
+        }
 
         $leftOnlyExample = $this->findExample(
             $leftDfa,
@@ -367,6 +373,10 @@ final class LanguageSolver
         $translator = new HirTranslator($this->parser->target());
         $leftAst = $this->parser->parse($left);
         $rightAst = $this->parser->parse($right);
+        if (self::namesLastByteLookedForAlone($this->parser->target(), $leftAst, $rightAst)) {
+            return null;
+        }
+
         $hirs = [$translator->translate($leftAst)];
         $defined = [$translator->defined()];
         $hirs[] = $translator->translate($rightAst);
@@ -462,6 +472,9 @@ final class LanguageSolver
         $translator = new HirTranslator($this->parser->target());
         $leftAst = $this->parser->parse($left);
         $rightAst = $this->parser->parse($right);
+        if (self::namesLastByteLookedForAlone($this->parser->target(), $leftAst, $rightAst)) {
+            return false;
+        }
 
         return self::readsAlike($leftAst, $rightAst, $translator->translate($leftAst), $translator->translate($rightAst), true, $this->parser->target());
     }
@@ -504,7 +517,8 @@ final class LanguageSolver
         if (!self::sameSettings($leftAst, $rightAst) || AutoPossession::shape($leftAst->pattern, false) !== AutoPossession::shape($rightAst->pattern, false)
             || self::holdsRepeatMadePossessiveAmiss($this->parser->target(), $leftAst, $rightAst)
             || null !== NewlineSequencePossession::repeat($leftAst) || null !== NewlineSequencePossession::repeat($rightAst)
-            || self::holdsLookaheadLookedForAmiss($this->parser->target(), $leftAst, $rightAst)) {
+            || self::holdsLookaheadLookedForAmiss($this->parser->target(), $leftAst, $rightAst)
+            || self::namesLastByteLookedForAlone($this->parser->target(), $leftAst, $rightAst)) {
             return false;
         }
 
@@ -647,6 +661,31 @@ final class LanguageSolver
         ];
 
         return \hash('sha256', \implode('|', $parts));
+    }
+
+    /**
+     * The answer of equivalent() for two patterns with no string in common:
+     * the shortest string of each is a string of it alone, and two empty
+     * languages are equivalent. Null where they meet, or where the product
+     * of their NFAs outgrows the limits too.
+     *
+     * @throws ParserException
+     * @throws SemanticErrorException
+     */
+    private function disjointlyApart(string $left, string $right, SolverOptions $options): ?EquivalenceResult
+    {
+        try {
+            if (!$this->intersect($left, $right, $options)->isEmpty) {
+                return null;
+            }
+
+            $leftExample = $this->intersect($left, $left, $options)->example;
+            $rightExample = $this->intersect($right, $right, $options)->example;
+        } catch (ComplexityException) {
+            return null;
+        }
+
+        return new EquivalenceResult(null === $leftExample && null === $rightExample, $leftExample, $rightExample, target: $this->parser->target());
     }
 
     /**
@@ -926,6 +965,22 @@ final class LanguageSolver
                 throw new ComplexityException(HirToNfaTransformer::ASSERTED_FIRST_CHARACTER_MESSAGE, $lookahead->getStartPosition(), $pattern);
             }
         }
+    }
+
+    /**
+     * Whether one of the patterns names the byte 0xFF where the target's
+     * tables give it another case: PCRE2 may look for it in its own case
+     * alone, after how the pattern spells it (see LastByteLookedForAlone).
+     */
+    private static function namesLastByteLookedForAlone(PcreTarget $target, RegexNode ...$asts): bool
+    {
+        foreach ($asts as $ast) {
+            if (null !== LastByteLookedForAlone::named($ast, $target)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
