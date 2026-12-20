@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Integration\Bridge\PHPUnit;
 
 use PHPRegex\PHPUnit\Constraint\MatchesPattern;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\MatchesPatternCases;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -209,18 +210,30 @@ final class MatchesPatternTest extends TestCase
 
     /**
      * The subject and the pattern are written with their invisible bytes
-     * escaped: "x\0z" does not read as "x z" in the message.
+     * escaped: "x\0z" does not read as "x z" in the message. PHP before 8.2
+     * refuses a NUL byte written raw in a pattern, and the failure then
+     * says so; the "\0" escape, which PCRE2 reads as the same byte, does not
+     * match there either.
      */
     #[Test]
     public function test_matches_pattern_fails_naming_the_invisible_bytes(): void
     {
-        $this->assertSame(0, preg_match("/x\0y/", "x\0z"));
+        if (\PHP_VERSION_ID >= 80200) {
+            $this->assertNull(EngineProbe::warning("/x\0y/"));
+            $this->assertSame(0, preg_match("/x\0y/", "x\0z"));
+        } else {
+            $this->assertSame('preg_match(): Null byte in regex', EngineProbe::warning("/x\0y/"));
+            $this->assertSame(0, preg_match('/x\0y/', "x\0z"));
+        }
 
         $failure = $this->failingMessage(function (): void {
             $this->assertThat("x\0z\xFF", new MatchesPattern("/x\0y/"));
         });
 
         $this->assertStringContainsString("Failed asserting that 'x\\0z\\xFF' matches the pattern '/x\\0y/'.", $failure);
+        if (\PHP_VERSION_ID < 80200) {
+            $this->assertStringContainsString('Null byte in regex at position 1: PHP before 8.2 refuses a NUL byte anywhere in a pattern; write it "\0" or "\x00".', $failure);
+        }
     }
 
     #[Test]
