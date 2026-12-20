@@ -121,10 +121,11 @@ directory.
 
 A key missing from your file takes the package default, inside each section
 too: a file published by an older release keeps working after an upgrade.
-A setting the package cannot use, a `max_pattern_length` below 1 or a
-`cache.store` your application does not define, stops each `regex:*` command
-with exit code 2 and the key named, stage `config` in the JSON envelope;
-the other artisan commands never read it:
+A parser or cache setting the package cannot use, a `max_pattern_length`
+below 1 or a `cache.store` your application does not define, stops each
+`regex:*` command with exit code 2 and the key named, stage `config` in the
+JSON envelope; the other artisan commands never read it. An unknown
+`redos.threshold` stops `regex:lint` only (see below):
 
 ```
 Invalid config/php-regex.php: "cache.store" names a cache store the application cannot give: Cache store [redis2] is not defined.
