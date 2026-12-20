@@ -63,6 +63,8 @@ final class AnalysisServiceSharedParseTest extends TestCase
         $this->assertFalse($analyzed->byPattern['/(/'][0]->isValid);
         $this->assertNull($analyzed->byPattern['/(/'][1], 'An invalid pattern has no tree.');
         $this->assertNotNull($analyzed->byPattern['/[0-9]+x/'][1]);
+        $this->assertSame('', $analyzed->byPattern['/(/'][2], 'An invalid pattern has no flag judged.');
+        $this->assertSame('', $analyzed->byPattern['/[0-9]+x/'][2], 'No flag of a pattern without flags is useless.');
     }
 
     #[Test]

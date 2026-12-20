@@ -877,6 +877,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
             column: null !== $offset ? PendingPattern::column($content, $offset) : null,
             fileOffset: $offset,
             everyMatch: $patternFunction->everyMatch,
+            use: $patternFunction->use,
         );
     }
 

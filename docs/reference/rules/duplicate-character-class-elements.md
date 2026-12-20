@@ -15,16 +15,23 @@ rule_ids:
 
 **Example:**
 ```php
-// WARNING: \d already includes 0-9
+// WARNING: Character class element "0-9" at offset 3 is covered by "\d".
 preg_match('/[\d0-9]/', $input);
 
-// WARNING: \w already includes A-Z
+// WARNING: Character class element "A-Z" at offset 3 is covered by "\w".
 preg_match('/[\wA-Z]/', $input);
+
+// WARNING: Character class element "\r" at offset 1 is covered by "\s".
+// WARNING: Character class element "\n" at offset 3 is covered by "\s".
+preg_match('/[\r\n\s]/', $input);
 
 // PREFERRED: Remove the redundant element
 preg_match('/[\d]/', $input);
 preg_match('/[\w]/', $input);
+preg_match('/[\s]/', $input);
 ```
+
+Each element the others cover is reported, with the elements that cover it. Of a range and a shorthand that match the same characters, the range is the one reported. A character written twice, a range inside another and two ranges that overlap are left to [Redundant Character Class Elements](redundant-character-class-elements.md), which names the character or the range they repeat: `/[aa\w]/` is reported there alone.
 
 **Fix:** Remove the redundant character class element.
 

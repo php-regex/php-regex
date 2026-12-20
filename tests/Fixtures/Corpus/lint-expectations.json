@@ -595,7 +595,6 @@
     {
         "pattern": "/[^(\\x00-\\x7F)]*/",
         "issues": [
-            "regex.lint.charclass.duplicateChars",
             "regex.lint.charclass.redundant"
         ]
     },
@@ -1800,7 +1799,8 @@
     {
         "pattern": "/[^a-zA-Z0-9.-_:]/",
         "issues": [
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousRange"
         ]
     },
     {
@@ -2110,7 +2110,8 @@
     {
         "pattern": "/(^|\\s|,)application\\/([\\w!#\\$&-\\^\\.\\+]+\\+)?json(\\+oembed)?($|\\s|;|,)/i",
         "issues": [
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousRange"
         ]
     },
     {
@@ -3304,7 +3305,6 @@
     {
         "pattern": "/[^\\x21-\\x75,\\x74]/",
         "issues": [
-            "regex.lint.charclass.duplicateChars",
             "regex.lint.charclass.redundant"
         ]
     },
@@ -3577,7 +3577,8 @@
     {
         "pattern": "/[^\\%\\w\\s+*^\\/()\\.,-<>=]/",
         "issues": [
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousRange"
         ]
     },
     {
@@ -4909,7 +4910,6 @@
     {
         "pattern": "{[\\033\\033]\\[([0-9;]+)m(.*?)[\\033\\033]\\[[0-9;]+m}s",
         "issues": [
-            "regex.lint.charclass.duplicateChars",
             "regex.lint.charclass.redundant"
         ]
     },
@@ -7156,7 +7156,6 @@
     {
         "pattern": "/[ \\t\\x0d\\n\\r\\f]+$/u",
         "issues": [
-            "regex.lint.charclass.duplicateChars",
             "regex.lint.charclass.redundant"
         ]
     },
@@ -7580,6 +7579,7 @@
     {
         "pattern": "/([ ,-:;\\x{2013}\\x{2014}]+$)/us",
         "issues": [
+            "regex.lint.charclass.suspiciousRange",
             "regex.lint.flag.useless.s"
         ]
     },
@@ -8707,6 +8707,7 @@
     {
         "pattern": "/^([12345]{1}\\d{2})|([12345]{1}XX)$/",
         "issues": [
+            "regex.lint.anchor.alternationPrecedence",
             "regex.lint.quantifier.useless"
         ]
     },

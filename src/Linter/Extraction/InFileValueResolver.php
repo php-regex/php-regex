@@ -15,6 +15,7 @@ namespace PHPRegex\Linter\Extraction;
 
 use PHPRegex\Linter\Config\TargetConstraint;
 use PHPRegex\Linter\PatternOccurrence;
+use PHPRegex\Linter\PatternUse;
 use PHPRegex\Parser\Resolution\Hole;
 use PHPRegex\Parser\Resolution\PatternArgument;
 use PHPRegex\Parser\Text\Ascii;
@@ -534,6 +535,13 @@ final class InFileValueResolver
     private array $everyMatchElsewhere = [];
 
     /**
+     * @var array<string, array<int, array<string, PatternUse>>> file ("" for this one) => offset => pattern => what
+     *                                                           the other calls that read the literal once it was
+     *                                                           reported do with it, as one use
+     */
+    private array $usesElsewhere = [];
+
+    /**
      * @var array<string, array{list<ValueExpr>, int, string|null}> constant => its folded values, the constants they
      *                                                              went through and the constant they follow
      */
@@ -1026,6 +1034,9 @@ final class InFileValueResolver
                         $this->loopsAgain($place, $function);
                     }
 
+                    $elsewhere = $this->usesElsewhere[$literal->file ?? ''][$literal->offset][$pattern] ?? null;
+                    $this->usesElsewhere[$literal->file ?? ''][$literal->offset][$pattern] = $elsewhere?->with($function->use) ?? $function->use;
+
                     continue;
                 }
 
@@ -1050,16 +1061,25 @@ final class InFileValueResolver
      */
     public function withEveryMatchElsewhere(array $occurrences, string $file): array
     {
-        if ([] === $this->everyMatchElsewhere) {
+        if ([] === $this->everyMatchElsewhere && [] === $this->usesElsewhere) {
             return $occurrences;
         }
 
         foreach ($occurrences as $index => $occurrence) {
-            $functions = null === $occurrence->fileOffset ? null : $this->everyMatchElsewhere[$file === $occurrence->file ? '' : $occurrence->file][$occurrence->fileOffset][$occurrence->pattern] ?? null;
+            $offset = $occurrence->fileOffset;
+            if (null === $offset) {
+                continue;
+            }
+
+            $literalFile = $file === $occurrence->file ? '' : $occurrence->file;
+            $functions = $this->everyMatchElsewhere[$literalFile][$offset][$occurrence->pattern] ?? null;
             $elsewhere = null === $functions ? [] : array_values(array_diff(array_keys($functions), [$occurrence->everyMatch]));
             if ([] !== $elsewhere) {
-                $occurrences[$index] = $occurrence->withEveryMatchElsewhere($elsewhere);
+                $occurrence = $occurrence->withEveryMatchElsewhere($elsewhere);
             }
+
+            $use = $this->usesElsewhere[$literalFile][$offset][$occurrence->pattern] ?? null;
+            $occurrences[$index] = null === $use ? $occurrence : $occurrence->withUse($occurrence->use->with($use));
         }
 
         return $occurrences;

@@ -45,7 +45,7 @@ final class PublicSurface
             'Exception/ExceptionInterface', 'Exception/UnknownToolException', 'Exception/TargetException',
         ],
         'Laravel' => ['PHPRegexServiceProvider', 'Facades/Regex', 'Rules/ValidRegex'],
-        'Linter' => ['PatternLinter', 'LintSeverity', 'Rule/RuleViolation', 'Exception/UnknownLintRuleException', 'Exception/UnsupportedTargetException', 'Extraction/ExtractorInterface', 'Extraction/SourcePatterns', 'PatternOccurrence'],
+        'Linter' => ['PatternLinter', 'LintSeverity', 'PatternUse', 'Rule/RuleViolation', 'Exception/UnknownLintRuleException', 'Exception/UnsupportedTargetException', 'Extraction/ExtractorInterface', 'Extraction/SourcePatterns', 'PatternOccurrence'],
         'Optimizer' => ['Optimizer', 'OptimizerOptions', 'OptimizationResult', 'RewriteKind', 'Modernizer', 'RedosRepairer', 'RedosRepair'],
         'Parser' => [
             'RegexParser', 'Attribute/RegexPattern', 'ParserOptions', 'PcreTarget', 'PcreFeature', 'ErrorCode', 'DelimitedPattern',

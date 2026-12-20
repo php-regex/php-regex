@@ -243,7 +243,7 @@
             },
             "flag.override": {
               "type": "boolean",
-              "description": "Warn when inline flags override outer flags.",
+              "description": "Warn when an inline flag turns off a pattern modifier.",
               "default": true
             },
             "charclass.redundant": {
@@ -253,7 +253,7 @@
             },
             "charclass.suspiciousRange": {
               "type": "boolean",
-              "description": "Warn about suspicious character ranges like [A-z].",
+              "description": "Warn about suspicious character ranges like [A-z] or [+-^].",
               "default": true
             },
             "charclass.suspiciousPipe": {
@@ -273,7 +273,7 @@
             },
             "charclass.literalMetachar": {
               "type": "boolean",
-              "description": "Warn about unescaped metacharacters in character classes.",
+              "description": "Report an unescaped *, + or ? beside a shorthand in a character class (info).",
               "default": true
             },
             "alternation.empty": {
@@ -383,7 +383,7 @@
             },
             "anchor.alternationPrecedence": {
               "type": "boolean",
-              "description": "Warn when an anchor on the first or last alternative leaves another alternative unanchored, as in ^a|b.",
+              "description": "Warn when an anchor on the first or last alternative holds for that alternative alone, as in ^a|b or ^a|b$.",
               "default": true
             },
             "quantifier.possessiveImpossible": {

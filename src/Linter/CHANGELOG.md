@@ -6,6 +6,40 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.charclass.suspiciousRange` reads more than a range of two
+   letters. It reports a range from a digit to a letter, `[0-z]`, which
+   takes in the punctuation between them, and a range with a punctuation
+   end that takes in digits or letters neither end is: `[\w!#$&.+-^_]`,
+   where `+-^` is meant as three characters, matches `:` and `@`. A range
+   from punctuation over every digit and letter or from or to the edge of
+   the printable characters, `[ -~]` or `[@-~]`, a range in a class that
+   writes another range with a punctuation end, `[!#$&-;=?-\[\]_a-z~]`,
+   and a range written with an escape meant as a code point,
+   `[\x00-\x1F]`, stay silent.
+ * `regex.lint.anchor.alternationPrecedence` reports two alternatives
+   anchored on one side each, `/^([12345]{1}\d{2})|([12345]{1}XX)$/`, which
+   matches `123abc` and `abc123XX`, where the call matches: `preg_match()`,
+   `preg_match_all()`, `preg_grep()` and the wrappers that test a subject,
+   or a call whose use is unknown. It leaves them alone where the call
+   replaces or splits (`preg_replace()`, `preg_replace_callback()`,
+   `preg_replace_callback_array()`, `preg_filter()`, `preg_split()` and
+   their wrappers), which strip, or cut at, either end as meant, and in
+   the trim idiom `/^\s+|\s+$/`, whose two alternatives are the same piece
+   apart from the anchor. `PatternLinter::analyze()` takes what the call
+   does with the pattern as a new `PatternUse`, `Unknown` when left out;
+   `regex lint`, PHPStan and the language server pass it. A pattern several
+   calls read through one constant is judged as a test when one of them
+   tests a subject with it, whichever is read first.
+ * The rewrite a lint run suggests drops every flag its
+   `regex.lint.flag.useless.*` findings call useless, not only an `s` or an
+   `m`: `#[^a-zA-Z0-9\-\_]#is` is offered `#[^a-zA-Z0-9\-\_]#`, no longer
+   `#[^a-zA-Z0-9\-\_]#i`, and `/^<svg[\s>]/iD` is offered `/^<svg[\s>]/i`.
+   A rule the configuration turns off adds nothing to what the rewrite
+   drops, where an `s` with no dot and an `m` with no `^` or `$` still go,
+   as before; a route requirement keeps the flags the router adds.
+ * The console report shows the rewrite of a pattern under `x` written on
+   one line as the two lines of any other, with no `---` between them: only
+   a pattern laid out over lines gets the diff of its lines.
  * The hint of a proven `regex.lint.redos` issue keeps the attack, the loop
    it pumps and its offsets, and one advice: the generic lines of the
    heuristics, the rewrites guessed from the pattern's text and the test
@@ -24,6 +58,20 @@ CHANGELOG
    `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its
    `changes` in the JSON report no longer say "Removed a flag nothing in
    the pattern reads.".
+ * `regex.lint.flag.override` reports an inline flag that turns off a
+   modifier of the pattern, as its page says, and no longer a flag an inline
+   group turned on before: `/(?i)abc(?-i)d/` reads as `/(?i:abc)d/`, and
+   was told to remove an outer flag it does not have.
+ * `regex.lint.charclass.duplicateChars` reports every element the others
+   of the class cover, each in a finding of its own, where it named the
+   first alone, and names what covers it: `Character class element "\r" at
+   offset 1 is covered by "\s".`, where it said "is a duplicate that adds no
+   new match". Of a range and a shorthand that match alike, the range is
+   reported: `/[\d0-9]/` names `0-9`. A character written twice, as an
+   escape or as it is (`/[\x41A]/`), and two ranges that overlap are left to
+   `regex.lint.charclass.redundant`, which reported them already.
+ * `regex.lint.charclass.literalMetachar` is an info, where it was a
+   warning: most classes such as `[\s*/]` mean the literal.
  * `PatternLinter::getIssues()` is gone: `analyze()` returns the findings of
    the pattern it reads, and nothing gives them again.
  * `regex.lint.quantifier.zero` reports no repeat of zero copies in a
