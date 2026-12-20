@@ -3323,7 +3323,7 @@ final class SampleGenerator extends AbstractNodeVisitor
      * may hold in vain.
      *
      * Where $start is given, the string is one past the draws a sample is
-     * owed, where no length is asked for, and the sample starts at that
+     * owed, where no most is asked for, and the sample starts at that
      * byte: the engine is asked first whether a match starts there, under
      * the caller's limits, which costs what one start does; refused there,
      * the string is searched at every start under a share of the backtrack
@@ -3367,7 +3367,7 @@ final class SampleGenerator extends AbstractNodeVisitor
 
     /**
      * The limits a string past the draws a sample is owed is checked
-     * under, where no length is asked for: the backtrack limit a start of
+     * under, where no most is asked for: the backtrack limit a start of
      * it may take, its share of MAX_CHECK_STEPS, and the caller's
      * recursion limit. Null, the caller's limits, where the share is no
      * less than the caller's backtrack limit, or where the settings cannot
