@@ -34,6 +34,7 @@ Legend:
 |---|---|---|---|---|---|---|---|
 | `preg_match()` and the seven other `preg_*` functions | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Namespaced drop-ins, `Safe\preg_match()` | Yes | Yes | Yes | Yes | No | Yes | Yes |
+| A function of the project named as one of PHP's, `App\preg_match()`, not marked | No | No | No | Yes | No | No | No |
 | `new RegexIterator()`, `new RecursiveRegexIterator()` | Yes | Yes | Yes | No | No | Yes | Yes |
 | `filter_var()`, `filter_input()` with `FILTER_VALIDATE_REGEXP` | Yes | Yes | Yes | No | No | Yes | Yes |
 | `mb_ereg()`, `mb_split()` (Oniguruma, not PCRE) | No | No | No | No | No | No | No |

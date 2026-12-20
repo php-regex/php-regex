@@ -16,6 +16,7 @@ namespace PHPRegex\LanguageServer\Document;
 use PHPRegex\Linter\Extraction\DeclarationFiles;
 use PHPRegex\Linter\Extraction\MemoryBudget;
 use PHPRegex\Linter\Extraction\PatternAttributeScanner;
+use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\ProjectConstants;
 use PHPRegex\Linter\Extraction\ValueExpr;
 use PHPRegex\Parser\Text\Ascii;
@@ -141,6 +142,17 @@ final class PatternDeclarations
     private array $plainDocuments = [];
 
     /**
+     * The functions a workspace file or an open document that is no
+     * library's declares in a namespace under the name of a native one,
+     * preg_match() say, by path (or URI): its own, where a library's of
+     * that name is a drop-in. A file or a document declaring none has no
+     * entry, but for a document standing for a file that declares some.
+     *
+     * @var array{files: array<string, list<string>>, documents: array<string, list<string>>}
+     */
+    private array $ownNatives = ['files' => [], 'documents' => []];
+
+    /**
      * @var list<string> the configured global pattern functions, lowercase
      */
     private array $customGlobals = [];
@@ -202,6 +214,7 @@ final class PatternDeclarations
 
         $this->files = [];
         $this->workspacePaths = [];
+        $this->ownNatives['files'] = [];
         $this->constantFiles = [];
         $this->constantPrints['files'] = [];
         $this->forgetIndex();
@@ -221,6 +234,7 @@ final class PatternDeclarations
                 }
 
                 $this->keepConstants('files', $file, $content);
+                $this->keepOwnNatives('files', $file, $content);
             }
         }
 
@@ -324,6 +338,7 @@ final class PatternDeclarations
             }
 
             $this->keepConstants('files', $path, $content);
+            $this->keepOwnNatives('files', $path, $content);
         }
 
         if (null !== $this->plainNames && [] !== $this->plainNames) {
@@ -348,7 +363,7 @@ final class PatternDeclarations
         }
 
         $before = $this->snapshot();
-        unset($this->files[$path], $this->libraries[$path], $this->workspacePaths[$path], $this->libraryPaths[$path], $this->plainFiles[$path], $this->constantFiles[$path], $this->constantLibraries[$path], $this->constantPrints['files'][$path], $this->constantPrints['libraries'][$path]);
+        unset($this->files[$path], $this->libraries[$path], $this->workspacePaths[$path], $this->libraryPaths[$path], $this->plainFiles[$path], $this->ownNatives['files'][$path], $this->constantFiles[$path], $this->constantLibraries[$path], $this->constantPrints['files'][$path], $this->constantPrints['libraries'][$path]);
 
         return $this->changedSince($before);
     }
@@ -364,6 +379,7 @@ final class PatternDeclarations
         $this->documents[$key] = self::scan($content);
         $this->texts[$key] = $content;
         $this->keepConstants('documents', $key, $content);
+        $this->keepOwnNatives('documents', $key, $content);
         if (null !== $this->plainNames && [] !== $this->plainNames) {
             $this->plainDocuments[$key] = PatternAttributeScanner::namespacedFunctionsIn($content, $this->plainNames);
         }
@@ -379,7 +395,7 @@ final class PatternDeclarations
     {
         $before = $this->snapshot();
         $key = self::keyOf($uri);
-        unset($this->documents[$key], $this->texts[$key], $this->plainDocuments[$key], $this->constantDocuments[$key], $this->constantPrints['documents'][$key]);
+        unset($this->documents[$key], $this->texts[$key], $this->plainDocuments[$key], $this->ownNatives['documents'][$key], $this->constantDocuments[$key], $this->constantPrints['documents'][$key]);
 
         return $this->changedSince($before);
     }
@@ -389,7 +405,8 @@ final class PatternDeclarations
      * configured one or one the declarations mark: an unqualified call in
      * their namespace reaches them, not the global one, as `regex lint`
      * reads it. The files are read for them when the names change; an open
-     * document stands for its file.
+     * document stands for its file. With them, the functions a workspace
+     * file declares under the name of a native one, its own.
      *
      * @param array<string> $customGlobals the configured global pattern functions
      *
@@ -398,9 +415,10 @@ final class PatternDeclarations
     public function plainFunctions(array $customGlobals): array
     {
         $this->customGlobals = self::lowercaseSorted($customGlobals);
+        $own = $this->mergedOwnNatives();
         $names = $this->globalNames();
         if ([] === $names) {
-            return [];
+            return $own;
         }
 
         if ($names !== $this->plainNames) {
@@ -418,7 +436,7 @@ final class PatternDeclarations
             }
         }
 
-        return $this->mergedPlain() ?? [];
+        return self::lowercaseSorted([...$this->mergedPlain() ?? [], ...$own]);
     }
 
     public function isEmpty(): bool
@@ -553,6 +571,29 @@ final class PatternDeclarations
         $content = false !== $size && MemoryBudget::allowsSize($size, MemoryBudget::TOKENIZE_FACTOR) ? @file_get_contents($path) : false;
 
         return \is_string($content) ? $content : null;
+    }
+
+    /**
+     * Keeps the functions a workspace file or a document declares in a
+     * namespace under the name of a native one. A document of a library
+     * declares drop-ins, none of its own; a document declaring none still
+     * stands for its file.
+     *
+     * @param 'files'|'documents' $store
+     */
+    private function keepOwnNatives(string $store, string $key, ?string $content): void
+    {
+        /** @var list<string>|null $natives */
+        static $natives = null;
+        $natives ??= PatternFunctionRegistry::native()->dropInFunctions();
+        $functions = null === $content || ('documents' === $store && $this->isLibrary($key)) ? [] : PatternAttributeScanner::namespacedFunctionsIn($content, $natives);
+        if ([] === $functions && ('files' === $store || !isset($this->ownNatives['files'][$key]))) {
+            unset($this->ownNatives[$store][$key]);
+
+            return;
+        }
+
+        $this->ownNatives[$store][$key] = $functions;
     }
 
     /**
@@ -765,10 +806,11 @@ final class PatternDeclarations
 
     /**
      * What the documents are read with: the specs, the shadowing
-     * namespaced functions once read, and what the constants of the
-     * project and of the libraries say.
+     * namespaced functions once read, what the constants of the project
+     * and of the libraries say, and the project's functions named as a
+     * native one.
      *
-     * @return array{list<string>, list<string>|null, array<string, string>}
+     * @return array{list<string>, list<string>|null, array<string, string>, list<string>}
      */
     private function snapshot(): array
     {
@@ -779,11 +821,27 @@ final class PatternDeclarations
         $constants = array_diff_key($prints['files'] + $prints['libraries'], $prints['documents']) + $prints['documents'];
         ksort($constants);
 
-        return [$this->current(), $this->mergedPlain(), $constants];
+        return [$this->current(), $this->mergedPlain(), $constants, $this->mergedOwnNatives()];
     }
 
     /**
-     * @param array{list<string>, list<string>|null, array<string, string>} $before
+     * The project's functions named as a native one, the open documents
+     * standing for their files.
+     *
+     * @return list<string>
+     */
+    private function mergedOwnNatives(): array
+    {
+        $own = [];
+        foreach (array_diff_key($this->ownNatives['files'], $this->ownNatives['documents']) + $this->ownNatives['documents'] as $functions) {
+            array_push($own, ...$functions);
+        }
+
+        return self::lowercaseSorted($own);
+    }
+
+    /**
+     * @param array{list<string>, list<string>|null, array<string, string>, list<string>} $before
      */
     private function changedSince(array $before): bool
     {

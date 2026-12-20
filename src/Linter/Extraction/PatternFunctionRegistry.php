@@ -331,6 +331,38 @@ final class PatternFunctionRegistry
     }
 
     /**
+     * The native functions a namespaced function may stand in for, in lower
+     * case: a namespace of the project that declares one of these names
+     * declares its own function, not a drop-in.
+     *
+     * @return list<string>
+     */
+    public function dropInFunctions(): array
+    {
+        return array_keys($this->dropIns);
+    }
+
+    /**
+     * The same registry, told about the namespaced functions a PHP source
+     * declares under the name of a native one: PHP sends them the calls
+     * that name them, and an unqualified call of their namespace, which no
+     * longer reach the native function. The registry itself when the
+     * source declares none it does not know yet.
+     */
+    public function withFunctionsDeclaredIn(string $content): self
+    {
+        $own = [];
+        foreach (PatternAttributeScanner::namespacedFunctionsIn($content, $this->dropInFunctions()) as $function) {
+            $key = Ascii::lower(ltrim($function, '\\'));
+            if (!isset($this->plain[$key]) && !isset($this->functions[$key])) {
+                $own[] = $key;
+            }
+        }
+
+        return [] === $own ? $this : $this->withDeclaredFunctions([], $own);
+    }
+
+    /**
      * The pattern function a call to a function reaches. $namespaced is
      * the name an unqualified call has in its namespace, which PHP calls
      * first when it is declared, marked or not; $name the global one PHP
@@ -359,9 +391,11 @@ final class PatternFunctionRegistry
         // A namespaced drop-in such as Safe\preg_match() keeps the signature
         // of the function it wraps, so fall back to the unqualified name.
         // Only the native functions are re-published that way; a helper the
-        // project declared itself is matched on its exact name.
+        // project declared itself is matched on its exact name, and so is a
+        // function of the project named as a native one: its own, whose
+        // argument is no pattern unless it marks it.
         $separator = strrpos($key, '\\');
-        if (false === $separator) {
+        if (false === $separator || isset($this->plain[$key])) {
             return null;
         }
 

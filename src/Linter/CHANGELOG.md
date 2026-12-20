@@ -75,6 +75,13 @@ CHANGELOG
    `regex.lint.group.redundant` in `/x(?R)a|(?:a)*/`, which finds `xaa` in
    `xaa` as `/x(?R)a|a*/` does from 10.50 on. A target before 10.50 keeps
    such a pattern unreported, as before.
+ * A function the project declares under the name of one of PHP's,
+   `function preg_match()` in `namespace App`, is no longer read as a
+   drop-in: PHP sends it an unqualified call of its namespace, wherever the
+   project declares it, `\App\preg_match()`, `namespace\preg_match()` and a
+   call through `use function`, and its argument is no pattern. One a
+   library declares, `Safe\preg_match()`, is still read as the function it
+   stands for.
  * `regex.lint.quantifier.possessiveImpossible` no longer reports a dot
    without `s`, or `\N`, repeated possessively before an atom that reads a
    `\r` under `(*CRLF)`: there they leave the `\r` a `\n` follows, and

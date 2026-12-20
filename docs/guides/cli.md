@@ -1370,7 +1370,14 @@ $subject, #[RegexPattern] string $to)`, both `$from` and `$to` are linted.
 
 Functions republished under another namespace with the same signature — as
 `thecodingmachine/safe` does with `Safe\preg_match()` — are recognised
-without any configuration.
+without any configuration. A function the project declares itself under the
+name of one of PHP's, `function preg_match()` in `namespace App`, is its own
+and not read, as PHP sends it the calls that name it: an unqualified
+`preg_match()` in `namespace App` wherever the file or another file of the
+project declares it, `\App\preg_match()`, `namespace\preg_match()`, and a
+call through `use function App\preg_match`. Mark its parameter with
+`#[RegexPattern]` to have its calls read. One of a library is still read as a
+drop-in.
 
 **Console Output:**
 ```
