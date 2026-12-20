@@ -1,7 +1,7 @@
 {
     "repo": "elementor/elementor",
     "github": "elementor/elementor",
-    "sha": "71b0369dee9dc0e9043b58ddf67dee1e7d2a3c7b",
+    "sha": "52dc0712e1a214eca999344741505349a0bdeb7b",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -22,7 +22,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"{{\" . \" || \" x n . \"!}\" Replayed on PCRE2 10.49: preg_match fails from length 28 (backtrack_limit 100000, JIT off). The risky part is: (?:([^.}]+)\\.)? Hotspot offsets: 37-52 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"{{\" . \" || \" x n . \"!}\" Replayed on PCRE2 10.50: preg_match fails from length 28 (backtrack_limit 100000, JIT off). The risky part is: (?: *\\|\\| *(?:([^.}]+)\\.)?([^}| ]*) *)* Hotspot offsets: 26-65 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -40,11 +40,11 @@
                 "suffix": "!}",
                 "n": 24,
                 "length": 28,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "{{ ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  || !}",
-            "permalink": "https://github.com/elementor/elementor/blob/71b0369dee9dc0e9043b58ddf67dee1e7d2a3c7b/core/files/css/base.php#L373-L379",
+            "permalink": "https://github.com/elementor/elementor/blob/52dc0712e1a214eca999344741505349a0bdeb7b/core/files/css/base.php#L373-L379",
             "snippet": [
                 {
                     "number": 373,
@@ -102,19 +102,19 @@
                         ],
                         [
                             "[^",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             ".}",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "]",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             ")",
@@ -138,38 +138,38 @@
                         ],
                         [
                             "[^",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "}| ",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "]",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            ")(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            " ",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "*",
                             "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
-                            "\\|\\|",
-                            "pg-snippet-pattern pg-tok-literal"
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "(?:",
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             " ",
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                        ],
+                        [
+                            "\\|\\| ",
                             "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
@@ -246,11 +246,11 @@
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "}}",
@@ -328,7 +328,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/71b0369dee9dc0e9043b58ddf67dee1e7d2a3c7b/core/utils/svg/svg-sanitizer.php#L230-L236",
+            "permalink": "https://github.com/elementor/elementor/blob/52dc0712e1a214eca999344741505349a0bdeb7b/core/utils/svg/svg-sanitizer.php#L230-L236",
             "snippet": [
                 {
                     "number": 230,
@@ -540,7 +540,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/71b0369dee9dc0e9043b58ddf67dee1e7d2a3c7b/core/utils/svg/svg-sanitizer.php#L236-L242",
+            "permalink": "https://github.com/elementor/elementor/blob/52dc0712e1a214eca999344741505349a0bdeb7b/core/utils/svg/svg-sanitizer.php#L236-L242",
             "snippet": [
                 {
                     "number": 236,
@@ -718,7 +718,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/71b0369dee9dc0e9043b58ddf67dee1e7d2a3c7b/includes/db.php#L606-L612",
+            "permalink": "https://github.com/elementor/elementor/blob/52dc0712e1a214eca999344741505349a0bdeb7b/includes/db.php#L606-L612",
             "snippet": [
                 {
                     "number": 606,
@@ -918,7 +918,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/71b0369dee9dc0e9043b58ddf67dee1e7d2a3c7b/includes/embed.php#L175-L181",
+            "permalink": "https://github.com/elementor/elementor/blob/52dc0712e1a214eca999344741505349a0bdeb7b/includes/embed.php#L175-L181",
             "snippet": [
                 {
                     "number": 175,
@@ -1117,7 +1117,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/71b0369dee9dc0e9043b58ddf67dee1e7d2a3c7b/modules/mcp/abilities/appliers/v3/adapters/color-adapter.php#L16-L22",
+            "permalink": "https://github.com/elementor/elementor/blob/52dc0712e1a214eca999344741505349a0bdeb7b/modules/mcp/abilities/appliers/v3/adapters/color-adapter.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,
@@ -1376,7 +1376,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/71b0369dee9dc0e9043b58ddf67dee1e7d2a3c7b/modules/mcp/media/media-mime-validator.php#L39-L45",
+            "permalink": "https://github.com/elementor/elementor/blob/52dc0712e1a214eca999344741505349a0bdeb7b/modules/mcp/media/media-mime-validator.php#L39-L45",
             "snippet": [
                 {
                     "number": 39,
@@ -1596,7 +1596,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/71b0369dee9dc0e9043b58ddf67dee1e7d2a3c7b/modules/mcp/media/media-mime-validator.php#L41-L47",
+            "permalink": "https://github.com/elementor/elementor/blob/52dc0712e1a214eca999344741505349a0bdeb7b/modules/mcp/media/media-mime-validator.php#L41-L47",
             "snippet": [
                 {
                     "number": 41,
@@ -1742,7 +1742,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/71b0369dee9dc0e9043b58ddf67dee1e7d2a3c7b/php-scoper/twig-inc.php#L31-L37",
+            "permalink": "https://github.com/elementor/elementor/blob/52dc0712e1a214eca999344741505349a0bdeb7b/php-scoper/twig-inc.php#L31-L37",
             "snippet": [
                 {
                     "number": 31,

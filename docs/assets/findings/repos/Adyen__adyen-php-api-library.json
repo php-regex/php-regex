@@ -1,7 +1,7 @@
 {
     "repo": "Adyen/adyen-php-api-library",
     "github": "Adyen/adyen-php-api-library",
-    "sha": "eb7e09bf21829296d3d5f2588e5add0f21f23e09",
+    "sha": "ec61a3b10098aa1815a3c1114d6fd6693a6a31d2",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -43,7 +43,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Adyen/adyen-php-api-library/blob/eb7e09bf21829296d3d5f2588e5add0f21f23e09/src/Adyen/HeaderSelector.php#L120-L126",
+            "permalink": "https://github.com/Adyen/adyen-php-api-library/blob/ec61a3b10098aa1815a3c1114d6fd6693a6a31d2/src/Adyen/HeaderSelector.php#L120-L126",
             "snippet": [
                 {
                     "number": 120,

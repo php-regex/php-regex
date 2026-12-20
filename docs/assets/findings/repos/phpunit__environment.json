@@ -4,7 +4,7 @@
     "sha": "946cab4a61c5916122cbedb5f495131af18c2322",
     "target": {
         "php": "8.4.1",
-        "pcre": "10.49",
+        "pcre": "10.50",
         "source": "composer.json config.platform.php"
     },
     "findings": [

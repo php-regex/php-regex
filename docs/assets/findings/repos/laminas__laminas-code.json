@@ -1194,7 +1194,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"|\" x n . \"&\" Replayed on PCRE2 10.49: preg_match fails from length 8 (backtrack_limit 100000, JIT off). The risky part is: ([|]|[^()&]+)+ Hotspot offsets: 2-16 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"|\" x n . \"&\" Replayed on PCRE2 10.50: preg_match fails from length 8 (backtrack_limit 100000, JIT off). The risky part is: (([|]|[^()&]+)+|(\\(([&]|[^|()]+)\\))+)+ Hotspot offsets: 1-39 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -1240,7 +1240,7 @@
                 "suffix": "&",
                 "n": 28,
                 "length": 8,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "||||||||||||||||||||||||||||&",

@@ -96,18 +96,18 @@
                 "pattern": "/^(.|\\n)*/u"
             },
             {
-                "repo": "codeigniter4/CodeIgniter4",
-                "id": "f-4073f59e93",
-                "file": "system/Database/OCI8/Connection.php",
-                "line": 260,
-                "pattern": "/\\/\\*(.|\\n)*?\\*\\//m"
-            },
-            {
                 "repo": "yiisoft/yii",
                 "id": "f-609abac182",
                 "file": "build/commands/markdown/MarkdownHtml2Tex.php",
                 "line": 256,
                 "pattern": "/<blockquote class=\"([^\"]+)\">((.|\\n)*?)<\\/blockquote>/"
+            },
+            {
+                "repo": "codeigniter4/CodeIgniter4",
+                "id": "f-4073f59e93",
+                "file": "system/Database/OCI8/Connection.php",
+                "line": 260,
+                "pattern": "/\\/\\*(.|\\n)*?\\*\\//m"
             },
             {
                 "repo": "google/google-cloud-php",
@@ -809,11 +809,11 @@
                 "pattern": "/(?<=[a-z0-9])(?=[A-Z])/x"
             },
             {
-                "repo": "elementor/elementor",
-                "id": "f-4c51a3650c",
-                "file": "core/utils/svg/svg-sanitizer.php",
-                "line": 233,
-                "pattern": "~^url\\(\\s*['\"]\\s*(.*)\\s*['\"]\\s*\\)$~xi"
+                "repo": "yiisoft/yii",
+                "id": "f-524a9a9c0e",
+                "file": "build/commands/markdown/MarkdownParser.php",
+                "line": 50,
+                "pattern": "/^(\\s*<p>\\s*)([a-z]+):\\s*/sxi"
             }
         ]
     },
@@ -1237,8 +1237,8 @@
         ]
     },
     "regex.lint.redos": {
-        "findings": 137,
-        "projects": 69,
+        "findings": 139,
+        "projects": 70,
         "docs": "/reference/rules/catastrophic-backtracking/",
         "examples": [
             {

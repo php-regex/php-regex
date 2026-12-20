@@ -1,7 +1,7 @@
 {
     "repo": "craftcms/cms",
     "github": "craftcms/cms",
-    "sha": "d2a1cf26aec21f0ee215a6bab00434a3fee4b224",
+    "sha": "a41502c8391dff78913c96a8e8335a26c6cb06c0",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/db/mysql/Schema.php#L287-L293",
+            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/db/mysql/Schema.php#L287-L293",
             "snippet": [
                 {
                     "number": 287,
@@ -262,7 +262,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/db/mysql/Schema.php#L396-L402",
+            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/db/mysql/Schema.php#L396-L402",
             "snippet": [
                 {
                     "number": 396,
@@ -585,7 +585,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/helpers/App.php#L329-L335",
+            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/helpers/App.php#L329-L335",
             "snippet": [
                 {
                     "number": 329,
@@ -736,7 +736,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/helpers/ElementHelper.php#L286-L292",
+            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/helpers/ElementHelper.php#L286-L292",
             "snippet": [
                 {
                     "number": 286,
@@ -908,7 +908,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/helpers/FileHelper.php#L228-L234",
+            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/helpers/FileHelper.php#L228-L234",
             "snippet": [
                 {
                     "number": 228,
@@ -1031,7 +1031,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/helpers/Json.php#L87-L93",
+            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/helpers/Json.php#L87-L93",
             "snippet": [
                 {
                     "number": 87,
@@ -1207,7 +1207,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"<0\" . \" 0=\\\"\\\" 0=\\\"\\\"\" x n . \"!>\" Replayed on PCRE2 10.49: preg_match fails from length 74 (backtrack_limit 100000, JIT off). The risky part is: \\s+ Hotspot offsets: 13-16 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): use possessive quantifiers .*+ instead of .* to prevent backtracking. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"<0\" . \" 0=\\\"\\\" 0=\\\"\\\"\" x n . \"!>\" Replayed on PCRE2 10.50: preg_match fails from length 74 (backtrack_limit 100000, JIT off). The risky part is: (?:\\s+\\w+(?:\\s*=\\s*(?:\".*?\"|'.*?'|[^'\">\\s]+))?)* Hotspot offsets: 10-58 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -1225,11 +1225,11 @@
                 "suffix": "!>",
                 "n": 28,
                 "length": 74,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "<0 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\"!>",
-            "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/helpers/StringHelper.php#L1012-L1018",
+            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/helpers/StringHelper.php#L1012-L1018",
             "snippet": [
                 {
                     "number": 1012,
@@ -1287,11 +1287,11 @@
                         ],
                         [
                             "\\\\w",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "(?:",
@@ -1419,11 +1419,11 @@
                         ],
                         [
                             "\\\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "|",
@@ -1431,11 +1431,11 @@
                         ],
                         [
                             "\\\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             ")",
@@ -1524,7 +1524,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/helpers/StringHelper.php#L1413-L1419",
+            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/helpers/StringHelper.php#L1413-L1419",
             "snippet": [
                 {
                     "number": 1413,
@@ -1710,7 +1710,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/helpers/StringHelper.php#L1831-L1837",
+            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/helpers/StringHelper.php#L1831-L1837",
             "snippet": [
                 {
                     "number": 1831,
@@ -1957,7 +1957,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/helpers/StringHelper.php#L2467-L2473",
+            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/helpers/StringHelper.php#L2467-L2473",
             "snippet": [
                 {
                     "number": 2467,
@@ -2081,7 +2081,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/models/ProjectConfigData.php#L170-L176",
+            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/models/ProjectConfigData.php#L170-L176",
             "snippet": [
                 {
                     "number": 170,
@@ -2181,7 +2181,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/models/ProjectConfigData.php#L190-L196",
+            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/models/ProjectConfigData.php#L190-L196",
             "snippet": [
                 {
                     "number": 190,
@@ -2269,7 +2269,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"EXT-0\" . \"-00\" x n . \"!\" Replayed on PCRE2 10.49: preg_match fails from length 51 (backtrack_limit 100000, JIT off). The risky part is: [a-z0-9]+ Hotspot offsets: 71-80 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"EXT-0\" . \"-00\" x n . \"!\" Replayed on PCRE2 10.50: preg_match fails from length 51 (backtrack_limit 100000, JIT off). The risky part is: (?:[_.-]?[a-z0-9]+)* Hotspot offsets: 62-82 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -2287,11 +2287,11 @@
                 "suffix": "!",
                 "n": 60,
                 "length": 51,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "EXT-0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!",
-            "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/services/Composer.php#L305-L311",
+            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/services/Composer.php#L305-L311",
             "snippet": [
                 {
                     "number": 305,
@@ -2642,7 +2642,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/web/RedirectRule.php#L70-L76",
+            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/web/RedirectRule.php#L70-L76",
             "snippet": [
                 {
                     "number": 70,
@@ -2771,7 +2771,7 @@
                             "pg-snippet-pattern pg-snippet-quote"
                         ],
                         [
-                            ", function(array $match): string {",
+                            ", function (array $match): string {",
                             ""
                         ]
                     ]
@@ -2829,7 +2829,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/web/twig/variables/Cp.php#L393-L399",
+            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/web/twig/variables/Cp.php#L393-L399",
             "snippet": [
                 {
                     "number": 393,

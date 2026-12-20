@@ -904,7 +904,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"<i>\" . \"!\" x n . \"!</\" Replayed on PCRE2 10.49: preg_match fails from length 20 (backtrack_limit 100000, JIT off). The risky part is: [^<]* Hotspot offsets: 9-14 Quantifier repeats a subpattern that can match empty. This creates ambiguous backtracking paths and can be catastrophic. Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Ensure the repeated subpattern consumes at least one character, or wrap it in (?>...) / use possessive quantifiers. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): replace nested quantifiers like (a+)+ with atomic groups (?>a+) or possessive quantifiers a++. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"<i>\" . \"!\" x n . \"!</\" Replayed on PCRE2 10.50: preg_match fails from length 20 (backtrack_limit 100000, JIT off). The risky part is: ([^<]*)+? Hotspot offsets: 8-17 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -922,7 +922,7 @@
                 "suffix": "!</",
                 "n": 56,
                 "length": 20,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "<i>!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!</",
@@ -3147,8 +3147,15 @@
             "pattern": "/(msgctxt\\s+\"(.*?(?<!\\\\))\")?\\s+msgid\\s+((?:\".*(?<!\\\\)\"\\s*)+)\\s+msgstr\\s+((?:\".*(?<!\\\\)\"\\s*)+)/",
             "source": "preg_match_all()",
             "location": "via $pattern",
-            "level": "warn",
+            "level": "fail",
             "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.redos",
+                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
+                    "hint": "Attack: \" msgid \\\"\" . \"\\\"\\\"\\\"\\\"\" x n . \"!msgstr\" Replayed on PCRE2 10.50: preg_match fails from length 35 (backtrack_limit 100000, JIT off). The risky part is: (?:\".*(?<!\\\\)\"\\s*)+ Hotspot offsets: 39-58 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
@@ -3172,8 +3179,16 @@
                 }
             ],
             "rewrite": null,
-            "witness": null,
-            "subject": "",
+            "witness": {
+                "prefix": " msgid \\\"",
+                "pump": "\\\"\\\"\\\"\\\"",
+                "suffix": "!msgstr",
+                "n": 20,
+                "length": 35,
+                "pcre": "10.50",
+                "limit": 100000
+            },
+            "subject": " msgid \"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"!msgstr",
             "permalink": "https://github.com/yiisoft/yii/blob/e335defbfa3c4b1b21dcca8936652a862b63a03f/framework/i18n/gettext/CGettextPoFile.php#L25-L31",
             "snippet": [
                 {
