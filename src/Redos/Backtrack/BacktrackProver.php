@@ -18,6 +18,7 @@ use PHPRegex\Parser\Analysis\LiteralSet;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Engine\PcreLimits;
+use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\ControlCharNode;
@@ -68,6 +69,24 @@ final class BacktrackProver
     private const BOUNDED_PUMPS = [16, 64];
 
     private const BOUNDED_SUFFIXES = 3;
+
+    /**
+     * The most pumps a witness through bounded repeats is run with, the one
+     * the model found included (copyPumps()), the times one character of a
+     * copy is written to make it longer, and the count of pumps each other
+     * than the one found is run with.
+     */
+    private const MAX_COPY_PUMPS = 16;
+
+    private const WIDENINGS = [2, 8, 32];
+
+    private const COPY_PUMPS = 64;
+
+    /**
+     * The most witnesses the engine is asked about to find one it pays the
+     * cost on (reproducing()), the one published included.
+     */
+    private const MAX_REPAIRS = 64;
 
     /**
      * The largest bound whose copies are written out to witness an
@@ -357,8 +376,8 @@ final class BacktrackProver
         // A pump through bounded repeats read as unbounded, and nothing else
         // the model approximates, holds up to the bound only: it is a proof
         // where the engine, run as PHP runs it by default, gives up within it.
-        if ($best['approximated'] && !($best['abstracted'] && self::engineGivesUp($pattern, $best, $unicode, $target?->locale))) {
-            throw ModelLimitException::approximated();
+        if ($best['approximated']) {
+            $best = ($best['abstracted'] ? self::givingUp($pattern, $best, $unicode, $target?->locale) : null) ?? throw ModelLimitException::approximated();
         }
 
         // A verdict of a lookaround's body, or one the work of the bodies
@@ -392,6 +411,14 @@ final class BacktrackProver
 
         if ([] !== $claims) {
             $best = self::paid($pattern, self::withLeads($claims, $leads, $literal, $refusals), $unicode, $target?->locale) ?? ($bestInside ? throw ModelLimitException::unwitnessed($best['offset']) : $best);
+        }
+
+        // The witness of the pattern's own search is the attack a user
+        // pastes: where the engine does not pay its cost on it, one it pays
+        // it on is published, the verdict as it is. A witness PHP gave up
+        // on at its default limits needs none.
+        if (!$bestInside && !$best['abstracted']) {
+            $best = self::reproducing($pattern, $best, $literal, $unicode, $target?->locale);
         }
 
         $others = [];
@@ -802,48 +829,218 @@ final class BacktrackProver
     }
 
     /**
-     * Whether the engine, under PHP's default limits and the tables of the
-     * target's locale, gives up at the backtrack limit on the witness of an
-     * exponential pump that rests only on bounded repeats read as unbounded:
-     * past its bound a repeat takes no more copies and the cost stops
-     * growing, so only the engine says whether the bound leaves enough of
-     * them. "(?:a|a){1,40}" does on 24 letters and a "!", "(?:a|a){1,16}"
-     * never does. The witness is run with 16 pumps, then 64, with each of
-     * the first rejecting suffixes, its attempt pinned to the start with the
-     * "A" modifier: the search tries that attempt first, so each run costs
-     * the limit at most, whatever the length of the subject.
+     * The verdict of an exponential pump that goes round bounded repeats
+     * read as unbounded, on the witness the engine, under PHP's default
+     * limits and the tables of the target's locale, gives up on at the
+     * backtrack limit; null when it gives up on none. Past its bound a
+     * repeat takes no more copies and the cost stops growing, so only the
+     * engine says whether the bound leaves enough of them: "(?:a|a){1,40}"
+     * does on 24 letters and a "!", "(?:a|a){1,16}" never does.
+     *
+     * The pump as the model found it is tried first, then the pumps the
+     * copies of such a repeat may hold (copyPumps()): a copy grows,
+     * "/^\d(?::\d+\.?\d*){0,15}\z/" on ":000" where ":00" reads two ways
+     * each, and "/^(-?[a-z]+){1,7}\.json$/i" on "-" and 32 "A" where "-AA"
+     * ends each copy at its hyphen, or a copy splits a run in more ways
+     * than the pump reads. The pump as found is run with 16 pumps, then 64, with each of
+     * the first rejecting suffixes, the others with 64 and the suffix
+     * published, each attempt pinned to the start with the "A" modifier:
+     * the search tries that attempt first, so each run costs the limit at
+     * most, whatever the length of the subject.
      *
      * @param Verdict     $verdict
      * @param string|null $locale  the LC_CTYPE locale the pattern runs under; the one PHP
      *                             compiles under now when null
+     *
+     * @return Verdict|null
      */
-    private static function engineGivesUp(?string $pattern, array $verdict, bool $unicode, ?string $locale): bool
+    private static function givingUp(?string $pattern, array $verdict, bool $unicode, ?string $locale): ?array
     {
         if (null === $pattern || !\function_exists('ini_set')) {
-            return false;
+            return null;
         }
 
         $engine = new PcreEngine();
         $pinned = $engine->prepare(WitnessCheck::withoutLimits($pattern)).'A';
         $limits = new PcreLimits(self::DEFAULT_BACKTRACK_LIMIT, self::DEFAULT_RECURSION_LIMIT);
-        $prefix = Utf8::encode($verdict['prefix'], $unicode);
-        $pump = Utf8::encode($verdict['pump'], $unicode);
-        $gaveUp = false;
-        CharacterTables::under($locale ?? CharacterTables::current(), static function () use ($engine, $limits, $pinned, $verdict, $unicode, $prefix, $pump, &$gaveUp): void {
-            foreach (\array_slice([$verdict['suffix'], ...$verdict['alternatives']], 0, self::BOUNDED_SUFFIXES) as $suffix) {
-                foreach (self::BOUNDED_PUMPS as $pumps) {
-                    $subject = $prefix.str_repeat($pump, $pumps).Utf8::encode($suffix, $unicode);
-                    $match = $verdict['withoutMatches'] ? $engine->test($pinned, $subject, $limits) : $engine->match($pinned, $subject, limits: $limits);
-                    if (\PREG_BACKTRACK_LIMIT_ERROR === $match->pcreError) {
-                        $gaveUp = true;
+        $suffixes = \array_slice([$verdict['suffix'], ...$verdict['alternatives']], 0, self::BOUNDED_SUFFIXES);
+        $found = null;
+        CharacterTables::under($locale ?? CharacterTables::current(), static function () use ($engine, $limits, $pinned, $verdict, $unicode, $suffixes, &$found): void {
+            $tried = 0;
+            foreach ([[$verdict['prefix'], $verdict['pump'], []], ...self::copyPumps($verdict['prefix'], $verdict['pump'])] as [$prefix, $pump, $rest]) {
+                if (++$tried > self::MAX_COPY_PUMPS) {
+                    return;
+                }
 
-                        return;
+                foreach (1 === $tried ? $suffixes : [$verdict['published']] as $suffix) {
+                    $tail = [...$rest, ...$suffix];
+                    foreach (1 === $tried ? self::BOUNDED_PUMPS : [self::COPY_PUMPS] as $pumps) {
+                        $subject = Utf8::encode($prefix, $unicode).str_repeat(Utf8::encode($pump, $unicode), $pumps).Utf8::encode($tail, $unicode);
+                        $match = $verdict['withoutMatches'] ? $engine->test($pinned, $subject, $limits) : $engine->match($pinned, $subject, limits: $limits);
+                        if (\PREG_BACKTRACK_LIMIT_ERROR === $match->pcreError) {
+                            $found = [$prefix, $pump, $tail];
+
+                            return;
+                        }
                     }
                 }
             }
         });
 
-        return $gaveUp;
+        if (null === $found) {
+            return null;
+        }
+
+        return self::witnessed($verdict, ...$found);
+    }
+
+    /**
+     * The pumps one copy of a bounded repeat may hold, each with what
+     * leads it and what follows it: the pump with one of its characters
+     * written 2, 8 and 32 times, each copy then reading a longer run, then
+     * a part of the pump inside one copy, pumped where the rest of the
+     * copy stands around it.
+     *
+     * @param list<int> $prefix
+     * @param list<int> $pump
+     *
+     * @return list<array{list<int>, list<int>, list<int>}> the prefix, the pump, and what
+     *                                                      comes before the suffix
+     */
+    private static function copyPumps(array $prefix, array $pump): array
+    {
+        $length = \count($pump);
+        $pumps = [];
+        foreach ($pump as $at => $character) {
+            foreach (self::WIDENINGS as $times) {
+                $pumps[] = [$prefix, [...\array_slice($pump, 0, $at), ...array_fill(0, $times, $character), ...\array_slice($pump, $at + 1)], []];
+            }
+        }
+
+        for ($start = 0; $start < $length; $start++) {
+            for ($end = $start + 1; $end <= $length; $end++) {
+                if (0 !== $start || $length !== $end) {
+                    $pumps[] = [[...$prefix, ...\array_slice($pump, 0, $start)], \array_slice($pump, $start, $end - $start), \array_slice($pump, $end)];
+                }
+            }
+        }
+
+        return $pumps;
+    }
+
+    /**
+     * The verdict on another witness: the suffix it was found on is the
+     * one published, with no other beside it.
+     *
+     * @param Verdict   $verdict
+     * @param list<int> $prefix
+     * @param list<int> $pump
+     * @param list<int> $suffix
+     *
+     * @return Verdict
+     */
+    private static function witnessed(array $verdict, array $prefix, array $pump, array $suffix): array
+    {
+        return ['prefix' => $prefix, 'pump' => $pump, 'suffix' => $suffix, 'alternatives' => [], 'published' => $suffix] + $verdict;
+    }
+
+    /**
+     * The verdict on a witness the engine pays its cost on, as PHP runs the
+     * search (WitnessCheck::pays()), with every start-up optimization: the
+     * one published first, then its other suffixes. Then, where the code
+     * unit PCRE2 requires is missing, so that it rejects the subject before
+     * it tries an attempt, the witness with it at each place of the prefix,
+     * of one copy of the pump read after the prefix, and of the suffix: a
+     * place where a loop before the pump reads it, as the "}" of
+     * "/(\.[^{]+)\s*\{\s*([^}]+)\s*}/" in ".}!{", or after which the
+     * attempt still fails. Then the pumps one copy of a bounded repeat may
+     * hold (copyPumps()). The verdict is kept as it is where the engine
+     * pays none of them, or when no pattern is given to ask it about.
+     *
+     * @param Verdict        $verdict
+     * @param list<int>|null $literal the code unit PCRE2 requires, or the first literal every match holds
+     * @param string|null    $locale  the locale of the target, whose tables the engine is asked under
+     *
+     * @return Verdict
+     */
+    private static function reproducing(?string $pattern, array $verdict, ?array $literal, bool $unicode, ?string $locale): array
+    {
+        if (null === $pattern) {
+            return $verdict;
+        }
+
+        $check = new WitnessCheck($pattern, new PcreEngine(), $locale);
+        $tried = 0;
+
+        try {
+            foreach (self::repairs($verdict, $literal) as [$prefix, $pump, $suffix]) {
+                if ($check->pays($verdict['complexity'], Utf8::encode($prefix, $unicode), Utf8::encode($pump, $unicode), Utf8::encode($suffix, $unicode), $verdict['withoutMatches'])) {
+                    return 0 === $tried ? $verdict : self::witnessed($verdict, $prefix, $pump, $suffix);
+                }
+
+                if (++$tried >= self::MAX_REPAIRS) {
+                    break;
+                }
+            }
+        } catch (InvalidRegexOptionException) {
+            // Tables of a locale the machine cannot set: the engine cannot
+            // be asked under them.
+        }
+
+        return $verdict;
+    }
+
+    /**
+     * The witnesses reproducing() asks the engine about, in order.
+     *
+     * @param Verdict        $verdict
+     * @param list<int>|null $literal
+     *
+     * @return \Generator<int, array{list<int>, list<int>, list<int>}>
+     */
+    private static function repairs(array $verdict, ?array $literal): \Generator
+    {
+        $prefix = $verdict['prefix'];
+        $pump = $verdict['pump'];
+        $published = $verdict['published'];
+        yield [$prefix, $pump, $published];
+        foreach ([$verdict['suffix'], ...$verdict['alternatives']] as $suffix) {
+            if ($suffix !== $published) {
+                yield [$prefix, $pump, $suffix];
+            }
+        }
+
+        $held = ','.implode(',', [...$prefix, ...$pump, ...$pump, ...$published]).',';
+        if (null !== $literal && [] !== $literal && !str_contains($held, ','.implode(',', $literal).',')) {
+            for ($at = 0; $at <= \count($prefix); $at++) {
+                yield [self::inserted($prefix, $at, $literal), $pump, $published];
+            }
+
+            for ($at = 0; $at <= \count($pump); $at++) {
+                yield [[...$prefix, ...self::inserted($pump, $at, $literal)], $pump, $published];
+            }
+
+            for ($at = 0; $at <= \count($published); $at++) {
+                yield [$prefix, $pump, self::inserted($published, $at, $literal)];
+            }
+        }
+
+        foreach (self::copyPumps($prefix, $pump) as [$lead, $inner, $rest]) {
+            yield [$lead, $inner, [...$rest, ...$published]];
+        }
+    }
+
+    /**
+     * The characters with the word written at the place given.
+     *
+     * @param list<int> $characters
+     * @param list<int> $word
+     *
+     * @return list<int>
+     */
+    private static function inserted(array $characters, int $at, array $word): array
+    {
+        return [...\array_slice($characters, 0, $at), ...$word, ...\array_slice($characters, $at)];
     }
 
     /**

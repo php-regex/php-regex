@@ -2639,6 +2639,10 @@ final class AmbiguityFinder
      *                                                              whether it goes
      *                                                              back into a loop
      *                                                              of the pattern,
+     *                                                              and into no
+     *                                                              bounded repeat
+     *                                                              read as
+     *                                                              unbounded,
      *                                                              whether it
      *                                                              crosses a
      *                                                              lookaround, and
@@ -2657,6 +2661,13 @@ final class AmbiguityFinder
         $fallback = $target - 1;
         $found = null;
         $parents = [$origin => null];
+        // Whether the way to each pair goes back into a bounded repeat read
+        // as unbounded: past its bound, the engine takes no more copies,
+        // whatever loop inside it, or beside it, the other path goes round.
+        // A loop of the pattern around the cycle starts the count again at
+        // each of its rounds: the cycle whose outermost loop is one goes
+        // round without end.
+        $bounded = [$origin => false];
         $queue = [[$state, $state, 0, 0, $automaton->isApproximated($state), false, null]];
 
         for ($head = 0; $head < \count($queue); $head++) {
@@ -2681,11 +2692,12 @@ final class AmbiguityFinder
                     }
 
                     $parents[$next] = [$key, $label];
+                    $bounded[$next] = $bounded[$key] || 0 !== ($edge & ItemAutomaton::EDGE_ABSTRACTED);
                     $crossing = $crosses || $automaton->isApproximated($nextLeft) || $automaton->isApproximated($nextRight);
                     $looking = $lookaround || 0 !== ($edge & ItemAutomaton::EDGE_LOOKAROUND);
                     $outermost = self::outermost(self::outermost($outer, $automaton->outerLoops[$left][$leftIndex] ?? null), $automaton->outerLoops[$right][$rightIndex] ?? null);
                     if ($next === $target) {
-                        return [$this->labels($parents, $target), $crossing, true, $looking, $outermost];
+                        return [$this->labels($parents, $target), $crossing, !$bounded[$next] || (null !== $outermost && !isset($automaton->pnfa->abstractedLoops[$outermost])), $looking, $outermost];
                     }
 
                     if ($next === $fallback) {

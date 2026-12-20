@@ -191,16 +191,18 @@ final class FindingsReportTest extends TestCase
     }
 
     /**
-     * A bounded repeat caps the cost: four times the pumps the replay gave
-     * up at, under the library's 100 000 limit, stays under PHP's default
-     * one, so the text field would get a string PHP matches through.
+     * A bounded repeat caps the cost: four times the pumps of a witness
+     * the replay gave up at, under the library's 100 000 limit, may stay
+     * under PHP's default one, and the text field would get a string PHP
+     * matches through. The analysis publishes a witness PHP gives up on.
      */
     #[Test]
-    public function test_a_witness_php_gets_through_under_its_default_limit_is_left_out(): void
+    public function test_a_witness_php_gets_through_under_its_default_limit_is_never_spelled(): void
     {
         $pattern = '/^-?(\d+\.?\d*|\.\d+)(:-?(\d+\.?\d*|\.\d+)){0,15}\z/';
-        // The oracle: the replay's length gives up under 100 000, four
-        // times its pumps does not under PHP's default 1 000 000.
+        // The oracle: on ":00", the replay's length gives up under 100 000,
+        // four times its pumps does not under PHP's default 1 000 000; on
+        // ":000", whose copies are longer, PHP gives up under its own.
         $jit = (string) \ini_get('pcre.jit');
         $limit = (string) \ini_get('pcre.backtrack_limit');
         ini_set('pcre.jit', '0');
@@ -210,6 +212,7 @@ final class FindingsReportTest extends TestCase
             $this->assertFalse(@preg_match($pattern, '0'.str_repeat(':00', 14).'!'), 'The replay gives up at 14 pumps.');
             ini_set('pcre.backtrack_limit', '1000000');
             $this->assertSame(0, @preg_match($pattern, '0'.str_repeat(':00', 56).'!'), 'PHP matches 56 pumps through.');
+            $this->assertFalse(@preg_match($pattern, '0'.str_repeat(':000', 64).'!'), 'PHP gives up on 64 pumps of ":000".');
         } finally {
             ini_set('pcre.jit', $jit);
             ini_set('pcre.backtrack_limit', $limit);
@@ -222,8 +225,11 @@ final class FindingsReportTest extends TestCase
         $this->assertSame(0, $exit, $output);
         $finding = $this->finding($pattern);
         $this->assertSame('regex.lint.redos', $finding['issues'][0]['rule']);
-        $this->assertNull($finding['witness'], 'The card never spells a string PHP matches through.');
-        $this->assertSame('', $finding['subject']);
+        $witness = $finding['witness'];
+        $this->assertNotNull($witness, 'The card spells the witness PHP gives up on.');
+        $this->assertSame(['prefix' => '0', 'pump' => ':000', 'suffix' => '!'], array_intersect_key($witness, array_flip(['prefix', 'pump', 'suffix'])));
+        $this->assertSame('0'.str_repeat(':000', $witness['n']).'!', $finding['subject']);
+        $this->assertTrue(self::givesUpAtTheDefaultLimit($pattern, $finding['subject']), 'The card never spells a string PHP matches through.');
     }
 
     #[Test]
@@ -946,6 +952,25 @@ final class FindingsReportTest extends TestCase
         $this->assertSame(3, $met['projects']);
         $this->assertSame(['/abc/s', '#^v\d+#is', '/ghi/s', '/def/s', '/jkl/s'], array_column($met['examples'], 'pattern'), 'One finding of each project, then the next of each.');
         $this->assertSame(['acme/first', 'acme/tool', 'acme/long', 'acme/first', 'acme/long'], array_column($met['examples'], 'repo'));
+    }
+
+    /**
+     * Whether preg_match() gives up on the subject under PHP's default
+     * backtrack limit, without the JIT.
+     */
+    private static function givesUpAtTheDefaultLimit(string $pattern, string $subject): bool
+    {
+        $jit = (string) \ini_get('pcre.jit');
+        $limit = (string) \ini_get('pcre.backtrack_limit');
+        ini_set('pcre.jit', '0');
+        ini_set('pcre.backtrack_limit', '1000000');
+
+        try {
+            return false === @preg_match($pattern, $subject) && \PREG_BACKTRACK_LIMIT_ERROR === preg_last_error();
+        } finally {
+            ini_set('pcre.jit', $jit);
+            ini_set('pcre.backtrack_limit', $limit);
+        }
     }
 
     /**

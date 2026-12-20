@@ -1070,3 +1070,26 @@ CHANGELOG
    51 steps on 8, 12 then 16 pumps of the second and a `!`. A `$` after the
    loop keeps it critical, and a pattern that holds a reference, a
    condition or a call is read as before.
+ * The witness published with a proven verdict of the pattern's own search
+   is one the engine pays the cost on, asked of the interpreter as PHP runs
+   the search: where the one the model built is not, its other suffixes are
+   tried, then the code unit PCRE2 requires at each place of the prefix,
+   of one copy of the pump and of the suffix, then the pumps a copy of a
+   bounded repeat may hold. `/(\.[^{]+)\s*\{\s*([^}]+)\s*}/m` is published
+   on `".}!{" . " " x n` (837 then 45,829 steps on 16 then 64 spaces),
+   where `".!{" . " " x n` was, which PCRE2 rejects at once without the
+   `}`; `#<img[^>]+src[^=]*=\"\/([^>]*?[^>]*)>#sim` on
+   `"<IMG!SRC>=\"/" . "!SRC=\"/" x n . "!src"`. Where the engine pays the
+   cost on none, the model's witness is published as before.
+ * A pump whose outermost loop is a bounded repeat read as unbounded,
+   whatever loop inside it or beside it the other path goes round, is
+   proven only where PHP's PCRE2 gives up at its default limits, on the
+   witness, on the pump with one of its characters written 2, 8 or 32
+   times, or on a part of the pump inside one copy; the witness it gives
+   up on is published. `/^(-?[a-z]+){1,7}\.json$/i` is exponential on
+   `"-" . "A" x 32` pumped then `"!n"`, which PHP gives up on from 36
+   bytes, where `"-AA" x n . "!.json"` was never reproduced, and
+   `/^-?(\d+\.?\d*|\.\d+)(:-?(\d+\.?\d*|\.\d+)){0,15}\z/` on
+   `"0" . ":000" x n . "!"`. `/^(?:0*[0-9]?[0-9]\.){1,3}x/` was proven
+   exponential and is left to the heuristics: each copy ends at a dot, and
+   the engine takes 78 steps on 16 or 64 `000.` and `!x`.
