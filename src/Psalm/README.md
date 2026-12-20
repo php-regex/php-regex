@@ -123,6 +123,10 @@ function release(string $tag): ?int
 $m: array{0: non-falsy-string, 1: non-empty-string, 2: non-empty-string, 3?: ''|'beta'|'rc', 4?: non-empty-string, major: non-empty-string, minor: non-empty-string}
 ```
 
+Without a named group or a mark, PHP writes `$matches` as a list, whatever
+the flags, and the shape is a `list{…}`: it passes where a `list<string>`
+is expected. A named group keeps the `array{…}` shape.
+
 With flags:
 
 ```php
@@ -132,7 +136,7 @@ if (preg_match('/(\w+)@(\w+)?/', $text, $m, PREG_OFFSET_CAPTURE | PREG_UNMATCHED
 ```
 
 ```
-$m: array{0: list{non-falsy-string, int<0, max>}, 1: list{non-empty-string, int<0, max>}, 2: list{non-empty-string|null, int<-1, max>}}
+$m: list{list{non-falsy-string, int<0, max>}, list{non-empty-string, int<0, max>}, list{non-empty-string|null, int<-1, max>}}
 ```
 
 After `preg_match_all()`:
@@ -146,8 +150,8 @@ preg_match_all('/#([a-z]+)(?::(\d+))?/', $text, $sets, PREG_SET_ORDER);
 ```
 
 ```
-$m: array{0: list<non-falsy-string>, 1: list<non-falsy-string>}
-$sets: list<array{0: non-falsy-string, 1: non-falsy-string, 2?: non-empty-string}>
+$m: list{list<non-falsy-string>, list<non-falsy-string>}
+$sets: list<list{0: non-falsy-string, 1: non-falsy-string, 2?: non-empty-string}>
 ```
 
 Where `preg_match_all()` found a match (Psalm reports the bare call as a
@@ -160,7 +164,7 @@ if ((bool) preg_match_all('/#([a-z]+)/', $text, $m)) {
 ```
 
 ```
-$m: array{0: non-empty-list<non-falsy-string>, 1: non-empty-list<non-falsy-string>}
+$m: list{non-empty-list<non-falsy-string>, non-empty-list<non-falsy-string>}
 ```
 
 The callback of `preg_replace_callback()`, and `preg_split()`:
@@ -179,7 +183,7 @@ $pieces = preg_split('/,/', $text, -1, PREG_SPLIT_OFFSET_CAPTURE);
 ```
 
 ```
-$m: array{0: non-falsy-string, 1: non-falsy-string, 2?: non-empty-string}
+$m: list{0: non-falsy-string, 1: non-falsy-string, 2?: non-empty-string}
 $words: false|list<non-empty-string>
 $pieces: false|non-empty-list<list{string, int<0, max>}>
 ```
@@ -287,10 +291,12 @@ the call left there:
   `while (preg_match(…) && $i < 2)`, in a loop a `break` may leave, or in a
   loop written inside a `try` statement, which a throw may leave with what
   its body held, never one of the two alone:
-  `array<never, never>|array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`, `[]` beside the
-  shape; the two as one shape, `array{0?: 'a'|'ab', 1?: 'a', 2?: 'b'}`, on
-  some releases up to 7.28; or Psalm's `array<array-key, string>`, which
-  holds both;
+  `array<never, never>|list{'x', 'x'}` for `/(x)/`, `[]` beside the shape;
+  the two as one list every key of which may be missing,
+  `list{0?: 'a'|'ab', 1?: 'a', 2?: 'b'}` for `/(a)(b)?/`, as Psalm writes
+  `[]` beside a list one key of which is optional already, and on some
+  releases up to 7.28 beside any shape; or Psalm's
+  `array<array-key, string>`, which holds both;
 * inside the body, where the condition held, the shape on Psalm 7.9, 7.10,
   and 7.30 and later, and Psalm's type on the other releases.
 
@@ -330,7 +336,7 @@ themselves: they count the groups and know nothing of their text,
 That reading comes ahead of the plugin's shape, and the plugin leaves it out
 wherever it writes the condition of a call. Where the plugin types
 `$matches`, the type is its shape alone on every release,
-`array{0: 'a'|'ab', 1: 'a', 2?: 'b'}` for `/(a)(b)?/`. Where it types
+`list{0: 'a'|'ab', 1: 'a', 2?: 'b'}` for `/(a)(b)?/`. Where it types
 nothing, as after `1 === preg_match(…)` or `preg_match(…) == true`, and for
 a shape of more keys than `maxShapedArraySize`, `$matches` keeps the stub's
 `array<array-key, string>`. Psalm 7.39 still types it from the groups in two
@@ -340,12 +346,13 @@ condition of two compared calls (below).
 
 Psalm 7.23 to 7.29 drop the false branch of such a condition once the if
 is behind: after `if (preg_match('/(a)(b)?/', $s, $m)) { … }`, `$m` is the
-shape alone, `array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`, where Psalm 7.22 and
-earlier give `array{0?: 'a'|'ab', 1?: 'a', 2?: 'b'}`: in each branch the
+shape alone, `list{0: 'a'|'ab', 1: 'a', 2?: 'b'}`, where Psalm 7.22 and
+earlier give `list{0?: 'a'|'ab', 1?: 'a', 2?: 'b'}`: in each branch the
 type is right, and the merge keeps the true one. The same holds for any
 function that asserts a shape where it returns true and the empty array
 where it returns false. Psalm 7.30 and later keep both branches apart,
-`array<never, never>|array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`.
+`array<never, never>|list{'x', 'x'}` for `/(x)/`, but for a list one key of
+which is optional already, which they write as 7.22 does.
 
 Two calls may write the same variable in one condition. A `&&` or a `||`
 that is returned, assigned or passed as an argument is read the same way.
@@ -373,7 +380,7 @@ that is returned, assigned or passed as an argument is read the same way.
   Psalm 7.39 reads such a call itself, and from 7.39 on the plugin types
   nothing from the right call. Inside the `if`, `$m` is
   `array<array-key, string>`, where Psalm 7.38 and earlier give the right
-  call's shape, `array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`. Beside any other
+  call's shape, `list{0: 'a'|'ab', 1: 'a', 2?: 'b'}`. Beside any other
   comparison, as `preg_match(…) > 0`, the right call keeps its shape on
   every release.
 

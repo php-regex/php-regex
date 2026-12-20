@@ -75,7 +75,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         $this->assertSame(1, preg_match('/(a)(b)?/', 'a', $m));
         $this->assertSame(['a', 'a'], $m);
 
-        $expected = PsalmRun::readsWhatACallAssertsInTheConditionOfALoop() ? "array{0: 'a'|'ab', 1: 'a', 2?: 'b'}" : 'array<array-key, string>';
+        $expected = PsalmRun::readsWhatACallAssertsInTheConditionOfALoop() ? "list{0: 'a'|'ab', 1: 'a', 2?: 'b'}" : 'array<array-key, string>';
 
         $this->assertSame(['Trace $m: '.$expected], self::traces('past_a_while', '$s = substr($s, 1);'));
     }
@@ -148,7 +148,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'while (!call): the shape where it returned 1' => [
             'function' => 'past_a_negated_while',
-            'expected' => "array{0: 'a'|'ab', 1: 'a', 2?: 'b'}",
+            'expected' => "list{0: 'a'|'ab', 1: 'a', 2?: 'b'}",
             'knownPastTheLoop' => false,
             'runs' => [
                 ['arguments' => ['ab'], 'leaves' => ['ab', 'a', 'b']],
@@ -157,7 +157,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'while (call && counter): [] where it returned 0, the shape where the counter ended the loop' => [
             'function' => 'past_a_while_and_a_counter',
-            'expected' => self::either("array{0: 'x', 1: 'x'}"),
+            'expected' => self::either("list{'x', 'x'}"),
             'knownPastTheLoop' => false,
             'runs' => [
                 ['arguments' => [''], 'leaves' => []],
@@ -166,7 +166,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'while (!call && counter): the shape where it returned 1, [] where the counter ended the loop' => [
             'function' => 'past_a_negated_while_and_a_counter',
-            'expected' => self::either("array{0: 'x', 1: 'x'}", PsalmRun::readsWhatANegatedCallAssertsInTheConditionOfALoop()),
+            'expected' => self::either("list{'x', 'x'}", PsalmRun::readsWhatANegatedCallAssertsInTheConditionOfALoop()),
             'knownPastTheLoop' => false,
             'runs' => [
                 ['arguments' => ['x'], 'leaves' => ['x', 'x']],
@@ -175,7 +175,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'while (call) left by a break: the shape at the break, [] where it returned 0' => [
             'function' => 'past_a_while_left_by_a_break',
-            'expected' => self::either("array{0: 'a'|'ab', 1: 'a', 2?: 'b'}"),
+            'expected' => self::either("list{0: 'a'|'ab', 1: 'a', 2?: 'b'}"),
             'knownPastTheLoop' => false,
             'runs' => [
                 ['arguments' => ['aab'], 'leaves' => ['ab', 'a', 'b']],
@@ -192,7 +192,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'for (; call && counter;): either' => [
             'function' => 'past_a_for_and_a_counter',
-            'expected' => self::either("array{0: 'x', 1: 'x'}"),
+            'expected' => self::either("list{'x', 'x'}"),
             'knownPastTheLoop' => false,
             'runs' => [
                 ['arguments' => [''], 'leaves' => []],
@@ -249,7 +249,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'while (preg_match_all()): the lists, empty where it counted none' => [
             'function' => 'past_a_while_over_all_matches',
-            'expected' => "array{0: list<'a'|'ab'>, 1: list<'a'>, 2: list<''|'b'>}",
+            'expected' => "list{list<'a'|'ab'>, list<'a'>, list<''|'b'>}",
             'knownPastTheLoop' => false,
             'runs' => [
                 ['arguments' => ['ab'], 'leaves' => [[], [], []]],
@@ -267,7 +267,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'while (call) in a try, left by a throw: the shape in the catch, [] where it returned 0' => [
             'function' => 'in_a_try_left_by_a_throw',
-            'expected' => self::either("array{0: 'x', 1: 'x'}", PsalmRun::readsWhatACallAssertsInTheConditionOfALoop()).'|null',
+            'expected' => self::either("list{'x', 'x'}", PsalmRun::readsWhatACallAssertsInTheConditionOfALoop()).'|null',
             'knownPastTheLoop' => true,
             'runs' => [
                 ['arguments' => ['x', 'a'], 'leaves' => ['x', 'x']],
@@ -276,7 +276,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'while (call) in a try, left by a call that throws: the shape in the catch' => [
             'function' => 'in_a_try_left_by_a_call_that_throws',
-            'expected' => self::either("array{0: 'x', 1: 'x'}", PsalmRun::readsWhatACallAssertsInTheConditionOfALoop()).'|null',
+            'expected' => self::either("list{'x', 'x'}", PsalmRun::readsWhatACallAssertsInTheConditionOfALoop()).'|null',
             'knownPastTheLoop' => true,
             'runs' => [
                 ['arguments' => ['x', ''], 'leaves' => ['x', 'x']],
@@ -285,7 +285,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'while (!call) in a try, left by a throw: [] in the catch, the shape where it returned 1' => [
             'function' => 'negated_in_a_try_left_by_a_throw',
-            'expected' => self::either("array{0: 'x', 1: 'x'}", PsalmRun::readsWhatANegatedCallAssertsInTheConditionOfALoop()).'|null',
+            'expected' => self::either("list{'x', 'x'}", PsalmRun::readsWhatANegatedCallAssertsInTheConditionOfALoop()).'|null',
             'knownPastTheLoop' => true,
             'runs' => [
                 ['arguments' => ['', 'a'], 'leaves' => []],
@@ -294,7 +294,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'while (call) in a try, left by a throw: the shape in the finally' => [
             'function' => 'in_a_try_read_in_its_finally',
-            'expected' => self::either("array{0: 'x', 1: 'x'}", PsalmRun::readsWhatACallAssertsInTheConditionOfALoop()).'|null',
+            'expected' => self::either("list{'x', 'x'}", PsalmRun::readsWhatACallAssertsInTheConditionOfALoop()).'|null',
             'knownPastTheLoop' => true,
             'runs' => [
                 ['arguments' => ['x', 'a'], 'leaves' => ['x', 'x']],
@@ -304,7 +304,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'for (; call;) in a try, left by a throw: the shape in the catch' => [
             'function' => 'for_in_a_try_left_by_a_throw',
-            'expected' => self::either("array{0: 'x', 1: 'x'}", PsalmRun::readsWhatACallAssertsInTheConditionOfALoop()).'|null',
+            'expected' => self::either("list{'x', 'x'}", PsalmRun::readsWhatACallAssertsInTheConditionOfALoop()).'|null',
             'knownPastTheLoop' => true,
             'runs' => [
                 ['arguments' => ['x', 'a'], 'leaves' => ['x', 'x']],
@@ -313,7 +313,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'while (call) in a try inside another, left by a throw the outer one catches: the shape in that catch' => [
             'function' => 'in_a_try_inside_another_left_by_a_throw',
-            'expected' => self::either("array{0: 'x', 1: 'x'}", PsalmRun::readsWhatACallAssertsInTheConditionOfALoop()).'|null',
+            'expected' => self::either("list{'x', 'x'}", PsalmRun::readsWhatACallAssertsInTheConditionOfALoop()).'|null',
             'knownPastTheLoop' => true,
             'runs' => [
                 ['arguments' => ['x', 'a'], 'leaves' => ['x', 'x']],
@@ -360,17 +360,17 @@ final class PsalmPluginLoopConditionTest extends TestCase
     }
 
     /**
-     * [] or the shape, past a loop either may leave: two types on Psalm
-     * 7.30 and later. An earlier release that read in the body what the
-     * call asserts there ($readInTheBody) holds one shape, each key of
-     * which may be missing; the others keep the type of Psalm's stub past
-     * such a loop, which holds both.
+     * [] or the shape, past a loop either may leave: the two as Psalm 7.30
+     * and later combine them. An earlier release that read in the body
+     * what the call asserts there ($readInTheBody) holds one shape, each
+     * key of which may be missing; the others keep the type of Psalm's stub
+     * past such a loop, which holds both.
      */
     private static function either(string $shape, bool $readInTheBody = false): string
     {
         return match (true) {
-            PsalmRun::readsTheConditionOfACallFromItsAssertions() => 'array<never, never>|'.$shape,
-            $readInTheBody => (string) preg_replace('/(\d): /', '$1?: ', $shape),
+            PsalmRun::readsTheConditionOfACallFromItsAssertions() => PsalmRun::besideTheEmptyArray($shape),
+            $readInTheBody => PsalmRun::everyKeyOptional($shape),
             default => 'array<array-key, string>',
         };
     }

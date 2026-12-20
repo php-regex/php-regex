@@ -23,7 +23,7 @@ function anchored_pattern_true_branch(string $s): void
 {
     if (preg_match('/^(\d+)$/D', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: non-empty-string, 1: non-empty-string}
+         * @psalm-check-type-exact $m = list{non-empty-string, non-empty-string}
          * @psalm-trace $m
          */
     }
@@ -36,7 +36,7 @@ function anchored_pattern_past_an_early_return(string $s): void
     }
 
     /**
-     * @psalm-check-type-exact $m = array{0: non-empty-string, 1: non-empty-string}
+     * @psalm-check-type-exact $m = list{non-empty-string, non-empty-string}
      * @psalm-trace $m
      */
 }
@@ -45,7 +45,7 @@ function anchored_pattern_assigned_in_the_condition(string $s): void
 {
     if ($found = preg_match('/^(\d+)$/D', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: non-empty-string, 1: non-empty-string}
+         * @psalm-check-type-exact $m = list{non-empty-string, non-empty-string}
          * @psalm-trace $m
          */
     }
@@ -59,7 +59,7 @@ function anchored_pattern_on_a_subject_cast_to_a_string(int|string $s): void
 {
     if (preg_match('/^(\d+)$/D', (string) $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: non-empty-string, 1: non-empty-string}
+         * @psalm-check-type-exact $m = list{non-empty-string, non-empty-string}
          * @psalm-trace $m
          */
     } else {

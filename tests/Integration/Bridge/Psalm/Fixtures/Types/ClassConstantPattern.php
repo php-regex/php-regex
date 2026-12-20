@@ -21,7 +21,7 @@ final class ClassConstantPattern
     {
         if (preg_match(self::PATTERN, $s, $m)) {
             /**
-             * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+             * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
              * @psalm-trace $m
              */
         }
@@ -31,7 +31,7 @@ final class ClassConstantPattern
     {
         preg_replace_callback(self::PATTERN, static function (array $n): string {
             /**
-             * @psalm-check-type-exact $n = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+             * @psalm-check-type-exact $n = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
              * @psalm-trace $n
              */
             return $n[1];

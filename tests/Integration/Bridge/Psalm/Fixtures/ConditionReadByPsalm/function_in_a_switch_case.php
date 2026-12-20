@@ -23,7 +23,7 @@ function function_written_in_a_switch_case(string $kind): void
             $read = static function (string $s): void {
                 if (preg_match('/(a)/', $s, $m)) {
                     /**
-                     * @psalm-check-type-exact $m = array{0: 'a', 1: 'a'}
+                     * @psalm-check-type-exact $m = list{'a', 'a'}
                      * @psalm-trace $m
                      */
                 }

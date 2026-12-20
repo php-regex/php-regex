@@ -109,3 +109,10 @@ CHANGELOG
  * The plugin drops its condition from a comparison that is itself compared,
    as an arm of `match (true)`: `match (true) { preg_match(…) !== false => $m }`
    typed `$m` as the shape where the call returned 0 and left `[]`.
+ * `$matches` is a `list{…}` where PHP writes a list, for a pattern without
+   a named group or a mark, whatever the flags, in `preg_match()`, in each
+   match of `preg_match_all()` under `PREG_SET_ORDER` and in its array of
+   lists under `PREG_PATTERN_ORDER`, and in the callback of
+   `preg_replace_callback()`: passed where a `list<string>` is expected, it
+   is no longer reported as an `ArgumentTypeCoercion`. A named group keeps
+   the `array{…}` shape.

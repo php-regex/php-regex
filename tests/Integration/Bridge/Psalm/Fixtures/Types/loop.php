@@ -25,7 +25,7 @@ function call_in_a_loop_body(array $lines): void
     foreach ($lines as $line) {
         if (preg_match('/(a)(b)?/', $line, $m)) {
             /**
-             * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+             * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
              * @psalm-trace $m
              */
         }

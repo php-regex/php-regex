@@ -20,7 +20,7 @@ function four_keys_are_kept(string $s): void
 {
     if (preg_match('/(a)(b)(c)/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'abc', 1: 'a', 2: 'b', 3: 'c'}
+         * @psalm-check-type-exact $m = list{'abc', 'a', 'b', 'c'}
          * @psalm-trace $m
          */
     }
