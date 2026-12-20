@@ -32,8 +32,9 @@ CHANGELOG
    `regex.lint.flag.useless.*` findings call useless, not only an `s` or an
    `m`: `#[^a-zA-Z0-9\-\_]#is` is offered `#[^a-zA-Z0-9\-\_]#`, no longer
    `#[^a-zA-Z0-9\-\_]#i`, and `/^<svg[\s>]/iD` is offered `/^<svg[\s>]/i`.
-   A rule the configuration turns off drops nothing, and a route
-   requirement keeps the flags the router adds.
+   A rule the configuration turns off adds nothing to what the rewrite
+   drops, where an `s` with no dot and an `m` with no `^` or `$` still go,
+   as before; a route requirement keeps the flags the router adds.
  * The console report shows the rewrite of a pattern under `x` written on
    one line as the two lines of any other, with no `---` between them: only
    a pattern laid out over lines gets the diff of its lines.
