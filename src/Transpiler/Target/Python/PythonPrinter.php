@@ -615,10 +615,6 @@ final class PythonPrinter extends AbstractTargetPrinter
     }
 
     /**
-     * The atom with the case rule in force where it stands, when that rule
-     * is not the pattern's: "(?i:b)" under "(?i)", "(?-i:b)" under "(?-i)".
-     */
-    /**
      * The group a condition tests, as re writes it: by name where the
      * group has opened before, re knowing no name before its group, and by
      * number otherwise, a relative number counted as PCRE does. In a
@@ -641,6 +637,10 @@ final class PythonPrinter extends AbstractTargetPrinter
         return (string) $number;
     }
 
+    /**
+     * The atom with the case rule in force where it stands, when that rule
+     * is not the pattern's: "(?i:b)" under "(?i)", "(?-i:b)" under "(?-i)".
+     */
     private function caseScoped(string $atom): string
     {
         if ($this->caseless === str_contains($this->patternFlags, 'i')) {
