@@ -22,8 +22,9 @@ declare(strict_types=1);
  *   them, and gives back the shared instance of a restored case.
  *
  * Each enum is read from the original through this checkout's autoloader.
- * An enum with a constant, an interface, a static method or a method with
- * parameters stops the build: it needs a port written by hand.
+ * An enum with a constant, an interface, a static method, a method with
+ * parameters or a method that returns an object stops the build: it needs a
+ * port written by hand.
  */
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -125,6 +126,14 @@ foreach ($enums as $fqcn => $relative) {
 		foreach ($reflection->getCases() as $case) {
 			$map[$case->getName()] = $case->getValue()->{$method->getName()}();
 		}
+
+		// var_export() writes an object as a call to __set_state(), which no
+		// class of the twin declares: the map holds plain values only
+		array_walk_recursive($map, static function ($value) use ($fqcn, $method): void {
+			if (is_object($value)) {
+				stop($fqcn, 'declares ' . $method->getName() . '(), which returns an object');
+			}
+		});
 
 		$returns = $method->getReturnType();
 		$native = $returns instanceof ReflectionNamedType && in_array($returns->getName(), ['string', 'int', 'bool', 'float', 'array'], true)

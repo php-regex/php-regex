@@ -70,6 +70,16 @@ if grep -rnE 'WeakMap|[(,] *\??PHPRegex\\' build/php74 --include='*.php'; then
 	exit 1
 fi
 
+# every file compiles on the PHP that generates it: an enum case the twin
+# calls, GroupType::Capturing(), is no constant expression, and one left in
+# a parameter or property default, a static variable or a constant that is
+# not a private list compiles on no PHP at all
+if ! find build/php74 -name '*.php' -print0 \
+	| xargs -0 -n1 -P8 php -d display_errors=stderr -l > /dev/null; then
+	echo 'generate.sh: a file of the twin does not compile' >&2
+	exit 1
+fi
+
 # @readonly docblocks lie in the twin (properties are plain now); the @ is
 # escaped so perl does not interpolate an array out of the pattern
 find build/php74 -name '*.php' -exec perl -i -ne 'print unless /^\s*\* \@readonly\s*$/' {} +

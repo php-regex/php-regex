@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Rector\Config\RectorConfig;
 use Rector\DowngradePhp80\Rector\Enum_\DowngradeEnumToConstantListClassRector;
+use Rector\Removing\Rector\Class_\RemoveInterfacesRector;
 use Rector\Set\ValueObject\DowngradeSetList;
 
 return RectorConfig::configure()
@@ -15,8 +16,11 @@ return RectorConfig::configure()
 		DowngradeSetList::PHP_80,
 	])
 	// the enums are written as classes by emit-enum-factories.php: the rule
-	// would also strip every parameter, return and property typed with one
+	// would also strip every parameter, return and property typed with one;
+	// \Stringable stays declared, which the twin's PHP 8.0 polyfill gives
+	// PHP 7.4, and which PHP 7.4 does not add to a class with __toString()
 	->withSkip([
 		DowngradeEnumToConstantListClassRector::class,
+		RemoveInterfacesRector::class,
 	])
 ;

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use PHPRegex\Build\Rector\DowngradeLeftoversRector;
+use PHPRegex\Build\Rector\NamedArgumentLeftRector;
 use PHPRegex\Build\Rector\PropertyOrderRector;
 use PHPRegex\Build\Rector\SingleArraySetRector;
 use PHPRegex\Build\Rector\StrictSwitchRector;
@@ -14,6 +15,7 @@ require_once __DIR__ . '/rector/StrictSwitchRector.php';
 require_once __DIR__ . '/rector/DowngradeLeftoversRector.php';
 require_once __DIR__ . '/rector/PropertyOrderRector.php';
 require_once __DIR__ . '/rector/SingleArraySetRector.php';
+require_once __DIR__ . '/rector/NamedArgumentLeftRector.php';
 
 return RectorConfig::configure()
 	->withPaths([__DIR__ . '/php74/Parser'])
@@ -22,5 +24,6 @@ return RectorConfig::configure()
 		DowngradeLeftoversRector::class,
 		PropertyOrderRector::class,
 		SingleArraySetRector::class,
+		NamedArgumentLeftRector::class,
 	])
 ;
