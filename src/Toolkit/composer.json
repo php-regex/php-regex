@@ -41,7 +41,7 @@
         "php-regex/regex-transpiler": "self.version"
     },
     "suggest": {
-        "symfony/console": "To declare regex:explain, regex:compare and regex:transpile in a Symfony console, as the Symfony and Laravel bridges do."
+        "symfony/console": "To declare regex:explain, regex:compare and regex:transpile in a Symfony console, and to print the route conflicts regex:routes finds, as the Symfony and Laravel bridges do."
     },
     "autoload": {
         "psr-4": {

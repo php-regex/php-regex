@@ -159,6 +159,6 @@ final class LintConsoleProgress implements LintProgress
 
     private function status(int $step, string $name): void
     {
-        $this->output->writeError('  '.$this->output->dim(\sprintf('[%d/%d] %s', $step, $this->optimizations ? 3 : 2, $name))."\n");
+        $this->output->writeError('  '.$this->output->statusText(\sprintf('[%d/%d] %s', $step, $this->optimizations ? 3 : 2, $name))."\n");
     }
 }

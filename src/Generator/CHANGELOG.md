@@ -157,3 +157,20 @@ CHANGELOG
    three times faster, and where they took 61 on a seeded generator, nine
    times faster, which built its random source again for every sample
    (medians over 717 patterns of open-source projects, PHP 8.4).
+ * A sample asked for no length is searched in a time of the order of one
+   asked for a most. Each string past the first two draws, and each draw
+   given with text around it, is checked first where the sample starts,
+   under the caller's limits, then at every start under a share of
+   1,048,576 backtracking steps, which the engine gives up past: a pattern
+   built by a fuzzer, of nested possessive repeats, a reference in the group
+   it names and a condition, is refused in 0.25 s where it took 18.7 s, one
+   draw of 480,944 bytes having been searched ten times. The first two draws
+   are checked under the caller's limits alone, so the samples they give do
+   not change.
+ * A sample or a near miss asked for a fewest and no most is searched under
+   the same share of the backtrack limit: the pattern above asked for five
+   characters or more is refused in 0.25 s where it took 50 s, and a near
+   miss of it in 0.17 s where it took 37 s. A sample of a length every draw
+   is refused at, given with text around it to the engine and searched long
+   at every start, is refused as one the engine gave up on:
+   `/^(?:a{16})*(?<=b)$/` asked for 320,000 bytes or more.

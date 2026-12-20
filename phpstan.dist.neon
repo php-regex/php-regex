@@ -248,6 +248,8 @@ parameters:
             - tests/Unit/Automata/SolverOnHirAdversaryFixesTest.php
             - tests/Unit/Generator/SampleOfATargetPropertyTest.php
             - tests/Unit/Hir/ClassSetProviderCacheTest.php
+            - tests/Unit/Cli/ErrorStreamColourTest.php
+            - tests/Unit/Generator/SampleWithoutALengthTest.php
             - tests/Unit/Engine/JitCallArgumentsTest.php
             - tests/Functional/Cli/RedosCommandJitCallArgumentsTest.php
             - tests/Unit/Parser/Syntax/InlineFlagsTest.php

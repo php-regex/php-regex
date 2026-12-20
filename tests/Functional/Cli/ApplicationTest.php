@@ -366,10 +366,10 @@ final class ApplicationTest extends TestCase
 
         $method = new \ReflectionMethod(Application::class, 'shouldUseAnsi');
 
-        $this->assertTrue($method->invoke($app, true));
-        $this->assertFalse($method->invoke($app, false));
+        $this->assertTrue($method->invoke($app, true, \STDOUT));
+        $this->assertFalse($method->invoke($app, false, \STDERR));
 
-        $fallback = $method->invoke($app, null);
+        $fallback = $method->invoke($app, null, \STDERR);
         $this->assertIsBool($fallback);
     }
 

@@ -243,7 +243,7 @@ PHPRegex CLI provides these commands:
 | Option                | Description                       |
 |-----------------------|-----------------------------------|
 | `--ansi`              | Force ANSI colors                 |
-| `--no-ansi`           | Disable ANSI colors; without either, a terminal gets colors, a pipe does not, and `NO_COLOR` turns them off, `FORCE_COLOR` on, `TERM=dumb` off, as in Symfony's console (`FORCE_COLOR` from Symfony 7.2 on) |
+| `--no-ansi`           | Disable ANSI colors; without either, each stream is read on its own (the error lines take the colors of the error output, so `2>errors.log` holds none), a terminal gets colors, a pipe does not, and `NO_COLOR` turns them off, `FORCE_COLOR` on, `TERM=dumb` off, as in Symfony's console (`FORCE_COLOR` from Symfony 7.2 on) |
 | `-q, --quiet`         | Suppress output; a JSON, GitHub, Checkstyle or JUnit report, or `explain`'s HTML fragment, is still printed |
 | `--silent`            | Same as `--quiet`                 |
 | `--php-version <ver>` | Target PHP version for validation |
@@ -2757,8 +2757,8 @@ workers the run started, 1 when it had a single file or pattern to share out.
 
 The workers take the files, then the patterns, a few at a time, as each one
 finishes the last, and report as they go: the progress moves with the work
-and its clock keeps running while the run waits. In a terminal the console
-format shows each step and its progress on stderr, so that
+and its clock keeps running while the run waits. The console format shows
+each step and its progress on stderr, so that
 `vendor/bin/regex lint src/ > report.txt` keeps the report alone:
 
 ```text
@@ -2772,8 +2772,9 @@ with those of the next steps: `Finding files`, then `Declarations` (the files
 read for the `#[RegexPattern]` functions they declare, see [Patterns Behind a Wrapper](#patterns-behind-a-wrapper)),
 `Functions` when namespaced functions are read too, then `Patterns`. Step 2
 analyses the patterns, step 3 suggests the optimizations; with
-`--no-optimize` the run has two steps. Without a terminal, in a CI log, the
-bar is not drawn: a line every 30 seconds says where a long step stands,
+`--no-optimize` the run has two steps. The bar is drawn where stderr is a
+terminal, whatever stdout is. Without a terminal there, in a CI log or
+`2>steps.log`, the bar is not drawn: a line every 30 seconds says where a long step stands,
 such as `   7449/24824 (30%) 01:30` under `[2/3] Analyzing patterns`.
 When no worker has reported for 10 seconds, the run names the file it is
 held on, the first file of the oldest share still being worked on

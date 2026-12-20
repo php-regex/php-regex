@@ -1055,7 +1055,9 @@ Use this to surface safe failure messages in CI or tooling.
   A full match covers the whole subject, so there `$` is the end of the subject.
   Inline flags (`(?i:...)`) are applied where they hold, inline `r` and the ASCII
   options (`(?aD)`, `(?aW)`, …) included; `(?^)` clears `r` and keeps the ASCII
-  options, as PCRE does.
+  options, as PCRE does. Under Unicode properties `(?aW)` keeps the `\b` of `[[:<:]]` and
+  `[[:>:]]` to ASCII and not their look, which PCRE2 reads as `\p{Xwd}`:
+  `/(?aW)a[[:<:]]é/u` matches `aé`.
 - Case-insensitive matching folds single code points, as the engine folds
   them. A fold that produces several code points (the Turkish `İ`, the `DŽ`
   digraph) is outside the model: under `/iu`, `k` still matches the Kelvin sign

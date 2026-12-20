@@ -166,6 +166,25 @@ final class LintCommandStreamsTest extends TestCase
     }
 
     /**
+     * The status lines of the steps, the line that ends the scan with them,
+     * take the colours of the error stream they are written to, not those
+     * of the standard output.
+     */
+    #[Test]
+    public function test_the_scan_line_takes_the_colours_of_the_error_stream(): void
+    {
+        $this->enterProject(['composer.json' => self::COMPOSER, 'src/a.php' => self::PHP_FILE]);
+
+        foreach ([[true, false], [false, true]] as [$ansi, $errorAnsi]) {
+            [$exitCode, $stdout, $stderr] = $this->runLint(['src', '--format=console', '--jobs=1', '--no-redos'], ansi: $ansi, errorAnsi: $errorAnsi);
+
+            $this->assertSame(0, $exitCode, $stdout.$stderr);
+            $this->assertSame($errorAnsi, str_contains($stderr, "\e["), $stderr);
+            $this->assertStringContainsString('  '.($errorAnsi ? Output::GRAY.'Scanned 1 files, found 1 patterns.'.Output::RESET : 'Scanned 1 files, found 1 patterns.')."\n\n", $stderr);
+        }
+    }
+
+    /**
      * The console footer gives the time, the memory and the processes. It
      * names no cache: the binary keeps none between runs, and the workers'
      * caches are not the parent's, whose count read 0 hits, 0 misses.
@@ -809,7 +828,7 @@ final class LintCommandStreamsTest extends TestCase
      *
      * @return array{int, string, string}
      */
-    private function runLint(array $args, ?string $phpVersion = null, ?string $pcreVersion = null, bool $globalQuiet = false, bool $ansi = false): array
+    private function runLint(array $args, ?string $phpVersion = null, ?string $pcreVersion = null, bool $globalQuiet = false, bool $ansi = false, ?bool $errorAnsi = null): array
     {
         $command = new LintCommand(
             new HelpCommand(),
@@ -822,12 +841,17 @@ final class LintCommandStreamsTest extends TestCase
         $stream = fopen('php://memory', 'w+');
         $this->assertIsResource($stream);
 
+        $output = new Output($ansi, $globalQuiet, errorStream: $stream);
+        if (null !== $errorAnsi) {
+            $output->setErrorAnsi($errorAnsi);
+        }
+
         ob_start();
 
         try {
             $exitCode = $command->run(
                 new Input('lint', $args, new GlobalOptions(false, false, false, true, $phpVersion, null, $pcreVersion), []),
-                new Output($ansi, $globalQuiet, errorStream: $stream),
+                $output,
             );
         } finally {
             $stdout = (string) ob_get_clean();

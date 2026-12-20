@@ -48,6 +48,7 @@ use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\ConditionParser;
 use PHPRegex\Parser\Syntax\StartOptions;
+use PHPRegex\Parser\Validation\CompiledLength;
 
 /**
  * Translates the AST of a pattern into its Hir.
@@ -427,7 +428,8 @@ final class HirTranslator
                 : new ClassHir(CharSet::universe(false), $start, $end),
             // Whatever s says, "\N" reads no newline.
             'N' => $this->notAtCrLf($this->classOf('\\N', $node, $flags)),
-            default => $this->classOf('\\'.$node->value, $node, $flags),
+            // The look of "[[:<:]]" or "[[:>:]]", which "(?aW)" leaves out.
+            default => $this->classOf('\\'.$node->value, $node, CompiledLength::isWordEdgeLook($node, $this->source) ? $flags & ~self::ASCII_WORD : $flags),
         };
     }
 

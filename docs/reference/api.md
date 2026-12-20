@@ -1057,6 +1057,16 @@ million bytes from the second, and `/^(a|b)+$/`, whose samples of a length
 all have one shape, is refused after the first. The message then says how
 many strings were tried, and how many bytes they held.
 
+Where no length is asked, each string past the first two draws, and each
+draw given with text around it, is also given a number of steps: the
+engine is asked first whether a match starts where the sample does, under
+your limits, then at every start under a share of 1,048,576 backtracking
+steps spread over the starts of the string. One it needs more on is one it
+gave up on, and is not given again with text around it: a pattern the
+engine searches long at every start is refused in about the time its first
+two draws take, where nine checks of one such draw with text around it
+took eighteen seconds.
+
 ```php
 use PHPRegex\Toolkit\Regex;
 

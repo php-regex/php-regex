@@ -197,7 +197,7 @@ final class HelpCommand extends AbstractCommand
         $commandData = $this->getCommandData($command);
         if (null === $commandData) {
             $suggestion = NearMiss::closest($command, $this->commandNames());
-            $output->writeError($output->error(null === $suggestion ? "Unknown command: {$command}\n\n" : \sprintf("Unknown command: %s. Did you mean \"%s\"?\n\n", $command, $suggestion)));
+            $output->writeError($output->errorText(null === $suggestion ? "Unknown command: {$command}\n\n" : \sprintf("Unknown command: %s. Did you mean \"%s\"?\n\n", $command, $suggestion)));
             $this->renderTextSection($output, 'Available Commands', $this->commandNames());
 
             return self::INVALID;

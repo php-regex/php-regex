@@ -103,7 +103,7 @@ final class FormatCommand extends AbstractCommand implements JsonCommandInterfac
             if ($json) {
                 $output->writeDocument(JsonDocument::error($e->getMessage(), JsonDocument::STAGE_PATTERN));
             } else {
-                $output->writeError($output->error('Error: '.PatternDisplay::message($regex, $e->getMessage(), $pattern))."\n");
+                $output->writeError($output->errorText('Error: '.PatternDisplay::message($regex, $e->getMessage(), $pattern))."\n");
             }
 
             return self::FAILURE;
@@ -124,7 +124,7 @@ final class FormatCommand extends AbstractCommand implements JsonCommandInterfac
             if ($json) {
                 $output->writeDocument(JsonDocument::error($message, JsonDocument::STAGE_INTERNAL));
             } else {
-                $output->writeError($output->error('Error: '.$message)."\n");
+                $output->writeError($output->errorText('Error: '.$message)."\n");
             }
 
             return self::FAILURE;
@@ -151,7 +151,7 @@ final class FormatCommand extends AbstractCommand implements JsonCommandInterfac
         $output->writeDocument($result->pattern."\n");
 
         if (null !== $result->refusal && !$output->isQuiet()) {
-            $output->writeError($output->warning('Note: '.$result->refusal->note())."\n");
+            $output->writeError($output->warningText('Note: '.$result->refusal->note())."\n");
         }
 
         // The laid-out pattern is the product on stdout: what the range

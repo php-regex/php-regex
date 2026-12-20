@@ -56,6 +56,7 @@ use PHPRegex\Parser\Syntax\InlineFlags;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Text\Bytes;
+use PHPRegex\Parser\Validation\CompiledLength;
 
 /**
  * Writes a regex tree back as a pattern, delimiters and flags included.
@@ -216,6 +217,14 @@ final class PatternPrinter extends AbstractNodeVisitor
      * end. Null where an edge is spelled out.
      */
     private ?string $edgeSource = null;
+
+    /**
+     * The body the look of an edge spelled out is read back from where it is
+     * written "\p{Xwd}": under Unicode properties, in a pattern that may set
+     * an ASCII option, which narrows a "\w" and not that look. Null where
+     * the look is written "\w".
+     */
+    private ?string $unicodeLookSource = null;
 
     /**
      * The group a quantifier being written repeats.
@@ -477,6 +486,7 @@ final class PatternPrinter extends AbstractNodeVisitor
         $this->utfVerb = false;
         $this->source = null;
         $this->edgeSource = null;
+        $this->unicodeLookSource = null;
         $this->quotedSpans = null;
         $this->sourcePattern = null;
         $this->layout = null;
@@ -590,6 +600,7 @@ final class PatternPrinter extends AbstractNodeVisitor
         $this->source = $this->collapseExtendedComments || !$this->preserveSpelling
             ? null
             : $node->source;
+        $this->unicodeLookSource = self::unicodeLookSourceOf($node);
         $this->edgeSource = $this->source ?? ($this->endsOnASpelledEdge() ? $node->source : null);
         $this->quotedSpans = null;
         $this->sourcePattern = $node->pattern;
@@ -810,7 +821,7 @@ final class PatternPrinter extends AbstractNodeVisitor
     #[\Override]
     public function visitCharType(CharTypeNode $node): string
     {
-        return '\\'.$node->value;
+        return CompiledLength::isWordEdgeLook($node, $this->unicodeLookSource) ? '\\p{Xwd}' : '\\'.$node->value;
     }
 
     #[\Override]
@@ -1466,24 +1477,24 @@ final class PatternPrinter extends AbstractNodeVisitor
             ) {
                 $result .= ($this->bracketMarkFor($char) ?? '\\').$char;
             } elseif (\ord($char) < 32 || 127 === \ord($char) || (!$unicodeMode && \ord($char) >= 128)) {
-                $matchSubject1474 = \ord($char);
+                $matchSubject1485 = \ord($char);
                 switch (true) {
-                    case 8 === $matchSubject1474:
+                    case 8 === $matchSubject1485:
                         $escape = $this->inCharClass ? '\\b' : '\\x08';
                         break;
-                    case 9 === $matchSubject1474:
+                    case 9 === $matchSubject1485:
                         $escape = '\\t';
                         break;
-                    case 10 === $matchSubject1474:
+                    case 10 === $matchSubject1485:
                         $escape = '\\n';
                         break;
-                    case 13 === $matchSubject1474:
+                    case 13 === $matchSubject1485:
                         $escape = '\\r';
                         break;
-                    case 12 === $matchSubject1474:
+                    case 12 === $matchSubject1485:
                         $escape = '\\f';
                         break;
-                    case 27 === $matchSubject1474:
+                    case 27 === $matchSubject1485:
                         $escape = '\\e';
                         break;
                     default:
@@ -1929,14 +1940,31 @@ final class PatternPrinter extends AbstractNodeVisitor
     }
 
     /**
+     * The body of a pattern whose edges spelled out look at "\p{Xwd}": one
+     * read under Unicode properties, by u or "(*UCP)", that may set an ASCII
+     * option. Elsewhere the look is "\w", which matches the same there.
+     */
+    private static function unicodeLookSourceOf(RegexNode $node): ?string
+    {
+        $source = $node->source;
+        if (null === $source || false === strpos($source, '[[:') || 1 !== LibraryPcre::match('/\(\?[\^a-zA-Z-]*a/', $source)) {
+            return null;
+        }
+
+        return false !== strpos($node->flags, 'u') || \in_array('UCP', self::startOptions($node->pattern), true) ? $source : null;
+    }
+
+    /**
      * Whether the delimiter is a character the two parts of an edge hold
      * once spelled out, "(?:\b(?=\w))": written there it would end the
      * pattern. "(" pairs with ")", which that text balances, and "<" with
-     * ">", under which a lookbehind is written by its name.
+     * ">", under which a lookbehind is written by its name. A look spelled
+     * "\p{Xwd}" holds "}" as well, which "{" pairs with.
      */
     private function endsOnASpelledEdge(): bool
     {
-        return $this->delimiter === $this->closingDelimiter && false !== strpos('?:=)', $this->delimiter);
+        return $this->delimiter === $this->closingDelimiter
+            && (false !== strpos('?:=)', $this->delimiter) || ('}' === $this->delimiter && null !== $this->unicodeLookSource));
     }
 
     /**
@@ -2463,6 +2491,7 @@ final class PatternPrinter extends AbstractNodeVisitor
             : null;
         // Pretty printing normalizes the spelling: it writes from the tree.
         $this->source = self::MODE_PRETTY === $this->mode ? null : $node->source;
+        $this->unicodeLookSource = self::unicodeLookSourceOf($node);
         $this->edgeSource = $this->source ?? ($this->endsOnASpelledEdge() ? $node->source : null);
         $this->quotedSpans = null;
         $this->sourcePattern = $node->pattern;

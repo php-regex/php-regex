@@ -244,6 +244,15 @@ CHANGELOG
    is not UTF-8. A `--min-length` past 1,048,576, the bytes of the longest
    string drawn, is a usage error, exit code 2, as a negative one is. The
    package requires `php-regex/regex-generator`.
+ * Colour is decided for each stream on its own: an error line takes the
+   colours of the error stream, so `regex explain … 2>errors.log` on a
+   terminal leaves the file free of escape sequences, and a piped standard
+   output beside a terminal colours the error lines alone. `--ansi` and
+   `--no-ansi` still set both.
+ * The steps of `regex lint` are drawn as the error stream they are written
+   to takes colour: a terminal there redraws the bar in place and dims the
+   status lines, even with the standard output piped, and a file there gets
+   plain lines, even with the standard output on a terminal.
  * `regex redos` runs both patterns without the JIT when the running PCRE2
    is 10.47 to 10.49 and one of them holds a call that returns groups, as
    `(?R(1))`, `--jit 1` or not: the JIT of those releases writes out of

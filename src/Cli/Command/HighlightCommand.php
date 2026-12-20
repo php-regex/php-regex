@@ -125,7 +125,7 @@ final class HighlightCommand extends AbstractCommand
         $error = $regex->parser()->parseTolerant($pattern)->errors[0] ?? null;
         if (null !== $error) {
             // The message quotes the pattern as the pattern is shown.
-            $output->writeError($output->error('Error: '.PatternDisplay::spelling($regex, $pattern)($error->getMessage()))."\n");
+            $output->writeError($output->errorText('Error: '.PatternDisplay::spelling($regex, $pattern)($error->getMessage()))."\n");
 
             return self::FAILURE;
         }
