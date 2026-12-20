@@ -195,6 +195,13 @@ final class CompiledLength
     private bool $restricted = false;
 
     /**
+     * The ASCII options in force where the item measured is written, of
+     * those that keep "\d", "\s" and "\w" to ASCII under UCP: "D", "S" and
+     * "W", to the end of the group that sets them.
+     */
+    private string $asciiTypes = '';
+
+    /**
      * Whether Turkish case rules are set, "(*TURKISH_CASING)", once read.
      */
     private ?bool $turkish = null;
@@ -361,6 +368,20 @@ final class CompiledLength
     }
 
     /**
+     * Whether the node is the "\w" "[[:<:]]" or "[[:>:]]" looks at, as the
+     * parser builds it from $source, two bytes into the edge. Under Unicode
+     * properties PCRE2 writes "\p{Xwd}" there, which no ASCII option
+     * narrows: "(?aW)" keeps the "\b" of an edge to ASCII, and not its look
+     * (pcre2_compile.c). Without them the look is "\w", which no ASCII
+     * option narrows either.
+     */
+    public static function isWordEdgeLook(CharTypeNode $node, ?string $source): bool
+    {
+        return null !== $source && 'w' === $node->value && $node->startPosition >= 2
+            && \in_array(substr($source, $node->startPosition - 2, 7), ['[[:<:]]', '[[:>:]]'], true);
+    }
+
+    /**
      * @return array{0: bool|null, 1: int, 2: ?int} as measureBranches() does
      *
      * @phpstan-impure it records a group of branches that may end past the limit
@@ -375,6 +396,7 @@ final class CompiledLength
         $this->passedAtBranchEnd = false;
         $this->stoppedAt = \PHP_INT_MAX;
         $this->restricted = $this->caseRulesVary() && (str_contains($this->flags, 'r') || \in_array('CASELESS_RESTRICT', StartOptions::items($this->source), true));
+        $this->asciiTypes = '';
         if ($this->pattern !== $pattern) {
             $this->pattern = $pattern;
             $this->lookbehinds = null;
@@ -499,6 +521,7 @@ final class CompiledLength
             if ($item instanceof GroupNode && GroupType::InlineFlags === $item->type && $this->setsOptionsOnly($item)) {
                 $caseless = self::caselessAfter((string) $item->flags, $caseless);
                 $this->restricted = self::optionAfter((string) $item->flags, 'r', $this->restricted);
+                $this->asciiTypes = self::asciiTypesAfter((string) $item->flags, $this->asciiTypes);
 
                 continue;
             }
@@ -593,12 +616,15 @@ final class CompiledLength
 
         // The options a group sets, or its branches set, end with it.
         $restricted = $this->restricted;
+        $asciiTypes = $this->asciiTypes;
         if ($repeated instanceof GroupNode && GroupType::InlineFlags === $repeated->type) {
             $this->restricted = self::optionAfter((string) $repeated->flags, 'r', $restricted);
+            $this->asciiTypes = self::asciiTypesAfter((string) $repeated->flags, $asciiTypes);
         }
 
         [$found, $length, $ceiling] = $this->measureBranches($branches, 0, $frame, $bodyCaseless);
         $this->restricted = $restricted;
+        $this->asciiTypes = $asciiTypes;
         $this->openCaptures = $open;
         $referenced = $capture && $this->openGroups[spl_object_id($repeated)];
         if ($capture) {
@@ -1027,17 +1053,68 @@ final class CompiledLength
         return $length;
     }
 
-    private function typeLength(CharTypeNode $node): ?int
+    /**
+     * Under UCP "\d", "\s" and "\w" are properties, three units, but where
+     * their ASCII option is in force; the look of an edge is "\p{Xwd}"
+     * whatever the options say.
+     */
+    private function typeLength(CharTypeNode $node): int
     {
-        if (!str_contains('dDsSwW', $node->value)) {
+        if (!$this->ucp || !str_contains('dDsSwW', $node->value)) {
             return 1;
         }
 
-        if (!$this->ucp) {
-            return 1;
+        return str_contains($this->asciiTypes, Ascii::upper($node->value)) && !self::isWordEdgeLook($node, $this->source) ? 1 : 3;
+    }
+
+    /**
+     * The ASCII options in force for the types, among "D", "S" and "W",
+     * after a group of flags: "a" alone sets them all, "a" and the letter
+     * of one sets that one, and a "-" before them takes them off, which
+     * wins in one group. "^" leaves them as they are.
+     */
+    private static function asciiTypesAfter(string $flags, string $inForce): string
+    {
+        $set = '';
+        $unset = '';
+        $on = true;
+        $length = \strlen($flags);
+        for ($index = 0; $index < $length; $index++) {
+            if ('-' === $flags[$index]) {
+                $on = false;
+
+                continue;
+            }
+
+            if ('a' !== $flags[$index]) {
+                continue;
+            }
+
+            $next = $flags[$index + 1] ?? '';
+            if ('' !== $next && str_contains('DSWPT', $next)) {
+                $index++;
+            }
+
+            $letters = match ($next) {
+                'D', 'S', 'W' => $next,
+                'P', 'T' => '',
+                default => 'DSW',
+            };
+            if ($on) {
+                $set .= $letters;
+            } else {
+                $unset .= $letters;
+            }
         }
 
-        return $this->asciiOptions() ? null : 3;
+        $after = '';
+        foreach (['D', 'S', 'W'] as $letter) {
+            if (!str_contains($unset, $letter) && (str_contains($set, $letter) || str_contains($inForce, $letter))) {
+                $after .= $letter;
+            }
+        }
+
+        return $after;
     }
 
     /**

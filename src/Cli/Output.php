@@ -81,6 +81,8 @@ final class Output
 
     private bool $documentWritten = false;
 
+    private ?bool $errorAnsi = null;
+
     /**
      * @param resource|null            $errorStream where writeError() and the progress write; STDERR by default
      * @param (\Closure(): float)|null $clock       the time in seconds, microtime(true) by default
@@ -102,6 +104,21 @@ final class Output
     public function setAnsi(bool $ansi): void
     {
         $this->ansi = $ansi;
+    }
+
+    /**
+     * Whether the error stream takes colour: set apart from the standard
+     * output's, a terminal beside a redirected file; unset, as the
+     * standard output.
+     */
+    public function isErrorAnsi(): bool
+    {
+        return $this->errorAnsi ?? $this->ansi;
+    }
+
+    public function setErrorAnsi(bool $ansi): void
+    {
+        $this->errorAnsi = $ansi;
     }
 
     public function isQuiet(): bool
@@ -161,19 +178,48 @@ final class Output
 
     /**
      * Write to the error stream, which stays apart from a report on stdout.
-     * Quiet mode silences stdout only: an error still reaches the user.
+     * Quiet mode silences stdout only: an error still reaches the user. On
+     * an error stream that takes no colour, a text coloured for the
+     * standard output loses its colours.
      */
     public function writeError(string $text): void
     {
         $stream = $this->errorStream();
         if (\is_resource($stream)) {
-            fwrite($stream, $text);
+            fwrite($stream, $this->isErrorAnsi() ? $text : self::withoutColours($text));
         }
     }
 
     public function color(string $text, string $color): string
     {
         return $this->ansi ? $color.$text.self::RESET : $text;
+    }
+
+    /**
+     * An error line for the error stream, coloured as that stream takes
+     * colour.
+     */
+    public function errorText(string $text): string
+    {
+        return $this->isErrorAnsi() ? self::RED.$text.self::RESET : $text;
+    }
+
+    /**
+     * A warning line for the error stream, coloured as that stream takes
+     * colour.
+     */
+    public function warningText(string $text): string
+    {
+        return $this->isErrorAnsi() ? self::YELLOW.$text.self::RESET : $text;
+    }
+
+    /**
+     * A status line for the error stream, where the progress is drawn,
+     * dimmed as that stream takes colour.
+     */
+    public function statusText(string $text): string
+    {
+        return $this->isErrorAnsi() ? self::GRAY.$text.self::RESET : $text;
     }
 
     public function success(string $text): string
@@ -308,6 +354,30 @@ final class Output
         $this->progressLabelDrawn = null;
     }
 
+    /**
+     * The text without its colour sequences, an escape, "[", digits and
+     * semicolons, then "m", read without the engine: an error reaches its
+     * stream even where PCRE cannot run.
+     */
+    private static function withoutColours(string $text): string
+    {
+        $plain = '';
+        $offset = 0;
+        while (false !== $escape = strpos($text, "\e[", $offset)) {
+            $end = $escape + 2 + strspn($text, '0123456789;', $escape + 2);
+            if ('m' !== ($text[$end] ?? '')) {
+                $plain .= substr($text, $offset, $escape + 1 - $offset);
+                $offset = $escape + 1;
+
+                continue;
+            }
+            $plain .= substr($text, $offset, $escape - $offset);
+            $offset = $end + 1;
+        }
+
+        return $plain.substr($text, $offset);
+    }
+
     private function shouldSkipProgress(?int $total): bool
     {
         return (null !== $total && $total <= 0) || $this->quiet;
@@ -321,8 +391,10 @@ final class Output
 
         $this->progressTotal = $total;
         $this->progressCurrent = 0;
-        $this->progressActive = $this->ansi;
-        $this->progressPlain = !$this->ansi;
+        // The bar is redrawn in place where the error stream it is written
+        // to takes colour, a terminal: a file gets plain lines.
+        $this->progressActive = $this->isErrorAnsi();
+        $this->progressPlain = !$this->progressActive;
         $this->progressNote = null;
         $this->progressStartedAt = $this->now();
         $this->plainProgressWrittenAt = $this->progressStartedAt;

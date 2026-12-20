@@ -65,7 +65,7 @@ abstract class AbstractCommand implements CommandInterface
             if ($json) {
                 $output->writeDocument(JsonDocument::error($e->getMessage(), JsonDocument::STAGE_TARGET));
             } else {
-                $output->writeError($output->error('Error: '.$e->getMessage()."\n"));
+                $output->writeError($output->errorText('Error: '.$e->getMessage()."\n"));
             }
 
             return null;
@@ -74,7 +74,7 @@ abstract class AbstractCommand implements CommandInterface
             if ($json) {
                 $output->writeDocument(JsonDocument::error($message, JsonDocument::STAGE_USAGE));
             } else {
-                $output->writeError($output->error($message."\n"));
+                $output->writeError($output->errorText($message."\n"));
             }
 
             return null;
@@ -95,12 +95,12 @@ abstract class AbstractCommand implements CommandInterface
 
     /**
      * The console of a command the Symfony and the Laravel consoles run
-     * too: the colours and the visuals the global options chose. The
-     * binary has no verbose mode.
+     * too: the colours of each stream and the visuals the global options
+     * chose. The binary has no verbose mode.
      */
     protected static function console(Input $input, Output $output): ConsoleContext
     {
-        return new ConsoleContext($output->isAnsi(), false, $input->globalOptions->visuals);
+        return new ConsoleContext($output->isAnsi(), false, $input->globalOptions->visuals, $output->isErrorAnsi());
     }
 
     /**
@@ -150,13 +150,13 @@ abstract class AbstractCommand implements CommandInterface
     {
         $findings = $range->findings($pattern);
         if (null !== $findings['refusal']) {
-            $output->writeError($output->error('Error: '.$about.ReportSpelling::displayField($findings['refusal']))."\n");
+            $output->writeError($output->errorText('Error: '.$about.ReportSpelling::displayField($findings['refusal']))."\n");
 
             return self::SUCCESS === $exitCode ? self::FAILURE : $exitCode;
         }
 
         if (null !== $findings['warning'] && !$output->isQuiet()) {
-            $output->writeError($output->warning('Warning: '.$about.ReportSpelling::displayField($findings['warning']))."\n");
+            $output->writeError($output->warningText('Warning: '.$about.ReportSpelling::displayField($findings['warning']))."\n");
         }
 
         return $exitCode;
@@ -253,7 +253,7 @@ abstract class AbstractCommand implements CommandInterface
             return self::INVALID;
         }
 
-        $output->writeError($output->error('Error: '.$message."\n"));
+        $output->writeError($output->errorText('Error: '.$message."\n"));
         $output->writeError($usage);
 
         return self::INVALID;

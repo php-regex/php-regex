@@ -445,10 +445,12 @@ final class SampleOfLengthTest extends TestCase
      * A length every draw is refused at is refused after a few draws, the
      * fewer the longer they are: the bytes drawn in all are bounded, where
      * thirty-two draws were made whatever they held. One sample that
-     * matches is the unit; the refusal took thirty-two of them. It says
-     * how many strings were tried: two samples, each read by the
-     * lookbehind once and given to the engine with text around it nine
-     * times.
+     * matches is the unit; the refusal took thirty-two of them. Asked for
+     * no most, each of the two samples given to the engine with text
+     * around it is checked under a share of the backtrack limit, a few
+     * steps for each start of 320,000 bytes, which the 20,000 turns pass:
+     * the engine gives up on eight of them, where each was refused after
+     * as many steps as its start took.
      */
     #[Test]
     public function test_a_long_refusal_takes_a_few_draws(): void
@@ -463,7 +465,23 @@ final class SampleOfLengthTest extends TestCase
             }
         };
 
-        $this->assertSame('No sample matching /^(?:\Q'.$word.'\E)*(?<=b)$/ and holding 320000 bytes or more was found: its matches hold 0 bytes or more, and a sample also holds the text its assertions read around a match. The search ended once 22 strings were tried, 7040728 bytes in all.', $refused());
+        // The interpreter refuses the sample with a space after it where
+        // the sample starts, under the caller's limits, and gives up on it
+        // at every start under its share.
+        $padded = str_repeat($word, 20000).' ';
+        $interpreted = PcreInterpreter::pattern('/^(?:\Q'.$word.'\E)*(?<=b)$/');
+        $this->assertSame(0, preg_match($interpreted.'A', $padded));
+        $limit = \ini_get('pcre.backtrack_limit');
+        ini_set('pcre.backtrack_limit', (string) intdiv(1048576, \strlen($padded) + 1));
+
+        try {
+            $this->assertFalse(@preg_match($interpreted, $padded));
+            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+        } finally {
+            ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
+        }
+
+        $this->assertSame('No sample matching /^(?:\Q'.$word.'\E)*(?<=b)$/ was found: the engine gave up checking 8 of the samples (Backtrack limit exhausted).', $refused());
 
         $seconds = CpuClock::leastInTurn([
             'drawn' => static function () use ($generator, $word): void {

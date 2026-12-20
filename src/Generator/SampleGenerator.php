@@ -19,6 +19,7 @@ use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Engine\PcreEngine;
+use PHPRegex\Parser\Engine\PcreLimits;
 use PHPRegex\Parser\Engine\PcreMatch;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\LimitException;
@@ -228,6 +229,21 @@ final class SampleGenerator extends AbstractNodeVisitor
      * second or two of draws.
      */
     private const MAX_IDLE_BYTES = 524288;
+
+    /**
+     * How many steps the engine may take to check one string, where no
+     * most is asked for, past the draws a sample is owed: each later
+     * draw, and each draw with text around it. They are shared between
+     * the starts of the string, each of the n + 1 starts of n bytes taking
+     * as many as this over n + 1, and never more than the backtrack limit
+     * lets one. About what that limit lets one start take by default: the
+     * bytes of a draw bound the starts searched, not what each of them
+     * costs, and a pattern the engine searches long at every start took
+     * seconds on each of them. A string the engine needs more on is one it
+     * gave up on. Steps, not a clock: a seed answers the same on a slow
+     * machine.
+     */
+    private const MAX_CHECK_STEPS = 1048576;
 
     /**
      * How many bytes the edits tried for one near miss may hold. A byte
@@ -586,6 +602,13 @@ final class SampleGenerator extends AbstractNodeVisitor
      * most are made, and fewer of long samples: past the first two, and
      * the two that follow a match of another length, the draws end once
      * the strings tried held 524,288 bytes, which the message then counts.
+     * Where no most is asked, the engine is also given a number of steps
+     * for each string past the first two draws, and for each draw with text
+     * around it: it is asked first whether a match starts where the sample
+     * does, under the caller's limits, then at every start under a share of
+     * 1,048,576 backtracking steps, which it gives up past. A pattern it
+     * searches long at every start is so refused in about the time the
+     * first two draws take.
      *
      * @param string   $regex     The delimited pattern
      * @param int      $minLength The fewest characters the sample holds, 1,048,576 at most
@@ -2165,9 +2188,13 @@ final class SampleGenerator extends AbstractNodeVisitor
         // otherwise: the same shape as long is given up on too. A draw
         // that gave a match of another length says what the next of its
         // way is to be asked: that pair is owed too, the bytes of the
-        // first saying nothing against it.
+        // first saying nothing against it. Where no most is asked, the
+        // draws past those owed, and the draws given with text around them,
+        // are each checked under a share of the backtrack limit.
+        $open = null === $bounds || null === $bounds[1];
         $owed = self::MIN_DRAWS;
         for ($attempt = 0; $attempt < self::MAX_DRAWS && (($attempt < $owed && (0 === $this->gaveUp || $this->waysDiffer)) || !$this->spent()); $attempt++) {
+            $shared = $open && !($attempt < $owed && (0 === $this->gaveUp || $this->waysDiffer));
             $way = $attempt % 2;
             $shifted = 1 === intdiv($attempt, 2) % 2;
             if (null !== $bounds) {
@@ -2200,7 +2227,7 @@ final class SampleGenerator extends AbstractNodeVisitor
                 continue;
             }
 
-            $match = $this->checked($checked, $sample);
+            $match = $this->checked($checked, $sample, 0, $shared ? 0 : null);
             // Verified, or a pattern this PCRE runtime cannot compile: what
             // we have. A limit or an error it met checks nothing: another try.
             if (true === $match->matched || !$compiles) {
@@ -2240,13 +2267,19 @@ final class SampleGenerator extends AbstractNodeVisitor
         // An assertion on what surrounds the match, as "\b" or "(?!^)", may
         // hold once the sample has text around it. A sample the engine gave
         // up on is not tried again: with text around it, it gives up again.
+        // Where no most is asked, each is checked under a share of the
+        // backtrack limit, past where the sample starts: nine checks of a
+        // draw the engine searches long at every start would cost nine
+        // times what that draw did.
         foreach (array_keys($attempts) as $attempt) {
             $attempt = (string) $attempt;
             foreach (['a', ' ', "\n"] as $padding) {
-                foreach (self::within(self::MAX_SAMPLE_LENGTH, [$padding, $attempt], [$attempt, $padding], [$padding, $attempt, $padding]) as $padded) {
-                    // One that does not hold the length is not the answer:
-                    // the engine is not asked about it.
-                    if ((null === $bounds || $this->fits($padded, $bounds)) && true === $this->checked($checked, $padded)->matched) {
+                foreach (self::within(self::MAX_SAMPLE_LENGTH, [$padding, $attempt], [$attempt, $padding], [$padding, $attempt, $padding]) as $layout => $padded) {
+                    // The sample starts after the text put before it, none
+                    // in the second layout. One that does not hold the
+                    // length is not the answer: the engine is not asked.
+                    $start = 1 === $layout ? 0 : \strlen($padding);
+                    if ((null === $bounds || $this->fits($padded, $bounds)) && true === $this->checked($checked, $padded, 0, $open ? $start : null)->matched) {
                         return $padded;
                     }
                 }
@@ -3267,12 +3300,13 @@ final class SampleGenerator extends AbstractNodeVisitor
      * no group.
      *
      * @param int-mask<0, \PREG_UNMATCHED_AS_NULL> $flags
+     * @param PcreLimits|null                      $limits the limits it runs under; those of the caller when null
      */
-    private function matched(string $pattern, string $subject, int $flags = 0): PcreMatch
+    private function matched(string $pattern, string $subject, int $flags = 0, ?PcreLimits $limits = null): PcreMatch
     {
-        $match = $this->engine->match($pattern, $subject, $flags);
+        $match = $this->engine->match($pattern, $subject, $flags, 0, $limits);
         if (null === $match->matched && self::START_PAST_END === $match->error) {
-            return $this->engine->test($pattern, $subject);
+            return $this->engine->test($pattern, $subject, $limits);
         }
 
         return $match;
@@ -3288,13 +3322,34 @@ final class SampleGenerator extends AbstractNodeVisitor
      * end the search for a sample too, once they are as many as a search
      * may hold in vain.
      *
+     * Where $start is given, the string is one past the draws a sample is
+     * owed, where no most is asked for, and the sample starts at that
+     * byte: the engine is asked first whether a match starts there, under
+     * the caller's limits, which costs what one start does; refused there,
+     * the string is searched at every start under a share of the backtrack
+     * limit, and one that needs more is given up on as well. The two count
+     * as one string tried.
+     *
      * @param int-mask<0, \PREG_UNMATCHED_AS_NULL> $flags
      *
      * @throws SampleGenerationException when the engine gave up on as many checks as a sample may take
      */
-    private function checked(string $pattern, string $subject, int $flags = 0): PcreMatch
+    private function checked(string $pattern, string $subject, int $flags = 0, ?int $start = null): PcreMatch
     {
-        $match = $this->matched($pattern, $subject, $flags);
+        $share = null === $start ? null : self::shareOfTheLimit($subject);
+        // The "A" modifier anchors the search at the offset: one start.
+        // "\G" holds at that offset, where preg_match() holds it at the
+        // start of the subject: a pattern that may read it is searched.
+        $match = null === $start || null === $share || str_contains($pattern, '\G') ? null : $this->engine->match($pattern.'A', $subject, $flags, $start);
+        if (null === $match?->matched && self::START_PAST_END === $match?->error) {
+            // The match stands, its start moved past its end by "\K": the
+            // call given no $matches answers 1 there.
+            $match = new PcreMatch(true);
+        }
+        if (true !== $match?->matched) {
+            $match = $this->matched($pattern, $subject, $flags, $share);
+        }
+
         $this->triedStrings++;
         $this->triedBytes += \strlen($subject);
         if (null === $match->matched && \in_array($match->pcreError, self::LIMIT_ERRORS, true)) {
@@ -3308,6 +3363,26 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         return $match;
+    }
+
+    /**
+     * The limits a string past the draws a sample is owed is checked
+     * under, where no most is asked for: the backtrack limit a start of
+     * it may take, its share of MAX_CHECK_STEPS, and the caller's
+     * recursion limit. Null, the caller's limits, where the share is no
+     * less than the caller's backtrack limit, or where the settings cannot
+     * be read or changed.
+     */
+    private static function shareOfTheLimit(string $subject): ?PcreLimits
+    {
+        $share = intdiv(self::MAX_CHECK_STEPS, \strlen($subject) + 1);
+        $backtrack = \function_exists('ini_get') && \function_exists('ini_set') ? ini_get('pcre.backtrack_limit') : false;
+        $recursion = \function_exists('ini_get') ? ini_get('pcre.recursion_limit') : false;
+        if (false === $backtrack || false === $recursion || $share >= (int) $backtrack) {
+            return null;
+        }
+
+        return new PcreLimits(max(1, $share), max(1, (int) $recursion));
     }
 
     /**
@@ -3448,8 +3523,9 @@ final class SampleGenerator extends AbstractNodeVisitor
     }
 
     /**
-     * Each layout joined, in order, where it fits the room left: one past it
-     * is skipped, and built only when the one before it was tried.
+     * Each layout joined, in order, where it fits the room left, keyed by
+     * its place among the layouts: one past it is skipped, and built only
+     * when the one before it was tried.
      *
      * @param list<string> ...$layouts
      *
@@ -3457,14 +3533,14 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private static function within(int $room, array ...$layouts): \Generator
     {
-        foreach ($layouts as $parts) {
+        foreach (array_values($layouts) as $index => $parts) {
             $length = 0;
             foreach ($parts as $part) {
                 $length += \strlen($part);
             }
 
             if ($length <= $room) {
-                yield implode('', $parts);
+                yield $index => implode('', $parts);
             }
         }
     }

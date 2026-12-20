@@ -148,8 +148,13 @@ nothing to choose, as `/^a+$/` asked for a million bytes.
 The search for one sample ends the same way, once the strings tried for it held 524,288 bytes, past its first two
 draws, one for each way of sharing the length between the parts of the pattern, and the two that follow a match of
 another length. After a draw the engine gave up on, the second is owed only where it shares the length differently,
-as `/(.*)(Debug|Info)(.*)/` asked for a million bytes, which it gives. No clock is read, so a seed gives the same
-answer on every machine:
+as `/(.*)(Debug|Info)(.*)/` asked for a million bytes, which it gives. Where no most is asked, the strings past
+the first two draws, and the draws given with text around them, are also given a number of steps: the engine is
+asked first whether a match starts where the sample does, under your limits, then at every start under a share of
+1,048,576 backtracking steps spread over the starts of the string, past which it gives up on it. A pattern the
+engine searches long at every start, where one draw of 480,944 bytes took two seconds to refuse and as long again
+each time it was given with text around it, is refused in about the time its first two draws take. No clock is
+read, so a seed gives the same answer on every machine:
 
 ```php
 use PHPRegex\Generator\Exception\SampleGenerationException;
@@ -320,7 +325,10 @@ Known limits
 - A pattern the engine takes long to refuse costs that time at each draw, and no clock ends the search:
   `generate('/(@{2,5}){4,9}^/', 40, 60)` takes ten seconds or more to say that no sample was found, one refusal of
   45 `@` costing the interpreter about a fifth of a second without an error, so nothing counts it. The bytes of
-  the strings tried bound a search of long strings, not one of short strings the engine is slow on.
+  the strings tried bound a search of long strings, not one of short strings the engine is slow on. Where no
+  most is asked, the first two draws are checked under your limits alone: a first draw the engine searches long
+  at every start costs that time once, as a draw of 4,096 bytes that a pattern built by a fuzzer took four
+  seconds to refuse.
 - A long sample of a pattern that calls itself is slow to draw, and each way of sharing its length is drawn once
   before the search ends: a million bytes of `/^(?<x>\[(?:(?&x)|,)*\])$/` take ten seconds or more to be refused,
   the engine giving up on both draws.

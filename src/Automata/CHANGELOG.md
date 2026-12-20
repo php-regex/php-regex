@@ -63,6 +63,9 @@ CHANGELOG
    where `/^\N{U+41}/` was `str_starts_with($s, 'A')`, and
    `FirstMatchPartition` refuses the candidate that holds one, its
    `FirstMatchCell::$refused` the validation error.
+ * Under `(?aW)`, or `(?a)`, with `u` or `(*UCP)`, `[[:<:]]` and `[[:>:]]`
+   look at a word character of Unicode, as PCRE2 reads them: the language
+   of `/(?aW)a[[:<:]]é/u` holds `aé`, where it was empty.
  * Without u, the sets of a pattern are read as the target's PCRE2 reads
    them: under `(*UCP)` a byte read caselessly has the tables' case before
    10.35, `/(*UCP)\xC9/i` matching `\xC9` alone for PHP 7.4 with PCRE2
