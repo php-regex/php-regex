@@ -316,6 +316,10 @@ CHANGELOG
  * `max_nesting_depth` is 512 by default, where it was 1024: PCRE refuses
    parentheses nested past 250, which the parser reads in 251 levels, and
    some 800 levels end PHP on a C stack of 1 MB.
+ * A `\x{...}` past `\xFF` without UTF-8 mode is reported as
+   `regex.unicode.outOfRange`, as one past U+10FFFF is: `/\x{100}/` was
+   `regex.octal.outOfRange`, which stays for the octal escapes, `/\o{400}/`
+   and `/\400/`.
  * `\C` under a leading `(*UTF)` or `(*UTF8)` is refused for every PHP, as
    under the `u` flag (`regex.escape.singleByteInUtf`, at the `\C`): PHP
    8.4.29, 8.5.14 and 8.6.1 refuse it once compiled (GH-25452), and earlier

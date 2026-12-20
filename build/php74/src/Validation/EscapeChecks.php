@@ -933,7 +933,7 @@ final class EscapeChecks
             $this->raise(
                 \sprintf('Invalid code point "%s": without the "u" flag, a character is at most \xFF.', $node->originalRepresentation),
                 $node->startPosition + $overflow,
-                ErrorCode::OctalOutOfRange(),
+                ErrorCode::UnicodeOutOfRange(),
                 'Add the "u" flag, or use a code point up to \xFF.',
             );
         }
@@ -1354,7 +1354,7 @@ final class EscapeChecks
             $this->raise(
                 \sprintf('Code point too large in %s.', $escape),
                 $overflow,
-                '\o{}' === $escape || ('\x{}' === $escape && !$this->utf) ? ErrorCode::OctalOutOfRange() : ErrorCode::UnicodeOutOfRange(),
+                '\o{}' === $escape ? ErrorCode::OctalOutOfRange() : ErrorCode::UnicodeOutOfRange(),
             );
         }
 
