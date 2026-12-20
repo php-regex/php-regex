@@ -47,7 +47,8 @@ use PHPRegex\Parser\Text\Ascii;
  *   in a final class or final itself, never promoted, and never written in
  *   the file;
  * - a local variable: every assignment of the function body that may
- *   reach the read a value the file proves, and no way of writing it
+ *   reach the read, and that no later one replaces on every path to it,
+ *   a value the file proves, and no way of writing it
  *   otherwise (a parameter, a reference, a compound assignment, global,
  *   static, extract(), $$, a destructuring, a catch target, a call it is
  *   passed to). It is read alone, as an operand, in an interpolated
@@ -397,6 +398,12 @@ final class InFileValueResolver
      *                                                             are written and where they end, in order
      */
     private array $certainPlaces = [];
+
+    /**
+     * @var array<int, array<string, array{list<int>, list<int>, array<int, int>}|false>> scope => variable => what
+     *                                                                                    replacementsOf() tells
+     */
+    private array $replacements = [];
 
     /**
      * @var array<int, array<string, list<int>>> scope => variable => where the variable is read as a pattern or
@@ -918,7 +925,7 @@ final class InFileValueResolver
             $last = $this->lastUses[$scope][$name] ?? null;
             $this->lastUses[$scope][$name] = $current->offset < 0 || -1 === $last ? -1 : max($last ?? 0, $current->offset);
             $this->uses[$scope][$name][] = $current->offset;
-            unset($this->usesInOrder[$scope][$name]);
+            unset($this->usesInOrder[$scope][$name], $this->replacements[$scope][$name]);
             if (isset($this->followed[$scope][$name])) {
                 continue;
             }
@@ -1933,6 +1940,9 @@ final class InFileValueResolver
     }
 
     /**
+     * The values of the assignments that reach a read: one replaced on
+     * every path before each read of the variable reaches none.
+     *
      * @param int $read where the variable is last read; -1 for somewhere unknown
      *
      * @return list<ValueExpr>|null
@@ -1941,12 +1951,99 @@ final class InFileValueResolver
     {
         $reaching = [];
         foreach ($this->assignments[$scope][$name] ?? [] as $assignment => [, $at, $end]) {
-            if ($this->reaches($scope, $at, $read) && !$this->joinedIntoItsReplacement($scope, $name, $at, $end, $read)) {
+            if ($this->reaches($scope, $at, $read) && !$this->joinedIntoItsReplacement($scope, $name, $at, $end, $read) && !$this->replacedBeforeEach($scope, $name, $at)) {
                 $reaching[] = $assignment;
             }
         }
 
         return $this->union($scope, $name, $reaching);
+    }
+
+    /**
+     * Whether another assignment replaces the one written at $at on every
+     * path to each read of the variable it reaches, or to the one read at
+     * $read: written after it, the other one ends before the read and
+     * stands as a statement of the body, or of the block of braces the
+     * read stands in, which every path to the read runs. A loop that holds
+     * the assignment and a read before it brings the assignment to that
+     * read again. None is told replaced in a body a goto runs again, nor
+     * when a read is somewhere unknown, nor when no read is known.
+     *
+     * @param int|null $read the one read the question is about; null for every read
+     */
+    private function replacedBeforeEach(int $scope, string $name, int $at, ?int $read = null): bool
+    {
+        $replacements = $this->replacements[$scope][$name] ??= $this->replacementsOf($scope, $name);
+        if (false === $replacements) {
+            return false;
+        }
+
+        [$reads, $floors, $replacers] = $replacements;
+        if (null !== $read) {
+            return ($replacers[$read] ?? -1) > $at;
+        }
+
+        $first = self::before($reads, $at + 1);
+        foreach ($this->loops[$scope] ?? [] as [$start, $end]) {
+            if ($start <= $at && $at <= $end && $first > self::before($reads, $start)) {
+                return false;
+            }
+        }
+
+        return isset($floors[$first]) && $floors[$first] > $at;
+    }
+
+    /**
+     * The reads of a variable in order; for each of them, the least of
+     * the starts of the assignments that replace the variable on every
+     * path to it or to a later read; and, by read, where the latest such
+     * assignment of that read starts, -1 for none. One sweep: the
+     * assignments that replace the variable at a read stand open until
+     * their block ends. False when nothing can be told replaced.
+     *
+     * @return array{list<int>, list<int>, array<int, int>}|false
+     */
+    private function replacementsOf(int $scope, string $name): array|false
+    {
+        $reads = array_values(array_unique($this->uses[$scope][$name] ?? []));
+        sort($reads);
+        if ([] === $reads || $reads[0] < 0 || isset($this->jumpingScopes[$scope])) {
+            return false;
+        }
+
+        $assignments = $this->assignments[$scope][$name] ?? [];
+        $byEnd = array_keys($assignments);
+        usort($byEnd, static fn (int $a, int $b): int => [$assignments[$a][2], $assignments[$a][1]] <=> [$assignments[$b][2], $assignments[$b][1]]);
+
+        // Pushed in the order they end, the latest open one is on top: a
+        // stack whose closed entries are dropped from the top.
+        $open = [];
+        $next = 0;
+        $replacers = [];
+        foreach ($reads as $read) {
+            while (isset($byEnd[$next]) && $assignments[$byEnd[$next]][2] < $read) {
+                $rank = $byEnd[$next++];
+                $blockEnd = isset($this->certain[$scope][$name][$rank]) ? \PHP_INT_MAX : $this->blockEnds[$scope][$name][$rank] ?? -1;
+                if ($blockEnd >= $read) {
+                    $open[] = [$assignments[$rank][1], $blockEnd];
+                }
+            }
+
+            while ([] !== $open && $open[\count($open) - 1][1] < $read) {
+                array_pop($open);
+            }
+
+            $replacers[$read] = [] === $open ? -1 : $open[\count($open) - 1][0];
+        }
+
+        $floors = [];
+        $least = \PHP_INT_MAX;
+        foreach (array_reverse($reads) as $read) {
+            $least = min($least, $replacers[$read]);
+            $floors[] = $least;
+        }
+
+        return [$reads, array_values(array_reverse($floors)), $replacers];
     }
 
     /**
@@ -2209,7 +2306,7 @@ final class InFileValueResolver
         $reaching = [];
         for ($rank = 0; $rank < $started; $rank++) {
             [, $at, $end] = $assignments[$order[$rank]];
-            if ($end >= $read || $this->joinedIntoItsReplacement(self::FILE, $name, $at, $end, $read)) {
+            if ($end >= $read || $this->joinedIntoItsReplacement(self::FILE, $name, $at, $end, $read) || $this->replacedBeforeEach(self::FILE, $name, $at, $read)) {
                 continue;
             }
 

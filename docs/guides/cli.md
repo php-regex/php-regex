@@ -790,7 +790,8 @@ final class Slug
   folded, up to 32 constants deep; a cycle reads nothing, and neither does a value folded past 64 KiB. A
   constant holding an integer is folded as the text PHP makes of it
   (`'/^\d{1,'.self::MAX.'}$/'`), and one whose value is a ternary or a `??`
-  gives each value it may take. A
+  gives each value it may take; a ternary on the literal `true` or `false`
+  gives the arm it takes, as PHP does. A
   constant array feeds `preg_replace()` its values and
   `preg_replace_callback_array()` its keys, and Symfony's `Regex` its
   `pattern` option alone. A `define()` or a global `const` of a name PHP
@@ -801,7 +802,12 @@ final class Slug
   that may reach the call is a literal, a concatenation of literals, a
   constant the file proves, another such variable (`$b = $a`), or a ternary,
   a `??` or a `match` over them; each of those literals is a pattern the call may
-  receive. An assignment written after the variable's last read as a pattern
+  receive. An assignment another one replaces on every path to each read
+  is none of them: `$re = '/a/'; $re = '/b/'; preg_match($re, ...)` reads
+  `/b/`, the later one a statement of the body or of the block of braces
+  the read stands in; one in a branch or a loop of its own leaves the
+  earlier value among those read. An assignment written after the
+  variable's last read as a pattern
   never reaches it, unless a loop (`for`, `foreach`, `while`, `do`) holds
   both or the body has a `goto`: `$type = 'int'` after `preg_match($type,
   ...)` is not read. A `for`, `foreach` or `while` whose body is a control

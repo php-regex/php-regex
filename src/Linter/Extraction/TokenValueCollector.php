@@ -594,7 +594,41 @@ final class TokenValueCollector
             return ValueExpr::fallback($this->expression($first, $question, $context), $otherwise, false, $offset, $this->lineAt($offset));
         }
 
+        // The arm a literal true or false takes on every run.
+        $taken = $this->literalCondition($first, $question);
+        if (null !== $taken) {
+            return $taken ? $this->expression($question + 1, $colon, $context) : $otherwise;
+        }
+
         return ValueExpr::setOf([$this->expression($question + 1, $colon, $context), $otherwise], $offset, $this->lineAt($offset));
+    }
+
+    /**
+     * The value of the condition written in [$first, $end), when it is the
+     * literal true or false, in any case, qualified or not, in any number
+     * of parentheses: no namespace declares either. Null for any other
+     * condition.
+     */
+    private function literalCondition(int $first, int $end): ?bool
+    {
+        $start = $this->next($first, $end);
+        $last = null === $start ? null : $this->previous($end - 1, $start);
+        while (null !== $start && null !== $last && '(' === $this->tokens[$start] && ($this->closers[$start] ?? null) === $last) {
+            $start = $this->next($start + 1, $last);
+            $last = null === $start ? null : $this->previous($last - 1, $start);
+        }
+
+        if (null === $start || $start !== $last || !$this->is($start, \T_STRING, \T_NAME_FULLY_QUALIFIED)) {
+            return null;
+        }
+
+        $token = $this->tokens[$start];
+
+        return match (\is_array($token) ? Ascii::lower(ltrim($token[1], '\\')) : '') {
+            'true' => true,
+            'false' => false,
+            default => null,
+        };
     }
 
     /**

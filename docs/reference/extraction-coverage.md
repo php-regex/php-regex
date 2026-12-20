@@ -85,8 +85,10 @@ An attribute is read from the PHP file, once.
 | `static::RE` of a class that may be extended | No | No | No | No | No | No | No |
 | A constant of another file | Yes | Yes | Yes | Types | Types | Yes | Yes |
 | A local variable whose every assignment that may reach the call is a literal | Yes | Yes | Yes | Types | Types | Yes | Yes |
+| An assignment another one replaces on every path before the call, `$re = '/a/'; $re = '/b/';` | No | No | No | No | No | No | No |
 | A private or protected property of a `final` class, `$this->re`, out of a closure (protected: the class extends none) | Yes | Yes | Yes | No³ | No³ | Yes | Yes |
 | A ternary or a `match` over literals | Yes | Yes | Yes | Types | No | Yes | Yes |
+| The arm a literal `true` or `false` condition never takes, `true ? '/a/' : '/b/'` | No | No | No | No | No | No | No |
 | A concatenation with `preg_quote()` of a text not known | No⁵ | No⁵ | No | No | No⁴ | No⁵ | No⁵ |
 
 ² A diagnostic needs one string literal to land in; `regex lint` reports these

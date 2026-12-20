@@ -75,6 +75,13 @@ CHANGELOG
    `regex.lint.group.redundant` in `/x(?R)a|(?:a)*/`, which finds `xaa` in
    `xaa` as `/x(?R)a|a*/` does from 10.50 on. A target before 10.50 keeps
    such a pattern unreported, as before.
+ * A variable no longer gives the call a value another assignment replaces
+   on every path before each read: `$re = '/a/'; $re = '/b/';
+   preg_match($re, $s)` reads `/b/` alone, at the file level too. A later
+   assignment in a branch or a loop of its own still leaves the earlier
+   value among those read.
+ * A ternary on the literal `true` or `false`, `const RE = true ? '/a/' :
+   '/b/'`, gives the arm PHP takes, and no longer both.
  * A function the project declares under the name of one of PHP's,
    `function preg_match()` in `namespace App`, is no longer read as a
    drop-in: PHP sends it an unqualified call of its namespace, wherever the

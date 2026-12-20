@@ -469,10 +469,18 @@ final class AstValueCollector extends NodeVisitorAbstract
                     return ValueExpr::fallback($this->expression($expr->left), $this->expression($expr->right), true, $offset, $expr->getStartLine());
                 }
 
-                // The set of the two arms, whatever the condition; or "A ?: B".
-                return null === $expr->if
-                    ? ValueExpr::fallback($this->expression($expr->cond), $this->expression($expr->else), false, $offset, $expr->getStartLine())
-                    : ValueExpr::setOf([$this->expression($expr->if), $this->expression($expr->else)], $offset, $expr->getStartLine());
+                if (null === $expr->if) {
+                    return ValueExpr::fallback($this->expression($expr->cond), $this->expression($expr->else), false, $offset, $expr->getStartLine());
+                }
+
+                // The arm a literal true or false takes on every run; the
+                // set of the two arms, whatever any other condition.
+                $taken = self::literalCondition($expr->cond);
+                if (null !== $taken) {
+                    return $this->expression($taken ? $expr->if : $expr->else);
+                }
+
+                return ValueExpr::setOf([$this->expression($expr->if), $this->expression($expr->else)], $offset, $expr->getStartLine());
             } finally {
                 $this->alternatives--;
             }
@@ -1298,6 +1306,24 @@ final class AstValueCollector extends NodeVisitorAbstract
     {
         return ($expr instanceof Variable && \is_string($expr->name))
             || $expr instanceof PropertyFetch || $expr instanceof NullsafePropertyFetch || $expr instanceof ArrayDimFetch;
+    }
+
+    /**
+     * The value of a condition written as the literal true or false, in
+     * any case, qualified or not: no namespace declares either. Null for
+     * any other condition.
+     */
+    private static function literalCondition(Expr $condition): ?bool
+    {
+        if (!$condition instanceof ConstFetch) {
+            return null;
+        }
+
+        return match (Ascii::lower(ltrim($condition->name->toString(), '\\'))) {
+            'true' => true,
+            'false' => false,
+            default => null,
+        };
     }
 
     private function classConstant(ClassConstFetch $fetch): ValueExpr
