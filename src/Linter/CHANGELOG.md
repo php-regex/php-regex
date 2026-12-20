@@ -11,6 +11,10 @@ CHANGELOG
    `/^(?(1)\1|(a))+$/`, which matches `aa`, is no longer reported. Under a
    test of the group itself, a reference in the "no" branch, which runs
    only while the group is unset, still is.
+ * `regex.lint.alternation.dotNewline` no longer reports `(.|\n)` in a
+   pattern that opens with another newline convention than `\n`, as
+   `(*CR)`: the dot stops at another character there, and `[\s\S]` or the
+   `s` flag would match it.
  * The hint of `regex.lint.flag.override` names the modifier the inline
    group turns off and where it is set: for `/(?-i:numeric)/i`, the `i`
    after the closing delimiter sets the flag for the whole pattern, and

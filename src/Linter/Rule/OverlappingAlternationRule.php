@@ -110,8 +110,10 @@ final class OverlappingAlternationRule extends AbstractLintRule
         // This produces a more specific and actionable message. Not in a
         // pattern whose calls run a repeat, where PCRE2's JIT reads "[\s\S]"
         // otherwise: "/(a++(?:.|\n))c(?1)d/" finds "abcabd" in "abcabcabd",
-        // "/(a++[\s\S])c(?1)d/" nothing.
-        if ($this->isDotNewlineAntiPattern($node) && !$context->aCallRunsARepeat($node)) {
+        // "/(a++[\s\S])c(?1)d/" nothing. Not under a newline convention
+        // other than "\n" either, where the dot stops at another character:
+        // "/(*CR)^(?:.|\n)$/" refuses "\r", which "[\s\S]" takes.
+        if ($this->isDotNewlineAntiPattern($node) && 'LF' === StartOptions::newline($context->pattern->source) && !$context->aCallRunsARepeat($node)) {
             $hasSFlag = str_contains($context->activeFlags(), 's');
             $hint = $hasSFlag
                 ? 'Replace (.|\n) with [\s\S] for clarity, or remove the surrounding group if the "s" flag is already active.'

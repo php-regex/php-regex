@@ -17,6 +17,8 @@ It stays silent in a pattern where a call runs a repeat whose count may vary, `a
 misses matches its interpreter finds. `/(a++(?:.|\n))c(?1)d/` finds `abcabd` in `abcabcabd`
 with the JIT, where `/(a++[\s\S])c(?1)d/` finds nothing, from PCRE2 10.39 to 10.49.
 
+Nor does it report a pattern that opens with another newline convention than `\n`, as `(*CR)`, `(*CRLF)`, `(*ANYCRLF)`, `(*ANY)` or `(*NUL)`: the dot then stops at another character, which neither `[\s\S]` nor the `s` flag refuses. `/(*CR)^(?:.|\n)$/` does not match `"\r"`, where `/(*CR)^[\s\S]$/` does.
+
 **Example** (real `regex lint` output):
 ```
       → /(.|\n)/
