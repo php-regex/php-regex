@@ -218,3 +218,7 @@ CHANGELOG
    know yet. A condition on an assertion, on recursion, `(?(R)…)`, or on
    the version is still refused, and so is one inside a lookbehind on a
    group that has not closed before it.
+ * The Python target refuses a reference to the group 100 or later,
+   `\100`, `\g{100}` or a relative one that numbers it: `re` reads `\100`
+   as the octal escape `@`, and the pattern matched `a@` where PCRE
+   matches `aa`.

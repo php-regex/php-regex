@@ -187,6 +187,48 @@ final class TargetRefusalTest extends TestCase
     }
 
     /**
+     * Python re reads a backslash and three digits as an octal escape, and
+     * has no other numbered spelling: a reference to the group 100 or later
+     * is refused, however PCRE writes it, where "\100" matched "@" (Python
+     * 3.13, re.compile() of 99 empty groups, "(a)" and "\100" takes "a@"
+     * and not "aa"). One to the group 99 is written as it is.
+     */
+    #[Test]
+    #[DataProvider('provideReferencesPastTheGroup99')]
+    public function test_python_refuses_a_reference_past_the_group_99(string $reference, int $position): void
+    {
+        $pattern = '/\A'.str_repeat('()', 99).'(a)'.$reference.'\z/';
+        // Oracle: PCRE reads a reference to the group 100, never the octal "@".
+        $this->assertSame(1, preg_match($pattern, 'aa'), 'Oracle: '.$pattern);
+        $this->assertSame(0, preg_match($pattern, 'a@'), 'Oracle: '.$pattern);
+
+        $regex = Regex::create(['cache' => null]);
+
+        try {
+            $regex->transpile($pattern, 'python');
+            $this->fail('Transpiled '.$pattern.' to Python.');
+        } catch (TranspileException $e) {
+            $this->assertSame('Python re has no spelling for a reference to the group 100: it reads "\100" as an octal escape, and numbers a reference up to 99 alone.', $e->getMessage());
+            $this->assertSame($position, $e->offset);
+        }
+
+        $pattern = '/\A'.str_repeat('()', 98).'(a)\99\z/';
+        $this->assertSame(1, preg_match($pattern, 'aa'), 'Oracle: '.$pattern);
+        $this->assertSame('\A'.str_repeat('()', 98).'(a)\99\Z', $regex->transpile($pattern, 'python')->pattern);
+    }
+
+    /**
+     * @return iterable<string, array{reference: string, position: int}>
+     */
+    public static function provideReferencesPastTheGroup99(): iterable
+    {
+        yield 'a relative reference' => ['reference' => '\g{-1}', 'position' => 203];
+        yield 'a bare number' => ['reference' => '\100', 'position' => 203];
+        yield 'a braced number' => ['reference' => '\g{100}', 'position' => 203];
+        yield 'a reference in the branch of a condition' => ['reference' => '(?(100)\g{100}|c)', 'position' => 210];
+    }
+
+    /**
      * Lookbehind turned off refuses one, the HTML attribute included: an
      * engine older than ES2018 would throw on it.
      */

@@ -777,6 +777,11 @@ final class PythonPrinter extends AbstractTargetPrinter
     {
         if (LibraryPcre::match('/^\\\\g?\{?([1-9]\\d*)\}?$/', $ref, $matches)) {
             $number = (int) $matches[1];
+            // Three digits are an octal escape to re, which numbers no
+            // reference past 99 otherwise.
+            if ($number > 99) {
+                throw new TranspileException('Python re has no spelling for a reference to the group '.$number.': it reads "\\'.$number.'" as an octal escape, and numbers a reference up to 99 alone.', $position, $this->context->snippetSource());
+            }
             $reference = '\\'.$matches[1];
         } elseif (LibraryPcre::match('/^\\\\k(?:<([^>]++)>|\{([^}]++)\}|\'([^\']++)\')$/', $ref, $found)) {
             // The parser has read the name: a letter of any script is one.
