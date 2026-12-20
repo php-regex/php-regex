@@ -94,13 +94,14 @@ final class TranspileConsoleTest extends TestCase
     #[Test]
     public function test_transpile_refuses_a_construct_the_dialect_lacks_with_its_offset(): void
     {
-        // Oracle: PCRE reads "\g{-1}" as the group before it.
-        $this->assertSame(1, preg_match('/(a)\g{-1}/', 'aa'));
+        // Oracle: PCRE reads "\K" as a reset of the match start.
+        $this->assertSame(1, preg_match('/a\Kb/', 'ab', $matches));
+        $this->assertSame(['b'], $matches);
 
-        [$code, $stdout] = $this->runRegex(['transpile', '/(a)\g{-1}/']);
+        [$code, $stdout] = $this->runRegex(['transpile', '/a\Kb/']);
 
         $this->assertSame(1, $code);
-        $this->assertSame("FAIL Transpile failed: Relative backreferences are not supported in JavaScript: \\g{-1}.\nOffset : 3\n", $stdout);
+        $this->assertSame("FAIL Transpile failed: \\K is not supported in JavaScript.\nOffset : 1\n", $stdout);
     }
 
     #[Test]

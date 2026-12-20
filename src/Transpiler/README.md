@@ -420,6 +420,17 @@ refused for those targets. The JavaScript literal writes U+2028 and U+2029 as
 `/(?:)/`; in a Python class `&`, `|` and `~` are escaped, as `[a\&\&b]`, which
 `re.compile()` warns of doubled there.
 
+A relative backreference counts the groups opened before it: `\g{-1}` is the
+last of them, `\g{+1}` the next one. JavaScript and Python number every group,
+and the reference is written with the number it stands for, `/(a)(b)\g{-2}/`
+becoming `(a)(b)\1`, then read as that number would be. Python's `re` also
+tests whether a group has matched: `(?(1)a|b)`, `(?(<n>)a|b)`, `(?('n')a|b)`
+and `(?(-1)a|b)` are written `(?(1)a|b)` or `(?(n)a|b)`, by number where the
+group comes after the condition. A condition `re` has no spelling for, on a
+lookaround, on recursion (`(?(R)…)`) or on the version, is refused, and so
+is one inside a lookbehind on a group that has not closed before it, which
+`re` does not compile. JavaScript has no condition, and refuses all of them.
+
 JavaScript and Python read characters, where PCRE without `u` reads bytes. A
 multibyte character written whole outside a class (`/café/`) stays that
 character. The rest has no equivalent there and is refused with the advice that

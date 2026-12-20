@@ -458,7 +458,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
             return $this->unsupported('A backreference under /i cannot be carried into the HTML pattern attribute: it would match its group\'s text in one case only.', $node);
         }
 
-        return $this->normalizeBackreference($node->ref, $node->getStartPosition());
+        return $this->normalizeBackreference($this->absoluteReference($node), $node->getStartPosition());
     }
 
     #[\Override]

@@ -98,6 +98,11 @@ final class PythonPrinter extends AbstractTargetPrinter
      */
     private int $lookbehinds = 0;
 
+    /**
+     * How many groups had opened where the outermost lookbehind begins.
+     */
+    private int $groupsBeforeLookbehind = 0;
+
     private string $source = '';
 
     /**
@@ -186,6 +191,10 @@ final class PythonPrinter extends AbstractTargetPrinter
         }
 
         $lookbehind = GroupType::LookbehindPositive === $node->type || GroupType::LookbehindNegative === $node->type;
+        if ($lookbehind && 0 === $this->lookbehinds) {
+            $this->groupsBeforeLookbehind = $this->groupCount;
+        }
+
         $this->lookbehinds += $lookbehind ? 1 : 0;
 
         try {
@@ -447,7 +456,7 @@ final class PythonPrinter extends AbstractTargetPrinter
             return $this->unsupported('A backreference under /i and u cannot be carried into Python re: it matches "I", "i", "İ" and "ı" with one another, where PCRE pairs "I" with "i" alone.', $node);
         }
 
-        $reference = $this->normalizeBackreference($node->ref, $node->getStartPosition());
+        $reference = $this->normalizeBackreference($this->absoluteReference($node), $node->getStartPosition());
 
         return $this->caseScoped($reference);
     }
@@ -494,7 +503,32 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitConditional(ConditionalNode $node): string
     {
-        return $this->unsupported('Conditional subpatterns are not supported in Python re.', $node);
+        $condition = $node->condition;
+        if ($condition instanceof SubroutineNode) {
+            return $this->unsupported('A condition on recursion cannot be carried into Python re, which tests whether a group has matched alone.', $node);
+        }
+
+        if ($condition instanceof GroupNode) {
+            return $this->unsupported('A condition on an assertion cannot be carried into Python re, which tests whether a group has matched alone.', $node);
+        }
+
+        if (!$condition instanceof BackrefNode) {
+            // A version condition, which visitVersionCondition() refuses.
+            return $condition->accept($this);
+        }
+
+        $test = $this->conditionTest($condition, $node);
+
+        // An option set in the first branch holds in the second, as in any
+        // alternation, and ends with the condition.
+        $scope = $this->scope();
+        $yes = $node->yes->accept($this);
+        $no = $node->no->accept($this);
+        $this->restoreScope($scope);
+
+        // A branch holds no alternative of its own, PCRE refusing a third,
+        // and each construct is printed as an atom.
+        return '(?('.$test.')'.$yes.('' === $no ? '' : '|'.$no).')';
     }
 
     #[\Override]
@@ -584,6 +618,29 @@ final class PythonPrinter extends AbstractTargetPrinter
      * The atom with the case rule in force where it stands, when that rule
      * is not the pattern's: "(?i:b)" under "(?i)", "(?-i:b)" under "(?-i)".
      */
+    /**
+     * The group a condition tests, as re writes it: by name where the
+     * group has opened before, re knowing no name before its group, and by
+     * number otherwise, a relative number counted as PCRE does. In a
+     * lookbehind re reads a group closed before the lookbehind alone.
+     */
+    private function conditionTest(BackrefNode $condition, ConditionalNode $node): string
+    {
+        $ref = $this->absoluteReference($condition);
+        if (isset($this->names[$ref]) && 0 === $this->lookbehinds) {
+            return $ref;
+        }
+
+        // The parser has found the group: a number, or a name, which no
+        // digit starts.
+        $number = 1 === LibraryPcre::match('/^\d++$/', $ref) ? (int) $ref : $this->names[$ref] ?? $this->groupIndex()?->numbersNamed($ref)[0] ?? 0;
+        if ($this->lookbehinds > 0 && (!isset($this->closed[$number]) || $number > $this->groupsBeforeLookbehind)) {
+            return $this->unsupported('A condition inside a lookbehind on a group that has not closed before the lookbehind cannot be carried into Python re.', $node);
+        }
+
+        return (string) $number;
+    }
+
     private function caseScoped(string $atom): string
     {
         if ($this->caseless === str_contains($this->patternFlags, 'i')) {

@@ -206,3 +206,15 @@ CHANGELOG
    `str.isidentifier()` leaves out, as U+037A, or takes only after the
    first character, as U+0E33. They were written into a pattern the engine
    does not compile.
+ * A relative backreference, `\g{-1}`, `\g-1` or `\g{+1}`, is written with
+   the number of the group it stands for, `/(a)\g{-1}/` becoming `(a)\1`,
+   for JavaScript, `html_pattern` and Python, which refused it. It is then
+   read as that number would be: refused in JavaScript where the group may
+   not have matched, in Python where it has not closed.
+ * The Python target writes a condition on a group, `(?(1)a|b)`,
+   `(?(<n>)a|b)`, `(?('n')a|b)` or `(?(n)a|b)`, as `re` spells it,
+   `(?(1)a|b)` or `(?(n)a|b)`: by number for a relative condition,
+   `(?(-1)…)`, and for a name whose group comes later, which `re` does not
+   know yet. A condition on an assertion, on recursion, `(?(R)…)`, or on
+   the version is still refused, and so is one inside a lookbehind on a
+   group that has not closed before it.

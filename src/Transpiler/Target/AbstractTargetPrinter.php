@@ -16,6 +16,7 @@ namespace PHPRegex\Transpiler\Target;
 use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\AbstractNodeVisitor;
+use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Hir\ClassSetProvider;
@@ -152,6 +153,16 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      */
     private bool $warnedOfASet = false;
 
+    /**
+     * The tree being printed, whose groups a relative reference counts.
+     */
+    private ?NodeInterface $root = null;
+
+    /**
+     * The groups of the tree, numbered once a relative reference asks.
+     */
+    private ?GroupIndex $groupIndex = null;
+
     public function __construct(protected readonly TranspileContext $context) {}
 
     #[\Override]
@@ -210,6 +221,8 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         $this->bodyIsUtf8 = mb_check_encoding($node->source ?? $this->context->sourcePattern, 'UTF-8');
         $body = $this->body = $node->source ?? '';
         $this->asciiUnderU = $node->delimiter.(LibraryPcre::replace('/[\x80-\xFF]/', 'x', $body) ?? $body).Delimiters::closing($node->delimiter).$node->flags.'u';
+        $this->root = $node->pattern;
+        $this->groupIndex = null;
 
         // PCRE2 reads the second alternative of a group repeated no time as
         // the item the pattern opens with, where the target skips the group.
@@ -344,6 +357,35 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         if ('*' === $node->flags && \in_array($node->type, self::LOOKAROUNDS, true)) {
             $this->unsupported('Non-atomic assertions are not supported in '.$target.'.', $node);
         }
+    }
+
+    /**
+     * A relative reference written with the number of the group it stands
+     * for: PCRE counts the groups opened before the reference, "-1" the
+     * last of them and "+1" the next one. "\g{-1}" or "\g-1" after one
+     * group is "\g{1}", a condition's "-1" is "1"; any other reference is
+     * returned as written.
+     */
+    protected function absoluteReference(BackrefNode $node): string
+    {
+        if (1 !== LibraryPcre::match('/^(\\\\g\{?+)?([+-])(\d++)\}?$/', $node->ref, $matches)) {
+            return $node->ref;
+        }
+
+        $next = $this->groupIndex()?->nextNumberAt($node) ?? 0;
+        // The parser refuses a reference past the groups, and "-0": a
+        // number below 1 would be refused by the target's spelling.
+        $number = '-' === $matches[2] ? $next - (int) $matches[3] : $next + (int) $matches[3] - 1;
+
+        return '' === $matches[1] ? (string) $number : '\\g{'.$number.'}';
+    }
+
+    /**
+     * The groups of the tree being printed, as PCRE numbers them.
+     */
+    protected function groupIndex(): ?GroupIndex
+    {
+        return null === $this->root ? null : $this->groupIndex ??= GroupIndex::of($this->root);
     }
 
     /**

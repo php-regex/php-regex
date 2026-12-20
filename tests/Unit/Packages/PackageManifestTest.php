@@ -419,6 +419,9 @@ final class PackageManifestTest extends TestCase
             // The possessive quantifiers and the atomic groups that commit
             // to nothing, which the JavaScript printer prints plain.
             'Parser\Analysis\InertCommitments',
+            // The group a relative reference or a condition stands for,
+            // numbered as PCRE numbers it.
+            'Parser\Analysis\GroupIndex',
         ],
     ];
 
