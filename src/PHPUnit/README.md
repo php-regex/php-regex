@@ -21,7 +21,7 @@ PHPRegex PHPUnit
 
 PHPUnit assertions backed by the PHPRegex parser: assert what a pattern captures with exact capture semantics, assert the running engine compiles it, and assert a proven-linear ReDoS verdict — with group names validated against the pattern itself, so a typo'd name is a failure that names the real groups, never a silent pass.
 
-Requires PHP 8.1+ and PHPUnit 9.6 or later — 10, 11, 12 and 13 (10 runs on PHP 8.1, 11 on 8.2, 12 on 8.3, 13 on 8.4).
+Requires PHP 8.1+, ext-mbstring and PHPUnit 9.6 or later — 10, 11, 12 and 13 (10 runs on PHP 8.1, 11 on 8.2, 12 on 8.3, 13 on 8.4).
 
 Documentation: [php-regex.com](https://php-regex.com) — the [PHPUnit guide](https://php-regex.com/guides/phpunit/) walks the assertions end to end.
 
