@@ -16,13 +16,16 @@ namespace PHPRegex\Linter\Rule;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\QuestionBudget;
+use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\CommentNode;
+use PHPRegex\Parser\Node\DotNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
  * Detects a possessive repeat, or a greedy one in an atomic group, that
@@ -104,6 +107,16 @@ final class PossessiveImpossibleRule extends AbstractLintRule
                 continue;
             }
 
+            // Under "(*CRLF)" the dot and "\N" take a "\r" alone, not the one
+            // a "\n" follows: the atom after them still reads that one,
+            // "/(*CRLF).++\r/" matching "a\r" in "a\r\n".
+            if (self::leavesTheCarriageReturnOfANewline($taken, $context->flagsAt($taken, $child, $flagsAtChild[$index]), $context)) {
+                $carriageReturn = LanguageQuestions::pattern($context, '\r', $context->flagsAt($next, $children[$nextIndex], $flagsAtChild[$nextIndex]), $spelled);
+                if (!$this->questions->allows() || true !== LanguageQuestions::areDisjoint($nextPattern, $carriageReturn, $context->dfas, $context->target)) {
+                    continue;
+                }
+            }
+
             // In a negative lookaround the dead path makes the lookaround
             // hold: "(?!a*+a)b" matches "b".
             $outcome = self::inNegativeLookaround($context)
@@ -121,6 +134,16 @@ final class PossessiveImpossibleRule extends AbstractLintRule
         }
 
         return $issues;
+    }
+
+    /**
+     * Whether the atom is a dot without s, or "\N", under "(*CRLF)": its
+     * set holds a "\r", which it does not take where a "\n" follows.
+     */
+    private static function leavesTheCarriageReturnOfANewline(NodeInterface $atom, string $flags, LintContext $context): bool
+    {
+        return (($atom instanceof DotNode && !str_contains($flags, 's')) || ($atom instanceof CharTypeNode && 'N' === $atom->value))
+            && 'CRLF' === StartOptions::newline($context->pattern->source);
     }
 
     /**

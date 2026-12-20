@@ -75,6 +75,15 @@ CHANGELOG
    `regex.lint.group.redundant` in `/x(?R)a|(?:a)*/`, which finds `xaa` in
    `xaa` as `/x(?R)a|a*/` does from 10.50 on. A target before 10.50 keeps
    such a pattern unreported, as before.
+ * `regex.lint.quantifier.possessiveImpossible` no longer reports a dot
+   without `s`, or `\N`, repeated possessively before an atom that reads a
+   `\r` under `(*CRLF)`: there they leave the `\r` a `\n` follows, and
+   `/(*CRLF).++\r/` matches `a\r` in `"a\r\n"`.
+ * `regex.lint.lookaround.edgeQuantifier` no longer reports a repeat of no
+   minimum that writes a `\r` or a `\n` under `(*CRLF)`, `(*ANYCRLF)` or
+   `(*ANY)`: a search tries the start between the two only where the
+   pattern writes one, and `/(*CRLF)(?=\r*)\N*a/` finds `\na` in `"\r\na"`
+   where the rewrite `/(*CRLF)(?=)\N*a/` finds `a`.
  * The hint of `regex.lint.flag.override` names the modifier the inline
    group turns off and where it is set: for `/(?-i:numeric)/i`, the `i`
    after the closing delimiter sets the flag for the whole pattern, and
