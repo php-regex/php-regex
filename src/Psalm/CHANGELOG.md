@@ -116,3 +116,11 @@ CHANGELOG
    `preg_replace_callback()`: passed where a `list<string>` is expected, it
    is no longer reported as an `ArgumentTypeCoercion`. A named group keeps
    the `array{…}` shape.
+ * A `catch` and a `finally` read what a call of their `try` may have left
+   in `$matches`, the shape beside `[]`: Psalm 7.38 and earlier build them
+   from the types before the `try` and at its end, never at the throw, and
+   after `try { if (preg_match('/(x)/', $s, $m)) { throw …; } } catch (…)`
+   typed `$m` as `array<never, never>|null`, with an `EmptyArrayAccess` up
+   to 7.22, where PHP holds `['x', 'x']`. A throw in a `catch` reaches the
+   `finally` of its `try`; past a `try` whose `catch` is empty, `$matches`
+   holds the same.

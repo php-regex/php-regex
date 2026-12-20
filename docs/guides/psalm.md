@@ -224,6 +224,19 @@ and later; it keeps Psalm's type on the other releases. Psalm 7.22 and
 earlier hold a variable first written in the condition of a `while` or a
 `for` for undefined past the loop, with or without the plugin.
 
+A throw leaves a `try` with what `$matches` held where it was thrown.
+Psalm 7.38 and earlier give a `catch` and a `finally` what a variable held
+before the `try` and at its end, never at the throw: after
+`try { if (preg_match('/(x)/', $s, $m)) { throw …; } } catch (…) { … }`,
+the end of the `try` holds `[]`, where PHP has `['x', 'x']` in the `catch`.
+So a `catch` and a `finally` start with every type a call of the `try` gave
+`$matches`, the shape beside `[]`: `array<never, never>|list{'x', 'x'}|null`
+for the `$m = null` the `try` started from, `list{0?: 'x', 1?: 'x'}|null` up
+to 7.29. A throw in a `catch` reaches the `finally` of its `try` as well,
+and past a `try` whose `catch` is empty `$matches` holds the same. Inside
+the `try`, and past it where no throw left it, the call keeps its shape.
+Psalm 7.39 and later read the types at the throw themselves.
+
 Psalm 7.11 to 7.29 do not read the condition a plugin sets on a
 `preg_match()` call, so the plugin hands it to Psalm through the cache Psalm
 reads a condition from. Psalm reads a few forms without that cache, and
