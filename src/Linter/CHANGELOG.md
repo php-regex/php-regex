@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.backref.useless` reads the other branch of a conditional
+   as a way an earlier iteration of a loop takes to set the group:
+   `/^(?(1)\1|(a))+$/`, which matches `aa`, is no longer reported. Under a
+   test of the group itself, a reference in the "no" branch, which runs
+   only while the group is unset, still is.
  * The hint of `regex.lint.flag.override` names the modifier the inline
    group turns off and where it is set: for `/(?-i:numeric)/i`, the `i`
    after the closing delimiter sets the flag for the whole pattern, and

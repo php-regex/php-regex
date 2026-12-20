@@ -19,6 +19,8 @@ A backreference inside a group that a subroutine call runs again is not reported
 
 Nor is a backreference that a loop around it and its group runs after an earlier iteration has captured, where an iteration may skip the reference through another branch or an optional item: `/^(a|b\1)+$/`, the PCRE2 manual's example, matches `aba`, and `/^(?:x(a)|\1)+$/` matches `xaa`. Where every way through the loop passes the reference first, as in `/^(a\1)+$/`, no iteration ever sets the group, and the reference is reported.
 
+The other branch of a conditional is such a way too: `/^(?(1)\1|(a))+$/` matches `aa`, its first iteration capturing `a`, its second reading it. Under a test of the group itself, the "no" branch runs only while the group is unset, and a reference to it there is reported: in `/(?:(?(1)b|\1)(a))+/` it never matches.
+
 **Example:**
 ```php
 // WARNING: Backreference appears before the group closes

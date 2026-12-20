@@ -18,6 +18,7 @@ use PHPRegex\Linter\Rule\Support\QuantifierMath;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\BackrefNode;
+use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 
@@ -154,9 +155,43 @@ final class UselessBackrefRule extends AbstractLintRule
                 foreach ($parent->alternatives as $alternative) {
                     $skippable = $skippable || ($alternative !== $child && !self::holdsABackref($alternative));
                 }
+            } elseif ($parent instanceof ConditionalNode) {
+                // The other branch of a conditional is another way, as in
+                // "(?(1)\1|(a))+", except for a "no" branch under a test of
+                // the group itself, which runs only while the group is unset.
+                if ($child === $parent->yes) {
+                    $skippable = $skippable || !self::holdsABackref($parent->no);
+                } elseif ($child === $parent->no && !self::testsTheGroup($parent->condition, $group, $context)) {
+                    $skippable = $skippable || !self::holdsABackref($parent->yes);
+                }
             }
 
             $child = $parent;
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether a condition asks whether the group is set: "(?(1)" by its
+     * number, "(?(<n>)" by its name.
+     *
+     * @param CapturingGroupInfo $group
+     */
+    private static function testsTheGroup(NodeInterface $condition, array $group, LintContext $context): bool
+    {
+        if (!$condition instanceof BackrefNode) {
+            return false;
+        }
+
+        $tested = ctype_digit($condition->ref)
+            ? [$context->groups->capturingGroups[(int) $condition->ref] ?? null]
+            : $context->groups->capturingGroupsByName[$condition->ref] ?? [];
+
+        foreach ($tested as $info) {
+            if (null !== $info && $info['node'] === $group['node']) {
+                return true;
+            }
         }
 
         return false;
