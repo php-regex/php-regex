@@ -14,11 +14,9 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Console;
 
 use PHPRegex\Linter\Exception\LintRunFailureException;
-use PHPRegex\Linter\Formatter\CheckstyleFormatter;
 use PHPRegex\Linter\Formatter\CommandLayout;
 use PHPRegex\Linter\Formatter\ConsoleTagFormatter;
 use PHPRegex\Linter\Formatter\FormatterRegistry;
-use PHPRegex\Linter\Formatter\GithubFormatter;
 use PHPRegex\Linter\Formatter\JsonFormatter;
 use PHPRegex\Linter\Formatter\LinkFormatter;
 use PHPRegex\Linter\Formatter\LintSummary;
@@ -285,12 +283,7 @@ final class ConsoleLintRunner
             return;
         }
 
-        $formatter = $this->formatters->get($format);
-        $error = match (true) {
-            $formatter instanceof JsonFormatter => $formatter->formatError($failure->getMessage(), $failure->stage),
-            $formatter instanceof CheckstyleFormatter, $formatter instanceof GithubFormatter => $formatter->formatError($failure->getMessage(), $failure->lintedFile),
-            default => $formatter->formatError($failure->getMessage()),
-        };
+        $error = $this->formatters->formatFailure($format, $failure->getMessage(), $failure->stage, $failure->lintedFile);
         $this->writeReport($format, $output, str_ends_with($error, "\n") ? $error : $error."\n");
     }
 

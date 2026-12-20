@@ -59,6 +59,22 @@ final class FormatterRegistry
     }
 
     /**
+     * The document a failed run writes in the format: the JSON envelope
+     * names the stage, a checkstyle error and a GitHub annotation the file
+     * or directory the failure names, any other format its own error.
+     */
+    public function formatFailure(string $name, string $message, string $stage, ?string $file = null): string
+    {
+        $formatter = $this->get($name);
+
+        return match (true) {
+            $formatter instanceof JsonFormatter => $formatter->formatError($message, $stage),
+            $formatter instanceof CheckstyleFormatter, $formatter instanceof GithubFormatter => $formatter->formatError($message, $file),
+            default => $formatter->formatError($message),
+        };
+    }
+
+    /**
      * Check if a formatter is registered.
      */
     public function has(string $name): bool

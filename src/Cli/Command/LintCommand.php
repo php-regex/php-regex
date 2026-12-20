@@ -26,12 +26,9 @@ use PHPRegex\Linter\Config\LintExtractorFactory;
 use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Linter\Exception\LintRunFailureException;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
-use PHPRegex\Linter\Formatter\CheckstyleFormatter;
 use PHPRegex\Linter\Formatter\ConsoleFormatter;
 use PHPRegex\Linter\Formatter\FormatterRegistry;
-use PHPRegex\Linter\Formatter\GithubFormatter;
 use PHPRegex\Linter\Formatter\JsonFormatter;
-use PHPRegex\Linter\Formatter\JunitFormatter;
 use PHPRegex\Linter\Formatter\LinkFormatter;
 use PHPRegex\Linter\Formatter\LintSummary;
 use PHPRegex\Linter\Formatter\OutputConfiguration;
@@ -612,13 +609,13 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
      */
     private static function failureDocument(?string $format, string $message, string $stage, ?string $file): ?string
     {
-        return match ($format) {
-            'json' => (new JsonFormatter())->formatError($message, $stage),
-            'checkstyle' => (new CheckstyleFormatter())->formatError($message, $file),
-            'junit' => (new JunitFormatter())->formatError($message),
-            'github' => (new GithubFormatter())->formatError($message, $file)."\n",
-            default => null,
-        };
+        if (!\in_array($format, ['json', 'checkstyle', 'junit', 'github'], true)) {
+            return null;
+        }
+
+        $document = (new FormatterRegistry())->formatFailure($format, $message, $stage, $file);
+
+        return str_ends_with($document, "\n") ? $document : $document."\n";
     }
 
     /**

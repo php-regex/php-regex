@@ -200,4 +200,20 @@ final class FormatterRegistryTest extends TestCase
         $this->assertContains('fmt2', $names);
         $this->assertContains('fmt3', $names);
     }
+
+    /**
+     * The document a failed run writes in each format: the JSON envelope
+     * names the stage, the checkstyle error and the GitHub annotation the
+     * file, JUnit a failing test case.
+     */
+    #[Test]
+    public function test_format_failure_writes_the_document_of_the_format(): void
+    {
+        $json = $this->registry->formatFailure('json', 'Path not found: missing', 'usage', 'missing');
+        $this->assertSame(['error' => 'Path not found: missing', 'stage' => 'usage'], json_decode($json, true));
+        $this->assertStringContainsString('<file name="missing">', $this->registry->formatFailure('checkstyle', 'Path not found: missing', 'usage', 'missing'));
+        $this->assertSame('::error file=missing::Path not found: missing', $this->registry->formatFailure('github', 'Path not found: missing', 'usage', 'missing'));
+        $this->assertSame('::error::Path not found: missing', $this->registry->formatFailure('github', 'Path not found: missing', 'usage'));
+        $this->assertStringContainsString('<failure message="Path not found: missing">', $this->registry->formatFailure('junit', 'Path not found: missing', 'usage', 'missing'));
+    }
 }
