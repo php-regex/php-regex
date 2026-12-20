@@ -16,7 +16,6 @@ namespace PHPRegex\PHPUnit;
 use PHPRegex\Parser\Analysis\PatternInfo;
 use PHPRegex\Parser\Analysis\PatternInfoAnalyzer;
 use PHPRegex\Parser\Engine\PcreEngine;
-use PHPRegex\Parser\Engine\PcreLimits;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Redos\RedosAnalysis;
@@ -40,10 +39,23 @@ use PHPRegex\Redos\RedosProof;
 final class PatternLab
 {
     /**
-     * A run a reader sees as written, read byte by byte: printable ASCII
-     * and the well-formed UTF-8 sequences, no overlong form, no surrogate.
+     * What a reader sees as written past ASCII: the well-formed UTF-8
+     * sequences, no overlong form, no surrogate. Each lead byte range with
+     * the range its second byte takes; the bytes after it are continuation
+     * bytes, 0x80 to 0xBF.
+     *
+     * @var list<array{int, int, int, int}> first lead byte, last lead byte, lowest and highest second byte
      */
-    private const VISIBLE_RUN = '/\G(?:[\x20-\x7E]|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2})++/';
+    private const UTF8_LEADS = [
+        [0xC2, 0xDF, 0x80, 0xBF],
+        [0xE0, 0xE0, 0xA0, 0xBF],
+        [0xE1, 0xEC, 0x80, 0xBF],
+        [0xED, 0xED, 0x80, 0x9F],
+        [0xEE, 0xEF, 0x80, 0xBF],
+        [0xF0, 0xF0, 0x90, 0xBF],
+        [0xF1, 0xF3, 0x80, 0xBF],
+        [0xF4, 0xF4, 0x80, 0x8F],
+    ];
 
     /**
      * The controls written with a letter; another is "\xHH".
@@ -273,30 +285,83 @@ final class PatternLab
         self::appendExport("'");
         for ($at = 0, $length = \strlen($value); $at < $length && !self::$exportCut;) {
             $run = self::visibleRunAt($value, $at);
-            if (null !== $run) {
-                self::appendExport(str_replace(['\\', "'"], ['\\\\', "\\'"], $run));
-                $at += \strlen($run);
+            if (null === $run) {
+                self::appendExport(self::escapeByte($value[$at]), true);
+                $at++;
 
                 continue;
             }
 
-            self::appendExport(self::escapeByte($value[$at]), true);
-            $at++;
+            // A backslash and a quote are doubled or escaped whole, never
+            // cut in two; the text between them is cut between characters.
+            for ($from = 0, $runLength = \strlen($run); $from < $runLength && !self::$exportCut;) {
+                $plain = strcspn($run, "\\'", $from);
+                if ($plain > 0) {
+                    self::appendExport(substr($run, $from, $plain));
+                    $from += $plain;
+                }
+                if ($from < $runLength) {
+                    self::appendExport('\\'.$run[$from], true);
+                    $from++;
+                }
+            }
+            $at += \strlen($run);
         }
         self::appendExport("'");
     }
 
     /**
      * The run of characters a reader sees as written from the offset, null
-     * when the byte there is none. Under PHP's default limits, not a
-     * caller's smaller ones: a run the engine gives up on would come out as
-     * escapes.
+     * when the byte there is none. Read byte by byte, with no regex: it
+     * holds whatever limits or settings the caller runs under.
      */
     private static function visibleRunAt(string $value, int $at): ?string
     {
-        $run = (self::$engine ??= new PcreEngine())->match(self::VISIBLE_RUN, $value, 0, $at, new PcreLimits(1_000_000, 100_000))->groups[0] ?? null;
+        $end = $at;
+        while (0 < $width = self::visibleWidthAt($value, $end)) {
+            $end += $width;
+        }
 
-        return \is_string($run) ? $run : null;
+        return $end > $at ? substr($value, $at, $end - $at) : null;
+    }
+
+    /**
+     * The bytes of the character a reader sees as written at the offset:
+     * one for printable ASCII, the length of a well-formed UTF-8 sequence,
+     * 0 for any other byte and past the end.
+     */
+    private static function visibleWidthAt(string $value, int $at): int
+    {
+        if (!isset($value[$at])) {
+            return 0;
+        }
+
+        $lead = \ord($value[$at]);
+        if ($lead >= 0x20 && $lead <= 0x7E) {
+            return 1;
+        }
+
+        foreach (self::UTF8_LEADS as [$first, $last, $low, $high]) {
+            if ($lead < $first || $lead > $last) {
+                continue;
+            }
+
+            $length = $lead < 0xE0 ? 2 : ($lead < 0xF0 ? 3 : 4);
+            $second = isset($value[$at + 1]) ? \ord($value[$at + 1]) : -1;
+            if ($second < $low || $second > $high) {
+                return 0;
+            }
+            for ($next = 2; $next < $length; $next++) {
+                $byte = isset($value[$at + $next]) ? \ord($value[$at + $next]) : -1;
+                if ($byte < 0x80 || $byte > 0xBF) {
+                    return 0;
+                }
+            }
+
+            return $length;
+        }
+
+        return 0;
     }
 
     /**

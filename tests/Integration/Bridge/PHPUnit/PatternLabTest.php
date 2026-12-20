@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Integration\Bridge\PHPUnit;
 
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\PHPUnit\PatternLab;
+use PHPRegex\Tests\Support\ProcessPipes;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -175,8 +176,56 @@ final class PatternLabTest extends TestCase
         yield 'other C0 controls and DEL' => ['value' => "\x01\x1B\x7F", 'expected' => "'\\x01\\x1B\\x7F'"];
         yield 'a byte that is no UTF-8' => ['value' => "a\xFF", 'expected' => "'a\\xFF'"];
         yield 'a cut UTF-8 sequence' => ['value' => "\xE2\x82", 'expected' => "'\\xE2\\x82'"];
+        yield 'an overlong form' => ['value' => "\xC0\x80\xE0\x80\x80", 'expected' => "'\\xC0\\x80\\xE0\\x80\\x80'"];
+        yield 'a surrogate' => ['value' => "\xED\xA0\x80", 'expected' => "'\\xED\\xA0\\x80'"];
+        yield 'past the last code point' => ['value' => "\xF4\x90\x80\x80", 'expected' => "'\\xF4\\x90\\x80\\x80'"];
+        yield 'a four-byte sequence cut short' => ['value' => "\xF0\x9F\x98a", 'expected' => "'\\xF0\\x9F\\x98a'"];
         yield 'valid UTF-8 stays' => ['value' => "é€\u{1F600}\u{85}", 'expected' => "'é€\u{1F600}\u{85}'"];
         yield 'a written backslash is no escape' => ['value' => 'a\nb', 'expected' => "'a\\\\nb'"];
+    }
+
+    /**
+     * The cut keeps a doubled backslash and an escaped quote whole: the two
+     * bytes left after the NUL escapes take the "x" only, never "x\" alone.
+     */
+    #[Test]
+    #[DataProvider('provideEscapesAtTheCut')]
+    public function test_export_keeps_a_backslash_or_quote_escape_whole_at_the_cut(string $value, string $expected): void
+    {
+        $this->assertSame($expected, PatternLab::export($value));
+    }
+
+    /**
+     * @return iterable<string, array{value: string, expected: string}>
+     */
+    public static function provideEscapesAtTheCut(): iterable
+    {
+        yield 'a backslash' => ['value' => str_repeat("\0", 4093).'x\\', 'expected' => "'".str_repeat('\0', 4093).'x…'];
+        yield 'a quote' => ['value' => str_repeat("\0", 4093)."x'", 'expected' => "'".str_repeat('\0', 4093).'x…'];
+        yield 'a backslash that fits' => ['value' => str_repeat("\0", 4092).'\\', 'expected' => "'".str_repeat('\0', 4092)."\\\\'"];
+    }
+
+    /**
+     * Visible text is told from bytes a reader cannot see without changing
+     * any setting: with ini_set() disabled, "abé" is still written as it is.
+     */
+    #[Test]
+    public function test_export_reads_visible_text_where_ini_set_is_disabled(): void
+    {
+        $script = 'require '.var_export(\dirname(__DIR__, 4).'/vendor/autoload.php', true).';'
+            .'echo json_encode([function_exists("ini_set"), \PHPRegex\PHPUnit\PatternLab::export("ab\u{e9}\0")]);';
+        $process = proc_open(
+            [\PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'auto_prepend_file=', '-d', 'disable_functions=ini_set', '-r', $script],
+            ProcessPipes::descriptors(),
+            $pipes,
+        );
+        $this->assertIsResource($process);
+        [$output, $errors] = ProcessPipes::drain($pipes);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $this->assertSame(0, proc_close($process), $errors.$output);
+
+        $this->assertSame([false, "'abé\\0'"], json_decode($output, true), $errors.$output);
     }
 
     /**
