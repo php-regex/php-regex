@@ -373,7 +373,7 @@ final class RedosPossessiveAnyRunTest extends TestCase
 
     /**
      * The CPU time of one attempt in the interpreter on the pump repeated
-     * $words times, then four times as often, each the least of three runs.
+     * $words times, then four times as often, as searchSeconds() reads it.
      *
      * @return array{float, float}
      */
@@ -386,15 +386,21 @@ final class RedosPossessiveAnyRunTest extends TestCase
 
     /**
      * The CPU time of the search of the short subject, then of the long
-     * one, each the least of three runs, timed in turn: in the interpreter,
-     * or the pattern as given where $asGiven says so.
+     * one, each the least of three readings timed in turn: in the
+     * interpreter, or the pattern as given where $asGiven says so. Each
+     * reading holds as many searches in a row as last two milliseconds on
+     * the short subject: read once, a linear attempt of a few hundredths of
+     * a millisecond took 8.4 times as long on four times the subject, past
+     * the eight asked of a quadratic one. Read so, /\A.+.*+x/s takes 3.9
+     * to 4.1 times as long on four times 16,000 "!", /\A.+.*+x/ 15.2 to
+     * 16.1 times on four times 2,000, on PCRE2 10.44 and 10.49.
      *
      * @return array{float, float}
      */
     private static function searchSeconds(string $pattern, string $short, string $long, bool $asGiven = false): array
     {
         $interpreted = $asGiven || str_contains($pattern, PcreInterpreter::VERB) ? $pattern : PcreInterpreter::pattern($pattern);
-        $seconds = CpuClock::leastInTurn([
+        $seconds = CpuClock::leastPerRunInTurn([
             'short' => static function () use ($interpreted, $short): void {
                 @preg_match($interpreted, $short);
             },
