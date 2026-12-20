@@ -181,12 +181,30 @@ final class JitCrashRuleTest extends TestCase
     #[DataProvider('provideReleases')]
     public function test_the_target_says_whether_its_jit_crashes(string $release, bool $reported): void
     {
+        // Oracle: the interpreter matches, and the JIT of 10.49 brings PHP
+        // down, where they run here.
+        $this->assertTheInterpreterAnswers('/(a(?R(1)))*+b/', 'aaab', ['b']);
+        if (self::crashesHere()) {
+            $this->assertFalse(JitInAFreshProcess::answers('/(a(?R(1)))*+b/', 'aaab'), 'Oracle: the JIT brings PHP down.');
+        }
+
         $this->assertCount($reported ? 1 : 0, self::issues('/(a(?R(1)))*+b/', $release));
+
+        // On an older engine, everything above but the oracle has run.
+        $this->requiresPcre2('10.47', '/(a(?R(1)))*+b/');
     }
 
     #[Test]
     public function test_the_finding_names_the_group_the_call_and_the_rewrite(): void
     {
+        // Oracle: the interpreter reads the pattern, and a group after it is
+        // number 2: the repeated one is group 1.
+        $this->assertTheInterpreterAnswers('/x(a(?R(1)))*+b/', 'xb', ['xb']);
+        if (PcreTarget::runtime()->supports(PcreFeature::CallsReturnCaptureGroups)) {
+            $this->assertSame(1, preg_match('/(*NO_JIT)x(a(?R(1)))*+b|(?<g>)/', '', $matches, \PREG_UNMATCHED_AS_NULL));
+            $this->assertSame([0 => '', 1 => null, 'g' => '', 2 => ''], $matches);
+        }
+
         $issues = self::issues('/x(a(?R(1)))*+b/', '10.49');
 
         $this->assertCount(1, $issues);
@@ -196,6 +214,8 @@ final class JitCrashRuleTest extends TestCase
         );
         $this->assertSame('Start the pattern with "(*NO_JIT)", which keeps its matches; dropping the possessive quantifier, or the argument of the call that names the group, may change them.', $issues[0]->hint);
         $this->assertSame([1, 13], [$issues[0]->offset, $issues[0]->end]);
+
+        $this->requiresPcre2('10.47', '/x(a(?R(1)))*+b/');
     }
 
     /**
@@ -205,6 +225,8 @@ final class JitCrashRuleTest extends TestCase
     #[Test]
     public function test_a_context_without_group_numbers_reports_nothing(): void
     {
+        $this->assertTheInterpreterAnswers('/x(a(?R(1)))*+b/', 'xb', ['xb']);
+
         $tree = RegexParser::create(['cache' => null, 'pcre_version' => '10.49'])->parse('/x(a(?R(1)))*+b/');
         $this->assertInstanceOf(SequenceNode::class, $tree->pattern);
         $quantifier = $tree->pattern->children[1];
@@ -218,6 +240,8 @@ final class JitCrashRuleTest extends TestCase
         );
 
         $this->assertSame([], (new JitCrashRule())->check($quantifier, $context));
+
+        $this->requiresPcre2('10.47', '/x(a(?R(1)))*+b/');
     }
 
     /**
@@ -227,6 +251,20 @@ final class JitCrashRuleTest extends TestCase
     private static function crashesHere(): bool
     {
         return str_starts_with(\PCRE_VERSION, '10.49 ') && self::runsTheJit();
+    }
+
+    /**
+     * The interpreter's groups on the subject, where the running engine
+     * compiles a call that returns groups.
+     *
+     * @param list<string> $groups
+     */
+    private function assertTheInterpreterAnswers(string $pattern, string $subject, array $groups): void
+    {
+        if (PcreTarget::runtime()->supports(PcreFeature::CallsReturnCaptureGroups)) {
+            $this->assertSame(1, preg_match(self::interpreted($pattern), $subject, $matches, \PREG_UNMATCHED_AS_NULL), 'Oracle: the interpreter matches.');
+            $this->assertSame($groups, array_values(array_filter($matches, 'is_string')), 'Oracle: the interpreter matches.');
+        }
     }
 
     private static function interpreted(string $pattern): string
