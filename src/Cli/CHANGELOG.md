@@ -281,6 +281,12 @@ CHANGELOG
    `Error:` line on stderr, with its exit code, and stdout stays empty.
    `analyze`, `validate`, `explain`, `parse`, `transpile`, `compare`,
    `diagram`, `graph`, `redos`, `debug` and `lint` exited 1 without a word.
+ * `--silent` writes nothing, the errors and the reports included, as
+   Symfony's `--silent` does from 7.2 on: the exit code alone says how the
+   run went. It was the same as `--quiet`.
+ * `regex graph` writes the error of a pattern it cannot draw on stderr, as
+   every other command writes its error line: it was on stdout, where the
+   graph goes.
  * `--` ends the options of `regex lint` too, as the guide says: `regex lint
    -- -legacy.php` lints the file, where `--` was an unknown option.
  * `regex help lint` lists `--report-unmatched-ignores`,

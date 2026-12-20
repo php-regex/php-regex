@@ -176,10 +176,13 @@ final class LintConfigLoader
             return null;
         }
 
-        // A UTF-8 byte order mark, which some editors write, is not part of
-        // the document.
+        // A UTF-8 byte order mark, which some editors write, is refused by
+        // name, as Composer refuses it: json_decode() reads it as a syntax
+        // error and says no more.
         if (str_starts_with($contents, "\u{FEFF}")) {
-            $contents = substr($contents, 3);
+            $errors[] = 'Config file starts with a UTF-8 byte order mark; save it without one: '.$path;
+
+            return null;
         }
 
         try {

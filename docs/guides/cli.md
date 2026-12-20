@@ -245,7 +245,7 @@ PHPRegex CLI provides these commands:
 | `--ansi`              | Force ANSI colors                 |
 | `--no-ansi`           | Disable ANSI colors; without either, each stream is read on its own (the error lines take the colors of the error output, so `2>errors.log` holds none), a terminal gets colors, a pipe does not, and `NO_COLOR` turns them off, `FORCE_COLOR` on, `TERM=dumb` off, as in Symfony's console (`FORCE_COLOR` from Symfony 7.2 on) |
 | `-q, --quiet`         | Silence the output, the warnings and the notes, never the errors: a run that fails still says why in one `Error:` line on stderr, with its exit code, and stdout stays empty; a JSON, GitHub, Checkstyle or JUnit report, or `explain`'s HTML fragment, is still printed |
-| `--silent`            | Same as `--quiet`                 |
+| `--silent`            | Write nothing, the errors and the reports included, as Symfony's `--silent` does from 7.2 on: the exit code alone says how the run went |
 | `--php-version <ver>` | Target PHP version for validation |
 | `--pcre-version <ver>` | Target [PCRE2](regex-in-php.md#what-is-pcre) release (the regex engine PHP bundles) for validation, as `10.42` |
 | `--locale <name>`      | Target `LC_CTYPE` locale for validation, as `tr_TR.UTF-8` (see [The locale](#the-locale)) |
@@ -1806,9 +1806,10 @@ Create `regex.json` or `regex.dist.json` in your project root:
 wins. Keys merge the way you would expect from a settings file: an object is
 merged key by key, and anything else, a list included, is replaced whole. So
 `{"exclude": ["build"]}` in `regex.json` replaces the whole `exclude` list of
-`regex.dist.json`, and `{"exclude": []}` clears it. A file saved with a UTF-8
-byte order mark is read without it. A file that cannot be read, holds no JSON
-object or breaks the schema stops the run with exit code 2, the file named.
+`regex.dist.json`, and `{"exclude": []}` clears it. A file that cannot be
+read, holds no JSON object or breaks the schema stops the run with exit code
+2, the file named; so does one saved with a UTF-8 byte order mark, as Composer
+refuses one: save it without.
 
 ### Configuration Options
 

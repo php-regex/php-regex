@@ -349,6 +349,7 @@ final class Application
         // redirected to a file holds no escape sequence.
         $this->output->setErrorAnsi($this->shouldUseAnsi($options->ansi, \STDERR));
         $this->output->setQuiet($options->quiet);
+        $this->output->setSilent($options->silent);
     }
 
     /**

@@ -42,6 +42,22 @@ final class InvalidPatternOutputTest extends LaravelTestCase
     }
 
     /**
+     * Under --quiet the report is silenced and the error is not: one
+     * "Error: " line, as the regex binary writes it.
+     *
+     * @param array<string, string> $options
+     */
+    #[Test]
+    #[DataProvider('provideCommands')]
+    public function test_a_quiet_command_still_says_why_it_failed(string $command, array $options): void
+    {
+        $exitCode = Artisan::call($command, ['pattern' => '/(?<=a+)b/', '--quiet' => true] + $options);
+
+        $this->assertSame(1, $exitCode);
+        $this->assertSame("Error: Lookbehind is unbounded. PCRE requires a bounded maximum length.\n", Newlines::lf(Artisan::output()));
+    }
+
+    /**
      * @return iterable<string, array{command: string, options: array<string, string>}>
      */
     public static function provideCommands(): iterable

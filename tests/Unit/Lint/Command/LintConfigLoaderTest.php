@@ -26,18 +26,18 @@ final class LintConfigLoaderTest extends TestCase
     use TemporaryProject;
 
     /**
-     * A UTF-8 byte order mark, which some Windows editors write, is not
-     * part of the document: the file is read without it.
+     * A UTF-8 byte order mark, which some Windows editors write, is refused
+     * as Composer refuses it in composer.json: named, with what to do.
      */
     #[Test]
-    public function test_a_config_file_that_starts_with_a_byte_order_mark_is_read(): void
+    public function test_a_config_file_that_starts_with_a_byte_order_mark_is_refused_by_name(): void
     {
         $directory = $this->makeProject(['regex.json' => "\xEF\xBB\xBF{\"paths\": [\"src\"], \"jobs\": 2}"]);
 
         $result = (new LintConfigLoader())->load($directory);
 
-        $this->assertNull($result->error);
-        $this->assertSame(['paths' => ['src'], 'jobs' => 2], $result->config);
+        $this->assertSame('Config file starts with a UTF-8 byte order mark; save it without one: '.$directory.'/regex.json', $result->error);
+        $this->assertSame([], $result->config);
     }
 
     /**

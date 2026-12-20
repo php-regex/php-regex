@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace PHPRegex\Toolkit\Console;
 
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
+use PHPRegex\Linter\Formatter\ConsoleStyle;
+use PHPRegex\Linter\Formatter\ReportSpelling;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\Text\Ascii;
@@ -155,6 +157,13 @@ final class ConsoleIo
         }
         if ('' !== $result->notices) {
             $errors->write($result->notices, false, OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_NORMAL);
+        }
+        // Under -q the report, where the failure is shown, is silenced: the
+        // error still is said, as the regex binary says it. --silent
+        // silences it too.
+        if ('' !== $result->failure && !$result->document && $output->isQuiet()) {
+            $markup = self::context($output)->errorMarkup();
+            $errors->write($markup->style($markup->escape('Error: '.ReportSpelling::displayField($result->failure)), ConsoleStyle::Error)."\n", false, OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET);
         }
 
         return $result->exitCode;

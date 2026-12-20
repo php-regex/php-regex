@@ -75,7 +75,8 @@ Global options:
 | Option | Effect |
 |--------|--------|
 | `--ansi` / `--no-ansi` | Force or disable ANSI output |
-| `-q`, `--quiet`, `--silent` | Silence the output, the warnings and the notes, never the errors |
+| `-q`, `--quiet` | Silence the output, the warnings and the notes, never the errors |
+| `--silent` | Write nothing, the errors included: the exit code alone says how the run went |
 | `--no-visuals` | Disable banner and section visuals |
 | `--php-version <ver>` | Target PHP version or range for validation, as `8.1` or `>=8.1` |
 | `--pcre-version <ver>` | Target PCRE2 release for validation |

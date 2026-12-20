@@ -136,8 +136,19 @@ abstract class AbstractCommand implements CommandInterface
     {
         // A document, the JSON envelope included, says it already.
         if ($output->isQuiet() && !$output->hasWrittenDocument()) {
-            $output->writeError($output->errorText('Error: '.ReportSpelling::displayField($message))."\n");
+            self::errorLine($output, $message);
         }
+    }
+
+    /**
+     * Write an error line on stderr, quiet or not, a control or a hidden
+     * character of the message spelled out.
+     *
+     * @param string $message the message as the terminal shows it, the pattern it quotes spelled
+     */
+    protected static function errorLine(Output $output, string $message): void
+    {
+        $output->writeError($output->errorText('Error: '.ReportSpelling::displayField($message))."\n");
     }
 
     /**

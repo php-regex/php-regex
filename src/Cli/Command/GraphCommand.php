@@ -121,15 +121,13 @@ final class GraphCommand extends AbstractCommand
 
             return self::SUCCESS;
         } catch (LexerException|LimitException|ParserException $e) {
-            $shown = PatternDisplay::message($regex, $e->getMessage(), $pattern);
-            $output->write($output->error('Error: '.$shown)."\n");
-            self::quietError($output, $shown);
+            // The graph is the product: the error goes to stderr, quiet or
+            // not, and stdout, piped into a file, stays empty.
+            self::errorLine($output, PatternDisplay::message($regex, $e->getMessage(), $pattern));
 
             return self::FAILURE;
         } catch (\Throwable $e) {
-            $shown = 'Graph generation failed: '.PatternDisplay::message($regex, $e->getMessage(), $pattern);
-            $output->write($output->error($shown)."\n");
-            self::quietError($output, $shown);
+            self::errorLine($output, 'Graph generation failed: '.PatternDisplay::message($regex, $e->getMessage(), $pattern));
 
             return self::FAILURE;
         }

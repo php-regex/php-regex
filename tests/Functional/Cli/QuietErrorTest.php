@@ -49,6 +49,39 @@ final class QuietErrorTest extends TestCase
     }
 
     /**
+     * --silent silences everything, as Symfony's does from 7.2 on: the
+     * output, the document and the errors alike. The exit code alone says
+     * how the run went.
+     *
+     * @param list<string> $arguments
+     */
+    #[Test]
+    #[DataProvider('provideSilentRuns')]
+    public function test_a_silent_run_writes_nothing_and_keeps_its_exit_code(array $arguments, int $exitCode): void
+    {
+        $this->enterProject(['src/a.php' => "<?php\n\npreg_match('/(a/', \$s);\n"]);
+
+        [$code, $stdout, $stderr] = $this->runRegex(['--silent', ...$arguments]);
+
+        $this->assertSame($exitCode, $code);
+        $this->assertSame('', $stdout);
+        $this->assertSame('', $stderr);
+    }
+
+    /**
+     * @return iterable<string, array{arguments: list<string>, exitCode: int}>
+     */
+    public static function provideSilentRuns(): iterable
+    {
+        yield 'the output' => ['arguments' => ['validate', '/a/'], 'exitCode' => 0];
+        yield 'a document' => ['arguments' => ['analyze', '/a/', '--format=json'], 'exitCode' => 0];
+        yield 'an error' => ['arguments' => ['validate', '/(a/'], 'exitCode' => 1];
+        yield 'an error the command line holds' => ['arguments' => ['bogus'], 'exitCode' => 2];
+        yield 'the errors of lint' => ['arguments' => ['lint', 'src', '--jobs=1'], 'exitCode' => 1];
+        yield 'a note of the target' => ['arguments' => ['validate', '/a/', '--pcre-version=10.99', '--format=json'], 'exitCode' => 0];
+    }
+
+    /**
      * @return iterable<string, array{arguments: list<string>, error: string}>
      */
     public static function provideFailingRuns(): iterable

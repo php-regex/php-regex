@@ -606,9 +606,11 @@ CHANGELOG
    with the PCRE2 10.50 rules, the newest this library knows.`, as an older
    one is: it was judged with the newest rules without a word.
  * `regex.json` and `regex.dist.json` saved with a UTF-8 byte order mark are
-   read without it: the run stopped on `Invalid JSON in ...: Syntax error`.
-   One that is a directory is named as one, `Config file is a directory, not
-   a file: ...`, where it was reported as invalid JSON.
+   refused by name, as Composer refuses one in `composer.json`: `Config file
+   starts with a UTF-8 byte order mark; save it without one: ...`, exit code
+   2, stage `config`, where the run said `Invalid JSON in ...: Syntax
+   error`. One that is a directory is named as one, `Config file is a
+   directory, not a file: ...`, where it was reported as invalid JSON.
  * A directory the lint walks and cannot read, or cannot search, stops the
    run in the library's words, `Failed to collect patterns: The directory
    "./var/cache" cannot be read.`, exit code 1 and stage `collect`: the

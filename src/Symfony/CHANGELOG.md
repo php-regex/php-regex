@@ -545,3 +545,6 @@ CHANGELOG
    value goes, or a boolean, is a usage error naming the option, exit code
    2, where it was ignored: `The "--format" option takes a string, array
    given.`
+ * Under `-q`, `regex:explain`, `regex:compare` and `regex:transpile` say
+   why they failed in one `Error:` line on the error output, as `regex`
+   does: the run exited 1 without a word.
