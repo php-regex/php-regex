@@ -26,6 +26,7 @@ use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\NodeFinder;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\Syntax\StartOptions;
+use PHPRegex\Parser\Text\Ascii;
 
 /**
  * Detects a pattern the JIT of the target's PCRE2 crashes on: from 10.47
@@ -65,7 +66,7 @@ final class JitCrashRule extends AbstractLintRule
         }
 
         $target = $context->target;
-        if (!$target->supports(PcreFeature::CallsReturnCaptureGroups) || $target->pcreAtLeast('10.50')) {
+        if (!$target->supports(PcreFeature::CallsReturnCaptureGroups) || $target->supports(PcreFeature::JitSizesAGroupACallReturns)) {
             return [];
         }
 
@@ -85,7 +86,7 @@ final class JitCrashRule extends AbstractLintRule
 
         return [RuleViolation::at(
             self::ID,
-            \sprintf('%s repeated with "%s+" holds "%s", a call that returns it,', ucfirst($label), $node->quantifier, SourceQuote::of($call, $context)),
+            \sprintf('%s repeated with "%s+" holds "%s", a call that returns it,', Ascii::upperFirst($label), $node->quantifier, SourceQuote::of($call, $context)),
             $node->startPosition,
             \sprintf(': the JIT of PCRE2 %s writes out of bounds on it and may crash PHP (advisory GHSA-xp6h-2mfg-88g9, fixed in PCRE2 10.50).', $target->pcreVersion),
             'Drop the possessive quantifier, or the argument of the call that names the group; or start the pattern with "(*NO_JIT)".',

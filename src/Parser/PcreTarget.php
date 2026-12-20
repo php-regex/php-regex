@@ -275,7 +275,7 @@ final class PcreTarget implements \JsonSerializable
      */
     public function jitMayWriteOutOfBounds(RegexNode $tree): bool
     {
-        if (!$this->supports(PcreFeature::CallsReturnCaptureGroups) || $this->pcreAtLeast('10.50')) {
+        if (!$this->supports(PcreFeature::CallsReturnCaptureGroups) || $this->supports(PcreFeature::JitSizesAGroupACallReturns)) {
             return false;
         }
 
