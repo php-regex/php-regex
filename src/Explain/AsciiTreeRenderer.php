@@ -47,6 +47,7 @@ use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\Printer\DisplayEscaper;
+use PHPRegex\Parser\Syntax\Callout;
 
 /**
  * Renders an ASCII tree diagram of the regex AST.
@@ -357,15 +358,8 @@ final class AsciiTreeRenderer extends AbstractNodeVisitor
     #[\Override]
     public function visitCallout(CalloutNode $node): string
     {
-        if (null === $node->identifier) {
-            $label = 'Callout (?C)';
-        } elseif ($node->isStringIdentifier) {
-            $label = 'Callout (?C="'.DisplayEscaper::escapeText((string) $node->identifier).'")';
-        } else {
-            $label = 'Callout (?C'.$node->identifier.')';
-        }
-
-        $this->addLine($label);
+        // As the pattern writes it, a control in its string spelled out.
+        $this->addLine('Callout '.DisplayEscaper::escapeText(Callout::spell($node)));
 
         return '';
     }

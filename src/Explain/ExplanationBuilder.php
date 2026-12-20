@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Explain;
 
 use PHPRegex\Parser\AbstractNodeVisitor;
+use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
@@ -50,6 +51,7 @@ use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\DisplayEscaper;
+use PHPRegex\Parser\Syntax\Callout;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
@@ -75,6 +77,11 @@ final class ExplanationBuilder extends AbstractNodeVisitor
     private int $groupDepth = 0;
 
     /**
+     * The groups of the pattern, which tell the group a call runs.
+     */
+    private GroupIndex $groups;
+
+    /**
      * @param PcreTarget|null $target the engine the pattern is judged for: what
      *                                moved across releases or locales is worded
      *                                as it reads it; without one, the wording
@@ -83,6 +90,7 @@ final class ExplanationBuilder extends AbstractNodeVisitor
     public function __construct(private readonly ?PcreTarget $target = null)
     {
         $this->settings = new MatchSettings();
+        $this->groups = GroupIndex::empty();
     }
 
     #[\Override]
@@ -90,6 +98,7 @@ final class ExplanationBuilder extends AbstractNodeVisitor
     {
         $this->settings = MatchSettings::of($node);
         $this->groupDepth = 0;
+        $this->groups = GroupIndex::of($node->pattern);
         $heading = 'Regex matches'.('' !== $node->flags ? ' (with flags: '.$node->flags.')' : '');
 
         return new Explanation(ExplanationKind::Pattern, $heading, children: [$node->pattern->accept($this)]);
@@ -324,7 +333,7 @@ final class ExplanationBuilder extends AbstractNodeVisitor
         };
         $syntax = 'g' === $node->syntax ? '\g<'.$node->reference.'>' : '(?'.$node->syntax.$node->reference.')';
 
-        return Explanation::leaf('recurses to '.$target, 'Subroutine Call', $syntax);
+        return Explanation::leaf(($this->recurses($node) ? 'recurses to ' : 'calls ').$target, 'Subroutine Call', $syntax);
     }
 
     #[\Override]
@@ -361,9 +370,10 @@ final class ExplanationBuilder extends AbstractNodeVisitor
             return Explanation::leaf('a callout with no argument, which PHP passes over: it sets no callout function', 'Callout', '(?C)');
         }
 
-        $argument = $node->isStringIdentifier ? '"'.$node->identifier.'"' : $node->identifier;
+        // The argument as written: "(?C`a``b`)" takes `a``b`.
+        $syntax = Callout::spell($node);
 
-        return Explanation::leaf(\sprintf('a callout with argument %s, which PHP passes over: it sets no callout function', $argument), 'Callout', '(?C'.$argument.')');
+        return Explanation::leaf(\sprintf('a callout with argument %s, which PHP passes over: it sets no callout function', substr($syntax, 3, -1)), 'Callout', $syntax);
     }
 
     /**
@@ -399,5 +409,25 @@ final class ExplanationBuilder extends AbstractNodeVisitor
             $this->groupDepth--;
             $this->settings = $settings;
         }
+    }
+
+    /**
+     * Whether a call stands inside the group it calls, the whole pattern
+     * included, which then runs inside itself.
+     */
+    private function recurses(SubroutineNode $node): bool
+    {
+        if (\in_array($node->reference, ['R', '0'], true)) {
+            return true;
+        }
+
+        $at = $node->getStartPosition();
+        foreach ($this->groups->groupsCalledBy($node) as $group) {
+            if ($at >= $group->getStartPosition() && $at < $group->getEndPosition()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

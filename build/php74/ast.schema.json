@@ -1045,7 +1045,8 @@
         "type",
         "start",
         "end",
-        "identifier"
+        "identifier",
+        "delimiter"
       ],
       "properties": {
         "type": {
@@ -1064,6 +1065,24 @@
             "null"
           ],
           "description": "The number or the string, null for (?C)."
+        },
+        "delimiter": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "`",
+            "'",
+            "\"",
+            "^",
+            "%",
+            "#",
+            "$",
+            "{",
+            null
+          ],
+          "description": "The delimiter a string opens with, as written; \"}\" closes \"{\". Null for a number, for (?C), and for a string built without source, written between double quotes."
         }
       }
     }

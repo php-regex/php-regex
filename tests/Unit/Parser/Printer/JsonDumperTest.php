@@ -262,8 +262,8 @@ final class JsonDumperTest extends TestCase
                     ['type' => 'literal', 'start' => 0, 'end' => 1, 'value' => 'a'],
                     ['type' => 'pcre_verb', 'start' => 1, 'end' => 10, 'verb' => 'ACCEPT', 'name' => 'ACCEPT', 'argument' => null],
                     ['type' => 'limit_match', 'start' => 10, 'end' => 27, 'limit' => 10],
-                    ['type' => 'callout', 'start' => 27, 'end' => 32, 'identifier' => 1],
-                    ['type' => 'callout', 'start' => 32, 'end' => 39, 'identifier' => 's'],
+                    ['type' => 'callout', 'start' => 27, 'end' => 32, 'identifier' => 1, 'delimiter' => null],
+                    ['type' => 'callout', 'start' => 32, 'end' => 39, 'identifier' => 's', 'delimiter' => '"'],
                 ],
             ],
         ];

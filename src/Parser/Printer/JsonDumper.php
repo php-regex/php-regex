@@ -419,6 +419,8 @@ final class JsonDumper extends AbstractNodeVisitor
         return [
             ...$this->node('callout', $node),
             'identifier' => \is_string($node->identifier) ? self::text($node->identifier) : $node->identifier,
+            // The delimiter of a string written in the pattern, as "{".
+            'delimiter' => $node->isStringIdentifier ? $node->delimiter : null,
         ];
     }
 

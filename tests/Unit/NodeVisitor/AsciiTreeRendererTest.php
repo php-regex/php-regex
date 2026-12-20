@@ -56,7 +56,7 @@ final class AsciiTreeRendererTest extends TestCase
         $ast = Regex::create()->parse($pattern);
 
         $this->assertSame(
-            "Regex (flags: u)\n\\-- Callout (?C=\"é\\x1B[2J\\r\\n\\t\\x07\\x7F\\x{9B}\\x{202E}\\\\path\")",
+            "Regex (flags: u)\n\\-- Callout (?C\"é\\x1B[2J\\r\\n\\t\\x07\\x7F\\x{9B}\\x{202E}\\\\path\")",
             $ast->accept(new AsciiTreeRenderer()),
         );
     }
@@ -334,7 +334,11 @@ final class AsciiTreeRendererTest extends TestCase
         $ast = Regex::create()->parse('/(?C"test")/');
         $diagram = $ast->accept(new AsciiTreeRenderer());
 
-        $this->assertStringContainsString('Callout (?C="test")', $diagram);
+        $this->assertStringContainsString('Callout (?C"test")', $diagram);
+        // The label spells the callout as written: it compiles, and matches
+        // as the pattern does.
+        $this->assertSame(1, preg_match('/^(?C"test")a$/', 'a'));
+        $this->assertSame(0, preg_match('/^(?C"test")a$/', 'b'));
     }
 
     #[Test]

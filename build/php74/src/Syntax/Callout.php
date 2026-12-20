@@ -92,7 +92,28 @@ final class Callout
             throw SyntaxErrorException::withContext(\sprintf('Invalid callout argument: %s at position %d: %s.', $value, $position, self::problem($code)), $code, $position, $pattern);
         }
 
-        return new CalloutNode(str_replace($closing.$closing, $closing, $matches[1]), true, $startPosition, $endPosition);
+        return new CalloutNode(str_replace($closing.$closing, $closing, $matches[1]), true, $startPosition, $endPosition, $value[0]);
+    }
+
+    /**
+     * A callout as a pattern writes it: "(?C)", "(?C12)", or its string
+     * between the delimiter it opened with, doubled inside it, '"' when the
+     * node names none.
+     */
+    public static function spell(CalloutNode $node): string
+    {
+        if (null === $node->identifier) {
+            return '(?C)';
+        }
+
+        if (!$node->isStringIdentifier) {
+            return '(?C'.$node->identifier.')';
+        }
+
+        $opening = null !== $node->delimiter && isset(self::STRING_DELIMITERS[$node->delimiter]) ? $node->delimiter : '"';
+        $closing = self::STRING_DELIMITERS[$opening];
+
+        return '(?C'.$opening.str_replace($closing, $closing.$closing, (string) $node->identifier).$closing.')';
     }
 
     /**

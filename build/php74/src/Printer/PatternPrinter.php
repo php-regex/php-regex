@@ -50,6 +50,7 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\Syntax\Callout;
 use PHPRegex\Parser\Syntax\ConditionParser;
 use PHPRegex\Parser\Syntax\Delimiters;
 use PHPRegex\Parser\Syntax\InlineFlags;
@@ -1246,7 +1247,7 @@ final class PatternPrinter extends AbstractNodeVisitor
             }
         }
 
-        return '(?C"'.str_replace('"', '""', $node->identifier).'")';
+        return Callout::spell($node);
     }
 
     /**
@@ -1473,24 +1474,24 @@ final class PatternPrinter extends AbstractNodeVisitor
             ) {
                 $result .= ($this->bracketMarkFor($char) ?? '\\').$char;
             } elseif (\ord($char) < 32 || 127 === \ord($char) || (!$unicodeMode && \ord($char) >= 128)) {
-                $matchSubject1485 = \ord($char);
+                $matchSubject1486 = \ord($char);
                 switch (true) {
-                    case 8 === $matchSubject1485:
+                    case 8 === $matchSubject1486:
                         $escape = $this->inCharClass ? '\\b' : '\\x08';
                         break;
-                    case 9 === $matchSubject1485:
+                    case 9 === $matchSubject1486:
                         $escape = '\\t';
                         break;
-                    case 10 === $matchSubject1485:
+                    case 10 === $matchSubject1486:
                         $escape = '\\n';
                         break;
-                    case 13 === $matchSubject1485:
+                    case 13 === $matchSubject1486:
                         $escape = '\\r';
                         break;
-                    case 12 === $matchSubject1485:
+                    case 12 === $matchSubject1486:
                         $escape = '\\f';
                         break;
-                    case 27 === $matchSubject1485:
+                    case 27 === $matchSubject1486:
                         $escape = '\\e';
                         break;
                     default:

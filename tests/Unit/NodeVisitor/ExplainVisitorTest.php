@@ -99,7 +99,7 @@ final class ExplainVisitorTest extends TestCase
         $text = $ast->accept(new TextExplainer());
 
         $this->assertStringContainsString('recurses to the entire pattern', $text);
-        $this->assertStringContainsString('recurses to group 1', $text);
+        $this->assertStringContainsString('calls group 1', $text);
     }
 
     /**
@@ -116,11 +116,34 @@ final class ExplainVisitorTest extends TestCase
 
         $text = (string) $this->regex->parse('/(a)(b)(?-1)(?+1)(c)\g<-2>/')->accept(new TextExplainer());
 
-        $this->assertStringContainsString('Subroutine Call: recurses to the group 1 back from here', $text);
-        $this->assertStringContainsString('Subroutine Call: recurses to the group 1 ahead of here', $text);
-        $this->assertStringContainsString('Subroutine Call: recurses to the group 2 back from here', $text);
+        $this->assertStringContainsString('Subroutine Call: calls the group 1 back from here', $text);
+        $this->assertStringContainsString('Subroutine Call: calls the group 1 ahead of here', $text);
+        $this->assertStringContainsString('Subroutine Call: calls the group 2 back from here', $text);
         $this->assertStringNotContainsString('group -', $text);
         $this->assertStringNotContainsString('group +', $text);
+    }
+
+    /**
+     * A call recurses where it stands inside the group it calls, which then
+     * nests: "(a(?1)?b)" matches "aabb". Elsewhere it calls the group once,
+     * as "(a)(?1)" matches "aa" and not "aaa".
+     */
+    #[Test]
+    public function test_a_call_recurses_only_inside_the_group_it_calls(): void
+    {
+        $this->assertSame(1, preg_match('/^(a(?1)?b)$/', 'aabb'));
+        $this->assertSame(1, preg_match('/^(?<n>a(?&n)?b)$/', 'aabb'));
+        $this->assertSame(1, preg_match('/^(a)(?1)$/', 'aa'));
+        $this->assertSame(0, preg_match('/^(a)(?1)$/', 'aaa'));
+        $this->assertSame(1, preg_match('/^(x(a(?-1)?b))$/', 'xaabb'));
+
+        $this->assertStringContainsString('Subroutine Call: recurses to group 1', (string) $this->regex->parse('/(a(?1)?b)/')->accept(new TextExplainer()));
+        $this->assertStringContainsString('Subroutine Call: recurses to group n', (string) $this->regex->parse('/(?<n>a(?&n)?b)/')->accept(new TextExplainer()));
+        $this->assertStringContainsString('Subroutine Call: recurses to the group 1 back from here', (string) $this->regex->parse('/(x(a(?-1)?b))/')->accept(new TextExplainer()));
+        $this->assertStringContainsString('Subroutine Call: calls group 1', (string) $this->regex->parse('/(a)(?1)/')->accept(new TextExplainer()));
+        // Inside group 1, a call to group 2 is no recursion.
+        $this->assertStringContainsString('Subroutine Call: calls group 2', (string) $this->regex->parse('/(a(?2))(b)/')->accept(new TextExplainer()));
+        $this->assertStringContainsString('Subroutine Call: recurses to the entire pattern', (string) $this->regex->parse('/a(?R)?/')->accept(new TextExplainer()));
     }
 
     #[Test]

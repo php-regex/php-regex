@@ -68,7 +68,7 @@ final class RailroadLabelWrapTest extends TestCase
         yield 'letters of two bytes after one of one' => ['pattern' => '/a'.str_repeat('é', 20).'/u', 'text' => 'a'.str_repeat('é', 20), 'lineCount' => 1, 'columns' => 21];
         yield 'full-width characters of three bytes' => ['pattern' => '/'.str_repeat('日', 15).'/u', 'text' => str_repeat('日', 15), 'lineCount' => 2, 'columns' => 28];
         yield 'letters past the line in a run' => ['pattern' => '/'.str_repeat('é', 30).'x/u', 'text' => str_repeat('é', 30).'x', 'lineCount' => 2, 'columns' => 28];
-        yield 'letters past the line in a word' => ['pattern' => '/(?C"'.str_repeat('é', 30).'")/', 'text' => 'Callout(?C="'.str_repeat('é', 30).'")', 'lineCount' => 3, 'columns' => 28];
+        yield 'letters past the line in a word' => ['pattern' => '/(?C"'.str_repeat('é', 30).'")/', 'text' => 'Callout(?C"'.str_repeat('é', 30).'")', 'lineCount' => 3, 'columns' => 28];
     }
 
     /**

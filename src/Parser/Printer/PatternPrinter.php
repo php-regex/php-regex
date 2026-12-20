@@ -50,6 +50,7 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\Syntax\Callout;
 use PHPRegex\Parser\Syntax\ConditionParser;
 use PHPRegex\Parser\Syntax\Delimiters;
 use PHPRegex\Parser\Syntax\InlineFlags;
@@ -1236,7 +1237,7 @@ final class PatternPrinter extends AbstractNodeVisitor
             }
         }
 
-        return '(?C"'.str_replace('"', '""', $node->identifier).'")';
+        return Callout::spell($node);
     }
 
     /**

@@ -13,6 +13,10 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\NodeVisitor;
 
+use PHPRegex\Explain\AsciiTreeRenderer;
+use PHPRegex\Explain\HtmlExplainer;
+use PHPRegex\Explain\MermaidRenderer;
+use PHPRegex\Explain\RailroadSvgRenderer;
 use PHPRegex\Parser\Node\CalloutNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
@@ -55,6 +59,49 @@ final class CalloutStringCompilationTest extends TestCase
         yield 'doubled brace' => ['pattern' => '/(?C{a}}b})x/'];
     }
 
+    /**
+     * The node keeps the delimiter the string opened with, and every output
+     * that writes the callout back spells it with that delimiter: the
+     * spelling compiles and matches as the pattern does.
+     */
+    #[Test]
+    #[DataProvider('provideCallouts')]
+    public function test_every_output_spells_a_string_callout_with_its_delimiter(string $pattern): void
+    {
+        $this->assertSame(1, preg_match('/^\/(?:a)?(\(\?C(.)[^\/]*\))/s', $pattern, $parts));
+        [, $callout, $delimiter] = $parts;
+        $spelled = '/'.$callout.'x/';
+        $this->assertSame(1, preg_match($spelled, 'x', $matches), $spelled);
+        $this->assertSame(['x'], $matches);
+
+        $tree = Regex::create(['cache' => null])->parse($pattern);
+        $node = $this->callout($tree);
+        $this->assertSame($delimiter, $node->delimiter);
+
+        $this->assertStringContainsString('Callout '.$callout, $tree->accept(new AsciiTreeRenderer()));
+        $this->assertStringContainsString('Callout '.$callout, self::decoded((new RailroadSvgRenderer())->visitRegex($tree)));
+        // Mermaid reads "#35;" as "#" and "#37;" as "%", which the source
+        // writes that way.
+        $this->assertStringContainsString('Callout: '.$callout, strtr(self::decoded($tree->accept(new MermaidRenderer())), ['#35;' => '#', '#37;' => '%']));
+        $this->assertStringContainsString('Callout: <strong>'.$callout.'</strong>', self::decoded((string) $tree->accept(new HtmlExplainer())));
+    }
+
+    /**
+     * Built without source, the node prints with the delimiter it was
+     * given, doubled inside the text; with none, with a double quote.
+     */
+    #[Test]
+    public function test_a_callout_built_without_source_prints_with_its_delimiter(): void
+    {
+        $braced = (new RegexNode(new CalloutNode('a}b', true, 0, 9, '{'), '', '/', 0, 9))->accept(new PatternPrinter());
+        $this->assertSame('/(?C{a}}b})/', $braced);
+        $this->assertSame(1, preg_match('/^'.substr($braced, 1, -1).'x$/', 'x'));
+
+        $hashed = (new RegexNode(new CalloutNode('a#b', true, 0, 9, '#'), '', '/', 0, 9))->accept(new PatternPrinter());
+        $this->assertSame('/(?C#a##b#)/', $hashed);
+        $this->assertNotFalse(@preg_match($hashed, ''));
+    }
+
     #[Test]
     public function test_a_callout_built_without_source_doubles_its_quotes(): void
     {
@@ -64,5 +111,24 @@ final class CalloutStringCompilationTest extends TestCase
 
         $this->assertSame('/(?C"a""b")/', $compiled);
         $this->assertNotFalse(@preg_match($compiled, ''));
+    }
+
+    private static function decoded(string $markup): string
+    {
+        return html_entity_decode($markup, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
+    }
+
+    private function callout(RegexNode $tree): CalloutNode
+    {
+        $pending = [$tree->pattern];
+        while ([] !== $pending) {
+            $node = array_shift($pending);
+            if ($node instanceof CalloutNode) {
+                return $node;
+            }
+            array_push($pending, ...$node->getChildren());
+        }
+
+        $this->fail('The pattern holds no callout.');
     }
 }

@@ -20,6 +20,11 @@ CHANGELOG
    running engine: 10.45 reads them caselessly as every cased letter. For
    a PCRE2 10.50 target on PCRE2 10.44, `/(?i)(?=\p{Lt})A/u`, which finds
    `A`, no longer reads as a pattern that matches nothing.
+ * `CalloutNode` keeps the delimiter its string opens with in `delimiter`
+   (`` ` ' " ^ % # $ { ``, null for a number or `(?C)`), and
+   `Callout::spell()` writes a callout back with it: `PatternPrinter` prints
+   `(?C{a}}b})` for a node built without source, and the JSON dump and
+   `ast.schema.json` carry the delimiter.
  * `PatternPrinter` writes a hyphen first or last in a class without a
    backslash, where it is a member as written: `normalized()` prints both
    `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a

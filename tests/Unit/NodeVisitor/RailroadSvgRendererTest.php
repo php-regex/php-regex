@@ -394,7 +394,11 @@ final class RailroadSvgRendererTest extends TestCase
         /** @var string $svg */
         $svg = $ast->accept(new RailroadSvgRenderer());
 
-        $this->assertStringContainsString('Callout (?C=&quot;test&quot;)', $svg);
+        $this->assertStringContainsString('Callout (?C&quot;test&quot;)', $svg);
+        // The label spells the callout as written: it compiles, and matches
+        // as the pattern does.
+        $this->assertSame(1, preg_match('/^(?C"test")a$/', 'a'));
+        $this->assertSame(0, preg_match('/^(?C"test")a$/', 'b'));
     }
 
     #[Test]

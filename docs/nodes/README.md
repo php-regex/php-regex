@@ -1042,6 +1042,7 @@ var_dump($comment->isExtended);   // bool(true)
 |----------------------|-------------------|------------------------------------------|
 | `identifier`         | int\|string\|null | The callout number or name, null for `(?C)` |
 | `isStringIdentifier` | bool              | Whether the identifier was a quoted name |
+| `delimiter`          | ?string           | The delimiter a string opens with, as written: one of `` ` ' " ^ % # $ { ``, `}` closing `{`; null for a number, for `(?C)`, and for a string built without source, printed between `"` |
 
 **Example:**
 ```php
@@ -1057,6 +1058,7 @@ $named = $ast->pattern->children[3];
 
 var_dump($named->identifier);          // string(3) "tag"
 var_dump($named->isStringIdentifier);  // bool(true)
+var_dump($named->delimiter);           // string(1) """
 ```
 {: data-run="library" }
 
@@ -1145,7 +1147,7 @@ echo $ast->pattern->children[2]->endPosition, PHP_EOL;  // 3, the body's length
 | `SubroutineNode`           | Group call       | `reference`, `syntax`                     |
 | `DefineNode`               | `(?DEFINE...)`   | `content`                                 |
 | `CommentNode`              | Comment          | `comment`, `isExtended`                   |
-| `CalloutNode`              | `(?C...)`        | `identifier`, `isStringIdentifier`        |
+| `CalloutNode`              | `(?C...)`        | `identifier`, `isStringIdentifier`, `delimiter` |
 | `PcreVerbNode`             | `(*VERB)`        | `verb`, `name`, `argument`                |
 | `LimitMatchNode`           | `(*LIMIT_MATCH=)`| `limit`                                   |
 | `ScriptRunNode`            | `(*sr:...)`      | `script`, `content`, `isAtomic`           |
