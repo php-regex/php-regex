@@ -189,10 +189,10 @@ final class PossessiveOverWhatShipsTest extends TestCase
         yield 'a flag dropped without the check' => ['pattern' => '/a+b/m', 'verifyWithAutomata' => false, 'shipsWithout' => '/a+b/', 'optimized' => '/a++b/', 'kinds' => [RewriteKind::UnusedFlag, RewriteKind::Possessive]];
         // Under "m" the check proves no alternative taken out: the flag
         // goes alone, and the rest is proven over the pattern without it.
-        yield 'a flag dropped where the rest of the rewrite was refused' => ['pattern' => '/(?:a?|a?)xb+/m', 'verifyWithAutomata' => true, 'shipsWithout' => '/(?:a?|a?)xb+/', 'optimized' => '/(?:a?)xb++/', 'kinds' => [RewriteKind::UnusedFlag, RewriteKind::DuplicateAlternative, RewriteKind::Possessive]];
+        yield 'a flag dropped where the rest of the rewrite was refused' => ['pattern' => '/(?:a?|a?)xb+/m', 'verifyWithAutomata' => true, 'shipsWithout' => '/(?:a?|a?)xb+/', 'optimized' => '/a?xb++/', 'kinds' => [RewriteKind::UnusedFlag, RewriteKind::DuplicateAlternative, RewriteKind::GroupRemoved, RewriteKind::Possessive]];
         // The second step drops the "s" only the dot it takes out read:
         // the kind is named once.
-        yield 'a flag dropped in each step' => ['pattern' => '/.{0}(?:a?|a?)xb+/sm', 'verifyWithAutomata' => true, 'shipsWithout' => '/.{0}(?:a?|a?)xb+/s', 'optimized' => '/(?:a?)xb++/', 'kinds' => [RewriteKind::UnusedFlag, RewriteKind::RepeatOfZero, RewriteKind::DuplicateAlternative, RewriteKind::Possessive]];
+        yield 'a flag dropped in each step' => ['pattern' => '/.{0}(?:a?|a?)xb+/sm', 'verifyWithAutomata' => true, 'shipsWithout' => '/.{0}(?:a?|a?)xb+/s', 'optimized' => '/a?xb++/', 'kinds' => [RewriteKind::UnusedFlag, RewriteKind::RepeatOfZero, RewriteKind::DuplicateAlternative, RewriteKind::GroupRemoved, RewriteKind::Possessive]];
         // The check reads no possessive quantifier beside "\b": what ships
         // is the rewrite made without the check, as unproven as it was.
         yield 'a possessive refused over a rewrite made without the check' => ['pattern' => '/x(?:c|cd|c)\b(?>-)a+b/', 'verifyWithAutomata' => false, 'shipsWithout' => '/x(?:c|cd)\b(?>-)a+b/', 'optimized' => '/x(?:c|cd)\b(?>-)a+b/', 'kinds' => [RewriteKind::DuplicateAlternative]];

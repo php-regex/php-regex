@@ -18,7 +18,12 @@ CHANGELOG
    none, keeps such a pattern as written.
  * An alternation whose alternatives are all written alike becomes the one
    alternative left, no longer a class of one character: `(a|a)` becomes
-   `(a)`, not `([a])`, and `(?:a|a)+` becomes `a+`.
+   `(a)`, not `([a])`, and `(?:a|a)+` becomes `a+`. The group left around
+   it goes where no quantifier repeats it, `(?:a*|a*)b` becoming `a*b`.
+   Alternatives written alike go before the classes of an alternation are
+   merged, and a member the merged class already holds is not written
+   again: `(?:\d|\d)+` becomes `\d+`, no longer `[0-90-9]+`, and
+   `[a]|[b]|[ab]` becomes `[ab]`.
  * `Optimizer::optimize()` takes, third, the flags the caller found the
    pattern does not read, as the linter's useless-flag rules judge them:
    each `i`, `m`, `s`, `x` or `D` given goes, and the pattern without them
