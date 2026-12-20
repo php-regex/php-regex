@@ -17,6 +17,7 @@ use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Syntax\StartOptions;
+use PHPRegex\Parser\Text\Ascii;
 
 /**
  * Detects \w, \d, \s shorthands that match only ASCII without the /u flag.
@@ -77,6 +78,6 @@ final class ShorthandWithoutURule extends AbstractLintRule
             return false;
         }
 
-        return 'd' !== strtolower($type) || $context->pattern->unicodeMode;
+        return 'd' !== Ascii::lower($type) || $context->pattern->unicodeMode;
     }
 }
