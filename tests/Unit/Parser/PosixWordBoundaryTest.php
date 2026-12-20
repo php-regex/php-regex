@@ -806,7 +806,19 @@ final class PosixWordBoundaryTest extends TestCase
     public function test_a_spelled_out_edge_never_ends_the_pattern(string $pattern, bool $kept, array $subjects): void
     {
         $regex = Regex::create(['cache' => null]);
-        $this->assertTrue(EngineProbe::compiles($pattern), 'Oracle: '.$pattern);
+
+        // PCRE2 reads the ASCII options from 10.43 on: an older engine
+        // refuses an option written outside a comment, and so does the
+        // library on it.
+        $compiles = EngineProbe::compiles($pattern);
+        if (version_compare(explode(' ', \PCRE_VERSION)[0], '10.43', '<') && preg_match('/^.(?:\(\*\w+\))*\(\?a/', $pattern)) {
+            $this->assertFalse($compiles, 'Oracle: '.$pattern);
+            $this->assertFalse($regex->validate($pattern)->isValid, $pattern);
+
+            return;
+        }
+
+        $this->assertTrue($compiles, 'Oracle: '.$pattern);
 
         $printed = [
             'normalized' => $regex->parse($pattern)->accept(PatternPrinter::normalized()),
