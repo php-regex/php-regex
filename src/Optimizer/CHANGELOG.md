@@ -351,3 +351,9 @@ CHANGELOG
    heuristics and the search cost of a full analysis, and keeps no tree of a
    rewrite in the parser: `/(?:x+…){0}^(?:a+)+$/` with 300 `x+` gets the same
    three repairs in under half the time, 11 MB at its peak where it took 49.
+ * A rewrite that would write the delimiter as regex syntax, a range under
+   `-`, a `?` quantifier under `?`, a possessive `+` under `+`, is no
+   rewrite: `optimize('-[abcd]-')` gives the pattern back as written, where
+   it threw a `ParserException` about a pattern PHP compiles, and
+   `Regex::analyze()` reported that error. So is the drop of a flag nothing
+   reads where the library cannot print the body under its delimiter.
