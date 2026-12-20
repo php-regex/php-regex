@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[0-9]+\\) (.*?):([0-9]+) (.*)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/exussum12/coverageChecker/blob/0a0350772ca3077d18e87118ffb1d9338b10c63c/src/Loaders/Infection.php#L104-L110",

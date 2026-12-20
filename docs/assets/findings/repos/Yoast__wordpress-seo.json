@@ -282,7 +282,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(\\w)*/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/Yoast/wordpress-seo/blob/67157bb6bfa20f002a40a4c90b2ee11e25165056/lib/migrations/adapter.php#L972-L978",
@@ -564,16 +569,9 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^-\\p{L}\\x00-\\x7F]\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: '-' (covered by range '\\x00'-'\\x7F')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
-                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
@@ -922,7 +920,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[-#*+`._[\\]()!&<>_{}|]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }

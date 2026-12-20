@@ -1,7 +1,7 @@
 {
     "repo": "drupal/drupal",
     "github": "drupal/drupal",
-    "sha": "fcadaa1ba7f87a34c5477b03977f1b24bff25b96",
+    "sha": "48d8ee64fd19b472e2855c6e4740391d72da943b",
     "target": {
         "php": "8.5",
         "pcre": "10.44",
@@ -11,7 +11,7 @@
         {
             "id": "f-84ba8452e7",
             "file": "core/lib/Drupal/Component/Utility/UrlHelper.php",
-            "line": 456,
+            "line": 458,
             "column": 32,
             "pattern": "\n        /^                                                      # Start at the beginning of the text\n        (?:ftp|https?|feed):\\/\\/                                # Look for ftp, http, https or feed schemes\n        (?:                                                     # Userinfo (optional) which is typically\n          (?:(?:[\\w\\.\\-\\+!$&'\\(\\)*\\+,;=]|%[0-9a-f]{2})+:)*      # a username or a username and password\n          (?:[\\w\\.\\-\\+%!$&'\\(\\)*\\+,;=]|%[0-9a-f]{2})+@          # combination\n        )?\n        (?:\n          (?:[a-z0-9\\-\\.]|%[0-9a-f]{2})+                        # A domain name or a IPv4 address\n          |(?:\\[(?:[0-9a-f]{0,4}:)*(?:[0-9a-f]{0,4})\\])         # or a well formed IPv6 address\n        )\n        (?::[0-9]+)?                                            # Server port number (optional)\n        (?:[\\/|\\?]\n          (?:[\\w#!:\\.\\?\\+=&@$'~*,;\\/\\(\\)\\[\\]\\-]|%[0-9a-f]{2})   # The path and query (optional)\n        *)?\n      $/xi",
             "source": "preg_match()",
@@ -22,27 +22,27 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"FTP://\" . \"!%00\" x n Replayed on PCRE2 10.49: preg_match fails from length 62 (backtrack_limit 100000, JIT off). The risky part is: [\\w.\\-+%!$&'()*+,;=]|%[0-9a-f]{2} Hotspot offsets: 422-460 Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): replace nested quantifiers like (a+)+ with atomic groups (?>a+) or possessive quantifiers a++. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"FTP://\" . \"!%00\" x n Replayed on PCRE2 10.50: preg_match fails from length 62 (backtrack_limit 100000, JIT off). The risky part is: (?:[\\w\\.\\-\\+%!$&'\\(\\)*\\+,;=]|%[0-9a-f]{2})+ Hotspot offsets: 419-462 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\w\\.\\-\\+!$&'\\(\\)*\\+,;=]\" at offset 321 holds redundant elements.",
                     "hint": "Redundant elements: '+' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\w\\.\\-\\+%!$&'\\(\\)*\\+,;=]\" at offset 422 holds redundant elements.",
                     "hint": "Redundant elements: '+' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"[\\w\\.\\-\\+%!$&'\\(\\)*\\+,;=]\" and \"%[0-9a-f]{2}\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 422 has branches \"[\\w\\.\\-\\+%!$&'\\(\\)*\\+,;=]\" and \"%[0-9a-f]{2}\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -54,14 +54,14 @@
                 "suffix": "",
                 "n": 56,
                 "length": 62,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "FTP://!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00!%00",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/lib/Drupal/Component/Utility/UrlHelper.php#L453-L459",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/lib/Drupal/Component/Utility/UrlHelper.php#L455-L461",
             "snippet": [
                 {
-                    "number": 453,
+                    "number": 455,
                     "focus": false,
                     "runs": [
                         [
@@ -71,7 +71,7 @@
                     ]
                 },
                 {
-                    "number": 454,
+                    "number": 456,
                     "focus": false,
                     "runs": [
                         [
@@ -81,7 +81,7 @@
                     ]
                 },
                 {
-                    "number": 455,
+                    "number": 457,
                     "focus": false,
                     "runs": [
                         [
@@ -91,7 +91,7 @@
                     ]
                 },
                 {
-                    "number": 456,
+                    "number": 458,
                     "focus": true,
                     "runs": [
                         [
@@ -101,7 +101,7 @@
                     ]
                 },
                 {
-                    "number": 457,
+                    "number": 459,
                     "focus": false,
                     "runs": [
                         [
@@ -111,7 +111,7 @@
                     ]
                 },
                 {
-                    "number": 458,
+                    "number": 460,
                     "focus": false,
                     "runs": [
                         [
@@ -121,11 +121,286 @@
                     ]
                 },
                 {
-                    "number": 459,
+                    "number": 461,
                     "focus": false,
                     "runs": [
                         [
                             "        (?:                                                     # Userinfo (optional) which is typically",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-580f54f07c",
+            "file": "core/lib/Drupal/Component/Utility/Xss.php",
+            "line": 232,
+            "column": 21,
+            "pattern": "%^<\\s*(/\\s*)?([a-zA-Z0-9\\-]+)\\s*([^>]*)>?|(<!--.*?-->)$%",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"^<\\s*(/\\s*)?([a-zA-Z0-9\\-]+)\\s*([^>]*)>?\" matches whatever follows it, and \"(<!--.*?-->)$\" whatever precedes it.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"^(?:<\\s*(/\\s*)?([a-zA-Z0-9\\-]+)\\s*([^>]*)>?|(<!--.*?-->))$\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/lib/Drupal/Component/Utility/Xss.php#L229-L235",
+            "snippet": [
+                {
+                    "number": 229,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "      return '&lt;';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 230,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 231,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 232,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "    if (!preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "%",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "<",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "a",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "zA",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "Z0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9\\-",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ">",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ">",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "<!--",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "-->",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "%",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $string, $matches)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 233,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "      // Seriously malformed.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 234,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "      return '';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 235,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    }",
                             ""
                         ]
                     ]
@@ -145,15 +420,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 1 \"(\"[^\"]*(\"|$)|'[^']*('|$)||\\S)\" has an empty alternative at offset 207.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/lib/Drupal/Component/Utility/Xss.php#L385-L391",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/lib/Drupal/Component/Utility/Xss.php#L385-L391",
             "snippet": [
                 {
                     "number": 385,
@@ -241,41 +516,41 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"@IMPORTURL(\\\"\" . \"\\\"\\\"\" x n . \"!;\" Replayed on PCRE2 10.49: preg_match fails from length 28 (backtrack_limit 100000, JIT off). The risky part is: \\\\'|. Hotspot offsets: 17-22 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"@IMPORTURL(\\\"\" . \"\\\"\\\"\" x n . \"!;\" Replayed on PCRE2 10.50: preg_match fails from length 28 (backtrack_limit 100000, JIT off). The risky part is: (?:\\\"|.)* Hotspot offsets: 109-118 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\'\" and \".\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 17 has branches \"\\\\'\" and \".\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\\"\" and \".\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 30 has branches \"\\\\\"\" and \".\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\[\\)\\'\\\"]\" and \"[^'\")]\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 50 has branches \"\\\\[\\)\\'\\\"]\" and \"[^'\")]\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\'\" and \".\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 87 has branches \"\\'\" and \".\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\"\" and \".\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 112 has branches \"\\\"\" and \".\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -287,11 +562,11 @@
                 "suffix": "!;",
                 "n": 28,
                 "length": 28,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "@IMPORTURL(\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"!;",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/lib/Drupal/Core/Asset/CssCollectionOptimizerLazy.php#L188-L194",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/lib/Drupal/Core/Asset/CssCollectionOptimizerLazy.php#L188-L194",
             "snippet": [
                 {
                     "number": 188,
@@ -379,7 +654,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"a\" . \"00\" x n . \"!:\" Replayed on PCRE2 10.49: preg_match fails from length 19 (backtrack_limit 100000, JIT off). The risky part is: [a-zA-Z0-9_\\-]* Hotspot offsets: 7-21 Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"a\" . \"00\" x n . \"!:\" Replayed on PCRE2 10.50: preg_match fails from length 19 (backtrack_limit 100000, JIT off). The risky part is: ([a-zA-Z0-9_-]*[a-zA-Z0-9])* Hotspot offsets: 6-34 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -404,11 +679,11 @@
                 "suffix": "!:",
                 "n": 32,
                 "length": 19,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "a0000000000000000000000000000000000000000000000000000000000000000!:",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/lib/Drupal/Core/Template/ComponentNodeVisitor.php#L117-L123",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/lib/Drupal/Core/Template/ComponentNodeVisitor.php#L117-L123",
             "snippet": [
                 {
                     "number": 117,
@@ -482,7 +757,7 @@
                         ],
                         [
                             "(",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "[",
@@ -523,6 +798,118 @@
                         [
                             "*",
                             "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                        ],
+                        [
+                            "a",
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                        ],
+                        [
+                            "zA",
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                        ],
+                        [
+                            "Z0",
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                        ],
+                        [
+                            "9",
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                        ],
+                        [
+                            ":",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "a",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "z",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "a",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "zA",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "Z0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9_-",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "[",
@@ -567,118 +954,6 @@
                         [
                             "*",
                             "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ":",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "zA",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "Z0",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "9_-",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "zA",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "Z0",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "9",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "$",
@@ -743,7 +1018,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[a-zA-Z0-9:_-]*\" and \"[a-zA-Z0-9]?\" at offset 24 can be optimized: one character set is a subset of the other.",
                     "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -751,7 +1026,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/lib/Drupal/Core/Template/Loader/ComponentLoader.php#L28-L34",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/lib/Drupal/Core/Template/Loader/ComponentLoader.php#L28-L34",
             "snippet": [
                 {
                     "number": 28,
@@ -970,7 +1245,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\d+\" at offset 5 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -978,7 +1253,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/lib/Drupal/Core/Test/EnvironmentCleaner.php#L83-L89",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/lib/Drupal/Core/Test/EnvironmentCleaner.php#L83-L89",
             "snippet": [
                 {
                     "number": 83,
@@ -1114,10 +1389,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[+-]?((\\d+(\\.\\d*)?)|(\\.\\d+))$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/lib/Drupal/Core/Validation/Plugin/Validation/Constraint/PrimitiveTypeConstraintValidator.php#L46-L52",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/lib/Drupal/Core/Validation/Plugin/Validation/Constraint/PrimitiveTypeConstraintValidator.php#L46-L52",
             "snippet": [
                 {
                     "number": 46,
@@ -1316,7 +1596,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[_a-z]+\" at offset 1 and \"[_a-z0-9]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1324,7 +1604,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/modules/field/src/Entity/FieldStorageConfig.php#L269-L275",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/modules/field/src/Entity/FieldStorageConfig.php#L269-L275",
             "snippet": [
                 {
                     "number": 269,
@@ -1495,7 +1775,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[(_|\\.|\\-)]\" at offset 9 holds redundant elements.",
                     "hint": "Redundant elements: '|' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -1503,7 +1783,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/modules/file/src/EventSubscriber/FileEventSubscriber.php#L114-L120",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/modules/file/src/EventSubscriber/FileEventSubscriber.php#L114-L120",
             "snippet": [
                 {
                     "number": 114,
@@ -1659,7 +1939,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"0\" x n . \"!\" Replayed on PCRE2 10.49: preg_match fails from length 16 (backtrack_limit 100000, JIT off). The risky part is: [a-z0-9]+ Hotspot offsets: 2-11 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"0\" x n . \"!\" Replayed on PCRE2 10.50: preg_match fails from length 16 (backtrack_limit 100000, JIT off). The risky part is: ([a-z0-9]+([._][a-z0-9])* ?)+ Hotspot offsets: 1-30 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -1677,11 +1957,11 @@
                 "suffix": "!",
                 "n": 60,
                 "length": 16,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "000000000000000000000000000000000000000000000000000000000000!",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/modules/file/src/Plugin/Field/FieldType/FileItem.php#L264-L270",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/modules/file/src/Plugin/Field/FieldType/FileItem.php#L264-L270",
             "snippet": [
                 {
                     "number": 264,
@@ -1901,10 +2181,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(<.+?>)/s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/modules/filter/src/Plugin/Filter/FilterUrl.php#L153-L159",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/modules/filter/src/Plugin/Filter/FilterUrl.php#L153-L159",
             "snippet": [
                 {
                     "number": 153,
@@ -2039,7 +2324,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[a-z]+\" at offset 1 and \"[a-z_]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -2047,7 +2332,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/modules/jsonapi/src/Revisions/ResourceVersionRouteEnhancer.php#L61-L67",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/modules/jsonapi/src/Revisions/ResourceVersionRouteEnhancer.php#L61-L67",
             "snippet": [
                 {
                     "number": 61,
@@ -2334,15 +2619,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 1 \"(\"[^\"]*(\"|$)|'[^']*('|$)||\\S)\" has an empty alternative at offset 207.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/modules/link/src/AttributeXss.php#L129-L135",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/modules/link/src/AttributeXss.php#L129-L135",
             "snippet": [
                 {
                     "number": 129,
@@ -2429,15 +2714,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 1 \"(([a-z_]+)\\.|([a-z_]+)\\-([0-9a…\" has an empty alternative at offset 392.",
+                    "hint": "Write \"?\" inside the group if the empty string should be allowed, as in \"(a?)\" for \"(a|)\": outside, as in \"(a)?\", it leaves the group unset where it now captures \"\".",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/modules/locale/src/File/LocaleFile.php#L86-L92",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/modules/locale/src/File/LocaleFile.php#L86-L92",
             "snippet": [
                 {
                     "number": 86,
@@ -2531,14 +2816,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\'\" and \"[^']\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 189 has branches \"\\\\'\" and \"[^']\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\\"\" and \"[^\"]\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 205 has branches \"\\\\\"\" and \"[^\"]\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -2552,14 +2837,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\'\" and \"[^']\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 663 has branches \"\\\\'\" and \"[^']\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\\"\" and \"[^\"]\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 679 has branches \"\\\\\"\" and \"[^\"]\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -2567,7 +2852,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/modules/locale/src/LocaleJs.php#L190-L196",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/modules/locale/src/LocaleJs.php#L190-L196",
             "snippet": [
                 {
                     "number": 190,
@@ -2661,14 +2946,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\'\" and \"[^']\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 245 has branches \"\\\\'\" and \"[^']\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\\"\" and \"[^\"]\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 261 has branches \"\\\\\"\" and \"[^\"]\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -2682,14 +2967,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\'\" and \"[^']\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 513 has branches \"\\\\'\" and \"[^']\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\\"\" and \"[^\"]\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 635 has branches \"\\\\\"\" and \"[^\"]\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -2703,14 +2988,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\'\" and \"[^']\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1387 has branches \"\\\\'\" and \"[^']\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\\\\"\" and \"[^\"]\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1403 has branches \"\\\\\"\" and \"[^\"]\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -2718,7 +3003,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/modules/locale/src/LocaleJs.php#L201-L207",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/modules/locale/src/LocaleJs.php#L201-L207",
             "snippet": [
                 {
                     "number": 201,
@@ -2818,7 +3103,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/modules/locale/src/LocaleJs.php#L452-L458",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/modules/locale/src/LocaleJs.php#L452-L458",
             "snippet": [
                 {
                     "number": 452,
@@ -2981,7 +3266,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\d+\" at offset 25 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -2989,7 +3274,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/modules/mysql/src/Driver/Database/mysql/Connection.php#L285-L291",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/modules/mysql/src/Driver/Database/mysql/Connection.php#L285-L291",
             "snippet": [
                 {
                     "number": 285,
@@ -3181,7 +3466,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"EXT-0\" . \"-00\" x n . \"!\" Replayed on PCRE2 10.49: preg_match fails from length 51 (backtrack_limit 100000, JIT off). The risky part is: [a-z0-9]+ Hotspot offsets: 71-80 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"EXT-0\" . \"-00\" x n . \"!\" Replayed on PCRE2 10.50: preg_match fails from length 51 (backtrack_limit 100000, JIT off). The risky part is: (?:[_.-]?[a-z0-9]+)* Hotspot offsets: 62-82 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -3199,11 +3484,11 @@
                 "suffix": "!",
                 "n": 60,
                 "length": 51,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "EXT-0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/modules/package_manager/src/SandboxManagerBase.php#L130-L136",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/modules/package_manager/src/SandboxManagerBase.php#L130-L136",
             "snippet": [
                 {
                     "number": 130,
@@ -3547,7 +3832,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"0\" . \"-00\" x n . \"!/\" Replayed on PCRE2 10.49: preg_match fails from length 45 (backtrack_limit 100000, JIT off). The risky part is: [a-z0-9]+ Hotspot offsets: 16-25 Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"0\" . \"-00\" x n . \"!/\" Replayed on PCRE2 10.50: preg_match fails from length 45 (backtrack_limit 100000, JIT off). The risky part is: ([_.-]?[a-z0-9]+)* Hotspot offsets: 9-27 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -3572,11 +3857,11 @@
                 "suffix": "!/",
                 "n": 56,
                 "length": 45,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!/",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/modules/package_manager/src/SandboxManagerBase.php#L143-L149",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/modules/package_manager/src/SandboxManagerBase.php#L143-L149",
             "snippet": [
                 {
                     "number": 143,
@@ -3658,23 +3943,23 @@
                         ],
                         [
                             "(",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "[",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "_.-",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
                             "]",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "[",
@@ -3710,11 +3995,11 @@
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "\\/",
@@ -3750,79 +4035,79 @@
                         ],
                         [
                             "((",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "[",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "_.",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "]",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "?",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "|",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "-",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "{0,2}",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "[",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "a",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "z0",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "9",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "]",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "$",
@@ -3887,7 +4172,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\x{0}-\\x{2F}\\x{3A}-\\x{40}…\" at offset 7 holds redundant elements.",
                     "hint": "Redundant elements: '\\x0A' (covered by range '\\x00'-'/'), '\\x0A' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -3895,7 +4180,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/drupal/drupal/blob/fcadaa1ba7f87a34c5477b03977f1b24bff25b96/core/modules/views/src/Plugin/views/field/FieldPluginBase.php#L1889-L1895",
+            "permalink": "https://github.com/drupal/drupal/blob/48d8ee64fd19b472e2855c6e4740391d72da943b/core/modules/views/src/Plugin/views/field/FieldPluginBase.php#L1889-L1895",
             "snippet": [
                 {
                     "number": 1889,

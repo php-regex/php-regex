@@ -1,7 +1,7 @@
 {
     "repo": "WordPress/wordpress-develop",
     "github": "WordPress/wordpress-develop",
-    "sha": "6d03758b97570781d2b965ec7e6746a683a39521",
+    "sha": "caed40201389e313f80607dc50fe68f0ed7f7df4",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -21,14 +21,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^A-z0-9_\\-]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: '_' (covered by range 'A'-'z')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 2 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 }
@@ -36,7 +36,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-admin/includes/ajax-actions.php#L4299-L4305",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-admin/includes/ajax-actions.php#L4299-L4305",
             "snippet": [
                 {
                     "number": 4299,
@@ -163,14 +163,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^A-z0-9_\\-]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: '_' (covered by range 'A'-'z')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 2 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 }
@@ -178,7 +178,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-admin/includes/ajax-actions.php#L4394-L4400",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-admin/includes/ajax-actions.php#L4394-L4400",
             "snippet": [
                 {
                     "number": 4394,
@@ -305,7 +305,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\)?\" at offset 66 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -313,7 +313,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-admin/includes/class-ftp-pure.php#L106-L112",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-admin/includes/class-ftp-pure.php#L106-L112",
             "snippet": [
                 {
                     "number": 106,
@@ -636,7 +636,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\)?\" at offset 66 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -644,7 +644,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-admin/includes/class-ftp-sockets.php#L127-L133",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-admin/includes/class-ftp-sockets.php#L127-L133",
             "snippet": [
                 {
                     "number": 127,
@@ -980,7 +980,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-admin/includes/class-wp-debug-data.php#L550-L556",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-admin/includes/class-wp-debug-data.php#L550-L556",
             "snippet": [
                 {
                     "number": 550,
@@ -1115,7 +1115,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[a-z]{1}\" at offset 2 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -1128,7 +1128,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-admin/includes/class-wp-filesystem-base.php#L243-L249",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-admin/includes/class-wp-filesystem-base.php#L243-L249",
             "snippet": [
                 {
                     "number": 243,
@@ -1292,7 +1292,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-admin/includes/upgrade.php#L3062-L3068",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-admin/includes/upgrade.php#L3062-L3068",
             "snippet": [
                 {
                     "number": 3062,
@@ -1440,7 +1440,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/ID3/getid3.php#L1593-L1599",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/ID3/getid3.php#L1593-L1599",
             "snippet": [
                 {
                     "number": 1593,
@@ -1584,10 +1584,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)?/$#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/ID3/module.audio-video.quicktime.php#L1698-L1704",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/ID3/module.audio-video.quicktime.php#L1698-L1704",
             "snippet": [
                 {
                     "number": 1698,
@@ -1835,7 +1840,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/ID3/module.audio-video.riff.php#L1645-L1651",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/ID3/module.audio-video.riff.php#L1645-L1651",
             "snippet": [
                 {
                     "number": 1645,
@@ -2015,7 +2020,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/ID3/module.audio-video.riff.php#L1726-L1732",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/ID3/module.audio-video.riff.php#L1726-L1732",
             "snippet": [
                 {
                     "number": 1726,
@@ -2183,7 +2188,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"!\" x n . \"!\\x00\" Replayed on PCRE2 10.49: preg_match fails from length 17 (backtrack_limit 100000, JIT off). The risky part is: [^\\x00]+ Hotspot offsets: 2-10 Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"!\" x n . \"!\\x00\" Replayed on PCRE2 10.50: preg_match fails from length 17 (backtrack_limit 100000, JIT off). The risky part is: ([^\\x00]+)* Hotspot offsets: 1-12 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -2208,11 +2213,11 @@
                 "suffix": "!\\x00",
                 "n": 60,
                 "length": 17,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\u0000",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/ID3/module.tag.id3v2.php#L2080-L2086",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/ID3/module.tag.id3v2.php#L2080-L2086",
             "snippet": [
                 {
                     "number": 2080,
@@ -2266,7 +2271,7 @@
                         ],
                         [
                             "(",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "[^",
@@ -2283,6 +2288,46 @@
                         [
                             "+",
                             "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                        ],
+                        [
+                            "\\\\x00",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ")(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\\\x00",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             ")",
@@ -2305,48 +2350,8 @@
                             "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "\\\\x00",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
                             "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "*",
                             "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\\\x00",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             ")",
@@ -2432,7 +2437,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/PHPMailer/PHPMailer.php#L961-L967",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/PHPMailer/PHPMailer.php#L961-L967",
             "snippet": [
                 {
                     "number": 961,
@@ -2555,7 +2560,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(?:.*[a-f0-9][:\\]]){8,}\" at offset 516 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -2569,7 +2574,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(?:.*[a-f0-9]:){6,}\" at offset 606 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -2584,7 +2589,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/PHPMailer/PHPMailer.php#L1557-L1563",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/PHPMailer/PHPMailer.php#L1557-L1563",
             "snippet": [
                 {
                     "number": 1557,
@@ -2684,7 +2689,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/PHPMailer/PHPMailer.php#L1575-L1581",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/PHPMailer/PHPMailer.php#L1575-L1581",
             "snippet": [
                 {
                     "number": 1575,
@@ -2784,7 +2789,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/PHPMailer/PHPMailer.php#L1592-L1598",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/PHPMailer/PHPMailer.php#L1592-L1598",
             "snippet": [
                 {
                     "number": 1592,
@@ -2871,7 +2876,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(.+)*?\" at offset 47 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -2886,7 +2891,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/PHPMailer/PHPMailer.php#L2642-L2648",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/PHPMailer/PHPMailer.php#L2642-L2648",
             "snippet": [
                 {
                     "number": 2642,
@@ -3109,15 +3114,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 4 \"(\\.([^.\\\\/]+?)|)\" has an empty alternative at offset 38.",
+                    "hint": "Write \"?\" inside the group if the empty string should be allowed, as in \"(a?)\" for \"(a|)\": outside, as in \"(a)?\", it leaves the group unset where it now captures \"\".",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/PHPMailer/PHPMailer.php#L5241-L5247",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/PHPMailer/PHPMailer.php#L5241-L5247",
             "snippet": [
                 {
                     "number": 5241,
@@ -3357,7 +3362,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/PHPMailer/SMTP.php#L328-L334",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/PHPMailer/SMTP.php#L328-L334",
             "snippet": [
                 {
                     "number": 328,
@@ -3493,7 +3498,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/Requests/src/IdnaEncoder.php#L141-L147",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/Requests/src/IdnaEncoder.php#L141-L147",
             "snippet": [
                 {
                     "number": 141,
@@ -3633,10 +3638,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#(\\s+)#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/Requests/src/Requests.php#L765-L771",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/Requests/src/Requests.php#L765-L771",
             "snippet": [
                 {
                     "number": 765,
@@ -3764,7 +3774,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"0\" . \";=\" x n . \"!\\n\" Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off). The risky part is: (?:[\\w\\-]*)* Hotspot offsets: 33-44 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Quantifier repeats a subpattern that can match empty. This creates ambiguous backtracking paths and can be catastrophic. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Ensure the repeated subpattern consumes at least one character, or wrap it in (?>...) / use possessive quantifiers. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"0\" . \";=\" x n . \"!\\n\" Replayed on PCRE2 10.50: preg_match fails from length 31 (backtrack_limit 100000, JIT off). The risky part is: (?:;(?:[\\w-]*)(?:=(?:(?:[\\w-]*)*|\"(?:[^\\r\\n])*\"))?)* Hotspot offsets: 12-64 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -3783,7 +3793,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^([0-9a-f]+)(?:;(?:[\\w\\-]*)(?:=(?:(?:[\\w\\-]*)*|\"[^\\r\\n]*\"))?)*\\r\\n/i",
+                "optimized": "/^([0-9a-f]+)(?:;(?:[\\w-]*)(?:=(?:(?:[\\w-]*)*|\"[^\\r\\n]*\"))?)*\\r\\n/i",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]
@@ -3794,11 +3804,11 @@
                 "suffix": "!\\n",
                 "n": 56,
                 "length": 31,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/Requests/src/Requests.php#L853-L859",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/Requests/src/Requests.php#L853-L859",
             "snippet": [
                 {
                     "number": 853,
@@ -3856,26 +3866,62 @@
                         ],
                         [
                             "[",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "0",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "9a",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "f",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "(?:",
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                        ],
+                        [
+                            ";",
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                        ],
+                        [
+                            "(?:",
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                        ],
+                        [
+                            "\\w",
+                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                        ],
+                        [
+                            "-",
                             "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
@@ -3883,55 +3929,19 @@
                             "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
-                            "+",
+                            "*",
                             "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             ")(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\w",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")(?:",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "=",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "(?:",
+                            "(?:(?:",
                             "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
@@ -3964,11 +3974,11 @@
                         ],
                         [
                             "|",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "\"",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
                             "(?:",
@@ -3996,23 +4006,23 @@
                         ],
                         [
                             "\"",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
                             "))",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "\\r\\n",
@@ -4082,7 +4092,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"0\" . \";=\" x n . \"!\\n\" Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off). The risky part is: (?:[\\w\\-]*)* Hotspot offsets: 33-44 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Quantifier repeats a subpattern that can match empty. This creates ambiguous backtracking paths and can be catastrophic. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Ensure the repeated subpattern consumes at least one character, or wrap it in (?>...) / use possessive quantifiers. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"0\" . \";=\" x n . \"!\\n\" Replayed on PCRE2 10.50: preg_match fails from length 31 (backtrack_limit 100000, JIT off). The risky part is: (?:;(?:[\\w-]*)(?:=(?:(?:[\\w-]*)*|\"(?:[^\\r\\n])*\"))?)* Hotspot offsets: 12-64 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -4101,7 +4111,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^([0-9a-f]+)(?:;(?:[\\w\\-]*)(?:=(?:(?:[\\w\\-]*)*|\"[^\\r\\n]*\"))?)*\\r\\n/i",
+                "optimized": "/^([0-9a-f]+)(?:;(?:[\\w-]*)(?:=(?:(?:[\\w-]*)*|\"[^\\r\\n]*\"))?)*\\r\\n/i",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]
@@ -4112,11 +4122,11 @@
                 "suffix": "!\\n",
                 "n": 56,
                 "length": 31,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/Requests/src/Requests.php#L861-L867",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/Requests/src/Requests.php#L861-L867",
             "snippet": [
                 {
                     "number": 861,
@@ -4174,26 +4184,62 @@
                         ],
                         [
                             "[",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "0",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "9a",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "f",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "(?:",
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                        ],
+                        [
+                            ";",
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                        ],
+                        [
+                            "(?:",
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                        ],
+                        [
+                            "\\w",
+                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                        ],
+                        [
+                            "-",
                             "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
@@ -4201,55 +4247,19 @@
                             "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
-                            "+",
+                            "*",
                             "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             ")(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\w",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")(?:",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "=",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "(?:",
+                            "(?:(?:",
                             "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
@@ -4282,11 +4292,11 @@
                         ],
                         [
                             "|",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "\"",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
                             "(?:",
@@ -4314,23 +4324,23 @@
                         ],
                         [
                             "\"",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
                             "))",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "\\r\\n",
@@ -4419,7 +4429,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/SimplePie/src/Item.php#L2301-L2307",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/SimplePie/src/Item.php#L2301-L2307",
             "snippet": [
                 {
                     "number": 2301,
@@ -4710,7 +4720,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/SimplePie/src/Item.php#L2326-L2332",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/SimplePie/src/Item.php#L2326-L2332",
             "snippet": [
                 {
                     "number": 2326,
@@ -4982,7 +4992,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"</A\" . \" ! =\" x n Replayed on PCRE2 10.49: preg_match fails from length 47 (backtrack_limit 100000, JIT off). The risky part is: (?:[\\x09\\x0A\\x0B\\x0C\\x0D\\x20]*=[\\x09\\x0A\\x0B\\x0C\\x0D\\x20]*(?:\"(?:[^\"]*)\"|'(?:[^']*)'|(?:[^\\x09\\x0A\\x0B\\x0C\\x0D\\x20\\x22\\x27\\x3E][^\\x09\\x0A\\x0B\\x0C\\x0D\\x20\\x3E]*)?))? Hotspot offsets: 194-358 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"</A\" . \" ! =\" x n Replayed on PCRE2 10.50: preg_match fails from length 47 (backtrack_limit 100000, JIT off). The risky part is: (?:[\\x09\\x0A\\x0B\\x0C\\x0D\\x20]+[^\\x09\\x0A\\x0B\\x0C\\x0D\\x20\\x2F\\x3E][^\\x09\\x0A\\x0B\\x0C\\x0D\\x20\\x2F\\x3D\\x3E]*(?:[\\x09\\x0A\\x0B\\x0C\\x0D\\x20]*=[\\x09\\x0A\\x0B\\x0C\\x0D\\x20]*(?:\"(?:[^\"]*)\"|'(?:[^']*)'|(?:[^\\x09\\x0A\\x0B\\x0C\\x0D\\x20\\x22\\x27\\x3E][^\\x09\\x0A\\x0B\\x0C\\x0D\\x20\\x3E]*)?))?)* Hotspot offsets: 89-360 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -5000,11 +5010,11 @@
                 "suffix": "",
                 "n": 44,
                 "length": 47,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "</A ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! =",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/SimplePie/src/Sanitize.php#L418-L424",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/SimplePie/src/Sanitize.php#L418-L424",
             "snippet": [
                 {
                     "number": 418,
@@ -5104,7 +5114,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/SimplePie/src/Sanitize.php#L574-L580",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/SimplePie/src/Sanitize.php#L574-L580",
             "snippet": [
                 {
                     "number": 574,
@@ -5211,7 +5221,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/SimplePie/src/SimplePie.php#L2984-L2990",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/SimplePie/src/SimplePie.php#L2984-L2990",
             "snippet": [
                 {
                     "number": 2984,
@@ -5502,7 +5512,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/SimplePie/src/SimplePie.php#L3009-L3015",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/SimplePie/src/SimplePie.php#L3009-L3015",
             "snippet": [
                 {
                     "number": 3009,
@@ -5793,7 +5803,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/SimplePie/src/Source.php#L469-L475",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/SimplePie/src/Source.php#L469-L475",
             "snippet": [
                 {
                     "number": 469,
@@ -6084,7 +6094,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/SimplePie/src/Source.php#L485-L491",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/SimplePie/src/Source.php#L485-L491",
             "snippet": [
                 {
                     "number": 485,
@@ -6355,7 +6365,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s+\" at offset 7 and \"[^>]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -6363,7 +6373,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/blocks/cover.php#L150-L156",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/blocks/cover.php#L150-L156",
             "snippet": [
                 {
                     "number": 150,
@@ -6551,10 +6561,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\s*([\"'].*[^\\\\][\"'])\\s*:/Us",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/class-json.php#L823-L829",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/class-json.php#L823-L829",
             "snippet": [
                 {
                     "number": 823,
@@ -6746,14 +6761,14 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^\\s*(\\w+)\\s*:/Ui",
+                "optimized": "/^\\s*(\\w+)\\s*:/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/class-json.php#L832-L838",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/class-json.php#L832-L838",
             "snippet": [
                 {
                     "number": 832,
@@ -6918,20 +6933,20 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[\\/\\!]*?\" at offset 1 and \"[^<>]*?\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
             ],
             "rewrite": {
-                "optimized": "'<[\\/\\!]*?[^<>]*?>'i",
+                "optimized": "'<[\\/\\!]*?[^<>]*?>'",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/class-snoopy.php#L678-L684",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/class-snoopy.php#L678-L684",
             "snippet": [
                 {
                     "number": 678,
@@ -7087,10 +7102,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "|^(\\/)|",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/class-snoopy.php#L751-L757",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/class-snoopy.php#L751-L757",
             "snippet": [
                 {
                     "number": 751,
@@ -7218,7 +7238,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"</A\" . \" ! =\" x n Replayed on PCRE2 10.49: preg_match fails from length 47 (backtrack_limit 100000, JIT off). The risky part is: (?:[\\x09\\x0A\\x0B\\x0C\\x0D\\x20]*=[\\x09\\x0A\\x0B\\x0C\\x0D\\x20]*(?:\"(?:[^\"]*)\"|'(?:[^']*)'|(?:[^\\x09\\x0A\\x0B\\x0C\\x0D\\x20\\x22\\x27\\x3E][^\\x09\\x0A\\x0B\\x0C\\x0D\\x20\\x3E]*)?))? Hotspot offsets: 194-358 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"</A\" . \" ! =\" x n Replayed on PCRE2 10.50: preg_match fails from length 47 (backtrack_limit 100000, JIT off). The risky part is: (?:[\\x09\\x0A\\x0B\\x0C\\x0D\\x20]+[^\\x09\\x0A\\x0B\\x0C\\x0D\\x20\\x2F\\x3E][^\\x09\\x0A\\x0B\\x0C\\x0D\\x20\\x2F\\x3D\\x3E]*(?:[\\x09\\x0A\\x0B\\x0C\\x0D\\x20]*=[\\x09\\x0A\\x0B\\x0C\\x0D\\x20]*(?:\"(?:[^\"]*)\"|'(?:[^']*)'|(?:[^\\x09\\x0A\\x0B\\x0C\\x0D\\x20\\x22\\x27\\x3E][^\\x09\\x0A\\x0B\\x0C\\x0D\\x20\\x3E]*)?))?)* Hotspot offsets: 89-360 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -7236,11 +7256,11 @@
                 "suffix": "",
                 "n": 44,
                 "length": 47,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "</A ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! =",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/class-wp-simplepie-sanitize-kses.php#L39-L45",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/class-wp-simplepie-sanitize-kses.php#L39-L45",
             "snippet": [
                 {
                     "number": 39,
@@ -7327,14 +7347,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[A-z0-9\\/_-]\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: '_' (covered by range 'A'-'z')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 2 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 }
@@ -7342,7 +7362,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/class-wp-theme.php#L1986-L1992",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/class-wp-theme.php#L1986-L1992",
             "snippet": [
                 {
                     "number": 1986,
@@ -7502,7 +7522,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/class-wp-xmlrpc-server.php#L7270-L7276",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/class-wp-xmlrpc-server.php#L7270-L7276",
             "snippet": [
                 {
                     "number": 7270,
@@ -7658,7 +7678,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/class-wpdb.php#L2119-L2125",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/class-wpdb.php#L2119-L2125",
             "snippet": [
                 {
                     "number": 2119,
@@ -7894,7 +7914,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/class-wpdb.php#L3901-L3907",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/class-wpdb.php#L3901-L3907",
             "snippet": [
                 {
                     "number": 3901,
@@ -8056,7 +8076,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\s+LOW_PRIORITY\" and \"\\s+QUICK\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 206 has branches \"\\s+LOW_PRIORITY\" and \"\\s+QUICK\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -8064,7 +8084,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/class-wpdb.php#L3908-L3914",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/class-wpdb.php#L3908-L3914",
             "snippet": [
                 {
                     "number": 3908,
@@ -8159,7 +8179,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/class-wpdb.php#L3933-L3939",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/class-wpdb.php#L3933-L3939",
             "snippet": [
                 {
                     "number": 3933,
@@ -8525,34 +8545,34 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".*\" and \"\\s+\" at offset 181 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".*\" and \"\\s+\" at offset 356 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".*\" and \"\\s+\" at offset 376 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
             ],
             "rewrite": {
-                "optimized": "/^\\s*(?:(?:EXPLAIN\\s+(?:EXTENDED\\s+)?)?SELECT.*?\\s+FROM|DESCRIBE|DESC|EXPLAIN|HANDLER|(?:LOCK|UNLOCK)\\s+TABLES?|(?:RENAME|OPTIMIZE|BACKUP|RESTORE|CHECK|CHECKSUM|ANALYZE|REPAIR).*\\s+TABLE|TRUNCATE(?:\\s+TABLE)?|CREATE(?:\\s+TEMPORARY)?\\s+TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?|ALTER(?:\\s+IGNORE)?\\s+TABLE|DROP\\s+TABLE(?:\\s+IF\\s+EXISTS)?|CREATE(?:\\s+\\w+)?\\s+INDEX.*\\s+ON|DROP\\s+INDEX.*\\s+ON|LOAD\\s+DATA.*INFILE.*INTO\\s+TABLE|(?:GRANT|REVOKE).*ON\\s+TABLE|SHOW\\s+(?:.*FROM|.*TABLE))\\s+\\(*\\s*((?:[0-9a-zA-Z$_.`\\-]|[\\xC2-\\xDF][\\x80-\\xBF])+)\\s*\\)*/is",
+                "optimized": "/^\\s*(?:(?:EXPLAIN\\s+(?:EXTENDED\\s+)?)?SELECT.*?\\s+FROM|DESCRIBE|DESC|EXPLAIN|HANDLER|(?:LOCK|UNLOCK)\\s+TABLES?|(?:RENAME|OPTIMIZE|BACKUP|RESTORE|CHECK|CHECKSUM|ANALYZE|REPAIR).*\\s+TABLE|TRUNCATE(?:\\s+TABLE)?|CREATE(?:\\s+TEMPORARY)?\\s+TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?|ALTER(?:\\s+IGNORE)?\\s+TABLE|DROP\\s+TABLE(?:\\s+IF\\s+EXISTS)?|CREATE(?:\\s+\\w+)?\\s+INDEX.*\\s+ON|DROP\\s+INDEX.*\\s+ON|LOAD\\s+DATA.*INFILE.*INTO\\s+TABLE|(?:GRANT|REVOKE).*ON\\s+TABLE|SHOW\\s+(?:.*FROM|.*TABLE))\\s+\\(*\\s*((?:[0-9a-zA-Z$_.`-]|[\\xC2-\\xDF][\\x80-\\xBF])+)\\s*\\)*/is",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/class-wpdb.php#L3939-L3945",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/class-wpdb.php#L3939-L3945",
             "snippet": [
                 {
                     "number": 3939,
@@ -8629,7 +8649,7 @@
         {
             "id": "f-1f56565604",
             "file": "src/wp-includes/comment.php",
-            "line": 3386,
+            "line": 3388,
             "column": 19,
             "pattern": "#(image|audio|video|model)/#is",
             "source": "preg_match()",
@@ -8652,10 +8672,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/comment.php#L3383-L3389",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/comment.php#L3385-L3391",
             "snippet": [
                 {
-                    "number": 3383,
+                    "number": 3385,
                     "focus": false,
                     "runs": [
                         [
@@ -8665,7 +8685,7 @@
                     ]
                 },
                 {
-                    "number": 3384,
+                    "number": 3386,
                     "focus": false,
                     "runs": [
                         [
@@ -8675,7 +8695,7 @@
                     ]
                 },
                 {
-                    "number": 3385,
+                    "number": 3387,
                     "focus": false,
                     "runs": [
                         [
@@ -8685,7 +8705,7 @@
                     ]
                 },
                 {
-                    "number": 3386,
+                    "number": 3388,
                     "focus": true,
                     "runs": [
                         [
@@ -8759,7 +8779,7 @@
                     ]
                 },
                 {
-                    "number": 3387,
+                    "number": 3389,
                     "focus": false,
                     "runs": [
                         [
@@ -8769,7 +8789,7 @@
                     ]
                 },
                 {
-                    "number": 3388,
+                    "number": 3390,
                     "focus": false,
                     "runs": [
                         [
@@ -8779,7 +8799,7 @@
                     ]
                 },
                 {
-                    "number": 3389,
+                    "number": 3391,
                     "focus": false,
                     "runs": [
                         [
@@ -8793,7 +8813,7 @@
         {
             "id": "f-3b5b5e179e",
             "file": "src/wp-includes/deprecated.php",
-            "line": 5158,
+            "line": 5162,
             "column": 17,
             "pattern": "/^#?([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})$/",
             "source": "preg_match()",
@@ -8803,28 +8823,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[0-9a-fA-F]{1}\" at offset 4 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[0-9a-fA-F]{1}\" at offset 20 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[0-9a-fA-F]{1}\" at offset 36 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[0-9a-fA-F]{1}\" at offset 52 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -8837,10 +8857,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/deprecated.php#L5155-L5161",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/deprecated.php#L5159-L5165",
             "snippet": [
                 {
-                    "number": 5155,
+                    "number": 5159,
                     "focus": false,
                     "runs": [
                         [
@@ -8850,7 +8870,7 @@
                     ]
                 },
                 {
-                    "number": 5156,
+                    "number": 5160,
                     "focus": false,
                     "runs": [
                         [
@@ -8860,7 +8880,7 @@
                     ]
                 },
                 {
-                    "number": 5157,
+                    "number": 5161,
                     "focus": false,
                     "runs": [
                         [
@@ -8870,7 +8890,7 @@
                     ]
                 },
                 {
-                    "number": 5158,
+                    "number": 5162,
                     "focus": true,
                     "runs": [
                         [
@@ -9096,7 +9116,7 @@
                     ]
                 },
                 {
-                    "number": 5159,
+                    "number": 5163,
                     "focus": false,
                     "runs": [
                         [
@@ -9106,7 +9126,7 @@
                     ]
                 },
                 {
-                    "number": 5160,
+                    "number": 5164,
                     "focus": false,
                     "runs": [
                         [
@@ -9116,7 +9136,7 @@
                     ]
                 },
                 {
-                    "number": 5161,
+                    "number": 5165,
                     "focus": false,
                     "runs": [
                         [
@@ -9130,7 +9150,7 @@
         {
             "id": "f-c3328fb873",
             "file": "src/wp-includes/deprecated.php",
-            "line": 5175,
+            "line": 5179,
             "column": 17,
             "pattern": "/^#?([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})$/",
             "source": "preg_match()",
@@ -9140,21 +9160,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[0-9a-fA-F]{1}\" at offset 4 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[0-9a-fA-F]{1}\" at offset 20 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[0-9a-fA-F]{1}\" at offset 36 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -9167,10 +9187,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/deprecated.php#L5172-L5178",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/deprecated.php#L5176-L5182",
             "snippet": [
                 {
-                    "number": 5172,
+                    "number": 5176,
                     "focus": false,
                     "runs": [
                         [
@@ -9180,7 +9200,7 @@
                     ]
                 },
                 {
-                    "number": 5173,
+                    "number": 5177,
                     "focus": false,
                     "runs": [
                         [
@@ -9190,7 +9210,7 @@
                     ]
                 },
                 {
-                    "number": 5174,
+                    "number": 5178,
                     "focus": false,
                     "runs": [
                         [
@@ -9200,7 +9220,7 @@
                     ]
                 },
                 {
-                    "number": 5175,
+                    "number": 5179,
                     "focus": true,
                     "runs": [
                         [
@@ -9382,7 +9402,7 @@
                     ]
                 },
                 {
-                    "number": 5176,
+                    "number": 5180,
                     "focus": false,
                     "runs": [
                         [
@@ -9392,7 +9412,7 @@
                     ]
                 },
                 {
-                    "number": 5177,
+                    "number": 5181,
                     "focus": false,
                     "runs": [
                         [
@@ -9402,7 +9422,7 @@
                     ]
                 },
                 {
-                    "number": 5178,
+                    "number": 5182,
                     "focus": false,
                     "runs": [
                         [
@@ -9439,7 +9459,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/embed.php#L963-L969",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/embed.php#L963-L969",
             "snippet": [
                 {
                     "number": 963,
@@ -9623,14 +9643,14 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\p{Zs}#iu",
+                "optimized": "#\\p{Zs}#u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/formatting.php#L2060-L2066",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/formatting.php#L2060-L2066",
             "snippet": [
                 {
                     "number": 2060,
@@ -9745,7 +9765,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[0-9]{1}\" at offset 2 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -9758,7 +9778,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/formatting.php#L2650-L2656",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/formatting.php#L2650-L2656",
             "snippet": [
                 {
                     "number": 2650,
@@ -9902,7 +9922,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"<a-\" . \"-\" x n . \"!>\" Replayed on PCRE2 10.49: preg_match fails from length 20 (backtrack_limit 100000, JIT off). The risky part is: [a-z0-9._\\-]+ Hotspot offsets: 33-45 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): replace nested quantifiers like (a+)+ with atomic groups (?>a+) or possessive quantifiers a++. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"<a-\" . \"-\" x n . \"!>\" Replayed on PCRE2 10.50: preg_match fails from length 20 (backtrack_limit 100000, JIT off). The risky part is: (?:[a-z0-9._-]+)+ Hotspot offsets: 30-47 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -9920,11 +9940,11 @@
                 "suffix": "!>",
                 "n": 60,
                 "length": 20,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "<a-------------------------------------------------------------!>",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/formatting.php#L2667-L2673",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/formatting.php#L2667-L2673",
             "snippet": [
                 {
                     "number": 2667,
@@ -10024,7 +10044,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/formatting.php#L3271-L3277",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/formatting.php#L3271-L3277",
             "snippet": [
                 {
                     "number": 3271,
@@ -10201,7 +10221,7 @@
         {
             "id": "f-f899f77e4d",
             "file": "src/wp-includes/formatting.php",
-            "line": 4963,
+            "line": 4965,
             "column": 23,
             "pattern": "|^(https?:)?//[^/]+(/?.*)|i",
             "source": "preg_replace()",
@@ -10211,7 +10231,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"/?\" at offset 19 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -10219,10 +10239,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/formatting.php#L4960-L4966",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/formatting.php#L4962-L4968",
             "snippet": [
                 {
-                    "number": 4960,
+                    "number": 4962,
                     "focus": false,
                     "runs": [
                         [
@@ -10232,7 +10252,7 @@
                     ]
                 },
                 {
-                    "number": 4961,
+                    "number": 4963,
                     "focus": false,
                     "runs": [
                         [
@@ -10242,7 +10262,7 @@
                     ]
                 },
                 {
-                    "number": 4962,
+                    "number": 4964,
                     "focus": false,
                     "runs": [
                         [
@@ -10252,7 +10272,7 @@
                     ]
                 },
                 {
-                    "number": 4963,
+                    "number": 4965,
                     "focus": true,
                     "runs": [
                         [
@@ -10358,7 +10378,7 @@
                     ]
                 },
                 {
-                    "number": 4964,
+                    "number": 4966,
                     "focus": false,
                     "runs": [
                         [
@@ -10368,7 +10388,7 @@
                     ]
                 },
                 {
-                    "number": 4965,
+                    "number": 4967,
                     "focus": false,
                     "runs": [
                         [
@@ -10378,7 +10398,7 @@
                     ]
                 },
                 {
-                    "number": 4966,
+                    "number": 4968,
                     "focus": false,
                     "runs": [
                         [
@@ -10402,15 +10422,15 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.multibyteInClassWithoutU",
-                    "message": "Character class holds \"«\", which without /u is the bytes \\xC2 \\xAB: the class matches each byte on its own.",
+                    "message": "Character class holds \"«\" at offset 75, which without /u is the bytes \\xC2 \\xAB: the class matches each byte on its own.",
                     "hint": "Add the /u flag; write the bytes as \\x escapes if bytes are meant.",
                     "docs": "https://php-regex.com/reference/rules/multibyte-character-in-a-class/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\d\" at offset 46 is covered by \"\\w\".",
+                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
@@ -10423,7 +10443,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"[^`!()\\[\\]{}:'\".,<>«»“”‘’\\s]\" and \"(?:[:]\\d+)?/?\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 56 has branches \"[^`!()\\[\\]{}:'\".,<>«»“”‘’\\s]\" and \"(?:[:]\\d+)?/?\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -10431,7 +10451,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/functions.php#L860-L866",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/functions.php#L860-L866",
             "snippet": [
                 {
                     "number": 860,
@@ -10518,78 +10538,43 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\x00-\\x2f\\x3a-\\x40\\x5b-\\x60…\" at offset 51 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (covered by range '\\x00'-'/'), '\\x09' (covered by range '\\x00'-'/'), '\\x0B' (covered by range '\\x00'-'/'), '\\x0C' (covered by range '\\x00'-'/') (and 18 more).",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
-                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^\\x00-\\x2f\\x3a-\\x40\\x5b-\\x60…\" at offset 330 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (covered by range '\\x00'-'/'), '\\x09' (covered by range '\\x00'-'/'), '\\x0B' (covered by range '\\x00'-'/'), '\\x0C' (covered by range '\\x00'-'/') (and 19 more).",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
-                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\x00-\\x2f\\x3a-\\x40\\x5b-\\x60…\" at offset 605 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (covered by range '\\x00'-'/'), '\\x09' (covered by range '\\x00'-'/'), '\\x0B' (covered by range '\\x00'-'/'), '\\x0C' (covered by range '\\x00'-'/') (and 18 more).",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
-                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^\\x00-\\x2f\\x3a-\\x40\\x5b-\\x60…\" at offset 880 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (covered by range '\\x00'-'/'), '\\x09' (covered by range '\\x00'-'/'), '\\x0B' (covered by range '\\x00'-'/'), '\\x0C' (covered by range '\\x00'-'/') (and 19 more).",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
-                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^\\x00-\\x2f\\x3a-\\x40\\x5b-\\x60…\" at offset 1206 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (covered by range '\\x00'-'/'), '\\x09' (covered by range '\\x00'-'/'), '\\x0B' (covered by range '\\x00'-'/'), '\\x0C' (covered by range '\\x00'-'/') (and 19 more).",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
-                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/functions.php#L5564-L5570",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/functions.php#L5564-L5570",
             "snippet": [
                 {
                     "number": 5564,
@@ -10676,7 +10661,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"/?\" at offset 10 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -10684,7 +10669,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/functions.php#L6711-L6717",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/functions.php#L6711-L6717",
             "snippet": [
                 {
                     "number": 6711,
@@ -10844,10 +10829,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#/[^/]*$#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/functions.php#L6716-L6722",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/functions.php#L6716-L6722",
             "snippet": [
                 {
                     "number": 6716,
@@ -10987,10 +10977,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#/[^/]*$#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/functions.php#L6728-L6734",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/functions.php#L6728-L6734",
             "snippet": [
                 {
                     "number": 6728,
@@ -11133,7 +11128,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/html-api/class-wp-html-tag-processor.php#L4028-L4034",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/html-api/class-wp-html-tag-processor.php#L4028-L4034",
             "snippet": [
                 {
                     "number": 4028,
@@ -11272,15 +11267,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 7 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/interactivity-api/class-wp-interactivity-api.php#L1006-L1012",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/interactivity-api/class-wp-interactivity-api.php#L1006-L1012",
             "snippet": [
                 {
                     "number": 1006,
@@ -11423,15 +11418,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 7 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/interactivity-api/class-wp-interactivity-api.php#L1159-L1165",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/interactivity-api/class-wp-interactivity-api.php#L1159-L1165",
             "snippet": [
                 {
                     "number": 1159,
@@ -11578,7 +11573,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/link-template.php#L4623-L4629",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/link-template.php#L4623-L4629",
             "snippet": [
                 {
                     "number": 4623,
@@ -11724,7 +11719,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[^>]*\" and \"\\/?\" at offset 85 can be optimized: one character set is a subset of the other.",
                     "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -11737,7 +11732,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L307-L313",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L307-L313",
             "snippet": [
                 {
                     "number": 307,
@@ -12003,7 +11998,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Quantifier \"*\" is lazy under the U flag and ends the pattern, so it always matches its minimum.",
+                    "message": "Quantifier \"*\" in \"[^>]*\" at offset 27 is lazy under the U flag and ends the pattern, so it always matches its minimum.",
                     "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -12016,7 +12011,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L315-L321",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L315-L321",
             "snippet": [
                 {
                     "number": 315,
@@ -12195,7 +12190,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[^>]*\" and \"\\/?\" at offset 39 can be optimized: one character set is a subset of the other.",
                     "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -12203,7 +12198,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L554-L560",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L554-L560",
             "snippet": [
                 {
                     "number": 554,
@@ -12303,7 +12298,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/6d03758b97570781d2b965ec7e6746a683a39521/src/wp-includes/script-loader.php#L4368-L4374",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/caed40201389e313f80607dc50fe68f0ed7f7df4/src/wp-includes/script-loader.php#L4368-L4374",
             "snippet": [
                 {
                     "number": 4368,

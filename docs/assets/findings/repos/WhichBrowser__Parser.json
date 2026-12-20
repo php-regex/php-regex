@@ -21,7 +21,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.overlap",
-                    "message": "Alternation branches \"US\" and \"USA\" overlap.",
+                    "message": "Alternation at offset 13 has branches \"US\" and \"USA\" that overlap.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-alternation-branches/"
                 }
@@ -247,7 +247,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.overlap",
-                    "message": "Alternation branches \"smart\" and \"smartphone\" overlap.",
+                    "message": "Alternation at offset 3 has branches \"smart\" and \"smartphone\" that overlap.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-alternation-branches/"
                 }
@@ -477,7 +477,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \" ?\" at offset 100 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -844,14 +844,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \" ?\" at offset 65 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \" ?\" at offset 73 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1512,7 +1512,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \" ?\" at offset 50 and \"[^;]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1879,7 +1879,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[WAP|[A-Z]\" at offset 21 holds redundant elements.",
                     "hint": "Redundant elements: 'W' (covered by range 'A'-'Z'), 'A' (covered by range 'A'-'Z'), 'P' (covered by range 'A'-'Z')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
@@ -1892,7 +1892,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/(?:Obigo|Teleca)[\\- ]([WAP|[A-Z])?0?([0-9.]+[A-Z]?)[0-9]?(?:[\\/;]|$)/ui",
+                "optimized": "/(?:Obigo|Teleca)[- ]([WAP|[A-Z])?0?([0-9.]+[A-Z]?)[0-9]?(?:[\\/;]|$)/ui",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]
@@ -2190,7 +2190,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[0-9]+\" at offset 9 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -2624,14 +2624,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag 'U' is redundant; it is already set by an earlier inline flag group.",
+                    "message": "Inline flag 'U' in \"(?U)\" at offset 13 is redundant; it is already set by an earlier inline flag group.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Quantifier \"+\" is lazy under the U flag and ends the pattern, so it always matches its minimum.",
+                    "message": "Quantifier \"+\" in \"[0-9.]+\" at offset 91 is lazy under the U flag and ends the pattern, so it always matches its minimum.",
                     "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -2922,14 +2922,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag 'U' is redundant; it is already set by an earlier inline flag group.",
+                    "message": "Inline flag 'U' in \"(?U)\" at offset 13 is redundant; it is already set by an earlier inline flag group.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Quantifier \"+\" is lazy under the U flag and ends the pattern, so it always matches its minimum.",
+                    "message": "Quantifier \"+\" in \"[0-9.]+\" at offset 81 is lazy under the U flag and ends the pattern, so it always matches its minimum.",
                     "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -3212,14 +3212,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag 'U' is redundant; it is already set by an earlier inline flag group.",
+                    "message": "Inline flag 'U' in \"(?U)\" at offset 13 is redundant; it is already set by an earlier inline flag group.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Quantifier \"+\" is lazy under the U flag and ends the pattern, so it always matches its minimum.",
+                    "message": "Quantifier \"+\" in \"[0-9.]+\" at offset 75 is lazy under the U flag and ends the pattern, so it always matches its minimum.",
                     "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -3482,7 +3482,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\s|\\/|;|\\)]\" at offset 20 holds redundant elements.",
                     "hint": "Redundant elements: '|' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -3654,7 +3654,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/《붉은별》\\/([0-9.]*)/u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Os.php#L2273-L2279",

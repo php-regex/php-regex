@@ -1,7 +1,7 @@
 {
     "repo": "processwire/processwire",
     "github": "processwire/processwire",
-    "sha": "8327877195e05656fd71005c12ba3da083e39e62",
+    "sha": "fbd5f44a8782a54193f5f278638a1675b093fa2a",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -22,7 +22,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"0\" x n Replayed on PCRE2 10.49: preg_match fails from length 15 (backtrack_limit 100000, JIT off). The risky part is: [_|a-zA-Z0-9]+ Hotspot offsets: 1-15 Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"0\" x n Replayed on PCRE2 10.50: preg_match fails from length 15 (backtrack_limit 100000, JIT off). The risky part is: ([_|a-zA-Z0-9]+)* Hotspot offsets: 0-17 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -40,11 +40,11 @@
                 "suffix": "",
                 "n": 60,
                 "length": 15,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "000000000000000000000000000000000000000000000000000000000000",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/Field.php#L1069-L1075",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Field.php#L1069-L1075",
             "snippet": [
                 {
                     "number": 1069,
@@ -146,71 +146,67 @@
                         ],
                         [
                             "(",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "-._|a",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "zA",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "Z0",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "9",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
-                        ],
-                        [
-                            "(",
                             "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "[",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
-                            "=!%*<>",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "-._|a",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "zA",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "Z0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9",
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "]",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "=!%*<>",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             ")",
@@ -288,7 +284,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/FileCompiler.php#L284-L290",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/FileCompiler.php#L284-L290",
             "snippet": [
                 {
                     "number": 284,
@@ -460,7 +456,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/FileCompiler.php#L287-L293",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/FileCompiler.php#L287-L293",
             "snippet": [
                 {
                     "number": 287,
@@ -619,7 +615,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[\"']?\" at offset 102 and \"[^;\\r\\n]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -627,7 +623,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/FileCompiler.php#L615-L621",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/FileCompiler.php#L615-L621",
             "snippet": [
                 {
                     "number": 615,
@@ -714,15 +710,29 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\r\" at offset 3 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 5 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\t\" at offset 7 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/Sanitizer.php#L603-L609",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L603-L609",
             "snippet": [
                 {
                     "number": 603,
@@ -845,15 +855,22 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 3 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\d\" at offset 8 is covered by \"\\w\".",
+                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/Sanitizer.php#L609-L615",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L609-L615",
             "snippet": [
                 {
                     "number": 609,
@@ -989,7 +1006,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/Sanitizer.php#L2114-L2120",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L2114-L2120",
             "snippet": [
                 {
                     "number": 2114,
@@ -1089,7 +1106,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/Sanitizer.php#L2122-L2128",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L2122-L2128",
             "snippet": [
                 {
                     "number": 2122,
@@ -1216,15 +1233,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\d\" at offset 5 is covered by \"\\w\".",
+                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/Sanitizer.php#L2130-L2136",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L2130-L2136",
             "snippet": [
                 {
                     "number": 2130,
@@ -1345,7 +1362,7 @@
         {
             "id": "f-64f937104c",
             "file": "wire/core/Sanitizer.php",
-            "line": 2758,
+            "line": 2772,
             "column": 29,
             "pattern": "/\"([^\"]+)\"/s",
             "source": "preg_replace()",
@@ -1368,10 +1385,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/Sanitizer.php#L2755-L2761",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L2769-L2775",
             "snippet": [
                 {
-                    "number": 2755,
+                    "number": 2769,
                     "focus": false,
                     "runs": [
                         [
@@ -1381,7 +1398,7 @@
                     ]
                 },
                 {
-                    "number": 2756,
+                    "number": 2770,
                     "focus": false,
                     "runs": [
                         [
@@ -1391,7 +1408,7 @@
                     ]
                 },
                 {
-                    "number": 2757,
+                    "number": 2771,
                     "focus": false,
                     "runs": [
                         [
@@ -1401,7 +1418,7 @@
                     ]
                 },
                 {
-                    "number": 2758,
+                    "number": 2772,
                     "focus": true,
                     "runs": [
                         [
@@ -1467,7 +1484,7 @@
                     ]
                 },
                 {
-                    "number": 2759,
+                    "number": 2773,
                     "focus": false,
                     "runs": [
                         [
@@ -1477,7 +1494,7 @@
                     ]
                 },
                 {
-                    "number": 2760,
+                    "number": 2774,
                     "focus": false,
                     "runs": [
                         [
@@ -1487,7 +1504,7 @@
                     ]
                 },
                 {
-                    "number": 2761,
+                    "number": 2775,
                     "focus": false,
                     "runs": [
                         [
@@ -1501,7 +1518,7 @@
         {
             "id": "f-2e6b3e4fa8",
             "file": "wire/core/Sanitizer.php",
-            "line": 3826,
+            "line": 3847,
             "column": 7,
             "pattern": "!(?:\\xF0[\\x90-\\xBF][\\x80-\\xBF]{2}|[\\xF1-\\xF3][\\x80-\\xBF]{3}|\\xF4[\\x80-\\x8F][\\x80-\\xBF]{2})!s",
             "source": "preg_replace()",
@@ -1524,10 +1541,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/Sanitizer.php#L3823-L3829",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L3844-L3850",
             "snippet": [
                 {
-                    "number": 3823,
+                    "number": 3844,
                     "focus": false,
                     "runs": [
                         [
@@ -1537,7 +1554,7 @@
                     ]
                 },
                 {
-                    "number": 3824,
+                    "number": 3845,
                     "focus": false,
                     "runs": [
                         [
@@ -1547,7 +1564,7 @@
                     ]
                 },
                 {
-                    "number": 3825,
+                    "number": 3846,
                     "focus": false,
                     "runs": [
                         [
@@ -1557,7 +1574,7 @@
                     ]
                 },
                 {
-                    "number": 3826,
+                    "number": 3847,
                     "focus": true,
                     "runs": [
                         [
@@ -1567,7 +1584,7 @@
                     ]
                 },
                 {
-                    "number": 3827,
+                    "number": 3848,
                     "focus": false,
                     "runs": [
                         [
@@ -1577,7 +1594,7 @@
                     ]
                 },
                 {
-                    "number": 3828,
+                    "number": 3849,
                     "focus": false,
                     "runs": [
                         [
@@ -1587,7 +1604,7 @@
                     ]
                 },
                 {
-                    "number": 3829,
+                    "number": 3850,
                     "focus": false,
                     "runs": [
                         [
@@ -1601,7 +1618,7 @@
         {
             "id": "f-c717854ad1",
             "file": "wire/core/Sanitizer.php",
-            "line": 5080,
+            "line": 5101,
             "column": 51,
             "pattern": "/\\d+[-–\\d,. ]*/",
             "source": "preg_replace()",
@@ -1611,14 +1628,14 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.multibyteInClassWithoutU",
-                    "message": "Character class holds \"–\", which without /u is the bytes \\xE2 \\x80 \\x93: the class matches each byte on its own.",
+                    "message": "Character class holds \"–\" at offset 5, which without /u is the bytes \\xE2 \\x80 \\x93: the class matches each byte on its own.",
                     "hint": "Add the /u flag; write the bytes as \\x escapes if bytes are meant.",
                     "docs": "https://php-regex.com/reference/rules/multibyte-character-in-a-class/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\d+\" at offset 0 and \"[-–\\d,. ]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1626,10 +1643,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/Sanitizer.php#L5077-L5083",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L5098-L5104",
             "snippet": [
                 {
-                    "number": 5077,
+                    "number": 5098,
                     "focus": false,
                     "runs": [
                         [
@@ -1639,7 +1656,7 @@
                     ]
                 },
                 {
-                    "number": 5078,
+                    "number": 5099,
                     "focus": false,
                     "runs": [
                         [
@@ -1649,7 +1666,7 @@
                     ]
                 },
                 {
-                    "number": 5079,
+                    "number": 5100,
                     "focus": false,
                     "runs": [
                         [
@@ -1659,7 +1676,7 @@
                     ]
                 },
                 {
-                    "number": 5080,
+                    "number": 5101,
                     "focus": true,
                     "runs": [
                         [
@@ -1721,7 +1738,7 @@
                     ]
                 },
                 {
-                    "number": 5081,
+                    "number": 5102,
                     "focus": false,
                     "runs": [
                         [
@@ -1731,7 +1748,7 @@
                     ]
                 },
                 {
-                    "number": 5082,
+                    "number": 5103,
                     "focus": false,
                     "runs": [
                         [
@@ -1741,7 +1758,7 @@
                     ]
                 },
                 {
-                    "number": 5083,
+                    "number": 5104,
                     "focus": false,
                     "runs": [
                         [
@@ -1755,7 +1772,7 @@
         {
             "id": "f-7e73a74643",
             "file": "wire/core/Sanitizer.php",
-            "line": 5203,
+            "line": 5224,
             "column": 34,
             "pattern": "!([-−])(\\d+)!",
             "source": "preg_match_all()",
@@ -1765,7 +1782,7 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.multibyteInClassWithoutU",
-                    "message": "Character class holds \"−\", which without /u is the bytes \\xE2 \\x88 \\x92: the class matches each byte on its own.",
+                    "message": "Character class holds \"−\" at offset 3, which without /u is the bytes \\xE2 \\x88 \\x92: the class matches each byte on its own.",
                     "hint": "Add the /u flag; write the bytes as \\x escapes if bytes are meant.",
                     "docs": "https://php-regex.com/reference/rules/multibyte-character-in-a-class/"
                 }
@@ -1773,10 +1790,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/Sanitizer.php#L5200-L5206",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L5221-L5227",
             "snippet": [
                 {
-                    "number": 5200,
+                    "number": 5221,
                     "focus": false,
                     "runs": [
                         [
@@ -1786,7 +1803,7 @@
                     ]
                 },
                 {
-                    "number": 5201,
+                    "number": 5222,
                     "focus": false,
                     "runs": [
                         [
@@ -1796,7 +1813,7 @@
                     ]
                 },
                 {
-                    "number": 5202,
+                    "number": 5223,
                     "focus": false,
                     "runs": [
                         [
@@ -1806,7 +1823,7 @@
                     ]
                 },
                 {
-                    "number": 5203,
+                    "number": 5224,
                     "focus": true,
                     "runs": [
                         [
@@ -1868,7 +1885,7 @@
                     ]
                 },
                 {
-                    "number": 5204,
+                    "number": 5225,
                     "focus": false,
                     "runs": [
                         [
@@ -1878,7 +1895,7 @@
                     ]
                 },
                 {
-                    "number": 5205,
+                    "number": 5226,
                     "focus": false,
                     "runs": [
                         [
@@ -1888,7 +1905,7 @@
                     ]
                 },
                 {
-                    "number": 5206,
+                    "number": 5227,
                     "focus": false,
                     "runs": [
                         [
@@ -1912,15 +1929,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\d\" at offset 5 is covered by \"\\w\".",
+                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/Selector.php#L1278-L1284",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Selector.php#L1278-L1284",
             "snippet": [
                 {
                     "number": 1278,
@@ -2063,7 +2080,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s+\" at offset 32 and \"[^'\";]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -2071,7 +2088,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/WireDatabaseBackup.php#L1198-L1204",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/WireDatabaseBackup.php#L1198-L1204",
             "snippet": [
                 {
                     "number": 1198,
@@ -2262,15 +2279,22 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\r\" at offset 7 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 9 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/WireFileTools.php#L1830-L1836",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/WireFileTools.php#L1830-L1836",
             "snippet": [
                 {
                     "number": 1830,
@@ -2504,7 +2528,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s+\" at offset 19 and \"[^<]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -2517,7 +2541,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/WireShutdown.php#L355-L361",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/WireShutdown.php#L355-L361",
             "snippet": [
                 {
                     "number": 355,
@@ -2708,22 +2732,36 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\r\" at offset 3 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\n\" at offset 5 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\r\" at offset 21 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 23 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/WireTextTools.php#L123-L129",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/WireTextTools.php#L123-L129",
             "snippet": [
                 {
                     "number": 123,
@@ -2894,7 +2932,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[a-z]+\" at offset 2 and \"[a-z0-9]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -2902,7 +2940,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/core/WireTextTools.php#L334-L340",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/WireTextTools.php#L334-L340",
             "snippet": [
                 {
                     "number": 334,
@@ -3146,7 +3184,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/modules/Inputfield/InputfieldTinyMCE/InputfieldTinyMCEFormats.php#L175-L181",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Inputfield/InputfieldTinyMCE/InputfieldTinyMCEFormats.php#L175-L181",
             "snippet": [
                 {
                     "number": 175,
@@ -3297,15 +3335,22 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\r\" at offset 3 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 5 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/modules/Inputfield/InputfieldTinyMCE/InputfieldTinyMCESettings.php#L464-L470",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Inputfield/InputfieldTinyMCE/InputfieldTinyMCESettings.php#L464-L470",
             "snippet": [
                 {
                     "number": 464,
@@ -3445,7 +3490,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/modules/Inputfield/InputfieldTinyMCE/InputfieldTinyMCETools.php#L168-L174",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Inputfield/InputfieldTinyMCE/InputfieldTinyMCETools.php#L168-L174",
             "snippet": [
                 {
                     "number": 168,
@@ -3625,7 +3670,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/modules/LanguageSupport/LanguageParser.php#L154-L160",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/LanguageSupport/LanguageParser.php#L154-L160",
             "snippet": [
                 {
                     "number": 154,
@@ -3712,7 +3757,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" at offset 55 and \"[^)]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -3720,7 +3765,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/modules/LanguageSupport/LanguageParser.php#L229-L235",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/LanguageSupport/LanguageParser.php#L229-L235",
             "snippet": [
                 {
                     "number": 229,
@@ -3807,7 +3852,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" at offset 71 and \"[^)]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -3815,7 +3860,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/modules/LanguageSupport/LanguageParser.php#L237-L243",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/LanguageSupport/LanguageParser.php#L237-L243",
             "snippet": [
                 {
                     "number": 237,
@@ -3915,7 +3960,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/modules/Markup/MarkupHTMLPurifier/htmlpurifier/HTMLPurifier.standalone.php#L13565-L13571",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Markup/MarkupHTMLPurifier/htmlpurifier/HTMLPurifier.standalone.php#L13565-L13571",
             "snippet": [
                 {
                     "number": 13565,
@@ -4015,7 +4060,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/modules/Markup/MarkupHTMLPurifier/htmlpurifier/HTMLPurifier.standalone.php#L13614-L13620",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Markup/MarkupHTMLPurifier/htmlpurifier/HTMLPurifier.standalone.php#L13614-L13620",
             "snippet": [
                 {
                     "number": 13614,
@@ -4179,10 +4224,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/<!--(.*?)(-->|\\z)/s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/modules/Markup/MarkupHTMLPurifier/htmlpurifier/HTMLPurifier.standalone.php#L19050-L19056",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Markup/MarkupHTMLPurifier/htmlpurifier/HTMLPurifier.standalone.php#L19050-L19056",
             "snippet": [
                 {
                     "number": 19050,
@@ -4329,15 +4379,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 1 \"(.*?/|)\" has an empty alternative at offset 7.",
+                    "hint": "Write \"?\" inside the group if the empty string should be allowed, as in \"(a?)\" for \"(a|)\": outside, as in \"(a)?\", it leaves the group unset where it now captures \"\".",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/modules/Process/ProcessModule/ProcessModuleInstall.php#L173-L179",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Process/ProcessModule/ProcessModuleInstall.php#L173-L179",
             "snippet": [
                 {
                     "number": 173,
@@ -4573,7 +4623,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/modules/Textformatter/TextformatterMarkdownExtra/parsedown/Parsedown.php#L1467-L1473",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Textformatter/TextformatterMarkdownExtra/parsedown/Parsedown.php#L1467-L1473",
             "snippet": [
                 {
                     "number": 1467,
@@ -4749,7 +4799,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/modules/Textformatter/TextformatterMarkdownExtra/parsedown/Parsedown.php#L1475-L1481",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Textformatter/TextformatterMarkdownExtra/parsedown/Parsedown.php#L1475-L1481",
             "snippet": [
                 {
                     "number": 1475,
@@ -4925,10 +4975,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^<(\\w++:\\/{2}[^ >]++)>/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/8327877195e05656fd71005c12ba3da083e39e62/wire/modules/Textformatter/TextformatterMarkdownExtra/parsedown/Parsedown.php#L1559-L1565",
+            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Textformatter/TextformatterMarkdownExtra/parsedown/Parsedown.php#L1559-L1565",
             "snippet": [
                 {
                     "number": 1559,
