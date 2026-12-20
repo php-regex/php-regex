@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Automata;
 
 use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
@@ -27,7 +28,7 @@ use PHPUnit\Framework\TestCase;
  * the repeat is written as a group, the brackets after it or around it,
  * whether a class is compiled as a class or as "\d". Inside a group a call
  * runs, its JIT then misses matches its interpreter finds, and in a pattern
- * that calls itself whole the interpreter too, from PCRE2 10.44. What the
+ * that calls itself whole the interpreter too, from PCRE2 10.44 to 10.49. What the
  * pattern writes before such a group counts as well: "/(?:x){0}(a+b)c(?1)d/"
  * finds "abcabd" in "abcabcabd" with the JIT, "/(a+b)c(?1)d/" nothing. The
  * match solver reads neither: it proves alike to no other spelling a
@@ -80,7 +81,6 @@ final class RepeatInCalledGroupTest extends TestCase
         yield 'an alternation after a repeat written as a class' => ['pattern' => '/(a+(?:b|c))x(?1)d/', 'rewrite' => '/(a+[bc])x(?1)d/', 'subject' => 'acxacxacd'];
         yield 'a class of digits written as \d' => ['pattern' => '/([0-9]+b)c(?1)d/', 'rewrite' => '/(\d+b)c(?1)d/', 'subject' => '1bc1bc1bd'];
         yield 'a repeat called by name' => ['pattern' => '/(?<n>(?:a)+b)c(?&n)d/', 'rewrite' => '/(?<n>a+b)c(?&n)d/', 'subject' => 'abcabcabd'];
-        yield 'a repeat written as a group in a pattern that calls itself whole' => ['pattern' => '/x(?R)a|(?:a)*/', 'rewrite' => '/x(?R)a|a*/', 'subject' => 'xaa'];
         yield 'a group written out where the rewrite calls it' => ['pattern' => '/(a+b)c(a+b)d/', 'rewrite' => '/(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
         yield 'a call written out' => ['pattern' => '/(a+b)c(?1)d/', 'rewrite' => '/(a+b)c(a+b)d/', 'subject' => 'abcabcabd'];
         // The text before the group a call runs, the group itself alike.
@@ -93,7 +93,9 @@ final class RepeatInCalledGroupTest extends TestCase
     /**
      * In a pattern that calls itself whole, the interpreter, which the
      * match solver reads, makes "a*" possessive at the end of the pattern
-     * from PCRE2 10.44, as if no call could run on after it.
+     * from PCRE2 10.44 to 10.49, as if no call could run on after it; 10.50
+     * leaves it as written (PCRE2#1034). The solver proves the pair on no
+     * release.
      */
     #[Test]
     public function test_the_interpreter_reads_apart_a_repeat_written_as_a_group_where_the_pattern_calls_itself(): void
@@ -101,11 +103,27 @@ final class RepeatInCalledGroupTest extends TestCase
         $this->requiresPcre2('10.44', 'the interpreter making "a*" possessive at the end of a pattern that calls itself');
 
         // Oracle, PCRE2 10.44 and 10.49: "(?:a)*" finds "xaa", "a*" the
-        // empty string; 10.39 to 10.42 find the empty string with both.
+        // empty string; 10.39 to 10.42 find the empty string with both, and
+        // 10.50 "xaa" with both.
         $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern('/x(?R)a|(?:a)*/'), 'xaa', $group), preg_match(PcreInterpreter::pattern('/x(?R)a|a*/'), 'xaa', $bare)]);
-        $this->assertSame(['xaa', ''], [$group[0], $bare[0]]);
+        $this->assertSame(['xaa', PcreTarget::runtime()->pcreAtLeast('10.50') ? 'xaa' : ''], [$group[0], $bare[0]]);
 
-        $this->assertNull((new LanguageSolver())->runsOfEveryCall('/x(?R)a|(?:a)*/', '/x(?R)a|a*/'));
+        // Oracle, PCRE2 10.39 to 10.49: the JIT finds the empty string with
+        // "a*", "xaa" with "(?:a)*"; 10.50 "xaa" with both.
+        if (self::runsTheJit()) {
+            $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.50'), JitInAFreshProcess::matches('/x(?R)a|(?:a)*/', 'xaa') === JitInAFreshProcess::matches('/x(?R)a|a*/', 'xaa'));
+        }
+
+        $solver = new LanguageSolver();
+        $this->assertNull($solver->runsOfEveryCall('/x(?R)a|(?:a)*/', '/x(?R)a|a*/'));
+
+        // A pattern that calls itself whole is refused for the call first.
+        $refusal = self::refusal(static fn () => $solver->matchEquivalent('/x(?R)a|(?:a)*/', '/x(?R)a|a*/'));
+        $this->assertInstanceOf(ComplexityException::class, $refusal);
+        $this->assertMatchesRegularExpression('/^(?:A pattern whose calls run a part that repeats something some number of times is proven alike to no other spelling|A call that may run its own group again)/', $refusal->getMessage());
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit('/x(?R)a|a*/');
     }
 
     /**

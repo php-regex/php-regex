@@ -47,7 +47,7 @@ final class PcreGatesTest extends TestCase
     #[Test]
     public function test_the_ceiling_constant_pins_the_newest_known_release(): void
     {
-        $this->assertSame('10.49', PcreGateLimits::MAX_KNOWN_RELEASE);
+        $this->assertSame('10.50', PcreGateLimits::MAX_KNOWN_RELEASE);
     }
 
     #[Test]

@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Redos\Proven;
 
+use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Redos\Backtrack\PossessivePairs;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -29,7 +31,8 @@ use PHPUnit\Framework\TestCase;
  * character it reads, then the next item, then "(*FAIL)". A repeat made
  * possessive gives nothing back, and the attempt takes as many steps on 24
  * characters as on 8; a repeat left as written gives each character back.
- * The tables are the same from PCRE2 10.39 to 10.49.
+ * The tables are the same from PCRE2 10.39 to 10.50, but for two refused
+ * properties of one kind, which 10.50 compares as sharing a character.
  */
 final class PossessivePairsTest extends TestCase
 {
@@ -84,16 +87,56 @@ final class PossessivePairsTest extends TestCase
             $atoms[] = [PossessivePairs::property($name, true), '\P{'.$name.'}', $without];
         }
 
+        // The running engine is the oracle: it is compared as the release
+        // it is.
+        $refusedApart = !PcreTarget::runtime()->supports(PcreFeature::RefusedPropertiesOfOneKindShareACharacter);
         foreach ($atoms as [$repeated, $atom, $unit]) {
             foreach ([...$atoms, ['z', '\z', '']] as [$next, $nextAtom]) {
                 $pattern = '/(*NO_START_OPT)(*NO_JIT)'.$atom.'+'.$nextAtom.'(*FAIL)/Au';
                 $this->assertSame(
                     self::givesNothingBack($pattern, $unit),
-                    PossessivePairs::APART === PossessivePairs::compare($repeated, $next),
+                    PossessivePairs::APART === PossessivePairs::compare($repeated, $next, $refusedApart),
                     \sprintf('%s before %s, compared as "%s" and "%s".', $atom, $nextAtom, $repeated, $next),
                 );
             }
         }
+    }
+
+    /**
+     * Two refused properties of one kind, two general categories, two
+     * particular ones or two scripts, share a character to PCRE2 from
+     * 10.50, where up to 10.49 it found them apart when they differ and
+     * made the repeat possessive, missing matches (PCRE2#1112): "\P{L}+"
+     * before "\P{N}" finds nothing in "!!" there. One taken and one refused,
+     * or two taken, are compared alike on every release.
+     */
+    #[Test]
+    #[DataProvider('provideRefusedPropertiesOfOneKind')]
+    public function test_two_refused_properties_of_one_kind_are_compared_as_the_target_compares_them(string $repeated, string $next, string $pattern, string $unit, int $through, int $from): void
+    {
+        $refusedApart = !PcreTarget::runtime()->supports(PcreFeature::RefusedPropertiesOfOneKindShareACharacter);
+        $running = $refusedApart ? $through : $from;
+        if (PossessivePairs::UNREAD !== $running) {
+            $this->assertSame(PossessivePairs::APART === $running, self::givesNothingBack('/(*NO_START_OPT)(*NO_JIT)'.$pattern.'(*FAIL)/Au', $unit), 'Oracle: '.$pattern);
+        }
+
+        $this->assertSame($through, PossessivePairs::compare($repeated, $next, true), $pattern.', up to PCRE2 10.49');
+        $this->assertSame($from, PossessivePairs::compare($repeated, $next, false), $pattern.', from PCRE2 10.50');
+    }
+
+    /**
+     * @return iterable<string, array{repeated: string, next: string, pattern: string, unit: string, through: int, from: int}>
+     */
+    public static function provideRefusedPropertiesOfOneKind(): iterable
+    {
+        yield 'two general categories refused' => ['repeated' => 'PG:L', 'next' => 'PG:N', 'pattern' => '\P{L}+\P{N}', 'unit' => '!', 'through' => PossessivePairs::APART, 'from' => PossessivePairs::SHARED];
+        yield 'two particular categories refused' => ['repeated' => 'PC:Lu', 'next' => 'PC:Ll', 'pattern' => '\P{Lu}+\P{Ll}', 'unit' => '1', 'through' => PossessivePairs::APART, 'from' => PossessivePairs::SHARED];
+        yield 'two symbols refused' => ['repeated' => 'PC:So', 'next' => 'PC:Sm', 'pattern' => '\P{So}+\P{Sm}', 'unit' => 'a', 'through' => PossessivePairs::APART, 'from' => PossessivePairs::SHARED];
+        yield 'two scripts refused' => ['repeated' => 'PO:hiragana', 'next' => 'PO:katakana', 'pattern' => '\P{Hiragana}+\P{Katakana}', 'unit' => 'a', 'through' => PossessivePairs::UNREAD, 'from' => PossessivePairs::SHARED];
+        yield 'one general category refused twice' => ['repeated' => 'PG:L', 'next' => 'PG:L', 'pattern' => '\P{L}+\P{L}', 'unit' => '1', 'through' => PossessivePairs::SHARED, 'from' => PossessivePairs::SHARED];
+        yield 'two general categories taken' => ['repeated' => 'pG:L', 'next' => 'pG:N', 'pattern' => '\p{L}+\p{N}', 'unit' => 'a', 'through' => PossessivePairs::APART, 'from' => PossessivePairs::APART];
+        yield 'one taken, one refused' => ['repeated' => 'pC:Nd', 'next' => 'PC:Nd', 'pattern' => '\p{Nd}+\P{Nd}', 'unit' => '1', 'through' => PossessivePairs::APART, 'from' => PossessivePairs::APART];
+        yield 'one refused, another taken' => ['repeated' => 'PC:Nd', 'next' => 'pC:Ll', 'pattern' => '\P{Nd}+\p{Ll}', 'unit' => 'a', 'through' => PossessivePairs::SHARED, 'from' => PossessivePairs::SHARED];
     }
 
     /**

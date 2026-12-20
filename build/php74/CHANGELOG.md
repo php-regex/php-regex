@@ -89,6 +89,15 @@ CHANGELOG
    error, for a pattern refused either way (`ErrorOffsetPastTheFault`,
    `TooLargeAtPatternStart`, ...), are internal: a minor release may merge
    or remove one.
+ * PCRE2 10.50 is a release a target may name, and two of its changes are
+   cases of `PcreFeature`: `RefusedPropertiesOfOneKindShareACharacter`
+   (`/\P{L}+\P{N}/u` finds `!!`, where up to 10.49 the repeat was made
+   possessive and found nothing) and `ReturnedGroupsCountedWhereSet` (the
+   interpreter counts a group a call returns only where it is set:
+   `/(*NO_JIT)(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/` writes `['a']` on `a`,
+   where 10.47 to 10.49 write `[0 => 'a', 1 => '', 'r' => '', 2 => '']`).
+   Judged for 10.50, the capture shape of such a call holds no
+   `writtenUnset` group.
  * `PcreFeature::AtomicGroupLeftOnceABranchMatched` (10.44): the JIT leaves
    an atomic group once a branch of it matched, and `/(?>b*+..+|)b/` finds
    nothing in `bbaa`, where the JIT of 10.39 to 10.42 entered the empty

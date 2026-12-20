@@ -669,6 +669,8 @@ cannot tell, the answer widens rather than guesses:
   a later one, set or not: `preg_match('/(*NO_JIT)(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/', 'a', $m)`
   writes `[0 => 'a', 1 => '', 'r' => '', 2 => '']`, where the JIT writes `['a']`. Such a
   group has `writtenUnset`, and its key, when written, may hold `''`: `2?: ''|'a'` here.
+  From 10.50 the interpreter counts such a group only where it is set, as the JIT does:
+  judged for PCRE2 10.50, the group has no `writtenUnset`, and its key holds `'a'` here.
 - The interpreter of a PCRE2 release before 10.43, as PCRE2 tagged it, keeps what a call
   captured in the groups inside the called one, where the JIT, the later releases and the
   copies PHP bundles give them back: on `1234`,

@@ -39,7 +39,8 @@ use PHPUnit\Framework\TestCase;
  * possessive, every other one as written, and loses the proof where it
  * cannot tell which PCRE2 does.
  *
- * Engine: PHP 8.4.28 / PCRE2 10.49, and the PCRE2 10.40, 10.42 and 10.44 of
+ * Engine: PHP 8.4.28 / PCRE2 10.49, PHP 8.4.29 / PCRE2 10.50, and the PCRE2
+ * 10.40, 10.42 and 10.44 of
  * the php:8.2, 8.3 and 8.4 images, with and without the JIT: each row
  * matches, or not, as written here on all of them, but for the rows a
  * feature of a release decides, which say so.
@@ -102,9 +103,7 @@ final class RedosAutoPossessionReadingTest extends TestCase
         yield 'under an option set in a group' => ['pattern' => '/\h+(?i:\S)/', 'subject' => "\xA0\xA0", 'possessive' => ['\h+']];
         yield 'word characters before a connector under u' => ['pattern' => '/\w+\p{Pc}/u', 'subject' => 'a__', 'possessive' => ['\w+']];
         yield 'spaces before a format character under u' => ['pattern' => '/\s+\p{Cf}/u', 'subject' => "\u{180E}\u{180E}", 'possessive' => ['\s+']];
-        yield 'two categories refused' => ['pattern' => '/\P{L}+\P{N}/u', 'subject' => '!!', 'possessive' => ['\P{L}+']];
         yield 'all but the cased letters before a letter or digit' => ['pattern' => '/\P{L&}+\p{Xan}/u', 'subject' => '11', 'possessive' => ['\P{L&}+']];
-        yield 'a property refused by its name' => ['pattern' => '/\p{^L}+\P{N}/u', 'subject' => '!!', 'possessive' => ['\p{^L}+']];
         yield 'after copies of a group of exact repeats' => ['pattern' => '/(?:a{2}){2}\h+\S/', 'subject' => "aaaa\xA0\xA0", 'possessive' => ['\h+']];
         yield 'before an atomic group, after copies of a group of exact repeats' => ['pattern' => '/(?:a{2}){2}\d*(?:\s)?+\d/', 'subject' => 'aaaa11', 'possessive' => ['\d*']];
         yield 'into optional copies of a group of exact repeats' => ['pattern' => '/\h+(?:a{2}){0,2}\S/', 'subject' => "\xA0\xA0", 'possessive' => ['\h+']];
@@ -333,7 +332,6 @@ final class RedosAutoPossessionReadingTest extends TestCase
      */
     public static function providePropertiesNamedInAnotherCase(): iterable
     {
-        yield 'two general categories refused, in lower case' => ['pattern' => '/\P{l}+\P{n}/u', 'subject' => '!!', 'possessive' => ['\P{l}+']];
         yield 'one general category refused, in either case' => ['pattern' => '/\P{l}+\P{L}/u', 'subject' => '!!', 'possessive' => []];
         yield 'a general category in lower case among the letters and digits' => ['pattern' => '/\p{l}+\p{Xan}/u', 'subject' => 'aa', 'possessive' => []];
         yield 'a particular category in capitals' => ['pattern' => '/\p{PC}+\w/u', 'subject' => '__', 'possessive' => ['\p{PC}+']];
@@ -365,11 +363,6 @@ final class RedosAutoPossessionReadingTest extends TestCase
      */
     public static function providePropertiesNamedWithWhiteSpace(): iterable
     {
-        yield 'two general categories refused, one with a tab' => ['pattern' => "/\\P{L\t}+\\P{N}/u", 'subject' => '!!', 'possessive' => ["\\P{L\t}+"]];
-        yield 'with a line feed' => ['pattern' => "/\\P{L\n}+\\P{N}/u", 'subject' => '!!', 'possessive' => ["\\P{L\n}+"]];
-        yield 'with a vertical tab' => ['pattern' => "/\\P{L\v}+\\P{N}/u", 'subject' => '!!', 'possessive' => ["\\P{L\v}+"]];
-        yield 'with a form feed' => ['pattern' => "/\\P{L\f}+\\P{N}/u", 'subject' => '!!', 'possessive' => ["\\P{L\f}+"]];
-        yield 'with a carriage return' => ['pattern' => "/\\P{L\r}+\\P{N}/u", 'subject' => '!!', 'possessive' => ["\\P{L\r}+"]];
         yield 'one general category refused, with a tab and without' => ['pattern' => "/\\P{L\t}+\\P{L}/u", 'subject' => '!!', 'possessive' => []];
         yield 'a particular category with a tab among the word characters' => ['pattern' => "/\\p{P\tc}+\\w/u", 'subject' => '__', 'possessive' => ["\\p{P\tc}+"]];
     }
@@ -436,9 +429,6 @@ final class RedosAutoPossessionReadingTest extends TestCase
     {
         yield 'a particular category refused after an underscore, beside another' => ['pattern' => '/\p{_^Lu}+\p{Ll}/u', 'subject' => 'aa', 'possessive' => []];
         yield 'after a hyphen' => ['pattern' => '/\p{-^Lu}+\p{Ll}/u', 'subject' => 'aa', 'possessive' => []];
-        yield 'a general category refused after an underscore, beside another refused' => ['pattern' => '/\p{_^L}+\P{N}/u', 'subject' => '!!', 'possessive' => ['\p{_^L}+']];
-        yield 'after a space and an underscore' => ['pattern' => '/\p{ _^L}+\P{N}/u', 'subject' => '!!', 'possessive' => ['\p{ _^L}+']];
-        yield 'after an underscore and a tab' => ['pattern' => "/\\p{_\t^L}+\\P{N}/u", 'subject' => '!!', 'possessive' => ["\\p{_\t^L}+"]];
         yield 'refused by "\P" and after an underscore' => ['pattern' => '/\P{_^L}+\P{N}/u', 'subject' => 'aa', 'possessive' => []];
     }
 
@@ -636,6 +626,52 @@ final class RedosAutoPossessionReadingTest extends TestCase
         yield 'a mark written alone before word characters' => ['pattern' => '/\x{301}+\w/u', 'subject' => "\u{301}\u{301}", 'repeat' => '\x{301}+', 'matchedBefore' => 0];
     }
 
+    /**
+     * Two refused properties of one kind that differ, "\P{L}" and "\P{N}",
+     * are found apart up to PCRE2 10.49, which makes a repeat of the first
+     * possessive before the second, and share a character from 10.50, which
+     * leaves it as written (PCRE2#1112): "/\P{L}+\P{N}/u" finds nothing in
+     * "!!" on 10.49, "!!" on 10.50. The model reads the repeat as the
+     * release judged does, the running one where none is named. A name
+     * spelled in lower case or with white space is read from 10.40, a "^"
+     * after the characters skipped from 10.45.
+     */
+    #[Test]
+    #[DataProvider('provideRefusedPropertiesOfOneKind')]
+    public function test_a_repeat_of_a_refused_property_before_another_of_its_kind_is_read_as_the_release_judged_compares_them(string $pattern, string $subject, string $repeat): void
+    {
+        $this->requiresPcre2For($pattern, [
+            '10.40' => ['/\P{l}+\P{n}/u', "/\\P{L\t}+\\P{N}/u", "/\\P{L\n}+\\P{N}/u", "/\\P{L\v}+\\P{N}/u", "/\\P{L\f}+\\P{N}/u", "/\\P{L\r}+\\P{N}/u"],
+            '10.45' => ['/\p{_^L}+\P{N}/u', '/\p{ _^L}+\P{N}/u', "/\\p{_\t^L}+\\P{N}/u"],
+        ]);
+        $apart = !PcreTarget::runtime()->supports(PcreFeature::RefusedPropertiesOfOneKindShareACharacter);
+        $this->assertSame($apart ? 0 : 1, preg_match($pattern, $subject), 'Oracle: '.$pattern.' on the running PCRE2.');
+        $this->assertSame(1, preg_match(self::withoutAutoPossession($pattern), $subject), 'Oracle: '.$pattern.' matches without auto-possession.');
+
+        $this->assertSame($apart ? [$repeat] : [], self::readPossessive($pattern), $pattern);
+        $this->assertSame([$repeat], self::readPossessive($pattern, new PcreTarget(80400, '10.49')), $pattern.', judged for PCRE2 10.49');
+        $this->assertSame([], self::readPossessive($pattern, new PcreTarget(80400, '10.50')), $pattern.', judged for PCRE2 10.50');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, repeat: string}>
+     */
+    public static function provideRefusedPropertiesOfOneKind(): iterable
+    {
+        yield 'two categories refused' => ['pattern' => '/\P{L}+\P{N}/u', 'subject' => '!!', 'repeat' => '\P{L}+'];
+        yield 'a property refused by its name' => ['pattern' => '/\p{^L}+\P{N}/u', 'subject' => '!!', 'repeat' => '\p{^L}+'];
+        yield 'two particular categories refused' => ['pattern' => '/\P{Lu}+\P{Ll}/u', 'subject' => 'a1', 'repeat' => '\P{Lu}+'];
+        yield 'two general categories refused, in lower case' => ['pattern' => '/\P{l}+\P{n}/u', 'subject' => '!!', 'repeat' => '\P{l}+'];
+        yield 'two general categories refused, one with a tab' => ['pattern' => "/\\P{L\t}+\\P{N}/u", 'subject' => '!!', 'repeat' => "\\P{L\t}+"];
+        yield 'with a line feed' => ['pattern' => "/\\P{L\n}+\\P{N}/u", 'subject' => '!!', 'repeat' => "\\P{L\n}+"];
+        yield 'with a vertical tab' => ['pattern' => "/\\P{L\v}+\\P{N}/u", 'subject' => '!!', 'repeat' => "\\P{L\v}+"];
+        yield 'with a form feed' => ['pattern' => "/\\P{L\f}+\\P{N}/u", 'subject' => '!!', 'repeat' => "\\P{L\f}+"];
+        yield 'with a carriage return' => ['pattern' => "/\\P{L\r}+\\P{N}/u", 'subject' => '!!', 'repeat' => "\\P{L\r}+"];
+        yield 'a general category refused after an underscore, beside another refused' => ['pattern' => '/\p{_^L}+\P{N}/u', 'subject' => '!!', 'repeat' => '\p{_^L}+'];
+        yield 'after a space and an underscore' => ['pattern' => '/\p{ _^L}+\P{N}/u', 'subject' => '!!', 'repeat' => '\p{ _^L}+'];
+        yield 'after an underscore and a tab' => ['pattern' => "/\\p{_\t^L}+\\P{N}/u", 'subject' => '!!', 'repeat' => "\\p{_\t^L}+"];
+    }
+
     private static function withoutAutoPossession(string $pattern): string
     {
         return $pattern[0].'(*NO_AUTO_POSSESS)'.substr($pattern, 1);
@@ -643,16 +679,16 @@ final class RedosAutoPossessionReadingTest extends TestCase
 
     /**
      * The repeats the model reads possessive where the pattern writes them
-     * greedy, as written.
+     * greedy, as written, judged for the target, or for the running engine.
      *
      * @throws ModelLimitException
      *
      * @return list<string>
      */
-    private static function readPossessive(string $pattern): array
+    private static function readPossessive(string $pattern, ?PcreTarget $target = null): array
     {
         $regex = RegexParser::create(['cache' => null])->parse($pattern);
-        $pnfa = (new PnfaBuilder($regex, new Budget(250_000, 2_000), 16))->build()[0];
+        $pnfa = (new PnfaBuilder($regex, new Budget(250_000, 2_000), 16, $target))->build()[0];
         $repeats = [];
         foreach ($pnfa->madePossessive as $start => $end) {
             $repeats[] = substr((string) $regex->source, $start, $end - $start);
