@@ -89,6 +89,12 @@ final class Modernizer extends AbstractNodeVisitor
     private string $flags = '';
 
     /**
+     * The delimiter of the pattern being modernized: a modern spelling
+     * that holds it, "\g{1}" under "}", would end the pattern there.
+     */
+    private string $delimiter = '/';
+
+    /**
      * Whether the brackets of a group of the pattern being modernized may
      * decide which repeats PCRE2 makes possessive as if the byte 0xFF were
      * no word character, read under the tables of any locale, whichever one
@@ -162,8 +168,11 @@ final class Modernizer extends AbstractNodeVisitor
         // does a group repeated no time that moves where a match may start
         // (see ZeroRepeatReading::movesTheStart()): "/(?:)(?:x|.*){0}a/"
         // finds "a" in "ba", where "/(?:x|.*){0}a/" finds nothing. Such a
-        // pattern is left as written.
-        if ([] !== AutoPossession::repeatingPartsACallRuns($node->pattern, $this->target)
+        // pattern is left as written. So is one under a ")" delimiter: its
+        // only groups are word edges written "[[:<:]]" or "[[:>:]]", which
+        // spelled "\b(?=\w)" would end the pattern.
+        if (')' === $node->delimiter
+            || [] !== AutoPossession::repeatingPartsACallRuns($node->pattern, $this->target)
             || ZeroRepeatReading::movesTheStart($node->pattern)
             || ($this->atomicGroupEnteredAgain && AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($node->pattern))) {
             return $node;
@@ -173,6 +182,7 @@ final class Modernizer extends AbstractNodeVisitor
         $this->utf = str_contains($node->flags, 'u');
         $this->pattern = [] !== AutoPossession::shape($node->pattern, false) ? $node->pattern : null;
         $this->flags = $node->flags;
+        $this->delimiter = $node->delimiter;
         $this->bracketsDecideBesideLastByte = AutoPossession::bracketsDecideBesideLastByte($node->pattern, $node->flags, null);
         $this->bracketsDecideBesideNonSpace = AutoPossession::bracketsDecideBesideNonSpace($node->pattern, $node->flags, $node->source ?? '', null);
 
@@ -274,8 +284,9 @@ final class Modernizer extends AbstractNodeVisitor
     {
         // "\1" becomes "\g{1}": the braces end the number, so no digit after
         // it can turn it into another reference or an octal escape.
+        // Under a "}" delimiter the braces would end the pattern.
         $digits = ltrim($node->ref, '\\');
-        if (\strlen($node->ref) - \strlen($digits) <= 1 && '' !== $digits && \strlen($digits) === strspn($digits, '0123456789')) {
+        if ('}' !== $this->delimiter && \strlen($node->ref) - \strlen($digits) <= 1 && '' !== $digits && \strlen($digits) === strspn($digits, '0123456789')) {
             return new BackrefNode('\g{'.$digits.'}', $node->getStartPosition(), $node->getEndPosition());
         }
 

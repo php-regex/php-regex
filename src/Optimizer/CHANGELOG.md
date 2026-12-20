@@ -357,3 +357,7 @@ CHANGELOG
    it threw a `ParserException` about a pattern PHP compiles, and
    `Regex::analyze()` reported that error. So is the drop of a flag nothing
    reads where the library cannot print the body under its delimiter.
+ * `Modernizer` keeps `\1` as written under a `}` delimiter, where `\g{1}`
+   would end the pattern, and leaves a pattern under a `)` delimiter as
+   written: its word edges, `[[:<:]]` and `[[:>:]]`, would end it spelled
+   `\b(?=\w)` and `\b(?<=\w)`.
