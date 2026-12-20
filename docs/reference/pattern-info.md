@@ -300,8 +300,8 @@ use PHPRegex\Toolkit\Regex;
 $compatibility = Regex::create()->compatibility('/(?<=a\Kb)c/');
 
 $compatibility->isValidEverywhere();      // false
-count($compatibility->verdicts());        // 170
-count($compatibility->invalidVerdicts()); // 34
+count($compatibility->verdicts());        // 190
+count($compatibility->invalidVerdicts()); // 38
 
 $verdict = $compatibility->invalidVerdicts()[0];
 $verdict->target->phpVersionId;           // 80500
@@ -344,13 +344,13 @@ Today the matrix is 190 points: PHP 7.3, 7.4, 8.0, 8.1, 8.2, 8.3, 8.4,
 is judged with the 10.39 rules but for the changes the library names (see
 [What changed in which release](../concepts/pcre.md#what-changed-in-which-release)). Every PHP is paired with every release,
 because PHP may be built against the PCRE2 of the system instead of the one it
-bundles. A newer PCRE2, such as 10.51, is judged with the rules of the newest
-release the library knows.
+bundles. A PCRE2 newer than every release the library knows is judged with
+the rules of the newest one it knows.
 
 **The matrix widens.** Each PHP version or PCRE2 release whose rules the
 library learns adds points, so a minor release may change the number of
 verdicts, and `isValidEverywhere()` may turn false for a pattern a new point
-refuses. Do not count on 170.
+refuses. Do not count on 190.
 
 **Validity is not monotone.** `\K` in a lookaround is valid up to PHP 8.4 and
 refused from PHP 8.5, which compiles without
@@ -412,7 +412,7 @@ the pattern on that PHP, and a release the library learns may turn an answer
 The library refuses `\C` under `u` at every point. PHP 8.4.25 and later 8.4
 releases, and 8.5.10 and later, compile `u` patterns with
 `PCRE2_NEVER_BACKSLASH_C`, the others compile `\C` there, but an engine that
-compiles it can crash while matching, so `/a\Cb/u` gets 170 invalid verdicts.
+compiles it can crash while matching, so `/a\Cb/u` gets 190 invalid verdicts.
 
 PHP 8.2.35 and later 8.2 releases bundle PCRE2 10.40 with the fixes PCRE2
 keeps for that release. One of them changes which error a pattern too large
