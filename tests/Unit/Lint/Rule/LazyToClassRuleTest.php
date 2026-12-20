@@ -48,10 +48,13 @@ final class LazyToClassRuleTest extends TestCase
     #[DataProvider('provideLazyDotsBeforeADelimiter')]
     public function test_a_lazy_dot_before_one_closing_character_is_reported_with_the_class(string $pattern, string $rewrite, string $tip): void
     {
-        // Oracle, PHP 8.4.26 / PCRE2 10.49: the rewrite matches the same text.
+        // Oracle, PHP 8.4.26 / PCRE2 10.49: the rewrite matches the same text,
+        // from every offset a search may start at.
         foreach (self::SUBJECTS as $subject) {
-            $this->assertSame(preg_match($pattern, $subject, $original), preg_match($rewrite, $subject, $rewritten), var_export($subject, true));
-            $this->assertSame($original, $rewritten, var_export($subject, true));
+            for ($offset = 0; $offset <= \strlen($subject); $offset++) {
+                $this->assertSame(preg_match($pattern, $subject, $original, \PREG_OFFSET_CAPTURE, $offset), preg_match($rewrite, $subject, $rewritten, \PREG_OFFSET_CAPTURE, $offset), var_export($subject, true).' at '.$offset);
+                $this->assertSame($original, $rewritten, var_export($subject, true).' at '.$offset);
+            }
         }
 
         $violation = $this->violation($pattern, self::ENABLED);
@@ -73,6 +76,10 @@ final class LazyToClassRuleTest extends TestCase
         // The class writes a control character as an escape, never raw.
         yield 'a tab written as an escape' => ['pattern' => '/".*?\t/', 'rewrite' => '/"[^\t\n]*\t/', 'tip' => '"[^\t\n]*\t"'];
         yield 'an escape character' => ['pattern' => '/".*?\e/', 'rewrite' => '/"[^\x1B\n]*\e/', 'tip' => '"[^\x1B\n]*\e"'];
+        // A start anchor holds at offset 0 only: the check reads the other
+        // offsets too.
+        yield 'after a start anchor' => ['pattern' => '/^".*?"/', 'rewrite' => '/^"[^"\n]*"/', 'tip' => '"[^"\n]*"'];
+        yield 'after a start anchor in one alternative' => ['pattern' => '/^a|".*?"/', 'rewrite' => '/^a|"[^"\n]*"/', 'tip' => '"[^"\n]*"'];
     }
 
     /**

@@ -84,6 +84,9 @@ CHANGELOG
    `(*ANY)`: a search tries the start between the two only where the
    pattern writes one, and `/(*CRLF)(?=\r*)\N*a/` finds `\na` in `"\r\na"`
    where the rewrite `/(*CRLF)(?=)\N*a/` finds `a`.
+ * `regex.lint.quantifier.lazyToClass` proves its rewrite wherever a search
+   starts, as `preg_match_all()` or an offset starts one, and no longer
+   from offset 0 alone, as the other rules that offer a rewrite do.
  * The hint of `regex.lint.flag.override` names the modifier the inline
    group turns off and where it is set: for `/(?-i:numeric)/i`, the `i`
    after the closing delimiter sets the flag for the whole pattern, and

@@ -15,7 +15,8 @@ rule_ids:
 nothing that can fail comes after it: `/".*?"/` backtracks one character at a time where
 `/"[^"\n]*"/` reads the run at once, and the two write the same `$matches` on every subject.
 The tip spells the class: `[^"\n]*` without `s`, `[^"]*` under `s`. The automata prove the
-two patterns equivalent before the rule speaks; it stays silent when something follows the
+two patterns equivalent wherever a search starts, as `preg_match_all()` or an offset starts
+one, before the rule speaks; it stays silent when something follows the
 closing character (in `/".*?"x/` on `"a"b"x` the lazy dot crosses the middle quote, the class
 cannot), and under a newline convention other than `\n` (`(*CRLF)`, `(*ANYCRLF)`, `(*CR)`...),
 where the dot stops at another character, and past the eighth lazy dot it asks the automata

@@ -114,9 +114,9 @@ final class LazyToClassRule extends AbstractLintRule
 
         $start = $node->getStartPosition();
         $end = $node->getEndPosition();
-        $original = $pattern->delimiter.$pattern->source.$delimiters[1].$pattern->flags;
-        $rewritten = $pattern->delimiter.substr($pattern->source, 0, $start).$class.substr($pattern->source, $end).$delimiters[1].$pattern->flags;
-        if (!$this->questions->allows() || true !== LanguageQuestions::matchTheSame($original, $rewritten, $context->dfas, $context->target)) {
+        // Checked wherever a search may start, as preg_match_all() and an
+        // offset start one: a start anchor holds at offset 0 only.
+        if (!$this->questions->allows() || true !== LanguageQuestions::matchTheSameFromAnyOffset($context, $start, $end, $class)) {
             return [];
         }
 
