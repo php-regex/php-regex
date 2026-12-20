@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The hint of `regex.lint.flag.override` names the modifier the inline
+   group turns off and where it is set: for `/(?-i:numeric)/i`, the `i`
+   after the closing delimiter sets the flag for the whole pattern, and
+   `-i` turns it off there; the modifier can go, set as `(?i:...)` on the
+   groups that need it.
  * `regex.lint.charclass.suspiciousRange` reads more than a range of two
    letters. It reports a range from a digit to a letter, `[0-z]`, which
    takes in the punctuation between them, and a range with a punctuation
