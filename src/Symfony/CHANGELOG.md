@@ -214,6 +214,16 @@ CHANGELOG
    shadows `^/admin\nx`. A path is still searched for across the line
    feeds of a request path, whatever the modifier. The package requires
    `symfony/http-foundation`, which `symfony/http-kernel` already installs.
+ * `regex:security` and `regex:analyze` read an `access_control` path, and
+   a firewall pattern, with the `D` modifier too where the application's
+   `symfony/http-foundation` compiles it with `D` (6.4.53, 7.4.26, 8.1.14
+   and 8.2.1 on): there `^/admin$` no longer takes `/admin%0A`.
+ * `php_regex.max_pattern_length` below 1 is a configuration error naming
+   the key, raised as the container is built, where every `regex:*`
+   command and the `Regex` service stopped on it once built.
+ * `regex:lint --format` written without a value is a usage error that
+   exits with 2, as `regex lint` and Laravel's `regex:lint` refuse it,
+   where it printed the console report.
  * `regex:security` and `regex:analyze` read an `access_control` rule for
    `GET` as taking the `HEAD` requests where the application's
    `symfony/http-foundation` sends them to it (6.4.50, 7.4.23 and 8.1.11

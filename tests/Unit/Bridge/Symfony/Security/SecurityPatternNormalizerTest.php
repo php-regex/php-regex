@@ -22,13 +22,14 @@ use Symfony\Component\HttpFoundation\RequestMatcher\HostRequestMatcher;
 use Symfony\Component\HttpFoundation\RequestMatcher\PathRequestMatcher;
 
 /**
- * Symfony matches a path with preg_match('{'.$path.'}s', ...) and a host
+ * Symfony matches a path with preg_match('{'.$path.'}sD', ...) and a host
  * with preg_match('{'.$host.'}i', ...) (PathRequestMatcher,
  * HostRequestMatcher): the normalized pattern is that pattern, so a path
  * or a host is a fragment, never a delimited pattern, taken as written.
  * symfony/http-foundation adds the "s" to a path since 6.4.46, 7.4.19 and
- * 8.1.7, and never on 8.0: the path is read with the modifier of the
- * PathRequestMatcher installed.
+ * 8.1.7, and never on 8.0, and the "D" since 6.4.53, 7.4.26, 8.1.14 and
+ * 8.2.1: the path is read with the modifiers of the PathRequestMatcher
+ * installed.
  */
 final class SecurityPatternNormalizerTest extends TestCase
 {
@@ -59,11 +60,13 @@ final class SecurityPatternNormalizerTest extends TestCase
      * A dot takes a line feed of the request path where the application's
      * PathRequestMatcher compiles the path with "s", and only there, unless
      * the path sets or clears the option itself; it takes a carriage return
-     * either way.
+     * either way. A $ takes the line feed that ends the path where it
+     * compiles the path without "D", and only there, unless the path is
+     * multiline.
      */
     #[Test]
     #[DataProvider('provideLineFeeds')]
-    public function test_normalize_reads_a_dot_as_the_application_compiles_a_path(string $pattern, string $url): void
+    public function test_normalize_reads_a_line_feed_as_the_application_compiles_a_path(string $pattern, string $url): void
     {
         $request = Request::create($url);
         $matches = (new PathRequestMatcher($pattern))->matches($request);
@@ -81,6 +84,11 @@ final class SecurityPatternNormalizerTest extends TestCase
         yield 'dot over a carriage return' => ['pattern' => '^/a.b', 'url' => 'http://localhost/a%0Db'];
         yield 'dot over a line feed, the s option written' => ['pattern' => '(?s)^/a.b', 'url' => 'http://localhost/a%0Ab'];
         yield 'dot over a line feed, the s option turned off' => ['pattern' => '(?-s)^/a.b', 'url' => 'http://localhost/a%0Ab'];
+        // symfony/http-foundation adds the D since 6.4.53, 7.4.26, 8.1.14
+        // and 8.2.1: a $ no longer takes the line feed ending the path.
+        yield 'end of a path before a line feed ending it' => ['pattern' => '^/admin$', 'url' => 'http://localhost/admin%0A'];
+        yield 'end of a path before a line feed, the pattern multiline' => ['pattern' => '(?m)^/admin$', 'url' => 'http://localhost/admin%0A'];
+        yield 'end of a path, the line feed in a class' => ['pattern' => '^/admin[\n]?$', 'url' => 'http://localhost/admin%0A'];
     }
 
     /**
@@ -157,11 +165,14 @@ final class SecurityPatternNormalizerTest extends TestCase
     }
 
     /**
-     * The modifier the PathRequestMatcher installed compiles a path with:
-     * "s" when a dot takes a line feed ("%0A" decoded), none otherwise.
+     * The modifiers the PathRequestMatcher installed compiles a path with:
+     * "s" when a dot takes a line feed ("%0A" decoded), "D" when a $ does
+     * not take one that ends the path.
      */
     private static function pathModifier(): string
     {
-        return (new PathRequestMatcher('^/.$'))->matches(Request::create('/%0A')) ? 's' : '';
+        $lineFeed = Request::create('/%0A');
+
+        return ((new PathRequestMatcher('^/.$'))->matches($lineFeed) ? 's' : '').((new PathRequestMatcher('^/$'))->matches($lineFeed) ? '' : 'D');
     }
 }

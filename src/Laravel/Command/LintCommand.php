@@ -124,9 +124,10 @@ final class LintCommand extends Command
             // same name above it, where the application lives (Testbench's
             // skeleton lives under vendor/), excludes nothing.
             excludeBase: $configured ? base_path() : null,
-            // Without --min-savings, optimizations.min_savings.
-            minSavings: \is_string($minSavings) ? $minSavings : (string) $configuredSavings,
-            jobs: null === $jobs ? null : (\is_string($jobs) ? $jobs : ''),
+            // Without --min-savings, optimizations.min_savings; written
+            // without a value, it is no number either, nor is --jobs.
+            minSavings: $this->input->hasParameterOption(['--min-savings'], true) ? (\is_string($minSavings) ? $minSavings : '') : (string) $configuredSavings,
+            jobs: $this->input->hasParameterOption(['--jobs', '-j'], true) ? (\is_string($jobs) ? $jobs : '') : null,
             disabledSources: array_keys(array_filter(['routes' => (bool) $this->option('no-routes'), 'validators' => $skipValidators])),
             optimizations: $optimizerOptions,
             checkOptimizations: $checkOptimizations,

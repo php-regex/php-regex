@@ -179,7 +179,8 @@ final class LintCommand extends Command
         $jobs = $input->getOption('jobs');
 
         return (new ConsoleLintRunner($this->formatterRegistry))->run(new ConsoleLintRequest(
-            format: \is_string($format) ? $format : 'console',
+            // --format with no value names no format.
+            format: \is_string($format) ? $format : ($input->hasParameterOption(['--format'], true) ? '' : 'console'),
             paths: $configured ? $this->fromProject($this->defaultPaths) : $givenPaths,
             pathsSetting: $configured ? 'php_regex.paths' : null,
             exclude: self::stringList($input->getOption('exclude')),

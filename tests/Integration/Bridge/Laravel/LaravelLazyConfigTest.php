@@ -15,8 +15,10 @@ namespace PHPRegex\Tests\Integration\Bridge\Laravel;
 
 use PHPRegex\Laravel\PHPRegexServiceProvider;
 use PHPRegex\Tests\Support\PcreRule;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Artisan;
 use Orchestra\Testbench\Attributes\WithConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\ConsoleSectionOutput;
@@ -83,6 +85,79 @@ final class LaravelLazyConfigTest extends LaravelTestCase
 
         $this->assertNotSame(0, $status);
         $this->assertStringContainsString('"severe"', Artisan::output());
+    }
+
+    /**
+     * A limit the parser refuses costs the regex:* commands, which read
+     * patterns, and no other: artisan resolves no parser as it starts.
+     */
+    #[Test]
+    #[DataProvider('provideRefusedLimits')]
+    public function test_a_limit_the_parser_refuses_leaves_artisan_working(string $key, int $value, string $message): void
+    {
+        self::configOf($this->application())->set('php-regex.'.$key, $value);
+
+        $this->assertSame(0, Artisan::call('list'));
+        $this->assertStringContainsString('regex:routes', Artisan::output());
+    }
+
+    /**
+     * Every regex:* command reports the limit as a setting it cannot use,
+     * as regex:lint reports the others: exit 2, the message on a line, the
+     * envelope for JSON.
+     */
+    #[Test]
+    #[DataProvider('provideRefusedLimits')]
+    public function test_a_limit_the_parser_refuses_stops_each_regex_command_with_the_setting_named(string $key, int $value, string $message): void
+    {
+        self::configOf($this->application())->set('php-regex.'.$key, $value);
+
+        foreach (['regex:routes' => [], 'regex:explain' => ['pattern' => '/a/'], 'regex:lint' => $this->lintArguments()] as $command => $arguments) {
+            [$status, $output] = $this->runCommand($command, $arguments);
+            $this->assertSame(2, $status, $command.': '.$output);
+            $this->assertStringContainsString('Invalid config/php-regex.php: '.$message, $output, $command);
+
+            [$status, $output] = $this->runCommand($command, $arguments + ['--format' => 'json']);
+            $this->assertSame(2, $status, $command.': '.$output);
+            $this->assertSame(['error' => 'Invalid config/php-regex.php: '.$message, 'stage' => 'config'], json_decode($output, true), $command);
+        }
+    }
+
+    /**
+     * regex:routes resolves the Regex service when it runs, with the limits
+     * of config/php-regex.php: a constraint longer than the pattern length
+     * allowed is invalid, a shorter one valid.
+     */
+    #[Test]
+    public function test_regex_routes_validates_with_the_regex_service_of_the_configuration(): void
+    {
+        self::configOf($this->application())->set('php-regex.max_pattern_length', 25);
+        $router = $this->application()->make('router');
+        $this->assertInstanceOf(Router::class, $router);
+        $router->get('/short/{id}', static fn (): string => '')->where('id', '[0-9]+');
+        $router->get('/long/{id}', static fn (): string => '')->where('id', '[0-9]+(?:-[0-9]+)?');
+
+        [$status, $output] = $this->runCommand('regex:routes', ['--validate' => true, '--format' => 'json']);
+        $report = json_decode($output, true);
+        $this->assertIsArray($report, $output);
+
+        $this->assertSame(1, $status);
+        $this->assertSame(['total_routes' => 2, 'routes_with_constraints' => 2, 'total_issues' => 1], $report['summary'] ?? null);
+        $issues = $report['issues'] ?? null;
+        $this->assertIsArray($issues);
+        $this->assertCount(1, $issues);
+        $issue = $issues[0] ?? null;
+        $this->assertIsArray($issue);
+        $this->assertSame(['long/{id}', 'id'], [$issue['route'] ?? null, $issue['parameter'] ?? null]);
+    }
+
+    /**
+     * @return iterable<string, array{key: string, value: int, message: string}>
+     */
+    public static function provideRefusedLimits(): iterable
+    {
+        yield 'a pattern length of zero' => ['key' => 'max_pattern_length', 'value' => 0, 'message' => '"max_pattern_length" must be a positive integer.'];
+        yield 'a negative lookbehind length' => ['key' => 'max_lookbehind_length', 'value' => -1, 'message' => '"max_lookbehind_length" must be a non-negative integer.'];
     }
 
     #[Test]
