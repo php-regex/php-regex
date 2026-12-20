@@ -19,7 +19,11 @@ use PHPRegex\Cli\JsonRequest;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
 use PHPRegex\Linter\PcreRuntimeInfo;
+use PHPRegex\Parser\Engine\PcreEngine;
+use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Json\JsonDocument;
+use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
 
 /**
  * @internal
@@ -52,7 +56,8 @@ final class RedosCommand extends AbstractCommand implements JsonCommandInterface
     public function run(Input $input, Output $output): int
     {
         // The benchmark runs the pattern with the JIT on purpose, unless
-        // "--jit 0" says otherwise: it measures what production sees. So it
+        // "--jit 0" says otherwise, or the JIT may write out of bounds on
+        // it: it measures what production sees. So it
         // runs the pattern itself, not through the engine, and gives the
         // process back as it found it on every way out: each setting it
         // changes, to the value ini_set() says it had, so nothing needs
@@ -112,7 +117,19 @@ final class RedosCommand extends AbstractCommand implements JsonCommandInterface
             return $this->unusable($output, $error, $json);
         }
 
+        // The JIT of PCRE2 10.47 to 10.49 may write out of bounds on a call
+        // that returns groups: both patterns then run without it, so that
+        // they compare, and the setting shown says so.
         $runtime = PcreRuntimeInfo::fromIni();
+        $offTheJit = self::jitMayWriteOutOfBounds($pattern) || (null !== $safePattern && self::jitMayWriteOutOfBounds($safePattern));
+        $jitSetting = $runtime->jitSetting ?? 'unknown';
+        if ($offTheJit) {
+            $runtime = new PcreRuntimeInfo($runtime->phpVersion, $runtime->pcreVersion, '0', $runtime->backtrackLimit, $runtime->recursionLimit);
+            $jitSetting = '0 (the interpreter: the JIT of PCRE2 '.$runtime->pcreVersion.' writes out of bounds on a call that returns groups)';
+        }
+        $engine = new PcreEngine();
+        $run = static fn (string $pattern): string => $offTheJit ? $engine->prepare($pattern) : $pattern;
+
         $subject = RedosInput::from($arguments, $regex);
         if (\is_string($subject)) {
             return $this->unusable($output, $subject, $json);
@@ -125,19 +142,19 @@ final class RedosCommand extends AbstractCommand implements JsonCommandInterface
         if ('json' !== $arguments->format) {
             $meta = $this->targetMeta($output, $range);
             $meta['PCRE'] = $output->warning($runtime->pcreVersion);
-            $meta['PCRE JIT'] = $output->warning($runtime->jitSetting ?? 'unknown');
+            $meta['PCRE JIT'] = $output->warning($jitSetting);
             $meta['Backtrack'] = $output->warning((string) ($runtime->backtrackLimit ?? 'unknown'));
             $meta['Recursion'] = $output->warning((string) ($runtime->recursionLimit ?? 'unknown'));
             $renderer->renderPreamble(new ConsoleStyle($output, $input->globalOptions->visuals), $meta, $highlightedVuln, $highlightedSafe, $arguments, $subject, $range->target->notices());
         }
 
         $benchmark = new RedosBenchmark();
-        $vuln = $benchmark->run('pattern', $pattern, $subject->subject, $arguments->warmup, $arguments->iterations);
-        $safe = null !== $safePattern ? $benchmark->run('safe', $safePattern, $subject->subject, $arguments->warmup, $arguments->iterations) : null;
+        $vuln = $benchmark->run('pattern', $run($pattern), $subject->subject, $arguments->warmup, $arguments->iterations);
+        $safe = null !== $safePattern ? $benchmark->run('safe', $run($safePattern), $subject->subject, $arguments->warmup, $arguments->iterations) : null;
 
         // A pattern PHP refuses is a problem of the pattern, whatever the
         // benchmark measured.
-        $verdict = $benchmark->refuses($pattern) || (null !== $safePattern && $benchmark->refuses($safePattern))
+        $verdict = $benchmark->refuses($run($pattern)) || (null !== $safePattern && $benchmark->refuses($run($safePattern)))
             ? self::FAILURE
             : self::SUCCESS;
 
@@ -162,6 +179,19 @@ final class RedosCommand extends AbstractCommand implements JsonCommandInterface
         $verdict = $this->reportRange($output, $range, $pattern, $verdict, 'Vulnerable: ');
 
         return $this->reportRange($output, $range, $safePattern, $verdict, 'Safe: ');
+    }
+
+    /**
+     * Whether the JIT of the running PCRE2 may write out of bounds on the
+     * pattern; false for one the library cannot read.
+     */
+    private static function jitMayWriteOutOfBounds(string $pattern): bool
+    {
+        try {
+            return PcreTarget::runtime()->jitMayWriteOutOfBounds(RegexParser::create()->parse($pattern));
+        } catch (ExceptionInterface) {
+            return false;
+        }
     }
 
     /**

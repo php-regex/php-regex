@@ -969,3 +969,9 @@ CHANGELOG
    requires.
  * `ConfirmationOptions` throws `InvalidRegexOptionException` for a value
    below its floor, as `RedosOptions` does, where it clamped it.
+ * The confirmed replay of a pattern holding `(*SKIP:NAME)` runs without
+   the JIT when the running PCRE2 is 10.47 to 10.49 and the pattern holds a
+   call that returns groups, as `(?R(1))`: the JIT of those releases writes
+   out of bounds on a possessive group such a call returns (advisory
+   GHSA-xp6h-2mfg-88g9, fixed in 10.50). Its confirmation reports the JIT
+   off.

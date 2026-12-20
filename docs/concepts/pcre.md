@@ -62,6 +62,34 @@ additions:
 | Calls that return capture groups | `(?1(2,<name>))`, `(?R(1))`, `(?&name('id'))` | PCRE2 10.47, bundled by no PHP release yet |
 | `\K` inside a lookaround | `(?=a\K)` | allowed up to PHP 8.4; PHP 8.5 compiles without `PCRE2_EXTRA_ALLOW_LOOKAROUND_BSK` and refuses it |
 
+#### A JIT bug in PCRE2 10.47 to 10.49
+
+The JIT of PCRE2 10.47 to 10.49 writes out of bounds when a capturing group
+repeated possessively without an upper bound holds a call that returns that
+same group: `/(a(?R(1)))*+b/`, `(?1(2))` inside group 2 repeated with `++`,
+`/(?<n>a(?R(<n>)))*+b/`. It gives the group a frame of the wrong size. The
+interpreter is safe, and PCRE2 10.50 fixes the JIT (advisory
+GHSA-xp6h-2mfg-88g9). PHP bundles none of these releases; a PHP linked to
+the system's PCRE2, as Homebrew builds it, runs them. Measured on PHP 8.4
+linked to 10.49, `pcre.jit=1`, each pattern on a subject it reaches the call
+on (`"aaab"`, `"aak"`):
+
+| shape | result |
+|---|---|
+| the group repeated with `*+`, `++`, `{0,}+` or `{1,}+`, the call anywhere in it, in a nested group or a lookahead too | the process dies (SIGBUS, SIGSEGV, or an abort on a huge allocation) |
+| the group repeated with `?+`, `{0,5}+` or `{2,}+`, inside `(?>...)`, under a greedy repeat, or inside a non-capturing group the repeat is on | no crash |
+| the call returning another group than the possessive one around it | no crash |
+
+What this library does about it:
+
+- The ReDoS confirmation and the `redos` command run a pattern holding any
+  call that returns groups without the JIT when the running PCRE2 is 10.47
+  to 10.49, whatever its shape.
+
+To keep your own code off it: drop the possessive quantifier, or the
+argument that names the group around the call; or lead the pattern with
+`(*NO_JIT)`; or link PCRE2 10.50.
+
 #### PHP 8.1 and PCRE2 10.39
 
 PCRE2 10.39 looks a property up by one exact name, as its table spells it:
@@ -615,6 +643,9 @@ What this library does about it:
   be set.
 - The `redos` command's benchmark alone runs the JIT, unless `--jit 0` says
   otherwise: it measures what production sees.
+- Neither runs the JIT of PCRE2 10.47 to 10.49 on a pattern holding a call
+  that returns groups, on which [that JIT writes out of
+  bounds](#a-jit-bug-in-pcre2-1047-to-1049).
 
 Code that runs untrusted patterns against generated subjects is exposed the
 same way; `pcre.jit=0` or a leading `(*NO_JIT)` avoids it, at the cost of

@@ -53,6 +53,24 @@ final class JitInAFreshProcess
     }
 
     /**
+     * Whether the child answers at all: PCRE2 10.47 to 10.49 bring it
+     * down on a few patterns, before it writes anything.
+     */
+    public static function answers(string $pattern, string $subject): bool
+    {
+        $process = proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'pcre.jit=1', '-r', self::CODE, '--', base64_encode($pattern), base64_encode($subject), '0', ''], ProcessPipes::descriptors(), $pipes);
+        Assert::assertIsResource($process);
+        [$output] = ProcessPipes::drain($pipes);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($process);
+
+        $answer = json_decode($output, true);
+
+        return \is_array($answer) && \array_key_exists('result', $answer);
+    }
+
+    /**
      * @return array{result: int|false, matches: array<array-key, mixed>}
      */
     private static function run(string $pattern, string $subject, int $offset, string $locale = ''): array

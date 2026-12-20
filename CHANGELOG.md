@@ -136,6 +136,7 @@ Each package keeps its own changelog, with the details this page leaves out: [re
 ### Security
 
 - The default cache wrote parsed trees as PHP files under the shared temp directory and `include`d them, so another local user could run code or change a verdict. Nothing is written to disk by default (the latest 1024 trees stay in memory); `FilesystemCache` runs only on a directory you name, stores data read back with a class allowlist, writes `0700`/`0600`, and ignores a directory another user owns or can write to.
+- The JIT of PCRE2 10.47 to 10.49 writes out of bounds on a possessive capturing group that a call inside it returns, `/(a(?R(1)))*+b/` (advisory GHSA-xp6h-2mfg-88g9, fixed in 10.50). The ReDoS confirmation and `regex redos`, the only runs of the library under the JIT, run a pattern holding a call that returns groups without it on those releases.
 - `regex.phar` is built by a GitHub Actions workflow from the release tag and carries a build provenance attestation: `gh attestation verify regex.phar --repo php-regex/php-regex` checks it.
 
 ### Added

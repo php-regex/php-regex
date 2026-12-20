@@ -244,3 +244,9 @@ CHANGELOG
    is not UTF-8. A `--min-length` past 1,048,576, the bytes of the longest
    string drawn, is a usage error, exit code 2, as a negative one is. The
    package requires `php-regex/regex-generator`.
+ * `regex redos` runs both patterns without the JIT when the running PCRE2
+   is 10.47 to 10.49 and one of them holds a call that returns groups, as
+   `(?R(1))`, `--jit 1` or not: the JIT of those releases writes out of
+   bounds on a possessive group such a call returns (advisory
+   GHSA-xp6h-2mfg-88g9, fixed in 10.50). `PCRE JIT` reads `0 (the
+   interpreter: ...)`, and `runtime.jit` is `false` in the JSON document.
