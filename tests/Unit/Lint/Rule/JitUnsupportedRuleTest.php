@@ -226,6 +226,51 @@ final class JitUnsupportedRuleTest extends TestCase
         $this->assertCount($reported ? 1 : 0, self::issues($pattern, $release), $pattern.' on '.$release);
     }
 
+    /**
+     * Before 10.45, PHP reads the refusal as a failed allocation and turns
+     * the JIT off for the rest of the process: the finding says so on
+     * those releases, and only there.
+     *
+     * @return iterable<string, array{release: string, turnsTheJitOff: bool}>
+     */
+    public static function provideConsequences(): iterable
+    {
+        yield 'PCRE2 10.35' => ['release' => '10.35', 'turnsTheJitOff' => true];
+        yield 'PCRE2 10.39' => ['release' => '10.39', 'turnsTheJitOff' => true];
+        yield 'PCRE2 10.44' => ['release' => '10.44', 'turnsTheJitOff' => true];
+        yield 'PCRE2 10.45' => ['release' => '10.45', 'turnsTheJitOff' => false];
+        yield 'PCRE2 10.50' => ['release' => '10.50', 'turnsTheJitOff' => false];
+    }
+
+    #[Test]
+    #[DataProvider('provideConsequences')]
+    public function test_the_finding_says_when_php_turns_the_jit_off_for_the_process(string $release, bool $turnsTheJitOff): void
+    {
+        // Oracle: on the running release, a pattern compiled after the
+        // refused one still runs in the JIT from 10.45 on, and not before:
+        // the JIT alone exhausts its stack on this search.
+        if (self::runsTheJit()) {
+            $this->assertSame(
+                !PcreTarget::runtime()->supports(PcreFeature::JitCompilesCutVerbsInNonAtomicAssertions),
+                self::theJitIsOffAfter('/(*napla:(*ACCEPT))a/'),
+            );
+        }
+
+        $issues = self::issues('/(*napla:(*ACCEPT))a/', $release);
+
+        $this->assertCount(1, $issues);
+        $consequence = 'turns the JIT off for every pattern compiled after it in the process';
+        if ($turnsTheJitOff) {
+            $this->assertStringContainsString($consequence, $issues[0]->message);
+            $this->assertStringContainsString(self::ALLOCATION_FAILED, $issues[0]->message);
+        } else {
+            $this->assertStringNotContainsString($consequence, $issues[0]->message);
+            $this->assertStringContainsString(self::NOT_SUPPORTED, $issues[0]->message);
+        }
+
+        $this->requiresJit('/(*napla:(*ACCEPT))a/');
+    }
+
     #[Test]
     public function test_the_finding_names_the_assertion_the_verb_and_the_fix(): void
     {
@@ -249,7 +294,7 @@ final class JitUnsupportedRuleTest extends TestCase
         $issues = self::issues('/(?<*a(*COMMIT))b/', '10.44');
         $this->assertCount(1, $issues);
         $this->assertSame(
-            'Non-atomic lookbehind "(?<*a(*COMMIT))" holds "(*COMMIT)" at offset 5: the JIT of PCRE2 10.44 does not compile it, so PHP warns "'.self::ALLOCATION_FAILED.'" when it compiles the pattern, and runs it, and every pattern it compiles after it, without the JIT.',
+            'Non-atomic lookbehind "(?<*a(*COMMIT))" holds "(*COMMIT)" at offset 5: the JIT of PCRE2 10.44 does not compile it, so PHP warns "'.self::ALLOCATION_FAILED.'" when it compiles the pattern, runs it without the JIT, and turns the JIT off for every pattern compiled after it in the process.',
             $issues[0]->message,
         );
         $this->assertSame([5, 14], [$issues[0]->offset, $issues[0]->end]);
@@ -257,7 +302,7 @@ final class JitUnsupportedRuleTest extends TestCase
         $issues = self::issues('/(*napla:a)a/', '10.34');
         $this->assertCount(1, $issues);
         $this->assertSame(
-            'Non-atomic lookahead "(*napla:a)" at offset 0: the JIT of PCRE2 10.34 does not compile a non-atomic assertion, so PHP warns "'.self::ALLOCATION_FAILED.'" when it compiles the pattern, and runs it, and every pattern it compiles after it, without the JIT.',
+            'Non-atomic lookahead "(*napla:a)" at offset 0: the JIT of PCRE2 10.34 does not compile a non-atomic assertion, so PHP warns "'.self::ALLOCATION_FAILED.'" when it compiles the pattern, runs it without the JIT, and turns the JIT off for every pattern compiled after it in the process.',
             $issues[0]->message,
         );
         $this->assertSame([0, 10], [$issues[0]->offset, $issues[0]->end]);
@@ -298,6 +343,24 @@ final class JitUnsupportedRuleTest extends TestCase
     private static function warningOf(PcreTarget $target): string
     {
         return $target->supports(PcreFeature::JitCompilesCutVerbsInNonAtomicAssertions) ? self::NOT_SUPPORTED : self::ALLOCATION_FAILED;
+    }
+
+    /**
+     * Whether a PHP of its own, having compiled the pattern with the JIT,
+     * runs the patterns it compiles next without it: the search below
+     * exhausts the stack of the JIT, and the interpreter answers it.
+     */
+    private static function theJitIsOffAfter(string $pattern): bool
+    {
+        $code = '@preg_match(base64_decode($argv[1]), ""); preg_match("/(?:a|b)*d/", str_repeat("ab", 300000)); echo preg_last_error();';
+        $process = proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'pcre.jit=1', '-r', $code, '--', base64_encode($pattern)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        self::assertIsResource($process);
+        $output = (string) stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($process);
+
+        return (string) \PREG_JIT_STACKLIMIT_ERROR !== $output;
     }
 
     private static function interpreted(string $pattern): string

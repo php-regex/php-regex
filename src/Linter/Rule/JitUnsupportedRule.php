@@ -146,6 +146,6 @@ final class JitUnsupportedRule extends AbstractLintRule
     {
         return $target->supports(PcreFeature::JitCompilesCutVerbsInNonAtomicAssertions)
             ? '"JIT compilation failed: feature is not supported by the JIT compiler" each time it compiles the pattern, and runs it without the JIT'
-            : '"Allocation of JIT memory failed" when it compiles the pattern, and runs it, and every pattern it compiles after it, without the JIT';
+            : '"Allocation of JIT memory failed" when it compiles the pattern, runs it without the JIT, and turns the JIT off for every pattern compiled after it in the process';
     }
 }

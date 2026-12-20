@@ -30,6 +30,8 @@ assertion inside another gets one finding, at the first verb refused.
 
 **Message:** `Non-atomic lookahead "(*napla:a(*ACCEPT))" holds "(*ACCEPT)" at offset 9: the JIT of PCRE2 10.50 does not compile it, so PHP warns "JIT compilation failed: feature is not supported by the JIT compiler" each time it compiles the pattern, and runs it without the JIT.`
 
+On PCRE2 10.44 and earlier the message gives the consequence: `Non-atomic lookbehind "(?<*a(*COMMIT))" holds "(*COMMIT)" at offset 5: the JIT of PCRE2 10.44 does not compile it, so PHP warns "Allocation of JIT memory failed" when it compiles the pattern, runs it without the JIT, and turns the JIT off for every pattern compiled after it in the process.`
+
 **Example:**
 ```php
 // WARNING with pcre.jit=1: preg_match(): JIT compilation failed: feature is not supported by the JIT compiler
