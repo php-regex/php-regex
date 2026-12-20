@@ -242,3 +242,11 @@ CHANGELOG
    was refused). A list where one value goes, or a boolean, is a usage
    error naming the option, exit code 2, where it was ignored: `The
    "--format" option takes a string, array given.`
+ * An argument given from code is read as the command line gives it too:
+   a number as its digits (`'pattern' => 5`, which was refused); a path of
+   `regex:lint` that is no string or number is a usage error naming the
+   argument, where it was left out. A flag
+   given from code takes `true` or `false`; any other value is a usage
+   error, `The "--validate" option takes a boolean, int given.`, where `1`
+   or `'false'` set it. The flags of artisan, `--verbose` among them, are
+   Symfony's to read.

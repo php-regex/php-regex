@@ -545,3 +545,16 @@ CHANGELOG
    value goes, or a boolean, is a usage error naming the option, exit code
    2, where it was ignored: `The "--format" option takes a string, array
    given.`
+ * An argument given from code is read as the command line gives it too:
+   a number as its digits (`'pattern' => 5`, which was refused), a single
+   path of `regex:lint` as a list of one (`'paths' => 'src'`, which linted
+   the configured paths instead); a path of `regex:lint` or a class of
+   `regex:validator` that is no string or number is a usage error naming
+   the argument, where it was left out. A flag given from code takes `true` or `false`; any
+   other value is a usage error, `The "--no-routes" option takes a
+   boolean, string given.`, where `'false'` set it. `regex:routes` reads
+   its flags so too. The flags of the application, `--verbose` among them,
+   are Symfony's to read.
+ * The progress bar of `regex:analyze` is drawn as the error output it is
+   written to takes colour: a terminal there draws it with the standard
+   output piped, and a file there gets none.

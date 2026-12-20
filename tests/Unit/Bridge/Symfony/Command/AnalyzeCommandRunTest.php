@@ -18,6 +18,7 @@ use PHPRegex\Symfony\Analyzer\AnalyzerInterface;
 use PHPRegex\Symfony\Command\AnalyzeCommand;
 use PHPRegex\Symfony\Exception\SecurityConfigException;
 use PHPRegex\Tests\Support\JsonContract;
+use PHPRegex\Tests\Support\SplitConsoleOutput;
 use PHPRegex\Toolkit\Report\AnalysisIssue;
 use PHPRegex\Toolkit\Report\AnalysisNotice;
 use PHPRegex\Toolkit\Report\CheckOutcome;
@@ -28,6 +29,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -53,6 +55,26 @@ final class AnalyzeCommandRunTest extends TestCase
         $this->assertStringContainsString('Analyzing 2 analyzers...', $display);
         $this->assertStringContainsString(' 2/2 [', $display);
         $this->assertStringContainsString('100% Security', $display);
+    }
+
+    /**
+     * The bar is drawn on the error output, so that output decides it: a
+     * terminal there draws it even with the standard output piped, and a
+     * file there gets no bar even with the standard output on a terminal.
+     */
+    #[Test]
+    public function test_the_progress_bar_follows_the_error_output_it_is_drawn_on(): void
+    {
+        $output = new SplitConsoleOutput(decorated: true, errorsDecorated: false);
+        $this->assertSame(Command::SUCCESS, self::command([self::analyzer('routes', 'Routes')])->run(new ArrayInput([]), $output));
+        $this->assertStringContainsString('Analyzing 1 analyzer...', $output->display());
+        $this->assertSame('', $output->errors());
+
+        $output = new SplitConsoleOutput(decorated: false, errorsDecorated: true);
+        $this->assertSame(Command::SUCCESS, self::command([self::analyzer('routes', 'Routes')])->run(new ArrayInput([]), $output));
+        $this->assertStringContainsString('Analyzing 1 analyzer...', $output->display());
+        $this->assertStringContainsString(' 1/1 [', $output->errors());
+        $this->assertStringContainsString('100% Routes', $output->errors());
     }
 
     #[Test]

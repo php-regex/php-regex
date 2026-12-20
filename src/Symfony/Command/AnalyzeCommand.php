@@ -30,6 +30,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\HttpKernel\KernelInterface;
@@ -122,7 +123,7 @@ final class AnalyzeCommand extends Command
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        if (null !== $refused = ConsoleIo::options($input, $this->getDefinition(), $output)) {
+        if (null !== $refused = ConsoleIo::input($input, $this, $output)) {
             return $refused;
         }
 
@@ -191,7 +192,8 @@ final class AnalyzeCommand extends Command
             $analyzerCount = \count($analyzers);
             $message = \sprintf('Analyzing %d analyzer%s...', $analyzerCount, 1 === $analyzerCount ? '' : 's');
 
-            if ($output->isDecorated()) {
+            // The bar is drawn on the error output: that output decides it.
+            if (($output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output)->isDecorated()) {
                 $io->writeln('<fg=gray>'.$message.'</>');
                 $progressBar = $io->createProgressBar($analyzerCount);
                 $progressBar->setFormat(' %current%/%max% [%bar%] %percent:3s%% %message%');

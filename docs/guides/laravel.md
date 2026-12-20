@@ -434,13 +434,17 @@ the message names.
 
 The commands take the options of the same command in the CLI and in the
 Symfony bundle, under the same names and short forms (`-j` for `--jobs`, `-d`
-for `--dialect`). An option given from code, through `Artisan::call()`, is
-read as the command line gives it: a number as its digits (`'--jobs' => 4`),
-a single value of an option that takes several as a list of one; a list
-where one value goes, or a boolean, is refused with exit code 2 and a
-message naming the option (`The "--format" option takes a string, array
-given.`). An error line takes the colours of the error output it is
-written to, not those of the standard output. What stays Laravel's own:
+for `--dialect`). An option or an argument given from code, through
+`Artisan::call()`, is read as the command line gives it: a number as its
+digits (`'--jobs' => 4`, `'pattern' => 5`), a single value where several
+go as a list of one (`'paths' => 'app'`), a flag as `true` or `false`. A
+list where one value goes, a boolean for an option that takes a value, or
+anything but a boolean for a flag, is refused with exit code 2 and a
+message naming the option or the argument (`The "--format" option takes a
+string, array given.`, `The "--validate" option takes a boolean, int
+given.`); the flags of artisan, `--verbose` among them, are read as
+Symfony reads them. An error line takes the colours of the error output it
+is written to, not those of the standard output. What stays Laravel's own:
 `regex:routes` also lists and validates route constraints, and there is no
 `regex:security` or `regex:analyze`, which read Symfony's router and
 `security.yaml`.

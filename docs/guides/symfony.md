@@ -586,12 +586,17 @@ bundle's own: `regex:routes`, `regex:security`
 and `regex:analyze` read Symfony's router and security configuration;
 Laravel's `regex:routes` finds the shadowed and overlapping routes with the
 same analysis, and also lists and validates route constraints. An option
-given from code, through an `ArrayInput`, is read as the command line gives
-it: a number as its digits (`'--jobs' => 4`), a single value of an option
-that takes several as a list of one; a list where one value goes, or a
-boolean, is refused with exit code 2 and a message naming the option
-(`The "--format" option takes a string, array given.`). An error line takes
-the colours of the error output it is written to, not those of the
+or an argument given from code, through an `ArrayInput`, is read as the
+command line gives it: a number as its digits (`'--jobs' => 4`,
+`'pattern' => 5`), a single value where several go as a list of one
+(`'paths' => 'src'`), a flag as `true` or `false`. A list where one value
+goes, a boolean for an option that takes a value, or anything but a
+boolean for a flag, is refused with exit code 2 and a message naming the
+option or the argument (`The "--format" option takes a string, array
+given.`, `The "--no-routes" option takes a boolean, string given.`); the
+flags of the application, `--verbose` among them, are read as Symfony
+reads them. An error line, and the progress bar of `regex:analyze`, take
+the colours of the error output they are written to, not those of the
 standard output.
 
 Their console reports print what the configuration holds, paths, roles,
