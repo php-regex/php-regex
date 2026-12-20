@@ -233,6 +233,11 @@ final class ProjectTarget
         if (null !== $older) {
             $notices[] = $older;
         }
+        // A newer one, with the rules of the newest it knows.
+        $newer = RangeDiff::newerNotice($range);
+        if (null !== $newer) {
+            $notices[] = $newer;
+        }
 
         return new self($target, $phpSource, $pcreSource, $localeSource, $notices, $range, $admitted, $pinnedPcre);
     }

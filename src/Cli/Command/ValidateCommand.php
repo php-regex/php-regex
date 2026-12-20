@@ -109,7 +109,10 @@ final class ValidateCommand extends AbstractCommand implements JsonCommandInterf
             return $this->reportRange($output, $range, $pattern, $this->renderSuccessResult($style, $output));
         }
 
-        return $this->renderErrorResult($style, $output, $validation);
+        $exitCode = $this->renderErrorResult($style, $output, $validation);
+        self::quietError($output, PatternDisplay::message($regex, $validation->error ?? 'Invalid pattern.', $pattern));
+
+        return $exitCode;
     }
 
     /**

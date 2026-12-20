@@ -120,8 +120,33 @@ abstract class AbstractCommand implements CommandInterface
         if ('' !== $result->notices && !$output->isQuiet()) {
             $output->writeError($result->notices);
         }
+        if ('' !== $result->failure && !$result->document) {
+            self::quietError($output, $result->failure);
+        }
 
         return $result->exitCode;
+    }
+
+    /**
+     * Say on stderr why a quiet run failed: --quiet silences the report,
+     * where the failure is shown, never the error. A run that is not quiet
+     * shows it in its report instead.
+     */
+    protected static function quietError(Output $output, string $message): void
+    {
+        // A document, the JSON envelope included, says it already.
+        if ($output->isQuiet() && !$output->hasWrittenDocument()) {
+            $output->writeError($output->errorText('Error: '.ReportSpelling::displayField($message))."\n");
+        }
+    }
+
+    /**
+     * The error of a run that fails on its ReDoS verdict, one that stands
+     * confirmed: the severity and the analysis' headline.
+     */
+    protected function redosFailure(RedosAnalysis $analysis): string
+    {
+        return \sprintf('ReDoS risk %s: %s.', Ascii::upper($analysis->severity->value), $this->redosHeadline($analysis));
     }
 
     /**

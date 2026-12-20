@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Source;
 
+use PHPRegex\Linter\Exception\LintException;
 use PHPRegex\Linter\LintProgress;
 use PHPRegex\Parser\Text\Path;
 
@@ -105,15 +106,31 @@ final class PatternSourceContext
      * The files under a directory, walked with "/" on every host. A
      * directory the lint excludes is not entered, since every file under it
      * is excluded: one it cannot read, a cache another user wrote, does not
-     * stop the walk.
+     * stop the walk. One it walks and cannot read stops it, named: the
+     * files under it would otherwise go unread without a word.
+     *
+     * @throws LintException a directory the walk enters cannot be read
      *
      * @return \Generator<int, \SplFileInfo>
      */
     public function filesUnder(string $directory): \Generator
     {
+        $directory = Path::fromHost($directory);
+        self::assertReadable($directory);
+
         $walk = new \RecursiveIteratorIterator(new \RecursiveCallbackFilterIterator(
-            new \RecursiveDirectoryIterator(Path::fromHost($directory), \FilesystemIterator::SKIP_DOTS | \FilesystemIterator::UNIX_PATHS),
-            fn (\SplFileInfo $entry, string $path, \RecursiveDirectoryIterator $entries): bool => !$entries->hasChildren() || !$this->excludes(rtrim($path, '/').'/'),
+            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS | \FilesystemIterator::UNIX_PATHS),
+            function (\SplFileInfo $entry, string $path, \RecursiveDirectoryIterator $entries): bool {
+                if (!$entries->hasChildren()) {
+                    return true;
+                }
+                if ($this->excludes(rtrim($path, '/').'/')) {
+                    return false;
+                }
+                self::assertReadable($path);
+
+                return true;
+            },
         ));
 
         // Every entry the walk gives is the SplFileInfo the directory
@@ -122,6 +139,20 @@ final class PatternSourceContext
             if ($entry instanceof \SplFileInfo) {
                 yield $entry;
             }
+        }
+    }
+
+    /**
+     * A directory is walked when it can be listed and searched: one whose
+     * names are listed and whose files cannot be reached is not read
+     * either. Windows has no search permission to check.
+     *
+     * @throws LintException
+     */
+    private static function assertReadable(string $directory): void
+    {
+        if (!is_readable($directory) || ('\\' !== \DIRECTORY_SEPARATOR && !is_executable($directory))) {
+            throw new LintException(\sprintf('The directory "%s" cannot be read.', $directory));
         }
     }
 

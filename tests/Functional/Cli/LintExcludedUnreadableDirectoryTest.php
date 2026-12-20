@@ -86,4 +86,46 @@ final class LintExcludedUnreadableDirectoryTest extends TestCase
         yield 'in regex.json' => ['config' => ['exclude' => ['var/cache']], 'options' => []];
         yield 'without the templates' => ['config' => [], 'options' => ['--exclude=var/cache', '--no-twig']];
     }
+
+    /**
+     * A directory the lint walks and cannot read stops the run, named in
+     * the library's words: the run would otherwise judge part of the paths
+     * it was given.
+     *
+     * @param list<string> $paths
+     */
+    #[Test]
+    #[DataProvider('provideUnreadableWalks')]
+    public function test_a_directory_the_lint_cannot_read_stops_the_run_and_is_named(array $paths, int $mode, string $named): void
+    {
+        $project = $this->enterProject(['src/a.php' => self::PHP_FILE, 'var/cache/b.php' => self::PHP_FILE, 'var/cache/deep/c.php' => self::PHP_FILE]);
+        $this->assertTrue(chmod($project.'/var/cache', $mode));
+
+        try {
+            [$exitCode, $stdout, $stderr] = $this->runRegex(['lint', ...$paths, '--jobs=1']);
+            [$jsonExitCode, $json] = $this->runRegex(['lint', ...$paths, '--jobs=1', '--format=json']);
+        } finally {
+            chmod($project.'/var/cache', 0o700);
+        }
+
+        $message = 'Failed to collect patterns: The directory "'.$named.'" cannot be read.';
+        $this->assertSame(1, $exitCode, $stdout.$stderr);
+        $this->assertStringEndsWith('Error: '.$message."\n", $stderr);
+        $this->assertStringNotContainsString('RecursiveDirectoryIterator', $stdout);
+        $this->assertSame(1, $jsonExitCode, $json);
+        $document = JsonContract::decodeDocument($json);
+        JsonContract::assertShape('error', $document);
+        $this->assertSame(['error' => $message, 'stage' => 'collect'], $document);
+    }
+
+    /**
+     * @return iterable<string, array{paths: list<string>, mode: int, named: string}>
+     */
+    public static function provideUnreadableWalks(): iterable
+    {
+        yield 'below the directory walked' => ['paths' => ['.'], 'mode' => 0o000, 'named' => './var/cache'];
+        yield 'the directory walked' => ['paths' => ['src', 'var/cache'], 'mode' => 0o000, 'named' => 'var/cache'];
+        // Its names are listed, the files under them cannot be reached.
+        yield 'a directory without the search permission' => ['paths' => ['.'], 'mode' => 0o444, 'named' => './var/cache'];
+    }
 }

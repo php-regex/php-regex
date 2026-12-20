@@ -334,9 +334,15 @@ final class DebugCommand extends AbstractCommand implements JsonCommandInterface
             }
 
             // The message may quote the pattern, shown as the pattern is.
-            $output->write('  '.$output->badge('FAIL', Output::WHITE, Output::BG_RED).' '.$output->error('Debug failed: '.PatternDisplay::spelling($regex, $pattern)($e->getMessage()))."\n");
+            $shown = PatternDisplay::spelling($regex, $pattern)($e->getMessage());
+            $output->write('  '.$output->badge('FAIL', Output::WHITE, Output::BG_RED).' '.$output->error('Debug failed: '.$shown)."\n");
+            self::quietError($output, $shown);
 
             return self::FAILURE;
+        }
+
+        if (self::FAILURE === $verdict) {
+            self::quietError($output, $validation->isValid ? $this->redosFailure($analysis) : PatternDisplay::message($regex, $validation->error ?? 'Invalid pattern.', $pattern));
         }
 
         return $verdict;

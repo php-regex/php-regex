@@ -31,7 +31,7 @@ final class GlobalOptionsParser
         return new Options(Arguments::PassThrough, [
             Option::flag('--ansi', 'Force ANSI output'),
             Option::flag('--no-ansi', 'Disable ANSI output'),
-            Option::flag('--quiet', 'Suppress output', ['-q']),
+            Option::flag('--quiet', 'Silence the output, never the errors', ['-q']),
             Option::flag('--silent', 'Same as --quiet'),
             Option::flag('--no-visuals', 'Disable banner and section visuals'),
             Option::flag('--no-art')->hide(),

@@ -57,6 +57,22 @@ final class LintArgumentParserTest extends TestCase
     }
 
     /**
+     * "--" ends the options: what follows is a path, one that starts with
+     * "-" included.
+     */
+    #[Test]
+    public function test_parse_reads_every_argument_after_the_end_of_the_options_as_a_path(): void
+    {
+        $result = (new LintArgumentParser())->parse(['--jobs', '2', 'src', '--', '-weird.php', '--format=json', '--']);
+
+        $this->assertNull($result->error);
+        $this->assertInstanceOf(LintArguments::class, $result->arguments);
+        $this->assertSame(['src', '-weird.php', '--format=json', '--'], $result->arguments->paths);
+        $this->assertSame(2, $result->arguments->jobs);
+        $this->assertSame('console', $result->arguments->format);
+    }
+
+    /**
      * --report-dynamic asks for each pattern argument built at run time,
      * one by one: a flag among the others, off unless given.
      */
@@ -84,25 +100,24 @@ final class LintArgumentParserTest extends TestCase
     }
 
     /**
-     * The help lists --report-dynamic and the usage line names it; the
-     * option that overrides regex.json for one run is read without being
-     * listed.
+     * The help lists the reports and the options that override regex.json
+     * for one run, as the guide's option table does, and the usage line
+     * names each of them.
      */
     #[Test]
-    public function test_the_options_list_the_report_and_hide_what_turns_it_off(): void
+    public function test_the_options_list_the_reports_and_what_turns_them_off(): void
     {
         $options = [];
         foreach (LintArgumentParser::options()->options as $option) {
             $options[$option->name] = $option;
         }
 
-        $this->assertArrayHasKey('--report-dynamic', $options);
-        $this->assertFalse($options['--report-dynamic']->hidden);
-        $this->assertNotSame('', $options['--report-dynamic']->description);
-        $this->assertArrayHasKey('--no-report-dynamic', $options);
-        $this->assertTrue($options['--no-report-dynamic']->hidden);
-        $this->assertStringContainsString('[--report-dynamic]', LintArgumentParser::options()->usage);
-        $this->assertStringNotContainsString('--no-report-dynamic', LintArgumentParser::options()->usage);
+        foreach (['--report-dynamic', '--no-report-dynamic', '--report-unmatched-ignores', '--no-report-unmatched-ignores'] as $name) {
+            $this->assertArrayHasKey($name, $options);
+            $this->assertFalse($options[$name]->hidden, $name);
+            $this->assertNotSame('', $options[$name]->description, $name);
+            $this->assertStringContainsString('['.$name.']', LintArgumentParser::options()->usage);
+        }
     }
 
     #[Test]

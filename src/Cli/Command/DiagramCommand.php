@@ -144,7 +144,9 @@ final class DiagramCommand extends AbstractCommand
 
             $output->write($diagram."\n");
         } catch (LexerException|LimitException|ParserException $e) {
-            $output->write('  '.$output->badge('FAIL', Output::WHITE, Output::BG_RED).' '.$output->error('Diagram failed: '.PatternDisplay::message($regex, $e->getMessage(), $pattern))."\n");
+            $shown = PatternDisplay::message($regex, $e->getMessage(), $pattern);
+            $output->write('  '.$output->badge('FAIL', Output::WHITE, Output::BG_RED).' '.$output->error('Diagram failed: '.$shown)."\n");
+            self::quietError($output, $shown);
 
             return self::FAILURE;
         }

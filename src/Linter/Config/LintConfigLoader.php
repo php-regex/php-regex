@@ -163,11 +163,23 @@ final class LintConfigLoader
      */
     private function read(string $path, array &$errors): ?\stdClass
     {
+        if (is_dir($path)) {
+            $errors[] = 'Config file is a directory, not a file: '.$path;
+
+            return null;
+        }
+
         $contents = @file_get_contents($path);
         if (false === $contents) {
             $errors[] = 'Failed to read config file: '.$path;
 
             return null;
+        }
+
+        // A UTF-8 byte order mark, which some editors write, is not part of
+        // the document.
+        if (str_starts_with($contents, "\u{FEFF}")) {
+            $contents = substr($contents, 3);
         }
 
         try {

@@ -154,12 +154,17 @@ final class ParseCommand extends AbstractCommand
             $output->write($output->error(Snippet::escapeForTerminal($validation->caretSnippet))."\n");
         }
 
+        if (!$validation->isValid) {
+            self::quietError($output, PatternDisplay::message($regex, $validation->error ?? 'Invalid pattern.', $pattern));
+        }
+
         return $validation->isValid;
     }
 
     private function handleParseError(Output $output, string $errorMessage): int
     {
         $output->write('  '.$output->badge('FAIL', Output::WHITE, Output::BG_RED).' '.$output->error('Parse failed: '.$errorMessage)."\n");
+        self::quietError($output, $errorMessage);
 
         return self::FAILURE;
     }

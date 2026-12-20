@@ -189,19 +189,20 @@ final class HelpCommandTest extends TestCase
     }
 
     /**
-     * --report-dynamic is listed with what it does; the option that turns
-     * it off for one run, when regex.json turns it on, is read and not
-     * listed, as the two of the report of the markers are.
+     * The reports of the dynamic arguments and of the markers that silence
+     * nothing are listed with what they do, and so are the options that
+     * override regex.json for one run, as the guide's option table lists
+     * them.
      */
     #[Test]
-    public function test_lint_help_lists_the_report_of_the_dynamic_arguments_and_not_what_turns_it_off(): void
+    public function test_lint_help_lists_the_reports_and_what_turns_them_off(): void
     {
         $rows = self::section(self::commandHelp('lint'), 'Options');
 
-        $this->assertArrayHasKey('--report-dynamic', $rows);
-        $this->assertNotSame('', trim($rows['--report-dynamic']));
-        $this->assertNotContains('--no-report-dynamic', self::optionNames($rows));
-        $this->assertNotContains('--no-report-unmatched-ignores', self::optionNames($rows));
+        foreach (['--report-dynamic', '--no-report-dynamic', '--report-unmatched-ignores', '--no-report-unmatched-ignores'] as $name) {
+            $this->assertArrayHasKey($name, $rows);
+            $this->assertNotSame('', trim($rows[$name]), $name);
+        }
     }
 
     /**
@@ -665,7 +666,7 @@ final class HelpCommandTest extends TestCase
         $this->assertArrayHasKey('examples', $data);
         $this->assertIsArray($data['options']);
         $this->assertIsArray($data['notes']);
-        $this->assertCount(25, $data['options']);
+        $this->assertCount(28, $data['options']);
         $this->assertContains(['--json', 'Same as --format=json'], $data['options']);
         $this->assertContains('--report-dynamic', array_column($data['options'], 0));
         $this->assertContains(['--no-twig', 'Skip the "matches" patterns of the Twig templates under the paths'], $data['options']);

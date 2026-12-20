@@ -276,3 +276,13 @@ CHANGELOG
    in other words.
  * `regex highlight` reads `--format` and `--theme` in any case, as the
    other commands read their format: `--format=HTML` was a usage error.
+ * `-q` silences the output, the warnings and the notes, never the errors,
+   as Symfony's `--quiet` does from 7.2 on: a run that fails says why in one
+   `Error:` line on stderr, with its exit code, and stdout stays empty.
+   `analyze`, `validate`, `explain`, `parse`, `transpile`, `compare`,
+   `diagram`, `graph`, `redos`, `debug` and `lint` exited 1 without a word.
+ * `--` ends the options of `regex lint` too, as the guide says: `regex lint
+   -- -legacy.php` lints the file, where `--` was an unknown option.
+ * `regex help lint` lists `--report-unmatched-ignores`,
+   `--no-report-unmatched-ignores` and `--no-report-dynamic`, which the
+   guide documents and the command read without listing them.

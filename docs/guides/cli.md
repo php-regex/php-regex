@@ -244,7 +244,7 @@ PHPRegex CLI provides these commands:
 |-----------------------|-----------------------------------|
 | `--ansi`              | Force ANSI colors                 |
 | `--no-ansi`           | Disable ANSI colors; without either, each stream is read on its own (the error lines take the colors of the error output, so `2>errors.log` holds none), a terminal gets colors, a pipe does not, and `NO_COLOR` turns them off, `FORCE_COLOR` on, `TERM=dumb` off, as in Symfony's console (`FORCE_COLOR` from Symfony 7.2 on) |
-| `-q, --quiet`         | Suppress output; a JSON, GitHub, Checkstyle or JUnit report, or `explain`'s HTML fragment, is still printed |
+| `-q, --quiet`         | Silence the output, the warnings and the notes, never the errors: a run that fails still says why in one `Error:` line on stderr, with its exit code, and stdout stays empty; a JSON, GitHub, Checkstyle or JUnit report, or `explain`'s HTML fragment, is still printed |
 | `--silent`            | Same as `--quiet`                 |
 | `--php-version <ver>` | Target PHP version for validation |
 | `--pcre-version <ver>` | Target [PCRE2](regex-in-php.md#what-is-pcre) release (the regex engine PHP bundles) for validation, as `10.42` |
@@ -254,13 +254,16 @@ PHPRegex CLI provides these commands:
 | `--help`              | Show help                         |
 
 Options may come before or after the pattern; `--` ends them, so that what
-follows is read as the pattern even when it starts with `-`.
+follows is read as the pattern, or as `lint`'s paths, even when it starts with
+`-`: `regex lint -- -legacy.php`.
 
 `--format` chooses the rendering. What each command accepts:
 
 - `console`, the rendering for a terminal, is the default of every command
   that takes `--format`, save two: `highlight` defaults to `auto`, which
-  picks `console` in a terminal, and `graph` defaults to `dot`;
+  picks `console` from the command line, coloured on a terminal and plain in
+  a pipe or a file (`--format=html` writes the HTML fragment), and `graph`
+  defaults to `dot`;
 - `json`: `analyze`, `compare`, `debug`, `explain`, `format`, `generate`,
   `lint`, `redos`, `transpile` and `validate`;
 - `github`, `checkstyle` and `junit`: `lint` only;
@@ -1803,7 +1806,9 @@ Create `regex.json` or `regex.dist.json` in your project root:
 wins. Keys merge the way you would expect from a settings file: an object is
 merged key by key, and anything else, a list included, is replaced whole. So
 `{"exclude": ["build"]}` in `regex.json` replaces the whole `exclude` list of
-`regex.dist.json`, and `{"exclude": []}` clears it.
+`regex.dist.json`, and `{"exclude": []}` clears it. A file saved with a UTF-8
+byte order mark is read without it. A file that cannot be read, holds no JSON
+object or breaks the schema stops the run with exit code 2, the file named.
 
 ### Configuration Options
 
@@ -1972,7 +1977,10 @@ older than 10.39, the oldest whose rules the library knows in full, is judged
 with the 10.39 rules but for the few older changes it names, and the command
 says so with a note such as `PCRE2 10.33 is judged with the PCRE2 10.39
 rules, the oldest this library knows in full.` (see
-[PHP 7.3 to 8.0, and PCRE1](../concepts/pcre.md#php-73-to-80-and-pcre1)).
+[PHP 7.3 to 8.0, and PCRE1](../concepts/pcre.md#php-73-to-80-and-pcre1)). A
+release newer than 10.50, the newest the library knows, is judged with the
+10.50 rules, and the command says so too: `PCRE2 10.51 is judged with the
+PCRE2 10.50 rules, the newest this library knows.`
 
 PHP 7.2 and earlier are never judged: they ship PCRE1, another engine than
 PCRE2, and no verdict of this library holds for it. PHP 7.3 is the first PHP
@@ -2484,7 +2492,9 @@ too), or the path of a file or a directory, from the working directory, behind
 `./` or absolute: `src/Kernel.php`, `./var/cache`, `/srv/app/build`. A file
 named on the command line is linted whatever the excludes say. An excluded
 directory is not entered, so one the lint cannot read, as a cache a container
-wrote as another user, does not stop the run. An `exclude`
+wrote as another user, does not stop the run. One the lint walks and cannot
+read stops it, named: `Error: Failed to collect patterns: The directory
+"./var/cache" cannot be read.`, exit code 1. An `exclude`
 key, even an empty list, or an `--exclude` replaces the default `vendor`: list
 `vendor` again to keep it out.
 

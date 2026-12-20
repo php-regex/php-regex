@@ -16,12 +16,45 @@ namespace PHPRegex\Tests\Unit\Lint\Command;
 use PHPRegex\Linter\Config\LintArguments;
 use PHPRegex\Linter\Config\LintConfigLoader;
 use PHPRegex\Linter\Config\LintDefaultsBuilder;
+use PHPRegex\Tests\Support\TemporaryProject;
 use PHPUnit\Framework\Attributes\RequiresOperatingSystem;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class LintConfigLoaderTest extends TestCase
 {
+    use TemporaryProject;
+
+    /**
+     * A UTF-8 byte order mark, which some Windows editors write, is not
+     * part of the document: the file is read without it.
+     */
+    #[Test]
+    public function test_a_config_file_that_starts_with_a_byte_order_mark_is_read(): void
+    {
+        $directory = $this->makeProject(['regex.json' => "\xEF\xBB\xBF{\"paths\": [\"src\"], \"jobs\": 2}"]);
+
+        $result = (new LintConfigLoader())->load($directory);
+
+        $this->assertNull($result->error);
+        $this->assertSame(['paths' => ['src'], 'jobs' => 2], $result->config);
+    }
+
+    /**
+     * A regex.json that is a directory is named as one, not as a file that
+     * holds no JSON.
+     */
+    #[Test]
+    public function test_a_config_file_that_is_a_directory_is_named_as_one(): void
+    {
+        $directory = $this->makeProject(['regex.json/keep' => '']);
+
+        $result = (new LintConfigLoader())->load($directory);
+
+        $this->assertSame('Config file is a directory, not a file: '.$directory.'/regex.json', $result->error);
+        $this->assertSame([], $result->config);
+    }
+
     #[Test]
     // A mode without read bits: Windows reads the file all the same.
     #[RequiresOperatingSystem('Linux|Darwin')]

@@ -601,6 +601,21 @@ CHANGELOG
    `Failed to collect patterns` and exit code 1 even under
    `--exclude=var/cache`. The Twig templates and Laravel's validation
    rules are walked the same way.
+ * A PCRE2 release newer than the library knows, `--pcre-version=10.51` or
+   the release of the running PHP, is said in a note, `PCRE2 10.51 is judged
+   with the PCRE2 10.50 rules, the newest this library knows.`, as an older
+   one is: it was judged with the newest rules without a word.
+ * `regex.json` and `regex.dist.json` saved with a UTF-8 byte order mark are
+   read without it: the run stopped on `Invalid JSON in ...: Syntax error`.
+   One that is a directory is named as one, `Config file is a directory, not
+   a file: ...`, where it was reported as invalid JSON.
+ * A directory the lint walks and cannot read, or cannot search, stops the
+   run in the library's words, `Failed to collect patterns: The directory
+   "./var/cache" cannot be read.`, exit code 1 and stage `collect`: the
+   message was PHP's own, `RecursiveDirectoryIterator::__construct(...)`,
+   and a directory without the search permission was passed over without a
+   word. The walks of the Twig templates and of Laravel's validation rules
+   stop the same way.
  * A file named as a path to lint is read whatever its suffix: `regex lint
    bin/console` and `regex lint Legacy.PHP` found no pattern and passed. A
    directory is still walked for its `.php` files.
