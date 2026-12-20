@@ -125,6 +125,11 @@ cased letter from 10.45 and their own letters before it, so
 `[[:word:]]` and `\p{Xwd}` hold the non-spacing marks and the connector
 punctuation (`\u{301}`, `\u{203F}`) from 10.43 only, and `[[:xdigit:]]` the
 fullwidth hex digits, so `/^(?:\w|\x{301})+$/u` is safe on PHP 8.3 (10.42).
+So do the samples and near misses of `generate()`: each is drawn from the
+characters the target and the running engine both put in such a class, and
+checked against both, so `/^[[:xdigit:]]+$/u` never gives `\u{FF10}` for
+10.42. A class the library cannot read for the target, as `[[:^word:]x]` under
+`u` for 10.42 on a later engine, gives no sample.
 
 The characters of a property are asked of the running engine as it spells
 what the target means. Running on PHP 8.1 for a later target, `\p{sc=Grek}`,
@@ -407,7 +412,8 @@ refuses. For PCRE2 10.39 and older, the library's table of the exact names
 engine asked.
 
 A few answers still come from the running engine, because PCRE2 exposes no
-other way to get them: the samples `generate()` checks, the ReDoS
+other way to get them: the samples `generate()` checks (beside the classes
+a release changed, read as above), the ReDoS
 confirmation run, and `runtime_pcre_validation`, which compiles with the
 running PHP and is refused with a target that is not that engine.
 

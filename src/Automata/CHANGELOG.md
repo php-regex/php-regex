@@ -4,6 +4,10 @@ CHANGELOG
 2.0
 ---
 
+ * The solver refuses `\X` with a message that names it, `An extended
+   grapheme cluster, "\X", ends where the Unicode segmentation rules say,
+   which the automata solver does not read.`, where it named backreferences,
+   subroutines, callouts and control verbs.
  * `SolverOptions::__construct()` no longer takes `$strategy`, typed with
    the internal `SolverStrategy`, as the 2.0 development snapshots did: the
    internal `withStrategy()` sets it.

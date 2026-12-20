@@ -91,7 +91,7 @@ final class RegexParser
      * "task cache-version" writes it, "task lint" runs that, and the test
      * suite fails while the constant and the code disagree.
      */
-    public const CACHE_VERSION = 'ast-170b83aa7a39dbcd737017da84fd195b';
+    public const CACHE_VERSION = 'ast-7893547527af3d61b522cea79a8e04b4';
 
     /**
      * How many validate() results a parser keeps, the latest read first.
