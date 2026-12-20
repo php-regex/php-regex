@@ -338,7 +338,7 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
 
         if (null !== $progress && $showSteps) {
             $patternCount = LintRunner::patternCount($patterns);
-            $output->writeError('  '.$output->dim("Scanned {$progress->files()} files, found {$patternCount} patterns.")."\n\n");
+            $output->writeError('  '.$output->statusText("Scanned {$progress->files()} files, found {$patternCount} patterns.")."\n\n");
         }
 
         if (null !== $notVerifiable) {

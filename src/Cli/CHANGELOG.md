@@ -249,3 +249,7 @@ CHANGELOG
    terminal leaves the file free of escape sequences, and a piped standard
    output beside a terminal colours the error lines alone. `--ansi` and
    `--no-ansi` still set both.
+ * The steps of `regex lint` are drawn as the error stream they are written
+   to takes colour: a terminal there redraws the bar in place and dims the
+   status lines, even with the standard output piped, and a file there gets
+   plain lines, even with the standard output on a terminal.

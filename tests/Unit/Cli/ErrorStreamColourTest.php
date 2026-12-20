@@ -23,14 +23,17 @@ use PHPRegex\Cli\Command\GenerateCommand;
 use PHPRegex\Cli\Command\GraphCommand;
 use PHPRegex\Cli\Command\HelpCommand;
 use PHPRegex\Cli\Command\HighlightCommand;
+use PHPRegex\Cli\Command\LintConsoleProgress;
 use PHPRegex\Cli\Command\RedosCommand;
 use PHPRegex\Cli\Command\TranspileCommand;
 use PHPRegex\Cli\Command\ValidateCommand;
 use PHPRegex\Cli\GlobalOptions;
 use PHPRegex\Cli\Input;
+use PHPRegex\Cli\Output;
 use PHPRegex\Linter\Config\LintConfigLoader;
 use PHPRegex\Linter\Config\LintDefaultsBuilder;
 use PHPRegex\Linter\Config\ProjectTarget;
+use PHPRegex\Linter\LintProgress;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\PcreGates;
@@ -202,6 +205,37 @@ final class ErrorStreamColourTest extends TestCase
         }
 
         $this->assertSame("Error: y z \e[ q\n", OutputFactory::errors($output));
+    }
+
+    /**
+     * The steps of a lint run, their status lines and their bar, are
+     * written to the error stream, and drawn as that stream takes colour:
+     * on a terminal, a dimmed status line and a bar redrawn in place; on
+     * a file, plain lines, whatever the standard output is.
+     */
+    #[Test]
+    public function test_the_lint_progress_takes_the_colours_of_the_error_stream(): void
+    {
+        foreach ([[true, false], [false, true]] as [$ansi, $errorAnsi]) {
+            $stream = fopen('php://memory', 'w+');
+            $this->assertIsResource($stream);
+            $output = new Output($ansi, false, '#', '-', $stream);
+            $output->setErrorAnsi($errorAnsi);
+
+            $progress = new LintConsoleProgress($output, true, false);
+            $progress->step(LintProgress::STEP_ANALYSIS, 4);
+            $progress->advance(2);
+            $progress->finish();
+
+            rewind($stream);
+            $errors = (string) stream_get_contents($stream);
+            fclose($stream);
+
+            $this->assertSame($errorAnsi, str_contains($errors, "\e["), $errors);
+            $this->assertSame($errorAnsi, str_contains($errors, "\r"), $errors);
+            $this->assertStringStartsWith("  [2/2] Analyzing patterns\n", (string) preg_replace('/\e\[[0-9;]*m/', '', $errors));
+            $this->assertSame($errorAnsi, str_contains($errors, '[##############--------------]'), $errors);
+        }
     }
 
     /**

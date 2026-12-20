@@ -232,7 +232,7 @@ final class SampleGenerator extends AbstractNodeVisitor
 
     /**
      * How many steps the engine may take to check one string, where no
-     * length is asked for, past the draws a sample is owed: each later
+     * most is asked for, past the draws a sample is owed: each later
      * draw, and each draw with text around it. They are shared between
      * the starts of the string, each of the n + 1 starts of n bytes taking
      * as many as this over n + 1, and never more than the backtrack limit
@@ -602,7 +602,7 @@ final class SampleGenerator extends AbstractNodeVisitor
      * most are made, and fewer of long samples: past the first two, and
      * the two that follow a match of another length, the draws end once
      * the strings tried held 524,288 bytes, which the message then counts.
-     * Where no length is asked, the engine is also given a number of steps
+     * Where no most is asked, the engine is also given a number of steps
      * for each string past the first two draws, and for each draw with text
      * around it: it is asked first whether a match starts where the sample
      * does, under the caller's limits, then at every start under a share of
@@ -2188,12 +2188,13 @@ final class SampleGenerator extends AbstractNodeVisitor
         // otherwise: the same shape as long is given up on too. A draw
         // that gave a match of another length says what the next of its
         // way is to be asked: that pair is owed too, the bytes of the
-        // first saying nothing against it. Where no length is asked, the
+        // first saying nothing against it. Where no most is asked, the
         // draws past those owed, and the draws given with text around them,
         // are each checked under a share of the backtrack limit.
+        $open = null === $bounds || null === $bounds[1];
         $owed = self::MIN_DRAWS;
         for ($attempt = 0; $attempt < self::MAX_DRAWS && (($attempt < $owed && (0 === $this->gaveUp || $this->waysDiffer)) || !$this->spent()); $attempt++) {
-            $shared = null === $bounds && !($attempt < $owed && (0 === $this->gaveUp || $this->waysDiffer));
+            $shared = $open && !($attempt < $owed && (0 === $this->gaveUp || $this->waysDiffer));
             $way = $attempt % 2;
             $shifted = 1 === intdiv($attempt, 2) % 2;
             if (null !== $bounds) {
@@ -2266,7 +2267,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         // An assertion on what surrounds the match, as "\b" or "(?!^)", may
         // hold once the sample has text around it. A sample the engine gave
         // up on is not tried again: with text around it, it gives up again.
-        // Where no length is asked, each is checked under a share of the
+        // Where no most is asked, each is checked under a share of the
         // backtrack limit, past where the sample starts: nine checks of a
         // draw the engine searches long at every start would cost nine
         // times what that draw did.
@@ -2278,7 +2279,7 @@ final class SampleGenerator extends AbstractNodeVisitor
                     // in the second layout. One that does not hold the
                     // length is not the answer: the engine is not asked.
                     $start = 1 === $layout ? 0 : \strlen($padding);
-                    if ((null === $bounds || $this->fits($padded, $bounds)) && true === $this->checked($checked, $padded, 0, null === $bounds ? $start : null)->matched) {
+                    if ((null === $bounds || $this->fits($padded, $bounds)) && true === $this->checked($checked, $padded, 0, $open ? $start : null)->matched) {
                         return $padded;
                     }
                 }
