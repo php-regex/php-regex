@@ -130,7 +130,7 @@ final class RedosRepairerTest extends TestCase
     /**
      * The optimizer's rewrite counts as a repair only once the automata
      * prove it writes the same $matches, as the lint's suggestions are:
-     * here its class of one letter for an alternation of the same letter,
+     * here the one letter an alternation of the same letter is left with,
      * the group around it gone in the same pass.
      */
     #[Test]
@@ -139,10 +139,10 @@ final class RedosRepairerTest extends TestCase
         $repairs = (new RedosRepairer())->repair('/^(?:a|a)+$/');
 
         $this->assertNotSame([], $repairs);
-        $this->assertSame('/^[a]+$/', $repairs[0]->pattern);
+        $this->assertSame('/^a+$/', $repairs[0]->pattern);
         $this->assertTrue($repairs[0]->sameSubjects);
         $this->assertTrue($repairs[0]->sameMatches);
-        $this->assertSame('/^[a]+$/', (new Optimizer(RegexParser::create()))->optimize('/^(?:a|a)+$/', new OptimizerOptions(verifyWithAutomata: true))->optimized);
+        $this->assertSame('/^a+$/', (new Optimizer(RegexParser::create()))->optimize('/^(?:a|a)+$/', new OptimizerOptions(verifyWithAutomata: true))->optimized);
     }
 
     /**
@@ -237,7 +237,7 @@ final class RedosRepairerTest extends TestCase
                 '/^c+a+b+(?:[0-9]|\d)$/',
                 '/^c+(?:a+)++b+(?:[0-9]|\d)$/',
                 '/^c+(?:a++)+b+(?:[0-9]|\d)$/',
-                '/^c+(?:a+)+b+(?:[0-90-9])$/',
+                '/^c+(?:a+)+b+[0-90-9]$/',
                 '/^c++(?:a+)+b+(?:[0-9]|\d)$/',
                 '/^c+(?:a+)+b++(?:[0-9]|\d)$/',
                 '/^c++(?:a++)++b++(?:[0-9]|\d)$/',
@@ -475,7 +475,7 @@ final class RedosRepairerTest extends TestCase
         yield 'a possessive run before another' => ['pattern' => '/(x+x+)+y/', 'repairs' => []];
         yield 'a possessive run before the same letter' => ['pattern' => '/^(a*a)+$/', 'repairs' => []];
         yield 'an alternation of the same letter' => ['pattern' => '/^(?:a|a)+$/', 'repairs' => [
-            ['/^[a]+$/', true, true],
+            ['/^a+$/', true, true],
             ['/^(?:a|a)++$/', null, null],
         ]];
         yield 'no culprit and no hotspot named' => ['pattern' => '/^a*b?a*$/', 'repairs' => [

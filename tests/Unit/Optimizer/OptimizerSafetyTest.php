@@ -281,7 +281,7 @@ final class OptimizerSafetyTest extends TestCase
         }
 
         // Without a group the duplicate goes.
-        $this->assertSame('/[a]/', Regex::create(['cache' => null])->optimize('/a|a/', new OptimizerOptions(verifyWithAutomata: false))->optimized);
+        $this->assertSame('/a/', Regex::create(['cache' => null])->optimize('/a|a/', new OptimizerOptions(verifyWithAutomata: false))->optimized);
     }
 
     /**

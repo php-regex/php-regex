@@ -222,6 +222,12 @@ final class Rewriter extends AbstractNodeVisitor
             $optimizedAlts = $deduplicatedAlts;
         }
 
+        // Alternatives all written alike leave one: "(a|a)" is "(a)", not
+        // a class of one character.
+        if (1 === \count($optimizedAlts)) {
+            return $optimizedAlts[0];
+        }
+
         if ($this->classRewrites->canAlternationBeCharClass($optimizedAlts)) {
             $this->state->changed(self::ALTERNATION_TO_CLASS);
             $expression = new AlternationNode($optimizedAlts, $node->startPosition, $node->endPosition);

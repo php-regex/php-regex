@@ -16,6 +16,9 @@ CHANGELOG
    default options still keep it as written, as the automata cannot prove
    a rewrite of a pattern that calls itself. A target before 10.50, or
    none, keeps such a pattern as written.
+ * An alternation whose alternatives are all written alike becomes the one
+   alternative left, no longer a class of one character: `(a|a)` becomes
+   `(a)`, not `([a])`, and `(?:a|a)+` becomes `a+`.
  * `Optimizer::optimize()` takes, third, the flags the caller found the
    pattern does not read, as the linter's useless-flag rules judge them:
    each `i`, `m`, `s`, `x` or `D` given goes, and the pattern without them
