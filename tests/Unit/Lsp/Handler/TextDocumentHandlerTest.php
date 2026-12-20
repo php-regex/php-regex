@@ -160,7 +160,7 @@ final class TextDocumentHandlerTest extends TestCase
         $this->assertIsArray($result);
         $contents = $result['contents'] ?? null;
         $this->assertIsArray($contents);
-        $this->assertSame("**Not analyzed**\n\nNesting limit of 3 exceeded.", $contents['value'] ?? null);
+        $this->assertSame("**Not analyzed**\n\nNesting limit of 3 exceeded\\.", $contents['value'] ?? null);
     }
 
     /**
@@ -204,6 +204,41 @@ final class TextDocumentHandlerTest extends TestCase
     }
 
     /**
+     * The error of a hovered pattern quotes the pattern, and the hover is
+     * markdown: the quote is escaped, so a link written in it is drawn as
+     * its text.
+     */
+    #[Test]
+    public function test_hovering_a_pattern_quotes_its_error_as_written(): void
+    {
+        $pattern = '~(?C{[x](https://e.vil/) <img src=x> `a`~';
+        // The engine refuses the callout string, which its delimiter never closes.
+        $this->assertFalse(EngineProbe::compiles($pattern));
+        $this->assertStringContainsString('missing terminating delimiter for callout', (string) EngineProbe::warning($pattern));
+
+        $stream = fopen('php://memory', 'w+');
+        $this->assertIsResource($stream);
+        $handler = new TextDocumentHandler(new Transport($stream), $this->documents, Regex::create(['cache' => null]));
+        $this->documents->open('file:///a.php', "<?php\npreg_match('{$pattern}', \$s);\n");
+
+        $handler->hover(new Message(
+            jsonrpc: '2.0',
+            method: 'textDocument/hover',
+            id: 1,
+            params: ['textDocument' => ['uri' => 'file:///a.php'], 'position' => ['line' => 1, 'character' => 14]],
+        ));
+
+        rewind($stream);
+        $written = (string) stream_get_contents($stream);
+        $payload = json_decode(substr($written, (int) strpos($written, "\r\n\r\n") + 4), true, 512, \JSON_THROW_ON_ERROR);
+        $this->assertIsArray($payload);
+        $this->assertSame(
+            ['contents' => ['kind' => 'markdown', 'value' => "**Regex Error**\n\nInvalid callout argument\\: {\\[x\\]\\(https\\://e\\.vil/ at position 3\\: the callout string is not closed by its delimiter\\."]],
+            $payload['result'] ?? null,
+        );
+    }
+
+    /**
      * Hovering a pattern that does not parse, or that the lexer refuses,
      * says its error; hovering outside every pattern answers nothing.
      */
@@ -228,9 +263,9 @@ final class TextDocumentHandlerTest extends TestCase
         $frames = preg_split('/Content-Length: \d+\r\n\r\n/', (string) stream_get_contents($stream), -1, \PREG_SPLIT_NO_EMPTY);
         $this->assertIsArray($frames);
         $this->assertSame([
-            ['jsonrpc' => '2.0', 'id' => 1, 'result' => ['contents' => ['kind' => 'markdown', 'value' => "**Regex Error**\n\nExpected ) at end of input (found eof)."]]],
+            ['jsonrpc' => '2.0', 'id' => 1, 'result' => ['contents' => ['kind' => 'markdown', 'value' => "**Regex Error**\n\nExpected \\) at end of input \\(found eof\\)\\."]]],
             ['jsonrpc' => '2.0', 'id' => 2, 'result' => null],
-            ['jsonrpc' => '2.0', 'id' => 3, 'result' => ['contents' => ['kind' => 'markdown', 'value' => "**Regex Error**\n\n\\c must be followed by a character it can read."]]],
+            ['jsonrpc' => '2.0', 'id' => 3, 'result' => ['contents' => ['kind' => 'markdown', 'value' => "**Regex Error**\n\n\\\\c must be followed by a character it can read\\."]]],
         ], array_map(static fn (string $frame): mixed => json_decode($frame, true, 512, \JSON_THROW_ON_ERROR), $frames));
     }
 

@@ -137,7 +137,7 @@ Regex matches (with flags: i)
 ```
 ````
 
-The pattern and its explanation are shown as written, each in a code fence no line of theirs can close: a link or a run of backticks in a comment is never drawn as markdown.
+The pattern and its explanation are shown as written, each in a code fence no line of theirs can close, and an error message is escaped with backslashes: a link, an HTML tag or a run of backticks the pattern holds is never drawn as markdown.
 
 ### Code Actions
 

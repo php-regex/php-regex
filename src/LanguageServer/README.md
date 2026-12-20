@@ -91,7 +91,7 @@ Regex matches
 ```
 ````
 
-The pattern and its explanation each stand in a code fence longer than any run of backticks they hold, so a comment of the pattern is shown as written, never drawn as markdown.
+The pattern and its explanation each stand in a code fence longer than any run of backticks they hold, and an error message or the file a constant is written in is escaped with backslashes: what they quote is shown as written, never drawn as markdown.
 
 Code actions are offered on the pattern they fix:
 

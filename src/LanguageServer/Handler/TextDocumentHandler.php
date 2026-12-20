@@ -15,6 +15,7 @@ namespace PHPRegex\LanguageServer\Handler;
 
 use PHPRegex\Explain\TextExplainer;
 use PHPRegex\LanguageServer\Converter\DiagnosticConverter;
+use PHPRegex\LanguageServer\Converter\Markdown;
 use PHPRegex\LanguageServer\Converter\PatternSpan;
 use PHPRegex\LanguageServer\Converter\PositionConverter;
 use PHPRegex\LanguageServer\Document\DocumentManager;
@@ -315,7 +316,7 @@ final class TextDocumentHandler
 
             // The pattern and its explanation are text of the file, shown
             // as written: a link or a fence they hold is not markdown.
-            $markdown = "**Regex Pattern**\n\n".self::fenced($occurrence->pattern)."\n\n".(null === $occurrence->writtenElsewhere ? '' : "{$occurrence->writtenElsewhere}\n\n")."**Explanation**\n\n".self::fenced($explanation, 'text');
+            $markdown = "**Regex Pattern**\n\n".Markdown::fence($occurrence->pattern)."\n\n".(null === $occurrence->writtenElsewhere ? '' : Markdown::text($occurrence->writtenElsewhere)."\n\n")."**Explanation**\n\n".Markdown::fence($explanation, 'text');
 
             // The answer is JSON, which holds UTF-8 only: a byte of the
             // pattern no UTF-8 character takes is spelled \xHH.
@@ -333,14 +334,14 @@ final class TextDocumentHandler
             $this->transport->success($message->id, [
                 'contents' => [
                     'kind' => 'markdown',
-                    'value' => JsonDocument::spellInvalidBytes("**Not analyzed**\n\n{$e->getMessage()}"),
+                    'value' => JsonDocument::spellInvalidBytes("**Not analyzed**\n\n".Markdown::text($e->getMessage())),
                 ],
             ]);
         } catch (LexerException|ParserException $e) {
             $this->transport->success($message->id, [
                 'contents' => [
                     'kind' => 'markdown',
-                    'value' => JsonDocument::spellInvalidBytes("**Regex Error**\n\n{$e->getMessage()}"),
+                    'value' => JsonDocument::spellInvalidBytes("**Regex Error**\n\n".Markdown::text($e->getMessage())),
                 ],
             ]);
         }
@@ -800,21 +801,5 @@ final class TextDocumentHandler
         }
 
         return $diagnostics;
-    }
-
-    /**
-     * The text in a code fence one backtick longer than the longest run of
-     * backticks it holds, three at least: no line of the text closes it.
-     */
-    private static function fenced(string $text, string $info = ''): string
-    {
-        $longest = 2;
-        preg_match_all('/`++/', $text, $runs);
-        foreach ($runs[0] as $run) {
-            $longest = max($longest, \strlen($run));
-        }
-        $fence = str_repeat('`', $longest + 1);
-
-        return "{$fence}{$info}\n{$text}\n{$fence}";
     }
 }
