@@ -229,6 +229,9 @@ CHANGELOG
  * `regex:lint` reads the value of a `-j` given after other short flags in
    one bundle, `-vj2`, where it ran with the automatic count of workers:
    `-vj0` is refused as `--jobs=0` is.
+ * `regex:lint -vj`, a `-j` that ends a bundle of short flags without a
+   value, is refused as a bare `--jobs` is, from `symfony/console` 7.1 on,
+   where it ran with the automatic count of workers.
  * `regex:security` and `regex:analyze` read an `access_control` rule for
    `GET` as taking the `HEAD` requests where the application's
    `symfony/http-foundation` sends them to it (6.4.50, 7.4.23 and 8.1.11

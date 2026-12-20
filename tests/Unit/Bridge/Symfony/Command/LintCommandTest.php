@@ -309,6 +309,29 @@ final class LintCommandTest extends TestCase
     }
 
     /**
+     * A -j ending a bundle of short flags without its value, "-vj", is
+     * refused as a bare --jobs is where the console gives its raw tokens,
+     * symfony/console 7.1 on; before, it reads as no --jobs, and the run
+     * takes the automatic count of workers.
+     */
+    #[Test]
+    public function test_execute_refuses_a_bare_jobs_ending_a_short_option_bundle(): void
+    {
+        $command = $this->createCommand();
+        $command->setApplication(new Application());
+        $output = new BufferedOutput();
+        $status = $command->run(new StringInput('. -vj'), $output);
+
+        if (method_exists(StringInput::class, 'getRawTokens')) {
+            $this->assertSame(2, $status);
+            $this->assertStringContainsString('The --jobs value must be a positive integer.', $output->fetch());
+        } else {
+            $this->assertSame(0, $status);
+            $this->assertStringNotContainsString('--jobs', $output->fetch());
+        }
+    }
+
+    /**
      * An option that takes a value, written on the command line without it,
      * is refused as `regex lint` and Laravel's regex:lint refuse it: a
      * --format names no format, a --jobs or a --min-savings no number, an

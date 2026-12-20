@@ -442,6 +442,9 @@ a path that does not
 exist: `Path not found: app/Legacy`, stage `usage` in the JSON envelope for a
 path given on the command line, `config` for one of `php-regex.paths`, which
 the message names.
+A `-j` that ends a bundle of short flags without a value, `-vj`, is
+refused as a bare `--jobs` from `symfony/console` 7.1 on; with an older
+console it reads as no `--jobs`.
 
 The commands take the options of the same command in the CLI and in the
 Symfony bundle, under the same names and short forms (`-j` for `--jobs`, `-d`

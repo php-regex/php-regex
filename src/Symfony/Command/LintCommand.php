@@ -190,9 +190,10 @@ final class LintCommand extends Command
             // --min-savings with no value is no number either; without it,
             // the bundle's min_savings.
             minSavings: $input->hasParameterOption(['--min-savings'], true) ? (\is_string($minSavings) ? $minSavings : '') : (string) $this->minSavings,
-            // --jobs with no value is no count either. The value read for a
-            // -j bundled after other flags (-vj0) is kept.
-            jobs: \is_string($jobs) ? $jobs : ($input->hasParameterOption(['--jobs', '-j'], true) ? '' : null),
+            // --jobs with no value is no count either, a -j ending a bundle
+            // of flags (-vj) included. The value read for a -j bundled after
+            // other flags (-vj0) is kept.
+            jobs: \is_string($jobs) ? $jobs : (ConsoleIo::written($input, $this->getDefinition(), 'jobs') ? '' : null),
             disabledSources: array_keys(array_filter(['routes' => (bool) $input->getOption('no-routes'), 'validators' => (bool) $input->getOption('no-validators'), 'twig' => (bool) $input->getOption('no-twig')])),
             optimizations: $this->defaultOptimizations,
             checkOptimizations: $this->checkOptimizations,

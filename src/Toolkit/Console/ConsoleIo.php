@@ -70,6 +70,50 @@ final class ConsoleIo
     }
 
     /**
+     * Whether the option is written on the command line: alone, with its
+     * value, or last in a bundle of short flags, "-vj", which the console
+     * reads as it reads no option at all. The bundle is seen where the
+     * input gives its raw tokens, symfony/console 7.1 on; before, only a
+     * token that starts with the option is.
+     */
+    public static function written(InputInterface $input, InputDefinition $definition, string $name): bool
+    {
+        $shortcuts = array_values(array_filter(explode('|', $definition->getOption($name)->getShortcut() ?? ''), static fn (string $shortcut): bool => '' !== $shortcut));
+        if ($input->hasParameterOption(['--'.$name, ...array_map(static fn (string $shortcut): string => '-'.$shortcut, $shortcuts)], true)) {
+            return true;
+        }
+
+        if ([] === $shortcuts || !method_exists($input, 'getRawTokens')) {
+            return false;
+        }
+
+        $tokens = $input->getRawTokens();
+        foreach (\is_array($tokens) ? $tokens : [] as $token) {
+            if ('--' === $token) {
+                return false;
+            }
+
+            if (!\is_string($token) || !str_starts_with($token, '-') || str_starts_with($token, '--')) {
+                continue;
+            }
+
+            // The flags before it take no value: the first that takes one
+            // reads the rest of the token as its value.
+            for ($i = 1, $length = \strlen($token); $i < $length && $definition->hasShortcut($token[$i]); $i++) {
+                if (\in_array($token[$i], $shortcuts, true)) {
+                    return true;
+                }
+
+                if ($definition->getOptionForShortcut($token[$i])->acceptValue()) {
+                    break;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Read what was given from code, an ArrayInput or Artisan::call(), as
      * the command line gives it: a number as the digits written, one value
      * of an option or an argument that takes several as a list of one, a

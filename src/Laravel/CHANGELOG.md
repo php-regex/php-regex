@@ -250,6 +250,9 @@ CHANGELOG
  * `regex:lint --jobs`, `-j`, `--min-savings` or `--exclude` written
    without a value is a usage error that exits with 2, as `regex lint` and
    Symfony's `regex:lint` refuse it, where the run took the default.
+ * `regex:lint -vj`, a `-j` that ends a bundle of short flags without a
+   value, is refused as a bare `--jobs` is, from `symfony/console` 7.1 on,
+   where it ran with the automatic count of workers.
  * A `cache.store` the application cannot give stops the `regex:*`
    commands with exit code 2 and the setting named, `Invalid
    config/php-regex.php: "cache.store" names a cache store the application

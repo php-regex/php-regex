@@ -125,10 +125,11 @@ final class LintCommand extends Command
             // skeleton lives under vendor/), excludes nothing.
             excludeBase: $configured ? base_path() : null,
             // Without --min-savings, optimizations.min_savings; written
-            // without a value, it is no number either, nor is --jobs. The
-            // value read for a -j bundled after other flags (-vj0) is kept.
+            // without a value, it is no number either, nor is --jobs, a -j
+            // ending a bundle of flags (-vj) included. The value read for a
+            // -j bundled after other flags (-vj0) is kept.
             minSavings: $this->input->hasParameterOption(['--min-savings'], true) ? (\is_string($minSavings) ? $minSavings : '') : (string) $configuredSavings,
-            jobs: \is_string($jobs) ? $jobs : ($this->input->hasParameterOption(['--jobs', '-j'], true) ? '' : null),
+            jobs: \is_string($jobs) ? $jobs : (ConsoleIo::written($this->input, $this->getDefinition(), 'jobs') ? '' : null),
             disabledSources: array_keys(array_filter(['routes' => (bool) $this->option('no-routes'), 'validators' => $skipValidators])),
             optimizations: $optimizerOptions,
             checkOptimizations: $checkOptimizations,

@@ -540,7 +540,9 @@ and options. `regex:lint` refuses a `--jobs` that is not a whole number of 1
 or more, a `--min-savings` that is not a whole number of 0 or more, and a
 `--format` or an `--exclude` written without a value (`Missing value for
 --exclude.`), with exit code 2 and stage `usage` in the JSON envelope, as
-`regex lint` does.
+`regex lint` does. A `-j` that ends a bundle of short flags without a value,
+`-vj`, is refused as a bare `--jobs` from `symfony/console` 7.1 on; with
+an older console it reads as no `--jobs`.
 
 | Command | Arguments | Options |
 |---|---|---|
