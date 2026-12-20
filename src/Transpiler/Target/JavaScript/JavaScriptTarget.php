@@ -105,11 +105,18 @@ final class JavaScriptTarget implements TargetInterface
         return $this->normalizeFlagOrder($normalized);
     }
 
+    /**
+     * A regex literal ends at a line terminator, U+2028 and U+2029 among
+     * them: those two are written as escapes, which read the same under
+     * every flag, in a class and out of one. An empty pattern is written
+     * "(?:)", as RegExp's source spells it: "//" opens a comment.
+     */
     public function formatLiteral(string $pattern, string $flags, TranspileContext $context): string
     {
         $delimiter = $this->getDefaultDelimiter();
+        $body = '' === $pattern ? '(?:)' : str_replace(["\u{2028}", "\u{2029}"], ['\\u2028', '\\u2029'], $pattern);
 
-        return $delimiter.$pattern.$delimiter.$flags;
+        return $delimiter.$body.$delimiter.$flags;
     }
 
     public function formatConstructor(string $pattern, string $flags, TranspileContext $context): string
