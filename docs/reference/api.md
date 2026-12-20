@@ -1058,7 +1058,11 @@ all have one shape, is refused after the first. The draws refused are given
 again with text around them, and those strings end the search the same way,
 past the first two draws': `/^[a-z]++c/` asked for 20,000 bytes or more tries 45
 strings, where every draw was given nine times again. The message then says how
-many strings were tried, and how many bytes they held.
+many strings were tried, and how many bytes they held. Where every draw was refused before
+the bytes ended them, thirty-two more are made wider, a set giving any of the
+printable characters it holds: `[^a]` gives `b` first, which `/^[^a]\B$/`
+refuses at every draw. A seed gives the samples it gave before, and the
+failure, where those draws fail too, is that of the first ones.
 
 Where no length is asked, each string past the first two draws, and each
 draw given with text around it, is also given a number of steps: the

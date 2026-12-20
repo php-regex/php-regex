@@ -188,3 +188,11 @@ CHANGELOG
    character after a possessive repeat of a group of one set, or after a
    greedy one alone in an atomic group, lies outside the set
    (`/(?:\W)++\X\X/`, `/(?>\W+)\X\X/`).
+ * The newline a set gives after `$` or `\Z` is the one the pattern sets
+   with `(*CR)`, `(*CRLF)`, `(*ANYCRLF)`, `(*ANY)` or `(*NUL)`: `/(*CR)a$[^a]/`
+   gives `a\r`.
+ * Where every draw of `generate()` or `generateDistinct()` was refused
+   before their bytes ended the search, thirty-two more are made wider, a
+   set giving any of the printable characters it holds: `/^[^a]\B$/`, whose
+   `[^a]` gave `b` at every draw, has a sample. The samples a seed gave
+   stay the same, and so does the failure where the wider draws fail too.

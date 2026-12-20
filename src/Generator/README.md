@@ -150,7 +150,9 @@ draws, one for each way of sharing the length between the parts of the pattern, 
 another length. After a draw the engine gave up on, the second is owed only where it shares the length differently,
 as `/(.*)(Debug|Info)(.*)/` asked for a million bytes, which it gives. The draws refused are given again with text
 around them, and those strings end the search the same way, past the first two draws': `/^[a-z]++c/` asked for 20,000
-bytes or more tries 45 strings, where every draw was given nine times again. Where no most is asked, the strings past
+bytes or more tries 45 strings, where every draw was given nine times again. Where every draw
+was refused before the bytes ended them, thirty-two more are made wider, a set giving any of the printable characters
+it holds: `[^a]` gives `b` first, which `/^[^a]\B$/` refuses at every draw. Where no most is asked, the strings past
 the first two draws, and the draws given with text around them, are also given a number of steps: the engine is
 asked first whether a match starts where the sample does, under your limits, then at every start under a share of
 1,048,576 backtracking steps spread over the starts of the string, past which it gives up on it. A pattern whose

@@ -190,6 +190,38 @@ final class SampleGeneratorEndAnchorTest extends TestCase
     }
 
     /**
+     * A verb at the start of the pattern sets what a newline is: the set
+     * drawn after "$" or "\Z" gives that newline.
+     */
+    #[Test]
+    #[DataProvider('provideSetsAfterAnEndUnderANewlineConvention')]
+    public function test_a_set_after_an_end_draws_the_newline_the_pattern_sets(string $pattern, string $matched): void
+    {
+        $this->assertSame(1, preg_match($pattern, $matched));
+        $this->assertSame(0, preg_match($pattern, 'a!'.substr($matched, 2)));
+
+        for ($seed = 1; $seed <= 8; $seed++) {
+            $sample = (new SampleGenerator(seed: $seed))->generate($pattern);
+
+            $this->assertSame(1, preg_match($pattern, $sample), \sprintf('Seed %d gave %s.', $seed, json_encode($sample)));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, matched: string}>
+     */
+    public static function provideSetsAfterAnEndUnderANewlineConvention(): iterable
+    {
+        yield 'a carriage return' => ['pattern' => '/(*CR)a$[^a]/', 'matched' => "a\r"];
+        yield 'a carriage return before the end' => ['pattern' => '/(*CR)a\Z[^a]/', 'matched' => "a\r"];
+        yield 'both, the first drawn' => ['pattern' => '/(*CRLF)a$[^a]\n/', 'matched' => "a\r\n"];
+        yield 'either' => ['pattern' => '/(*ANYCRLF)a$[^a]/', 'matched' => "a\r"];
+        yield 'any Unicode newline' => ['pattern' => '/(*ANY)a$[^a\n\r]/', 'matched' => "a\x0B"];
+        yield 'the zero byte' => ['pattern' => '/(*NUL)a$[^a]/', 'matched' => "a\x00"];
+        yield 'a line feed, after another verb' => ['pattern' => '/(*CR)(*LF)a$[^a]/', 'matched' => "a\n"];
+    }
+
+    /**
      * Under "m", "$" ends a line, not the subject: text may follow it.
      */
     #[Test]

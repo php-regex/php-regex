@@ -120,10 +120,18 @@ final class SampleGenerator extends AbstractNodeVisitor
     private const START_PAST_END = 'Get subpatterns list failed';
 
     /**
-     * What "$" and "\Z" ask of a character drawn after them: the newline
-     * they hold before.
+     * What "$" and "\Z" ask of a character drawn after them, by the verb
+     * that sets what a newline is: the newline they hold before, its first
+     * character where it has two. A line feed where no verb is written.
      */
-    private const NEWLINE_NEXT = '(?=\n)';
+    private const NEWLINES = [
+        'LF' => '(?=\n)',
+        'CR' => '(?=\r)',
+        'CRLF' => '(?=\r)',
+        'ANYCRLF' => '(?=[\r\n])',
+        'ANY' => '(?=\v)',
+        'NUL' => '(?=\x00)',
+    ];
 
     /**
      * The most a counted repeat may ask for, as PCRE2 reads "{n}".
@@ -469,6 +477,12 @@ final class SampleGenerator extends AbstractNodeVisitor
     private string $nextOutside = '';
 
     /**
+     * What "$" and "\Z" ask of the next character under the newline the
+     * pattern sets, one of NEWLINES: the last verb that sets it decides.
+     */
+    private string $newlineNext = self::NEWLINES['LF'];
+
+    /**
      * Whether the next character drawn is a word character, after a word
      * boundary: one where the character before is none, none where it is
      * one, and "\B" the reverse. Null where no boundary asks. The first
@@ -621,7 +635,10 @@ final class SampleGenerator extends AbstractNodeVisitor
      * does, under the caller's limits, then at every start under a share of
      * 1,048,576 backtracking steps, which it gives up past. A pattern it
      * searches long at every start is so refused in about the time the
-     * first two draws take.
+     * first two draws take. Where every draw was refused before the bytes
+     * ended them, thirty-two more are made wider, a set giving any of the
+     * printable characters it holds: "[^a]" gives "b" first, which
+     * "/^[^a]\B$/" refuses at every draw.
      *
      * @param string   $regex     The delimited pattern
      * @param int      $minLength The fewest characters the sample holds, 1,048,576 at most
@@ -644,7 +661,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         self::refuseFewestTheLongestCannotHold($pattern, $bounds, 'sample');
         $this->restart();
 
-        return $this->wider ? $this->drawnWider($pattern, $bounds) : $this->drawn($pattern, $bounds);
+        return $this->wider ? $this->drawnWider($pattern, $bounds) : $this->drawn($pattern, $bounds, true);
     }
 
     /**
@@ -705,7 +722,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $samples = $this->distinct($count, function (int $idle, array $found, int $idleBytes) use ($pattern, $bounds, &$stalled, &$refused): string {
             $stalled = $stalled || $idle >= self::IDLE_DRAWS_BEFORE_WIDER || $idleBytes >= intdiv(self::MAX_IDLE_BYTES, self::IDLE_DRAWS_BEFORE_WIDER);
 
-            return $stalled && $refused < self::MAX_REFUSED_WIDER_DRAWS ? $this->drawnWider($pattern, $bounds, $refused) : $this->drawn($pattern, $bounds);
+            return $stalled && $refused < self::MAX_REFUSED_WIDER_DRAWS ? $this->drawnWider($pattern, $bounds, $refused) : $this->drawn($pattern, $bounds, true);
         }, $ended, self::IDLE_BYTES_FOR_A_BYTE_FOUND);
         $found = \count($samples);
         if ($found < $count) {
@@ -896,6 +913,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $this->nextOutside = '';
         $this->nextIsWord = null;
         $this->boundaryAtStart = null;
+        $this->newlineNext = self::NEWLINES['LF'];
         $this->unicode = $this->pattern->unicode ?? false;
 
         // A seeded sample starts again from the seed; the draws of one
@@ -1149,7 +1167,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         // newline it holds before, at the end of the subject or, under
         // "m", of a line.
         if ('$' === $node->value) {
-            $this->nextOutside .= self::NEWLINE_NEXT;
+            $this->nextOutside .= $this->newlineNext;
         }
 
         return '';
@@ -1168,7 +1186,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             }
         } elseif ('Z' === $node->value) {
             // A character after it is the final newline it holds before.
-            $this->nextOutside .= self::NEWLINE_NEXT;
+            $this->nextOutside .= $this->newlineNext;
         }
 
         return '';
@@ -1410,7 +1428,10 @@ final class SampleGenerator extends AbstractNodeVisitor
     #[\Override]
     public function visitPcreVerb(PcreVerbNode $node): string
     {
-        // Verbs do not generate text
+        // Verbs do not generate text. One at the start may set what a
+        // newline is, which "$" and "\Z" hold before.
+        $this->newlineNext = self::NEWLINES[$node->name] ?? $this->newlineNext;
+
         return '';
     }
 
@@ -1745,12 +1766,38 @@ final class SampleGenerator extends AbstractNodeVisitor
      * for, drawn from where the random source stands.
      *
      * @param array{0: int, 1: int|null}|null $bounds
+     * @param bool                            $widerAfter whether every draw refused is followed by wider draws,
+     *                                                    where nothing goes on after a refusal
      *
      * @throws SampleGenerationException when no sample the running engine matches was found
      */
-    private function drawn(PreparedPattern $pattern, ?array $bounds): string
+    private function drawn(PreparedPattern $pattern, ?array $bounds, bool $widerAfter = false): string
     {
-        return $this->sought($pattern, $bounds) ?? throw $this->noneFound($pattern, $bounds);
+        $sample = $this->sought($pattern, $bounds);
+        if (null !== $sample) {
+            return $sample;
+        }
+
+        // Every draw was refused, before their bytes ended the search: a
+        // set may have given at each draw the one character it starts
+        // with, which nothing around it takes, as "[^a]" gives "b" before
+        // "\B$". The draws are made again wider, a set giving any of the
+        // printable characters it holds; the samples the first draws give
+        // stay what they are, and the failure is that of the first draws.
+        $refused = $this->noneFound($pattern, $bounds);
+        if (!$widerAfter || $this->wide || $this->endedByBytes) {
+            throw $refused;
+        }
+
+        $this->wide = true;
+
+        try {
+            return $this->sought($pattern, $bounds) ?? throw $refused;
+        } catch (SampleGenerationException) {
+            throw $refused;
+        } finally {
+            $this->wide = false;
+        }
     }
 
     /**
