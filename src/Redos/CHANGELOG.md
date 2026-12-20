@@ -20,6 +20,21 @@ CHANGELOG
    a proof: a proven verdict carries none of their findings, and its
    `$recommendations` hold one advice, to make that loop possessive or
    atomic, in place of their generic lines.
+ * An exponential ambiguity whose pump runs through a lookaround is
+   proven where the engine pays its cost: the model, which does not decide
+   the lookaround, builds the witness with it taken to hold, and the
+   search `preg_match()` runs on that witness in the interpreter must
+   exhaust a match limit of 10,000 within 32 pumps, and one eight times as
+   high four pumps later. Such an ambiguity had no witness, and the
+   heuristics decided: `/(?: [[:<:]]{1,2}a)*b/` (78 then 1,278 steps on 4
+   then 8 ` a` and a `!`), `/(?:(?=a)+a)*b/`, `/(?:a|a(?!c))*$/` and
+   `/(?:(?<=a)a|a)*d/` are critical (proven), their witness replayed in
+   confirmed mode, the loop the attack pumps named. Where the engine stays
+   flat on the witness, as on `/(?:a(?=b)|a(?=c))*d/` (6 steps whatever
+   the run), nothing changes: the ambiguity stays without witness and the
+   heuristics decide. Four witnesses are asked at most in one search, and
+   a pump through a lookaround inside the body of another stays with the
+   heuristics.
  * `RedosAnalysis::isSearchRead()` and `isEveryMatchSearchRead()` say
    whether the analysis read the search of `preg_match()`, and what the
    functions that look for every match add to it: a `null` `$searchCost`, or

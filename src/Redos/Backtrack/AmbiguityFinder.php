@@ -57,6 +57,13 @@ final class AmbiguityFinder
     private const MAX_CONTINUATION_SETS = 64;
 
     /**
+     * The most witnesses of pumps through a lookaround the engine is asked
+     * to pay the cost of, in one search: about 3 ms each where it pays
+     * none.
+     */
+    private const MAX_ENGINE_WITNESSES = 4;
+
+    /**
      * The most sets of items read to bound the runs abandoned inside one
      * loop: the reading stays cheap, and past it no bound is proven.
      */
@@ -376,12 +383,18 @@ final class AmbiguityFinder
         // only when no exact pump of the same class exists.
         $approximated = null;
         $unwitnessed = null;
+        // The pumps that cross a lookaround the model leaves undecided, each
+        // with its labels and loop: their witnesses are candidates the
+        // engine settles, asked only when no pump is witnessed exactly.
+        $throughLookarounds = [];
         foreach ($this->cyclic as $members) {
             foreach ($this->exponentialCandidates($members) as [$state, $labels, $crosses, $real, $lookaround, $outer]) {
                 $inexact = $crosses || !$real;
                 if ($lookaround) {
-                    // The pump crosses a lookaround whose condition the
-                    // witness is not checked against.
+                    if (!$inexact) {
+                        $throughLookarounds[] = [$state, $labels, $outer];
+                    }
+
                     $unwitnessed ??= $state;
 
                     continue;
@@ -407,6 +420,11 @@ final class AmbiguityFinder
 
                 $approximated = $verdict;
             }
+        }
+
+        $paid = $this->paidThroughLookarounds($throughLookarounds);
+        if (null !== $paid) {
+            return $paid;
         }
 
         if (null !== $approximated) {
@@ -2268,6 +2286,69 @@ final class AmbiguityFinder
     private static function outermost(?int $loop, ?int $other): ?int
     {
         return null === $loop || null === $other ? $loop ?? $other : min($loop, $other);
+    }
+
+    /**
+     * The exponential verdict of the first pump whose paths cross a
+     * lookaround on whose witness the engine pays the cost of its class
+     * (WitnessCheck::pays()), with the first suffix it pays it on to
+     * publish; null when it pays none, or when no engine is asked. The
+     * model reads each lookaround as holding wherever the pump goes: its
+     * witness is a candidate only, the engine's count of the steps of the
+     * whole search the proof. A few distinct witnesses are asked at most,
+     * each run within the match limits of the check.
+     *
+     * @param list<array{int, list<string>, int|null}> $candidates each pump's state, labels and outermost loop
+     *
+     * @throws ModelLimitException
+     *
+     * @return Verdict|null
+     */
+    private function paidThroughLookarounds(array $candidates): ?array
+    {
+        $check = $this->check;
+        if (null === $check || [] === $candidates) {
+            return null;
+        }
+
+        $unicode = $this->automaton->pnfa->unicode;
+        $asked = [];
+        // The witness the model builds, its lookarounds taken to hold: the
+        // engine is asked about the whole search, not about each attempt.
+        $this->check = null;
+
+        try {
+            foreach ($candidates as [$state, $labels, $outer]) {
+                $witness = $this->witness($state, $this->pumps($labels));
+                if (null === $witness) {
+                    continue;
+                }
+
+                $prefix = Utf8::encode($witness['prefix'], $unicode);
+                $pump = Utf8::encode($witness['pump'], $unicode);
+                foreach (array_unique([$witness['published'], $witness['suffix'], ...$witness['alternatives']], \SORT_REGULAR) as $suffix) {
+                    $key = implode(',', [...$witness['prefix'], -1, ...$witness['pump'], -1, ...$suffix, $witness['withoutMatches'] ? -1 : -2]);
+                    if (isset($asked[$key])) {
+                        continue;
+                    }
+
+                    if (\count($asked) >= self::MAX_ENGINE_WITNESSES) {
+                        return null;
+                    }
+
+                    $asked[$key] = true;
+                    if ($check->pays(RedosComplexity::Exponential, $prefix, $pump, Utf8::encode($suffix, $unicode), $witness['withoutMatches'])) {
+                        $witness['published'] = $suffix;
+
+                        return $this->verdict(RedosComplexity::Exponential, null, $state, $witness, false, $outer);
+                    }
+                }
+            }
+        } finally {
+            $this->check = $check;
+        }
+
+        return null;
     }
 
     /**
