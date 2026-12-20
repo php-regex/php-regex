@@ -18,7 +18,7 @@ declare(strict_types=1);
  * @return array{version: string, digests: array<string, string>}
  */
 return [
-    'version' => '22',
+    'version' => '23',
     'digests' => [
         '/(a)(z)?/' => 'fceffee5528c62d919aa50fe9f9a0e4f57b34252',
         '/(?:(?=y)|(x))(^|a)/' => '453f67da55628c7a1a58e8208b3bcf6cc60e3898',
@@ -521,5 +521,7 @@ u/x' => '88ca49fb2d88671cedd9fb2488d7a05b788f3e92',
         '/^(?(1)(a)(?m)|b$)/' => '772ecb78b42329e4e4517e095faa928ebacf43fa',
         '/(a)(*scs:(1)(a))(b)/' => '9893eaa437ab8eba0c73f7d1e2308e6b035e8cbc',
         '/(a)(*scs:(1)(a))(?(2)(b)|c)/' => '8b09c70898c5535d0df129f658b3689e7c2f2dc1',
+        '/^|(b)/' => 'be9690d6a5ca1a2ab9693667488853e331bed91d',
+        '/\\b|(?<w>a)/' => '2ab2625a5cb62ab256379953211457790a8e93b1',
     ],
 ];

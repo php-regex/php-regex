@@ -58,7 +58,11 @@ final class PsalmPluginTypesTest extends TestCase
      * name, which PHP writes as lists whatever the flags, and one of a named
      * group, which it does not; not_narrowed.php a call that returns 0, which is
      * not false, and leaves []; match_true.php the arms of a match (true),
-     * the default one where the left call of an arm's && returned 0.
+     * the default one where the left call of an arm's && returned 0;
+     * scans.php a zero-width first branch, which wins from the start of the
+     * subject alone: preg_match() from an offset, positive or counted from
+     * the end, and a scan, whose callback receives each match in turn (its
+     * "matches" lists them), reach the later branches.
      */
     private const ENGINE_RUNS = [
         'matches_written_twice.php' => [
@@ -101,10 +105,17 @@ final class PsalmPluginTypesTest extends TestCase
             ['function' => 'preg_match', 'pattern' => '/(x)(y)(z)/', 'subject' => 'xyz', 'returns' => 1, 'matches' => ['xyz', 'x', 'y', 'z']],
             ['function' => 'preg_match_all', 'pattern' => '/(x)(y)(z)/', 'subject' => 'xyz', 'returns' => 1, 'matches' => [['xyz'], ['x'], ['y'], ['z']]],
         ],
+        'scans.php' => [
+            ['function' => 'preg_match', 'pattern' => '/^|b/', 'subject' => 'xb', 'returns' => 1, 'matches' => ['']],
+            ['function' => 'preg_match', 'pattern' => '/^|b/', 'subject' => 'xb', 'offset' => 1, 'returns' => 1, 'matches' => ['b']],
+            ['function' => 'preg_match', 'pattern' => '/^|b/', 'subject' => 'xb', 'offset' => -1, 'returns' => 1, 'matches' => ['b']],
+            ['function' => 'preg_replace_callback', 'pattern' => '/^|b/', 'subject' => 'b', 'returns' => 2, 'matches' => [[''], ['b']]],
+            ['function' => 'preg_match_all', 'pattern' => '/^|(b)/', 'subject' => 'b', 'returns' => 2, 'matches' => [['', 'b'], ['', 'b']]],
+        ],
     ];
 
     /**
-     * @param list<array{function: 'preg_match'|'preg_match_all', pattern: string, subject: string, flags?: 0|2|256|512, returns: int, matches: array<array-key, string|list<string|int>|null>}> $runs what the engine returns and writes for the calls the check rests on, preg_match_all() in the order of its flags
+     * @param list<array{function: 'preg_match'|'preg_match_all'|'preg_replace_callback', pattern: string, subject: string, flags?: 0|2|256|512, offset?: int, returns: int, matches: array<array-key, string|list<string|int>|null>}> $runs what the engine returns and writes for the calls the check rests on, preg_match_all() in the order of its flags, and the arrays the callback of preg_replace_callback() receives, in turn
      */
     #[Test]
     #[DataProvider('provideTypeChecks')]
@@ -115,7 +126,18 @@ final class PsalmPluginTypesTest extends TestCase
             ['function' => $function, 'pattern' => $pattern, 'subject' => $subject, 'returns' => $returns, 'matches' => $matches] = $run;
             // PREG_SET_ORDER is for preg_match_all() alone, the order of its matches.
             $flags = $run['flags'] ?? 0;
-            $this->assertSame($returns, 'preg_match' === $function ? preg_match($pattern, $subject, $actual, \PREG_SET_ORDER === $flags ? 0 : $flags) : preg_match_all($pattern, $subject, $actual, 0 === $flags ? \PREG_PATTERN_ORDER : $flags), \sprintf('%s(%s) on %s', $function, $pattern, json_encode($subject)));
+            $offset = $run['offset'] ?? 0;
+            $actual = [];
+            $this->assertSame($returns, match ($function) {
+                'preg_match' => preg_match($pattern, $subject, $actual, \PREG_SET_ORDER === $flags ? 0 : $flags, $offset),
+                'preg_match_all' => preg_match_all($pattern, $subject, $actual, 0 === $flags ? \PREG_PATTERN_ORDER : $flags, $offset),
+                // The count of the callback's calls; $actual lists what each call received.
+                'preg_replace_callback' => \is_string(preg_replace_callback($pattern, static function (array $match) use (&$actual): string {
+                    $actual[] = $match;
+
+                    return '';
+                }, $subject, -1, $count, $flags)) ? $count : -1,
+            }, \sprintf('%s(%s) on %s', $function, $pattern, json_encode($subject)));
             // The keys and their order too: a list where PHP writes one.
             $this->assertSame($matches, $actual, \sprintf('%s(%s) on %s', $function, $pattern, json_encode($subject)));
             $this->assertSame(array_is_list($matches), array_is_list($actual), \sprintf('%s(%s) on %s', $function, $pattern, json_encode($subject)));
@@ -284,7 +306,7 @@ final class PsalmPluginTypesTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{file: string, from: int, to: int, variable: string, expected: string, runs: list<array{function: 'preg_match'|'preg_match_all', pattern: string, subject: string, flags?: 0|2|256|512, returns: int, matches: array<array-key, string|list<string|int>|null>}>}>
+     * @return iterable<string, array{file: string, from: int, to: int, variable: string, expected: string, runs: list<array{function: 'preg_match'|'preg_match_all'|'preg_replace_callback', pattern: string, subject: string, flags?: 0|2|256|512, offset?: int, returns: int, matches: array<array-key, string|list<string|int>|null>}>}>
      */
     public static function provideTypeChecks(): iterable
     {

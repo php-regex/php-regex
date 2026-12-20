@@ -252,6 +252,24 @@ byte (`$flags & 0xff`), such as `PREG_SET_ORDER`, makes `preg_match()` throw a
 `ValueError`; `matchShape()` throws `InvalidRegexOptionException` instead. Any other bit
 is ignored, as PHP ignores it: `preg_match('/(a)/', 'a', $m, 1024)` writes `['a', 'a']`.
 
+It holds for a call that searches from the start of the subject, with no offset or an
+offset of `0`. A zero-width first branch, `^`, `\A` or `\b`, wins that one match before
+a later branch is tried, and nowhere else. From any other offset, a negative one
+included, `^` and `\A` never match, and `\b` fails inside a word, so the later branches
+fill the match. `scanShape($flags)` is the shape for those calls:
+
+```php
+$shape = (new CaptureShapeAnalyzer())->analyze(RegexParser::create()->parse('/^|b/'));
+
+// preg_match('/^|b/', 'xb', $m): ['']
+$shape->matchShape();
+// array{0: ''}
+
+// preg_match('/^|b/', 'xb', $m, 0, 1) and preg_match('/^|b/', 'xb', $m, 0, -1): ['b']
+$shape->scanShape();
+// array{0: ''|'b'}
+```
+
 It follows what PHP does with an unset group:
 
 | | unset group before a set one | unset groups at the end |
@@ -539,7 +557,14 @@ an exhausted backtrack limit, returns `false` too but stays within the shape: ev
 is written, its list holding the matches found before the error, none for
 `preg_match_all('/(a)/u', "\xff", $m)` (`[[], []]`). An adapter types the call only where
 neither case can happen: a pattern without `\K` and an offset absent or a constant ≤ 0
-(PHP reads a negative offset as 0).
+(PHP counts a negative offset back from the end of the subject, and from its start once
+that reaches past it).
+
+A scan tries again at the same place after an empty match, without letting the match be
+empty there, so a zero-width first branch does not win it: `preg_match_all('/^|(b)/', 'b',
+$m)` writes `[['', 'b'], ['', 'b']]`, and `matchAllShape()` writes `array{0: list<''|'b'>,
+1: list<''|'b'>}`. Each set under `PREG_SET_ORDER` is a match of the scan, typed as
+[replace callbacks](#replace-callbacks) are.
 
 ### Pattern order
 
@@ -587,9 +612,10 @@ Two keys differ from `preg_match()`:
 
 Under `PREG_SET_ORDER` each element of the list is what `preg_match()` writes at that
 match, trailing unset groups left out unless `PREG_UNMATCHED_AS_NULL`. The shape is
-`list<S>`, where `S` is exactly `matchShape()` under the same `PREG_OFFSET_CAPTURE` and
+`list<S>`, where `S` is exactly `scanShape()` under the same `PREG_OFFSET_CAPTURE` and
 `PREG_UNMATCHED_AS_NULL` flags, the union of the cases and its budget of 256 value types
-included:
+included. `scanShape()` is `matchShape()` with the whole match a scan reads, which a
+zero-width first branch does not win:
 
 ```php
 // preg_match_all('/(a)(b)?(c)?/', 'a ab', $m, PREG_SET_ORDER): [['a', 'a'], ['ab', 'a', 'b']]
@@ -614,17 +640,20 @@ values 1 and 2, so PHP reads them as the two orders.
 
 The callback of `preg_replace_callback()`, and each callback of
 `preg_replace_callback_array()`, receives at each match what `preg_match()` writes there.
-Its array is typed `matchShape($flags & (PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL))`
-for the `$flags` passed to the replace call, which ignores every other bit:
+Its array is typed `scanShape($flags & (PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL))`
+for the `$flags` passed to the replace call, which ignores every other bit. The replace
+call scans the subject, so a zero-width first branch does not win its matches:
+`preg_replace_callback('/^|b/', $callback, 'b')` calls `$callback([''])`, then
+`$callback(['b'])`.
 
 ```php
 // preg_replace_callback('/(a)(b)?(c)?/', $callback, 'a'): $callback(['a', 'a'])
-$shape->matchShape();
+$shape->scanShape();
 // array{0: 'a'|'ac'|'ab'|'abc', 1: 'a', 2?: ''|'b', 3?: 'c'}
 
 // preg_replace_callback('/(a)(b)?(c)?/', $callback, 'a', -1, $count, PREG_UNMATCHED_AS_NULL):
 // $callback(['a', 'a', null, null])
-$shape->matchShape(PREG_UNMATCHED_AS_NULL);
+$shape->scanShape(PREG_UNMATCHED_AS_NULL);
 // array{0: 'a'|'ac'|'ab'|'abc', 1: 'a', 2: 'b'|null, 3: 'c'|null}
 ```
 

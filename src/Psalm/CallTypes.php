@@ -131,7 +131,11 @@ final class CallTypes
             $flags = $flagsType->getSingleIntLiteral()->value;
         }
 
-        ['type' => $type, 'keys' => $keys] = self::type($parser, $pattern, $shape, $flags, $matchAll, $codebase, $matched);
+        // A zero-width first branch wins the match from the start of the
+        // subject alone: the callback of a scan, and preg_match() from an
+        // offset, read the whole a scan reads.
+        $scan = !$matchAll && ('preg_replace_callback' === $function || !self::fromTheStart($arguments['offset'] ?? null, $nodeTypes));
+        ['type' => $type, 'keys' => $keys] = self::type($parser, $pattern, $shape, $flags, $matchAll, $codebase, $matched, $scan);
 
         // Past this many keys Psalm keeps no array shape.
         return $keys > $codebase->config->max_shaped_array_size ? null : $type;
@@ -197,8 +201,9 @@ final class CallTypes
     }
 
     /**
-     * Whether the offset argument is absent or a constant <= 0: PHP clamps
-     * a negative offset to the start of the subject.
+     * Whether the offset argument is absent or a constant <= 0: PHP counts
+     * a negative offset back from the end of the subject, and from its
+     * start once that reaches past it.
      */
     private static function offsetNeverPastTheSubject(?Expr $offset, NodeTypeProvider $nodeTypes): bool
     {
@@ -212,14 +217,34 @@ final class CallTypes
     }
 
     /**
+     * Whether the offset argument is absent or the constant 0: any other
+     * offset, a negative one included (preg_match('/^|b/', 'xb', $m, 0, -1)
+     * writes ['b']), may start the match past the start of the subject.
+     */
+    private static function fromTheStart(?Expr $offset, NodeTypeProvider $nodeTypes): bool
+    {
+        if (null === $offset) {
+            return true;
+        }
+
+        $type = $nodeTypes->getType($offset);
+
+        return null !== $type && $type->isSingleIntLiteral() && 0 === $type->getSingleIntLiteral()->value;
+    }
+
+    /**
      * @return CachedType
      */
-    private static function type(RegexParser $parser, string $pattern, CaptureShape $shape, int $flags, bool $matchAll, Codebase $codebase, bool $matched = false): array
+    private static function type(RegexParser $parser, string $pattern, CaptureShape $shape, int $flags, bool $matchAll, Codebase $codebase, bool $matched = false, bool $scan = false): array
     {
-        $key = implode("\0", [CallTarget::key($parser), $pattern, $matchAll ? ($matched ? 'all matched' : 'all') : 'one', $flags, $codebase->config->max_string_length]);
+        $key = implode("\0", [CallTarget::key($parser), $pattern, $matchAll ? ($matched ? 'all matched' : 'all') : ($scan ? 'scan' : 'one'), $flags, $codebase->config->max_string_length]);
 
         return self::$types[$key] ??= [
-            'type' => $matchAll ? MatchesType::ofMatchAll($shape, $flags, $matched) : MatchesType::ofMatch($shape, $flags),
+            'type' => match (true) {
+                $matchAll => MatchesType::ofMatchAll($shape, $flags, $matched),
+                $scan => MatchesType::ofScan($shape, $flags),
+                default => MatchesType::ofMatch($shape, $flags),
+            },
             'keys' => MatchesType::keyCount($shape, $flags, $matchAll),
         ];
     }

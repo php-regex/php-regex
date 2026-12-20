@@ -6,6 +6,14 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `CaptureShape::matchAllShape()` of a pattern that splits into cases
+   reads the whole match a scan reads: a zero-width first branch wins the
+   one match from the start of the subject, never a scan, and
+   `preg_match_all('/^|(b)/', 'b', $m)` writes `[['', 'b'], ['', 'b']]`,
+   now `array{0: list<''|'b'>, ...}`, no longer `list<''>`. `matchShape()`
+   holds for a call from the start of the subject; `scanShape()` is the
+   shape from any other offset, a negative one included.
+   `CaptureShapeAnalyzer::ANALYSIS_VERSION` is `'23'`.
  * `PatternPrinter` writes a hyphen first or last in a class without a
    backslash, where it is a member as written: `normalized()` prints both
    `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a

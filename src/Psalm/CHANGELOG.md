@@ -8,6 +8,13 @@ CHANGELOG
    `preg_match_all()` from the pattern and reports invalid patterns as
    `InvalidRegexPattern`; see the
    [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * A zero-width first branch, `^`, `\A` or `\b`, wins the match from the
+   start of the subject alone: `$matches` of `preg_match()` from an offset
+   other than `0`, a negative or unknown one included, and the array the
+   callback of `preg_replace_callback()` receives hold the later branches'
+   values too. `preg_match('/^|b/', 'xb', $m, 0, 1)` writes `['b']`, which
+   was typed `list{''}`, and Psalm reported `'b' === $m[0]` as never true;
+   so was `$m[0]` of `preg_match_all('/^|(b)/', $s, $m)`.
  * `<redos>true</redos>` reports the ReDoS findings of the PHPStan
    extension at the `preg_*` calls, from the same analysis and in its words,
    from `<redosThreshold>` on, `high` by default: `RegexRedos` for one
