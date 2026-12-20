@@ -41,6 +41,7 @@ use PHPRegex\Automata\Support\WorkBudget;
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Automata\Transform\HirToNfaTransformer;
+use PHPRegex\Automata\Transform\LastByteLookedForAlone;
 use PHPRegex\Automata\Transform\LocaleBoundClasses;
 use PHPRegex\Automata\Transform\NewlineSequencePossession;
 use PHPRegex\Automata\Transform\RegularSubsetValidator;
@@ -48,6 +49,7 @@ use PHPRegex\Automata\Transform\SearchStarts;
 use PHPRegex\Automata\Unicode\CodePointHelper;
 use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\DelimitedPattern;
+use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ParserException;
@@ -902,12 +904,24 @@ final class LanguageSolver
      */
     private function refuseWhereMatchesMayBeMissed(string ...$patterns): void
     {
+        $target = $this->parser->target();
+        // Under tables that give the byte 0xFF another case, PCRE2 may look
+        // for it in its own case alone (see LastByteLookedForAlone).
+        $lastByteHasACase = 0xFF !== CharacterTables::forLocale($target->locale)->otherCase(0xFF, $target);
         foreach ($patterns as $pattern) {
+            if ($lastByteHasACase) {
+                $ast = $this->parser->parse($pattern);
+                $lastByte = LastByteLookedForAlone::in((new HirTranslator($target))->translate($ast), $target, HirTranslator::unicodeOf($ast));
+                if (null !== $lastByte) {
+                    throw new ComplexityException(LastByteLookedForAlone::MESSAGE, $lastByte->startPosition, $pattern);
+                }
+            }
+
             if (!str_contains($pattern, '(?=') && !str_contains($pattern, '(?*') && !str_contains($pattern, '(*')) {
                 continue;
             }
 
-            $lookahead = AssertedFirstCharacter::lookahead($this->parser->parse($pattern), $this->parser->target());
+            $lookahead = AssertedFirstCharacter::lookahead($this->parser->parse($pattern), $target);
             if (null !== $lookahead) {
                 throw new ComplexityException(HirToNfaTransformer::ASSERTED_FIRST_CHARACTER_MESSAGE, $lookahead->getStartPosition(), $pattern);
             }
@@ -1273,6 +1287,13 @@ final class LanguageSolver
 
         $translator = new HirTranslator($target);
         $form = $translator->translate($ast);
+
+        // PCRE2 may look for the byte 0xFF in its own case alone, though
+        // the tables give it another.
+        $lastByteAlone = LastByteLookedForAlone::in($form, $target, $ast->isUnicode());
+        if (null !== $lastByteAlone) {
+            throw new ComplexityException(LastByteLookedForAlone::MESSAGE, $lastByteAlone->startPosition, $pattern);
+        }
 
         // Under "(*CRLF)" a dot reads a "\r" alone but not one before a
         // "\n", through a lookahead, which the match solver does not model.

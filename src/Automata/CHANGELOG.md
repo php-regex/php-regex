@@ -293,6 +293,19 @@ CHANGELOG
    `/(?=A)a/i` or `/^(?=(?>a+)-)a+-$/`, is read as before. The target
    answers it as
    `PcreFeature::AssertedFirstCharacterCheckedAgainstRequired`.
+ * Without `u`, PCRE2 looks for the first byte of a match, and for the last
+   one a match must hold, in either case below 0xFF only: under
+   ru_RU.KOI8-R, whose tables pair 0xFF with 0xDF, `/\xFF/i` finds nothing
+   in `"\xDF"` without the JIT, and `/a\xFF/i` nothing in `"a\xDF"` with
+   it. The solvers read both cases, and answered `/\xFF/i` and `/\xFF/`
+   apart on `"\xDF"`, which neither finds without the JIT. For a
+   target whose tables give 0xFF another case, as ru_RU.KOI8-R and
+   fr_FR.ISO8859-15 do, a pattern that reads 0xFF and that case as one
+   character is now one whose matches may be missed: `intersection()`
+   still answers that two patterns have no string in common, and
+   `subsetOf()` that its strings are all another's, and `equivalent()`,
+   `language()`, `compile()`, `acceptsPrefix()`, `nfa()` and
+   `matchEquivalent()` refuse it.
  * Without `u`, under a target that names no locale but C,
    `matchEquivalent()`, `equivalent()`, `intersection()` and `subsetOf()`
    refuse a possessive quantifier, or an atomic group, proven on a byte past

@@ -238,6 +238,19 @@ past `^` (but under `m`), `$`, lookarounds and groups of nothing else, as `/(?=A
 `/^(?=(?>a+)-)a+-$/`, sets that one, and is read. `(*NO_START_OPT)` turns the search off,
 and the pattern is read.
 
+Without `u`, PCRE2 looks for the first byte of a match, and for the last byte a match must
+hold, in either case below 0xFF only: it looks for the byte 0xFF in its own case, whatever
+other case the tables of the locale give it. Under ru_RU.KOI8-R, whose tables pair 0xFF
+with 0xDF, `/\xFF/i` finds nothing in `"\xDF"` without the JIT and finds it with the JIT,
+and `/a\xFF/i` finds nothing in `"a\xDF"` with either; fr_FR.ISO8859-15 pairs 0xFF with
+0xBE. The engine again finds fewer matches than the pattern says, so for a target whose
+tables give 0xFF another case, a pattern that reads 0xFF and that case as one character,
+under `i` or as the class `[\xFF\xDF]`, is answered as above: `intersection()` still
+answers that two patterns have no string in common, and `subsetOf()` that its strings are
+all another's, and `equivalent()`, `language()`, `compile()`, `acceptsPrefix()` and
+`matchEquivalent()` refuse it. Where 0xFF stands is not read: `/a\xFFb/i`, which looks for
+`a` and `b`, is refused too. A class that holds a third byte, `[\xFF\xDFa]`, is read.
+
 A lookaround is read, and never run. Two patterns that hold one write the same `$matches`
 when the solver builds one automaton for both, the lookaround and its body included:
 `/(?=x)[0-9]/` and `/(?=x)\d/`, or `/(?<=x)a{2}/` and `/(?<=x)aa/`. Two patterns it builds
@@ -706,6 +719,7 @@ verbatim:
 | under `(*CRLF)`, a dot without `/s` or `\N` inside a lookaround | `Under (*CRLF) the dot reads a "\r" alone but not one before a "\n", which the automata solver does not read inside a lookaround.` |
 | a search under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` that may find a match only from between a `\r` and a `\n` | `A search under (*CRLF), (*ANYCRLF) or (*ANY) may skip a match that starts between "\r" and "\n", which the solvers do not read.` |
 | a lookahead opening the pattern on a character the pattern requires again, for a target before PCRE2 10.45, or in the other case, for any target: `(?=a)b?a`, `(?=a)b?A` under `i`; an empty intersection, and a subset of which it is the left side, are still answered | `PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; and it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a", which the automata solver does not read.` |
+| without `u`, for a target whose tables give the byte 0xFF another case, as ru_RU.KOI8-R and fr_FR.ISO8859-15 do, 0xFF and that case read as one character: `\xFF` under `i`, `[\xFF\xDF]`; an empty intersection, and a subset of which it is the left side, are still answered | `Without "u", PCRE2 looks for the byte 0xFF in its own case alone where a match starts with it or must hold it, though the tables of the target's locale give it another case: "/\xFF/i" finds no "\xDF" under ru_RU.KOI8-R without the JIT, and "/a\xFF/i" none in "a\xDF" with it, which the solvers do not read.` |
 | `(*NOTEMPTY)` or `(*NOTEMPTY_ATSTART)`, which PHP's JIT ignores | `(*NOTEMPTY) and (*NOTEMPTY_ATSTART) refuse an empty match without the JIT and are ignored with it, which the automata solver does not read.` |
 | the flag `A`                               | `Unsupported regex flags for automata: A.` (the pattern's own flags, in order) |
 
