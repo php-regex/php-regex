@@ -84,6 +84,13 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
 
     private const BYTE_SPACES = '\t-\r ';
 
+    /**
+     * The one letter PCRE takes in a group name that is no identifier
+     * character to JavaScript: U+2E2F VERTICAL TILDE, a pattern syntax
+     * character.
+     */
+    private const NAME_REFUSED = [0x2E2F];
+
     private const SUPPORTED_CHAR_TYPES = ['d', 's', 'w', 'D', 'S', 'W'];
 
     private bool $inCharClass = false;
@@ -201,6 +208,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
         }
 
         $this->refuseNonAtomic($node, 'JavaScript');
+        $this->refuseAGroupName($node, 'JavaScript', self::NAME_REFUSED);
         $child = $node->child->accept($this);
         $this->restoreScope($scope);
         $name = $node->name ?? '';

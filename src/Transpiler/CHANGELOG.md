@@ -193,3 +193,16 @@ CHANGELOG
    may not have matched or a group a repetition may leave unset.
  * The Python target carries `(?i:…)`, which it dropped, `(?i)`, `/U` and
    `/x`, which lost an escaped space.
+ * The JavaScript literal writes U+2028 and U+2029 as `\u2028` and
+   `\u2029`: written as they are, they ended the regex literal, which did
+   not parse. An empty pattern is written `/(?:)/`, as RegExp's `source`
+   spells it, where `//` opened a comment. The pattern and the constructor
+   are unchanged.
+ * The Python target escapes `&`, `|` and `~` in a class, as `[a\&\&b]`:
+   `re.compile()` warned of `&&`, `||` and `~~` there, which a later
+   release may read as set operations.
+ * A group name PCRE takes under `u` and the target does not is refused:
+   U+2E2F for JavaScript and `html_pattern`, and for Python the letters
+   `str.isidentifier()` leaves out, as U+037A, or takes only after the
+   first character, as U+0E33. They were written into a pattern the engine
+   does not compile.

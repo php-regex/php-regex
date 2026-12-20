@@ -146,6 +146,33 @@ final class TargetRefusalTest extends TestCase
         yield 'Python: a lookbehind of an optional letter' => ['target' => 'python', 'pattern' => '/(?<=a??)b/', 'message' => 'Python re needs a lookbehind of one length: this branch is 0 to 1 characters long.', 'position' => 0];
         yield 'Python: a lookbehind of a repeated alternation' => ['target' => 'python', 'pattern' => '/(?<=(?:ab|cd){1,2})x/', 'message' => 'Python re needs a lookbehind of one length: this branch is 2 to 4 characters long.', 'position' => 0];
         yield 'Python: a lookbehind branch of a range' => ['target' => 'python', 'pattern' => '/(?<=ab|c{1,2})x/', 'message' => 'Python re needs a lookbehind of one length: this branch is 1 to 2 characters long.', 'position' => 7];
+
+        // Under u PCRE names a group with any letter or decimal digit; the
+        // targets name one with an identifier. RegExp() refuses U+2E2F in a
+        // name (Node 24, "Invalid capture group name") and re.compile() the
+        // letters NFKC turns into something else (Python 3.13, "bad
+        // character in group name"), some of them first only.
+        yield 'JavaScript: a vertical tilde in a group name' => ['target' => 'javascript', 'pattern' => "/a(?<x\u{2E2F}>b)/u", 'message' => "JavaScript names a group with an identifier, which \"x\u{2E2F}\" is not: U+2E2F cannot stand in one.", 'position' => 1];
+        yield 'HTML: a vertical tilde in a group name' => ['target' => 'html_pattern', 'pattern' => "/(?<\u{2E2F}>b)/u", 'message' => "JavaScript names a group with an identifier, which \"\u{2E2F}\" is not: U+2E2F cannot stand in one.", 'position' => 0];
+        yield 'Python: a vertical tilde in a group name' => ['target' => 'python', 'pattern' => "/(?<\u{2E2F}>b)/u", 'message' => "Python re names a group with an identifier, which \"\u{2E2F}\" is not: U+2E2F cannot stand in one.", 'position' => 0];
+        yield 'Python: a Greek ypogegrammeni in a group name' => ['target' => 'python', 'pattern' => "/(?<x\u{37A}>b)/u", 'message' => "Python re names a group with an identifier, which \"x\u{37A}\" is not: U+037A cannot stand in one.", 'position' => 0];
+        yield 'Python: an Arabic ligature in a group name' => ['target' => 'python', 'pattern' => "/a(?<x\u{FDFA}y>b)/u", 'message' => "Python re names a group with an identifier, which \"x\u{FDFA}y\" is not: U+FDFA cannot stand in one.", 'position' => 1];
+        yield 'Python: a Thai sara am first in a group name' => ['target' => 'python', 'pattern' => "/(?<\u{E33}x>b)/u", 'message' => "Python re names a group with an identifier, which \"\u{E33}x\" is not: U+0E33 cannot start one.", 'position' => 0];
+        yield 'Python: a halfwidth sound mark first in a group name' => ['target' => 'python', 'pattern' => "/(?<\u{FF9E}>b)/u", 'message' => "Python re names a group with an identifier, which \"\u{FF9E}\" is not: U+FF9E cannot start one.", 'position' => 0];
+    }
+
+    /**
+     * The letters Python takes in a group name, but not first, are written
+     * as they are where they follow another.
+     */
+    #[Test]
+    public function test_python_takes_a_letter_after_the_first_that_cannot_start_a_name(): void
+    {
+        $pattern = "/(?<x\u{E33}\u{FF9E}>b)/u";
+        $this->assertSame(1, preg_match($pattern, 'b', $matches), 'Oracle: '.$pattern);
+        $this->assertArrayHasKey("x\u{E33}\u{FF9E}", $matches);
+
+        $this->assertSame("(?P<x\u{E33}\u{FF9E}>b)", Regex::create(['cache' => null])->transpile($pattern, 'python')->pattern);
     }
 
     /**

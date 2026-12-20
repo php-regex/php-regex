@@ -65,11 +65,29 @@ final class PythonPrinter extends AbstractTargetPrinter
         '|' => true, '*' => true, '+' => true, '?' => true, '{' => true, '}' => true,
     ];
 
+    /**
+     * What a class escapes: its own syntax, and the characters Python
+     * warns of doubled in a class ("&&", "||", "~~"), which a later re may
+     * read as set operations.
+     */
     private const CHAR_CLASS_META = [
-        '\\' => true, ']' => true, '-' => true, '^' => true, '[' => true,
+        '\\' => true, ']' => true, '-' => true, '^' => true, '[' => true, '&' => true, '|' => true, '~' => true,
     ];
 
     private const SUPPORTED_CHAR_TYPES = ['d', 's', 'w', 'D', 'S', 'W'];
+
+    /**
+     * The letters PCRE takes in a group name that re.compile() refuses
+     * there, as str.isidentifier() does: those NFKC turns into something
+     * else, and U+2E2F VERTICAL TILDE, a pattern syntax character.
+     */
+    private const NAME_REFUSED = [0x037A, 0x2E2F, 0xFC5E, 0xFC5F, 0xFC60, 0xFC61, 0xFC62, 0xFC63, 0xFDFA, 0xFDFB, 0xFE70, 0xFE72, 0xFE74, 0xFE76, 0xFE78, 0xFE7A, 0xFE7C, 0xFE7E];
+
+    /**
+     * The letters re.compile() takes in a group name after another
+     * character, never first.
+     */
+    private const NAME_REFUSED_FIRST = [0x0E33, 0x0EB3, 0xFF9E, 0xFF9F];
 
     private bool $inCharClass = false;
 
@@ -153,6 +171,7 @@ final class PythonPrinter extends AbstractTargetPrinter
         }
 
         $this->refuseNonAtomic($node, 'Python re');
+        $this->refuseAGroupName($node, 'Python re', self::NAME_REFUSED, self::NAME_REFUSED_FIRST);
         if (GroupType::Atomic === $node->type && !$this->atomic()) {
             return $this->unsupported('Atomic groups are not supported in Python re.', $node);
         }

@@ -411,6 +411,15 @@ would be read otherwise, and are refused: on `abc`, `/(?<=(ab|a)b?)c/`
 captures `ab` in PCRE and `a` in JavaScript. A branch of one length with no
 group repeated in it is printed as it reads.
 
+Under `u` PCRE names a group with any letter or decimal digit, where
+JavaScript and Python take an identifier: a name holding U+2E2F, and for
+Python one holding a letter `str.isidentifier()` leaves out (U+037A, U+FDFA)
+or starting with one it takes only after the first character (U+0E33), is
+refused for those targets. The JavaScript literal writes U+2028 and U+2029 as
+`\u2028` and `\u2029`, which as they are would end it, and an empty pattern as
+`/(?:)/`; in a Python class `&`, `|` and `~` are escaped, as `[a\&\&b]`, which
+`re.compile()` warns of doubled there.
+
 JavaScript and Python read characters, where PCRE without `u` reads bytes. A
 multibyte character written whole outside a class (`/café/`) stays that
 character. The rest has no equivalent there and is refused with the advice that

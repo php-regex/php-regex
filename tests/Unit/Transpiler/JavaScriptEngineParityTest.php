@@ -173,6 +173,14 @@ final class JavaScriptEngineParityTest extends TestCase
         yield 'a group once in a lookbehind' => ['pattern' => '/(?<=(a){1})b/', 'literal' => '/(?<=(a){1})b/', 'subject' => 'ab', 'spans' => [[1, 2], [0, 1]]];
         yield 'a group beside a count in a lookbehind' => ['pattern' => '/(?<=(a)b{2})c/', 'literal' => '/(?<=(a)b{2})c/', 'subject' => 'abbc', 'spans' => [[3, 4], [0, 1]]];
         yield 'a group of one character under u in a lookbehind' => ['pattern' => '/(?<=(é|a))b/u', 'literal' => '/(?<=(é|a))b/u', 'subject' => 'éb', 'spans' => [[2, 3], [0, 2]]];
+        // A regex literal ends at a line terminator, U+2028 and U+2029
+        // included: a literal writes them as escapes, which every flag reads.
+        yield 'a line separator written as it is' => ['pattern' => "/a\u{2028}b/u", 'literal' => '/a\u2028b/u', 'subject' => "a\u{2028}b", 'spans' => [[0, 5]]];
+        yield 'a paragraph separator in a class' => ['pattern' => "/[x\u{2029}]+/u", 'literal' => '/[x\u2029]+/u', 'subject' => "\u{2029}x", 'spans' => [[0, 4]]];
+        // "//" opens a comment, not a regex literal: an empty pattern is
+        // written "(?:)", as RegExp's source spells it.
+        yield 'an empty pattern' => ['pattern' => '//', 'literal' => '/(?:)/', 'subject' => 'a', 'spans' => [[0, 0]]];
+        yield 'a pattern of a comment alone' => ['pattern' => '/(?#c)/u', 'literal' => '/(?:)/u', 'subject' => 'a', 'spans' => [[0, 0]]];
     }
 
     /**

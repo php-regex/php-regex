@@ -347,6 +347,31 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     }
 
     /**
+     * Refuse a group name the target cannot take: under u PCRE names a
+     * group with any letter or decimal digit, where the target takes an
+     * identifier, which leaves some of those letters out.
+     *
+     * @param list<int> $nowhere code points the target takes nowhere in a name
+     * @param list<int> $first   code points it takes in a name, but not first
+     *
+     * @throws TranspileException
+     */
+    protected function refuseAGroupName(GroupNode $node, string $target, array $nowhere, array $first = []): void
+    {
+        if (null === $node->name || 1 !== LibraryPcre::match('/[^\x00-\x7F]/', $node->name)) {
+            return;
+        }
+
+        foreach (mb_str_split($node->name, 1, 'UTF-8') as $at => $character) {
+            $codePoint = mb_ord($character, 'UTF-8');
+            $starts = 0 === $at && \in_array($codePoint, $first, true);
+            if ($starts || \in_array($codePoint, $nowhere, true)) {
+                $this->unsupported(\sprintf('%s names a group with an identifier, which "%s" is not: U+%04X cannot %s one.', $target, $node->name, $codePoint, $starts ? 'start' : 'stand in'), $node);
+            }
+        }
+    }
+
+    /**
      * A class with members that are the complement of a set, as "\S" under
      * u in "[\S\d]", where the target has no class operation to write one:
      * "[\S\d]" is "(?:[\d]|[^spaces])", "[^\S\d]" is the characters in

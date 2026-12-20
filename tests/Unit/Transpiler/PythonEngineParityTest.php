@@ -121,6 +121,12 @@ final class PythonEngineParityTest extends TestCase
         yield 'a non-space beside a member under u' => ['pattern' => '/[\Sa]/u', 'python' => '(?:[a]|[^\t-\r \x85\xA0\u1680\u180E\u2000-\u200A\u2028\u2029\u202F\u205F\u3000])', 'flags' => '', 'subject' => ' b', 'spans' => [[1, 2]]];
         yield 'no non-space among spaces under u' => ['pattern' => '/[\Sa]/u', 'python' => '(?:[a]|[^\t-\r \x85\xA0\u1680\u180E\u2000-\u200A\u2028\u2029\u202F\u205F\u3000])', 'flags' => '', 'subject' => "\u{2028} \u{85}", 'spans' => null];
         yield 'a named character under u' => ['pattern' => '/\N{U+2022}/u', 'python' => '\u2022', 'flags' => '', 'subject' => "\u{2022}", 'spans' => [[0, 3]]];
+        // Python warns of "&&", "||" and "~~" in a class, which a later re
+        // may read as set operations: each of them is escaped there.
+        yield 'two ampersands in a class' => ['pattern' => '/[a&&b]/', 'python' => '[a\&\&b]', 'flags' => 'a', 'subject' => '&', 'spans' => [[0, 1]]];
+        yield 'two bars in a class' => ['pattern' => '/[a||b]/', 'python' => '[a\|\|b]', 'flags' => 'a', 'subject' => '|', 'spans' => [[0, 1]]];
+        yield 'two tildes in a class' => ['pattern' => '/[a~~b]/', 'python' => '[a\~\~b]', 'flags' => 'a', 'subject' => '~', 'spans' => [[0, 1]]];
+        yield 'a range to a tilde in a class' => ['pattern' => '/[|-~]+/', 'python' => '[\|-\~]+', 'flags' => 'a', 'subject' => '{|}~', 'spans' => [[1, 4]]];
     }
 
     /**
