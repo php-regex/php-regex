@@ -18,7 +18,9 @@ use PHPRegex\Linter\Rule\Support\CodePoints;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Analysis\ByteCharSet;
 use PHPRegex\Parser\Node\CharClassNode;
+use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\RangeNode;
 
 /**
@@ -77,25 +79,35 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
             }
         }
 
+        // How many elements hold each byte: every one the rule reads, and
+        // the characters and ranges alone, which the redundant-elements
+        // rule reads. An element is covered where each of its bytes is held
+        // twice, by it and by another, at one pass over its bytes however
+        // wide the class.
+        $held = [];
+        $heldByCharacters = [];
+        foreach ($entries as $entry) {
+            if (null !== $entry['set']) {
+                self::hold($held, $entry['set'], 1);
+                if (null !== $entry['codePoints']) {
+                    self::hold($heldByCharacters, $entry['set'], 1);
+                }
+            }
+        }
+
         // Of a range and a shorthand that match alike, the range goes. Each
         // element goes when the ones still there cover it, so the class
         // without all of them matches the same.
         $removed = [];
         foreach ([...$characters, ...$others] as $index) {
             $set = $entries[$index]['set'];
-            if (null === $set) {
+            if (null === $set || !self::isReadWhole($entries[$index]['node'], $unicodeMode)) {
                 continue;
             }
 
-            $union = ByteCharSet::empty();
-            foreach ($entries as $j => $other) {
-                if ($j !== $index && !isset($removed[$j]) && null !== $other['set']) {
-                    $union = $union->union($other['set']);
-                }
-            }
-
-            if (CharClassSets::isSubset($set, $union) && !self::isLeftToTheRedundantRule($index, $entries)) {
+            if (self::isHeldTwice($held, $set) && !self::isLeftToTheRedundantRule($index, $entries, $heldByCharacters)) {
                 $removed[$index] = $set;
+                self::hold($held, $set, -1);
             }
         }
 
@@ -167,8 +179,9 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
      * range that partly overlaps another.
      *
      * @param array<int, array{node: NodeInterface, set: ByteCharSet|null, codePoints: array{int, int}|null}> $entries
+     * @param array<int, int>                                                                                    $heldByCharacters how many characters and ranges hold each byte
      */
-    private static function isLeftToTheRedundantRule(int $index, array $entries): bool
+    private static function isLeftToTheRedundantRule(int $index, array $entries, array $heldByCharacters): bool
     {
         $codePoints = $entries[$index]['codePoints'];
         $set = $entries[$index]['set'];
@@ -176,21 +189,22 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
             return false;
         }
 
+        if (self::isHeldTwice($heldByCharacters, $set)) {
+            return true;
+        }
+
+        if (!$entries[$index]['node'] instanceof RangeNode) {
+            return false;
+        }
+
         [$start, $end] = $codePoints;
-        $isRange = $entries[$index]['node'] instanceof RangeNode;
-        $union = ByteCharSet::empty();
         foreach ($entries as $j => $other) {
-            if ($j === $index || null === $other['codePoints']) {
+            if ($j === $index || null === $other['codePoints'] || !$other['node'] instanceof RangeNode) {
                 continue;
             }
 
-            if (null !== $other['set']) {
-                $union = $union->union($other['set']);
-            }
-
             [$otherStart, $otherEnd] = $other['codePoints'];
-            if ($isRange && $other['node'] instanceof RangeNode
-                && $start <= $otherEnd && $otherStart <= $end
+            if ($start <= $otherEnd && $otherStart <= $end
                 && ($start < $otherStart || $otherEnd < $end)
                 && ($otherStart < $start || $end < $otherEnd)
             ) {
@@ -198,7 +212,59 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
             }
         }
 
-        return CharClassSets::isSubset($set, $union);
+        return false;
+    }
+
+    /**
+     * Whether the set the rule reads for the element is all it matches, so
+     * that the others covering that set cover the element: the sets hold
+     * ASCII only, and leave out what a negated shorthand or POSIX class
+     * matches past it, and under u what Unicode adds to "\s" and to every
+     * POSIX class but "[:xdigit:]".
+     */
+    private static function isReadWhole(NodeInterface $element, bool $unicodeMode): bool
+    {
+        if ($element instanceof CharTypeNode) {
+            return !$unicodeMode && ctype_lower($element->value);
+        }
+
+        if ($element instanceof PosixClassNode) {
+            return !str_starts_with($element->class, '^') && (!$unicodeMode || 'xdigit' === $element->class);
+        }
+
+        return true;
+    }
+
+    /**
+     * Adds $count to the number of elements holding each byte of the set.
+     *
+     * @param array<int, int> $held
+     */
+    private static function hold(array &$held, ByteCharSet $set, int $count): void
+    {
+        foreach ($set->ranges() as [$first, $last]) {
+            for ($byte = $first; $byte <= $last; ++$byte) {
+                $held[$byte] = ($held[$byte] ?? 0) + $count;
+            }
+        }
+    }
+
+    /**
+     * Whether two elements or more hold each byte of the set.
+     *
+     * @param array<int, int> $held
+     */
+    private static function isHeldTwice(array $held, ByteCharSet $set): bool
+    {
+        foreach ($set->ranges() as [$first, $last]) {
+            for ($byte = $first; $byte <= $last; ++$byte) {
+                if (($held[$byte] ?? 0) < 2) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**

@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -207,6 +208,55 @@ final class ClassMemberCaseAndDuplicateTest extends TestCase
         yield 'an escape written twice beside a shorthand' => ['pattern' => '/[\r\r\s]/', 'without' => '/[\s]/'];
         yield 'two ranges that overlap beside a shorthand' => ['pattern' => '/[a-mf-z\w]/', 'without' => '/[\w]/'];
         yield 'a range written twice beside a shorthand' => ['pattern' => '/[a-fa-f\w]/', 'without' => '/[\w]/'];
+    }
+
+    /**
+     * The sets the rule reads hold ASCII only: an element that matches
+     * more, a negated shorthand or POSIX class past ASCII, "\s" and a
+     * POSIX class Unicode widens under u, stays, whatever covers its ASCII.
+     */
+    #[Test]
+    #[DataProvider('provideElementsMatchingPastWhatIsRead')]
+    public function test_an_element_matching_past_what_the_rule_reads_stays(string $pattern, string $element, string $without, string $subject): void
+    {
+        // Oracle, PHP 8.4 / PCRE2 10.49: the element alone matches the subject.
+        $this->assertSame(1, preg_match($pattern, $subject));
+        $this->assertSame(0, preg_match($without, $subject));
+
+        foreach ($this->violations($pattern, self::DUPLICATE) as $violation) {
+            $this->assertStringStartsNotWith(\sprintf('Character class element "%s"', $element), $violation->message, $pattern);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, element: string, without: string, subject: string}>
+     */
+    public static function provideElementsMatchingPastWhatIsRead(): iterable
+    {
+        yield 'a POSIX class Unicode widens' => ['pattern' => '/[\r\s[:digit:][:xdigit:]]/u', 'element' => '[:digit:]', 'without' => '/[\r\s[:xdigit:]]/u', 'subject' => "\u{661}"];
+        yield 'a space shorthand Unicode widens' => ['pattern' => '/[\s\x00-\x7f]/u', 'element' => '\s', 'without' => '/[\x00-\x7f]/u', 'subject' => "\u{a0}"];
+        yield 'a negated shorthand past ASCII' => ['pattern' => '/[\S\x00-\x7f]/', 'element' => '\S', 'without' => '/[\x00-\x7f]/', 'subject' => "\x80"];
+        yield 'a negated POSIX class past ASCII' => ['pattern' => '/[[:^digit:]\x00-\x7f]/', 'element' => '[:^digit:]', 'without' => '/[\x00-\x7f]/', 'subject' => "\x80"];
+    }
+
+    /**
+     * A wide class costs the rule one pass over the bytes of each element:
+     * four times the elements take about four times as long, where a union
+     * of the others rebuilt for each element took sixteen (2.1 s for 2,000
+     * "\d", 8.4 s for 4,000).
+     */
+    #[Test]
+    public function test_a_wide_class_is_read_in_time_linear_in_its_elements(): void
+    {
+        $short = Regex::create(['cache' => null])->parse('/['.str_repeat('\d', 500).']/');
+        $long = Regex::create(['cache' => null])->parse('/['.str_repeat('\d', 2000).']/');
+        $seconds = CpuClock::leastInTurn([
+            'short' => static fn (): array => (new PatternLinter())->analyze($short),
+            'long' => static fn (): array => (new PatternLinter())->analyze($long),
+        ]);
+
+        $this->assertLessThan(8 * $seconds['short'], $seconds['long'], \sprintf('%.1f then %.1f ms.', 1e3 * $seconds['short'], 1e3 * $seconds['long']));
+        $this->assertCount(1999, $this->violations('/['.str_repeat('\d', 2000).']/', self::DUPLICATE));
     }
 
     /**
