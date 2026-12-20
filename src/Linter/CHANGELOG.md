@@ -25,6 +25,16 @@ CHANGELOG
  * The tip of `regex.lint.quantifier.lazyToClass` writes a control
    character in its class as an escape, never raw: `".*?\t` gets
    `"[^\t\n]*\t`, `".*?\e` gets `"[^\x1B\n]*\e`.
+ * `regex.lint.backref.useless` reports a reference to a group that
+   always captures an empty string only where the group has always taken
+   part when the reference runs: a reference to a group that did not take
+   part fails, and `/(\b)?a\1/`, which does not match `ba` where
+   `/(\b)?a/` does, is no longer reported.
+ * `regex.lint.alternation.duplicateDisjunction` reads the settings at the
+   head of a branch into its flags, so `/(?:(?i)a|a)/` is reported, and no
+   longer reports a branch whose own setting reaches the branches after
+   it, as the second `(?i)a` of `/(?:(?i)a|(?-i)x|(?i)a|b)/`, which `b`
+   needs to match `B`.
  * The hint of `regex.lint.flag.override` names the modifier the inline
    group turns off and where it is set: for `/(?-i:numeric)/i`, the `i`
    after the closing delimiter sets the flag for the whole pattern, and
