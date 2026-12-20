@@ -193,7 +193,7 @@ final class ErrorStreamColourTest extends TestCase
 
         $limit = (string) ini_get('pcre.backtrack_limit');
         ini_set('pcre.backtrack_limit', '0');
-        LibraryPcre::useIniSetter(static fn (): false => false);
+        LibraryPcre::useIniSetter(static fn (): bool => false);
 
         try {
             // Oracle: under that limit the engine gives up on the line.
