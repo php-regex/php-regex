@@ -16,7 +16,9 @@ namespace PHPRegex\LanguageServer\Handler;
 use PHPRegex\LanguageServer\Converter\PositionConverter;
 use PHPRegex\LanguageServer\Document\DocumentManager;
 use PHPRegex\LanguageServer\Document\RegexOccurrence;
+use PHPRegex\LanguageServer\Exception\InvalidParamsException;
 use PHPRegex\LanguageServer\Protocol\Message;
+use PHPRegex\LanguageServer\Protocol\Params;
 use PHPRegex\LanguageServer\Protocol\Transport;
 use PHPRegex\Linter\Extraction\PhpStringLiteral;
 use PHPRegex\Linter\PatternLinter;
@@ -103,14 +105,23 @@ final class CodeActionHandler
         /** @var array{uri?: string} $textDocument */
         $textDocument = $params['textDocument'] ?? [];
         $uri = isset($textDocument['uri']) && \is_string($textDocument['uri']) ? $textDocument['uri'] : null;
-        /** @var Range|null $range */
-        $range = isset($params['range']) && \is_array($params['range']) ? $params['range'] : null;
-        /** @var array{diagnostics?: list<array{code?: int|string|null, range?: Range}>} $context */
-        $context = isset($params['context']) && \is_array($params['context']) ? $params['context'] : [];
 
         // A notification is never answered; a request always is, with no
-        // action when it names no document or no range.
+        // action when it names no document or no range, and Invalid params
+        // when its range or its context's diagnostics are malformed.
         if (null === $message->id) {
+            return;
+        }
+
+        /** @var array{diagnostics?: list<array{code?: int|string|null, range?: Range}>} $context checked below */
+        $context = $params['context'] ?? [];
+
+        try {
+            $range = Params::range($message, 'range');
+            Params::checkContext($message);
+        } catch (InvalidParamsException $e) {
+            $this->transport->error($message->id, Params::INVALID_PARAMS, $e->getMessage());
+
             return;
         }
 

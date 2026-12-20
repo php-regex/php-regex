@@ -16,6 +16,8 @@ namespace PHPRegex\Tests\Unit\Lsp;
 use PHPRegex\LanguageServer\Protocol\MessageLimits;
 use PHPRegex\LanguageServer\Protocol\Transport;
 use PHPRegex\LanguageServer\Server;
+use PHPRegex\Parser\Cache\CacheInterface;
+use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Text\Path;
 use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\JsonContract;
@@ -112,24 +114,47 @@ final class ServerTest extends TestCase
     #[Test]
     public function test_a_failing_handler_answers_an_error_and_keeps_serving(): void
     {
-        // A position the handler cannot read: the request fails, the
-        // session must not — and the failure leaves one stderr trace,
-        // captured here, never leaked to the real one.
+        // A handler that fails on a request it reads: the request fails,
+        // the session must not — and the failure leaves one stderr trace,
+        // captured here, never leaked to the real one. The cache fails
+        // once armed, after the document was read, with an \Error: the
+        // parser reads an \Exception of a cache as a miss.
         $errors = fopen('php://memory', 'r+');
         $this->assertIsResource($errors);
+        $cache = new class implements CacheInterface {
+            public bool $armed = false;
 
-        $this->serve([
+            public function generateKey(string $seed): string
+            {
+                return hash('xxh128', $seed);
+            }
+
+            public function write(string $key, RegexNode $ast): void {}
+
+            public function load(string $key): ?RegexNode
+            {
+                return $this->armed ? throw new \Error('The cache is gone.') : null;
+            }
+        };
+        $input = $this->stream('');
+        $server = new Server(Regex::create(['cache' => $cache]), $input, transport: new Transport($this->output), errorStream: $errors);
+
+        $this->sendTo($server, $input,
             ['id' => 1, 'method' => 'initialize', 'params' => []],
             ['method' => 'initialized'],
-            ['id' => 2, 'method' => 'textDocument/completion', 'params' => [
-                'textDocument' => ['uri' => 'file:///a.php'],
-                'position' => ['line' => 'not-a-line', 'character' => null],
+            ['method' => 'textDocument/didOpen', 'params' => ['textDocument' => ['uri' => 'file:///b.php', 'text' => "<?php\npreg_match('/a+/', \$s);\n"]]],
+        );
+        $cache->armed = true;
+        $this->sendTo($server, $input,
+            ['id' => 2, 'method' => 'textDocument/hover', 'params' => [
+                'textDocument' => ['uri' => 'file:///b.php'],
+                'position' => ['line' => 1, 'character' => 13],
             ]],
             ['id' => 3, 'method' => 'textDocument/codeAction', 'params' => [
                 'textDocument' => ['uri' => 'file:///a.php'],
                 'range' => ['start' => ['line' => 0, 'character' => 0], 'end' => ['line' => 0, 'character' => 0]],
             ]],
-        ], $errors);
+        );
 
         rewind($errors);
         $lines = (string) stream_get_contents($errors);
@@ -138,6 +163,61 @@ final class ServerTest extends TestCase
 
         $this->assertSame(-32603, $this->errorCodeOf(2));
         $this->assertSame([], $this->answerTo(3)['result']);
+    }
+
+    /**
+     * Params the protocol does not allow, a position or a range whose
+     * fields are no non-negative integers above all, are answered Invalid
+     * params, naming the field, never with what PHP said of the failure;
+     * the session goes on.
+     *
+     * @param array<string, mixed> $params
+     */
+    #[Test]
+    #[DataProvider('provideMalformedParams')]
+    public function test_a_request_with_malformed_params_is_answered_invalid_params(string $method, array $params, string $message): void
+    {
+        $errors = fopen('php://memory', 'r+');
+        $this->assertIsResource($errors);
+
+        $this->serve([
+            ['id' => 1, 'method' => 'initialize', 'params' => []],
+            ['method' => 'initialized'],
+            ['method' => 'textDocument/didOpen', 'params' => ['textDocument' => ['uri' => 'file:///a.php', 'text' => "<?php\npreg_match('/\\p{L}+/', \$s);\n"]]],
+            ['id' => 2, 'method' => $method, 'params' => ['textDocument' => ['uri' => 'file:///a.php'], ...$params]],
+            ['id' => 3, 'method' => 'textDocument/hover', 'params' => ['textDocument' => ['uri' => 'file:///a.php'], 'position' => ['line' => 1, 'character' => 13]]],
+        ], $errors);
+
+        $error = $this->answerTo(2)['error'] ?? null;
+        $this->assertIsArray($error);
+        $this->assertSame(['code' => -32602, 'message' => $message], $error);
+        $this->assertIsArray($this->answerTo(3)['result'] ?? null, 'The session goes on.');
+        $this->assertSame('', $this->linesWrittenTo($errors), 'No failure to trace: the request is answered.');
+        fclose($errors);
+    }
+
+    /**
+     * @return iterable<string, array{method: string, params: array<string, mixed>, message: string}>
+     */
+    public static function provideMalformedParams(): iterable
+    {
+        $range = ['start' => ['line' => 1, 'character' => 0], 'end' => ['line' => 1, 'character' => 30]];
+
+        yield 'hover, a line that is a string' => ['method' => 'textDocument/hover', 'params' => ['position' => ['line' => '1', 'character' => 15]], 'message' => 'Invalid params: "position.line" must be a non-negative integer.'];
+        yield 'hover, a line that is a float' => ['method' => 'textDocument/hover', 'params' => ['position' => ['line' => 1.5, 'character' => 15]], 'message' => 'Invalid params: "position.line" must be a non-negative integer.'];
+        yield 'hover, no character' => ['method' => 'textDocument/hover', 'params' => ['position' => ['line' => 1]], 'message' => 'Invalid params: "position.character" must be a non-negative integer.'];
+        yield 'hover, a position that is a string' => ['method' => 'textDocument/hover', 'params' => ['position' => 'here'], 'message' => 'Invalid params: "position" must be a position, {"line": n, "character": n}.'];
+        yield 'completion, a negative line' => ['method' => 'textDocument/completion', 'params' => ['position' => ['line' => -1, 'character' => 0]], 'message' => 'Invalid params: "position.line" must be a non-negative integer.'];
+        yield 'completion, a null character' => ['method' => 'textDocument/completion', 'params' => ['position' => ['line' => 1, 'character' => null]], 'message' => 'Invalid params: "position.character" must be a non-negative integer.'];
+        yield 'code action, a range without its end' => ['method' => 'textDocument/codeAction', 'params' => ['range' => ['start' => ['line' => 1, 'character' => 0]]], 'message' => 'Invalid params: "range.end" must be a position, {"line": n, "character": n}.'];
+        yield 'code action, a range that is a string' => ['method' => 'textDocument/codeAction', 'params' => ['range' => 'all'], 'message' => 'Invalid params: "range" must be a range, {"start": position, "end": position}.'];
+        yield 'code action, a start that is a string' => ['method' => 'textDocument/codeAction', 'params' => ['range' => ['start' => ['line' => 1, 'character' => 'x'], 'end' => ['line' => 1, 'character' => 1]]], 'message' => 'Invalid params: "range.start.character" must be a non-negative integer.'];
+        yield 'code action, a context that is a string' => ['method' => 'textDocument/codeAction', 'params' => ['range' => $range, 'context' => 'x'], 'message' => 'Invalid params: "context" must be an object.'];
+        yield 'code action, diagnostics that are a string' => ['method' => 'textDocument/codeAction', 'params' => ['range' => $range, 'context' => ['diagnostics' => 'x']], 'message' => 'Invalid params: "context.diagnostics" must be an array of diagnostics.'];
+        yield 'code action, a diagnostic code that is a list' => ['method' => 'textDocument/codeAction', 'params' => ['range' => $range, 'context' => ['diagnostics' => [['code' => ['regex.lint.unicode.propertyWithoutU']]]]], 'message' => 'Invalid params: "context.diagnostics[0].code" must be an integer or a string.'];
+        yield 'code action, a diagnostic that is a number' => ['method' => 'textDocument/codeAction', 'params' => ['range' => $range, 'context' => ['diagnostics' => [7]]], 'message' => 'Invalid params: "context.diagnostics[0]" must be a diagnostic object.'];
+        yield 'code action, a diagnostic range that is a string' => ['method' => 'textDocument/codeAction', 'params' => ['range' => $range, 'context' => ['diagnostics' => [['code' => 'regex.lint.unicode.propertyWithoutU', 'range' => $range], ['code' => 'regex.lint.unicode.propertyWithoutU', 'range' => 'x']]]], 'message' => 'Invalid params: "context.diagnostics[1].range" must be a range, {"start": position, "end": position}.'];
+        yield 'code action, a diagnostic range ending at a negative line' => ['method' => 'textDocument/codeAction', 'params' => ['range' => $range, 'context' => ['diagnostics' => [['code' => 'x', 'range' => ['start' => ['line' => 1, 'character' => 0], 'end' => ['line' => -2, 'character' => 0]]]]]], 'message' => 'Invalid params: "context.diagnostics[0].range.end.line" must be a non-negative integer.'];
     }
 
     /**

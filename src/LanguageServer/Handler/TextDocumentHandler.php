@@ -20,7 +20,9 @@ use PHPRegex\LanguageServer\Converter\PositionConverter;
 use PHPRegex\LanguageServer\Document\DocumentManager;
 use PHPRegex\LanguageServer\Document\PatternDeclarations;
 use PHPRegex\LanguageServer\Document\RegexOccurrence;
+use PHPRegex\LanguageServer\Exception\InvalidParamsException;
 use PHPRegex\LanguageServer\Protocol\Message;
+use PHPRegex\LanguageServer\Protocol\Params;
 use PHPRegex\LanguageServer\Protocol\Transport;
 use PHPRegex\Linter\Config\JudgedRange;
 use PHPRegex\Linter\Config\TargetConstraint;
@@ -283,12 +285,19 @@ final class TextDocumentHandler
         /** @var array{uri?: string} $textDocument */
         $textDocument = $params['textDocument'] ?? [];
         $uri = isset($textDocument['uri']) && \is_string($textDocument['uri']) ? $textDocument['uri'] : null;
-        /** @var array{line?: int, character?: int}|null $position */
-        $position = isset($params['position']) && \is_array($params['position']) ? $params['position'] : null;
 
         // A notification is never answered; a request always is, with
-        // nothing when it names no document or no position.
+        // nothing when it names no document or no position, and Invalid
+        // params when its position is none.
         if (null === $message->id) {
+            return;
+        }
+
+        try {
+            $position = Params::position($message, 'position');
+        } catch (InvalidParamsException $e) {
+            $this->transport->error($message->id, Params::INVALID_PARAMS, $e->getMessage());
+
             return;
         }
 
@@ -298,10 +307,7 @@ final class TextDocumentHandler
             return;
         }
 
-        $line = $position['line'] ?? 0;
-        $character = $position['character'] ?? 0;
-
-        $occurrence = $this->documents->getOccurrenceAtPosition($uri, $line, $character);
+        $occurrence = $this->documents->getOccurrenceAtPosition($uri, $position['line'], $position['character']);
         if (null === $occurrence) {
             $this->transport->success($message->id, null);
 

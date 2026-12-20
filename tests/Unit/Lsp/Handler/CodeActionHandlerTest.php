@@ -204,6 +204,37 @@ final class CodeActionHandlerTest extends TestCase
         ], array_map(static fn (string $frame): mixed => json_decode($frame, true, 512, \JSON_THROW_ON_ERROR), $frames));
     }
 
+    /**
+     * A context that names no diagnostics, or names them null, sends none:
+     * the request is answered as one without a context, the linter finding
+     * what the quick fix answers.
+     */
+    #[Test]
+    public function test_a_context_without_diagnostics_is_answered_as_none_sent(): void
+    {
+        $this->documents->open(self::URI, self::source('/\p{L}+/', 0));
+        $range = ['start' => ['line' => 2, 'character' => 12], 'end' => ['line' => 2, 'character' => 12]];
+        foreach ([6 => ['only' => ['quickfix']], 7 => ['diagnostics' => null], 8 => null] as $id => $context) {
+            $this->handler->handle(new Message(jsonrpc: '2.0', method: 'textDocument/codeAction', id: $id, params: ['textDocument' => ['uri' => self::URI], 'range' => $range, 'context' => $context]));
+        }
+
+        rewind($this->output);
+        $frames = preg_split('/Content-Length: \d+\r\n\r\n/', (string) stream_get_contents($this->output), -1, \PREG_SPLIT_NO_EMPTY);
+        $this->assertIsArray($frames);
+        $this->assertCount(3, $frames);
+        foreach ($frames as $frame) {
+            $answer = json_decode($frame, true, 512, \JSON_THROW_ON_ERROR);
+            $this->assertIsArray($answer);
+            $this->assertIsArray($answer['result'] ?? null, $frame);
+            $actions = [];
+            foreach ($answer['result'] as $action) {
+                $this->assertIsArray($action);
+                $actions[] = $action;
+            }
+            $this->assertNotNull(self::action($actions, 'Add /u flag for Unicode support'), $frame);
+        }
+    }
+
     #[Test]
     public function test_handler_can_be_instantiated(): void
     {

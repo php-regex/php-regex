@@ -273,7 +273,7 @@ final class TextDocumentHandlerTest extends TestCase
         $this->assertSame([
             ['jsonrpc' => '2.0', 'id' => 1, 'result' => null],
             ['jsonrpc' => '2.0', 'id' => 2, 'result' => null],
-            ['jsonrpc' => '2.0', 'id' => 3, 'result' => null],
+            ['jsonrpc' => '2.0', 'id' => 3, 'error' => ['code' => -32602, 'message' => 'Invalid params: "position" must be a position, {"line": n, "character": n}.']],
         ], array_map(static fn (string $frame): mixed => json_decode($frame, true, 512, \JSON_THROW_ON_ERROR), $frames));
     }
 
