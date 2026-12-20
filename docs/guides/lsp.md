@@ -382,7 +382,9 @@ The server finds the declarations in three places:
   known. This scan also stops after 20,000 PHP files and logs a warning
   (`Functions declaring #[RegexPattern] were read from the first PHP files of
   vendor/ only.`): a helper declared in a library past that point is not
-  known to the server, though `regex lint` still reads it. A document opened from `vendor/` gives its declarations and gets no
+  known to the server, though `regex lint` still reads it. A package Composer
+  links from a path repository gives what Composer autoloads from it, as in
+  [`regex lint`](cli.md#your-own-helpers), not its whole working copy. A document opened from `vendor/` gives its declarations and gets no
   diagnostics. A project declaration wins over a library's of the same
   function. When the editor reports `vendor/composer/installed.json` changed,
   the libraries are read again;
