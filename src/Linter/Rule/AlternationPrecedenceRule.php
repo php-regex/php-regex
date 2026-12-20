@@ -208,7 +208,7 @@ final class AlternationPrecedenceRule extends AbstractLintRule
                     break;
                 }
 
-                if (NodePredicates::isStandaloneInlineFlagsGroup($child) && $child instanceof GroupNode && self::setsMultiline($child)) {
+                if (NodePredicates::isStandaloneInlineFlagsGroup($child) && self::setsMultiline($child)) {
                     return false;
                 }
             }
@@ -227,7 +227,7 @@ final class AlternationPrecedenceRule extends AbstractLintRule
 
             foreach ($before instanceof SequenceNode ? $before->children : [$before] as $child) {
                 $carried = 0 === $index && null !== $edge && $child->getEndPosition() <= $edge;
-                if (!$carried && NodePredicates::isStandaloneInlineFlagsGroup($child) && $child instanceof GroupNode && self::setsMultiline($child)) {
+                if (!$carried && NodePredicates::isStandaloneInlineFlagsGroup($child) && self::setsMultiline($child)) {
                     return false;
                 }
             }

@@ -179,7 +179,7 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
      * range that partly overlaps another.
      *
      * @param array<int, array{node: NodeInterface, set: ByteCharSet|null, codePoints: array{int, int}|null}> $entries
-     * @param array<int, int>                                                                                    $heldByCharacters how many characters and ranges hold each byte
+     * @param array<int, int>                                                                                 $heldByCharacters how many characters and ranges hold each byte
      */
     private static function isLeftToTheRedundantRule(int $index, array $entries, array $heldByCharacters): bool
     {
@@ -243,7 +243,7 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
     private static function hold(array &$held, ByteCharSet $set, int $count): void
     {
         foreach ($set->ranges() as [$first, $last]) {
-            for ($byte = $first; $byte <= $last; ++$byte) {
+            for ($byte = $first; $byte <= $last; $byte++) {
                 $held[$byte] = ($held[$byte] ?? 0) + $count;
             }
         }
@@ -257,7 +257,7 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
     private static function isHeldTwice(array $held, ByteCharSet $set): bool
     {
         foreach ($set->ranges() as [$first, $last]) {
-            for ($byte = $first; $byte <= $last; ++$byte) {
+            for ($byte = $first; $byte <= $last; $byte++) {
                 if (($held[$byte] ?? 0) < 2) {
                     return false;
                 }

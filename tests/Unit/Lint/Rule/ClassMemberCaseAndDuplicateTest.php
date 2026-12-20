@@ -251,8 +251,12 @@ final class ClassMemberCaseAndDuplicateTest extends TestCase
         $short = Regex::create(['cache' => null])->parse('/['.str_repeat('\d', 500).']/');
         $long = Regex::create(['cache' => null])->parse('/['.str_repeat('\d', 2000).']/');
         $seconds = CpuClock::leastInTurn([
-            'short' => static fn (): array => (new PatternLinter())->analyze($short),
-            'long' => static fn (): array => (new PatternLinter())->analyze($long),
+            'short' => static function () use ($short): void {
+                (new PatternLinter())->analyze($short);
+            },
+            'long' => static function () use ($long): void {
+                (new PatternLinter())->analyze($long);
+            },
         ]);
 
         $this->assertLessThan(8 * $seconds['short'], $seconds['long'], \sprintf('%.1f then %.1f ms.', 1e3 * $seconds['short'], 1e3 * $seconds['long']));
