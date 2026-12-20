@@ -249,6 +249,7 @@ parameters:
             - tests/Unit/Generator/SampleOfATargetPropertyTest.php
             - tests/Unit/Hir/ClassSetProviderCacheTest.php
             - tests/Unit/Cli/ErrorStreamColourTest.php
+            - tests/Unit/Generator/SampleWithoutALengthTest.php
             - tests/Unit/Parser/Syntax/InlineFlagsTest.php
             - tests/Unit/Parser/Syntax/StartOptionsTest.php
             - tests/Unit/Lint/AnalysisServiceGuardTest.php
