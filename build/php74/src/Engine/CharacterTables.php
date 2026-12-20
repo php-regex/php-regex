@@ -207,13 +207,19 @@ final class CharacterTables
 
     /**
      * The locale PHP compiles under now, as the C library names it: "C"
-     * where PHP uses PCRE2's own tables, as it does from its start.
+     * where PHP uses PCRE2's own tables, as it does from its start. A
+     * program that names a starting locale to setlocale(), "C.UTF-8", has
+     * PHP compile with the tables the C library gives it, which macOS's
+     * read past ASCII: the name is then the locale's.
      */
     public static function current(): string
     {
         $locale = \function_exists('setlocale') ? setlocale(\LC_CTYPE, '0') : false;
+        if (false === $locale || self::BUILT_IN === $locale) {
+            return self::BUILT_IN;
+        }
 
-        return false === $locale || \in_array($locale, self::STARTING_LOCALES, true) ? self::BUILT_IN : $locale;
+        return \in_array($locale, self::STARTING_LOCALES, true) && !self::readsPastAscii() ? self::BUILT_IN : $locale;
     }
 
     /**
@@ -335,6 +341,20 @@ final class CharacterTables
         self::withLocale($locale, static function () use ($read): void {
             $read();
         });
+    }
+
+    /**
+     * Whether the tables PHP compiles with now give a byte past ASCII a
+     * class: PCRE2's own give none.
+     */
+    private static function readsPastAscii(): bool
+    {
+        $bytes = '';
+        for ($byte = 0x80; $byte <= 0xFF; ++$byte) {
+            $bytes .= \chr($byte);
+        }
+
+        return 1 === LibraryPcre::match('/[[:graph:][:space:][:cntrl:]]/', $bytes);
     }
 
     /**

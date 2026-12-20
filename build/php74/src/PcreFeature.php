@@ -160,6 +160,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['UcpWordTakesMarksAndConnectors'] ??= new self('UcpWordTakesMarksAndConnectors');
     }
 
+    public static function UcpHexDigitTakesFullwidthForms(): self
+    {
+        return self::$instances['UcpHexDigitTakesFullwidthForms'] ??= new self('UcpHexDigitTakesFullwidthForms');
+    }
+
     public static function CallCapturesGivenBack(): self
     {
         return self::$instances['CallCapturesGivenBack'] ??= new self('CallCapturesGivenBack');
@@ -439,6 +444,7 @@ final class PcreFeature implements UnitEnum
             self::CaselessRestrictModifier(),
             self::AsciiOptions(),
             self::UcpWordTakesMarksAndConnectors(),
+            self::UcpHexDigitTakesFullwidthForms(),
             self::CallCapturesGivenBack(),
             self::LongGroupNames(),
             self::PossessiveRepeatGroupsClearedEachStart(),
@@ -522,6 +528,7 @@ final class PcreFeature implements UnitEnum
             'CaselessRestrictModifier' => '10.43',
             'AsciiOptions' => '10.43',
             'UcpWordTakesMarksAndConnectors' => '10.43',
+            'UcpHexDigitTakesFullwidthForms' => '10.43',
             'CallCapturesGivenBack' => '10.43',
             'LongGroupNames' => '10.44',
             'PossessiveRepeatGroupsClearedEachStart' => '10.44',

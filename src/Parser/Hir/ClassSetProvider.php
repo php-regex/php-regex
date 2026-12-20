@@ -114,6 +114,11 @@ final class ClassSetProvider
     ];
 
     /**
+     * The other three, as properties() names them.
+     */
+    private const CASE_CATEGORIES = ['lu', 'll', 'lt'];
+
+    /**
      * The general categories each character has exactly one of, and the
      * ones they make up.
      */
@@ -280,63 +285,62 @@ final class ClassSetProvider
      * apart, it is not known (see alikeOnEveryPath()). And where the
      * target's release reads the case of a byte under (*UCP) otherwise
      * than the running engine, it is the target's (see
-     * caselessUnderUcpOfTheTables()). Where it reads "\p{Lu}", "\p{Ll}" or
-     * "\p{Lt}" under "i" otherwise than the running engine, an atom naming
-     * one is not known.
+     * caselessUnderUcpOfTheTables()). So it is where the target's release
+     * gives a member of the atom another meaning, as "\p{Lu}" under "i" or
+     * "\w" under UCP (see ofTheTarget()).
      *
-     * @param string    $atom                   one character's worth of pattern: a class, an escape, a dot
-     * @param string    $modifiers              the options in force at the atom, as above
-     * @param string    $startVerbs             the options the pattern opens with, such as "(*UCP)"
-     *                                          or "(*CR)": they change what a class or a dot matches
-     * @param bool      $unicodeFlag            whether the pattern's own /u flag is set: this PHP
-     *                                          passes PCRE2_UCP with it, so the probe carries the flag
-     *                                          only when the pattern does — a lone "(*UTF)" reads
-     *                                          UTF-8 without the Unicode properties
-     * @param ?string   $locale                 the LC_CTYPE locale the pattern runs under, whose
-     *                                          character tables decide the types, the POSIX classes
-     *                                          and the other case of a character below 256 without
-     *                                          /u; the one PHP compiles under now when null
-     * @param bool|null $ucpFoldsPastAscii      whether the target's release gives a byte above ASCII
-     *                                          under (*UCP) without UTF the case of the character of
-     *                                          its value, as PCRE2 does from 10.35; the running
-     *                                          engine's reading when null
-     * @param bool|null $caseCategoriesAllCased whether the target's release reads "\p{Lu}",
-     *                                          "\p{Ll}" and "\p{Lt}" under "i" as every cased
-     *                                          letter, as PCRE2 does from 10.45; the running
-     *                                          engine's reading when null
+     * @param string      $atom              one character's worth of pattern: a class, an escape, a dot
+     * @param string      $modifiers         the options in force at the atom, as above
+     * @param string      $startVerbs        the options the pattern opens with, such as "(*UCP)"
+     *                                       or "(*CR)": they change what a class or a dot matches
+     * @param bool        $unicodeFlag       whether the pattern's own /u flag is set: this PHP
+     *                                       passes PCRE2_UCP with it, so the probe carries the flag
+     *                                       only when the pattern does — a lone "(*UTF)" reads
+     *                                       UTF-8 without the Unicode properties
+     * @param ?string     $locale            the LC_CTYPE locale the pattern runs under, whose
+     *                                       character tables decide the types, the POSIX classes
+     *                                       and the other case of a character below 256 without
+     *                                       /u; the one PHP compiles under now when null
+     * @param bool|null   $ucpFoldsPastAscii whether the target's release gives a byte above ASCII
+     *                                       under (*UCP) without UTF the case of the character of
+     *                                       its value, as PCRE2 does from 10.35; the running
+     *                                       engine's reading when null
+     * @param ?PcreTarget $target            the release the set is read for, where it reads an atom
+     *                                       otherwise than the running engine (see ofTheTarget());
+     *                                       the running engine's reading when null
      */
-    public static function query(string $atom, bool $unicode, string $modifiers, string $startVerbs = '', bool $unicodeFlag = true, ?string $locale = null, ?bool $ucpFoldsPastAscii = null, ?bool $caseCategoriesAllCased = null): ?CharSet
+    public static function query(string $atom, bool $unicode, string $modifiers, string $startVerbs = '', bool $unicodeFlag = true, ?string $locale = null, ?bool $ucpFoldsPastAscii = null, ?PcreTarget $target = null): ?CharSet
     {
         StaticCaches::register(self::class, self::clear(...));
 
         $atom = self::spelledOnce($atom);
         $modifiers = self::bearingOn($atom, $modifiers, $unicode, $startVerbs);
-        // Under "r" too: an engine before 10.43 refuses it, and the atom is
-        // read under "i" alone.
-        if (null !== $caseCategoriesAllCased && str_contains($modifiers, 'i')
-            && $caseCategoriesAllCased !== PcreTarget::runtime()->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters)
-            && self::namesACaseCategory($atom)) {
-            return null;
-        }
-
         if (str_contains($modifiers, 'r')) {
-            return self::restricted($atom, $unicode, $modifiers, $startVerbs, $unicodeFlag, $locale, $ucpFoldsPastAscii);
+            return self::restricted($atom, $unicode, $modifiers, $startVerbs, $unicodeFlag, $locale, $ucpFoldsPastAscii, $target);
         }
 
         $global = $unicodeFlag && $unicode ? 'u' : '';
         // Under /u the Unicode properties decide; otherwise the tables of
         // the locale, read by a scan under it.
         $tables = '' !== $global ? CharacterTables::BUILT_IN : $locale ?? CharacterTables::current();
+        $apart = null === $target ? [] : self::readingsApart($atom, $unicode, $modifiers, $startVerbs, $unicodeFlag, $target);
         // A caseless byte under (*UCP) the target's release reads otherwise
         // than the running engine.
-        $ucpCasesApart = !$unicode && null !== $ucpFoldsPastAscii && str_contains($modifiers, 'i') && str_contains($startVerbs, '(*UCP)')
+        $ucpCasesApart = [] === $apart && !$unicode && null !== $ucpFoldsPastAscii && str_contains($modifiers, 'i') && str_contains($startVerbs, '(*UCP)')
             && $ucpFoldsPastAscii !== PcreTarget::runtime()->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf);
-        $key = $startVerbs.$global.'|'.$modifiers.':'.$atom.(CharacterTables::BUILT_IN === $tables ? '' : '|'.$tables).($ucpCasesApart ? '|ucp cases of the other release' : '');
+        $key = $startVerbs.$global.'|'.$modifiers.':'.$atom.(CharacterTables::BUILT_IN === $tables ? '' : '|'.$tables).($ucpCasesApart ? '|ucp cases of the other release' : '')
+            .([] === $apart ? '' : '|as the other release reads '.implode(', ', $apart));
         if (!isset(self::$sets[$key])) {
             // A scan of the 256 bytes costs less than reading the atom: only
             // the Unicode scans, over every code point, are worth saving.
             $set = null;
-            $read = static function () use (&$set, $atom, $unicode, $modifiers, $startVerbs, $unicodeFlag, $global, $key, $tables): void {
+            $read = static function () use (&$set, $atom, $unicode, $modifiers, $startVerbs, $unicodeFlag, $global, $key, $tables, $target, $apart): void {
+                if (null !== $target && [] !== $apart) {
+                    $set = self::ofTheTarget($atom, $unicode, $modifiers, $startVerbs, $unicodeFlag, $tables, $target, $apart);
+
+                    return;
+                }
+
                 $set = ($unicode && $unicodeFlag ? self::caselessAscii($atom, $modifiers, $startVerbs) : null)
                     ?? ($unicode ? self::derived($atom, $modifiers, $startVerbs, $unicodeFlag) : null)
                     ?? ($unicode ? self::composed($atom, $modifiers, $startVerbs, $unicodeFlag) : null)
@@ -364,6 +368,123 @@ final class ClassSetProvider
         $set = self::$sets[$key];
 
         return false === $set ? null : $set;
+    }
+
+    /**
+     * The meanings PCRE2 changed that bear on the atom and that the target's
+     * release and the running engine read apart: "cased" for "\p{Lu}",
+     * "\p{Ll}" or "\p{Lt}" under i, which match every cased letter from
+     * 10.45 and as written before; "word" for "\w" and "[:word:]" under UCP
+     * and "\p{Xwd}", which take the non-spacing marks and the connector
+     * punctuation from 10.43; "xdigit" for "[:xdigit:]" under UCP, which
+     * takes the fullwidth hex digits from 10.43. Read from the text of the
+     * atom: one that only seems to hold such a member is read as a class
+     * of its members all the same.
+     *
+     * @return list<string>
+     */
+    private static function readingsApart(string $atom, bool $unicode, string $modifiers, string $startVerbs, bool $unicodeFlag, PcreTarget $target): array
+    {
+        $engine = PcreTarget::runtime();
+        $apart = static fn (PcreFeature $feature): bool => $target->supports($feature) !== $engine->supports($feature);
+        $names = array_column(self::properties($atom), 0);
+        $readings = [];
+        if (str_contains($modifiers, 'i') && [] !== array_intersect($names, self::CASE_CATEGORIES) && $apart(PcreFeature::CaselessCasePropertiesMatchCasedLetters)) {
+            $readings[] = 'cased';
+        }
+
+        // No byte is a mark, a connector but "_", or a fullwidth digit; and
+        // the ASCII options, which keep the types and the POSIX classes to
+        // ASCII, arrived with the two changes.
+        if (!$unicode || str_contains($modifiers, 'a')) {
+            return $readings;
+        }
+
+        $ucp = $unicodeFlag || str_contains($startVerbs, '(*UCP)');
+        $word = \in_array('xwd', $names, true)
+            || ($ucp && (str_contains($atom, ':word:]') || str_contains($atom, ':^word:]') || 1 === LibraryPcre::match('/(?<!\\\\)(?:\\\\\\\\)*+\\\\[wW]/', $atom)));
+        if ($word && $apart(PcreFeature::UcpWordTakesMarksAndConnectors)) {
+            $readings[] = 'word';
+        }
+
+        if ($ucp && str_contains($atom, 'xdigit:]') && $apart(PcreFeature::UcpHexDigitTakesFullwidthForms)) {
+            $readings[] = 'xdigit';
+        }
+
+        return $readings;
+    }
+
+    /**
+     * The properties the atom holds, by "\p" or "\P": the name as PCRE2
+     * compares it from 10.40, in small letters, without the whitespace, the
+     * underscores and the hyphens, and whether "\P" or a caret, one of the
+     * two, negates it.
+     *
+     * @return list<array{string, bool}>
+     */
+    private static function properties(string $atom): array
+    {
+        if (!str_contains($atom, '\\p') && !str_contains($atom, '\\P')) {
+            return [];
+        }
+
+        LibraryPcre::matchAll('/(?<!\\\\)(?:\\\\\\\\)*+\\\\([pP])(?:\{([^}]*+)\}|(.))/s', $atom, $found, \PREG_SET_ORDER);
+        $properties = [];
+        foreach (\is_array($found) ? $found : [] as $match) {
+            $name = str_replace([' ', "\t", "\n", "\r", "\f", "\v", '_', '-'], '', Ascii::lower(($match[2] ?? '').($match[3] ?? '')));
+            $caret = str_starts_with($name, '^');
+            $properties[] = [$caret ? substr($name, 1) : $name, ('P' === ($match[1] ?? '')) !== $caret];
+        }
+
+        return $properties;
+    }
+
+    /**
+     * The set of an atom as the target's release reads it, where it reads
+     * it otherwise than the running engine (see readingsApart()), asked of
+     * the running engine in words both read alike: a case property under i
+     * as written, case-sensitive, before 10.45, as "\p{L&}" from it; a word
+     * character as "[\p{L}\p{N}_]" before 10.43 and "[\p{L}\p{N}\p{Mn}\p{Pc}]"
+     * from it; a hex digit as "[0-9A-Fa-f]" before 10.43, with the
+     * fullwidth ones from it; a negated one as the rest of the alphabet. A
+     * class is the union of its members, each read so. Null where the atom
+     * is read no such way, a class the parser does not read as members it
+     * knows: the engine reads no other release. Under "r" the set is asked
+     * for without it (see restricted()).
+     *
+     * @param list<string> $apart
+     */
+    private static function ofTheTarget(string $atom, bool $unicode, string $modifiers, string $startVerbs, bool $unicodeFlag, string $locale, PcreTarget $target, array $apart): CharSet|false|null
+    {
+        $caseSensitive = str_replace('i', '', $modifiers);
+        $read = static function (string $written, bool $negated) use ($unicode, $caseSensitive, $startVerbs, $unicodeFlag, $locale): ?CharSet {
+            $set = self::query($written, $unicode, $caseSensitive, $startVerbs, $unicodeFlag, $locale);
+
+            return null === $set || !$negated ? $set : CharSet::universe($unicode)->subtract($set);
+        };
+
+        [$property, $negated] = str_starts_with($atom, '\\') ? (self::properties($atom)[0] ?? [null, false]) : [null, false];
+        if (\in_array('cased', $apart, true) && \in_array($property, self::CASE_CATEGORIES, true)) {
+            return $read($target->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters) ? '\\p{L&}' : '\\p{'.Ascii::upper($property[0]).$property[1].'}', $negated);
+        }
+
+        $word = $target->supports(PcreFeature::UcpWordTakesMarksAndConnectors) ? '[\\p{L}\\p{N}\\p{Mn}\\p{Pc}]' : '[\\p{L}\\p{N}_]';
+        if (\in_array('word', $apart, true) && ('xwd' === $property || \in_array($atom, ['\\w', '\\W', '[[:word:]]', '[[:^word:]]'], true))) {
+            return $read($word, $negated || '\\W' === $atom || '[[:^word:]]' === $atom);
+        }
+
+        $hex = $target->supports(PcreFeature::UcpHexDigitTakesFullwidthForms) ? '[0-9A-Fa-f\\x{FF10}-\\x{FF19}\\x{FF21}-\\x{FF26}\\x{FF41}-\\x{FF46}]' : '[0-9A-Fa-f]';
+        if (\in_array('xdigit', $apart, true) && \in_array($atom, ['[[:xdigit:]]', '[[:^xdigit:]]'], true)) {
+            return $read($hex, '[[:^xdigit:]]' === $atom);
+        }
+
+        if (!$unicode) {
+            return false;
+        }
+
+        // A class not read as members is not known; one whose member the
+        // engine gave up on is asked again.
+        return self::composed($atom, $modifiers, $startVerbs, $unicodeFlag, $target);
     }
 
     /**
@@ -671,9 +792,9 @@ final class ClassSetProvider
      * read under "i": one that holds none of those characters, and none of
      * the Turkish i's under (*TURKISH_CASING), and that negates nothing,
      * holds the same set under "r"; any other gets null, as "r" may change
-     * it.
+     * it. The set under "i" is the one of the target's release.
      */
-    private static function restricted(string $atom, bool $unicode, string $modifiers, string $startVerbs, bool $unicodeFlag, ?string $locale, ?bool $ucpFoldsPastAscii): ?CharSet
+    private static function restricted(string $atom, bool $unicode, string $modifiers, string $startVerbs, bool $unicodeFlag, ?string $locale, ?bool $ucpFoldsPastAscii, ?PcreTarget $target): ?CharSet
     {
         $codePoint = self::codePointOf($atom);
         if (null !== $codePoint) {
@@ -699,7 +820,7 @@ final class ClassSetProvider
             $negates = $negates || str_contains($atom, $negation);
         }
 
-        $set = $negates ? null : self::query($atom, $unicode, str_replace('r', '', $modifiers), $startVerbs, $unicodeFlag, $locale, $ucpFoldsPastAscii);
+        $set = $negates ? null : self::query($atom, $unicode, str_replace('r', '', $modifiers), $startVerbs, $unicodeFlag, $locale, $ucpFoldsPastAscii, $target);
         if (null === $set) {
             return null;
         }
@@ -774,33 +895,12 @@ final class ClassSetProvider
     }
 
     /**
-     * Whether the atom names "\p{Lu}", "\p{Ll}" or "\p{Lt}", by "\p" or
-     * "\P", with a caret or not, in any spelling PCRE2 reads from 10.40:
-     * case, spaces, hyphens and underscores aside. An atom the scan cannot
-     * read names one.
-     */
-    private static function namesACaseCategory(string $atom): bool
-    {
-        if (false === LibraryPcre::matchAll('/\\\\[pP]\{([^}]*+)\}/', $atom, $names)) {
-            return true;
-        }
-
-        foreach ($names[1] ?? [] as $name) {
-            if (\in_array(Ascii::lower(str_replace([' ', "\t", "\n", "\r", "\f", "\v", '_', '-', '^'], '', $name)), ['lu', 'll', 'lt'], true)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * The set of a class that is not caseless, from its members; null when
      * the class is caseless, under "xx" with a space or a tab, read by the
      * parser as anything else than a class of known members, or holding a
      * member the engine does not answer for: the class is then scanned.
      */
-    private static function composed(string $atom, string $modifiers, string $startVerbs, bool $unicodeFlag): ?CharSet
+    private static function composed(string $atom, string $modifiers, string $startVerbs, bool $unicodeFlag, ?PcreTarget $target = null): ?CharSet
     {
         // Under the ASCII options PCRE2 10.44 reads a negated type next to
         // other members otherwise ("[\S\D]" under "(?a)" leaves the Arabic
@@ -856,7 +956,7 @@ final class ClassSetProvider
 
         $set = CharSet::empty();
         foreach ($members as $member) {
-            $part = self::memberSet($member, $regex, $modifiers, $startVerbs, $unicodeFlag);
+            $part = self::memberSet($member, $regex, $modifiers, $startVerbs, $unicodeFlag, $target);
             if (null === $part) {
                 return null;
             }
@@ -878,12 +978,12 @@ final class ClassSetProvider
         return true;
     }
 
-    private static function memberSet(NodeInterface $member, string $regex, string $modifiers, string $startVerbs, bool $unicodeFlag): ?CharSet
+    private static function memberSet(NodeInterface $member, string $regex, string $modifiers, string $startVerbs, bool $unicodeFlag, ?PcreTarget $target): ?CharSet
     {
         // Caseless, each character and range is folded by the engine: asked
         // as an atom of its own, so once whatever class holds it.
         if (str_contains($modifiers, 'i')) {
-            return self::caselessMemberSet($member, $regex, $modifiers, $startVerbs, $unicodeFlag);
+            return self::caselessMemberSet($member, $regex, $modifiers, $startVerbs, $unicodeFlag, $target);
         }
 
         if ($member instanceof RangeNode) {
@@ -916,10 +1016,10 @@ final class ClassSetProvider
 
         $text = substr($regex, $member->getStartPosition() + 1, $member->getEndPosition() - $member->getStartPosition());
 
-        return self::query($member instanceof PosixClassNode ? '['.$text.']' : $text, true, $modifiers, $startVerbs, $unicodeFlag);
+        return self::query($member instanceof PosixClassNode ? '['.$text.']' : $text, true, $modifiers, $startVerbs, $unicodeFlag, target: $target);
     }
 
-    private static function caselessMemberSet(NodeInterface $member, string $regex, string $modifiers, string $startVerbs, bool $unicodeFlag): ?CharSet
+    private static function caselessMemberSet(NodeInterface $member, string $regex, string $modifiers, string $startVerbs, bool $unicodeFlag, ?PcreTarget $target): ?CharSet
     {
         $codePoints = self::codePoints($member);
         if (null !== $codePoints) {
@@ -968,7 +1068,7 @@ final class ClassSetProvider
 
         $text = substr($regex, $member->getStartPosition() + 1, $member->getEndPosition() - $member->getStartPosition());
 
-        return self::query($member instanceof PosixClassNode ? '['.$text.']' : $text, true, $modifiers, $startVerbs, $unicodeFlag);
+        return self::query($member instanceof PosixClassNode ? '['.$text.']' : $text, true, $modifiers, $startVerbs, $unicodeFlag, target: $target);
     }
 
     /**

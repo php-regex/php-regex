@@ -22,6 +22,9 @@ CHANGELOG
    parser: `-(0)` starts at the subject's start and `-(1)` reads its last
    byte, where the tokenizer took both for an offset it could not read, and
    a limit of `+(1)` bounds `preg_replace()`.
+ * `regex.lint.overlap.charset` reads the classes as the target's release
+   does: `/(?:\w|\x{301})+x/u` and `/(?:[[:xdigit:]]|\x{FF10})+x/u` overlap
+   from PCRE2 10.43 only, `/(?:\p{Lu}|(?-i:a))+x/iu` from 10.45 only.
  * A message that quotes a quantifier on its own quotes it as written, the
    lazy `?` or the possessive `+` after it included: `/(a)++/` is reported
    as a quantified capturing group `with "++"`, no longer `with "+"`. The

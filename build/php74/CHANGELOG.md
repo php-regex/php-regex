@@ -20,11 +20,23 @@ CHANGELOG
    and `[^k]` takes the Kelvin sign. Any other class under `r` that holds
    `k`, `s`, the long s or the Kelvin sign, or that negates anything, is
    left unread.
- * The analyses leave unread `\p{Lu}`, `\p{Ll}` and `\p{Lt}` under `i`, with
-   `r` or not, for a target on the other side of PCRE2 10.45 than the
-   running engine: 10.45 reads them caselessly as every cased letter. For
-   a PCRE2 10.50 target on PCRE2 10.44, `/(?i)(?=\p{Lt})A/u`, which finds
-   `A`, no longer reads as a pattern that matches nothing.
+ * The set of a class is the one the target's release matches where a
+   release changed its meaning, whatever release runs: under `i`,
+   `\p{Lu}`, `\p{Ll}` and `\p{Lt}` match as written before PCRE2 10.45
+   and every cased letter from it; under UCP, `\w`, `[[:word:]]` and
+   `\p{Xwd}` take the non-spacing marks and the connector punctuation
+   (`\u{301}`, `\u{203F}`) from 10.43 only, and so does `[[:xdigit:]]`
+   with the fullwidth hex digits, the new `PcreFeature::UcpHexDigitTakesFullwidthForms`.
+   `/^(?:\w|\x{301})+$/u` is safe on PCRE2 10.42, and so is
+   `/^(?:\p{Lu}|(?-i:a))+$/iu` on 10.44, whichever release judges them;
+   for a PCRE2 10.50 target on 10.44, `/(?i)(?=\p{Lt})A/u`, which finds
+   `A`, no longer reads as a pattern that matches nothing. A class such a
+   target reads otherwise than the running engine, and that is not read
+   from its members, is left unread: `[\p{Lu}x]` under `i` without `u`.
+ * The runtime's locale is `C.UTF-8` where a program named that locale to
+   `setlocale()` and the C library's tables for it, which PHP then compiles
+   with, read bytes past ASCII (macOS): a target of `C` reads PCRE2's own
+   tables there, where `\w` and `[[:alpha:]]` held the Latin-1 letters.
  * `PatternPrinter` writes a hyphen first or last in a class without a
    backslash, where it is a member as written: `normalized()` prints both
    `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a
