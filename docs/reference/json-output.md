@@ -70,7 +70,9 @@ in its own form, not as the envelope.
   status lines only.
 - A failure prints the [error envelope](#the-error-envelope) instead, with
   the exit code the command uses anyway (see
-  [Exit Codes](../guides/cli.md#exit-codes)).
+  [Exit Codes](../guides/cli.md#exit-codes)). The GitHub, Checkstyle and
+  JUnit formats of `regex lint` print a document of the error in their own
+  format, so that stdout always holds a document of the format asked for.
 - PHP's own diagnostics (warnings, notices) go to stderr in JSON mode, never
   into the document. A fatal error, such as `redos` running out of
   `--time-limit` between two matches, prints the envelope with stage

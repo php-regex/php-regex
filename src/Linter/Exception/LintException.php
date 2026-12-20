@@ -21,4 +21,19 @@ use PHPRegex\Parser\Exception\ExceptionInterface;
  *
  * @internal thrown by the lint commands' own services; catch ExceptionInterface
  */
-final class LintException extends \RuntimeException implements ExceptionInterface {}
+final class LintException extends \RuntimeException implements ExceptionInterface
+{
+    /**
+     * @param string|null $lintedFile the file or directory the failure stopped on, as the run names it; null when it names none
+     * @param bool        $fatalError whether a worker died of a fatal error of PHP, which the message gives in PHP's words
+     */
+    public function __construct(
+        string $message = '',
+        int $code = 0,
+        ?\Throwable $previous = null,
+        public readonly ?string $lintedFile = null,
+        public readonly bool $fatalError = false,
+    ) {
+        parent::__construct($message, $code, $previous);
+    }
+}

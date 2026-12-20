@@ -71,12 +71,16 @@ final class CheckstyleFormatter extends AbstractOutputFormatter
         return implode("\n", $lines)."\n";
     }
 
-    public function formatError(string $message): string
+    /**
+     * The document of a run that stopped: one error, set on the file or
+     * the directory it stopped on, or on the root of the run, ".".
+     */
+    public function formatError(string $message, ?string $file = null): string
     {
         $lines = [
             '<?xml version="1.0" encoding="UTF-8"?>',
             '<checkstyle version="4.3">',
-            '  <file name="php-regex">',
+            \sprintf('  <file name="%s">', ReportSpelling::xmlAttribute(null === $file ? '.' : $this->normalizeFile($file))),
             \sprintf(
                 '    <error line="1" column="1" severity="error" message="%s" source="php-regex"/>',
                 ReportSpelling::xmlAttribute($message),

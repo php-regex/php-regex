@@ -31,7 +31,18 @@ CHANGELOG
  * A run whose main process dies in the middle, of a fatal error such as
    the memory limit or of an `exit`, ends its workers and leaves none of
    their results in the temp directory (`regex-lint-*` files, several
-   megabytes each on a large project).
+   megabytes each on a large project). So does a run stopped by `SIGINT`
+   (Ctrl-C), `SIGTERM` or `SIGHUP`: it ends its workers, then dies of the
+   signal, with the exit status the signal gives.
+ * A worker that dies of a fatal error of PHP, the memory limit for one,
+   stops the run as a run in one process stops on it: `Fatal error:` and
+   PHP's message, with the files the worker was reading, stage `internal`
+   in JSON, where it said only that a worker exited. What PHP displays of
+   it goes to stderr, never into a report on stdout.
+ * A failure of the run is set on the file or directory it names in the
+   checkstyle report (`<file name="missing">`, `.` when it names none,
+   where it was `php-regex`) and in the GitHub annotation
+   (`::error file=missing::...`), in `regex:lint` of Symfony and Laravel.
  * The console lint of the Symfony and Laravel bridges says why a quiet run
    failed, as `regex lint -q` does (`Error: 1 invalid patterns.`), and
    keeps under `-q` the error line of a run it stops or of a format it

@@ -887,6 +887,256 @@ final class ForkedWorkerPoolTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{signal: int}>
+     */
+    public static function provideEndingSignal(): iterable
+    {
+        yield 'SIGTERM' => ['signal' => \SIGTERM];
+        yield 'SIGINT' => ['signal' => \SIGINT];
+        yield 'SIGHUP' => ['signal' => \SIGHUP];
+    }
+
+    /**
+     * A signal that ends the parent as a worker hands its results over
+     * (Ctrl-C, a CI job cancelled, a terminal closed) skipped the end of
+     * the run: the payload files the other workers had written stayed in
+     * the temp directory. The parent ends its workers first, then dies of
+     * the signal, as it would have.
+     */
+    #[Test]
+    #[RequiresFunction('pcntl_fork')]
+    #[RequiresFunction('posix_kill')]
+    #[DataProvider('provideEndingSignal')]
+    public function test_a_signal_at_the_handover_leaves_no_payload_file_and_ends_the_parent(int $signal): void
+    {
+        $script = \sprintf(<<<'PHP_WRAP'
+            require %s;
+            final class SignalledOnRead
+            {
+                public function __wakeup(): void
+                {
+                    // Only the parent reads a payload back: the signal comes
+                    // once the other worker has written its own, or a second
+                    // later.
+                    $until = microtime(true) + 1.0;
+                    while (count(glob(sys_get_temp_dir().'/regex-lint-*') ?: []) < 1 && microtime(true) < $until) {
+                        usleep(10_000);
+                    }
+                    posix_kill(getmypid(), %d);
+                    usleep(500_000);
+                }
+            }
+            (new PHPRegex\Linter\Parallel\ForkedWorkerPool())->run(
+                [1, 2],
+                2,
+                static fn (array $chunk, Closure $done): array => [new SignalledOnRead()],
+                null,
+                'Parallel analysis failed',
+                [SignalledOnRead::class],
+                static fn (int $item): string => 'file'.$item.'.php',
+            );
+            echo 'the run went on';
+            PHP_WRAP, var_export($this->autoload(), true), $signal);
+
+        $process = proc_open([\PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'auto_prepend_file=', '-d', 'sys_temp_dir='.$this->tempDirectory, '-r', $script], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        $this->assertIsResource($process);
+        $stdout = (string) stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $until = microtime(true) + self::DEADLINE;
+        while (($status = proc_get_status($process))['running'] && microtime(true) < $until) {
+            usleep(10_000);
+        }
+        proc_close($process);
+
+        $this->assertSame([], $this->tempFiles(), 'A payload file was left behind.');
+        $this->assertSame('', $stdout, 'The run went on past the signal.');
+        $this->assertTrue($status['signaled'], 'The parent did not die of the signal.');
+        $this->assertSame($signal, $status['termsig']);
+    }
+
+    /**
+     * A worker that runs out of memory stops the run as the same run in
+     * one process stops: a fatal error, named in PHP's words, where it
+     * said only that a worker exited. What PHP prints of it goes to the
+     * error output, never into the report.
+     */
+    #[Test]
+    #[RequiresFunction('pcntl_fork')]
+    public function test_a_worker_out_of_memory_fails_the_run_with_the_fatal_error(): void
+    {
+        $script = \sprintf(<<<'PHP_WRAP'
+            require %s;
+            try {
+                (new PHPRegex\Linter\Parallel\ForkedWorkerPool(chunkFactor: 1, maxChunkSize: 1))->run(
+                    [1, 2],
+                    2,
+                    static function (array $chunk, Closure $done): array {
+                        if ([2] === $chunk) {
+                            ini_set('memory_limit', (string) (memory_get_usage(true) + 8 * 1024 * 1024));
+                            $held = [];
+                            while (true) {
+                                $held[] = str_repeat('x', 1024 * 1024);
+                            }
+                        }
+
+                        return $chunk;
+                    },
+                    null,
+                    'Parallel analysis failed',
+                    [],
+                    static fn (int $item): string => 'file'.$item.'.php',
+                );
+            } catch (PHPRegex\Linter\Exception\LintException $e) {
+                echo serialize([$e->getMessage(), $e->lintedFile, $e->fatalError]);
+            }
+            PHP_WRAP, var_export($this->autoload(), true));
+
+        // PHP prints the fatal error of the worker where display_errors
+        // says: on the standard output, it went into the middle of the
+        // report its parent writes there.
+        $stdout = $this->runPhp($script, ['sys_temp_dir='.$this->tempDirectory, 'display_errors=1']);
+        $failure = @unserialize($stdout);
+
+        $this->assertIsArray($failure, $stdout);
+        [$message, $file, $fatal] = $failure;
+        $this->assertIsString($message);
+        $this->assertMatchesRegularExpression('/^Fatal error: Allowed memory size of \d+ bytes exhausted \(tried to allocate \d+ bytes\) \(in file2\.php\)\z/', $message);
+        $this->assertSame('file2.php', $file);
+        $this->assertTrue($fatal);
+        $this->assertSame([], $this->tempFiles(), 'A payload file was left behind.');
+    }
+
+    /**
+     * A handler of the host's own (Symfony Console's, for one) takes the
+     * signal once the workers are ended; a host that goes on gets the run
+     * stopped, never a report missing what the workers held.
+     */
+    #[Test]
+    #[RequiresFunction('pcntl_fork')]
+    #[RequiresFunction('posix_kill')]
+    #[RequiresFunction('posix_getppid')]
+    public function test_a_signal_the_host_handles_ends_the_workers_then_reaches_its_handler(): void
+    {
+        $received = [];
+        $handler = static function (int $signal) use (&$received): void {
+            $received[] = $signal;
+        };
+        pcntl_signal(\SIGTERM, $handler);
+
+        try {
+            $error = $this->failureOf(static fn (): ?array => (new ForkedWorkerPool(chunkFactor: 1, maxChunkSize: 1))->run(
+                [1, 2],
+                2,
+                static function (array $chunk, \Closure $done): array {
+                    if ([1] === $chunk) {
+                        posix_kill(posix_getppid(), \SIGTERM);
+                        sleep(30);
+                    }
+
+                    return $chunk;
+                },
+                null,
+                'Parallel analysis failed',
+                [],
+                static fn (int $item): string => 'file'.$item.'.php',
+            ));
+
+            $this->assertSame('The run was stopped by signal 15.', $error->getMessage());
+            $this->assertSame([\SIGTERM], $received);
+            $this->assertSame($handler, pcntl_signal_get_handler(\SIGTERM), 'The handler of the host was not put back.');
+            $this->assertNothingLeftBehind();
+        } finally {
+            pcntl_signal(\SIGTERM, \SIG_DFL);
+        }
+    }
+
+    /**
+     * A signal the process ignores, as a shell ignores SIGINT for a command
+     * it runs in the background, stays ignored: the run goes on.
+     */
+    #[Test]
+    #[RequiresFunction('pcntl_fork')]
+    #[RequiresFunction('posix_kill')]
+    #[RequiresFunction('posix_getppid')]
+    public function test_a_signal_the_process_ignores_leaves_the_run_going(): void
+    {
+        pcntl_signal(\SIGHUP, \SIG_IGN);
+
+        try {
+            $results = $this->withDeadline(self::DEADLINE, static fn (): ?array => (new ForkedWorkerPool(chunkFactor: 1, maxChunkSize: 1))->run(
+                [1, 2],
+                2,
+                static function (array $chunk, \Closure $done): array {
+                    if ([1] === $chunk) {
+                        posix_kill(posix_getppid(), \SIGHUP);
+                    }
+
+                    return $chunk;
+                },
+                null,
+                'Parallel analysis failed',
+                [],
+                static fn (int $item): string => 'file'.$item.'.php',
+            ));
+
+            $this->assertSame([1, 2], $results);
+            $this->assertSame(\SIG_IGN, pcntl_signal_get_handler(\SIGHUP));
+            $this->assertNothingLeftBehind();
+        } finally {
+            pcntl_signal(\SIGHUP, \SIG_DFL);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{death: string}>
+     */
+    public static function provideWorkerEnd(): iterable
+    {
+        yield 'a worker that threw' => ['death' => 'throw'];
+        yield 'a worker that died' => ['death' => 'kill'];
+    }
+
+    /**
+     * A failure names the first file of the chunk it stopped on, for a
+     * report that sets the failure on a file: the checkstyle and GitHub
+     * documents of a failed run.
+     */
+    #[Test]
+    #[RequiresFunction('pcntl_fork')]
+    #[RequiresFunction('posix_kill')]
+    #[DataProvider('provideWorkerEnd')]
+    public function test_a_failing_worker_names_the_first_file_of_its_chunk(string $death): void
+    {
+        $pool = new ForkedWorkerPool(chunkFactor: 1);
+        $items = $this->failureItems('w.php');
+
+        $error = $this->failureOf(static fn (): ?array => $pool->run(
+            $items,
+            2,
+            static function (array $chunk, \Closure $done) use ($death): array {
+                if (\in_array('y.php:1', $chunk, true)) {
+                    if ('kill' === $death) {
+                        posix_kill(posix_getpid(), \SIGKILL);
+                    }
+
+                    throw new \RuntimeException('Boom');
+                }
+
+                return $chunk;
+            },
+            null,
+            'Parallel analysis failed',
+            [],
+            self::fileOf(...),
+        ));
+
+        $this->assertSame('x.php', $error->lintedFile);
+        $this->assertFalse($error->fatalError);
+        $this->assertNothingLeftBehind();
+    }
+
+    /**
      * A phar the parent holds open (a Phar object, a stream on one of its
      * files) is read through one descriptor that every worker inherits,
      * with one file offset for all: workers loading its classes at once

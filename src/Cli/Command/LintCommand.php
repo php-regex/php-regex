@@ -26,9 +26,12 @@ use PHPRegex\Linter\Config\LintExtractorFactory;
 use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Linter\Exception\LintRunFailureException;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
+use PHPRegex\Linter\Formatter\CheckstyleFormatter;
 use PHPRegex\Linter\Formatter\ConsoleFormatter;
 use PHPRegex\Linter\Formatter\FormatterRegistry;
+use PHPRegex\Linter\Formatter\GithubFormatter;
 use PHPRegex\Linter\Formatter\JsonFormatter;
+use PHPRegex\Linter\Formatter\JunitFormatter;
 use PHPRegex\Linter\Formatter\LinkFormatter;
 use PHPRegex\Linter\Formatter\LintSummary;
 use PHPRegex\Linter\Formatter\OutputConfiguration;
@@ -99,11 +102,11 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
         // Read before the configuration is: an unreadable regex.json is
         // still reported as JSON.
         $requestedFormat = JsonRequest::format($input->args);
-        $json = 'json' === $requestedFormat;
+        $documentFormat = $requestedFormat;
 
         $lintConfigResult = $this->configLoader->load();
         if (null !== $lintConfigResult->error) {
-            return $this->fail($output, $json, $lintConfigResult->error, JsonDocument::STAGE_CONFIG, self::INVALID);
+            return $this->fail($output, $documentFormat, $lintConfigResult->error, JsonDocument::STAGE_CONFIG, self::INVALID);
         }
 
         $lintDefaults = $this->defaultsBuilder->build($lintConfigResult->config);
@@ -111,7 +114,8 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
 
         // The configured format holds until the command line names one.
         $configuredFormat = $lintDefaults['format'] ?? null;
-        $json = 'json' === ($requestedFormat ?? (\is_string($configuredFormat) ? Ascii::lower($configuredFormat) : null));
+        $documentFormat = $requestedFormat ?? (\is_string($configuredFormat) ? Ascii::lower($configuredFormat) : null);
+        $json = 'json' === $documentFormat;
 
         $parsed = $this->argumentParser->parse($input->args, $lintDefaults);
         if ($parsed->help) {
@@ -119,7 +123,7 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
         }
         $arguments = $parsed->arguments;
         if (null !== $parsed->error || null === $arguments) {
-            $code = $this->fail($output, $json, $parsed->error ?? 'Invalid lint arguments', JsonDocument::STAGE_USAGE, self::INVALID);
+            $code = $this->fail($output, $documentFormat, $parsed->error ?? 'Invalid lint arguments', JsonDocument::STAGE_USAGE, self::INVALID);
             if (!$json) {
                 $output->writeError(self::options()->usage);
             }
@@ -141,13 +145,13 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
         $json = 'json' === $format;
         $formatterRegistry = new FormatterRegistry();
         if (!$formatterRegistry->has($format)) {
-            return $this->fail($output, $json, \sprintf('Unknown format: %s. Available formats: %s', $arguments->format, implode(', ', $formatterRegistry->getNames())), JsonDocument::STAGE_USAGE, self::INVALID);
+            return $this->fail($output, null, \sprintf('Unknown format: %s. Available formats: %s', $arguments->format, implode(', ', $formatterRegistry->getNames())), JsonDocument::STAGE_USAGE, self::INVALID);
         }
 
         $baseline = null;
         $unusable = $this->unusableFile($arguments, $parsed->pathsGiven, $baseline);
         if (null !== $unusable) {
-            return $this->fail($output, $json, $unusable[0], $unusable[1], self::INVALID);
+            return $this->fail($output, $format, $unusable[0], $unusable[1], self::INVALID, $unusable[2] ?? null);
         }
 
         try {
@@ -164,13 +168,13 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
             $judged = $target->judgedRange($regex->parser());
         } catch (UnsupportedTargetException $e) {
             // Neither a usage error nor a finding: the project is not judged.
-            return $this->fail($output, $json, $e->getMessage(), JsonDocument::STAGE_TARGET, self::INVALID);
+            return $this->fail($output, $format, $e->getMessage(), JsonDocument::STAGE_TARGET, self::INVALID);
         } catch (InvalidRegexOptionException $e) {
             // A version given on the command line is a usage error; one
             // read from regex.json or the environment, a configuration one.
             $fromCommandLine = null !== $input->globalOptions->phpVersion || null !== $input->globalOptions->pcreVersion || null !== $input->globalOptions->locale;
 
-            return $this->fail($output, $json, $this->invalidOptionMessage($e, $input->regexOptions), $fromCommandLine ? JsonDocument::STAGE_USAGE : JsonDocument::STAGE_CONFIG, self::INVALID);
+            return $this->fail($output, $format, $this->invalidOptionMessage($e, $input->regexOptions), $fromCommandLine ? JsonDocument::STAGE_USAGE : JsonDocument::STAGE_CONFIG, self::INVALID);
         }
 
         $paths = $arguments->paths;
@@ -281,12 +285,14 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
         } catch (LintRunFailureException $e) {
             $progress?->abandon();
 
-            return $this->fail($output, $json, $e->getMessage(), $e->stage, $e->exitCode);
+            return $this->fail($output, $format, $e->getMessage(), $e->stage, $e->exitCode, $e->lintedFile);
         } catch (InvalidRegexOptionException $e) {
             // An optimizer option of regex.json the request cannot take.
+            // Unreachable from regex.json, whose options are checked when
+            // it is read: kept so a value that slips by still fails cleanly.
             $progress?->abandon();
 
-            return $this->fail($output, $json, 'Failed to collect patterns: '.$e->getMessage(), JsonDocument::STAGE_COLLECT, self::FAILURE);
+            return $this->fail($output, $format, 'Failed to collect patterns: '.$e->getMessage(), JsonDocument::STAGE_COLLECT, self::FAILURE);
         }
 
         $progress?->endScan();
@@ -309,7 +315,7 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
             // read: those built at run time are all it holds.
             $emptyReport = new LintReport([], $scanStats);
             if (!$this->writeBaselineFile($arguments, $emptyReport)) {
-                return $this->failToWriteBaseline($output, $json, (string) $arguments->generateBaseline);
+                return $this->failToWriteBaseline($output, $format, (string) $arguments->generateBaseline);
             }
             if ('console' === $format) {
                 $this->outputRenderer->renderSummary($output, $emptyReport->stats, true, $verbose);
@@ -350,14 +356,14 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
         } catch (LintRunFailureException $e) {
             $progress?->abandon();
 
-            return $this->fail($output, $json, $e->getMessage(), $e->stage, $e->exitCode);
+            return $this->fail($output, $format, $e->getMessage(), $e->stage, $e->exitCode, $e->lintedFile);
         }
 
         // A generated baseline must cover the FULL report, before any
         // existing baseline filters issues out — otherwise previously
         // baselined issues silently vanish from the new baseline.
         if (!$this->writeBaselineFile($arguments, $report)) {
-            return $this->failToWriteBaseline($output, $json, (string) $arguments->generateBaseline);
+            return $this->failToWriteBaseline($output, $format, (string) $arguments->generateBaseline);
         }
 
         // An entry no issue takes any more is reported, in the files the
@@ -431,14 +437,14 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
      *
      * @param-out LintBaseline|null $baseline
      *
-     * @return array{string, string}|null the message and the stage of the error
+     * @return array{0: string, 1: string, 2?: string|null}|null the message and the stage of the error, and the file it names
      */
     private function unusableFile(LintArguments $arguments, bool $pathsGiven, ?LintBaseline &$baseline): ?array
     {
         try {
             LintRunner::checkPaths($arguments->paths, $pathsGiven ? null : 'the "paths" of the configuration');
         } catch (LintRunFailureException $e) {
-            return [$e->getMessage(), $e->stage];
+            return [$e->getMessage(), $e->stage, $e->lintedFile];
         }
 
         $baseline = null;
@@ -509,15 +515,16 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
 
     /**
      * A baseline the check before the run found writable, then could not be
-     * written: on stderr, and as the envelope while stdout holds no document
-     * yet. Never "Baseline generated".
+     * written: on stderr, and as the report of a run that stopped while
+     * stdout holds no document yet. Never "Baseline generated".
      */
-    private function failToWriteBaseline(Output $output, bool $json, string $file): int
+    private function failToWriteBaseline(Output $output, string $format, string $file): int
     {
         $message = 'Could not write the baseline file: '.$file;
         $output->writeError('Error: '.$message."\n");
-        if ($json && !$output->hasWrittenDocument()) {
-            $output->writeDocument((new JsonFormatter())->formatError($message, JsonDocument::STAGE_USAGE));
+        $document = $output->hasWrittenDocument() ? null : self::failureDocument($format, $message, JsonDocument::STAGE_USAGE, $file);
+        if (null !== $document) {
+            $output->writeDocument($document);
         }
 
         return self::INVALID;
@@ -577,17 +584,41 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
     /**
      * Report an error the run cannot go past: as JSON on stdout when a JSON
      * report was asked for, so that stdout stays one JSON document, else on
-     * stderr.
+     * stderr. A checkstyle, JUnit or GitHub report asked for is written all
+     * the same, holding the error, set on the file it names: a CI step
+     * reading it gets a document, not an empty file.
+     *
+     * @param string|null $format the format asked for, lowercased; null when none is known yet
+     * @param string|null $file   the file or directory the error names
      */
-    private function fail(Output $output, bool $json, string $message, string $stage, int $exitCode): int
+    private function fail(Output $output, ?string $format, string $message, string $stage, int $exitCode, ?string $file = null): int
     {
-        if ($json) {
-            $output->writeDocument((new JsonFormatter())->formatError($message, $stage));
-        } else {
+        if ('json' !== $format) {
             $output->writeError('Error: '.ReportSpelling::displayField($message)."\n");
         }
 
+        $document = self::failureDocument($format, $message, $stage, $file);
+        if (null !== $document) {
+            $output->writeDocument($document);
+        }
+
         return $exitCode;
+    }
+
+    /**
+     * The report of a run that stopped, in the format asked for: the JSON
+     * envelope, a checkstyle error or a GitHub annotation set on the file
+     * the error names, a failing JUnit test case; null for the console.
+     */
+    private static function failureDocument(?string $format, string $message, string $stage, ?string $file): ?string
+    {
+        return match ($format) {
+            'json' => (new JsonFormatter())->formatError($message, $stage),
+            'checkstyle' => (new CheckstyleFormatter())->formatError($message, $file),
+            'junit' => (new JunitFormatter())->formatError($message),
+            'github' => (new GithubFormatter())->formatError($message, $file)."\n",
+            default => null,
+        };
     }
 
     /**

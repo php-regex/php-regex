@@ -20,6 +20,12 @@ CHANGELOG
    server and as the package's README does.
  * The usage line `regex lint` prints after an unknown option names
    `--no-twig`, as its help does.
+ * `regex lint --format=checkstyle`, `junit` or `github` writes a document
+   on stdout when the run fails, as `--format=json` writes its envelope: a
+   checkstyle error or a GitHub annotation set on the file or directory the
+   error names, a failing JUnit test case. A CI step reading the report got
+   an empty file. The `Error:` line stays on stderr, and the exit code is
+   the run's.
  * `regex compare --determinizer` names the indexed construction
    `subset_indexed`, as `DeterminizationAlgorithm` does, and still reads
    `subset-indexed`.

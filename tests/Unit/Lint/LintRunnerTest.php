@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Lint;
 
 use PHPRegex\Linter\AnalysisService;
 use PHPRegex\Linter\Config\ProjectTarget;
+use PHPRegex\Linter\Exception\LintException;
 use PHPRegex\Linter\Exception\LintRunFailureException;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
 use PHPRegex\Linter\LintIssue;
@@ -171,6 +172,52 @@ final class LintRunnerTest extends TestCase
         $this->assertSame('collect', $failure->stage);
         $this->assertSame(1, $failure->exitCode);
         $this->assertSame($cause, $failure->getPrevious());
+    }
+
+    /**
+     * The path a run cannot find is the file its failure names, for the
+     * reports that set a failure on a file.
+     */
+    #[Test]
+    public function test_a_missing_path_is_the_file_the_failure_names(): void
+    {
+        $failure = $this->failureOf(static fn () => LintRunner::checkPaths(['src', 'missing'], 'php_regex.paths'));
+
+        $this->assertSame('missing', $failure->lintedFile);
+    }
+
+    /**
+     * A source that fails on a file names it: the failure names it too.
+     */
+    #[Test]
+    public function test_a_source_that_fails_on_a_file_names_it_in_the_failure(): void
+    {
+        $runner = new LintRunner(self::lint(self::source(static fn (): array => throw new LintException('The directory "./var/cache" cannot be read.', lintedFile: './var/cache'))));
+
+        $failure = $this->failureOf(static fn () => $runner->collect(new LintRequest(['.'], [], 1)));
+
+        $this->assertSame('Failed to collect patterns: The directory "./var/cache" cannot be read.', $failure->getMessage());
+        $this->assertSame('collect', $failure->stage);
+        $this->assertSame('./var/cache', $failure->lintedFile);
+    }
+
+    /**
+     * A worker that dies of a fatal error stops the run as a run in one
+     * process stops on it: the message PHP gives, at the internal stage,
+     * exit code 1.
+     */
+    #[Test]
+    public function test_a_fatal_error_of_a_worker_stops_the_run_as_a_serial_run_says_it(): void
+    {
+        $message = 'Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to allocate 2097152 bytes) (in a.php)';
+        $runner = new LintRunner(self::lint(self::source(static fn (): array => throw new LintException($message, lintedFile: 'a.php', fatalError: true))));
+
+        $failure = $this->failureOf(static fn () => $runner->collect(new LintRequest(['.'], [], 1)));
+
+        $this->assertSame($message, $failure->getMessage());
+        $this->assertSame('internal', $failure->stage);
+        $this->assertSame(1, $failure->exitCode);
+        $this->assertSame('a.php', $failure->lintedFile);
     }
 
     #[Test]

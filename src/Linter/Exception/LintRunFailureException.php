@@ -38,12 +38,14 @@ final class LintRunFailureException extends \RuntimeException implements Excepti
 
     /**
      * @param JsonDocument::STAGE_* $stage
+     * @param string|null           $lintedFile the file or directory the run stopped on, as it names it; null when it names none
      */
     public function __construct(
         string $message,
         public readonly string $stage,
         public readonly int $exitCode,
-        ?\Throwable $previous = null
+        ?\Throwable $previous = null,
+        public readonly ?string $lintedFile = null,
     ) {
         parent::__construct($message, 0, $previous);
     }

@@ -14,9 +14,11 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Console;
 
 use PHPRegex\Linter\Exception\LintRunFailureException;
+use PHPRegex\Linter\Formatter\CheckstyleFormatter;
 use PHPRegex\Linter\Formatter\CommandLayout;
 use PHPRegex\Linter\Formatter\ConsoleTagFormatter;
 use PHPRegex\Linter\Formatter\FormatterRegistry;
+use PHPRegex\Linter\Formatter\GithubFormatter;
 use PHPRegex\Linter\Formatter\JsonFormatter;
 use PHPRegex\Linter\Formatter\LinkFormatter;
 use PHPRegex\Linter\Formatter\LintSummary;
@@ -270,7 +272,8 @@ final class ConsoleLintRunner
     /**
      * A run that stops: an error line on the error output on the console,
      * the format's own error document otherwise (the JSON envelope names
-     * the stage).
+     * the stage, a checkstyle error or a GitHub annotation the file the
+     * failure names).
      */
     private function renderFailure(string $format, OutputInterface $output, OutputInterface $errors, LintRunFailureException $failure): void
     {
@@ -283,7 +286,11 @@ final class ConsoleLintRunner
         }
 
         $formatter = $this->formatters->get($format);
-        $error = $formatter instanceof JsonFormatter ? $formatter->formatError($failure->getMessage(), $failure->stage) : $formatter->formatError($failure->getMessage());
+        $error = match (true) {
+            $formatter instanceof JsonFormatter => $formatter->formatError($failure->getMessage(), $failure->stage),
+            $formatter instanceof CheckstyleFormatter, $formatter instanceof GithubFormatter => $formatter->formatError($failure->getMessage(), $failure->lintedFile),
+            default => $formatter->formatError($failure->getMessage()),
+        };
         $this->writeReport($format, $output, str_ends_with($error, "\n") ? $error : $error."\n");
     }
 
