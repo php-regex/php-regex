@@ -38,6 +38,17 @@ use PHPRegex\Redos\RedosProof;
  */
 final class PatternLab
 {
+    /**
+     * A run a reader sees as written, read byte by byte: printable ASCII
+     * and the well-formed UTF-8 sequences, no overlong form, no surrogate.
+     */
+    private const VISIBLE_RUN = '/\G(?:[\x20-\x7E]|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2})++/';
+
+    /**
+     * The controls written with a letter; another is "\xHH".
+     */
+    private const LETTER_ESCAPES = ["\0" => '\0', "\t" => '\t', "\n" => '\n', "\r" => '\r'];
+
     private static ?RegexParser $parser = null;
 
     private static ?PcreEngine $engine = null;
@@ -200,7 +211,9 @@ final class PatternLab
                 self::$exportCut = true;
             } else {
                 self::$exportBudget--;
-                if (!\is_array($value)) {
+                if (\is_string($value)) {
+                    self::appendString($value);
+                } elseif (!\is_array($value)) {
                     self::appendExport(null === $value || \is_scalar($value) ? self::exportScalar($value) : get_debug_type($value));
                 } elseif ($depth >= 8) {
                     self::appendExport('[…]');
@@ -236,21 +249,53 @@ final class PatternLab
         }
     }
 
-    private static function exportScalar(bool|int|float|string|null $value): string
+    private static function exportScalar(bool|int|float|null $value): string
     {
         return match (true) {
             null === $value => 'null',
             \is_bool($value) => $value ? 'true' : 'false',
-            // Sliced before escaping so a large scalar or key cannot create
-            // an unbounded temporary string. This prefix already fills the cap.
-            \is_string($value) => "'".str_replace(['\\', "'"], ['\\\\', "\\'"], substr($value, 0, 8192))."'",
             default => (string) $value,
         };
     }
 
-    private static function appendExport(string $part): void
+    /**
+     * A string between single quotes, a backslash and a quote escaped, and
+     * what a reader cannot see written as an escape, "\n", "\t", "\r", "\0",
+     * or "\xHH" for another C0 control, DEL and a byte that is no UTF-8:
+     * "x\0z" never reads as "x z". Valid UTF-8 is written as it is. Only the
+     * first 8192 bytes are read, so a large string or key creates no
+     * unbounded temporary string: they already fill the ceiling.
+     */
+    private static function appendString(string $value): void
+    {
+        $value = substr($value, 0, 8192);
+        self::appendExport("'");
+        for ($at = 0, $length = \strlen($value); $at < $length && !self::$exportCut;) {
+            if (1 === preg_match(self::VISIBLE_RUN, $value, $run, 0, $at)) {
+                self::appendExport(str_replace(['\\', "'"], ['\\\\', "\\'"], $run[0]));
+                $at += \strlen($run[0]);
+
+                continue;
+            }
+
+            self::appendExport(self::LETTER_ESCAPES[$value[$at]] ?? \sprintf('\x%02X', \ord($value[$at])), true);
+            $at++;
+        }
+        self::appendExport("'");
+    }
+
+    /**
+     * @param bool $whole an escape: written whole or not at all, never cut
+     */
+    private static function appendExport(string $part, bool $whole = false): void
     {
         if (self::$exportCut) {
+            return;
+        }
+
+        if ($whole && \strlen($part) > 8192 - 3 - \strlen(self::$exportOutput)) {
+            self::$exportCut = true;
+
             return;
         }
 

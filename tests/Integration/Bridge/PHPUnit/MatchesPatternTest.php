@@ -207,6 +207,22 @@ final class MatchesPatternTest extends TestCase
         $this->assertStringContainsString('^', $failure);
     }
 
+    /**
+     * The subject and the pattern are written with their invisible bytes
+     * escaped: "x\0z" does not read as "x z" in the message.
+     */
+    #[Test]
+    public function test_matches_pattern_fails_naming_the_invisible_bytes(): void
+    {
+        $this->assertSame(0, preg_match("/x\0y/", "x\0z"));
+
+        $failure = $this->failingMessage(function (): void {
+            $this->assertThat("x\0z\xFF", new MatchesPattern("/x\0y/"));
+        });
+
+        $this->assertStringContainsString("Failed asserting that 'x\\0z\\xFF' matches the pattern '/x\\0y/'.", $failure);
+    }
+
     #[Test]
     public function test_matches_pattern_fails_with_the_engine_error_on_an_invalid_utf8_subject(): void
     {

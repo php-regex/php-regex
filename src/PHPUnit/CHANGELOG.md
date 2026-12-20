@@ -35,3 +35,7 @@ CHANGELOG
  * Requires `php-regex/regex-parser` and `php-regex/regex-redos` only: the
    assertions read patterns through the parser and the ReDoS analyzer, not
    through the `Regex` facade.
+ * A failure message writes the bytes a reader cannot see as escapes: `\0`,
+   `\t`, `\n`, `\r`, and `\xHH` for another C0 control, DEL and a byte that
+   is not valid UTF-8, so `"x\0z"` no longer prints as `"x z"`. Valid UTF-8
+   is written as it is, and a cut never falls inside an escape.
