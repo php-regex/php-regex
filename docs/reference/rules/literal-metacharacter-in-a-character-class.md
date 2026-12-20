@@ -13,9 +13,11 @@ rule_ids:
 
 **When it triggers:** A small character class holds a shorthand (`\w`, `\d`, `\s` or their negations) next to an unescaped `*`, `+` or `?`. Inside `[...]` these are literal characters, so `[\w*]` matches a word character or a `*`: the quantifier was likely meant outside the class. It is not reported when the metacharacter is written with a backslash, as `\*` in `[\w\*]`, which says the literal is meant, in a negated class such as `[^\s+]`, or in a class that lists three elements or more besides it, such as `[\w+.-]`, which builds a set on purpose.
 
+It is an info, not a warning: most such classes, as `[\s*/]`, mean the literal.
+
 **Example:**
 ```php
-// WARNING: "*" at offset 4 is a literal character inside a character class, not a quantifier
+// INFO: "*" at offset 4 is a literal character inside a character class, not a quantifier
 preg_match('/^[\w*]$/', '*');    // 1: the class matches a "*"
 
 // PREFERRED: Quantify the shorthand

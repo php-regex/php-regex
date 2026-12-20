@@ -244,6 +244,17 @@ $result = $optimizer->optimize('/[0-9][0-9][0-9][0-9]/', new OptimizerOptions(ve
 echo $result->optimized, PHP_EOL; // /\d{4}/
 ```
 
+The optimizer drops on its own the `s` no dot reads and the `m` no `^` or
+`$` reads. The flags it cannot judge alone, an `i`, an `x` or a `D` the
+linter's useless-flag rules call useless, go when the caller names them,
+third:
+
+```php
+use PHPRegex\Optimizer\Optimizer;
+
+echo (new Optimizer())->optimize('/^<svg[\s>]/iD', null, 'D')->optimized, PHP_EOL; // /^<svg[\s>]/i
+```
+
 The `Modernizer` visitor rewrites old syntax on the AST; render its result with
 the parser's printer:
 

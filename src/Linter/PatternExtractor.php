@@ -44,6 +44,7 @@ final class PatternExtractor
 {
     private const WORKER_ALLOWED_CLASSES = [
         PatternOccurrence::class,
+        PatternUse::class,
         IgnoreMarker::class,
         TargetMarker::class,
         TargetConstraint::class,
@@ -163,7 +164,8 @@ final class PatternExtractor
     /**
      * A pattern read through a name is reported once, where its literal is
      * written: a constant of one file that several files read gives one
-     * occurrence, the first file's.
+     * occurrence, the first file's, with what each call that reads it does
+     * with it.
      *
      * @param list<PatternOccurrence> $occurrences
      *
@@ -171,23 +173,28 @@ final class PatternExtractor
      */
     private static function once(array $occurrences): array
     {
-        /** @var array<string, array<int, array<string, PatternOccurrence>>> $reported file => offset => pattern => the first occurrence */
+        /** @var array<string, array<int, array<string, int>>> $reported file => offset => pattern => where the first occurrence is kept */
         $reported = [];
         $kept = [];
         foreach ($occurrences as $occurrence) {
             // An extractor of the project's own may hand anything back.
             if ($occurrence instanceof PatternOccurrence && null !== $occurrence->location && null !== $occurrence->fileOffset) {
-                if (isset($reported[$occurrence->file][$occurrence->fileOffset][$occurrence->pattern])) {
+                $first = $reported[$occurrence->file][$occurrence->fileOffset][$occurrence->pattern] ?? null;
+                if (null !== $first && $kept[$first] instanceof PatternOccurrence) {
+                    // The literal is reported once, with what each call that
+                    // reads it does with it.
+                    $kept[$first] = $kept[$first]->withUse($kept[$first]->use->with($occurrence->use));
+
                     continue;
                 }
 
-                $reported[$occurrence->file][$occurrence->fileOffset][$occurrence->pattern] = $occurrence;
+                $reported[$occurrence->file][$occurrence->fileOffset][$occurrence->pattern] = \count($kept);
             }
 
             $kept[] = $occurrence;
         }
 
-        return $kept;
+        return array_values($kept);
     }
 
     /**

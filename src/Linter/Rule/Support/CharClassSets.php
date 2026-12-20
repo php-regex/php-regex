@@ -158,19 +158,6 @@ final class CharClassSets
         return $set;
     }
 
-    public static function isBasicPart(NodeInterface $node): bool
-    {
-        if ($node instanceof LiteralNode) {
-            return 1 === \strlen($node->value);
-        }
-
-        if ($node instanceof RangeNode && $node->start instanceof LiteralNode && $node->end instanceof LiteralNode) {
-            return 1 === \strlen($node->start->value) && 1 === \strlen($node->end->value);
-        }
-
-        return false;
-    }
-
     public static function isSubset(ByteCharSet $candidate, ByteCharSet $other): bool
     {
         if ($candidate->isUnknown() || $other->isUnknown()) {

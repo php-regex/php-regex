@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Linter\PatternUse;
+
 /**
  * Immutable facts about the pattern being linted.
  *
@@ -29,6 +31,10 @@ final class PatternInfo
          * The body as written, which node positions point into.
          */
         public readonly string $source = '',
+        /**
+         * What the call holding the pattern does with it.
+         */
+        public readonly PatternUse $use = PatternUse::Unknown,
     ) {}
 
     public function hasFlag(string $flag): bool

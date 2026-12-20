@@ -184,6 +184,15 @@ final class PatternPrinter extends AbstractNodeVisitor
      */
     private bool $inClassOfExtendedClass = false;
 
+    /**
+     * The first and the last member of the class being printed, where a
+     * hyphen is a member written bare: null outside a class, and in a class
+     * inside "(?[...])".
+     *
+     * @var array{NodeInterface, NodeInterface}|null
+     */
+    private ?array $classEdges = null;
+
     private string $delimiter = '/';
 
     private string $closingDelimiter = '/';
@@ -461,6 +470,7 @@ final class PatternPrinter extends AbstractNodeVisitor
         $this->inCharClass = false;
         $this->inExtendedClass = false;
         $this->inClassOfExtendedClass = false;
+        $this->classEdges = null;
         $this->delimiter = '/';
         $this->closingDelimiter = '/';
         $this->flags = '';
@@ -770,7 +780,13 @@ final class PatternPrinter extends AbstractNodeVisitor
             return $this->writtenSpelling($node, $value, $value);
         }
 
-        return $this->markedWritten($this->writtenSpelling($node, $this->escapeString($value), $value));
+        // A hyphen first or last in a class is a member: it needs no
+        // backslash there, "[a-z-]", unless it is the delimiter.
+        $spelled = '-' === $value && null !== $this->classEdges && \in_array($node, $this->classEdges, true) && '-' !== $this->delimiter && '-' !== $this->closingDelimiter
+            ? '-'
+            : $this->escapeString($value);
+
+        return $this->markedWritten($this->writtenSpelling($node, $spelled, $value));
     }
 
     #[\Override]
@@ -841,10 +857,12 @@ final class PatternPrinter extends AbstractNodeVisitor
     #[\Override]
     public function visitCharClass(CharClassNode $node): string
     {
-        [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass] = [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass];
+        [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass, $classEdges] = [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass, $this->classEdges];
         $this->inCharClass = true;
         $this->inClassOfExtendedClass = $inExtendedClass || $inClassOfExtendedClass;
         $this->inExtendedClass = false;
+        $parts = $node->expression instanceof AlternationNode || $node->expression instanceof SequenceNode ? $node->expression->getChildren() : [$node->expression];
+        $this->classEdges = $this->inClassOfExtendedClass || [] === $parts ? null : [$parts[0], $parts[\count($parts) - 1]];
 
         try {
             $negation = $node->isNegated ? '^' : '';
@@ -852,7 +870,7 @@ final class PatternPrinter extends AbstractNodeVisitor
 
             return '['.$negation.$members.$this->beforeClassEnd($node, $members).']';
         } finally {
-            [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass] = [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass];
+            [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass, $this->classEdges] = [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass, $classEdges];
         }
     }
 
@@ -1448,24 +1466,24 @@ final class PatternPrinter extends AbstractNodeVisitor
             ) {
                 $result .= ($this->bracketMarkFor($char) ?? '\\').$char;
             } elseif (\ord($char) < 32 || 127 === \ord($char) || (!$unicodeMode && \ord($char) >= 128)) {
-                $matchSubject1456 = \ord($char);
+                $matchSubject1474 = \ord($char);
                 switch (true) {
-                    case 8 === $matchSubject1456:
+                    case 8 === $matchSubject1474:
                         $escape = $this->inCharClass ? '\\b' : '\\x08';
                         break;
-                    case 9 === $matchSubject1456:
+                    case 9 === $matchSubject1474:
                         $escape = '\\t';
                         break;
-                    case 10 === $matchSubject1456:
+                    case 10 === $matchSubject1474:
                         $escape = '\\n';
                         break;
-                    case 13 === $matchSubject1456:
+                    case 13 === $matchSubject1474:
                         $escape = '\\r';
                         break;
-                    case 12 === $matchSubject1456:
+                    case 12 === $matchSubject1474:
                         $escape = '\\f';
                         break;
-                    case 27 === $matchSubject1456:
+                    case 27 === $matchSubject1474:
                         $escape = '\\e';
                         break;
                     default:

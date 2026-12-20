@@ -61,6 +61,11 @@ use PHPRegex\Linter\Extraction\TargetMarker;
  * names the preg functions of the other calls that look for every match,
  * each once, in the order of the calls, and everyMatchCalls() all of them.
  *
+ * $use says what the call does with the pattern, match, replace or split,
+ * as a lint rule may read it otherwise; unknown for a pattern read without
+ * a call, or by a function whose use the library does not know. A literal
+ * several calls read has the use of its first call.
+ *
  * $variant is set on a pattern built of a constant of PHP whose value
  * depends on the system the code runs on, DIRECTORY_SEPARATOR, PHP_EOL or
  * PATH_SEPARATOR: the argument holds one pattern for each value, and each
@@ -151,6 +156,10 @@ final class PatternOccurrence
          * @var list<string>
          */
         public readonly array $everyMatchElsewhere = [],
+        /**
+         * @internal
+         */
+        public readonly PatternUse $use = PatternUse::Unknown,
     ) {}
 
     /**
@@ -202,7 +211,7 @@ final class PatternOccurrence
      */
     public function ignoredWhole(): self
     {
-        return new self($this->pattern, $this->file, $this->line, $this->source, $this->displayPattern, $this->location, true, $this->column, $this->fileOffset, $this->unread, $this->parserFallback, $this->ignores, $this->guard, $this->targets, $this->argumentOffset, $this->argumentLength, $this->state, $this->expression, $this->variant, $this->everyMatch, $this->everyMatchElsewhere);
+        return new self($this->pattern, $this->file, $this->line, $this->source, $this->displayPattern, $this->location, true, $this->column, $this->fileOffset, $this->unread, $this->parserFallback, $this->ignores, $this->guard, $this->targets, $this->argumentOffset, $this->argumentLength, $this->state, $this->expression, $this->variant, $this->everyMatch, $this->everyMatchElsewhere, $this->use);
     }
 
     /**
@@ -213,7 +222,7 @@ final class PatternOccurrence
      */
     public function guardedBy(?TargetConstraint $guard): self
     {
-        return null === $guard ? $this : new self($this->pattern, $this->file, $this->line, $this->source, $this->displayPattern, $this->location, $this->isIgnored, $this->column, $this->fileOffset, $this->unread, $this->parserFallback, $this->ignores, $this->guard?->intersect($guard) ?? $guard, $this->targets, $this->argumentOffset, $this->argumentLength, $this->state, $this->expression, $this->variant, $this->everyMatch, $this->everyMatchElsewhere);
+        return null === $guard ? $this : new self($this->pattern, $this->file, $this->line, $this->source, $this->displayPattern, $this->location, $this->isIgnored, $this->column, $this->fileOffset, $this->unread, $this->parserFallback, $this->ignores, $this->guard?->intersect($guard) ?? $guard, $this->targets, $this->argumentOffset, $this->argumentLength, $this->state, $this->expression, $this->variant, $this->everyMatch, $this->everyMatchElsewhere, $this->use);
     }
 
     /**
@@ -224,7 +233,7 @@ final class PatternOccurrence
      */
     public function analysed(): self
     {
-        return new self($this->pattern, $this->file, $this->line, $this->source, $this->displayPattern, $this->location, false, $this->column, $this->fileOffset, $this->unread, $this->parserFallback, $this->ignores, $this->guard, $this->targets, $this->argumentOffset, $this->argumentLength, $this->state, $this->expression, $this->variant, $this->everyMatch, $this->everyMatchElsewhere);
+        return new self($this->pattern, $this->file, $this->line, $this->source, $this->displayPattern, $this->location, false, $this->column, $this->fileOffset, $this->unread, $this->parserFallback, $this->ignores, $this->guard, $this->targets, $this->argumentOffset, $this->argumentLength, $this->state, $this->expression, $this->variant, $this->everyMatch, $this->everyMatchElsewhere, $this->use);
     }
 
     /**
@@ -251,7 +260,18 @@ final class PatternOccurrence
      */
     public function withEveryMatchElsewhere(array $functions): self
     {
-        return new self($this->pattern, $this->file, $this->line, $this->source, $this->displayPattern, $this->location, $this->isIgnored, $this->column, $this->fileOffset, $this->unread, $this->parserFallback, $this->ignores, $this->guard, $this->targets, $this->argumentOffset, $this->argumentLength, $this->state, $this->expression, $this->variant, $this->everyMatch, $functions);
+        return new self($this->pattern, $this->file, $this->line, $this->source, $this->displayPattern, $this->location, $this->isIgnored, $this->column, $this->fileOffset, $this->unread, $this->parserFallback, $this->ignores, $this->guard, $this->targets, $this->argumentOffset, $this->argumentLength, $this->state, $this->expression, $this->variant, $this->everyMatch, $functions, $this->use);
+    }
+
+    /**
+     * The same occurrence, with what the calls that read its literal do
+     * with it, as one use.
+     *
+     * @internal
+     */
+    public function withUse(PatternUse $use): self
+    {
+        return $use === $this->use ? $this : new self($this->pattern, $this->file, $this->line, $this->source, $this->displayPattern, $this->location, $this->isIgnored, $this->column, $this->fileOffset, $this->unread, $this->parserFallback, $this->ignores, $this->guard, $this->targets, $this->argumentOffset, $this->argumentLength, $this->state, $this->expression, $this->variant, $this->everyMatch, $this->everyMatchElsewhere, $use);
     }
 
     /**

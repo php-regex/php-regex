@@ -92,7 +92,7 @@ final class LinterPortedRulesTest extends TestCase
         yield 'digit class with range' => ['/[\d0-9]/', true];
         yield 'range with digit class' => ['/[0-9\d]/', true];
         yield 'word class with range' => ['/[\wA-Z]/', true];
-        yield 'escaped literal duplicate' => ['/[\x41A]/', true];
+        yield 'escaped literal duplicate is handled elsewhere' => ['/[\x41A]/', false];
         yield 'basic duplicate is handled elsewhere' => ['/[aa]/', false];
         yield 'no duplicates' => ['/[A-Z0-9_]/', false];
         yield 'unicode digit class is skipped' => ['/[\d0-9]/u', false];
