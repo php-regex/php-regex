@@ -14,8 +14,10 @@ each key of the map given to `preg_replace_callback_array()`, included), to
 their namespaced drop-ins (`Safe\preg_match()` from [`thecodingmachine/safe`](https://github.com/thecodingmachine/safe)),
 to the static methods of the wrapper libraries `regex lint` reads
 ([Wrapper libraries](#wrapper-libraries)), and to your own functions and
-methods that mark a parameter as a pattern. Lint rules and ReDoS analysis are
-there too, off until you ask for them.
+methods that mark a parameter as a pattern. A function your project declares
+under the name of one of PHP's, `preg_match()` in your own namespace, is
+yours: the calls PHP sends it are not read, as `regex lint` does not read
+them. Lint rules and ReDoS analysis are there too, off until you ask for them.
 
 <div class="page-filter">
   <label class="visually-hidden" for="page-filter-input">Filter the PHPStan guide</label>
