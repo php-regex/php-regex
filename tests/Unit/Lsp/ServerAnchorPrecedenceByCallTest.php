@@ -124,9 +124,12 @@ final class ServerAnchorPrecedenceByCallTest extends TestCase
 
         $this->initialize();
         $this->send($this->didOpen($this->uri('a.php'), self::DOCUMENT));
+        // The findings read below are the ones published after the edit.
+        $opened = $this->written();
         $this->send($this->didChange($this->uri('a.php'), "<?php\npreg_replace('/^<|]\$/', '', \$subject);\npreg_split('/^<|>\$/', \$subject);\npreg_match('/^<|>\$/', \$subject);\npreg_replace('/^<|>\$/', '', \$subject);\n"));
 
-        $this->assertSame([3], $this->linesOf($this->uri('a.php')));
+        $this->assertGreaterThan($opened, $this->written());
+        $this->assertSame([3], $this->linesOf($this->uri('a.php'), $opened));
     }
 
     /**
@@ -202,6 +205,16 @@ final class ServerAnchorPrecedenceByCallTest extends TestCase
         ]];
     }
 
+    /**
+     * The bytes the server has written so far.
+     */
+    private function written(): int
+    {
+        $stat = fstat($this->output);
+
+        return false === $stat ? 0 : $stat['size'];
+    }
+
     private function uri(string $relative): string
     {
         return FileUri::of($this->root.'/'.$relative);
@@ -218,13 +231,13 @@ final class ServerAnchorPrecedenceByCallTest extends TestCase
 
     /**
      * The zero-based lines of the findings of the rule last published for
-     * a document, in order.
+     * a document, in order, read from the byte $from of the output on.
      *
      * @return list<int>
      */
-    private function linesOf(string $uri): array
+    private function linesOf(string $uri, int $from = 0): array
     {
-        rewind($this->output);
+        fseek($this->output, $from);
         $published = null;
         foreach (preg_split('/Content-Length: \d+\r\n\r\n/', (string) stream_get_contents($this->output)) ?: [] as $body) {
             $message = json_decode($body, true);
