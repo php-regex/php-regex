@@ -25,7 +25,12 @@ CHANGELOG
    checkstyle error or a GitHub annotation set on the file or directory the
    error names, a failing JUnit test case. A CI step reading the report got
    an empty file. The `Error:` line stays on stderr, and the exit code is
-   the run's.
+   the run's. An error in `regex.json` is set on the file it comes from.
+ * A command that PHP stops with a fatal error, `memory_limit` or a time
+   limit, exits with 1 where it exited with PHP's 255, and says it on
+   stderr, `Error: Fatal error: ` and PHP's message, as `--format=json`
+   says it in its envelope. PHP's own message stays where `display_errors`
+   sends it.
  * `regex compare --determinizer` names the indexed construction
    `subset_indexed`, as `DeterminizationAlgorithm` does, and still reads
    `subset-indexed`.

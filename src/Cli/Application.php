@@ -34,23 +34,29 @@ final class Application
     private const FATAL_ERRORS = \E_ERROR | \E_PARSE | \E_CORE_ERROR | \E_COMPILE_ERROR | \E_USER_ERROR;
 
     /**
-     * The bytes set aside during a JSON run for printing the envelope after
-     * PHP ran out of memory.
+     * The bytes set aside during a run for printing the error after PHP ran
+     * out of memory.
      */
     private const MEMORY_RESERVE = 256 * 1024;
 
     /**
-     * The output of the JSON run in progress, null between runs.
+     * The output of the run in progress, null between runs.
      */
-    private static ?Output $jsonRunOutput = null;
+    private static ?Output $runOutput = null;
 
     /**
-     * The process the JSON run in progress started in, null between runs.
+     * The process the run in progress started in, null between runs.
      */
-    private static int|false|null $jsonRunPid = null;
+    private static int|false|null $runPid = null;
 
     /**
-     * Freed first when PHP stops a JSON run, null between runs.
+     * Whether the run in progress prints the JSON envelope, or an error
+     * line, when PHP stops it.
+     */
+    private static bool $jsonRun = false;
+
+    /**
+     * Freed first when PHP stops a run, null between runs.
      */
     private static ?string $memoryReserve = null;
 
@@ -100,6 +106,8 @@ final class Application
         // The command's own options are not read yet: whether JSON was asked
         // for is read from the whole command line.
         if (!$this->asksForJson(\array_slice($argv, 1), $args)) {
+            self::prepareFatalErrorReport($this->output, false);
+
             try {
                 return $this->dispatch($args, $options, false);
             } catch (InternalFailureException $e) {
@@ -108,6 +116,8 @@ final class Application
                 $this->output->writeError($this->output->errorText('Error: '.$e->getMessage())."\n");
 
                 return CommandInterface::FAILURE;
+            } finally {
+                self::endFatalErrorReport();
             }
         }
 
@@ -119,7 +129,7 @@ final class Application
             \ini_set('display_errors', 'stderr');
         }
 
-        self::prepareFatalErrorReport($this->output);
+        self::prepareFatalErrorReport($this->output, true);
 
         try {
             return $this->dispatch($args, $options, true);
@@ -134,9 +144,7 @@ final class Application
 
             return CommandInterface::FAILURE;
         } finally {
-            self::$jsonRunOutput = null;
-            self::$jsonRunPid = null;
-            self::$memoryReserve = null;
+            self::endFatalErrorReport();
             if (false !== $displayErrors) {
                 \ini_set('display_errors', $displayErrors);
             }
@@ -155,14 +163,16 @@ final class Application
      * A JSON run PHP stopped with a fatal error never printed its document:
      * the envelope takes its place, stage "internal", exit code 1. Nothing
      * is printed for a run that already printed its document, nor once the
-     * run is over.
+     * run is over. Any other run says it on stderr, `Error: Fatal error: `
+     * and PHP's message, as a run with workers does, and exits with 1:
+     * PHP's own message stays where display_errors sends it.
      *
      * The binary calls it at the shutdown of the process and exits with the
      * code it returns: library code never exits.
      *
      * @internal
      *
-     * @return int|null the exit code when the envelope was printed, null otherwise
+     * @return int|null the exit code when the error was printed, null otherwise
      */
     public static function reportFatalError(): ?int
     {
@@ -170,7 +180,7 @@ final class Application
         // child PHP process, which a fatal error stops. A forked worker runs
         // the shutdown code of its parent too: what stops it is the parent's
         // to report, from what the worker left.
-        if (null === self::$jsonRunPid || getmypid() !== self::$jsonRunPid) {
+        if (null === self::$runPid || getmypid() !== self::$runPid) {
             return null;
         }
 
@@ -184,9 +194,19 @@ final class Application
         // Memory exhausted leaves none to print with: the reserve makes room.
         self::$memoryReserve = null;
 
-        $output = self::$jsonRunOutput;
+        $output = self::$runOutput;
         $error = error_get_last();
-        if (null === $output || $output->hasWrittenDocument() || null === $error || 0 === ($error['type'] & self::FATAL_ERRORS)) {
+        if (null === $output || null === $error || 0 === ($error['type'] & self::FATAL_ERRORS)) {
+            return null;
+        }
+
+        if (!self::$jsonRun) {
+            $output->writeError($output->errorText('Error: Fatal error: '.$error['message'])."\n");
+
+            return CommandInterface::FAILURE;
+        }
+
+        if ($output->hasWrittenDocument()) {
             return null;
         }
 
@@ -265,11 +285,11 @@ final class Application
     }
 
     /**
-     * Records the JSON run reportFatalError() reports on, and sets aside
-     * what printing the envelope takes: a run that exhausts the memory has
-     * none left for it.
+     * Records the run reportFatalError() reports on, and sets aside what
+     * printing the error takes: a run that exhausts the memory has none
+     * left for it.
      */
-    private static function prepareFatalErrorReport(Output $output): void
+    private static function prepareFatalErrorReport(Output $output, bool $json): void
     {
         // PHP loads a class, and allocates the engine cache of a function,
         // the first time it is used: each costs memory a run that exhausted
@@ -277,11 +297,27 @@ final class Application
         // is recorded yet: the report returns at once. What is left to
         // allocate fits in the reserve, freed before it is needed.
         self::reportFatalError();
-        JsonDocument::error('', JsonDocument::STAGE_INTERNAL);
+        // The error line of a run without JSON takes methods of the output
+        // the run has loaded already.
+        if ($json) {
+            JsonDocument::error('', JsonDocument::STAGE_INTERNAL);
+        }
 
-        self::$jsonRunOutput = $output;
-        self::$jsonRunPid = getmypid();
+        self::$runOutput = $output;
+        self::$runPid = getmypid();
+        self::$jsonRun = $json;
         self::$memoryReserve = str_repeat('x', self::MEMORY_RESERVE);
+    }
+
+    /**
+     * The run is over: nothing is left for reportFatalError() to report.
+     */
+    private static function endFatalErrorReport(): void
+    {
+        self::$runOutput = null;
+        self::$runPid = null;
+        self::$jsonRun = false;
+        self::$memoryReserve = null;
     }
 
     /**

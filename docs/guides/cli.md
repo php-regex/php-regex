@@ -2336,6 +2336,16 @@ target PHP of 7.2 or earlier, which ships PCRE1: one named outright, or a
 scanned. `regex` run without a command prints the help and exits
 with 2, as `regex help` with an unknown command does.
 
+A command that PHP stops with a fatal error (`memory_limit`, a time limit)
+exits with 1, not PHP's 255. With `--format=json` it prints the
+[error envelope](../reference/json-output.md#the-error-envelope), stage
+`internal`. Otherwise PHP's own message stays where `display_errors` sends
+it, and stderr gets the error line, as for any other failure:
+
+```text
+Error: Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to allocate 2097152 bytes)
+```
+
 For `lint`, code 2 also covers the paths it is given, as it does for
 Symfony's and Laravel's `regex:lint`:
 
@@ -2362,9 +2372,11 @@ reading it never gets an empty file. The error line goes to stderr, and
 stdout holds the error in the format asked for:
 
 - `github`: one `::error` annotation, on the file or directory the error
-  names when it names one (`::error file=missing::Path not found: missing`);
+  names when it names one (`::error file=missing::Path not found: missing`),
+  the `regex.json` an error of the configuration comes from included;
 - `checkstyle`: one `<error severity="error">`, in a `<file>` named after
-  the file or directory the error names, `.` when it names none;
+  the file or directory the error names (the `regex.json` an error of the
+  configuration comes from), `.` when it names none;
 - `junit`: one failing test case, the error as its message.
 
 The exit code is the run's. The console format prints the error on stderr

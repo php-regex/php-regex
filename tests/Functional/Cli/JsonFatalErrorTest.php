@@ -69,10 +69,14 @@ final class JsonFatalErrorTest extends TestCase
         $this->assertStringContainsString('Maximum execution time', $stderr);
     }
 
+    /**
+     * A console run keeps PHP's message, and adds the error line every
+     * failure has, exit code 1.
+     */
     #[Test]
     public function test_fatal_error_in_console_mode_keeps_the_message_of_php(): void
     {
-        [$exitCode, $stdout] = $this->runRegexProcess([
+        [$exitCode, $stdout, $stderr] = $this->runRegexProcess([
             'redos', '/(a+)+$/',
             '--input', 'aaaaaaaaaaaaaaaaaa!',
             '--jit', '0',
@@ -81,8 +85,10 @@ final class JsonFatalErrorTest extends TestCase
             '--time-limit', '1',
         ]);
 
-        $this->assertSame(255, $exitCode, $stdout);
+        $this->assertSame(1, $exitCode, $stdout.$stderr);
         $this->assertNull(json_decode($stdout, true));
+        $this->assertStringContainsString('Maximum execution time', $stdout.$stderr);
+        $this->assertStringContainsString("Error: Fatal error: Maximum execution time of 1 second exceeded\n", $stderr);
     }
 
     /**
@@ -110,6 +116,23 @@ final class JsonFatalErrorTest extends TestCase
         $this->assertSame('internal', $document['stage']);
         $this->assertIsString($document['error']);
         $this->assertStringContainsString('Allowed memory size', (string) $document['error']);
+    }
+
+    /**
+     * A run that does not ask for JSON says it ran out of memory as a run
+     * with workers says it: one error line on stderr, PHP's words, exit
+     * code 1 where PHP's own was 255. PHP's message stays where
+     * display_errors sends it.
+     */
+    #[Test]
+    public function test_memory_exhaustion_in_console_mode_says_so_on_stderr_and_exits_with_1(): void
+    {
+        [$exitCode, $stdout, $stderr] = $this->runFatalRun('console');
+
+        $this->assertSame(1, $exitCode, $stdout.$stderr);
+        $this->assertMatchesRegularExpression('/^Error: Fatal error: Allowed memory size of \d+ bytes exhausted \(tried to allocate \d+ bytes\)$/m', $stderr);
+        $this->assertSame(1, substr_count($stderr, 'Error: '), $stderr);
+        $this->assertStringContainsString('Allowed memory size', $stdout, 'PHP\'s own message is gone.');
     }
 
     /**

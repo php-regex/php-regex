@@ -106,7 +106,7 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
 
         $lintConfigResult = $this->configLoader->load();
         if (null !== $lintConfigResult->error) {
-            return $this->fail($output, $documentFormat, $lintConfigResult->error, JsonDocument::STAGE_CONFIG, self::INVALID);
+            return $this->fail($output, $documentFormat, $lintConfigResult->error, JsonDocument::STAGE_CONFIG, self::INVALID, $lintConfigResult->errorFile);
         }
 
         $lintDefaults = $this->defaultsBuilder->build($lintConfigResult->config);

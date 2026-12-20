@@ -43,6 +43,7 @@ final class LintFailureDocumentTest extends TestCase
         foreach (['checkstyle', 'junit', 'github'] as $format) {
             yield $format.', a path that does not exist' => ['format' => $format, 'failure' => 'missing path'];
             yield $format.', a directory it cannot read' => ['format' => $format, 'failure' => 'unreadable directory'];
+            yield $format.', a regex.json it cannot take' => ['format' => $format, 'failure' => 'invalid config'];
         }
     }
 
@@ -55,6 +56,13 @@ final class LintFailureDocumentTest extends TestCase
         if ('missing path' === $failure) {
             [$exitCode, $stdout, $stderr] = $this->runRegex(['lint', 'src', 'missing', '--format='.$format, '--jobs=1']);
             [$message, $file, $expectedExitCode] = ['Path not found: missing', 'missing', 2];
+        } elseif ('invalid config' === $failure) {
+            // The error is set on the file it comes from, named as the
+            // message names it.
+            $this->assertNotFalse(file_put_contents($project.'/regex.json', '{"bogus": true}'));
+            $config = (getcwd() ?: '.').'/regex.json';
+            [$exitCode, $stdout, $stderr] = $this->runRegex(['lint', 'src', '--format='.$format, '--jobs=1']);
+            [$message, $file, $expectedExitCode] = ['Unknown key "bogus" in '.$config.'.', $config, 2];
         } else {
             $this->assertTrue(chmod($project.'/var/cache', 0o000));
 
