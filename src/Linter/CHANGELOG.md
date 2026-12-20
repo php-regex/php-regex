@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The hint of `regex.lint.flag.override` names the modifier the inline
+   group turns off and where it is set: for `/(?-i:numeric)/i`, the `i`
+   after the closing delimiter sets the flag for the whole pattern, and
+   `-i` turns it off there; the modifier can go, set as `(?i:...)` on the
+   groups that need it.
  * `regex.lint.charclass.suspiciousRange` reads more than a range of two
    letters. It reports a range from a digit to a letter, `[0-z]`, which
    takes in the punctuation between them, and a range with a punctuation
@@ -1162,3 +1167,10 @@ CHANGELOG
  * `regex.lint.unicode.propertyWithoutU` quotes the property with the
    spaces the pattern writes before its `^`, on one line: `/\p{ ^L}/` is
    quoted `\p{ ^L}`, where it was `\p{^L}`.
+ * `regex.lint.compat.jitCrash`, an error on by default, reports a pattern
+   the JIT of the target's PCRE2 crashes on: on 10.47 to 10.49, a capturing
+   group repeated possessively without an upper bound that holds a call
+   returning it, as `/(a(?R(1)))*+b/` (advisory GHSA-xp6h-2mfg-88g9, fixed
+   in 10.50), and `{2,}+`, the shape of the fix's regression test: a
+   bounded repeat, an atomic group and a pattern that starts with
+   `(*NO_JIT)` are left alone.

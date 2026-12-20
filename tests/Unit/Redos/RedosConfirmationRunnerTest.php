@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Redos;
 
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Redos\ConfirmationOptions;
 use PHPRegex\Redos\ConfirmationRunner;
 use PHPRegex\Redos\RedosAnalysis;
@@ -20,6 +21,8 @@ use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSeverity;
+use PHPRegex\Tests\Support\JitInAFreshProcess;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -28,6 +31,8 @@ use PHPUnit\Framework\TestCase;
 
 final class RedosConfirmationRunnerTest extends TestCase
 {
+    use PcreGates;
+
     /**
      * Oracle: without the JIT, "^(a+)+$" over twenty-one "a" and a "!" fails
      * with no error under a billion backtracks, and takes tens of
@@ -205,6 +210,48 @@ final class RedosConfirmationRunnerTest extends TestCase
         $this->assertSame('1', $confirmation->jitSetting);
         $this->assertLessThan(5.0, $seconds);
         $this->assertSame($jit, (string) \ini_get('pcre.jit'), 'The ini is left as it was found.');
+    }
+
+    /**
+     * A pattern holding "(*SKIP:NAME)" and a call that returns groups is
+     * replayed without the JIT where the running PCRE2 is 10.47 to 10.49,
+     * whose JIT writes out of bounds on a possessive group such a call
+     * returns (advisory GHSA-xp6h-2mfg-88g9), and its confirmation says
+     * so. Oracle (the backtrack limit of the options): the interpreter
+     * gives up at the limit on fifty letters then "!", and the JIT brings
+     * PHP down on "(a(?R(1)))*+b".
+     */
+    #[Test]
+    public function test_a_pattern_skipping_to_a_name_that_holds_a_call_returning_groups_is_replayed_without_the_jit_of_pcre2_10_47_to_10_49(): void
+    {
+        $pattern = '/(?:a|a)+(*SKIP:x)$(?(DEFINE)(c(?1(1))))/';
+        $this->requiresPcre2('10.47', $pattern);
+
+        $running = PcreTarget::runtime();
+        $writesOutOfBounds = !$running->pcreAtLeast('10.50');
+        if ($writesOutOfBounds && self::runsTheJit()) {
+            $this->assertFalse(JitInAFreshProcess::answers('/(a(?R(1)))*+b/', 'aaab'), 'Oracle: the JIT brings PHP down.');
+        }
+
+        $limit = (string) \ini_get('pcre.backtrack_limit');
+        \ini_set('pcre.backtrack_limit', '100000');
+
+        try {
+            $oracle = @preg_match(PcreInterpreter::pattern($pattern), str_repeat('a', 50).'!');
+            $oracleError = preg_last_error();
+        } finally {
+            \ini_set('pcre.backtrack_limit', $limit);
+        }
+        $this->assertSame([false, \PREG_BACKTRACK_LIMIT_ERROR], [$oracle, $oracleError], 'Oracle: the interpreter gives up at the limit.');
+
+        $confirmation = (new ConfirmationRunner())->confirm($pattern, new RedosAnalysis(RedosSeverity::Critical, 10));
+
+        $this->assertTrue($confirmation->confirmed);
+        $this->assertSame('backtrack_limit', $confirmation->evidence);
+        $this->assertSame($writesOutOfBounds ? '0' : '1', $confirmation->jitSetting);
+
+        // The JIT oracle needs a PCRE2 whose JIT faults, the JIT on.
+        $this->requiresJit($pattern);
     }
 
     /**

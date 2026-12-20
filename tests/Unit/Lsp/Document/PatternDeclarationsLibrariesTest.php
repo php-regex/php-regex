@@ -136,6 +136,82 @@ final class PatternDeclarationsLibrariesTest extends TestCase
         $this->assertSame(['App\grep#1$regex'], $declarations->specs());
     }
 
+    /**
+     * A package Composer links from a path repository gives the project what
+     * Composer autoloads from it, as `regex lint` reads it: the paths of the
+     * "autoload" of its composer.json, not its "autoload-dev", nor the rest
+     * of its working copy, nor the Composer installation it is developed
+     * with. Those are the files read, and the only ones counted against the
+     * file limit: a working copy of thousands of files is no longer walked.
+     */
+    #[Test]
+    public function test_a_linked_package_is_read_at_its_autoload_paths(): void
+    {
+        $this->write('packages/lib/composer.json', '{"autoload": {"psr-4": {"App\\\\": "src/"}, "files": ["helpers.php"]}, "autoload-dev": {"psr-4": {"App\\\\Tests\\\\": "tests/"}}}');
+        $this->write('packages/lib/src/Grep.php', self::GREP);
+        $this->write('packages/lib/helpers.php', str_replace('grep', 'helper', self::GREP));
+        $this->write('packages/lib/tests/Dev.php', str_replace('grep', 'dev', self::GREP));
+        $this->write('packages/lib/vendor/composer/installed.json', '{"packages": []}');
+        for ($i = 0; $i < 20; $i++) {
+            $this->write('packages/lib/vendor/acme/dep/F'.$i.'.php', str_replace('grep', 'dep'.$i, self::GREP));
+        }
+        $this->write('packages/lib/corpus/Corpus.php', str_replace('grep', 'corpus', self::GREP));
+        mkdir($this->root.'/vendor/acme', 0o700, true);
+        symlink($this->root.'/packages/lib', $this->root.'/vendor/acme/lib');
+
+        $declarations = new PatternDeclarations(2);
+
+        $this->assertTrue($declarations->scanLibraries($this->root.'/vendor'), 'Two files are read: the autoloaded ones.');
+        $this->assertSame(['App\grep#1$regex', 'App\helper#1$regex'], $declarations->specs());
+    }
+
+    /**
+     * A file saved in a linked package is read again where the scan read
+     * it, whatever its suffix, as Composer loads a file its "autoload"
+     * names; one the scan left out, as its "autoload-dev" is, stays out.
+     */
+    #[Test]
+    public function test_a_saved_file_of_a_linked_package_is_read_as_the_scan_reads_it(): void
+    {
+        $this->write('packages/lib/composer.json', '{"autoload": {"psr-4": {"App\\\\": "src/"}, "files": ["helpers.inc"]}, "autoload-dev": {"psr-4": {"App\\\\Tests\\\\": "tests/"}}}');
+        $this->write('packages/lib/src/Grep.php', self::GREP);
+        $this->write('packages/lib/helpers.inc', str_replace('grep', 'helper', self::GREP));
+        $this->write('packages/lib/tests/Dev.php', self::GREP);
+        mkdir($this->root.'/vendor/acme', 0o700, true);
+        symlink($this->root.'/packages/lib', $this->root.'/vendor/acme/lib');
+
+        $declarations = new PatternDeclarations();
+        $declarations->scanLibraries($this->root.'/vendor');
+        $this->assertSame(['App\grep#1$regex', 'App\helper#1$regex'], $declarations->specs());
+
+        $this->assertTrue($declarations->readFile($this->root.'/vendor/acme/lib/helpers.inc', str_replace('grep', 'helper', self::GREP_FIRST)));
+        $this->assertSame(['App\grep#1$regex', 'App\helper#0$pattern'], $declarations->specs());
+
+        $this->assertFalse($declarations->readFile($this->root.'/vendor/acme/lib/tests/Dev.php', str_replace('grep', 'dev', self::GREP)));
+        $this->assertSame(['App\grep#1$regex', 'App\helper#0$pattern'], $declarations->specs());
+
+        $this->assertTrue($declarations->readFile($this->write('vendor/acme/other/Other.php', str_replace('grep', 'other', self::GREP))), 'A package installed in vendor/ is read whole.');
+    }
+
+    /**
+     * A linked directory with no composer.json is read whole, as `regex
+     * lint` reads it, but not the Composer installation it holds.
+     */
+    #[Test]
+    public function test_a_linked_directory_without_a_manifest_skips_its_composer_installation(): void
+    {
+        $this->write('packages/lib/src/Grep.php', self::GREP);
+        $this->write('packages/lib/vendor/composer/installed.json', '{"packages": []}');
+        $this->write('packages/lib/vendor/acme/dep/Dep.php', str_replace('grep', 'dep', self::GREP));
+        mkdir($this->root.'/vendor/acme', 0o700, true);
+        symlink($this->root.'/packages/lib', $this->root.'/vendor/acme/lib');
+
+        $declarations = new PatternDeclarations(1);
+
+        $this->assertTrue($declarations->scanLibraries($this->root.'/vendor'));
+        $this->assertSame(['App\grep#1$regex'], $declarations->specs());
+    }
+
     #[Test]
     public function test_the_library_scan_stops_at_the_file_limit(): void
     {

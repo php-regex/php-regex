@@ -17,6 +17,9 @@ use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
+use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
@@ -256,6 +259,27 @@ final class PcreTarget implements \JsonSerializable
         }
 
         return !$this->supports(PcreFeature::CallCapturesGivenBack) && self::bundledWith($this->phpVersionId)->release !== $this->release;
+    }
+
+    /**
+     * Whether the JIT of the PCRE2 judged may write out of bounds on the
+     * pattern. From 10.47, the first release that reads a call returning
+     * groups, through 10.49, the JIT sizes the frame of a possessive
+     * capturing group wrongly when a call inside it returns that group,
+     * and writes past it (advisory GHSA-xp6h-2mfg-88g9, fixed in 10.50);
+     * the interpreter is safe. Any call that returns groups counts, whatever
+     * the group around it: such a pattern is rare, and the shapes that
+     * fault are not all known.
+     *
+     * @internal the ReDoS confirmation and the redos command run such a pattern without the JIT
+     */
+    public function jitMayWriteOutOfBounds(RegexNode $tree): bool
+    {
+        if (!$this->supports(PcreFeature::CallsReturnCaptureGroups) || $this->supports(PcreFeature::JitSizesAGroupACallReturns)) {
+            return false;
+        }
+
+        return null !== NodeFinder::findFirst($tree, static fn (NodeInterface $node): bool => $node instanceof SubroutineNode && [] !== $node->returnedGroups);
     }
 
     /**

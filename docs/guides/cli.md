@@ -1614,7 +1614,8 @@ The input is the witness of a proven verdict, 32 pumps of an exponential one and
 what every match needs: `/(a+)+b/` runs on `"a" x 32 . "!b"`, where `"a" x 50 . "!"` would be rejected before any
 backtracking for want of a `b`. Without a proof, the input is built from the culprit the heuristics name.
 `--safe '<pattern>'` measures a fixed variant alongside, `--input` pins the subject,
-`--jit 0` forces the interpreter. See the [ReDoS analysis reference](../reference/redos-analysis.md#confirmed-mode) for
+`--jit 0` forces the interpreter, which also runs both patterns, and `PCRE JIT` says so, when one holds a call that
+returns groups on PCRE2 10.47 to 10.49, whose [JIT writes out of bounds](../concepts/pcre.md#a-jit-bug-in-pcre2-1047-to-1049) there. See the [ReDoS analysis reference](../reference/redos-analysis.md#confirmed-mode) for
 what a replay does and does not prove.
 
 `--repeat <n>` repeats the input n times between `--prefix` and `--suffix`. The repeated

@@ -123,7 +123,7 @@ final class InlineFlagsRule extends AbstractLintRule
                     \sprintf("Inline flag '-%s' in \"%s\"", $flag, SourceQuote::of($node, $context)),
                     $node->startPosition,
                     ' overrides a flag set globally.',
-                    'Consider removing the outer flag or limiting it to specific groups.',
+                    \sprintf("The '%1\$s' modifier after the closing delimiter sets the flag for the whole pattern, and '-%1\$s' turns it off here: drop the modifier and set '%1\$s' only on the groups that need it, as \"(?%1\$s:...)\".", $flag),
                     end: $node->getEndPosition(),
                 );
             }
