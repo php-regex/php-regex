@@ -102,6 +102,30 @@ final class PatternSourceContext
     }
 
     /**
+     * The files under a directory, walked with "/" on every host. A
+     * directory the lint excludes is not entered, since every file under it
+     * is excluded: one it cannot read, a cache another user wrote, does not
+     * stop the walk.
+     *
+     * @return \Generator<int, \SplFileInfo>
+     */
+    public function filesUnder(string $directory): \Generator
+    {
+        $walk = new \RecursiveIteratorIterator(new \RecursiveCallbackFilterIterator(
+            new \RecursiveDirectoryIterator(Path::fromHost($directory), \FilesystemIterator::SKIP_DOTS | \FilesystemIterator::UNIX_PATHS),
+            fn (\SplFileInfo $entry, string $path, \RecursiveDirectoryIterator $entries): bool => !$entries->hasChildren() || !$this->excludes(rtrim($path, '/').'/'),
+        ));
+
+        // Every entry the walk gives is the SplFileInfo the directory
+        // iterator makes by default.
+        foreach ($walk as $entry) {
+            if ($entry instanceof \SplFileInfo) {
+                yield $entry;
+            }
+        }
+    }
+
+    /**
      * The real path of each path the excludes name, written with "/"
      * separators, one that does not exist read as realPath() reads it: a
      * relative exclude is read from the directory the excludes are read
@@ -143,7 +167,9 @@ final class PatternSourceContext
         }
 
         $this->realBase ??= rtrim(self::realPath($this->excludeBase), '/').'/';
-        $real = self::realPath($file);
+        // A directory keeps the "/" that ends it, which an exclude naming
+        // it matches.
+        $real = self::realPath($file).(str_ends_with($file, '/') ? '/' : '');
 
         return str_starts_with($real, $this->realBase) ? substr($real, \strlen($this->realBase)) : $file;
     }

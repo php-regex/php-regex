@@ -104,6 +104,9 @@ CHANGELOG
    never above it, or the path of a file or a directory, behind `./` or
    absolute. A directory of the same name above the application, `vendor/`
    for Testbench's skeleton, left every rule out.
+ * `regex:lint` does not enter an excluded directory for the validation
+   rules: one it could not read, as a cache a container wrote as another
+   user, stopped the scan.
  * `regex:lint` reads a double-quoted validation rule as PHP decodes it, its
    `\u{…}`, `\x`, octal and `\$` escapes included:
    `"regex:/^[\u{0600}-\u{06FF}]+$/u"` was linted with its `\u`, which PCRE

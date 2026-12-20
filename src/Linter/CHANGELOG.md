@@ -596,6 +596,11 @@ CHANGELOG
    directory below a linted path only. A directory name is still matched
    anywhere under the linted paths, and any exclude still replaces the
    default `vendor`.
+ * A directory the lint excludes is not entered: one it cannot read, as a
+   cache a container wrote as another user, stopped `regex lint` with
+   `Failed to collect patterns` and exit code 1 even under
+   `--exclude=var/cache`. The Twig templates and Laravel's validation
+   rules are walked the same way.
  * A file named as a path to lint is read whatever its suffix: `regex lint
    bin/console` and `regex lint Legacy.PHP` found no pattern and passed. A
    directory is still walked for its `.php` files.
