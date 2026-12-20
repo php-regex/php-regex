@@ -35,9 +35,12 @@ measured.
 // ERROR on PCRE2 10.47 to 10.49 with pcre.jit=1: the process dies
 preg_match('/(a(?R(1)))*+b/', 'aaab');
 
-// PREFERRED: the same match, without the possessive quantifier
-preg_match('/(a(?R(1)))*b/', 'aaab');   // 1, "b"
+// PREFERRED: the same pattern, run by the interpreter
+preg_match('/(*NO_JIT)(a(?R(1)))*+b/', 'aaab');
 ```
 
-**Fix:** Drop the possessive quantifier, or the argument of the call that names the group around
-it; or start the pattern with `(*NO_JIT)`; or link PCRE2 10.50 or later.
+**Fix:** Start the pattern with `(*NO_JIT)`, which keeps its matches, or link PCRE2 10.50 or
+later. Dropping the possessive quantifier, or the argument of the call that names the group
+around it, also avoids the fault but may change what the pattern matches:
+`/(a|a(?R(1)))*+a/` finds nothing in `"a"`, where `/(a|a(?R(1)))*a/` matches it. Check such a
+rewrite against the subjects it must match.

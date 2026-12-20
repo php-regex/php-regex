@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Functional\Cli;
 use PHPRegex\Cli\Command\RedosCommand;
 use PHPRegex\Cli\GlobalOptions;
 use PHPRegex\Cli\Input;
+use PHPRegex\Parser\Engine\NoJit;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Engine\PcreError;
 use PHPRegex\Parser\PcreTarget;
@@ -94,6 +95,87 @@ final class RedosCommandJitCallArgumentsTest extends TestCase
     }
 
     /**
+     * A pattern whose body holds every delimiter "(*NO_JIT)" could move it
+     * to takes no verb: the command turns the JIT off for the run instead,
+     * so the crashing shape before the class runs in the interpreter there
+     * too.
+     */
+    #[Test]
+    public function test_a_call_returning_groups_with_no_room_for_the_verb_runs_without_the_jit(): void
+    {
+        $pattern = "_(a(?R(1)))*+b[)#~%!@;,\x01}{><[]_";
+        $this->requiresPcre2('10.47', $pattern);
+        $writesOutOfBounds = !PcreTarget::runtime()->pcreAtLeast('10.50');
+        $this->assertSame($pattern, NoJit::pattern($pattern), 'The verb finds no delimiter.');
+
+        // Oracle: the JIT brings PHP down on the pattern, the interpreter
+        // matches.
+        if ($writesOutOfBounds && self::runsTheJit()) {
+            $this->assertFalse(JitInAFreshProcess::answers($pattern, 'aaab)'), 'Oracle: the JIT brings PHP down.');
+        }
+        $jit = (string) ini_get('pcre.jit');
+        ini_set('pcre.jit', '0');
+
+        try {
+            $this->assertSame(1, preg_match($pattern, 'aaab)'));
+        } finally {
+            ini_set('pcre.jit', $jit);
+        }
+
+        [$exitCode, $stdout, $stderr] = self::redos([$pattern, '--format=json'], 'aaab)');
+
+        $this->assertSame(0, $exitCode, $stdout.$stderr);
+        $document = json_decode($stdout, true, 512, \JSON_THROW_ON_ERROR);
+        $this->assertIsArray($document);
+        $this->assertIsArray($document['runtime'] ?? null);
+        $this->assertSame(!$writesOutOfBounds, $document['runtime']['jit'] ?? null);
+        $this->assertIsArray($document['bench'] ?? null);
+        $this->assertIsArray($document['bench']['pattern'] ?? null);
+        $this->assertSame('match', $document['bench']['pattern']['result'] ?? null);
+
+        $this->requiresJit($pattern);
+    }
+
+    /**
+     * Where ini_set() is disabled too, nothing can keep the JIT of 10.47 to
+     * 10.49 off such a pattern: the command refuses it rather than bring
+     * PHP down.
+     */
+    #[Test]
+    public function test_a_call_returning_groups_the_jit_cannot_be_kept_off_is_refused(): void
+    {
+        $pattern = "_(a(?R(1)))*+b[)#~%!@;,\x01}{><[]_";
+        $this->requiresPcre2('10.47', $pattern);
+        $writesOutOfBounds = !PcreTarget::runtime()->pcreAtLeast('10.50');
+
+        // Oracle: PHP compiles the pattern, the interpreter matches.
+        $jit = (string) ini_get('pcre.jit');
+        ini_set('pcre.jit', '0');
+
+        try {
+            $this->assertSame(1, preg_match($pattern, 'aaab)'));
+        } finally {
+            ini_set('pcre.jit', $jit);
+        }
+
+        $process = proc_open(
+            [\PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'auto_prepend_file=', '-d', 'pcre.jit=1', '-d', 'disable_functions=ini_set', \dirname(__DIR__, 3).'/bin/regex', '--no-ansi', 'redos', $pattern, '--input', 'aaab)', '--iterations', '1', '--warmup', '0'],
+            ProcessPipes::descriptors(),
+            $pipes,
+        );
+        $this->assertIsResource($process);
+        [$stdout, $stderr] = ProcessPipes::drain($pipes);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+
+        // From 10.50 the JIT sizes the group, and the pattern runs under it.
+        $this->assertSame($writesOutOfBounds ? 2 : 0, proc_close($process), $stdout.$stderr);
+        if ($writesOutOfBounds) {
+            $this->assertStringContainsString('Error: The JIT of PCRE2 '.PcreTarget::runtime()->pcreVersion.' writes out of bounds on a call that returns groups, and neither "(*NO_JIT)" nor ini_set() can turn it off for this pattern.', $stdout.$stderr);
+        }
+    }
+
+    /**
      * A pattern without such a call runs under the JIT, as asked.
      */
     #[Test]
@@ -150,7 +232,8 @@ final class RedosCommandJitCallArgumentsTest extends TestCase
     #[Test]
     public function test_a_pattern_the_library_cannot_read_is_benchmarked_as_asked(): void
     {
-        $this->assertInstanceOf(PcreError::class, (new PcreEngine())->compile('/(/'), 'Oracle: PHP refuses "/(/".');
+        $this->assertFalse(@preg_match('/(/', ''), 'Oracle: PHP refuses "/(/".');
+        $this->assertInstanceOf(PcreError::class, (new PcreEngine())->compile('/(/'));
 
         [$exitCode, $stdout] = self::redosHere(['/(/']);
 
@@ -160,16 +243,17 @@ final class RedosCommandJitCallArgumentsTest extends TestCase
     }
 
     /**
-     * Runs "regex redos" on "aaab" with the JIT asked for.
+     * Runs "regex redos" on the subject, "aaab" unless given, with the JIT
+     * asked for.
      *
      * @param list<string> $arguments
      *
      * @return array{int, string, string}
      */
-    private static function redos(array $arguments): array
+    private static function redos(array $arguments, string $subject = 'aaab'): array
     {
         $process = proc_open(
-            [\PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'auto_prepend_file=', '-d', 'pcre.jit=1', \dirname(__DIR__, 3).'/bin/regex', '--no-ansi', 'redos', ...$arguments, '--input', 'aaab', '--iterations', '1', '--warmup', '0', '--jit', '1'],
+            [\PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'auto_prepend_file=', '-d', 'pcre.jit=1', \dirname(__DIR__, 3).'/bin/regex', '--no-ansi', 'redos', ...$arguments, '--input', $subject, '--iterations', '1', '--warmup', '0', '--jit', '1'],
             ProcessPipes::descriptors(),
             $pipes,
         );

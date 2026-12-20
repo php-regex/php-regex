@@ -130,6 +130,18 @@ final class RedosCommand extends AbstractCommand implements JsonCommandInterface
         $engine = new PcreEngine();
         $run = static fn (string $pattern): string => $offTheJit ? $engine->prepare($pattern) : $pattern;
 
+        // A pattern whose body holds every delimiter the verb could move it
+        // to is prepared unchanged: the setting keeps the JIT off then, and
+        // where it cannot be changed, the pattern is not run.
+        if ($offTheJit) {
+            $previous = \function_exists('ini_set') ? ini_set('pcre.jit', '0') : false;
+            if (false !== $previous) {
+                $saved['pcre.jit'] ??= $previous;
+            } elseif ($run($pattern) === $pattern || (null !== $safePattern && $run($safePattern) === $safePattern)) {
+                return $this->unusable($output, 'The JIT of PCRE2 '.$runtime->pcreVersion.' writes out of bounds on a call that returns groups, and neither "(*NO_JIT)" nor ini_set() can turn it off for this pattern.', $json);
+            }
+        }
+
         $subject = RedosInput::from($arguments, $regex);
         if (\is_string($subject)) {
             return $this->unusable($output, $subject, $json);

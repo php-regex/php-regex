@@ -293,7 +293,10 @@ final class PatternDeclarations
             return false;
         }
 
-        if ($library && !$this->isPhpFile($path)) {
+        // A library file is read again where the scan read it, whatever its
+        // suffix: a linked package gives what Composer autoloads from it,
+        // and the rest of its working copy stays out as the scan left it.
+        if ($library && !isset($this->libraryPaths[$path]) && (!$this->isPhpFile($path) || (!$workspace && $this->inALinkedPackage($path)))) {
             return false;
         }
 
@@ -503,6 +506,25 @@ final class PatternDeclarations
     public function readsWorkspacePath(string $path): bool
     {
         return $this->inWorkspace($path);
+    }
+
+    /**
+     * Whether a library path is reached through a linked directory: a
+     * directory between it and the libraries' directory whose real path is
+     * not under its parent's, as a link, or a junction on Windows, resolves.
+     */
+    private function inALinkedPackage(string $path): bool
+    {
+        $root = (string) $this->libraryDirectory;
+        for ($directory = \dirname($path); str_starts_with($directory, $root.'/'); $directory = \dirname($directory)) {
+            $real = realpath($directory);
+            $parent = realpath(\dirname($directory));
+            if (false !== $real && false !== $parent && $real !== rtrim($parent, \DIRECTORY_SEPARATOR).\DIRECTORY_SEPARATOR.basename($directory)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

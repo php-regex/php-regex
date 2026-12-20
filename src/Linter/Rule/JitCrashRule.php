@@ -89,7 +89,7 @@ final class JitCrashRule extends AbstractLintRule
             \sprintf('%s repeated with "%s+" holds "%s", a call that returns it,', Ascii::upperFirst($label), $node->quantifier, SourceQuote::of($call, $context)),
             $node->startPosition,
             \sprintf(': the JIT of PCRE2 %s writes out of bounds on it and may crash PHP (advisory GHSA-xp6h-2mfg-88g9, fixed in PCRE2 10.50).', $target->pcreVersion),
-            'Drop the possessive quantifier, or the argument of the call that names the group; or start the pattern with "(*NO_JIT)".',
+            'Start the pattern with "(*NO_JIT)", which keeps its matches; dropping the possessive quantifier, or the argument of the call that names the group, may change them.',
             LintSeverity::Error,
             $node->getEndPosition(),
         )];

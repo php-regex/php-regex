@@ -23,6 +23,7 @@ use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Parser\Analysis\CharSetAnalyzer;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
@@ -95,24 +96,32 @@ final class JitCrashRuleTest extends TestCase
      * crash to corrupt memory, so the rule reports it as the advisory names
      * it.
      *
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, subject: string, matched: int}>
      */
     public static function provideShapesTheFixTests(): iterable
     {
-        yield 'twice at least' => ['pattern' => '/(?:(a)((?1(2))){2,}+X|k)/'];
-        yield 'twice at least, a recursion' => ['pattern' => '/(a(?R(1))){2,}+b/'];
-        yield 'three times at least' => ['pattern' => '/(a(?R(1))){3,}+b/'];
+        yield 'twice at least' => ['pattern' => '/(?:(a)((?1(2))){2,}+X|k)/', 'subject' => 'aaaak', 'matched' => 1];
+        yield 'twice at least, a recursion' => ['pattern' => '/(a(?R(1))){2,}+b/', 'subject' => 'aaab', 'matched' => 0];
+        yield 'three times at least' => ['pattern' => '/(a(?R(1))){3,}+b/', 'subject' => 'aaab', 'matched' => 0];
     }
 
     #[Test]
     #[DataProvider('provideShapesTheFixTests')]
-    public function test_a_repeat_without_an_upper_bound_the_fix_tests_is_an_error(string $pattern): void
+    public function test_a_repeat_without_an_upper_bound_the_fix_tests_is_an_error(string $pattern, string $subject, int $matched): void
     {
+        // Oracle: the interpreter compiles the shape and answers on it.
+        if (PcreTarget::runtime()->supports(PcreFeature::CallsReturnCaptureGroups)) {
+            $this->assertSame($matched, preg_match(self::interpreted($pattern), $subject), $pattern);
+        }
+
         $issues = self::issues($pattern, '10.49');
 
         $this->assertCount(1, $issues, $pattern);
         $this->assertSame(LintSeverity::Error, $issues[0]->severity);
         $this->assertCount(0, self::issues($pattern, '10.50'), $pattern);
+
+        // On an older engine, everything above but the oracle has run.
+        $this->requiresPcre2('10.47', $pattern);
     }
 
     /**
@@ -185,7 +194,7 @@ final class JitCrashRuleTest extends TestCase
             'Capturing group 1 "(a(?R(1)))" repeated with "*+" holds "(?R(1))", a call that returns it, at offset 1: the JIT of PCRE2 10.49 writes out of bounds on it and may crash PHP (advisory GHSA-xp6h-2mfg-88g9, fixed in PCRE2 10.50).',
             $issues[0]->message,
         );
-        $this->assertSame('Drop the possessive quantifier, or the argument of the call that names the group; or start the pattern with "(*NO_JIT)".', $issues[0]->hint);
+        $this->assertSame('Start the pattern with "(*NO_JIT)", which keeps its matches; dropping the possessive quantifier, or the argument of the call that names the group, may change them.', $issues[0]->hint);
         $this->assertSame([1, 13], [$issues[0]->offset, $issues[0]->end]);
     }
 

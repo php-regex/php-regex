@@ -85,7 +85,9 @@ What this library does about it:
 
 - The ReDoS confirmation and the `redos` command run a pattern holding any
   call that returns groups without the JIT when the running PCRE2 is 10.47
-  to 10.49, whatever its shape.
+  to 10.49, whatever its shape. The `redos` command turns `pcre.jit` off for
+  the run as well, and refuses the pattern where `ini_set()` is disabled and
+  `(*NO_JIT)` finds no delimiter to move the pattern to.
 - The lint reports each shape that crashes as an error,
   [`regex.lint.compat.jitCrash`](../reference/rules/pattern-the-jit-crashes-on.md),
   when the project's target runs PCRE2 10.47 to 10.49: it reads the pattern,

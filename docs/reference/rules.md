@@ -333,7 +333,7 @@ at 0; an info, `style` included, is printed under an `INFO` badge and leaves the
 | Complexity  | `regex.lint.complexity`                                                                   | warning  | Split the pattern                 |
 | ReDoS       | `regex.lint.redos` (in PHPStan too)                                                       | warning; error when `--redos-mode=confirmed` reproduces a verdict at `high` or above or proves one it cannot replay | Use possessive quantifiers |
 | Targets     | `regex.lint.compat.meaningChanges`                                                        | warning  | Write it alike for every PHP      |
-| Targets     | `regex.lint.compat.jitCrash`                                                              | error    | Drop the possessive quantifier    |
+| Targets     | `regex.lint.compat.jitCrash`                                                              | error    | Start the pattern with `(*NO_JIT)` |
 | ReDoS       | `regex.lint.redos.search` (in PHPStan too)                                                | warning in every mode; ReDoS severity `medium`, shown from `--redos-threshold=medium` | Anchor the pattern or bound the run |
 | Sources     | `regex.lint.source.unreadable`                                                       | error    | A source file could not be read, so its patterns were not linted — fix what the message names: raise `memory_limit`, or exclude the file |
 | Sources     | `regex.lint.source.dynamic` (under `--report-dynamic`)                               | info     | The pattern comes from elsewhere: validate it where it enters the program |
