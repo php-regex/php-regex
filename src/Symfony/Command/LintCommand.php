@@ -179,7 +179,8 @@ final class LintCommand extends Command
         $jobs = $input->getOption('jobs');
 
         return (new ConsoleLintRunner($this->formatterRegistry))->run(new ConsoleLintRequest(
-            format: \is_string($format) ? $format : 'console',
+            // --format with no value names no format.
+            format: \is_string($format) ? $format : ($input->hasParameterOption(['--format'], true) ? '' : 'console'),
             paths: $configured ? $this->fromProject($this->defaultPaths) : $givenPaths,
             pathsSetting: $configured ? 'php_regex.paths' : null,
             exclude: self::stringList($input->getOption('exclude')),
@@ -220,6 +221,9 @@ final class LintCommand extends Command
             ),
             invalidOptionPrefix: 'Invalid option: ',
             version: Regex::VERSION,
+            // --exclude with no value names no path: never an empty list,
+            // which would lint what the configured excludes leave out.
+            usageError: self::bareExclude($input) ? 'Missing value for --exclude.' : null,
         ), $output);
     }
 
@@ -239,6 +243,17 @@ final class LintCommand extends Command
         }
 
         return array_map(static fn (string $path): string => RelativePathHelper::absolutize($path, $projectDir), $paths);
+    }
+
+    /**
+     * Whether --exclude is written without a value: the console gives it
+     * as null, where "--exclude=" gives an empty path.
+     */
+    private static function bareExclude(InputInterface $input): bool
+    {
+        $exclude = $input->getOption('exclude');
+
+        return $input->hasParameterOption(['--exclude'], true) && \is_array($exclude) && \in_array(null, $exclude, true);
     }
 
     /**

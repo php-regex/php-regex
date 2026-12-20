@@ -83,6 +83,10 @@ final class ConsoleLintRunner
     private function lint(ConsoleLintRequest $request, string $format, OutputInterface $output, OutputInterface $errors): int
     {
         $console = self::FORMAT_CONSOLE === $format;
+        if (null !== $request->usageError) {
+            throw new LintRunFailureException($request->usageError, JsonDocument::STAGE_USAGE, LintRunFailureException::EXIT_INVALID);
+        }
+
         // --jobs and --min-savings are read before the paths, and the paths
         // before the target, as `regex lint` reads them.
         $jobs = self::jobs($request->jobs);

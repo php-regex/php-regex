@@ -94,6 +94,35 @@ final class UsageErrorExitCodeTest extends LaravelTestCase
         $this->assertStringContainsString('The --jobs value must be a positive integer.', json_encode($document, \JSON_THROW_ON_ERROR));
     }
 
+    /**
+     * A --jobs or a --min-savings written on the command line without its
+     * value is no number either, and an --exclude no path: refused as
+     * `regex lint` and Symfony's regex:lint refuse it, never read as the
+     * default.
+     */
+    #[Test]
+    #[DataProvider('provideBareOptions')]
+    public function test_a_number_option_written_without_its_value_is_refused(string $option, string $message): void
+    {
+        $this->assertSame(2, Artisan::call('regex:lint app --no-routes --no-validators '.$option));
+        $this->assertStringContainsString($message, Artisan::output());
+
+        $this->assertSame(2, Artisan::call('regex:lint app --no-routes --no-validators --format=json '.$option));
+        $this->assertSame(['error' => $message, 'stage' => 'usage'], json_decode(Artisan::output(), true, flags: \JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @return iterable<string, array{option: string, message: string}>
+     */
+    public static function provideBareOptions(): iterable
+    {
+        yield '--jobs' => ['option' => '--jobs', 'message' => 'The --jobs value must be a positive integer.'];
+        yield '-j' => ['option' => '-j', 'message' => 'The --jobs value must be a positive integer.'];
+        yield '--min-savings' => ['option' => '--min-savings', 'message' => 'The --min-savings value must be a non-negative integer.'];
+        // Never an empty list, which would lint the default excludes too.
+        yield '--exclude' => ['option' => '--exclude', 'message' => 'Missing value for --exclude.'];
+    }
+
     #[Test]
     #[DataProvider('provideFormats')]
     #[WithConfig('php-regex.php_version', 'eight')]

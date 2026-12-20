@@ -226,6 +226,9 @@ final class PackageManifestTest extends TestCase
             'Toolkit\Report\ConsoleReportFormatter', 'Toolkit\Report\JsonReportFormatter', 'Toolkit\Report\SectionedReport',
             'Toolkit\Routing\RouteConflictAnalyzer', 'Toolkit\Routing\RouteConflictSection', 'Toolkit\Routing\RouteDefinition',
             'Toolkit\Routing\RouteTable',
+            // regex:routes --show-constraints prints a constraint as the
+            // Symfony reports print a pattern.
+            'Toolkit\Report\ReportMarkup',
             // A php_version of another type is refused in lint's words,
             // naming the Composer constraint it takes.
             'Linter\Config\TargetSpec',

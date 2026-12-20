@@ -242,3 +242,20 @@ CHANGELOG
    was refused). A list where one value goes, or a boolean, is a usage
    error naming the option, exit code 2, where it was ignored: `The
    "--format" option takes a string, array given.`
+ * A `max_pattern_length` or a `max_lookbehind_length` the parser refuses
+   stops the `regex:*` commands with exit code 2 and the setting named,
+   `Invalid config/php-regex.php: "max_pattern_length" must be a positive
+   integer.`, where `regex:routes` resolved the `Regex` service as artisan
+   started and every artisan command stopped on its exception.
+ * `regex:lint --jobs`, `-j`, `--min-savings` or `--exclude` written
+   without a value is a usage error that exits with 2, as `regex lint` and
+   Symfony's `regex:lint` refuse it, where the run took the default.
+ * A `cache.store` the application cannot give stops the `regex:*`
+   commands with exit code 2 and the setting named, `Invalid
+   config/php-regex.php: "cache.store" names a cache store the application
+   cannot give: Cache store [redis2] is not defined.`, where they stopped on
+   the cache manager's exception.
+ * `regex:routes --show-constraints` prints a constraint, and the error
+   under it, as written, as the Symfony reports print a pattern: a console
+   tag in it stays text, and a backslash before a `<` or at its end stays a
+   backslash.

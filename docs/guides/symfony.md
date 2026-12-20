@@ -130,8 +130,10 @@ for one of `php_regex.paths`, which the message names.
 A value the bundle cannot read stops the container compile with the key
 named: an unknown ReDoS threshold, a `php_version` that is no version and
 no range `regex lint --php-version` takes, a `pcre_version` that is no
-release, a `complexity.threshold` or an `optimizations.min_savings` below 1. `safe` and `unknown` are not thresholds:
-they are the verdicts a pattern gets.
+release, a `max_pattern_length`, a `complexity.threshold` or an
+`optimizations.min_savings` below 1, or a negative `max_lookbehind_length`.
+`safe` and `unknown` are not thresholds: they are the verdicts a pattern
+gets.
 
 `redos.ignored_patterns` lists patterns, fragments of patterns or whole
 regexes the risk analysis skips, such as the requirement constants of
@@ -391,14 +393,15 @@ Each one is read as the pattern Symfony runs:
   makes it non-capturing), or a named one where the router drops its name,
   are not reported.
 - A security `path` (in `access_control` or as a firewall `pattern`) is
-  matched with `{...}s`, and a `host` with `{...}i`, as written and without
+  matched with `{...}sD`, and a `host` with `{...}i`, as written and without
   anchors: `path: /api` matches `/v1/api` too, and a space or a line feed
   at either end is part of the pattern, so `' ^/admin'` matches no path.
   `symfony/http-foundation` adds the `s` to a path since 6.4.46, 7.4.19
-  and 8.1.7, and never on 8.0: a path is read with the `s` where the
-  application's release adds it, and without it elsewhere, so that `.`
-  takes the line feed a request path decodes `%0A` to only where Symfony
-  lets it. An `access_control` path or host of `""` or `"0"` is none, as
+  and 8.1.7, and never on 8.0, and the `D` since 6.4.53, 7.4.26, 8.1.14
+  and 8.2.1: a path is read with each modifier where the application's
+  release adds it, and without it elsewhere, so that `.` takes the line
+  feed a request path decodes `%0A` to, and `$` the one that ends it, only
+  where Symfony lets them. An `access_control` path or host of `""` or `"0"` is none, as
   the security bundle reads it. The options a path opens with,
   `(*UTF)` or `(*LIMIT_MATCH=1000)`, are read there, as PCRE reads them,
   and a path ending on a comment of the `x` flag or on a `\Q` left open
@@ -534,8 +537,10 @@ command does not list them one by one:
 
 Every command is listed by `bin/console list`, and takes these arguments
 and options. `regex:lint` refuses a `--jobs` that is not a whole number of 1
-or more, and a `--min-savings` that is not a whole number of 0 or more, with
-exit code 2 and stage `usage` in the JSON envelope, as `regex lint` does.
+or more, a `--min-savings` that is not a whole number of 0 or more, and a
+`--format` or an `--exclude` written without a value (`Missing value for
+--exclude.`), with exit code 2 and stage `usage` in the JSON envelope, as
+`regex lint` does.
 
 | Command | Arguments | Options |
 |---|---|---|
