@@ -30,6 +30,10 @@ bash build/generate.sh
      `serialize()` and the structural fingerprint see;
    - `DowngradeLeftoversRector`: the `null;` statements and the
      `iterator_to_array()` fallbacks of array spreads the twin does not need;
+   - `StableSortRector`: each `usort()` calls the twin's `StableSort`,
+     which keeps the order of the items the comparator ties, as PHP 8.0
+     does and PHP 7.4 does not; a `uasort()` or a `uksort()` stops the
+     build;
    - `NamedArgumentLeftRector`: a named argument the downgrade leaves, on a
      closure or a callable it cannot resolve, stops the build.
 3. `restore-docblock-types.php` writes back as PHPDoc each native type the

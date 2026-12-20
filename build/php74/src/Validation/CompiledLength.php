@@ -1756,7 +1756,7 @@ final class CompiledLength
             return [\PHP_INT_MAX, [], true];
         }
 
-        usort($found, static fn (array $a, array $b): int => $a[0]->getStartPosition() <=> $b[0]->getStartPosition());
+        \PHPRegex\Parser\StableSort::usort($found, static fn (array $a, array $b): int => $a[0]->getStartPosition() <=> $b[0]->getStartPosition());
         $closesEarly = $this->target->supports(PcreFeature::LookbehindInLookaheadMeasured());
         $skipped = [];
         foreach ($found as [$define, , $inLookbehind, $first]) {

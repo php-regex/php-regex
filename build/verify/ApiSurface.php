@@ -20,7 +20,7 @@ final class ApiSurface
     /**
      * The classes the twin adds to stand for what PHP 8.1 has built in.
      */
-    private const TWIN_ONLY = ['PHPRegex\\Parser\\EnumCases', 'PHPRegex\\Parser\\UnitEnum', 'PHPRegex\\Parser\\BackedEnum'];
+    private const TWIN_ONLY = ['PHPRegex\\Parser\\EnumCases', 'PHPRegex\\Parser\\UnitEnum', 'PHPRegex\\Parser\\BackedEnum', 'PHPRegex\\Parser\\StableSort'];
 
     /**
      * @return array<string, mixed>

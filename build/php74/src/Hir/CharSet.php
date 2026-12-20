@@ -68,7 +68,7 @@ final class CharSet
      */
     public static function fromRanges(array $ranges): self
     {
-        usort($ranges, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
+        \PHPRegex\Parser\StableSort::usort($ranges, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
 
         $merged = [];
         $currentFrom = null;

@@ -302,7 +302,7 @@ final class CaptureShape
     {
         $types = array_values(array_unique($types));
         // '' first and null last, as PHPStan prints them.
-        usort($types, static fn (string $a, string $b): int => self::rank($a) <=> self::rank($b));
+        \PHPRegex\Parser\StableSort::usort($types, static fn (string $a, string $b): int => self::rank($a) <=> self::rank($b));
         // PHPStan's type parser reads an intersection inside a union only in parentheses.
         $type = 1 === \count($types) ? $types[0] : implode('|', array_map(static fn (string $type): string => false !== strpos($type, '&') ? '('.$type.')' : $type, $types));
 

@@ -869,7 +869,7 @@ final class ClassLength
      */
     private static function mergeRanges(array $ranges): array
     {
-        usort($ranges, static fn (array $a, array $b): int => $a[0] <=> $b[0] ?: $a[1] <=> $b[1]);
+        \PHPRegex\Parser\StableSort::usort($ranges, static fn (array $a, array $b): int => $a[0] <=> $b[0] ?: $a[1] <=> $b[1]);
         $merged = [];
         $current = null;
         foreach ($ranges as [$low, $high]) {
