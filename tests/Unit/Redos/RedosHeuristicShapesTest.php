@@ -336,6 +336,83 @@ final class RedosHeuristicShapesTest extends TestCase
     }
 
     /**
+     * A verb that cuts backtracking right after a loop that needs at most
+     * one iteration is passed once the loop has matched, and the engine
+     * never goes back into the loop: the first failure after it lands on
+     * the verb and ends the attempt, or the whole match. The steps do not
+     * grow with the letters (start optimizations off, the JIT counting),
+     * and the loop is no longer critical, as each is without the verb: an
+     * alternation of one letter is safe, a run inside the loop keeps the
+     * medium every unbounded run outside the model gets.
+     *
+     * @return iterable<string, array{pattern: string, severity: RedosSeverity}>
+     */
+    public static function provideLoopsBeforeAVerbThatCuts(): iterable
+    {
+        yield 'ambiguous alternation before (*COMMIT)' => ['pattern' => '/^(?:a|a)*(*COMMIT):/', 'severity' => RedosSeverity::Safe];
+        yield 'word runs before (*COMMIT)' => ['pattern' => '/^(?:\w+\s?)+(*COMMIT):/', 'severity' => RedosSeverity::Medium];
+        yield 'word runs before (*PRUNE)' => ['pattern' => '/^(?:\w+\s?)+(*PRUNE):/', 'severity' => RedosSeverity::Medium];
+        yield 'word runs before (*SKIP), unanchored' => ['pattern' => '/(?:\w+\s?)+(*SKIP):/', 'severity' => RedosSeverity::Medium];
+        yield 'word runs before a skip to a mark set before them' => ['pattern' => '/^(*MARK:n)(?:\w+\s?)+(*SKIP:n):/', 'severity' => RedosSeverity::Medium];
+        yield 'word runs before (*SKIP)(*FAIL), as an alternative' => ['pattern' => '/(?:\w+\s?)+(*SKIP)(*FAIL)|:/', 'severity' => RedosSeverity::Medium];
+    }
+
+    #[Test]
+    #[DataProvider('provideLoopsBeforeAVerbThatCuts')]
+    public function test_a_verb_that_cuts_backtracking_right_after_a_loop_keeps_it_from_critical(string $pattern, RedosSeverity $severity): void
+    {
+        $without = (string) preg_replace('/\(\*(?:COMMIT|PRUNE|SKIP(?::n)?)\)/', '', $pattern);
+        if (true === \constant('PCRE_JIT_SUPPORT')) {
+            $unoptimized = $pattern[0].'(*NO_START_OPT)'.substr($pattern, 1);
+            $short = self::steps($unoptimized, str_repeat('a', 8).'!:', true);
+            $long = self::steps($unoptimized, str_repeat('a', 16).'!:', true);
+            $this->assertLessThan(2 * $short, $long, 'Oracle: the engine ends the attempt at once.');
+
+            $unoptimized = $without[0].'(*NO_START_OPT)'.substr($without, 1);
+            $short = self::steps($unoptimized, str_repeat('a', 8).'!:', true);
+            $long = self::steps($unoptimized, str_repeat('a', 12).'!:', true);
+            $this->assertGreaterThan(8 * $short, $long, 'Oracle: without the verb the engine goes exponential.');
+        }
+
+        $this->assertSame($severity, Regex::create(['cache' => null])->redos($pattern)->severity);
+        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos($without)->severity);
+    }
+
+    /**
+     * A verb that cuts nothing right after a loop leaves it as it is: a
+     * mark, a skip to a name no mark sets, a verb in a lookahead, one past
+     * an assertion that may fail first, and one after a loop that needs
+     * thirty iterations, which the engine looks for in every way to split
+     * the run before it gets to the verb. The engine goes exponential
+     * (start optimizations off, the JIT counting): 765 -> 12 285 -> 196 605
+     * steps on 8 -> 12 -> 16 letters for the thirty iterations.
+     *
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideLoopsBeforeAVerbThatCutsNothing(): iterable
+    {
+        yield 'mark' => ['pattern' => '/^(?:\w+\s?)+(*MARK:n):/'];
+        yield 'skip to a name no mark sets' => ['pattern' => '/^(?:\w+\s?)+(*SKIP:n):/'];
+        yield 'commit in a lookahead' => ['pattern' => '/^(?:\w+\s?)+(?=(*COMMIT)):/'];
+        yield 'commit past an assertion that may fail' => ['pattern' => '/^(?:\w+\s?)+(?<!a)(*COMMIT):/'];
+        yield 'commit after a loop needing thirty iterations' => ['pattern' => '/^(?:\w+\s?){30,}(*COMMIT):/'];
+    }
+
+    #[Test]
+    #[DataProvider('provideLoopsBeforeAVerbThatCutsNothing')]
+    public function test_a_verb_that_cuts_nothing_after_a_loop_leaves_it_critical(string $pattern): void
+    {
+        if (true === \constant('PCRE_JIT_SUPPORT')) {
+            $unoptimized = $pattern[0].'(*NO_START_OPT)'.substr($pattern, 1);
+            $short = self::steps($unoptimized, str_repeat('a', 8).'!:', true);
+            $long = self::steps($unoptimized, str_repeat('a', 12).'!:', true);
+            $this->assertGreaterThan(8 * $short, $long, 'Oracle: the engine goes exponential.');
+        }
+
+        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos($pattern)->severity);
+    }
+
+    /**
      * A verb past a lookahead that may fail still keeps the iterations of
      * the loop around apart: the lookahead sends the engine back into the
      * run of the iteration it stands in, but each iteration that ends has

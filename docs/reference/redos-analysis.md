@@ -86,7 +86,11 @@ witness is `"a" x n . "\nb"`, cubic (2.7, 13.3 and 149 ms on 250, 500 and
 1,000 `a` without the JIT), where `"!" x n . "\nb"` would be quadratic. In
 `/^[!]*[!a]*a*b$/` the first link reads `!` alone and the second `a` alone:
 no pump drives the three loops, so degree 3 has no witness and the
-heuristics decide, though `"!" x n . "a" x n . "\nb"` is cubic.
+heuristics decide, though `"!" x n . "a" x n . "\nb"` is cubic. Where every
+loop reads the words of all the links, the witness pumps them one after the
+other: in `/^.*a.*b.*c$/` the first link reads `a` and the second `b`, and
+`"aabb" x n . "\nc"` is cubic (3.9 then 30 ms on 50 then 100 pumps without
+the JIT; PHP gives up at its default backtrack limit from 80 pumps).
 
 The limits of the guarantee, each one deliberate:
 

@@ -1024,3 +1024,24 @@ CHANGELOG
    out of bounds on a possessive group such a call returns (advisory
    GHSA-xp6h-2mfg-88g9, fixed in 10.50). Its confirmation reports the JIT
    off.
+ * A polynomial chain whose links read different words is proven on the
+   word that reads them all, one link's word after the other: each loop of
+   `/^.*a.*b.*c$/` reads `"ab"`, and the attack `"aabb" x n . "\nc"` is
+   cubic (3.9 then 30 ms on 50 then 100 pumps without the JIT). Such a
+   chain had no witness for its degree, and the heuristics called it
+   medium: `/^.*?a.*?b.*?c$/` and `/^\d*1\d*2\d*3/` are now polynomial of
+   degree 3 (proven), `/^.*a.*b.*c.*d$/` of degree 4, all high. A chain no
+   one word drives, as `/^[!]*[!a]*a*b$/`, keeps the heuristics' verdict.
+ * The confirmed replay of a heuristic verdict runs its culprit on a
+   printable byte the culprit reads: one of a set whose lowest byte is a
+   control character, `\s` or `\W`, was run on `"a"`, which such a set
+   leaves out, and `/^(\s+)+\1$/` was never confirmed. Both sets now give
+   the space; the run still ends with a printable byte outside the set.
+ * The heuristics read a verb that cuts backtracking right after a loop
+   that needs at most one iteration, `(*COMMIT)`, `(*PRUNE)`, `(*SKIP)` or
+   a `(*SKIP:NAME)` that finds its mark, as one ending its body: the engine
+   passes it once the loop has matched and never goes back into the loop.
+   `/^(?:a|a)*(*COMMIT):/` was critical and is safe, the run of
+   `/(?:\w+\s?)+(*SKIP)(*FAIL)|:/` medium, as any run outside the model;
+   the steps do not grow with the run. A loop that needs more iterations,
+   `{30,}`, stays critical.

@@ -375,9 +375,16 @@ final class RedosProfiler extends AbstractNodeVisitor
         $iterationsSeparated = $boundarySeparated
             || (true === $beforeTheEnd && null !== $this->iterationHead && $this->apartFrom([...$after, $this->iterationHead], $node->node, true) && $this->separatesIterations($this->iterationHead));
 
-        $controlVerbShield = $this->hasTrailingBacktrackingControl($node->node);
         $isPossessive = QuantifierType::Possessive === $node->type;
         [$qMin, $qMax] = $this->quantifierBounds($node);
+        // A verb that cuts backtracking, ending the body or right after a
+        // loop that needs at most one iteration, is passed once the loop
+        // has matched: going back onto it ends the attempt, and the loop is
+        // never tried again. A count the loop may not reach yet sends the
+        // engine back into its iterations before it gets to the verb.
+        $next = $this->siblings[$this->position + 1] ?? null;
+        $controlVerbShield = $this->hasTrailingBacktrackingControl($node->node)
+            || ($qMin <= 1 && $next instanceof PcreVerbNode && $this->cutsBacktracking($next));
 
         // A possessive loop is an atomic group around the loop, and nothing
         // goes back past the (*COMMIT), (*PRUNE) or (*SKIP) that ends a body:

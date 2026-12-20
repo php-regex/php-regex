@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Redos;
 use PHPRegex\Redos\InputGenerator;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Toolkit\Regex;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -118,5 +119,53 @@ final class RedosInputGeneratorTest extends TestCase
         $this->assertStringStartsWith('a', $input);
         // The class is read: the input ends with the first printable byte outside it.
         $this->assertStringEndsWith(' ', $input);
+    }
+
+    /**
+     * A set whose lowest byte is a control character may still hold
+     * printable ones: "\s" starts at the tab and holds the space, "\W" starts
+     * at NUL and holds "!". The input repeats a printable byte of the set,
+     * not an "a" the set leaves out, and ends with a printable byte outside
+     * it.
+     */
+    #[Test]
+    #[DataProvider('provideSetsStartingWithAControl')]
+    public function test_generate_repeats_a_printable_byte_of_a_set_starting_with_a_control(string $pattern): void
+    {
+        $this->assertSame(0, preg_match($pattern, 'a'), 'Oracle: PCRE leaves "a" out of the set.');
+        $this->assertSame(1, preg_match($pattern, "\x00\t"), 'Oracle: PCRE takes a control character in the set.');
+
+        $input = $this->generator->generate(Regex::create()->parse($pattern), '', RedosSeverity::Critical);
+
+        $this->assertSame(51, \strlen($input));
+        $this->assertSame(1, preg_match($pattern, $input[0]), \sprintf('%s does not take %s.', $pattern, json_encode($input[0])));
+        $this->assertGreaterThanOrEqual(0x20, \ord($input[0]));
+        $this->assertSame(str_repeat($input[0], 50), substr($input, 0, 50));
+        $this->assertSame(0, preg_match($pattern, $input[50]), \sprintf('%s takes %s.', $pattern, json_encode($input[50])));
+        $this->assertGreaterThanOrEqual(0x20, \ord($input[50]));
+    }
+
+    /**
+     * A reference first reads whatever its group captured: no set is
+     * known, and the input is the default one, "a" repeated then "!".
+     */
+    #[Test]
+    public function test_generate_with_a_set_not_known(): void
+    {
+        $this->assertSame(1, preg_match('/(?:\1|\s)(a)/', ' a'), 'Oracle: an unset reference fails, the white space reads.');
+
+        $input = $this->generator->generate(Regex::create()->parse('/(?:\1|\s)(a)/'), '', RedosSeverity::Critical);
+
+        $this->assertSame(str_repeat('a', 50).'!', $input);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideSetsStartingWithAControl(): iterable
+    {
+        yield 'white space' => ['pattern' => '/[\s\x00]/'];
+        yield 'non-word characters' => ['pattern' => '/\W/'];
+        yield 'a negated class' => ['pattern' => '/[^a-z]/'];
     }
 }
