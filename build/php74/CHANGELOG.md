@@ -548,3 +548,14 @@ CHANGELOG
  * `PatternInfoAnalyzer::analyzePattern()` reads the facts of a delimited
    pattern with a `RegexParser`, at the parser's target, and throws what the
    parser refuses there, as `Regex::info()` does.
+ * `PatternPrinter` writes a lookaround or an atomic group by its name under
+   a delimiter its symbol holds: `asWritten()` gives `!a(*nla:b)!` back as
+   written, and `normalized()` writes `!a(*negative_lookahead:b)!` as
+   `!a(*nla:b)!`, where both wrote `!a(?!b)!`, which PHP ends at the `!`.
+   The formatter lays such a pattern out where it threw a
+   `FormattingException`. A string callout under a `"` delimiter is quoted
+   with `'`.
+ * `PatternFormatter` writes the body of a script run again as it does a
+   group's: `compact('/(*sr: a)/x')` gives `/(*sr:a)/`, and `format()`
+   escapes a space or a `#` the added x would skip, where both threw a
+   `FormattingException` about the pattern.

@@ -166,6 +166,20 @@ final class PatternPrinter extends AbstractNodeVisitor
         'nlb' => '(?<!', 'negative_lookbehind' => '(?<!',
         'naplb' => '(?<*', 'non_atomic_positive_lookbehind' => '(?<*',
         'atomic' => '(?>',
+        'pla' => '(?=', 'positive_lookahead' => '(?=',
+        'nla' => '(?!', 'negative_lookahead' => '(?!',
+        'napla' => '(?*', 'non_atomic_positive_lookahead' => '(?*',
+    ];
+
+    /**
+     * The symbol of each lookaround and of the atomic group, with the
+     * shortest name PCRE2 reads it by: under a delimiter the symbol holds,
+     * "!" for "(?!", only the name can be written.
+     */
+    private const SHORT_GROUP_NAMES = [
+        '(?=' => '(*pla:', '(?!' => '(*nla:', '(?*' => '(*napla:',
+        '(?<=' => '(*plb:', '(?<!' => '(*nlb:', '(?<*' => '(*naplb:',
+        '(?>' => '(*atomic:',
     ];
 
     private const CHAR_CLASS_META = [
@@ -572,6 +586,12 @@ final class PatternPrinter extends AbstractNodeVisitor
     {
         $opening = $this->openingAsWritten($node, $this->treeOpening($node, $flags));
 
+        // Under a delimiter the symbol holds, "!" for "(?!", PHP would end
+        // the pattern inside it: the group takes its name, "(*nla:".
+        if ($this->symbolHoldsTheDelimiter($opening) && isset(self::SHORT_GROUP_NAMES[$opening])) {
+            return self::SHORT_GROUP_NAMES[$opening];
+        }
+
         // Under "<>" the symbol of a lookbehind or an atomic group holds a
         // bracket PHP counts: marked, it may take its name instead.
         return null !== $this->rebalancingMark && '<' === $this->delimiter && isset(DelimiterBrackets::NAMED_OPENINGS[$opening])
@@ -968,6 +988,19 @@ final class PatternPrinter extends AbstractNodeVisitor
         // atomic form.
         $spellings = $node->isAtomic ? ['asr', 'atomic_script_run'] : ['sr', 'script_run'];
         $written = $this->writtenText($node);
+
+        // Laid out under x or compacted without it, the body is written
+        // again as a group's is: x reads its spaces and its "#", and an
+        // inline flag in it holds up to its ")".
+        if ((self::MODE_FORMAT === $this->mode || self::MODE_COMPACT === $this->mode) && null !== $node->content) {
+            $name = 1 === LibraryPcre::match('/\G\(\*([a-z_]++):/', $this->source ?? '', $matches, 0, $node->getStartPosition()) && \in_array($matches[1], $spellings, true) ? $matches[1] : $spellings[1];
+            $flags = $this->flags;
+            $body = null !== $this->layout && $this->layout->isActive() ? $this->layout->scriptRunBody($node->content) : $node->content->accept($this);
+            $this->flags = $flags;
+
+            return '(*'.$name.':'.$body.')';
+        }
+
         if (null !== $written && \in_array($written, ['(*'.$spellings[0].':'.$node->script.')', '(*'.$spellings[1].':'.$node->script.')'], true)) {
             return $written;
         }
@@ -1236,7 +1269,11 @@ final class PatternPrinter extends AbstractNodeVisitor
             }
         }
 
-        return '(?C"'.str_replace('"', '""', $node->identifier).'")';
+        // Quoted with the pattern's delimiter, PHP would end the pattern
+        // inside the callout.
+        $quote = '"' === $this->delimiter ? "'" : '"';
+
+        return '(?C'.$quote.str_replace($quote, $quote.$quote, $node->identifier).$quote.')';
     }
 
     /**
@@ -1672,8 +1709,10 @@ final class PatternPrinter extends AbstractNodeVisitor
 
         // Under "<>", the symbol of a lookbehind or an atomic group holds a
         // bracket PHP counts, which the name it was written with does not:
-        // the name stays.
-        if (null !== $this->source && '<' === $this->delimiter
+        // the name stays. So it does under a delimiter the symbol holds,
+        // "!" for "(?!".
+        if (null !== $this->source
+            && (('<' === $this->delimiter && isset(DelimiterBrackets::NAMED_OPENINGS[$opening])) || $this->symbolHoldsTheDelimiter($opening))
             && 1 === LibraryPcre::match('/\G\(\*([a-z_]++):/', $this->source, $matches, 0, $node->getStartPosition())
             && $opening === (self::NAMED_GROUP_SYMBOLS[$matches[1]] ?? null)) {
             return $matches[0];
@@ -1905,6 +1944,15 @@ final class PatternPrinter extends AbstractNodeVisitor
     {
         return $this->delimiter === $this->closingDelimiter
             && (str_contains('?:=)', $this->delimiter) || ('}' === $this->delimiter && null !== $this->unicodeLookSource));
+    }
+
+    /**
+     * Whether the opening of a group holds the delimiter, one that pairs
+     * with none: PHP would end the pattern there.
+     */
+    private function symbolHoldsTheDelimiter(string $opening): bool
+    {
+        return $this->delimiter === $this->closingDelimiter && str_contains($opening, $this->delimiter);
     }
 
     /**
