@@ -38,4 +38,6 @@ CHANGELOG
  * A failure message writes the bytes a reader cannot see as escapes: `\0`,
    `\t`, `\n`, `\r`, and `\xHH` for another C0 control, DEL and a byte that
    is not valid UTF-8, so `"x\0z"` no longer prints as `"x z"`. Valid UTF-8
-   is written as it is, and a cut never falls inside an escape.
+   is written as it is, and a cut never falls inside an escape. So is the
+   line of a parse error, its caret moved to stay under the character it
+   points at.

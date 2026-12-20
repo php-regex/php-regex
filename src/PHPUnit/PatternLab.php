@@ -272,20 +272,117 @@ final class PatternLab
         $value = substr($value, 0, 8192);
         self::appendExport("'");
         for ($at = 0, $length = \strlen($value); $at < $length && !self::$exportCut;) {
-            // Under PHP's default limits, not a caller's smaller ones: a run
-            // the engine gives up on would come out as escapes.
-            $run = (self::$engine ??= new PcreEngine())->match(self::VISIBLE_RUN, $value, 0, $at, new PcreLimits(1_000_000, 100_000))->groups[0] ?? null;
-            if (\is_string($run)) {
+            $run = self::visibleRunAt($value, $at);
+            if (null !== $run) {
                 self::appendExport(str_replace(['\\', "'"], ['\\\\', "\\'"], $run));
                 $at += \strlen($run);
 
                 continue;
             }
 
-            self::appendExport(self::LETTER_ESCAPES[$value[$at]] ?? \sprintf('\x%02X', \ord($value[$at])), true);
+            self::appendExport(self::escapeByte($value[$at]), true);
             $at++;
         }
         self::appendExport("'");
+    }
+
+    /**
+     * The run of characters a reader sees as written from the offset, null
+     * when the byte there is none. Under PHP's default limits, not a
+     * caller's smaller ones: a run the engine gives up on would come out as
+     * escapes.
+     */
+    private static function visibleRunAt(string $value, int $at): ?string
+    {
+        $run = (self::$engine ??= new PcreEngine())->match(self::VISIBLE_RUN, $value, 0, $at, new PcreLimits(1_000_000, 100_000))->groups[0] ?? null;
+
+        return \is_string($run) ? $run : null;
+    }
+
+    /**
+     * A byte a reader cannot see, written as an escape.
+     */
+    private static function escapeByte(string $byte): string
+    {
+        return self::LETTER_ESCAPES[$byte] ?? \sprintf('\x%02X', \ord($byte));
+    }
+
+    /**
+     * The caret snippet of a library error with the invisible bytes of its
+     * line escaped as export() escapes them, the caret moved to stay under
+     * the character it points at. The snippet counts the columns before the
+     * caret as a terminal draws them, a wide character two, or in bytes when
+     * those characters are no UTF-8: the character it points at is found
+     * the same way, then the caret is set by the escaped text before it.
+     */
+    private static function readableSnippet(string $snippet): string
+    {
+        $lines = explode("\n", $snippet);
+        $labelEnd = strpos($lines[0], ': ');
+        if (2 !== \count($lines) || false === $labelEnd || '^' !== ltrim($lines[1], ' ')) {
+            return $snippet;
+        }
+
+        $label = substr($lines[0], 0, $labelEnd + 2);
+        $line = substr($lines[0], $labelEnd + 2);
+        if ('' === $line || $line === self::visibleRunAt($line, 0)) {
+            return $snippet;
+        }
+
+        // Each character of the line: its bytes, as it is written, the
+        // columns it takes as written and once escaped.
+        $characters = [];
+        for ($at = 0, $length = \strlen($line); $at < $length;) {
+            $run = self::visibleRunAt($line, $at);
+            if (null === $run) {
+                $characters[] = [$line[$at], self::escapeByte($line[$at]), 1, \strlen(self::escapeByte($line[$at]))];
+                $at++;
+
+                continue;
+            }
+
+            foreach (mb_str_split($run, 1, 'UTF-8') as $character) {
+                $width = mb_strwidth($character, 'UTF-8');
+                $characters[] = [$character, $character, $width, $width];
+            }
+            $at += \strlen($run);
+        }
+
+        $caret = \strlen($lines[1]) - 1 - \strlen($label);
+        $before = self::charactersBefore($characters, $caret, false);
+        if (!mb_check_encoding(implode('', array_column(\array_slice($characters, 0, $before[0]), 0)), 'UTF-8')) {
+            $before = self::charactersBefore($characters, $caret, true);
+        }
+
+        $shown = 0;
+        foreach (\array_slice($characters, 0, $before[0]) as $character) {
+            $shown += $character[3];
+        }
+
+        return $label.implode('', array_column($characters, 1))."\n".str_repeat(' ', \strlen($label) + $shown + $before[1]).'^';
+    }
+
+    /**
+     * How many characters stand before the caret, and the columns it stands
+     * past the end of the line: counted by their columns, or by their bytes.
+     *
+     * @param list<array{string, string, int, int}> $characters
+     *
+     * @return array{int, int}
+     */
+    private static function charactersBefore(array $characters, int $caret, bool $inBytes): array
+    {
+        $count = 0;
+        foreach ($characters as $character) {
+            $width = $inBytes ? \strlen($character[0]) : $character[2];
+            if ($caret < $width) {
+                return [$count, 0];
+            }
+            $caret -= $width;
+            $count++;
+        }
+
+        return [$count, $caret];
     }
 
     /**
@@ -463,7 +560,7 @@ final class PatternLab
     {
         $snippet = $e->caretSnippet ?? '';
 
-        return '' === $snippet ? $e->getMessage() : $e->getMessage()."\n".$snippet;
+        return '' === $snippet ? $e->getMessage() : $e->getMessage()."\n".self::readableSnippet($snippet);
     }
 
     /**

@@ -233,7 +233,40 @@ final class MatchesPatternTest extends TestCase
         $this->assertStringContainsString("Failed asserting that 'x\\0z\\xFF' matches the pattern '/x\\0y/'.", $failure);
         if (\PHP_VERSION_ID < 80200) {
             $this->assertStringContainsString('Null byte in regex at position 1: PHP before 8.2 refuses a NUL byte anywhere in a pattern; write it "\0" or "\x00".', $failure);
+            $this->assertStringContainsString("Line 1: /x\\0y/\n".str_repeat(' ', 10).'^', $failure);
+            $this->assertDoesNotMatchRegularExpression('/[\x00-\x1F\x7F]/', str_replace("\n", '', $failure));
         }
+    }
+
+    /**
+     * The line a parse error points into is written with its invisible
+     * bytes escaped too, and the caret moves with the escapes to stay under
+     * the character it points at: a wide character takes two columns, and a
+     * line that is no UTF-8 is placed byte by byte.
+     */
+    #[Test]
+    #[DataProvider('provideInvisibleBytesOfAParseError')]
+    public function test_matches_pattern_fails_naming_the_invisible_bytes_of_a_parse_error(string $pattern, string $snippet): void
+    {
+        $this->assertFalse(EngineProbe::compiles($pattern));
+
+        $failure = $this->failingMessage(function () use ($pattern): void {
+            $this->assertThat('a', new MatchesPattern($pattern));
+        });
+
+        $this->assertStringContainsString($snippet, $failure);
+        $this->assertDoesNotMatchRegularExpression('/[\x00-\x1F\x7F]/', str_replace("\n", '', $failure));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, snippet: string}>
+     */
+    public static function provideInvisibleBytesOfAParseError(): iterable
+    {
+        yield 'a control byte before the caret' => ['pattern' => "/(\x01/", 'snippet' => "Line 1: (\\x01\n".str_repeat(' ', 13).'^'];
+        yield 'a wide character and control bytes' => ['pattern' => "/日\x01(?<>a)b\x02/", 'snippet' => "Line 1: 日\\x01(?<>a)b\\x02\n".str_repeat(' ', 17).'^'];
+        yield 'a byte that is no UTF-8' => ['pattern' => "/\xFF(?<>a)b/", 'snippet' => "Line 1: \\xFF(?<>a)b\n".str_repeat(' ', 15).'^'];
+        yield 'a two-byte character before a byte that is no UTF-8' => ['pattern' => "/é\xFF(?<>a)b/", 'snippet' => "Line 1: é\\xFF(?<>a)b\n".str_repeat(' ', 16).'^'];
     }
 
     #[Test]
