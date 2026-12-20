@@ -313,7 +313,9 @@ final class TextDocumentHandler
             $explainer = new TextExplainer($this->regex->target());
             $explanation = $ast->accept($explainer);
 
-            $markdown = "**Regex Pattern**\n\n```\n{$occurrence->pattern}\n```\n\n".(null === $occurrence->writtenElsewhere ? '' : "{$occurrence->writtenElsewhere}\n\n")."**Explanation**\n\n{$explanation}";
+            // The pattern and its explanation are text of the file, shown
+            // as written: a link or a fence they hold is not markdown.
+            $markdown = "**Regex Pattern**\n\n".self::fenced($occurrence->pattern)."\n\n".(null === $occurrence->writtenElsewhere ? '' : "{$occurrence->writtenElsewhere}\n\n")."**Explanation**\n\n".self::fenced($explanation, 'text');
 
             // The answer is JSON, which holds UTF-8 only: a byte of the
             // pattern no UTF-8 character takes is spelled \xHH.
@@ -798,5 +800,21 @@ final class TextDocumentHandler
         }
 
         return $diagnostics;
+    }
+
+    /**
+     * The text in a code fence one backtick longer than the longest run of
+     * backticks it holds, three at least: no line of the text closes it.
+     */
+    private static function fenced(string $text, string $info = ''): string
+    {
+        $longest = 2;
+        preg_match_all('/`++/', $text, $runs);
+        foreach ($runs[0] as $run) {
+            $longest = max($longest, \strlen($run));
+        }
+        $fence = str_repeat('`', $longest + 1);
+
+        return "{$fence}{$info}\n{$text}\n{$fence}";
     }
 }

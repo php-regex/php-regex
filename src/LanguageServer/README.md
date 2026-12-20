@@ -82,12 +82,16 @@ Hovering the pattern `/^\w+@\w+\.\w+$/` returns this markdown (abridged):
 
 **Explanation**
 
+```text
 Regex matches
   Anchor: the start of the subject
   Character Type: A word character [a-zA-Z_0-9], and the letters of the LC_CTYPE locale when it is not C, one or more times
   …
   Anchor: the end of the subject, or just before a newline (\n) that ends it
+```
 ````
+
+The pattern and its explanation each stand in a code fence longer than any run of backticks they hold, so a comment of the pattern is shown as written, never drawn as markdown.
 
 Code actions are offered on the pattern they fix:
 

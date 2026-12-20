@@ -164,6 +164,46 @@ final class TextDocumentHandlerTest extends TestCase
     }
 
     /**
+     * The hover is markdown, and the pattern and its explanation are text
+     * of the file: each stands in a code fence longer than any run of
+     * backticks it holds, so that a line "```" of the pattern does not close
+     * its fence and a link written in a comment is not drawn as one.
+     */
+    #[Test]
+    public function test_hovering_a_pattern_quotes_its_text_inside_fences_it_cannot_close(): void
+    {
+        $pattern = "~a\n```\nb # [y](https://e.vil/)\n~x";
+        // The engine reads the line of backticks as three literals and the rest of the line as a comment.
+        $this->assertSame(1, preg_match($pattern, 'a```b', $match));
+        $this->assertSame(['a```b'], $match);
+
+        $stream = fopen('php://memory', 'w+');
+        $this->assertIsResource($stream);
+        $handler = new TextDocumentHandler(new Transport($stream), $this->documents, Regex::create(['cache' => null]));
+        $this->documents->open('file:///a.php', "<?php\npreg_match(\"~a\\n```\\nb # [y](https://e.vil/)\\n~x\", \$s);\n");
+
+        $handler->hover(new Message(
+            jsonrpc: '2.0',
+            method: 'textDocument/hover',
+            id: 1,
+            params: ['textDocument' => ['uri' => 'file:///a.php'], 'position' => ['line' => 1, 'character' => 14]],
+        ));
+
+        rewind($stream);
+        $written = (string) stream_get_contents($stream);
+        $payload = json_decode(substr($written, (int) strpos($written, "\r\n\r\n") + 4), true, 512, \JSON_THROW_ON_ERROR);
+        $this->assertIsArray($payload);
+        $result = $payload['result'] ?? null;
+        $this->assertIsArray($result);
+        $contents = $result['contents'] ?? null;
+        $this->assertIsArray($contents);
+        $this->assertSame(
+            "**Regex Pattern**\n\n````\n{$pattern}\n````\n\n**Explanation**\n\n```text\nRegex matches (with flags: x)\n  'a'\n  '`'\n  '`'\n  '`'\n  'b'\n  Comment: '# [y](https://e.vil/)\\n'\n```",
+            $contents['value'] ?? null,
+        );
+    }
+
+    /**
      * Hovering a pattern that does not parse, or that the lexer refuses,
      * says its error; hovering outside every pattern answers nothing.
      */
