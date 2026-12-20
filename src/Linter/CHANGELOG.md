@@ -1158,3 +1158,10 @@ CHANGELOG
  * `regex.lint.unicode.propertyWithoutU` quotes the property with the
    spaces the pattern writes before its `^`, on one line: `/\p{ ^L}/` is
    quoted `\p{ ^L}`, where it was `\p{^L}`.
+ * `regex.lint.compat.jitCrash`, an error on by default, reports a pattern
+   the JIT of the target's PCRE2 crashes on: on 10.47 to 10.49, a capturing
+   group repeated possessively without an upper bound that holds a call
+   returning it, as `/(a(?R(1)))*+b/` (advisory GHSA-xp6h-2mfg-88g9, fixed
+   in 10.50). It reports the shapes the JIT of 10.49 crashes on only: a
+   bounded repeat, `{2,}+`, an atomic group and a pattern that starts with
+   `(*NO_JIT)` are left alone.

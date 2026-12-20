@@ -16,7 +16,10 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
+use PHPRegex\Tests\Support\PcreGateLimits;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -36,6 +39,8 @@ final class FindingsNameTheirPlaceTest extends TestCase
 {
     use LinearTimeAssertions;
 
+    use PcreGates;
+
     /**
      * The rules a pattern reports once at most, each with why, and a
      * pattern that would carry two findings were the rule reported per
@@ -51,16 +56,20 @@ final class FindingsNameTheirPlaceTest extends TestCase
     ];
 
     /**
-     * @param list<string>        $messages the messages of the rule, in the order of their offsets
-     * @param array<string, bool> $rules    the rules turned on or off beside the defaults
+     * @param list<string>                                  $messages the messages of the rule, in the order of their offsets
+     * @param array<string, bool>                           $rules    the rules turned on or off beside the defaults
+     * @param value-of<PcreGateLimits::KNOWN_RELEASES>|null $pcre     the PCRE2 the pattern is judged for, where the running one may not read it
      */
     #[Test]
     #[DataProvider('provideFindingsThatRepeat')]
-    public function test_each_finding_of_a_rule_names_its_place(string $pattern, string $ruleId, array $messages, array $rules = []): void
+    public function test_each_finding_of_a_rule_names_its_place(string $pattern, string $ruleId, array $messages, array $rules = [], ?string $pcre = null): void
     {
-        $this->assertNotFalse(@preg_match($pattern, ''), 'Oracle: PCRE2 compiles '.json_encode($pattern).'.');
+        $compiles = null === $pcre || PcreTarget::runtime()->pcreAtLeast($pcre);
+        if ($compiles) {
+            $this->assertNotFalse(@preg_match($pattern, ''), 'Oracle: PCRE2 compiles '.json_encode($pattern).'.');
+        }
 
-        $violations = self::violations($pattern, $ruleId, $rules);
+        $violations = self::violations($pattern, $ruleId, $rules, $pcre);
         $found = array_map(static fn (RuleViolation $violation): string => $violation->message, $violations);
 
         $this->assertSame($messages, $found, $pattern);
@@ -68,10 +77,15 @@ final class FindingsNameTheirPlaceTest extends TestCase
         foreach ($violations as $violation) {
             $this->assertNamesItsOffset($violation);
         }
+
+        // The oracle needs the PCRE2 the row is judged for.
+        if (null !== $pcre) {
+            $this->requiresPcre2($pcre, $pattern);
+        }
     }
 
     /**
-     * @return iterable<string, array{pattern: string, ruleId: string, messages: list<string>, rules?: array<string, bool>}>
+     * @return iterable<string, array{pattern: string, ruleId: string, messages: list<string>, rules?: array<string, bool>, pcre?: value-of<PcreGateLimits::KNOWN_RELEASES>}>
      */
     public static function provideFindingsThatRepeat(): iterable
     {
@@ -882,6 +896,16 @@ final class FindingsNameTheirPlaceTest extends TestCase
             'rules' => ['lookaround.redundant' => true],
         ];
 
+        yield 'possessive groups the calls inside them return' => [
+            'pattern' => '/(a(?R(1)))*+b(c(?R(2)))++/',
+            'ruleId' => 'regex.lint.compat.jitCrash',
+            'messages' => [
+                'Capturing group 1 "(a(?R(1)))" repeated with "*+" holds "(?R(1))", a call that returns it, at offset 0: the JIT of PCRE2 10.49 writes out of bounds on it and may crash PHP (advisory GHSA-xp6h-2mfg-88g9, fixed in PCRE2 10.50).',
+                'Capturing group 2 "(c(?R(2)))" repeated with "++" holds "(?R(2))", a call that returns it, at offset 13: the JIT of PCRE2 10.49 writes out of bounds on it and may crash PHP (advisory GHSA-xp6h-2mfg-88g9, fixed in PCRE2 10.50).',
+            ],
+            'pcre' => '10.49',
+        ];
+
         yield 'quantified lookaheads checked once' => [
             'pattern' => '/(?=a){2}b(?=a){2}c/',
             'ruleId' => 'regex.lint.quantifier.assertion',
@@ -1333,13 +1357,15 @@ final class FindingsNameTheirPlaceTest extends TestCase
      * The findings of one rule on a pattern, in the order of their offsets.
      *
      * @param array<string, bool> $rules
+     * @param string|null         $pcre  the PCRE2 the pattern is judged for; the running one when null
      *
      * @return list<RuleViolation>
      */
-    private static function violations(string $pattern, string $ruleId, array $rules = []): array
+    private static function violations(string $pattern, string $ruleId, array $rules = [], ?string $pcre = null): array
     {
+        $target = null === $pcre ? null : new PcreTarget(\PHP_VERSION_ID, $pcre);
         $violations = array_values(array_filter(
-            (new PatternLinter(rules: $rules))->analyze(Regex::create(['cache' => null])->parse($pattern)),
+            (new PatternLinter($target, $rules))->analyze(Regex::create(null === $pcre ? ['cache' => null] : ['cache' => null, 'pcre_version' => $pcre])->parse($pattern)),
             static fn (RuleViolation $violation): bool => $ruleId === $violation->id,
         ));
         usort($violations, static fn (RuleViolation $one, RuleViolation $other): int => ($one->offset ?? -1) <=> ($other->offset ?? -1));

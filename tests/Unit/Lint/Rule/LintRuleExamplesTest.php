@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\LintRuleRegistry;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -52,6 +53,7 @@ final class LintRuleExamplesTest extends TestCase
         'regex.lint.charclass.single' => ['/[a]/', '/[^a]/'],
         'regex.lint.charclass.suspiciousPipe' => ['/[foo|bar]/', '/foo|bar/'],
         'regex.lint.charclass.suspiciousRange' => ['/[a-Z]/', '/[a-z]/'],
+        'regex.lint.compat.jitCrash' => ['/(a(?R(1)))*+b/', '/(a(?R(1)))*b/'],
         'regex.lint.dotstar.nested' => ['/(?:.*)*/', '/.*/'],
         'regex.lint.escape.suspicious' => ['/\x{110000}/u', '/\x{10FFFF}/u'],
         'regex.lint.flag.override' => ['/(?-i)x/i', '/(?i)x/'],
@@ -90,6 +92,14 @@ final class LintRuleExamplesTest extends TestCase
     ];
 
     /**
+     * The PCRE2 a rule's examples are judged for, where the running one may
+     * not read them: a call that returns groups needs 10.47.
+     */
+    private const TARGETS = [
+        'regex.lint.compat.jitCrash' => '10.49',
+    ];
+
+    /**
      * Rules the linter leaves off unless the configuration asks for them.
      */
     private const ENABLE_ALL = [
@@ -109,7 +119,7 @@ final class LintRuleExamplesTest extends TestCase
     {
         $this->assertContains(
             $ruleId,
-            $this->lint($pattern),
+            $this->lint($ruleId, $pattern),
             \sprintf('%s did not report %s.', $ruleId, $pattern),
         );
     }
@@ -120,7 +130,7 @@ final class LintRuleExamplesTest extends TestCase
     {
         $this->assertNotContains(
             $ruleId,
-            $this->lint($pattern),
+            $this->lint($ruleId, $pattern),
             \sprintf('%s reported %s, which it should not.', $ruleId, $pattern),
         );
     }
@@ -165,10 +175,12 @@ final class LintRuleExamplesTest extends TestCase
     /**
      * @return list<string>
      */
-    private function lint(string $pattern): array
+    private function lint(string $ruleId, string $pattern): array
     {
-        $visitor = new PatternLinter(rules: self::ENABLE_ALL);
-        $issues = $visitor->analyze(Regex::create()->parse($pattern));
+        $pcre = self::TARGETS[$ruleId] ?? null;
+        $target = null === $pcre ? null : new PcreTarget(\PHP_VERSION_ID, $pcre);
+        $visitor = new PatternLinter($target, self::ENABLE_ALL);
+        $issues = $visitor->analyze(Regex::create(null === $pcre ? [] : ['pcre_version' => $pcre])->parse($pattern));
 
         return array_values(array_map(static fn (object $issue): string => $issue->id, $issues));
     }

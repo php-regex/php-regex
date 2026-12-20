@@ -85,6 +85,10 @@ What this library does about it:
 - The ReDoS confirmation and the `redos` command run a pattern holding any
   call that returns groups without the JIT when the running PCRE2 is 10.47
   to 10.49, whatever its shape.
+- The lint reports each shape that crashes as an error,
+  [`regex.lint.compat.jitCrash`](../reference/rules/pattern-the-jit-crashes-on.md),
+  when the project's target runs PCRE2 10.47 to 10.49: it reads the pattern,
+  and needs no engine of those releases.
 
 To keep your own code off it: drop the possessive quantifier, or the
 argument that names the group around the call; or lead the pattern with
