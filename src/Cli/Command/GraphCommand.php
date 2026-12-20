@@ -15,6 +15,7 @@ namespace PHPRegex\Cli\Command;
 
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Transform\HirToNfaTransformer;
+use PHPRegex\Cli\GlobalOptionsParser;
 use PHPRegex\Cli\Graph\GraphGenerator;
 use PHPRegex\Cli\Input;
 use PHPRegex\Cli\Option\Arguments;
@@ -57,6 +58,7 @@ final class GraphCommand extends AbstractCommand
         return new Options(Arguments::LoosePattern, [
             Option::value('--format', '<format>', 'Output format (dot, graphviz, mermaid)'),
             Option::value('--output', '<file>', 'Write the diagram to a file'),
+            ...GlobalOptionsParser::target(),
         ], "Usage: regex graph <pattern> [--format=dot|graphviz|mermaid] [--output=<file>]\n");
     }
 

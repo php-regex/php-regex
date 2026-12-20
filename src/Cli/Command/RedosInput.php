@@ -108,7 +108,9 @@ final class RedosInput
      */
     public static function readFile(string $file): ?array
     {
-        $content = is_file($file) && is_readable($file) ? @file_get_contents($file, false, null, 0, self::MAX_REPEATED_LENGTH + 1) : false;
+        // Whatever can be read but a directory: a pipe too, as /dev/stdin
+        // or the <(...) of a shell.
+        $content = !is_dir($file) && is_readable($file) ? @file_get_contents($file, false, null, 0, self::MAX_REPEATED_LENGTH + 1) : false;
         if (false === $content) {
             return null;
         }

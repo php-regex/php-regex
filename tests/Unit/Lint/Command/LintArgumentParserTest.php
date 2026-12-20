@@ -366,6 +366,10 @@ final class LintArgumentParserTest extends TestCase
         yield '--baseline followed by an option' => ['args' => ['--baseline', '--quiet', 'src'], 'error' => 'Missing value for --baseline.'];
         yield '--baseline followed by an empty argument' => ['args' => ['--baseline', '', 'src'], 'error' => 'Missing value for --baseline.'];
         yield '--baseline= with nothing after the sign' => ['args' => ['--baseline=', 'src'], 'error' => 'Missing value for --baseline.'];
+        // The report file too: refused before anything is scanned, not
+        // once the report is printed.
+        yield '--output followed by an empty argument' => ['args' => ['--output', '', 'src'], 'error' => 'Missing value for --output.'];
+        yield '--output= with nothing after the sign' => ['args' => ['--output=', 'src'], 'error' => 'Missing value for --output.'];
     }
 
     /**

@@ -270,7 +270,7 @@ follows is read as the pattern even when it starts with `-`.
 
 `parse` prints one rendering and takes no `--format`: giving it one is a
 usage error. So is an unknown value, and the error names the values
-the command takes.
+the command takes. A value is read in any case: `--format=JSON` is `json`.
 
 ### Exit Codes
 
@@ -1632,6 +1632,11 @@ vendor/bin/regex redos '/a+$/' --input a --repeat 8388609
 
 An `--input-file` is read to one byte past the limit, never whole: a longer file is
 refused the same way, whatever the count, with the length the file system gives it.
+A pipe is read as a file is, so the input may come from another program:
+
+```bash
+python3 -c 'print("a" * 30, end="!")' | vendor/bin/regex redos '/(a+)+$/' --input-file=/dev/stdin
+```
 
 ---
 
@@ -2477,7 +2482,9 @@ An exclude, in `regex.json` or as `--exclude`, is a directory name, left out
 wherever it stands below a linted path (`tests` leaves out `src/Bundle/tests/`
 too), or the path of a file or a directory, from the working directory, behind
 `./` or absolute: `src/Kernel.php`, `./var/cache`, `/srv/app/build`. A file
-named on the command line is linted whatever the excludes say. An `exclude`
+named on the command line is linted whatever the excludes say. An excluded
+directory is not entered, so one the lint cannot read, as a cache a container
+wrote as another user, does not stop the run. An `exclude`
 key, even an empty list, or an `--exclude` replaces the default `vendor`: list
 `vendor` again to keep it out.
 

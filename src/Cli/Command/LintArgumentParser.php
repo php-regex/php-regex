@@ -145,7 +145,9 @@ final class LintArgumentParser
             '--min-savings' => Ascii::isDigit($value) && (string) (int) $value === $value ? $arguments->with(minSavings: (int) $value) : 'The --min-savings value must be a non-negative integer.',
             // A whole number of workers, 1 or more, read as --min-savings is.
             '--jobs' => Ascii::isDigit($value) && (string) (int) $value === $value && (int) $value >= 1 ? $arguments->with(jobs: (int) $value) : 'The --jobs value must be a positive integer.',
-            default => $arguments->with(output: $value),
+            // --output, which names no file given "=" and nothing either:
+            // refused before the run, not once the report is printed.
+            default => '' === $value ? 'Missing value for --output.' : $arguments->with(output: $value),
         };
     }
 

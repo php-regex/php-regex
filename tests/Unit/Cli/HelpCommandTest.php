@@ -144,7 +144,8 @@ final class HelpCommandTest extends TestCase
             }
         }
 
-        $this->assertSame(9, $pages);
+        // Every command that reads a pattern; lint names its target in a note.
+        $this->assertSame(12, $pages);
     }
 
     /**

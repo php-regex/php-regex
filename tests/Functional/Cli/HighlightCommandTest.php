@@ -171,6 +171,19 @@ final class HighlightCommandTest extends TestCase
     }
 
     /**
+     * The format and the theme are read in any case, as the other commands
+     * read their format.
+     */
+    #[Test]
+    public function test_the_format_and_the_theme_are_read_in_any_case(): void
+    {
+        [$code, $stdout, $stderr] = $this->runRegex(['highlight', '/a\.b/i', '--format=HTML', '--theme=Light'], false);
+
+        $this->assertSame(0, $code, $stderr);
+        $this->assertSame(Regex::create()->highlight('/a\.b/i', 'html')."\n", $stdout);
+    }
+
+    /**
      * @param list<string> $arguments
      *
      * @return array{int, string, string} the exit code, stdout and stderr

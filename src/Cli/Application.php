@@ -319,6 +319,12 @@ final class Application
             return $this->handleUnknownCommand($commandName, $options);
         }
 
+        // "regex help <command>" describes the commands as "<command>
+        // --help" does: those this application runs.
+        if ($command === $this->helpCommand) {
+            $command = $this->help();
+        }
+
         $commandArgs = $this->extractCommandArgs($args);
         $input = $this->createInput($commandName, $commandArgs, $options);
 
@@ -374,7 +380,8 @@ final class Application
             return CommandInterface::INVALID;
         }
 
-        $this->output->write($this->output->error('Error: '.$errorMessage."\n"));
+        // On stderr, as a command writes its own usage errors.
+        $this->output->writeError($this->output->errorText('Error: '.$errorMessage."\n"));
 
         return CommandInterface::INVALID;
     }
@@ -457,7 +464,9 @@ final class Application
     private function handleUnknownCommand(string $commandName, GlobalOptions $options): int
     {
         $suggestion = $this->didYouMean($commandName);
-        $this->output->write($this->output->error('' === $suggestion ? "Unknown command: {$commandName}\n\n" : "Unknown command: {$commandName}.{$suggestion}\n\n"));
+        // The error on stderr, the commands it may have meant on stdout, as
+        // "regex help <command>" writes them.
+        $this->output->writeError($this->output->errorText('' === $suggestion ? "Unknown command: {$commandName}\n\n" : "Unknown command: {$commandName}.{$suggestion}\n\n"));
         $this->help()->run(new Input('help', [], $options, []), $this->output);
 
         return CommandInterface::INVALID;
