@@ -37,6 +37,7 @@ use PHPRegex\Parser\Analysis\GroupNumberingCollector;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
+use PHPRegex\Parser\PhpVersionGates;
 use PHPStan\Analyser\Scope;
 use PHPStan\Php\PhpVersion;
 use PHPStan\Reflection\ReflectionProvider;
@@ -411,7 +412,7 @@ final class RegexPatternRule implements Rule
 
         // str_contains(), str_starts_with() and str_ends_with() arrived in PHP 8.0.
         $comparison = TrivialMatchKind::Equals === $match->kind || TrivialMatchKind::OneOf === $match->kind || TrivialMatchKind::IsEmpty === $match->kind;
-        if (!$comparison && $this->checker->parser()->target()->phpVersionId < 80000) {
+        if (!$comparison && $this->checker->parser()->target()->phpVersionId < PhpVersionGates::STRING_SEARCH_FUNCTIONS) {
             return [];
         }
 
