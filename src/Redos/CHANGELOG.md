@@ -405,6 +405,52 @@ CHANGELOG
    run. The linter and the PHPStan extension ask for it at the calls that
    run such a loop; `RedosAnalyzer::analyze()` keeps the cost of the
    functions that look for every match.
+ * The search of every match reads three shapes it proved safe though
+   quadratic, each measured with `pcre.jit=0`. A call past the first, which
+   starts where `^` without `m` and `\A` fail, `^` under `m` holds after a
+   newline alone and `\b` at the edge of a word, is read as a search of its
+   own, its witness led by the character it starts after:
+   `/^\s*|\s+$/` through `preg_replace()` (1,320 ms on 16,000 spaces between
+   two `x`), `/^\s*|\s*$/`, `/a*\A/`, `/\s*^/m` and `/b*\b/` are reported
+   with `$cause` `UnanchoredSearch` and the message `Quadratic search past
+   the first match`. The retry after an empty match that reads the run,
+   then matches short, is read as short matches: `/a+b|a??/` (127 ms
+   through `preg_match_all()` on 16,000 `a`), `/|a+b|a/` and
+   `/a+b|(?:)|aa/`; confirmed mode replays that retry too. What a
+   lookaround's body reads at each call is read, with each body in place,
+   where the search of every match gives no witness otherwise: such a
+   witness stands on the replay alone, so `/\G(?!a+b)a/` (63 ms),
+   `/(?=a+)a/A` and `/|(?!a*b)/` are reported in confirmed mode and no
+   longer proven safe in theoretical mode. Linear patterns pay for it:
+   `/(?! +)[^x]/A`, whose lookahead ends each call on a run of spaces, is
+   no longer proven safe either. `/(?:a+\d)?|a/` is now reported for the
+   functions that look for every match, as for a lazy
+   `Strings::matchAll()`.
+ * `RedosAnalyzer::analyzeFromOffset()` (internal) reads the search of
+   `preg_match()` given an offset past the subject's start, as a loop that
+   walks the subject through that argument runs it: the search from there,
+   after one character of each kind, whatever the search from the start
+   finds. Its cost is `$everyMatchSearchCost`, `$cause` `UnanchoredSearch`,
+   the witness led by that character: `/^\s*|\s+$/` from offset 1 takes 21
+   then 332 ms on 2,000 then 8,000 spaces with `pcre.jit=0`, `/a*\A/`,
+   `/b*\b/` and `/\s*^/m` as much. `SearchCostReplayer::replaysLaterCall()`
+   takes the offset to replay that one call. With `$everyMatch`, it reads
+   the loop of `preg_match_all()` given such an offset: its first call so,
+   then the retry after an empty match and the short matches from there,
+   as `findEveryMatch()` reads them from the start; `/\G\B(?:a+\d)?/`,
+   which ends at once from the start, takes 35 ms on 8,000 `a` after a `b`
+   from offset 1, with `pcre.jit=0`. `callsFromTheStart()` takes the offset
+   the loop starts at.
+ * A call past the first is read exactly where the first call matches a
+   word of one character to eight, every way it may succeed ending after
+   that word: the next call starts there, and the witness leads with the
+   word. `/^.|\s+$/s`, which went unread in theoretical mode, is reported
+   through `preg_match_all()` (21 then 334 ms on `"!"`, 2,000 then 8,000
+   spaces and `"!"`, with `pcre.jit=0`), and so are `/^..|\s+$/s`,
+   `/\A.|\s+$/s` and `/^.|\s+$/su`. Where the first call may end on
+   matches of more than one length, as with `/^.{2,3}|\s+$/s`, or where the
+   pattern holds `\K`, after which that match may be empty, the search of
+   every match still goes unread, never proven safe.
  * The search cost lets the attempts after the run match: the search tries
    those the breaker starts, and the one at the subject's end, once every
    attempt of the run has read to its end and failed. `/\s*$/` (131, 521

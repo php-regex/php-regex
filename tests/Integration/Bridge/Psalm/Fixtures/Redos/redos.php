@@ -45,3 +45,10 @@ function words(array $words, string $input): void
     preg_replace('/^(a+)+$/', '', $words); // a list of literals of any length
     preg_replace('/(?:a+\d)?/', '', $input, -1); // a limit that bounds nothing
 }
+
+function offsets(string $input, int $offset): void
+{
+    preg_match('/^\s*|\s+$/', $input, $matches, 0, $offset); // the search from the offset reads the run
+    preg_match('/^\s*|\s+$/', $input, $matches, 0, 0); // the search starts at the subject's start
+    preg_match_all('/\G\B(?:a+\d)?/', $input, $matches, 0, $offset); // the loop from the offset retries
+}

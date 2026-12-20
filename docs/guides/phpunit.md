@@ -181,12 +181,14 @@ read that search. `/(?:a+\d)?/` passes the first assertion, `preg_match()`
 stopping at its first, empty match, and fails the second: the retry after
 each empty match in a run of `a` reads the rest of the run.
 
+`/^\s*|\s+$/` passes the first too and fails the second: each call of
+`preg_replace()` past the first starts where `^` fails, and `\s+$` reads the
+rest of a run of spaces from each offset.
+
 That is not every pattern those functions search in quadratic time. The
-analysis reads no call that starts past the place where an assertion holds,
-nothing a lookaround's body reads at each call, and no retry that reads the
-run before it matches short: `/^\s*|\s+$/`, `/\G(?!a+b)a/` and `/a+b|a??/`
-pass both assertions and are quadratic through `preg_replace()` or
-`preg_match_all()`. The
+analysis does not read the short matches of a run that goes round several
+cycles of a loop in turn: `/[ab](?:aaa|bbb|abab|baba|[ab]+c)?/` passes both
+assertions and is quadratic through `preg_match_all()` on a run of `aab`. The
 [correctness contracts](../reference/correctness-contracts.md) list those
 limits of the search of every match, with their measures.
 

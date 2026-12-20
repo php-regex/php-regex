@@ -224,6 +224,21 @@ final class RedosVerdict
      */
     public static function everyMatchMessage(string $function, RedosSearchCost $cost): string
     {
+        // A call given an offset names that offset; its first call searches
+        // from there.
+        $called = match ($function) {
+            PregFunctions::OFFSET_CALL => 'preg_match() given an offset',
+            PregFunctions::OFFSET_LOOP => 'preg_match_all() given an offset',
+            default => $function.'()',
+        };
+        if (PregFunctions::OFFSET_CALL === $function || (PregFunctions::OFFSET_LOOP === $function && SearchCostCause::UnanchoredSearch === $cost->cause)) {
+            return \sprintf(
+                "Quadratic search from an offset: one attempt is linear (proven), and the search from the subject's start stops at its first match, but %s past the subject's start searches from there, where \"^\" and \"\\A\" no longer hold, \"^\" under m holds after a newline alone and \"\\b\" at the edge of a word, with what is left of the pattern, each of its attempts reading to the end of the run; that is quadratic in PCRE2's interpreter (pcre.jit=0, a build without JIT, or (*NO_JIT)), and the JIT may avoid it for some patterns. Severity: %s.",
+                $called,
+                Ascii::upper(self::searchSeverity()->value),
+            );
+        }
+
         // A loop that calls preg_match() itself makes no retry: its cost
         // is the one of the attempts that read the run before they settle
         // on a match, short or empty.
@@ -236,15 +251,25 @@ final class RedosVerdict
 
         if (SearchCostCause::ShortMatch === $cost->cause) {
             return \sprintf(
-                "Quadratic search over short matches: one attempt is linear (proven), but %s() finds a short match at each position of the run, and each attempt reads to the end of the run before it settles on it; that is quadratic in PCRE2's interpreter (pcre.jit=0, a build without JIT, or (*NO_JIT)), and the JIT may avoid it for some patterns. Severity: %s.",
-                $function,
+                "Quadratic search over short matches: one attempt is linear (proven), but %s finds a short match at each position of the run, and each attempt reads to the end of the run before it settles on it; that is quadratic in PCRE2's interpreter (pcre.jit=0, a build without JIT, or (*NO_JIT)), and the JIT may avoid it for some patterns. Severity: %s.",
+                $called,
+                Ascii::upper(self::searchSeverity()->value),
+            );
+        }
+
+        // A call past the first searches the run where an assertion that
+        // held for the first one no longer does.
+        if (SearchCostCause::UnanchoredSearch === $cost->cause) {
+            return \sprintf(
+                "Quadratic search past the first match: one attempt is linear (proven), and preg_match() stops at its first match, but %s starts its next calls where the last match ended, where \"^\" and \"\\A\" no longer hold, \"^\" under m holds after a newline alone and \"\\b\" at the edge of a word, and one of them searches the run with what is left of the pattern, each of its attempts reading to the end of the run; that is quadratic in PCRE2's interpreter (pcre.jit=0, a build without JIT, or (*NO_JIT)), and the JIT may avoid it for some patterns. Severity: %s.",
+                $called,
                 Ascii::upper(self::searchSeverity()->value),
             );
         }
 
         return \sprintf(
-            "Quadratic search after an empty match: one attempt is linear (proven), but %s() finds an empty match at each position of the run and, as PHP does after every empty match, tries that position again for a non-empty one, which reads to the end of the run; PHP runs that retry in PCRE2's interpreter, whatever pcre.jit. Severity: %s.",
-            $function,
+            "Quadratic search after an empty match: one attempt is linear (proven), but %s finds an empty match at each position of the run and, as PHP does after every empty match, tries that position again for a non-empty one, which reads to the end of the run; PHP runs that retry in PCRE2's interpreter, whatever pcre.jit. Severity: %s.",
+            $called,
             Ascii::upper(self::searchSeverity()->value),
         );
     }
@@ -253,12 +278,36 @@ final class RedosVerdict
      * The attack, why pcre.backtrack_limit does not stop it, what the
      * replay of the retry or of the attempt found, and how to remove it.
      *
+     * The search of preg_match() given an offset (PregFunctions::OFFSET_CALL),
+     * and the loop of preg_match_all() given one (OFFSET_LOOP), name the
+     * offset past the attack's first character.
+     *
      * @return list<string>
      */
-    public static function everyMatchEvidence(RedosSearchCost $cost, string $pcreVersion): array
+    public static function everyMatchEvidence(RedosSearchCost $cost, string $pcreVersion, ?string $function = null): array
     {
+        $fromOffset = PregFunctions::OFFSET_CALL === $function || PregFunctions::OFFSET_LOOP === $function;
+        $attack = 'Attack: '.$cost->render().($fromOffset ? \sprintf(', from offset %d', self::firstCharacterLength($cost)) : '').'.';
+        if (SearchCostCause::UnanchoredSearch === $cost->cause) {
+            return [
+                $attack,
+                'pcre.backtrack_limit does not stop it: the limit counts each attempt apart.',
+                ...match ($cost->replayed) {
+                    true => [\sprintf('Replayed on PCRE2 %s without the JIT: an attempt of that call started further from the end of the run takes more steps.', $pcreVersion)],
+                    false => [\sprintf('Not confirmed by the step replay on PCRE2 %s.', $pcreVersion)],
+                    null => [],
+                },
+                match (true) {
+                    PregFunctions::OFFSET_LOOP === $function => 'The first call from that offset reads the rest of the run at each of its attempts.',
+                    $fromOffset => 'The search from the subject\'s start stops at the first match, before the run.',
+                    default => 'preg_match() and preg_grep() stop at the first match, before the run.',
+                },
+                'Bound the length of the run; an alternative tied to the subject\'s start does not protect the others past it.',
+            ];
+        }
+
         $lines = [
-            'Attack: '.$cost->render().'.',
+            $attack,
             'pcre.backtrack_limit does not stop it: the limit counts each call apart.',
         ];
 
@@ -279,6 +328,22 @@ final class RedosVerdict
         $lines[] = 'Make every match read at least one character, or bound the length of the run; ^ or \A before every alternative stops it, \G and the A modifier do not.';
 
         return $lines;
+    }
+
+    /**
+     * The bytes of the attack's first character: one, or under u those its
+     * UTF-8 lead byte announces.
+     */
+    private static function firstCharacterLength(RedosSearchCost $cost): int
+    {
+        $lead = \ord($cost->prefix[0] ?? "\0");
+
+        return match (true) {
+            !$cost->unicode || $lead < 0xC0 => 1,
+            $lead < 0xE0 => 2,
+            $lead < 0xF0 => 3,
+            default => 4,
+        };
     }
 
     /**

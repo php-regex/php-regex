@@ -574,6 +574,15 @@ final class RegexPatternRule implements Rule
             }
         }
 
+        // An offset that may be anything but zero starts the search of
+        // preg_match() past the subject's start.
+        if (null !== $function->offsetArgument) {
+            $offset = self::argument($args, ...$function->offsetArgument);
+            if (null !== $offset && [0] !== array_unique($scope->getType($offset)->getConstantScalarValues())) {
+                $function = $function->givenAnOffset();
+            }
+        }
+
         if (null === $function->everyMatch || null === $function->limitArgument) {
             return $function->everyMatch;
         }

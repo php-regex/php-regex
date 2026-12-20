@@ -78,7 +78,7 @@ final class EveryMatchCallTest extends TestCase
         yield 'preg_match without matches' => ['call' => "preg_match('/p/', \$s);", 'function' => 'preg_match', 'limit' => null, 'everyMatch' => null];
         yield 'preg_grep' => ['call' => "preg_grep('/p/', [\$s]);", 'function' => 'preg_grep', 'limit' => null, 'everyMatch' => null];
         yield 'preg_match_all' => ['call' => "preg_match_all('/p/', \$s);", 'function' => 'preg_match_all', 'limit' => null, 'everyMatch' => 'preg_match_all'];
-        yield 'preg_match_all with an offset' => ['call' => "preg_match_all('/p/', \$s, \$m, 0, 3);", 'function' => 'preg_match_all', 'limit' => null, 'everyMatch' => 'preg_match_all'];
+        yield 'preg_match_all with an offset of zero' => ['call' => "preg_match_all('/p/', \$s, \$m, 0, 0);", 'function' => 'preg_match_all', 'limit' => null, 'everyMatch' => 'preg_match_all'];
         yield 'preg_replace' => ['call' => "preg_replace('/p/', '', \$s);", 'function' => 'preg_replace', 'limit' => null, 'everyMatch' => 'preg_replace'];
         yield 'preg_replace with no limit' => ['call' => "preg_replace('/p/', '', \$s, -1);", 'function' => 'preg_replace', 'limit' => -1, 'everyMatch' => 'preg_replace'];
         yield 'preg_replace with a limit' => ['call' => "preg_replace('/p/', '', \$s, 1);", 'function' => 'preg_replace', 'limit' => 1, 'everyMatch' => null];
@@ -154,6 +154,46 @@ final class EveryMatchCallTest extends TestCase
         yield 'illuminate/support replaceMatches with a closure in parentheses' => ['call' => "\\Illuminate\\Support\\Str::replaceMatches('/p/', (function (array \$m): string { return ''; }), \$s);", 'function' => 'preg_replace_callback', 'limit' => null, 'everyMatch' => 'preg_replace_callback', 'presets' => [InteropPresets::ILLUMINATE_SUPPORT]];
         yield 'illuminate/support isMatch' => ['call' => "\\Illuminate\\Support\\Str::isMatch('/p/', \$s);", 'function' => 'preg_match', 'limit' => null, 'everyMatch' => null, 'presets' => [InteropPresets::ILLUMINATE_SUPPORT]];
         yield 'illuminate/support match' => ['call' => "\\Illuminate\\Support\\Str::match('/p/', \$s);", 'function' => 'preg_match', 'limit' => null, 'everyMatch' => null, 'presets' => [InteropPresets::ILLUMINATE_SUPPORT]];
+    }
+
+    /**
+     * preg_match() given an offset other than zero searches from past the
+     * subject's start, where "^" fails: the occurrence names that search,
+     * an offset the call does not spell out included, and preg_match_all()
+     * the loop it runs from there. The oracle: "^" matches from offset 0
+     * and not from the offset the call gives, 1 for one it does not spell
+     * out.
+     */
+    #[Test]
+    #[DataProvider('provideOffsetCalls')]
+    public function test_extraction_names_the_search_of_preg_match_given_an_offset(string $call, ?int $offset, ?string $everyMatch): void
+    {
+        $this->assertSame(0 === $offset ? 1 : 0, preg_match('/^/', 'xxxx', $matches, 0, $offset ?? 1), 'Oracle: '.$call);
+
+        $code = "<?php\n\$s = 'x';\n".$call."\n";
+        $this->assertSame([['/p/', $everyMatch]], $this->readWith(new TokenBasedExtractionStrategy([], PatternFunctionRegistry::native()), $code), 'The token strategy, on '.$call);
+        if (class_exists(ParserFactory::class)) {
+            $this->assertSame([['/p/', $everyMatch]], $this->readWith(new PhpParserExtractionStrategy([], PatternFunctionRegistry::native()), $code), 'The parser strategy, on '.$call);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{call: string, offset: int|null, everyMatch: string|null}>
+     */
+    public static function provideOffsetCalls(): iterable
+    {
+        yield 'no offset' => ['call' => "preg_match('/p/', \$s, \$m, 0);", 'offset' => 0, 'everyMatch' => null];
+        yield 'an offset of zero' => ['call' => "preg_match('/p/', \$s, \$m, 0, 0);", 'offset' => 0, 'everyMatch' => null];
+        yield 'a named offset of zero' => ['call' => "preg_match('/p/', \$s, offset: 0);", 'offset' => 0, 'everyMatch' => null];
+        yield 'an offset of one' => ['call' => "preg_match('/p/', \$s, \$m, 0, 1);", 'offset' => 1, 'everyMatch' => PregFunctions::OFFSET_CALL];
+        yield 'a named offset' => ['call' => "preg_match('/p/', \$s, offset: 2);", 'offset' => 2, 'everyMatch' => PregFunctions::OFFSET_CALL];
+        yield 'an offset in a variable' => ['call' => "preg_match('/p/', \$s, \$m, PREG_OFFSET_CAPTURE, \$offset);", 'offset' => null, 'everyMatch' => PregFunctions::OFFSET_CALL];
+        yield 'an offset it computes' => ['call' => "preg_match('/p/', \$s, \$m, 0, \$m[0][1] + 1);", 'offset' => null, 'everyMatch' => PregFunctions::OFFSET_CALL];
+        yield 'preg_match_all with no offset' => ['call' => "preg_match_all('/p/', \$s, \$m);", 'offset' => 0, 'everyMatch' => 'preg_match_all'];
+        yield 'preg_match_all with an offset of zero' => ['call' => "preg_match_all('/p/', \$s, \$m, 0, 0);", 'offset' => 0, 'everyMatch' => 'preg_match_all'];
+        yield 'preg_match_all with an offset' => ['call' => "preg_match_all('/p/', \$s, \$m, 0, 3);", 'offset' => 3, 'everyMatch' => PregFunctions::OFFSET_LOOP];
+        yield 'preg_match_all with an offset in a variable' => ['call' => "preg_match_all('/p/', \$s, \$m, 0, \$offset);", 'offset' => null, 'everyMatch' => PregFunctions::OFFSET_LOOP];
+        yield 'preg_match_all with a named offset' => ['call' => "preg_match_all('/p/', \$s, offset: 1);", 'offset' => 1, 'everyMatch' => PregFunctions::OFFSET_LOOP];
     }
 
     /**

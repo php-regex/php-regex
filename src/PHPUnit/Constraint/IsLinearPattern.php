@@ -59,7 +59,8 @@ final class IsLinearPattern extends Constraint
      * its limits: the constraint fails on a witness of a quadratic search
      * of every match, and on a search of every match the analysis did not
      * read, and passes anything else, the shapes the analysis reads no
-     * cost in included, as "^\s*|\s+$", "\G(?!a+b)a" and "a+b|a??".
+     * cost in included, as "[ab](?:aaa|bbb|abab|baba|[ab]+c)?" on a run of
+     * "aab".
      *
      * @see https://php-regex.com/reference/correctness-contracts/ the limits of the search of every match
      */

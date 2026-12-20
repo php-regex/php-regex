@@ -70,7 +70,7 @@ final class RedosAnalysis implements \JsonSerializable
      * @param string|null          $pcreVersion          the PCRE2 release that ran the analysis; the running one when null
      * @param int|null             $upperBoundDegree     the degree d of a proven bound n^d on the steps of one attempt; null when no polynomial bound is proven
      * @param RedosSearchCost|null $searchCost           the witness of a quadratic unanchored search, looked for only when one attempt is proven linear; null when none was found, never a proof of a linear search
-     * @param RedosSearchCost|null $everyMatchSearchCost the witness of a search quadratic only in the functions that look for every match, through PHP's retry after an empty match or the attempt that finds each short match, looked for only when one attempt is proven linear and $searchCost is null; null when none was found
+     * @param RedosSearchCost|null $everyMatchSearchCost the witness of a search quadratic only in the functions that look for every match, through PHP's retry after an empty match or the attempt that finds each short match, looked for only when one attempt is proven linear and $searchCost is null; null when none was found. From RedosAnalyzer::analyzeFromOffset(), the witness of the search of preg_match() given an offset past the subject's start
      * @param PcreTarget|null      $target               the target the pattern was read for; the running engine when null
      */
     public function __construct(
@@ -242,11 +242,10 @@ final class RedosAnalysis implements \JsonSerializable
      * match not read exactly".
      *
      * Read is what the analysis looked at, not every search those
-     * functions make. It reads no call that starts past the place where an
-     * assertion holds, nothing a lookaround's body reads at each call, and
-     * no retry that reads the run before it matches short: "^\s*|\s+$",
-     * "\G(?!a+b)a" and "a+b|a??" are read, hold no cost, and are quadratic
-     * through preg_replace() or preg_match_all().
+     * functions make. It does not read the short matches of a run that goes
+     * round several cycles of a loop in turn:
+     * "[ab](?:aaa|bbb|abab|baba|[ab]+c)?" is read, holds no cost, and is
+     * quadratic through preg_match_all() on a run of "aab".
      *
      * @see https://php-regex.com/reference/correctness-contracts/ the limits of the search of every match
      */

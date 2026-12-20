@@ -471,6 +471,12 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
                 }
             }
 
+            // An offset other than the literal zero starts the search of
+            // preg_match() past the subject's start.
+            if (null !== $function->offsetArgument && self::given($args, $function->offsetArgument) instanceof Expr && 0 !== self::integer($args, $function->offsetArgument)) {
+                $function = $function->givenAnOffset();
+            }
+
             // filter_var() compiles the option only under FILTER_VALIDATE_REGEXP.
             if (null !== $function->filterArgument) {
                 [$index, $name, $constant] = $function->filterArgument;
