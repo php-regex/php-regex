@@ -492,6 +492,63 @@ final class RedosHeuristicShapesTest extends TestCase
     }
 
     /**
+     * A loop with nothing after it that can fail ends the match on its first
+     * way through: the engine never goes back into it, as into a loop that
+     * ends an atomic group. What follows may only be items that always
+     * match, a repeat that may take no copy or a branch that matches empty.
+     * PCRE takes 27 -> 51 steps on 8 -> 16 pumps and a "!" (start
+     * optimizations off, without the JIT) where a "$" or a "\d+" after the
+     * loop sends it exponential, more than eight times the steps from 4 to
+     * 8 pumps (305 833 steps at 8 pumps).
+     *
+     * @return iterable<string, array{pattern: string, failing: string, pump: string}>
+     */
+    public static function provideLoopsNothingAfterCanFail(): iterable
+    {
+        yield 'a loop ending the pattern' => ['pattern' => '/^(?:\s*(?:fwd?|fw)\s*:\s*)+/i', 'failing' => '/^(?:\s*(?:fwd?|fw)\s*:\s*)+$/i', 'pump' => 'fw: '];
+        yield 'a loop in a group ending the pattern' => ['pattern' => '/^(\s*<!--.*?-->\s*)+/s', 'failing' => '/^(\s*<!--.*?-->\s*)+$/s', 'pump' => '<!-- -->'];
+        yield 'a loop before a repeat that may take no copy' => ['pattern' => '/^(?:\s*(?:fwd?|fw)\s*:\s*)+\d*/i', 'failing' => '/^(?:\s*(?:fwd?|fw)\s*:\s*)+\d+/i', 'pump' => 'fw: '];
+        yield 'a loop before a branch that matches empty' => ['pattern' => '/^(?:\s*(?:fwd?|fw)\s*:\s*)+(?:(?:x|y)|)/i', 'failing' => '/^(?:\s*(?:fwd?|fw)\s*:\s*)+(?:(?:x|y)|z)/i', 'pump' => 'fw: '];
+        yield 'a loop before a comment, an option setting and runs that may read nothing' => ['pattern' => '/^(?:\s*(?:fwd?|fw)\s*:\s*)+(?#end)(?i)(?:\d*\s?)/i', 'failing' => '/^(?:\s*(?:fwd?|fw)\s*:\s*)+(?#end)(?i)(?:\d*$)/i', 'pump' => 'fw: '];
+        yield 'a loop ending a branch of the pattern' => ['pattern' => '/x|^(?:\s*(?:fwd?|fw)\s*:\s*)+/i', 'failing' => '/x|^(?:\s*(?:fwd?|fw)\s*:\s*)+$/i', 'pump' => 'fw: '];
+    }
+
+    #[Test]
+    #[DataProvider('provideLoopsNothingAfterCanFail')]
+    public function test_a_loop_nothing_after_can_fail_is_not_critical(string $pattern, string $failing, string $pump): void
+    {
+        $steps = [];
+        foreach ([[$pattern, 8, 16], [$failing, 4, 8]] as [$written, $fewer, $more]) {
+            $unoptimized = PcreInterpreter::pattern($written[0].'(*NO_START_OPT)(*NO_AUTO_POSSESS)'.substr($written, 1));
+            $steps[] = [self::steps($unoptimized, str_repeat($pump, $fewer).'!'), self::steps($unoptimized, str_repeat($pump, $more).'!')];
+        }
+
+        $this->assertLessThan(2 * $steps[0][0], $steps[0][1], 'Oracle: the engine reads the run once.');
+        $this->assertGreaterThan(8 * $steps[1][0], $steps[1][1], 'Oracle: with something after the loop that fails, the engine goes exponential.');
+
+        $this->assertLessThan(RedosSeverity::High->rank(), Regex::create(['cache' => null])->redos($pattern)->severity->rank());
+        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos($failing)->severity);
+    }
+
+    /**
+     * A recursion into the whole pattern runs its end inside the call, and
+     * what follows the call may fail there: "a(?R)b" sends the loop that
+     * ends the other branch exponential (305 837 steps on "a", 8 pumps and
+     * a "!"), and it stays critical.
+     */
+    #[Test]
+    public function test_a_loop_ending_a_pattern_that_recurses_into_itself_stays_critical(): void
+    {
+        $pattern = '/(?:a(?R)b|(?:\s*(?:fwd?|fw)\s*:\s*)+)/i';
+        $unoptimized = PcreInterpreter::pattern('/(*NO_START_OPT)(*NO_AUTO_POSSESS)'.substr($pattern, 1));
+        $short = self::steps($unoptimized, 'a'.str_repeat('fw: ', 4).'!');
+        $long = self::steps($unoptimized, 'a'.str_repeat('fw: ', 6).'!');
+        $this->assertGreaterThan(8 * $short, $long, 'Oracle: the engine goes exponential inside the call.');
+
+        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos($pattern)->severity);
+    }
+
+    /**
      * A verb in the capture acts otherwise in a lookahead than in an atomic
      * group: "(*ACCEPT)" ends the lookahead alone, and the reference then
      * reads the run, where in an atomic group it ends the whole match. The

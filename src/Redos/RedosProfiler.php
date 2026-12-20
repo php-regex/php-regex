@@ -136,6 +136,14 @@ final class RedosProfiler extends AbstractNodeVisitor
      */
     private bool $endsAtomicBody = false;
 
+    /**
+     * Whether the item visited ends the pattern, outside any repeat: past
+     * it, the items that always match never fail either. Inside a repeat
+     * an item ends one iteration only, and the runs of a body keep the
+     * reading every run gets.
+     */
+    private bool $endsPattern = false;
+
     private ?NodeInterface $previousNode = null;
 
     /**
@@ -363,6 +371,7 @@ final class RedosProfiler extends AbstractNodeVisitor
         $this->vulnerabilities = [];
         $this->hotspots = [];
         $this->endsAtomicBody = false;
+        $this->endsPattern = false;
         $this->previousNode = null;
         $this->nextNode = null;
         $this->siblings = [];
@@ -412,6 +421,15 @@ final class RedosProfiler extends AbstractNodeVisitor
             return RedosSeverity::Low;
         }
 
+        // The end of the pattern ends the match: nothing after what ends it
+        // can fail, and the engine never goes back into it, as into what
+        // ends an atomic group. A recursion into the whole pattern runs its
+        // end inside the call, where what follows the call may fail; a
+        // reference, a condition or a call reads what the heuristics do not
+        // model, and keeps the verdict of a loop the engine may retry.
+        $this->endsAtomicBody = !self::readsUnmodelled($pattern);
+        $this->endsPattern = $this->endsAtomicBody;
+
         return $pattern->accept($this);
     }
 
@@ -437,6 +455,8 @@ final class RedosProfiler extends AbstractNodeVisitor
         }
 
         $wasAtomic = $this->endsAtomicBody;
+        $endsPattern = $this->endsPattern;
+        $this->endsPattern = false;
         $depths = [$this->unboundedQuantifierDepth, $this->totalQuantifierDepth];
         // An item that may match empty keeps the loop apart only with the
         // ones past it: each, to the first that always reads a character,
@@ -481,6 +501,7 @@ final class RedosProfiler extends AbstractNodeVisitor
             $this->endsAtomicBody = true;
             $result = $node->node->accept($this);
             $this->endsAtomicBody = $wasAtomic;
+            $this->endsPattern = $endsPattern;
             [$this->unboundedQuantifierDepth, $this->totalQuantifierDepth] = $depths;
 
             return $this->reduceSeverity($result, RedosSeverity::Low);
@@ -659,6 +680,7 @@ final class RedosProfiler extends AbstractNodeVisitor
         }
 
         $this->endsAtomicBody = $wasAtomic;
+        $this->endsPattern = $endsPattern;
         [$this->unboundedQuantifierDepth, $this->totalQuantifierDepth] = $depths;
         if ($splitsInput) {
             $this->repeatingLoopDepth--;
@@ -758,14 +780,16 @@ final class RedosProfiler extends AbstractNodeVisitor
         $previous = $this->previousNode;
         $next = $this->nextNode;
         $endsAtomicBody = $this->endsAtomicBody;
+        $endsPattern = $this->endsPattern;
         $head = $this->iterationHead;
         $last = null;
         $children = $node->children;
         $total = \count($children);
 
         // In a sequence that ends an atomic body, its last item ends it in
-        // turn, past the verbs that cut backtracking: they never fail.
-        $tail = $endsAtomicBody ? $this->tailIndex($children) : null;
+        // turn, past the verbs that cut backtracking: they never fail. At
+        // the end of the pattern, past the items that always match too.
+        $tail = $endsAtomicBody ? $this->tailIndex($children, $endsPattern) : null;
 
         // An item that reads nothing, an option setting above all, keeps
         // no two items apart: the ones before and after it meet, and a loop
@@ -811,6 +835,7 @@ final class RedosProfiler extends AbstractNodeVisitor
             $this->position = $index;
             $this->iterationHead = $index >= $lastSolid ? $head : null;
             $this->endsAtomicBody = $index === $tail;
+            $this->endsPattern = $endsPattern && $index === $tail;
             $max = $this->maxSeverity($max, $child->accept($this));
             if ($reads[$index]) {
                 $last = $child;
@@ -823,6 +848,7 @@ final class RedosProfiler extends AbstractNodeVisitor
         $this->nextNode = $next;
         $this->iterationHead = $head;
         $this->endsAtomicBody = $endsAtomicBody;
+        $this->endsPattern = $endsPattern;
 
         return $max;
     }
@@ -1030,6 +1056,25 @@ final class RedosProfiler extends AbstractNodeVisitor
     public function visitCallout(CalloutNode $node): RedosSeverity
     {
         return RedosSeverity::Safe;
+    }
+
+    /**
+     * Whether the node holds a reference, a condition or a call: a
+     * recursion into the whole pattern among them.
+     */
+    private static function readsUnmodelled(NodeInterface $node): bool
+    {
+        if ($node instanceof BackrefNode || $node instanceof ConditionalNode || $node instanceof SubroutineNode) {
+            return true;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            if (self::readsUnmodelled($child)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -1469,18 +1514,62 @@ final class RedosProfiler extends AbstractNodeVisitor
 
     /**
      * The index of the last item of a sequence, past the verbs that cut
-     * backtracking.
+     * backtracking and, at the end of the pattern, the items that always
+     * match: none of them fails, so the engine never goes back past them.
      *
      * @param list<NodeInterface> $children
      */
-    private function tailIndex(array $children): int
+    private function tailIndex(array $children, bool $endsPattern): int
     {
         $index = \count($children) - 1;
-        while ($index > 0 && $this->isBacktrackingControl($children[$index])) {
+        while ($index > 0 && ($this->isBacktrackingControl($children[$index]) || ($endsPattern && self::alwaysMatches($children[$index])))) {
             $index--;
         }
 
         return $index;
+    }
+
+    /**
+     * Whether the item matches wherever it stands, whatever follows: a
+     * repeat that may take no copy, an option setting, a comment, a branch
+     * that matches empty, or a group or a sequence of such items.
+     */
+    private static function alwaysMatches(NodeInterface $node): bool
+    {
+        if ($node instanceof QuantifierNode) {
+            return 0 === $node->bounds?->min;
+        }
+
+        if ($node instanceof LiteralNode) {
+            return '' === $node->value;
+        }
+
+        if ($node instanceof GroupNode) {
+            return \in_array($node->type, [GroupType::Capturing, GroupType::NonCapturing, GroupType::Named, GroupType::Atomic, GroupType::InlineFlags], true)
+                && self::alwaysMatches($node->child);
+        }
+
+        if ($node instanceof SequenceNode) {
+            foreach ($node->children as $child) {
+                if (!self::alwaysMatches($child)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        if ($node instanceof AlternationNode) {
+            foreach ($node->alternatives as $alternative) {
+                if (self::alwaysMatches($alternative)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return $node instanceof CommentNode;
     }
 
     private function isBacktrackingControl(NodeInterface $node): bool

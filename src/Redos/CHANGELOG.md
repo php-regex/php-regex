@@ -1061,3 +1061,12 @@ CHANGELOG
    emulates: `/^(?:(?=(a+))\1)*b/` was critical and is safe, the engine
    taking 10 steps whatever the run. A reference to another group stays
    as it was.
+ * The heuristics leave alone a loop with nothing after it that can fail,
+   one that ends the pattern or is followed only by items that always
+   match, as they leave one that ends an atomic group: once it has
+   matched, the engine never goes back into it.
+   `/^(\s*<!--.*?-->\s*)+/s`, `/^(?:\s*(?:fwd?|fw)\s*:\s*)+\d*/i` and
+   `/^packages:((\n\s+.+)+)/m` were critical; the engine takes 27, 39 then
+   51 steps on 8, 12 then 16 pumps of the second and a `!`. A `$` after the
+   loop keeps it critical, and a pattern that holds a reference, a
+   condition or a call is read as before.
