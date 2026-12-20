@@ -319,7 +319,11 @@ CHANGELOG
  * `\C` under a leading `(*UTF)` or `(*UTF8)` is refused for every PHP, as
    under the `u` flag (`regex.escape.singleByteInUtf`, at the `\C`): PHP
    8.4.29, 8.5.14 and 8.6.1 refuse it once compiled (GH-25452), and earlier
-   releases, which run it, can crash matching it.
+   releases, which run it, can crash matching it. Any error PCRE meets is
+   reported first, as PHP does: `/(*UTF)\C(/` is refused for the group left
+   open, at offset 9. In a lookbehind it is refused where the measure meets
+   it, through a call too: `/(*UTF)(?<=a+\C)/` is a lookbehind of no bound,
+   and `/(*UTF)(\C)(?<=(?1))/` is refused at the lookbehind, offset 10.
  * The build that runs, its PHP patch release included, is asked, once per
    process, two facts its release does not name: whether it carries the
    size-limit fix PCRE2 gives the distributors of 10.39 to 10.47, which

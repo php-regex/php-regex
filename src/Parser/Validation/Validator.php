@@ -237,6 +237,13 @@ final class Validator extends AbstractNodeVisitor
     private array $lateErrors = [];
 
     /**
+     * The first "\C" under "(*UTF)" without the "u" flag, kept until the
+     * walk ends: PHP refuses it once PCRE compiled the pattern, so every
+     * error PCRE finds comes first.
+     */
+    private ?SemanticErrorException $singleByteUnderUtfVerb = null;
+
+    /**
      * Where the first pass of the compiler meets the error kept for it in
      * $lateErrors[1]: the earliest of them is the one it reports, unless the
      * pattern passes the size limit before it.
@@ -418,6 +425,10 @@ final class Validator extends AbstractNodeVisitor
                 'A group repeated with a count is compiled once per repetition: lower the count, or repeat a single item.',
             );
         }
+
+        if (null !== $this->singleByteUnderUtfVerb) {
+            throw $this->singleByteUnderUtfVerb;
+        }
     }
 
     #[\Override]
@@ -589,6 +600,15 @@ final class Validator extends AbstractNodeVisitor
         // A "\C" in a lookbehind is refused where PCRE measures it.
         $lookbehind = 'C' === $node->value ? end($this->lookbehinds) : false;
         $this->escapes->charType($node, $this->charClassDepth > 0, false === $lookbehind ? null : $this->lookbehindChecks->errorPosition($lookbehind));
+
+        $refusal = $this->escapes->singleByteUnderUtfVerb($node, $this->charClassDepth > 0);
+        if (null !== $refusal) {
+            if (!$this->walkingPattern) {
+                throw $refusal;
+            }
+
+            $this->singleByteUnderUtfVerb ??= $refusal;
+        }
     }
 
     #[\Override]
@@ -934,6 +954,7 @@ final class Validator extends AbstractNodeVisitor
         $this->patternLength = \strlen($node->source ?? '');
         $this->measuringLookbehind = false;
         $this->lateErrors = [];
+        $this->singleByteUnderUtfVerb = null;
         $this->firstPassErrorAt = \PHP_INT_MAX;
         $this->referenceAt = 0;
         $this->escapes = new EscapeChecks(
