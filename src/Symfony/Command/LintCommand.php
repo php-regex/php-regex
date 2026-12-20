@@ -164,7 +164,7 @@ final class LintCommand extends Command
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        if (null !== $refused = ConsoleIo::options($input, $this->getDefinition(), $output)) {
+        if (null !== $refused = ConsoleIo::input($input, $this, $output)) {
             return $refused;
         }
 

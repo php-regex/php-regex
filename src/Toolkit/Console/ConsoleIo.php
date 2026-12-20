@@ -17,6 +17,7 @@ use PHPRegex\Linter\Exception\UnsupportedTargetException;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\Text\Ascii;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\ConsoleOutputInterface;
@@ -47,7 +48,8 @@ final class ConsoleIo
 
     /**
      * An argument, null when it is no string: a pattern given from code
-     * through an ArrayInput, as a list or as null.
+     * through an ArrayInput, as a list or as null. A number has been read
+     * by input() first.
      */
     public static function argument(InputInterface $input, string $name): ?string
     {
@@ -58,7 +60,7 @@ final class ConsoleIo
 
     /**
      * An option, null when it holds no string: an option given from code
-     * has been read by options() first.
+     * has been read by input() first.
      */
     public static function option(InputInterface $input, string $name): ?string
     {
@@ -68,46 +70,30 @@ final class ConsoleIo
     }
 
     /**
-     * Read the options given from code, an ArrayInput or Artisan::call(),
-     * as the command line gives them: a number as the digits written, one
-     * value of an option that takes several as a list of one. A value no
-     * command line gives, a list where one value goes, a boolean, an
-     * object, is refused as a usage error naming the option, written as
-     * the command writes one (the envelope when it was asked for JSON);
-     * the exit code then, null when every option is usable.
+     * Read what was given from code, an ArrayInput or Artisan::call(), as
+     * the command line gives it: a number as the digits written, one value
+     * of an option or an argument that takes several as a list of one, a
+     * flag as true or false. A value no command line gives, a list where
+     * one value goes, a boolean for an option that takes a value, anything
+     * but a boolean for a flag, is refused as a usage error naming the
+     * option or the argument, written
+     * as the command writes one (the envelope when it was asked for JSON);
+     * the exit code then, null when everything given is usable. The flags
+     * of the application, --verbose among them, are left to it, and so is
+     * an argument that takes one value and holds no number: the command
+     * says what it needs there.
      */
-    public static function options(InputInterface $input, InputDefinition $definition, OutputInterface $output): ?int
+    public static function input(InputInterface $input, Command $command, OutputInterface $output): ?int
     {
-        foreach ($definition->getOptions() as $option) {
-            $name = $option->getName();
-            if (!$option->acceptValue() || !$input->hasOption($name)) {
-                continue;
-            }
-
-            // The values of the option, one but for an option that takes
-            // several; null, given without a value, where the command line
-            // gives it so: for an option that takes one, or whose value is
-            // optional.
-            $value = $input->getOption($name);
-            $items = !$option->isArray() ? [$value] : (\is_array($value) ? array_values($value) : (null === $value ? [] : [$value]));
-            $read = [];
-            foreach ($items as $item) {
-                if (\is_int($item) || \is_float($item)) {
-                    $item = (string) $item;
-                }
-                if (!\is_string($item) && !(null === $item && (!$option->isArray() || $option->isValueOptional()))) {
-                    $message = \sprintf('The "--%s" option takes %s, %s given.', $name, $option->isArray() ? 'strings' : 'a string', get_debug_type($item));
-                    $format = $definition->hasOption('format') ? $input->getOption('format') : null;
-
-                    return self::write($output, CommandResult::usage($message, \is_string($format) && 'json' === Ascii::lower(trim($format)), self::context($output)));
-                }
-                $read[] = $item;
-            }
-
-            $input->setOption($name, $option->isArray() ? $read : $read[0]);
+        $definition = $command->getDefinition();
+        $refusal = self::readOptions($input, $definition, $command->getNativeDefinition()) ?? self::readArguments($input, $definition);
+        if (null === $refusal) {
+            return null;
         }
 
-        return null;
+        $format = $definition->hasOption('format') ? $input->getOption('format') : null;
+
+        return self::write($output, CommandResult::usage($refusal, \is_string($format) && 'json' === Ascii::lower(trim($format)), self::context($output)));
     }
 
     /**
@@ -158,5 +144,83 @@ final class ConsoleIo
         }
 
         return $result->exitCode;
+    }
+
+    /**
+     * Read the options as input() does; why one cannot be used, null when
+     * every one can.
+     *
+     * @param InputDefinition $native the command's own options, the flags it checks
+     */
+    private static function readOptions(InputInterface $input, InputDefinition $definition, InputDefinition $native): ?string
+    {
+        // The input is bound to the definition: it holds every option.
+        foreach ($definition->getOptions() as $option) {
+            $name = $option->getName();
+            $value = $input->getOption($name);
+            if (!$option->acceptValue()) {
+                if (null !== $value && !\is_bool($value) && $native->hasOption($name)) {
+                    return \sprintf('The "--%s" option takes a boolean, %s given.', $name, get_debug_type($value));
+                }
+
+                continue;
+            }
+
+            // The values of the option, one but for an option that takes
+            // several; null, given without a value, where the command line
+            // gives it so: for an option that takes one, or whose value is
+            // optional.
+            $items = !$option->isArray() ? [$value] : (\is_array($value) ? array_values($value) : (null === $value ? [] : [$value]));
+            $read = [];
+            foreach ($items as $item) {
+                if (\is_int($item) || \is_float($item)) {
+                    $item = (string) $item;
+                }
+                if (!\is_string($item) && !(null === $item && (!$option->isArray() || $option->isValueOptional()))) {
+                    return \sprintf('The "--%s" option takes %s, %s given.', $name, $option->isArray() ? 'strings' : 'a string', get_debug_type($item));
+                }
+                $read[] = $item;
+            }
+
+            $input->setOption($name, $option->isArray() ? $read : $read[0]);
+        }
+
+        return null;
+    }
+
+    /**
+     * Read the arguments as input() does; why one cannot be used, null
+     * when every one can.
+     */
+    private static function readArguments(InputInterface $input, InputDefinition $definition): ?string
+    {
+        foreach ($definition->getArguments() as $argument) {
+            $name = $argument->getName();
+            $value = $input->getArgument($name);
+            if (!$argument->isArray()) {
+                if (\is_int($value) || \is_float($value)) {
+                    $input->setArgument($name, (string) $value);
+                }
+
+                continue;
+            }
+
+            // The values of the argument: one given where several go is a
+            // list of one, none an empty list.
+            $read = [];
+            foreach (\is_array($value) ? $value : (null === $value ? [] : [$value]) as $item) {
+                if (\is_int($item) || \is_float($item)) {
+                    $item = (string) $item;
+                }
+                if (!\is_string($item)) {
+                    return \sprintf('The "%s" argument takes strings, %s given.', $name, get_debug_type($item));
+                }
+                $read[] = $item;
+            }
+
+            $input->setArgument($name, $read);
+        }
+
+        return null;
     }
 }

@@ -259,3 +259,11 @@ CHANGELOG
    under it, as written, as the Symfony reports print a pattern: a console
    tag in it stays text, and a backslash before a `<` or at its end stays a
    backslash.
+ * An argument given from code is read as the command line gives it too:
+   a number as its digits (`'pattern' => 5`, which was refused); a path of
+   `regex:lint` that is no string or number is a usage error naming the
+   argument, where it was left out. A flag given
+   from code takes `true` or `false`; any other value is a usage
+   error, `The "--validate" option takes a boolean, int given.`, where `1`
+   or `'false'` set it. The flags of artisan, `--verbose` among them, are
+   Symfony's to read.
