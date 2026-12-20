@@ -22,6 +22,9 @@ CHANGELOG
  * The finding of `regex.lint.literal.multipleSpaces` ends where the run
    of spaces ends, its quantifier included, as the span its tip writes
    again: in `/a    b/`, from offset 1 to 5, no longer to 2.
+ * The tip of `regex.lint.quantifier.lazyToClass` writes a control
+   character in its class as an escape, never raw: `".*?\t` gets
+   `"[^\t\n]*\t`, `".*?\e` gets `"[^\x1B\n]*\e`.
  * The hint of `regex.lint.flag.override` names the modifier the inline
    group turns off and where it is set: for `/(?-i:numeric)/i`, the `i`
    after the closing delimiter sets the flag for the whole pattern, and

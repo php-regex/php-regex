@@ -102,7 +102,14 @@ final class LazyToClassRule extends AbstractLintRule
 
         $pattern = $context->pattern;
         $delimiters = [$pattern->delimiter, Delimiters::closing($pattern->delimiter)];
-        $member = \in_array($closing->value, [...self::CLASS_SPECIALS, ...$delimiters], true) ? '\\'.$closing->value : $closing->value;
+        $byte = \ord($closing->value);
+        $member = match (true) {
+            \in_array($closing->value, [...self::CLASS_SPECIALS, ...$delimiters], true) => '\\'.$closing->value,
+            // A control character is written as an escape, never raw.
+            "\t" === $closing->value => '\t',
+            $byte < 0x20 || 0x7F === $byte => \sprintf('\x%02X', $byte),
+            default => $closing->value,
+        };
         $class = '[^'.$member.(str_contains($flags, 's') ? '' : '\n').']'.(0 === $bounds->min ? '*' : '+');
 
         $start = $node->getStartPosition();
