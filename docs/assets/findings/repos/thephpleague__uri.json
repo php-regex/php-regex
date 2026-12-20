@@ -1,7 +1,7 @@
 {
     "repo": "thephpleague/uri",
     "github": "thephpleague/uri",
-    "sha": "07d37467c177c60c7845e3597073361c561d7c59",
+    "sha": "a4a1b47e83fd5e94b4e63b02941da10bcafd268e",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -22,7 +22,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"[]]\" x n . \":#\" Replayed on PCRE2 10.49: preg_match fails from length 23 (backtrack_limit 100000, JIT off). The risky part is: \\[.*]|[^:] Hotspot offsets: 10-20 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"[]]\" x n . \":#\" Replayed on PCRE2 10.50: preg_match fails from length 23 (backtrack_limit 100000, JIT off). The risky part is: (\\[.*]|[^:])* Hotspot offsets: 9-22 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -35,7 +35,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(\\[.*]|[^:])*\" at offset 9 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -49,23 +49,28 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\[.*]\" and \"[^:]\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 10 has branches \"\\[.*]\" and \"[^:]\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": ",^(?<host>(\\[.*]|[^:])*)(:(?<port>[^/?#]*))?$,",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": {
                 "prefix": "",
                 "pump": "[]]",
                 "suffix": ":#",
                 "n": 28,
                 "length": 23,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "[]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]]:#",
-            "permalink": "https://github.com/thephpleague/uri/blob/07d37467c177c60c7845e3597073361c561d7c59/Uri.php#L113-L119",
+            "permalink": "https://github.com/thephpleague/uri/blob/a4a1b47e83fd5e94b4e63b02941da10bcafd268e/Uri.php#L113-L119",
             "snippet": [
                 {
                     "number": 113,
@@ -191,19 +196,19 @@
                         ],
                         [
                             "[^",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "/?#",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "]",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "))",
@@ -280,7 +285,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[:|\\|]\" at offset 35 holds redundant elements.",
                     "hint": "Redundant elements: '|' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -288,7 +293,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/uri/blob/07d37467c177c60c7845e3597073361c561d7c59/Uri.php#L123-L129",
+            "permalink": "https://github.com/thephpleague/uri/blob/a4a1b47e83fd5e94b4e63b02941da10bcafd268e/Uri.php#L123-L129",
             "snippet": [
                 {
                     "number": 123,
@@ -511,7 +516,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[:|\\|]\" at offset 17 holds redundant elements.",
                     "hint": "Redundant elements: '|' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -519,7 +524,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/uri/blob/07d37467c177c60c7845e3597073361c561d7c59/Uri.php#L149-L155",
+            "permalink": "https://github.com/thephpleague/uri/blob/a4a1b47e83fd5e94b4e63b02941da10bcafd268e/Uri.php#L149-L155",
             "snippet": [
                 {
                     "number": 149,
@@ -687,10 +692,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(?<expression>\\{[^}]*})/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/uri/blob/07d37467c177c60c7845e3597073361c561d7c59/UriTemplate/Template.php#L48-L54",
+            "permalink": "https://github.com/thephpleague/uri/blob/a4a1b47e83fd5e94b4e63b02941da10bcafd268e/UriTemplate/Template.php#L48-L54",
             "snippet": [
                 {
                     "number": 48,
@@ -846,10 +856,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[a-z0-9]([a-z0-9-]{0,30})[a-z0-9]$/i",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/uri/blob/07d37467c177c60c7845e3597073361c561d7c59/Urn.php#L73-L79",
+            "permalink": "https://github.com/thephpleague/uri/blob/a4a1b47e83fd5e94b4e63b02941da10bcafd268e/Urn.php#L73-L79",
             "snippet": [
                 {
                     "number": 73,

@@ -4,7 +4,7 @@
     "sha": "fca3aa7803709df398e287361fab9fc7e59dcff6",
     "target": {
         "php": "8.4",
-        "pcre": "10.49",
+        "pcre": "10.50",
         "source": "composer.json require.php"
     },
     "findings": [
@@ -21,7 +21,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.dotNewline",
-                    "message": "Alternation (.|\\n) is an anti-pattern for matching any character including newlines.",
+                    "message": "Alternation \".|\\n\" at offset 8 is an anti-pattern for matching any character including newlines.",
                     "hint": "Use the \"s\" (PCRE_DOTALL) flag to make \".\" match newlines, or use [\\s\\S] instead of (.|\\n).",
                     "docs": "https://php-regex.com/reference/rules/dot-or-newline-alternation/"
                 }
@@ -176,7 +176,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.dotNewline",
-                    "message": "Alternation (.|\\n) is an anti-pattern for matching any character including newlines.",
+                    "message": "Alternation \".|\\n\" at offset 41 is an anti-pattern for matching any character including newlines.",
                     "hint": "Use the \"s\" (PCRE_DOTALL) flag to make \".\" match newlines, or use [\\s\\S] instead of (.|\\n).",
                     "docs": "https://php-regex.com/reference/rules/dot-or-newline-alternation/"
                 }
@@ -395,7 +395,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.dotNewline",
-                    "message": "Alternation (.|\\n) is an anti-pattern for matching any character including newlines.",
+                    "message": "Alternation \".|\\n\" at offset 19 is an anti-pattern for matching any character including newlines.",
                     "hint": "Use the \"s\" (PCRE_DOTALL) flag to make \".\" match newlines, or use [\\s\\S] instead of (.|\\n).",
                     "docs": "https://php-regex.com/reference/rules/dot-or-newline-alternation/"
                 }
@@ -551,320 +551,6 @@
                 },
                 {
                     "number": 28,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-8901a9c554",
-            "file": "src/Languages/Ruby/RubyLexer.php",
-            "line": 266,
-            "column": 28,
-            "pattern": "/(?<word>[\\w?!]+)[ \\t]*\\z/",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"?\" is a literal character inside a character class, not a quantifier.",
-                    "hint": "Inside [...], \"?\" matches a literal \"?\". If you meant to quantify a shorthand like \\w, use \\w? outside the class.",
-                    "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/tempestphp/highlight/blob/fca3aa7803709df398e287361fab9fc7e59dcff6/src/Languages/Ruby/RubyLexer.php#L263-L269",
-            "snippet": [
-                {
-                    "number": 263,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 264,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $before = preg_replace('/\\\\\\\\\\r?\\n[ \\t]*/', ' ', substr($content, max(0, $start - 64), min(64, $start)));",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 265,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 266,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $word = preg_match(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(?<",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "word",
-                            "pg-snippet-pattern pg-tok-identifier"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\w",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "?!",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            " \\t",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\z",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $before, $match) ? $match['word'] : null;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 267,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $afterKeyword = $word !== null && $this->isExpressionKeyword($before, $word);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 268,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 269,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        if (($content[$start + 1] ?? '') === '=' && ! $afterKeyword && preg_match('/[\\w)\\]}?!][ \\t]*\\z/', $before)) {",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-baeba5d32a",
-            "file": "src/Languages/Ruby/RubyLexer.php",
-            "line": 277,
-            "column": 26,
-            "pattern": "/[\\w?!][ \\t]+\\z/",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"?\" is a literal character inside a character class, not a quantifier.",
-                    "hint": "Inside [...], \"?\" matches a literal \"?\". If you meant to quantify a shorthand like \\w, use \\w? outside the class.",
-                    "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/tempestphp/highlight/blob/fca3aa7803709df398e287361fab9fc7e59dcff6/src/Languages/Ruby/RubyLexer.php#L274-L280",
-            "snippet": [
-                {
-                    "number": 274,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            return true;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 275,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        }",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 276,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 277,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        if (! preg_match(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\w",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "?!",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "][",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            " \\t",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\z",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $before)) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 278,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            return true;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 279,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        }",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 280,
                     "focus": false,
                     "runs": [
                         [
@@ -3004,129 +2690,6 @@
             ]
         },
         {
-            "id": "f-3e1fe42874",
-            "file": "src/Languages/Ruby/RubyLiteralContext.php",
-            "line": 274,
-            "column": 77,
-            "pattern": "/[\\w?!]/",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"?\" is a literal character inside a character class, not a quantifier.",
-                    "hint": "Inside [...], \"?\" matches a literal \"?\". If you meant to quantify a shorthand like \\w, use \\w? outside the class.",
-                    "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/tempestphp/highlight/blob/fca3aa7803709df398e287361fab9fc7e59dcff6/src/Languages/Ruby/RubyLiteralContext.php#L271-L277",
-            "snippet": [
-                {
-                    "number": 271,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 272,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $opener = $this->findUnclosedOpener($chunk, max(0, $offset - self::MAX_UNCLOSED_LENGTH), $offset, false);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 273,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 274,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        return $opener === null || ($chunk[$opener] === '(' && ! preg_match(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\w",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "?!",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $chunk[$opener - 1] ?? ' '));",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 275,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    }",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 276,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 277,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    private function register(?string $name, int $offset): void",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-d89f320a45",
             "file": "src/Themes/InlineTheme.php",
             "line": 29,
@@ -3139,7 +2702,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.dotNewline",
-                    "message": "Alternation (.|\\n) is an anti-pattern for matching any character including newlines.",
+                    "message": "Alternation \".|\\n\" at offset 36 is an anti-pattern for matching any character including newlines.",
                     "hint": "Use the \"s\" (PCRE_DOTALL) flag to make \".\" match newlines, or use [\\s\\S] instead of (.|\\n).",
                     "docs": "https://php-regex.com/reference/rules/dot-or-newline-alternation/"
                 }

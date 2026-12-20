@@ -1,7 +1,7 @@
 {
     "repo": "voku/portable-utf8",
     "github": "voku/portable-utf8",
-    "sha": "8853e2d7e4ecc7aa8f7ad5a9be99f4a1a105aaef",
+    "sha": "0efa3597291347bd69ee8801a86276a9e7018463",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -11,7 +11,7 @@
         {
             "id": "f-0b6062682f",
             "file": "src/voku/helper/UTF8.php",
-            "line": 1252,
+            "line": 1330,
             "column": 13,
             "pattern": "#@media\\s+(?:only\\s)?(?:[\\s{(]|screen|all)\\s?[^{]+{.*}\\s*}\\s*#isumU",
             "source": "preg_replace()",
@@ -28,14 +28,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s?\" at offset 41 and \"[^{]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Quantifier \"*\" is lazy under the U flag and ends the pattern, so it always matches its minimum.",
+                    "message": "Quantifier \"*\" in \"\\s*\" at offset 57 is lazy under the U flag and ends the pattern, so it always matches its minimum.",
                     "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -48,10 +48,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/8853e2d7e4ecc7aa8f7ad5a9be99f4a1a105aaef/src/voku/helper/UTF8.php#L1249-L1255",
+            "permalink": "https://github.com/voku/portable-utf8/blob/0efa3597291347bd69ee8801a86276a9e7018463/src/voku/helper/UTF8.php#L1327-L1333",
             "snippet": [
                 {
-                    "number": 1249,
+                    "number": 1327,
                     "focus": false,
                     "runs": [
                         [
@@ -61,7 +61,7 @@
                     ]
                 },
                 {
-                    "number": 1250,
+                    "number": 1328,
                     "focus": false,
                     "runs": [
                         [
@@ -71,7 +71,7 @@
                     ]
                 },
                 {
-                    "number": 1251,
+                    "number": 1329,
                     "focus": false,
                     "runs": [
                         [
@@ -81,7 +81,7 @@
                     ]
                 },
                 {
-                    "number": 1252,
+                    "number": 1330,
                     "focus": true,
                     "runs": [
                         [
@@ -243,7 +243,7 @@
                     ]
                 },
                 {
-                    "number": 1253,
+                    "number": 1331,
                     "focus": false,
                     "runs": [
                         [
@@ -253,7 +253,7 @@
                     ]
                 },
                 {
-                    "number": 1254,
+                    "number": 1332,
                     "focus": false,
                     "runs": [
                         [
@@ -263,7 +263,7 @@
                     ]
                 },
                 {
-                    "number": 1255,
+                    "number": 1333,
                     "focus": false,
                     "runs": [
                         [
@@ -277,7 +277,7 @@
         {
             "id": "f-d555375198",
             "file": "src/voku/helper/UTF8.php",
-            "line": 2941,
+            "line": 3033,
             "column": 25,
             "pattern": "/^(?:\\\\u|U\\+|)([a-zA-Z0-9]{4,6})$/",
             "source": "preg_match()",
@@ -287,7 +287,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:\\\\u|U\\+|)\" has an empty alternative at offset 12.",
                     "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
@@ -295,10 +295,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/8853e2d7e4ecc7aa8f7ad5a9be99f4a1a105aaef/src/voku/helper/UTF8.php#L2938-L2944",
+            "permalink": "https://github.com/voku/portable-utf8/blob/0efa3597291347bd69ee8801a86276a9e7018463/src/voku/helper/UTF8.php#L3030-L3036",
             "snippet": [
                 {
-                    "number": 2938,
+                    "number": 3030,
                     "focus": false,
                     "runs": [
                         [
@@ -308,7 +308,7 @@
                     ]
                 },
                 {
-                    "number": 2939,
+                    "number": 3031,
                     "focus": false,
                     "runs": [
                         [
@@ -318,7 +318,7 @@
                     ]
                 },
                 {
-                    "number": 2940,
+                    "number": 3032,
                     "focus": false,
                     "runs": [
                         [
@@ -328,7 +328,7 @@
                     ]
                 },
                 {
-                    "number": 2941,
+                    "number": 3033,
                     "focus": true,
                     "runs": [
                         [
@@ -434,7 +434,7 @@
                     ]
                 },
                 {
-                    "number": 2942,
+                    "number": 3034,
                     "focus": false,
                     "runs": [
                         [
@@ -444,7 +444,7 @@
                     ]
                 },
                 {
-                    "number": 2943,
+                    "number": 3035,
                     "focus": false,
                     "runs": [
                         [
@@ -454,7 +454,7 @@
                     ]
                 },
                 {
-                    "number": 2944,
+                    "number": 3036,
                     "focus": false,
                     "runs": [
                         [
@@ -468,7 +468,7 @@
         {
             "id": "f-b24857c19f",
             "file": "src/voku/helper/UTF8.php",
-            "line": 3845,
+            "line": 3938,
             "column": 25,
             "pattern": "/<\\/?\\w+(?:(?:\\s+\\w+(?:\\s*=\\s*(?:\".*?\"|'.*?'|[^'\">\\s]+))?)*\\s*|\\s*)\\/?>/u",
             "source": "preg_match()",
@@ -479,7 +479,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"<0\" . \" 0=\\\"\\\" 0=\\\"\\\"\" x n . \"!>\" Replayed on PCRE2 10.49: preg_match fails from length 74 (backtrack_limit 100000, JIT off). The risky part is: \\s+ Hotspot offsets: 13-16 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): use possessive quantifiers .*+ instead of .* to prevent backtracking. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"<0\" . \" 0=\\\"\\\" 0=\\\"\\\"\" x n . \"!>\" Replayed on PCRE2 10.50: preg_match fails from length 74 (backtrack_limit 100000, JIT off). The risky part is: (?:\\s+\\w+(?:\\s*=\\s*(?:\".*?\"|'.*?'|[^'\">\\s]+))?)* Hotspot offsets: 10-58 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -497,14 +497,14 @@
                 "suffix": "!>",
                 "n": 28,
                 "length": 74,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "<0 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\"!>",
-            "permalink": "https://github.com/voku/portable-utf8/blob/8853e2d7e4ecc7aa8f7ad5a9be99f4a1a105aaef/src/voku/helper/UTF8.php#L3842-L3848",
+            "permalink": "https://github.com/voku/portable-utf8/blob/0efa3597291347bd69ee8801a86276a9e7018463/src/voku/helper/UTF8.php#L3935-L3941",
             "snippet": [
                 {
-                    "number": 3842,
+                    "number": 3935,
                     "focus": false,
                     "runs": [
                         [
@@ -514,7 +514,7 @@
                     ]
                 },
                 {
-                    "number": 3843,
+                    "number": 3936,
                     "focus": false,
                     "runs": [
                         [
@@ -524,7 +524,7 @@
                     ]
                 },
                 {
-                    "number": 3844,
+                    "number": 3937,
                     "focus": false,
                     "runs": [
                         [
@@ -534,7 +534,7 @@
                     ]
                 },
                 {
-                    "number": 3845,
+                    "number": 3938,
                     "focus": true,
                     "runs": [
                         [
@@ -559,11 +559,11 @@
                         ],
                         [
                             "\\\\w",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "(?:",
@@ -691,11 +691,11 @@
                         ],
                         [
                             "\\\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "|",
@@ -703,11 +703,11 @@
                         ],
                         [
                             "\\\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             ")",
@@ -744,7 +744,7 @@
                     ]
                 },
                 {
-                    "number": 3846,
+                    "number": 3939,
                     "focus": false,
                     "runs": [
                         [
@@ -754,7 +754,7 @@
                     ]
                 },
                 {
-                    "number": 3847,
+                    "number": 3940,
                     "focus": false,
                     "runs": [
                         [
@@ -764,7 +764,7 @@
                     ]
                 },
                 {
-                    "number": 3848,
+                    "number": 3941,
                     "focus": false,
                     "runs": [
                         [
@@ -778,7 +778,7 @@
         {
             "id": "f-f1048ef23c",
             "file": "src/voku/helper/UTF8.php",
-            "line": 3852,
+            "line": 3945,
             "column": 25,
             "pattern": "/<\\/?[\\w\\x{200B}-\\x{2027}\\x{202A}-\\x{202E}\\x{2030}-\\x{205E}\\x{2060}-\\x{2BFF}\\x{3030}\\x{303D}\\x{3297}\\x{3299}\\x{FE0F}\\x{1F000}-\\x{1FAFF}\\x{E0020}-\\x{E007F}]+(?:(?:\\s+[\\w\\x{200B}-\\x{2027}\\x{202A}-\\x{202E}\\x{2030}-\\x{205E}\\x{2060}-\\x{2BFF}\\x{3030}\\x{303D}\\x{3297}\\x{3299}\\x{FE0F}\\x{1F000}-\\x{1FAFF}\\x{E0020}-\\x{E007F}]+(?:\\s*=\\s*(?:\".*?\"|'.*?'|[^'\">\\s]+))?)*\\s*|\\s*)\\/?>/u",
             "source": "preg_match()",
@@ -789,7 +789,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"<0\" . \" 0=\\\"\\\" 0=\\\"\\\"\" x n . \"!>\" Replayed on PCRE2 10.49: preg_match fails from length 74 (backtrack_limit 100000, JIT off). The risky part is: \\s+ Hotspot offsets: 161-164 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): use possessive quantifiers .*+ instead of .* to prevent backtracking. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"<0\" . \" 0=\\\"\\\" 0=\\\"\\\"\" x n . \"!>\" Replayed on PCRE2 10.50: preg_match fails from length 74 (backtrack_limit 100000, JIT off). The risky part is: (?:\\s+[\\w\\x{200B}-\\x{2027}\\x{202A}-\\x{202E}\\x{2030}-\\x{205E}\\x{2060}-\\x{2BFF}\\x{3030}\\x{303D}\\x{3297}\\x{3299}\\x{FE0F}\\x{1F000}-\\x{1FAFF}\\x{E0020}-\\x{E007F}]+(?:\\s*=\\s*(?:\".*?\"|'.*?'|[^'\">\\s]+))?)* Hotspot offsets: 158-354 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -807,14 +807,14 @@
                 "suffix": "!>",
                 "n": 28,
                 "length": 74,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "<0 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\"!>",
-            "permalink": "https://github.com/voku/portable-utf8/blob/8853e2d7e4ecc7aa8f7ad5a9be99f4a1a105aaef/src/voku/helper/UTF8.php#L3849-L3855",
+            "permalink": "https://github.com/voku/portable-utf8/blob/0efa3597291347bd69ee8801a86276a9e7018463/src/voku/helper/UTF8.php#L3942-L3948",
             "snippet": [
                 {
-                    "number": 3849,
+                    "number": 3942,
                     "focus": false,
                     "runs": [
                         [
@@ -824,7 +824,7 @@
                     ]
                 },
                 {
-                    "number": 3850,
+                    "number": 3943,
                     "focus": false,
                     "runs": [
                         [
@@ -834,7 +834,7 @@
                     ]
                 },
                 {
-                    "number": 3851,
+                    "number": 3944,
                     "focus": false,
                     "runs": [
                         [
@@ -844,7 +844,7 @@
                     ]
                 },
                 {
-                    "number": 3852,
+                    "number": 3945,
                     "focus": true,
                     "runs": [
                         [
@@ -854,7 +854,7 @@
                     ]
                 },
                 {
-                    "number": 3853,
+                    "number": 3946,
                     "focus": false,
                     "runs": [
                         [
@@ -864,7 +864,7 @@
                     ]
                 },
                 {
-                    "number": 3854,
+                    "number": 3947,
                     "focus": false,
                     "runs": [
                         [
@@ -874,7 +874,7 @@
                     ]
                 },
                 {
-                    "number": 3855,
+                    "number": 3948,
                     "focus": false,
                     "runs": [
                         [
@@ -888,7 +888,7 @@
         {
             "id": "f-787dda2fea",
             "file": "src/voku/helper/UTF8.php",
-            "line": 3894,
+            "line": 3987,
             "column": 22,
             "pattern": "/^(?:http(?:s)?:\\/\\/).*?(?:\\.localhost)/iu",
             "source": "preg_match()",
@@ -911,10 +911,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/8853e2d7e4ecc7aa8f7ad5a9be99f4a1a105aaef/src/voku/helper/UTF8.php#L3891-L3897",
+            "permalink": "https://github.com/voku/portable-utf8/blob/0efa3597291347bd69ee8801a86276a9e7018463/src/voku/helper/UTF8.php#L3984-L3990",
             "snippet": [
                 {
-                    "number": 3891,
+                    "number": 3984,
                     "focus": false,
                     "runs": [
                         [
@@ -924,7 +924,7 @@
                     ]
                 },
                 {
-                    "number": 3892,
+                    "number": 3985,
                     "focus": false,
                     "runs": [
                         [
@@ -934,7 +934,7 @@
                     ]
                 },
                 {
-                    "number": 3893,
+                    "number": 3986,
                     "focus": false,
                     "runs": [
                         [
@@ -944,7 +944,7 @@
                     ]
                 },
                 {
-                    "number": 3894,
+                    "number": 3987,
                     "focus": true,
                     "runs": [
                         [
@@ -1034,7 +1034,7 @@
                     ]
                 },
                 {
-                    "number": 3895,
+                    "number": 3988,
                     "focus": false,
                     "runs": [
                         [
@@ -1044,7 +1044,7 @@
                     ]
                 },
                 {
-                    "number": 3896,
+                    "number": 3989,
                     "focus": false,
                     "runs": [
                         [
@@ -1054,7 +1054,7 @@
                     ]
                 },
                 {
-                    "number": 3897,
+                    "number": 3990,
                     "focus": false,
                     "runs": [
                         [
@@ -1068,7 +1068,7 @@
         {
             "id": "f-d042ed9ad0",
             "file": "src/voku/helper/UTF8.php",
-            "line": 3901,
+            "line": 3994,
             "column": 18,
             "pattern": "/^(?:http(?:s)?:\\/\\/)(?:[\\p{L}0-9][\\p{L}0-9_-]*(?:\\.[\\p{L}0-9][\\p{L}0-9_-]*))(?:\\d+)?(?:\\/\\.*)?/iu",
             "source": "preg_match()",
@@ -1084,17 +1084,17 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^(?:https?:\\/\\/)(?:[\\p{L}0-9][\\p{L}0-9_\\-]*(?:\\.[\\p{L}0-9][\\p{L}0-9_\\-]*))(?:\\d+)?(?:\\/\\.*)?/iu",
+                "optimized": "/^(?:https?:\\/\\/)(?:[\\p{L}0-9][\\p{L}0-9_-]*(?:\\.[\\p{L}0-9][\\p{L}0-9_-]*))(?:\\d+)?(?:\\/\\.*)?/iu",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/8853e2d7e4ecc7aa8f7ad5a9be99f4a1a105aaef/src/voku/helper/UTF8.php#L3898-L3904",
+            "permalink": "https://github.com/voku/portable-utf8/blob/0efa3597291347bd69ee8801a86276a9e7018463/src/voku/helper/UTF8.php#L3991-L3997",
             "snippet": [
                 {
-                    "number": 3898,
+                    "number": 3991,
                     "focus": false,
                     "runs": [
                         [
@@ -1104,7 +1104,7 @@
                     ]
                 },
                 {
-                    "number": 3899,
+                    "number": 3992,
                     "focus": false,
                     "runs": [
                         [
@@ -1114,7 +1114,7 @@
                     ]
                 },
                 {
-                    "number": 3900,
+                    "number": 3993,
                     "focus": false,
                     "runs": [
                         [
@@ -1124,7 +1124,7 @@
                     ]
                 },
                 {
-                    "number": 3901,
+                    "number": 3994,
                     "focus": true,
                     "runs": [
                         [
@@ -1338,7 +1338,7 @@
                     ]
                 },
                 {
-                    "number": 3902,
+                    "number": 3995,
                     "focus": false,
                     "runs": [
                         [
@@ -1348,7 +1348,7 @@
                     ]
                 },
                 {
-                    "number": 3903,
+                    "number": 3996,
                     "focus": false,
                     "runs": [
                         [
@@ -1358,7 +1358,7 @@
                     ]
                 },
                 {
-                    "number": 3904,
+                    "number": 3997,
                     "focus": false,
                     "runs": [
                         [
@@ -1372,7 +1372,7 @@
         {
             "id": "f-91dd0ed1fd",
             "file": "src/voku/helper/UTF8.php",
-            "line": 5373,
+            "line": 5551,
             "column": 39,
             "pattern": "#/\r\n|\r|\n|<br.*/?>#isU",
             "source": "preg_replace()",
@@ -1382,7 +1382,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".*\" and \"/?\" at offset 13 can be optimized: one character set is a subset of the other.",
                     "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1390,10 +1390,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/8853e2d7e4ecc7aa8f7ad5a9be99f4a1a105aaef/src/voku/helper/UTF8.php#L5370-L5376",
+            "permalink": "https://github.com/voku/portable-utf8/blob/0efa3597291347bd69ee8801a86276a9e7018463/src/voku/helper/UTF8.php#L5548-L5554",
             "snippet": [
                 {
-                    "number": 5370,
+                    "number": 5548,
                     "focus": false,
                     "runs": [
                         [
@@ -1403,7 +1403,7 @@
                     ]
                 },
                 {
-                    "number": 5371,
+                    "number": 5549,
                     "focus": false,
                     "runs": [
                         [
@@ -1413,7 +1413,7 @@
                     ]
                 },
                 {
-                    "number": 5372,
+                    "number": 5550,
                     "focus": false,
                     "runs": [
                         [
@@ -1423,7 +1423,7 @@
                     ]
                 },
                 {
-                    "number": 5373,
+                    "number": 5551,
                     "focus": true,
                     "runs": [
                         [
@@ -1505,7 +1505,7 @@
                     ]
                 },
                 {
-                    "number": 5374,
+                    "number": 5552,
                     "focus": false,
                     "runs": [
                         [
@@ -1515,7 +1515,7 @@
                     ]
                 },
                 {
-                    "number": 5375,
+                    "number": 5553,
                     "focus": false,
                     "runs": [
                         [
@@ -1525,7 +1525,7 @@
                     ]
                 },
                 {
-                    "number": 5376,
+                    "number": 5554,
                     "focus": false,
                     "runs": [
                         [

@@ -862,7 +862,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \" ORDER BY\" . \"!()\" x n . \"(\" Replayed on PCRE2 10.49: preg_match fails from length 49 (backtrack_limit 100000, JIT off). The risky part is: (?:[^()]*|\\([^()]*\\))* Hotspot offsets: 26-48 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Quantifier repeats a subpattern that can match empty. This creates ambiguous backtracking paths and can be catastrophic. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Ensure the repeated subpattern consumes at least one character, or wrap it in (?>...) / use possessive quantifiers. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \" ORDER BY\" . \"!()\" x n . \"(\" Replayed on PCRE2 10.50: preg_match fails from length 49 (backtrack_limit 100000, JIT off). The risky part is: (?:[^()]|\\((?:[^()]*|\\([^()]*\\))*\\))* Hotspot offsets: 15-52 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -887,7 +887,7 @@
                 "suffix": "(",
                 "n": 52,
                 "length": 49,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": " ORDER BY!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()(",
@@ -1122,14 +1122,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"(\\s){1}\" at offset 11 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"(\\s){1}\" at offset 22 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -1857,8 +1857,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\s\" at offset 24 is covered by \"[:^alnum:]\".",
+                    "hint": "Remove \"\\s\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -2396,8 +2396,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\d\" at offset 3 is covered by \"\\w\".",
+                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -3975,7 +3975,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"*?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"*?\" in \".*?\" at offset 18 ends the pattern, so it always matches its minimum.",
                     "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -4438,7 +4438,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"*?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"*?\" in \".*?\" at offset 18 ends the pattern, so it always matches its minimum.",
                     "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -4609,7 +4609,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"*?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"*?\" in \".*?\" at offset 18 ends the pattern, so it always matches its minimum.",
                     "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -5417,7 +5417,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "'(<!--.*?-->)'s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/MetaParser.php#L234-L240",
@@ -5568,7 +5573,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "'([\\{])([a-zA-Z0-9_]*?)([\\}])'i",
+                "optimized": "'([\\{])([a-zA-Z0-9_]*?)([\\}])'",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -6154,7 +6159,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"*?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"*?\" in \".*?\" at offset 18 ends the pattern, so it always matches its minimum.",
                     "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -6325,7 +6330,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"*?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"*?\" in \".*?\" at offset 18 ends the pattern, so it always matches its minimum.",
                     "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -6496,7 +6501,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"*?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"*?\" in \".*?\" at offset 4 ends the pattern, so it always matches its minimum.",
                     "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -8141,14 +8146,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"(\\s){1}\" at offset 11 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"(\\s){1}\" at offset 22 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -8473,7 +8478,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[\\{\\}]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarHtml/SugarHtml.php#L350-L356",
@@ -9853,12 +9863,17 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:\\(([0-9]+,?[0-9]*|\\w+)\\)|)\" has an empty alternative at offset 33.",
                     "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(\\w+)(?:\\(([0-9]+,?[0-9]*|\\w+)\\)|)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/database/DBManager.php#L2301-L2307",
@@ -10336,7 +10351,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^\\w]+/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/database/DBManager.php#L2907-L2913",
@@ -10753,7 +10773,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\([\\(|'](.*)[\\)|']\\)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/database/MssqlManager.php#L1461-L1467",
@@ -11074,7 +11099,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
+                    "message": "Alternation in group \"(?:\\(([0-9]+,?[0-9]*)\\)|)\" has an empty alternative at offset 29.",
                     "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
@@ -11306,7 +11331,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "!/\\*.*?\\*/!s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/database/MysqlManager.php#L607-L613",
@@ -11441,7 +11471,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "!/\\*.*?\\*/!s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/database/MysqlManager.php#L609-L615",
@@ -11576,7 +11611,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\([\\(|'](.*)[\\)|']\\)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/database/SqlsrvManager.php#L420-L426",
@@ -11738,14 +11778,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[pm|PM|am|AM]\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: '|' (duplicate), 'm' (duplicate), 'M' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousPipe",
-                    "message": "Character class contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "message": "Character class \"[pm|PM|am|AM]\" at offset 1 contains \"|\" which is literal inside []. It looks like an alternation typo.",
                     "hint": "Did you mean an alternation like \"(error|failure)\" instead of a character class?",
                     "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
                 }
@@ -11884,14 +11924,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[pm|PM|am|AM]\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: '|' (duplicate), 'm' (duplicate), 'M' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousPipe",
-                    "message": "Character class contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "message": "Character class \"[pm|PM|am|AM]\" at offset 1 contains \"|\" which is literal inside []. It looks like an alternation typo.",
                     "hint": "Did you mean an alternation like \"(error|failure)\" instead of a character class?",
                     "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
                 }
@@ -12030,7 +12070,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[A-Za-z]+\" at offset 17 and \"[A-Za-z0-9_]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -12357,7 +12397,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[A-Za-z]+\" at offset 17 and \"[A-Za-z0-9_]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -12697,7 +12737,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/<\\?.*?\\?>(.*)/is",
+                "optimized": "/<\\?.*?\\?>(.*)/s",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -12854,22 +12894,23 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"['\\\"]{1}\" at offset 2 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"['\\\"]{1}\" at offset 16 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
             ],
             "rewrite": {
-                "optimized": "/^(['\"])(.*)(['\"])$/i",
+                "optimized": "/^(['\"])(.*)(['\"])$/",
                 "changes": [
-                    "Removed a quantifier that repeats once."
+                    "Removed a quantifier that repeats once.",
+                    "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
@@ -13055,9 +13096,10 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/(`(?:[^`]|``)`|[@A-Za-z0-9_.`-]+(?:\\(\\s*\\))?)\n|(\\+|-|\\*|\\/|!=|>=|<=|<>|>|<|&&|\\|\\||=|\\^)\n|(\\(.*?\\))   # Match FUNCTION(...) OR BAREWORDS\n|('(?:[^']|'')*'+)\n|(\"(?:[^\"]|\"\")*\"+)\n|([^ ,]+)\n/ix",
+                "optimized": "/(`(?:[^`]|``)`|[@A-Za-z0-9_.`-]+(?:\\(\\s*\\))?)\n|(\\+|-|\\*|\\/|!=|>=|<=|<>|>|<|&&|\\|\\||=|\\^)\n|(\\(.*?\\))   # Match FUNCTION(...) OR BAREWORDS\n|('(?:[^']|'')*'+)\n|(\"(?:[^\"]|\"\")*\"+)\n|([^ ,]+)\n/x",
                 "changes": [
-                    "Wrote a quantifier in its short form."
+                    "Wrote a quantifier in its short form.",
+                    "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
@@ -13154,7 +13196,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\w{8}-\\w{4}-\\w{4}-\\w{4}-\\w{12}/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L1660-L1666",
@@ -13324,27 +13371,27 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[^-]{1}\" at offset 4 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[^-]{1}\" at offset 19 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[^-]{1}\" at offset 34 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
             ],
             "rewrite": {
-                "optimized": "/\\(?([^\\-])[^\\-]*-([^\\-])[^\\-]*-([^\\-])[^\\-]*\\)/",
+                "optimized": "/\\(?([^-])[^-]*-([^-])[^-]*-([^-])[^-]*\\)/",
                 "changes": [
                     "Removed a quantifier that repeats once."
                 ]
@@ -13603,7 +13650,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "@://@",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L2223-L2229",
@@ -13722,7 +13774,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"<0\" . \" 0=\\\"\\\" 0=\\\"\\\"\" x n . \"!>\" Replayed on PCRE2 10.49: preg_match fails from length 74 (backtrack_limit 100000, JIT off). The risky part is: \\w|\\w[\\w\\-]*\\w Hotspot offsets: 19-32 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): use possessive quantifiers .*+ instead of .* to prevent backtracking. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"<0\" . \" 0=\\\"\\\" 0=\\\"\\\"\" x n . \"!>\" Replayed on PCRE2 10.50: preg_match fails from length 74 (backtrack_limit 100000, JIT off). The risky part is: (?:\\s+(?:\\w|\\w[\\w-]*\\w)(?:\\s*=\\s*(?:\\\".*?\\\"|'.*?'|[^'\\\">\\s]+))?)+ Hotspot offsets: 10-75 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -13749,13 +13801,13 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"\\w\" and \"\\w[\\w-]*\\w\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 19 has branches \"\\w\" and \"\\w[\\w-]*\\w\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
             "rewrite": {
-                "optimized": "#<\\/?(\\w+)((?:\\s+(?:\\w|\\w[\\w-]*\\w)(?:\\s*=\\s*(?:\\\".*?\\\"|'.*?'|[^'\\\">\\s]+))?)+\\s*|\\s*)\\/?>#i",
+                "optimized": "#<\\/?(\\w+)((?:\\s+(?:\\w|\\w[\\w-]*\\w)(?:\\s*=\\s*(?:\\\".*?\\\"|'.*?'|[^'\\\">\\s]+))?)+\\s*|\\s*)\\/?>#",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -13766,7 +13818,7 @@
                 "suffix": "!>",
                 "n": 28,
                 "length": 74,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "<0 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\"!>",
@@ -13832,11 +13884,11 @@
                         ],
                         [
                             "\\w",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             ")(",
@@ -14008,11 +14060,11 @@
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             ")",
@@ -14098,7 +14150,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#[^0-9\\-]#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L2400-L2406",
@@ -14229,7 +14286,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#://#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L2402-L2408",
@@ -14352,7 +14414,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#[^0-9\\-,\\ ]#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L2405-L2411",
@@ -14485,12 +14552,17 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 2 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[A-z]:/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L5025-L5031",
@@ -14645,7 +14717,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^[\\d\\.]+?([a-zA-Z]+?)[\\d]*?$/i",
+                "optimized": "/^[\\d\\.]+?([a-zA-Z]+?)[\\d]*?$/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -14852,7 +14924,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^([\\d\\.]+).*$/s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L5364-L5370",
@@ -15010,7 +15087,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[^:]*\" and \"\\d+\" at offset 10 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -15169,8 +15246,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\_\" at offset 6 is covered by \"\\w\".",
+                    "hint": "Remove \"\\_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -15319,12 +15396,17 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 7 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^\\w\\-._]+/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils/file_utils.php#L526-L532",
@@ -15459,7 +15541,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "![/\\.]+!",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/install/checkDBSettings.php#L115-L121",
@@ -15590,7 +15677,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "![\"'*/\\?:<>-]+!",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/install/checkDBSettings.php#L124-L130",
@@ -15827,8 +15919,22 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\n\" at offset 19 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\r\" at offset 20 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\t\" at offset 21 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -15978,7 +16084,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[\\r\\n]+\" at offset 4 and \"\\s*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -16281,7 +16387,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\*,\\/\\-\\?LW0-9A-Za-z]\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: 'L' (covered by range 'A'-'Z'), 'W' (covered by range 'A'-'Z')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -16635,14 +16741,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"(delivered-to:|x-real-to:){1}\" at offset 0 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"\\n{1}\" at offset 40 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -17199,14 +17305,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"(\\s){1}\" at offset 11 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"(\\s){1}\" at offset 22 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -17510,7 +17616,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[^>]*\" and \"[\\s]+\" at offset 9 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -17745,49 +17851,49 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/…\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z'), '^' (covered by range 'A'-'z'), '`' (covered by range 'A'-'z'), '[' (covered by range 'A'-'z') (and 1 more).",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 5 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\ \" at offset 30 is covered by \"\\s\".",
+                    "hint": "Remove \"\\ \": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/…\" at offset 67 holds redundant elements.",
                     "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z'), '^' (covered by range 'A'-'z'), '_' (covered by range 'A'-'z'), '`' (covered by range 'A'-'z') (and 2 more).",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 71 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[a-zA-z0-9\\-\\.]\" at offset 133 holds redundant elements.",
                     "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 137 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 }
@@ -18062,49 +18168,49 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/…\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z'), '^' (covered by range 'A'-'z'), '`' (covered by range 'A'-'z'), '[' (covered by range 'A'-'z') (and 1 more).",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 5 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\ \" at offset 30 is covered by \"\\s\".",
+                    "hint": "Remove \"\\ \": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/…\" at offset 67 holds redundant elements.",
                     "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z'), '^' (covered by range 'A'-'z'), '_' (covered by range 'A'-'z'), '`' (covered by range 'A'-'z') (and 2 more).",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 71 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[a-zA-z0-9\\-\\.]\" at offset 133 holds redundant elements.",
                     "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 137 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 }
@@ -18379,49 +18485,49 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/…\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z'), '^' (covered by range 'A'-'z'), '`' (covered by range 'A'-'z'), '[' (covered by range 'A'-'z') (and 1 more).",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 5 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\ \" at offset 30 is covered by \"\\s\".",
+                    "hint": "Remove \"\\ \": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/…\" at offset 67 holds redundant elements.",
                     "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z'), '^' (covered by range 'A'-'z'), '_' (covered by range 'A'-'z'), '`' (covered by range 'A'-'z') (and 2 more).",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 71 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[a-zA-z0-9\\-\\.]\" at offset 133 holds redundant elements.",
                     "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 137 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 }
@@ -19144,8 +19250,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\_\" at offset 6 is covered by \"\\w\".",
+                    "hint": "Remove \"\\_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -19292,7 +19398,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\([\\w]+\\)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/InboundEmail/InboundEmail.php#L4940-L4946",
@@ -19437,14 +19548,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"(delivered-to:|x-real-to:){1}\" at offset 0 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"\\n{1}\" at offset 40 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -19822,7 +19933,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^\\w]+/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/ModuleBuilder/parsers/relationships/AbstractRelationship.php#L621-L627",
@@ -19953,7 +20069,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^\\w]+/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/ModuleBuilder/parsers/relationships/AbstractRelationship.php#L624-L630",
@@ -20870,7 +20991,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[\\'\"]+\" at offset 49 and \"[^>]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -21269,7 +21390,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[\\'\"]+\" at offset 49 and \"[^>]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -22268,8 +22389,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\d\" at offset 15 is covered by \"\\w\".",
+                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -22476,8 +22597,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\d\" at offset 15 is covered by \"\\w\".",
+                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -23188,7 +23309,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^\\w-]+/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/UpgradeWizard/uw_utils.php#L4539-L4545",
@@ -23318,8 +23444,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\n\" at offset 1 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\r\" at offset 2 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -23449,8 +23582,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\t\" at offset 1 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -23587,12 +23720,17 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 4 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^\\w_.-]+/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/service/JsonRPCServer/JsonRPCServerCalls.php#L137-L143",

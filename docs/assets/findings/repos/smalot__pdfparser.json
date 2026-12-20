@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\s*\\[(?P<array>.*)/s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Element/ElementArray.php#L109-L115",
@@ -1213,7 +1218,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\s*<<(?P<struct>.*)/s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Element/ElementStruct.php#L46-L52",
@@ -3268,13 +3278,13 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"[\" . \"()--\" x n . \"!]\" Replayed on PCRE2 10.49: preg_match fails from length 39 (backtrack_limit 100000, JIT off). The risky part is: .*? Hotspot offsets: 6-9 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Quantifier repeats a subpattern that can match empty. This creates ambiguous backtracking paths and can be catastrophic. Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Ensure the repeated subpattern consumes at least one character, or wrap it in (?>...) / use possessive quantifiers. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"[\" . \"()--\" x n . \"!]\" Replayed on PCRE2 10.50: preg_match fails from length 39 (backtrack_limit 100000, JIT off). The risky part is: (\\(.*?\\)|[0-9\\.\\-\\s]*)* Hotspot offsets: 3-26 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(\\(.*?\\)|[0-9\\.\\-\\s]*)*\" at offset 3 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -3293,7 +3303,7 @@
                 "suffix": "!]",
                 "n": 36,
                 "length": 39,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "[()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--!]",
@@ -4515,16 +4525,9 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^\\x21-\\x75,\\x74]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: ',' (covered by range '!'-'u'), 't' (covered by range '!'-'u')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
-                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
@@ -4670,7 +4673,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^( *[\\r]?[\\n])/iU",
+                "optimized": "/^( *[\\r]?[\\n])/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -4980,14 +4983,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[\\s]*\" and \"[\\r\\n]+\" at offset 25 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[\\s]*\" and \"[\\r\\n]+\" at offset 45 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }

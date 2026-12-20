@@ -96,18 +96,18 @@
                 "pattern": "/^(.|\\n)*/u"
             },
             {
-                "repo": "codeigniter4/CodeIgniter4",
-                "id": "f-4073f59e93",
-                "file": "system/Database/OCI8/Connection.php",
-                "line": 260,
-                "pattern": "/\\/\\*(.|\\n)*?\\*\\//m"
-            },
-            {
                 "repo": "yiisoft/yii",
                 "id": "f-609abac182",
                 "file": "build/commands/markdown/MarkdownHtml2Tex.php",
                 "line": 256,
                 "pattern": "/<blockquote class=\"([^\"]+)\">((.|\\n)*?)<\\/blockquote>/"
+            },
+            {
+                "repo": "codeigniter4/CodeIgniter4",
+                "id": "f-4073f59e93",
+                "file": "system/Database/OCI8/Connection.php",
+                "line": 260,
+                "pattern": "/\\/\\*(.|\\n)*?\\*\\//m"
             },
             {
                 "repo": "google/google-cloud-php",
@@ -126,7 +126,7 @@
         ]
     },
     "regex.lint.alternation.duplicateDisjunction": {
-        "findings": 10,
+        "findings": 14,
         "projects": 5,
         "docs": "/reference/rules/duplicate-alternation-branches/",
         "examples": [
@@ -238,8 +238,8 @@
         ]
     },
     "regex.lint.anchor.alternationPrecedence": {
-        "findings": 69,
-        "projects": 38,
+        "findings": 87,
+        "projects": 47,
         "docs": "/reference/rules/anchor-precedence-in-alternation/",
         "examples": [
             {
@@ -265,10 +265,10 @@
             },
             {
                 "repo": "Automattic/jetpack",
-                "id": "f-69ce789ec6",
-                "file": "projects/packages/codesniffer/Jetpack/Sniffs/PHPUnit/AttributesSniff/CoverageHandler.php",
-                "line": 135,
-                "pattern": "/ .*|[\\s()]+$/"
+                "id": "f-f9befd648e",
+                "file": "projects/packages/changelogger/src/Utils.php",
+                "line": 204,
+                "pattern": "/(?:^Merge pull request #(\\d+))|(?:\\(#(\\d+)\\)$)/"
             },
             {
                 "repo": "magento/magento2",
@@ -357,8 +357,8 @@
         ]
     },
     "regex.lint.charclass.duplicateChars": {
-        "findings": 292,
-        "projects": 70,
+        "findings": 428,
+        "projects": 67,
         "docs": "/reference/rules/duplicate-character-class-elements/",
         "examples": [
             {
@@ -395,48 +395,6 @@
                 "file": "overrides/filp/whoops/src/Whoops/Util/TemplateHelper.php",
                 "line": 90,
                 "pattern": "@([A-z]+?://([-\\w\\.]+[-\\w])+(:\\d+)?(/([\\w/_\\.#-]*(\\?\\S+)?[^\\.\\s])?)?)@"
-            }
-        ]
-    },
-    "regex.lint.charclass.literalMetachar": {
-        "findings": 34,
-        "projects": 18,
-        "docs": "/reference/rules/literal-metacharacter-in-a-character-class/",
-        "examples": [
-            {
-                "repo": "magento/magento2",
-                "id": "f-6a9e51c4b8",
-                "file": "setup/src/Magento/Setup/Model/FixtureGenerator/SqlCollector.php",
-                "line": 50,
-                "pattern": "~[\\s+`]+~"
-            },
-            {
-                "repo": "PrestaShop/PrestaShop",
-                "id": "f-d1e8ad2bac",
-                "file": "classes/Tools.php",
-                "line": 1415,
-                "pattern": "/(<\\/?([\\w+]+)[^>]*>)?([^<>]*)/"
-            },
-            {
-                "repo": "craftcms/cms",
-                "id": "f-fa07087d3b",
-                "file": "src/helpers/Html.php",
-                "line": 875,
-                "pattern": "/([,\\s+]+)/"
-            },
-            {
-                "repo": "facebook/facebook-for-woocommerce",
-                "id": "f-1b4dcf5c80",
-                "file": "includes/Events/Normalizer.php",
-                "line": 197,
-                "pattern": "/[\\-\\s+]/"
-            },
-            {
-                "repo": "concretecms/concretecms",
-                "id": "f-455268b10c",
-                "file": "concrete/src/Package/Packer/PackerFile.php",
-                "line": 279,
-                "pattern": "/^languages\\/[\\w+\\-]+\\/LC_MESSAGES\\/messages\\.po$/"
             }
         ]
     },
@@ -511,16 +469,30 @@
         ]
     },
     "regex.lint.charclass.suspiciousRange": {
-        "findings": 36,
-        "projects": 15,
+        "findings": 105,
+        "projects": 22,
         "docs": "/reference/rules/suspicious-ascii-ranges/",
         "examples": [
+            {
+                "repo": "moodle/moodle",
+                "id": "f-650372bf09",
+                "file": "public/lib/evalmath/evalmath.class.php",
+                "line": 210,
+                "pattern": "/[^\\%\\w\\s+*^\\/()\\.,-<>=]/"
+            },
             {
                 "repo": "WordPress/wordpress-develop",
                 "id": "f-d0e74851a5",
                 "file": "src/wp-admin/includes/ajax-actions.php",
                 "line": 4302,
                 "pattern": "/[^A-z0-9_\\-]/"
+            },
+            {
+                "repo": "Automattic/jetpack",
+                "id": "f-59006cb2dd",
+                "file": "projects/packages/forms/src/contact-form/class-contact-form-field.php",
+                "line": 339,
+                "pattern": "/[^a-zA-Z0-9.-_:]/"
             },
             {
                 "repo": "freescout-help-desk/freescout",
@@ -535,20 +507,6 @@
                 "file": "lib/internal/Magento/Framework/View/Template/Html/Minifier.php",
                 "line": 122,
                 "pattern": "/<<<([A-z]+).*?\\1;/ims"
-            },
-            {
-                "repo": "salesagility/SuiteCRM",
-                "id": "f-1b91b7c2ba",
-                "file": "include/utils.php",
-                "line": 5028,
-                "pattern": "/^[A-z]:/i"
-            },
-            {
-                "repo": "matomo-org/matomo",
-                "id": "f-38a1754955",
-                "file": "plugins/LanguagesManager/Commands/Update.php",
-                "line": 165,
-                "pattern": "/plugins\\/([a-zA-z]+) /"
             }
         ]
     },
@@ -623,8 +581,8 @@
         ]
     },
     "regex.lint.flag.override": {
-        "findings": 77,
-        "projects": 2,
+        "findings": 1,
+        "projects": 1,
         "docs": "/reference/rules/inline-flag-override/",
         "examples": []
     },
@@ -692,7 +650,7 @@
         ]
     },
     "regex.lint.flag.useless.i": {
-        "findings": 540,
+        "findings": 541,
         "projects": 86,
         "docs": "/reference/rules/useless-flag-i-caseless/",
         "examples": [
@@ -812,7 +770,7 @@
                 "repo": "freescout-help-desk/freescout",
                 "id": "f-21dc8c8a8f",
                 "file": "app/Console/Commands/FetchEmails.php",
-                "line": 1133,
+                "line": 1156,
                 "pattern": "/^[\\s]*@fwd/su"
             }
         ]
@@ -851,26 +809,19 @@
                 "pattern": "/(?<=[a-z0-9])(?=[A-Z])/x"
             },
             {
-                "repo": "elementor/elementor",
-                "id": "f-4c51a3650c",
-                "file": "core/utils/svg/svg-sanitizer.php",
-                "line": 233,
-                "pattern": "~^url\\(\\s*['\"]\\s*(.*)\\s*['\"]\\s*\\)$~xi"
+                "repo": "yiisoft/yii",
+                "id": "f-524a9a9c0e",
+                "file": "build/commands/markdown/MarkdownParser.php",
+                "line": 50,
+                "pattern": "/^(\\s*<p>\\s*)([a-z]+):\\s*/sxi"
             }
         ]
     },
     "regex.lint.group.alwaysEmptyCapture": {
-        "findings": 4,
-        "projects": 4,
+        "findings": 3,
+        "projects": 3,
         "docs": "/reference/rules/capture-that-never-captures-text/",
         "examples": [
-            {
-                "repo": "freescout-help-desk/freescout",
-                "id": "f-d6d18b0d06",
-                "file": "app/Thread.php",
-                "line": 435,
-                "pattern": "/target=['\"]?(.*?)['\"]?/i"
-            },
             {
                 "repo": "magento/magento2",
                 "id": "f-9e2d7bc086",
@@ -1021,7 +972,7 @@
                 "repo": "freescout-help-desk/freescout",
                 "id": "f-7a259bf246",
                 "file": "app/Misc/Helper.php",
-                "line": 2117,
+                "line": 2160,
                 "pattern": "/<!--(.|\\s)*?-->/"
             },
             {
@@ -1132,8 +1083,8 @@
         ]
     },
     "regex.lint.quantifier.lazyEnd": {
-        "findings": 51,
-        "projects": 29,
+        "findings": 50,
+        "projects": 28,
         "docs": "/reference/rules/lazy-quantifier-at-the-end/",
         "examples": [
             {
@@ -1158,18 +1109,18 @@
                 "pattern": "#href=([\\\"']??)([^\\\" >]*?)\\1[^>]*#isU"
             },
             {
-                "repo": "freescout-help-desk/freescout",
-                "id": "f-d6d18b0d06",
-                "file": "app/Thread.php",
-                "line": 435,
-                "pattern": "/target=['\"]?(.*?)['\"]?/i"
-            },
-            {
                 "repo": "magento/magento2",
                 "id": "f-91b9d88162",
                 "file": "app/code/Magento/Config/Model/Config/Structure/ElementVisibility/ConcealInProduction.php",
                 "line": 90,
                 "pattern": "/(?<group>(?<section>.*?)\\/.*?)\\/.*?/"
+            },
+            {
+                "repo": "nelmio/alice",
+                "id": "f-943d00785d",
+                "file": "src/FixtureBuilder/ExpressionLanguage/Lexer/FunctionTreeTokenizer.php",
+                "line": 47,
+                "pattern": "/(.*?)<((?:.*?:)?(?:\\p{L}|_|[0-9])+?)\\((.*?)/"
             }
         ]
     },
@@ -1286,8 +1237,8 @@
         ]
     },
     "regex.lint.redos": {
-        "findings": 137,
-        "projects": 69,
+        "findings": 139,
+        "projects": 70,
         "docs": "/reference/rules/catastrophic-backtracking/",
         "examples": [
             {

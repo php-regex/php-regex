@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-d-dollar-end-only/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[A-Za-z][A-Za-z0-9+.-]*:\\/\\//",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/guzzle/psr7/blob/6a66fbd4e7a7cc67e8103b6c7fcebd9bd187e5a3/src/Rfc9112.php#L98-L104",
@@ -225,7 +230,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "%[^:/@?&=#]+%uD",
+                "optimized": "%[^:/@?&=#]+%u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -368,7 +373,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "%[^:/@?&=#]+%uD",
+                "optimized": "%[^:/@?&=#]+%u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]

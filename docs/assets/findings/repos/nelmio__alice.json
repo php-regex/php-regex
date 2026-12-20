@@ -21,14 +21,14 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.propertyWithoutU",
-                    "message": "Without the /u flag, Unicode property \"\\p{L}\" only covers the first 256 code points.",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 19 only covers the first 256 code points.",
                     "hint": "Add the /u flag to match beyond the first 256 code points.",
                     "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"*?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"*?\" in \".*?\" at offset 39 ends the pattern, so it always matches its minimum.",
                     "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -255,7 +255,7 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.propertyWithoutU",
-                    "message": "Without the /u flag, Unicode property \"\\p{L}\" only covers the first 256 code points.",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 1 only covers the first 256 code points.",
                     "hint": "Add the /u flag to match beyond the first 256 code points.",
                     "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
                 }
@@ -386,7 +386,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"+?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"+?\" in \"[^\\ ]+?\" at offset 30 ends the pattern, so it always matches its minimum.",
                     "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -594,7 +594,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"<!(\" . \"!\\x0D\\n\" x n . \"!>\" Replayed on PCRE2 10.49: preg_match fails from length 44 (backtrack_limit 100000, JIT off). The risky part is: .|\\r?\\n Hotspot offsets: 9-16 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"<!(\" . \"!\\x0D\\n\" x n . \"!>\" Replayed on PCRE2 10.50: preg_match fails from length 44 (backtrack_limit 100000, JIT off). The risky part is: (.|\\r?\\n)* Hotspot offsets: 8-18 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -607,7 +607,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \".\" and \"\\r?\\n\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 9 has branches \".\" and \"\\r?\\n\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -619,7 +619,7 @@
                 "suffix": "!>",
                 "n": 52,
                 "length": 44,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "<!(!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!\r\n!>",
@@ -685,11 +685,11 @@
                         ],
                         [
                             "\\S",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "\\(",
@@ -791,7 +791,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"<\" . \"\\n\\n\" x n . \"!>\" Replayed on PCRE2 10.49: preg_match fails from length 17 (backtrack_limit 100000, JIT off). The risky part is: .|\\r?\\n Hotspot offsets: 18-25 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Suggested (verify behavior): replace nested quantifiers like (a+)+ with atomic groups (?>a+) or possessive quantifiers a++. Suggested (verify behavior): use possessive quantifiers .*+ instead of .* to prevent backtracking. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"<\" . \"\\n\\n\" x n . \"!>\" Replayed on PCRE2 10.50: preg_match fails from length 17 (backtrack_limit 100000, JIT off). The risky part is: (.|\\r?\\n)+? Hotspot offsets: 17-28 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -804,7 +804,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \".\" and \"\\r?\\n\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 18 has branches \".\" and \"\\r?\\n\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -816,7 +816,7 @@
                 "suffix": "!>",
                 "n": 28,
                 "length": 17,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "<\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n!>",
@@ -946,11 +946,11 @@
                         ],
                         [
                             ".",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             ")",

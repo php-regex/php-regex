@@ -1,7 +1,7 @@
 {
     "repo": "Adyen/adyen-php-api-library",
     "github": "Adyen/adyen-php-api-library",
-    "sha": "188ff968013c0e68ff79bd907f15ea25e9907db8",
+    "sha": "ec61a3b10098aa1815a3c1114d6fd6693a6a31d2",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -21,22 +21,29 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
                     "hint": "Redundant elements: '.' (covered by range '+'-'^')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
+                    "rule": "regex.lint.charclass.suspiciousRange",
+                    "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
+                    "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
+                    "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
+                },
+                {
+                    "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 30 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Adyen/adyen-php-api-library/blob/188ff968013c0e68ff79bd907f15ea25e9907db8/src/Adyen/HeaderSelector.php#L120-L126",
+            "permalink": "https://github.com/Adyen/adyen-php-api-library/blob/ec61a3b10098aa1815a3c1114d6fd6693a6a31d2/src/Adyen/HeaderSelector.php#L120-L126",
             "snippet": [
                 {
                     "number": 120,

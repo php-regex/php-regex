@@ -126,7 +126,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\s*(?:(\\\"[^\\\"]+\\\")|(\\S+))(?:\\s+(.*))?$/su",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/phpDocumentor/ReflectionDocBlock/blob/350fe9af40655e27b55d2d51332cb522c25fff55/src/DocBlock/Tags/Example.php#L88-L94",
@@ -341,7 +346,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^([1-9]\\d*)(?:\\s+((?1))\\s*)?(.*)$/su",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/phpDocumentor/ReflectionDocBlock/blob/350fe9af40655e27b55d2d51332cb522c25fff55/src/DocBlock/Tags/Example.php#L108-L114",
@@ -556,7 +566,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^([1-9]\\d*)\\s*(?:((?1))\\s+)?(.*)$/su",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/phpDocumentor/ReflectionDocBlock/blob/350fe9af40655e27b55d2d51332cb522c25fff55/src/DocBlock/Tags/Source.php#L60-L66",

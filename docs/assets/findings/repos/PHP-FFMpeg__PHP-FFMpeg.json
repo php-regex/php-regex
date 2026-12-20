@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\[[^\\]]+\\](.*?)\\[[^\\]]+\\]$/s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/PHP-FFMpeg/PHP-FFMpeg/blob/e0c44467b2a67c739f9dce2500ec8096e8f622db/src/FFMpeg/Media/AbstractVideo.php#L233-L239",

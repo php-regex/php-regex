@@ -1,7 +1,7 @@
 {
     "repo": "doctrine/inflector",
     "github": "doctrine/inflector",
-    "sha": "aae6b3b2219f59c922ca0bd78d5dad7308cd35b9",
+    "sha": "61f42488e8d5f33613eb050b015fafe48e8ea0c3",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -21,7 +21,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^A-Z^a-z^0-9^\\/]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: '^' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/doctrine/inflector/blob/aae6b3b2219f59c922ca0bd78d5dad7308cd35b9/src/Inflector.php#L464-L470",
+            "permalink": "https://github.com/doctrine/inflector/blob/61f42488e8d5f33613eb050b015fafe48e8ea0c3/src/Inflector.php#L464-L470",
             "snippet": [
                 {
                     "number": 464,

@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/  \\#/x",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/tijsverkoyen/CssToInlineStyles/blob/a0aef6022b3d84b8c72855ded8581458d82d5013/src/Css/Rule/Processor.php#L88-L94",

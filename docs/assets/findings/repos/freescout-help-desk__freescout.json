@@ -1,17 +1,17 @@
 {
     "repo": "freescout-help-desk/freescout",
     "github": "freescout-help-desk/freescout",
-    "sha": "e84ef40267075c8f76ebda80c023fd3f5a08d69d",
+    "sha": "30dddf7de90a037b56297c5190c243c8e58ef512",
     "target": {
-        "php": "7.3",
-        "pcre": "10.32",
+        "php": "7.4",
+        "pcre": "10.33",
         "source": "composer.json require.php"
     },
     "findings": [
         {
             "id": "f-55515c0dfd",
             "file": "app/Console/Commands/FetchEmails.php",
-            "line": 1062,
+            "line": 1085,
             "column": 40,
             "pattern": "/^[[:alpha:]]{1,3}\\s*:(.*)/i",
             "source": "preg_match()",
@@ -26,13 +26,18 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[[:alpha:]]{1,3}\\s*:(.*)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Console/Commands/FetchEmails.php#L1059-L1065",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/app/Console/Commands/FetchEmails.php#L1082-L1088",
             "snippet": [
                 {
-                    "number": 1059,
+                    "number": 1082,
                     "focus": false,
                     "runs": [
                         [
@@ -42,7 +47,7 @@
                     ]
                 },
                 {
-                    "number": 1060,
+                    "number": 1083,
                     "focus": false,
                     "runs": [
                         [
@@ -52,7 +57,7 @@
                     ]
                 },
                 {
-                    "number": 1061,
+                    "number": 1084,
                     "focus": false,
                     "runs": [
                         [
@@ -62,7 +67,7 @@
                     ]
                 },
                 {
-                    "number": 1062,
+                    "number": 1085,
                     "focus": true,
                     "runs": [
                         [
@@ -144,7 +149,7 @@
                     ]
                 },
                 {
-                    "number": 1063,
+                    "number": 1086,
                     "focus": false,
                     "runs": [
                         [
@@ -154,7 +159,7 @@
                     ]
                 },
                 {
-                    "number": 1064,
+                    "number": 1087,
                     "focus": false,
                     "runs": [
                         [
@@ -164,7 +169,7 @@
                     ]
                 },
                 {
-                    "number": 1065,
+                    "number": 1088,
                     "focus": false,
                     "runs": [
                         [
@@ -178,7 +183,7 @@
         {
             "id": "f-55515c0dfd-2",
             "file": "app/Console/Commands/FetchEmails.php",
-            "line": 1126,
+            "line": 1149,
             "column": 31,
             "pattern": "/^[[:alpha:]]{1,3}\\s*:(.*)/i",
             "source": "preg_match()",
@@ -193,13 +198,18 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[[:alpha:]]{1,3}\\s*:(.*)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Console/Commands/FetchEmails.php#L1123-L1129",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/app/Console/Commands/FetchEmails.php#L1146-L1152",
             "snippet": [
                 {
-                    "number": 1123,
+                    "number": 1146,
                     "focus": false,
                     "runs": [
                         [
@@ -209,7 +219,7 @@
                     ]
                 },
                 {
-                    "number": 1124,
+                    "number": 1147,
                     "focus": false,
                     "runs": [
                         [
@@ -219,7 +229,7 @@
                     ]
                 },
                 {
-                    "number": 1125,
+                    "number": 1148,
                     "focus": false,
                     "runs": [
                         [
@@ -229,7 +239,7 @@
                     ]
                 },
                 {
-                    "number": 1126,
+                    "number": 1149,
                     "focus": true,
                     "runs": [
                         [
@@ -311,7 +321,7 @@
                     ]
                 },
                 {
-                    "number": 1127,
+                    "number": 1150,
                     "focus": false,
                     "runs": [
                         [
@@ -321,7 +331,7 @@
                     ]
                 },
                 {
-                    "number": 1128,
+                    "number": 1151,
                     "focus": false,
                     "runs": [
                         [
@@ -331,7 +341,7 @@
                     ]
                 },
                 {
-                    "number": 1129,
+                    "number": 1152,
                     "focus": false,
                     "runs": [
                         [
@@ -345,7 +355,7 @@
         {
             "id": "f-21dc8c8a8f",
             "file": "app/Console/Commands/FetchEmails.php",
-            "line": 1133,
+            "line": 1156,
             "column": 31,
             "pattern": "/^[\\s]*@fwd/su",
             "source": "preg_match()",
@@ -368,10 +378,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Console/Commands/FetchEmails.php#L1130-L1136",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/app/Console/Commands/FetchEmails.php#L1153-L1159",
             "snippet": [
                 {
-                    "number": 1130,
+                    "number": 1153,
                     "focus": false,
                     "runs": [
                         [
@@ -381,7 +391,7 @@
                     ]
                 },
                 {
-                    "number": 1131,
+                    "number": 1154,
                     "focus": false,
                     "runs": [
                         [
@@ -391,7 +401,7 @@
                     ]
                 },
                 {
-                    "number": 1132,
+                    "number": 1155,
                     "focus": false,
                     "runs": [
                         [
@@ -401,7 +411,7 @@
                     ]
                 },
                 {
-                    "number": 1133,
+                    "number": 1156,
                     "focus": true,
                     "runs": [
                         [
@@ -411,7 +421,7 @@
                     ]
                 },
                 {
-                    "number": 1134,
+                    "number": 1157,
                     "focus": false,
                     "runs": [
                         [
@@ -421,7 +431,7 @@
                     ]
                 },
                 {
-                    "number": 1135,
+                    "number": 1158,
                     "focus": false,
                     "runs": [
                         [
@@ -431,7 +441,7 @@
                     ]
                 },
                 {
-                    "number": 1136,
+                    "number": 1159,
                     "focus": false,
                     "runs": [
                         [
@@ -445,7 +455,7 @@
         {
             "id": "f-a3ec7418a7",
             "file": "app/Console/Commands/FetchEmails.php",
-            "line": 1156,
+            "line": 1179,
             "column": 51,
             "pattern": "/@fwd([\\s<]+)/su",
             "source": "preg_replace()",
@@ -468,10 +478,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Console/Commands/FetchEmails.php#L1153-L1159",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/app/Console/Commands/FetchEmails.php#L1176-L1182",
             "snippet": [
                 {
-                    "number": 1153,
+                    "number": 1176,
                     "focus": false,
                     "runs": [
                         [
@@ -481,7 +491,7 @@
                     ]
                 },
                 {
-                    "number": 1154,
+                    "number": 1177,
                     "focus": false,
                     "runs": [
                         [
@@ -491,7 +501,7 @@
                     ]
                 },
                 {
-                    "number": 1155,
+                    "number": 1178,
                     "focus": false,
                     "runs": [
                         [
@@ -501,7 +511,7 @@
                     ]
                 },
                 {
-                    "number": 1156,
+                    "number": 1179,
                     "focus": true,
                     "runs": [
                         [
@@ -511,7 +521,7 @@
                     ]
                 },
                 {
-                    "number": 1157,
+                    "number": 1180,
                     "focus": false,
                     "runs": [
                         [
@@ -521,7 +531,7 @@
                     ]
                 },
                 {
-                    "number": 1158,
+                    "number": 1181,
                     "focus": false,
                     "runs": [
                         [
@@ -531,7 +541,7 @@
                     ]
                 },
                 {
-                    "number": 1159,
+                    "number": 1182,
                     "focus": false,
                     "runs": [
                         [
@@ -545,7 +555,7 @@
         {
             "id": "f-52837865eb",
             "file": "app/Console/Commands/FetchEmails.php",
-            "line": 1354,
+            "line": 1404,
             "column": 30,
             "pattern": "/@fwd([\\s<]+)/isu",
             "source": "preg_replace()",
@@ -568,10 +578,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Console/Commands/FetchEmails.php#L1351-L1357",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/app/Console/Commands/FetchEmails.php#L1401-L1407",
             "snippet": [
                 {
-                    "number": 1351,
+                    "number": 1401,
                     "focus": false,
                     "runs": [
                         [
@@ -581,7 +591,7 @@
                     ]
                 },
                 {
-                    "number": 1352,
+                    "number": 1402,
                     "focus": false,
                     "runs": [
                         [
@@ -591,7 +601,7 @@
                     ]
                 },
                 {
-                    "number": 1353,
+                    "number": 1403,
                     "focus": false,
                     "runs": [
                         [
@@ -601,7 +611,7 @@
                     ]
                 },
                 {
-                    "number": 1354,
+                    "number": 1404,
                     "focus": true,
                     "runs": [
                         [
@@ -611,7 +621,7 @@
                     ]
                 },
                 {
-                    "number": 1355,
+                    "number": 1405,
                     "focus": false,
                     "runs": [
                         [
@@ -621,7 +631,7 @@
                     ]
                 },
                 {
-                    "number": 1356,
+                    "number": 1406,
                     "focus": false,
                     "runs": [
                         [
@@ -631,7 +641,7 @@
                     ]
                 },
                 {
-                    "number": 1357,
+                    "number": 1407,
                     "focus": false,
                     "runs": [
                         [
@@ -668,7 +678,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Http/Controllers/ConversationsController.php#L427-L433",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/app/Http/Controllers/ConversationsController.php#L427-L433",
             "snippet": [
                 {
                     "number": 427,
@@ -821,7 +831,7 @@
         {
             "id": "f-7f2f4dc12c",
             "file": "app/Misc/Helper.php",
-            "line": 632,
+            "line": 638,
             "column": 30,
             "pattern": "/\\s+/mu",
             "source": "preg_replace()",
@@ -844,10 +854,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Misc/Helper.php#L629-L635",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/app/Misc/Helper.php#L635-L641",
             "snippet": [
                 {
-                    "number": 629,
+                    "number": 635,
                     "focus": false,
                     "runs": [
                         [
@@ -857,7 +867,7 @@
                     ]
                 },
                 {
-                    "number": 630,
+                    "number": 636,
                     "focus": false,
                     "runs": [
                         [
@@ -867,7 +877,7 @@
                     ]
                 },
                 {
-                    "number": 631,
+                    "number": 637,
                     "focus": false,
                     "runs": [
                         [
@@ -877,7 +887,7 @@
                     ]
                 },
                 {
-                    "number": 632,
+                    "number": 638,
                     "focus": true,
                     "runs": [
                         [
@@ -919,7 +929,7 @@
                     ]
                 },
                 {
-                    "number": 633,
+                    "number": 639,
                     "focus": false,
                     "runs": [
                         [
@@ -929,7 +939,7 @@
                     ]
                 },
                 {
-                    "number": 634,
+                    "number": 640,
                     "focus": false,
                     "runs": [
                         [
@@ -939,7 +949,7 @@
                     ]
                 },
                 {
-                    "number": 635,
+                    "number": 641,
                     "focus": false,
                     "runs": [
                         [
@@ -953,7 +963,7 @@
         {
             "id": "f-7a259bf246",
             "file": "app/Misc/Helper.php",
-            "line": 2117,
+            "line": 2160,
             "column": 41,
             "pattern": "/<!--(.|\\s)*?-->/",
             "source": "preg_replace()",
@@ -964,13 +974,13 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"<!--\" . \"  \" x n . \"!>\" Replayed on PCRE2 10.49: preg_match fails from length 20 (backtrack_limit 100000, JIT off). The risky part is: .|\\s Hotspot offsets: 5-9 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"<!--\" . \"  \" x n . \"!>\" Replayed on PCRE2 10.50: preg_match fails from length 20 (backtrack_limit 100000, JIT off). The risky part is: (.|\\s)*? Hotspot offsets: 4-12 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \".\" and \"\\s\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 5 has branches \".\" and \"\\s\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -982,14 +992,14 @@
                 "suffix": "!>",
                 "n": 28,
                 "length": 20,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "<!--                                                        !>",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Misc/Helper.php#L2114-L2120",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/app/Misc/Helper.php#L2157-L2163",
             "snippet": [
                 {
-                    "number": 2114,
+                    "number": 2157,
                     "focus": false,
                     "runs": [
                         [
@@ -999,7 +1009,7 @@
                     ]
                 },
                 {
-                    "number": 2115,
+                    "number": 2158,
                     "focus": false,
                     "runs": [
                         [
@@ -1009,7 +1019,7 @@
                     ]
                 },
                 {
-                    "number": 2116,
+                    "number": 2159,
                     "focus": false,
                     "runs": [
                         [
@@ -1019,7 +1029,7 @@
                     ]
                 },
                 {
-                    "number": 2117,
+                    "number": 2160,
                     "focus": true,
                     "runs": [
                         [
@@ -1077,7 +1087,7 @@
                     ]
                 },
                 {
-                    "number": 2118,
+                    "number": 2161,
                     "focus": false,
                     "runs": [
                         [
@@ -1087,7 +1097,7 @@
                     ]
                 },
                 {
-                    "number": 2119,
+                    "number": 2162,
                     "focus": false,
                     "runs": [
                         [
@@ -1097,7 +1107,7 @@
                     ]
                 },
                 {
-                    "number": 2120,
+                    "number": 2163,
                     "focus": false,
                     "runs": [
                         [
@@ -1111,7 +1121,7 @@
         {
             "id": "f-f0bb6fbcf9",
             "file": "app/Misc/Helper.php",
-            "line": 3053,
+            "line": 3116,
             "column": 33,
             "pattern": "/([A-Z]{2,3}[\\,|\\ \\,]\\ [0-9]{1,2}\\ [A-Z]{2,3}\\ [0-9]{4}\\ [0-9]{1,2}\\:[0-9]{1,2}\\:[0-9]{1,2}.*)+$/i",
             "source": "preg_match()",
@@ -1122,13 +1132,13 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"AA, 0 AA 0000 0:0:00\" x n . \"\\n!\" Replayed on PCRE2 10.49: preg_match fails from length 162 (backtrack_limit 100000, JIT off). The risky part is: .* Hotspot offsets: 90-92 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): replace nested quantifiers like (a+)+ with atomic groups (?>a+) or possessive quantifiers a++. Suggested (verify behavior): use possessive quantifiers .*+ instead of .* to prevent backtracking. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"AA, 0 AA 0000 0:0:00\" x n . \"\\n!\" Replayed on PCRE2 10.50: preg_match fails from length 162 (backtrack_limit 100000, JIT off). The risky part is: ([A-Z]{2,3}[\\,|\\ \\,]\\ [0-9]{1,2}\\ [A-Z]{2,3}\\ [0-9]{4}\\ [0-9]{1,2}\\:[0-9]{1,2}\\:[0-9]{1,2}.*)+ Hotspot offsets: 0-94 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"([A-Z]{2,3}[\\,|\\ \\,]\\ [0-9]{1,…\" at offset 0 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -1142,14 +1152,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\,|\\ \\,]\" at offset 11 holds redundant elements.",
                     "hint": "Redundant elements: ',' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[0-9]{1,2}\" at offset 80 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1161,14 +1171,14 @@
                 "suffix": "\\n!",
                 "n": 32,
                 "length": 162,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00\n!",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Misc/Helper.php#L3050-L3056",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/app/Misc/Helper.php#L3113-L3119",
             "snippet": [
                 {
-                    "number": 3050,
+                    "number": 3113,
                     "focus": false,
                     "runs": [
                         [
@@ -1178,7 +1188,7 @@
                     ]
                 },
                 {
-                    "number": 3051,
+                    "number": 3114,
                     "focus": false,
                     "runs": [
                         [
@@ -1188,7 +1198,7 @@
                     ]
                 },
                 {
-                    "number": 3052,
+                    "number": 3115,
                     "focus": false,
                     "runs": [
                         [
@@ -1198,7 +1208,7 @@
                     ]
                 },
                 {
-                    "number": 3053,
+                    "number": 3116,
                     "focus": true,
                     "runs": [
                         [
@@ -1460,7 +1470,7 @@
                     ]
                 },
                 {
-                    "number": 3054,
+                    "number": 3117,
                     "focus": false,
                     "runs": [
                         [
@@ -1470,7 +1480,7 @@
                     ]
                 },
                 {
-                    "number": 3055,
+                    "number": 3118,
                     "focus": false,
                     "runs": [
                         [
@@ -1480,7 +1490,7 @@
                     ]
                 },
                 {
-                    "number": 3056,
+                    "number": 3119,
                     "focus": false,
                     "runs": [
                         [
@@ -1494,7 +1504,7 @@
         {
             "id": "f-6e0358496d",
             "file": "app/Misc/Helper.php",
-            "line": 3136,
+            "line": 3199,
             "column": 41,
             "pattern": "/enable/m",
             "source": "preg_match()",
@@ -1517,10 +1527,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Misc/Helper.php#L3133-L3139",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/app/Misc/Helper.php#L3196-L3202",
             "snippet": [
                 {
-                    "number": 3133,
+                    "number": 3196,
                     "focus": false,
                     "runs": [
                         [
@@ -1530,7 +1540,7 @@
                     ]
                 },
                 {
-                    "number": 3134,
+                    "number": 3197,
                     "focus": false,
                     "runs": [
                         [
@@ -1540,7 +1550,7 @@
                     ]
                 },
                 {
-                    "number": 3135,
+                    "number": 3198,
                     "focus": false,
                     "runs": [
                         [
@@ -1550,7 +1560,7 @@
                     ]
                 },
                 {
-                    "number": 3136,
+                    "number": 3199,
                     "focus": true,
                     "runs": [
                         [
@@ -1588,7 +1598,7 @@
                     ]
                 },
                 {
-                    "number": 3137,
+                    "number": 3200,
                     "focus": false,
                     "runs": [
                         [
@@ -1598,7 +1608,7 @@
                     ]
                 },
                 {
-                    "number": 3138,
+                    "number": 3201,
                     "focus": false,
                     "runs": [
                         [
@@ -1608,7 +1618,7 @@
                     ]
                 },
                 {
-                    "number": 3139,
+                    "number": 3202,
                     "focus": false,
                     "runs": [
                         [
@@ -1622,7 +1632,7 @@
         {
             "id": "f-dab0c48821",
             "file": "app/Misc/Mail.php",
-            "line": 1470,
+            "line": 1477,
             "column": 66,
             "pattern": "/[\r\n\t ]+[^=]/i",
             "source": "preg_match()",
@@ -1637,13 +1647,18 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[\r\n\t ]+[^=]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Misc/Mail.php#L1467-L1473",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/app/Misc/Mail.php#L1474-L1480",
             "snippet": [
                 {
-                    "number": 1467,
+                    "number": 1474,
                     "focus": false,
                     "runs": [
                         [
@@ -1653,7 +1668,7 @@
                     ]
                 },
                 {
-                    "number": 1468,
+                    "number": 1475,
                     "focus": false,
                     "runs": [
                         [
@@ -1663,7 +1678,7 @@
                     ]
                 },
                 {
-                    "number": 1469,
+                    "number": 1476,
                     "focus": false,
                     "runs": [
                         [
@@ -1673,7 +1688,7 @@
                     ]
                 },
                 {
-                    "number": 1470,
+                    "number": 1477,
                     "focus": true,
                     "runs": [
                         [
@@ -1727,7 +1742,7 @@
                     ]
                 },
                 {
-                    "number": 1471,
+                    "number": 1478,
                     "focus": false,
                     "runs": [
                         [
@@ -1737,7 +1752,7 @@
                     ]
                 },
                 {
-                    "number": 1472,
+                    "number": 1479,
                     "focus": false,
                     "runs": [
                         [
@@ -1747,185 +1762,7 @@
                     ]
                 },
                 {
-                    "number": 1473,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-d6d18b0d06",
-            "file": "app/Thread.php",
-            "line": 435,
-            "column": 28,
-            "pattern": "/target=['\"]?(.*?)['\"]?/i",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.group.alwaysEmptyCapture",
-                    "message": "Capturing group \"(.*?)\" never captures any text: it is empty or unset wherever the pattern matches.",
-                    "hint": "Remove the group, or check what precedes it: a greedy repeat may take everything the group could read.",
-                    "docs": "https://php-regex.com/reference/rules/capture-that-never-captures-text/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"*?\" is followed only by what may match nothing, so it always matches its minimum.",
-                    "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
-                    "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Thread.php#L432-L438",
-            "snippet": [
-                {
-                    "number": 432,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $tpl = array_shift($m);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 433,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $href = trim(isset($m[1]) ? $m[1] : '');",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 434,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 435,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "            if (preg_match(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "target=",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\'\"",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\'\"",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "i",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $tpl)) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 436,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                return $tpl;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 437,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            }",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 438,
+                    "number": 1480,
                     "focus": false,
                     "runs": [
                         [
@@ -1950,7 +1787,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"-\" . \"....\" x n . \")\" Replayed on PCRE2 10.49: preg_match fails from length 26 (backtrack_limit 100000, JIT off). The risky part is: [^\\x01) ]+ Hotspot offsets: 20-28 Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"-\" . \"....\" x n . \")\" Replayed on PCRE2 10.50: preg_match fails from length 26 (backtrack_limit 100000, JIT off). The risky part is: ([.][^\u0001)\\ ]+)+ Hotspot offsets: 16-30 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -1976,7 +1813,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/(^[a-zA-Z0-9_-]+([.][^\u0001)\\ ]+)+$)/iU",
+                "optimized": "/(^[a-zA-Z0-9_-]+([.][^\u0001)\\ ]+)+$)/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -1987,11 +1824,11 @@
                 "suffix": ")",
                 "n": 24,
                 "length": 26,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "-................................................................................................)",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/barryvdh/laravel-translation-manager/src/Manager.php#L409-L415",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/barryvdh/laravel-translation-manager/src/Manager.php#L409-L415",
             "snippet": [
                 {
                     "number": 409,
@@ -2089,22 +1926,18 @@
                         ],
                         [
                             "(",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "[",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             ".",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "[^",
+                            "][^",
                             "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
@@ -2121,11 +1954,11 @@
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "$",
@@ -2211,7 +2044,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/erusev/parsedown/Parsedown.php#L1334-L1340",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/erusev/parsedown/Parsedown.php#L1334-L1340",
             "snippet": [
                 {
                     "number": 1334,
@@ -2387,7 +2220,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/erusev/parsedown/Parsedown.php#L1342-L1348",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/erusev/parsedown/Parsedown.php#L1342-L1348",
             "snippet": [
                 {
                     "number": 1342,
@@ -2563,10 +2396,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^<(\\w+:\\/{2}[^ >]+)>/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/erusev/parsedown/Parsedown.php#L1429-L1435",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/erusev/parsedown/Parsedown.php#L1429-L1435",
             "snippet": [
                 {
                     "number": 1429,
@@ -2729,7 +2567,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
-                    "message": "Suspicious ASCII range \"A-z\" includes non-letters between \"A\" and \"z\" in ASCII order.",
+                    "message": "Suspicious ASCII range \"A-z\" at offset 2 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 },
@@ -2743,15 +2581,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 41 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/filp/whoops/src/Whoops/Util/TemplateHelper.php#L87-L93",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/filp/whoops/src/Whoops/Util/TemplateHelper.php#L87-L93",
             "snippet": [
                 {
                     "number": 87,
@@ -3065,15 +2903,27 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\d\" at offset 4 is covered by \"\\w\".",
+                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\_\" at offset 8 is covered by \"\\w\".",
+                    "hint": "Remove \"\\_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^\\w\\d\\-\\_]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/filp/whoops/src/Whoops/Util/TemplateHelper.php#L222-L228",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/filp/whoops/src/Whoops/Util/TemplateHelper.php#L222-L228",
             "snippet": [
                 {
                     "number": 222,
@@ -3205,7 +3055,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/html2text/html2text/src/Html2Text.php#L461-L467",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/html2text/html2text/src/Html2Text.php#L461-L467",
             "snippet": [
                 {
                     "number": 461,
@@ -3373,7 +3223,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/html2text/html2text/src/Html2Text.php#L480-L486",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/html2text/html2text/src/Html2Text.php#L480-L486",
             "snippet": [
                 {
                     "number": 480,
@@ -3527,7 +3377,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"[\\pL]\" and \"xn\\-\\-[\\pL\\pN-]+\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1840 has branches \"[\\pL]\" and \"xn\\-\\-[\\pL\\pN-]+\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -3540,7 +3390,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/laravel/framework/src/Illuminate/Validation/Concerns/ValidatesAttributes.php#L1362-L1368",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/laravel/framework/src/Illuminate/Validation/Concerns/ValidatesAttributes.php#L1362-L1368",
             "snippet": [
                 {
                     "number": 1362,
@@ -3627,7 +3477,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[a-zA-Z]{1}\" at offset 1 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -3640,7 +3490,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/league/flysystem/src/Util.php#L344-L350",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/league/flysystem/src/Util.php#L344-L350",
             "snippet": [
                 {
                     "number": 344,
@@ -3795,7 +3645,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[a-zA-Z]{1}\" at offset 1 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -3808,7 +3658,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/league/flysystem/src/Util.php#L349-L355",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/league/flysystem/src/Util.php#L349-L355",
             "snippet": [
                 {
                     "number": 349,
@@ -3947,6 +3797,202 @@
             ]
         },
         {
+            "id": "f-b543ce3093",
+            "file": "overrides/nesbot/carbon/src/Carbon/CarbonInterval.php",
+            "line": 417,
+            "column": 20,
+            "pattern": "/(\\d+(?:\\.\\d+)?)\\h*([^\\d\\h]*)/i",
+            "source": "preg_match_all()",
+            "location": "via $pattern",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.flag.useless.i",
+                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
+                    "hint": null,
+                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
+                }
+            ],
+            "rewrite": {
+                "optimized": "/(\\d+(?:\\.\\d+)?)\\h*([^\\d\\h]*)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/nesbot/carbon/src/Carbon/CarbonInterval.php#L414-L420",
+            "snippet": [
+                {
+                    "number": 414,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $minutes = 0;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 415,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $seconds = 0;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 416,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 417,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        $pattern = ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\d",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(?:",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\.",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\d",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\h",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\d\\h",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 418,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        preg_match_all($pattern, $intervalDefinition, $parts, PREG_SET_ORDER);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 419,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // Iterate by index instead of array_shift(): array_shift() re-indexes the whole list",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 420,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // on every call, which makes parsing quadratic in the number of parts (CPU exhaustion).",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-5371486874",
             "file": "overrides/swiftmailer/swiftmailer/lib/classes/Swift/Mime/Headers/AbstractHeader.php",
             "line": 209,
@@ -3966,7 +4012,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"(?:(?:(?:(?:(?:[ \\t]*(?:\\r\\n))…\" and \"(?:(?:(?:(?:(?:[ \\t]*(?:\\r\\n))…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 7 has branches \"… \\t])))?[a-zA-Z0-9!#\\$%&'\\*\\+…\" and \"… \\t])))?\"((?:(?:[ \\t]*(?:\\r\\n…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -3980,7 +4026,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" and \"(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 228 has branches \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" and \"(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -4001,7 +4047,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" and \"(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 730 has branches \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" and \"(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -4022,7 +4068,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" and \"(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1196 has branches \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" and \"(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -4036,7 +4082,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"(?:[\\x01-\\x08\\x0B\\x0C\\x0E-\\x19…\" and \"(?:\\[\\x00-\\x08\\x0B\\x0C\\x0E-…\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1473 has branches \"(?:[\\x01-\\x08\\x0B\\x0C\\x0E-\\x19…\" and \"(?:\\[\\x00-\\x08\\x0B\\x0C\\x0E-…\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -4050,7 +4096,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" and \"(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 1819 has branches \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" and \"(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
@@ -4065,7 +4111,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/swiftmailer/swiftmailer/lib/classes/Swift/Mime/Headers/AbstractHeader.php#L206-L212",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/swiftmailer/swiftmailer/lib/classes/Swift/Mime/Headers/AbstractHeader.php#L206-L212",
             "snippet": [
                 {
                     "number": 206,
@@ -4152,15 +4198,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 1 \"([^:]+|)\" has an empty alternative at offset 7.",
+                    "hint": "Write \"?\" inside the group if the empty string should be allowed, as in \"(a?)\" for \"(a|)\": outside, as in \"(a)?\", it leaves the group unset where it now captures \"\".",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/symfony/console/Application.php#L560-L566",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/symfony/console/Application.php#L560-L566",
             "snippet": [
                 {
                     "number": 560,
@@ -4295,15 +4341,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 1 \"([^:]+|)\" has an empty alternative at offset 7.",
+                    "hint": "Write \"?\" inside the group if the empty string should be allowed, as in \"(a?)\" for \"(a|)\": outside, as in \"(a)?\", it leaves the group unset where it now captures \"\".",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/symfony/console/Application.php#L618-L624",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/symfony/console/Application.php#L618-L624",
             "snippet": [
                 {
                     "number": 618,
@@ -4446,7 +4492,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/symfony/routing/Generator/UrlGenerator.php#L142-L148",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/symfony/routing/Generator/UrlGenerator.php#L142-L148",
             "snippet": [
                 {
                     "number": 142,
@@ -4657,7 +4703,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/symfony/routing/Generator/UrlGenerator.php#L205-L211",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/symfony/routing/Generator/UrlGenerator.php#L205-L211",
             "snippet": [
                 {
                     "number": 205,
@@ -4861,13 +4907,13 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"\\\"\" . \"\\\\\\\\\" x n Replayed on PCRE2 10.49: preg_match fails from length 15 (backtrack_limit 100000, JIT off). The risky part is: .|\\\\|\" Hotspot offsets: 7-14 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"\\\"\" . \"\\\\\\\\\" x n Replayed on PCRE2 10.50: preg_match fails from length 15 (backtrack_limit 100000, JIT off). The risky part is: (.|\\\\|\\\")*? Hotspot offsets: 6-17 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \".\" and \"\\\\\" have overlapping character sets, which may cause unnecessary backtracking.",
+                    "message": "Alternation at offset 7 has branches \".\" and \"\\\\\" with overlapping character sets, which may cause unnecessary backtracking.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
@@ -4879,11 +4925,11 @@
                 "suffix": "",
                 "n": 28,
                 "length": 15,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "\"\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/webklex/php-imap/src/Connection/Protocols/ImapProtocol.php#L295-L301",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/webklex/php-imap/src/Connection/Protocols/ImapProtocol.php#L295-L301",
             "snippet": [
                 {
                     "number": 295,
@@ -5040,7 +5086,7 @@
         {
             "id": "f-f83e9efae1",
             "file": "overrides/webklex/php-imap/src/Header.php",
-            "line": 1031,
+            "line": 1119,
             "column": 33,
             "pattern": "/([0-9]{4}\\.[0-9]{1,2}\\.[0-9]{1,2}\\-[0-9]{1,2}\\.[0-9]{1,2}.[0-9]{1,2})+$/i",
             "source": "preg_match()",
@@ -5051,7 +5097,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"0000.0.0-0.0000\" x n . \"!\" Replayed on PCRE2 10.49: preg_match fails from length 196 (backtrack_limit 100000, JIT off). The risky part is: [0-9]{1,2} Hotspot offsets: 58-68 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): replace nested quantifiers like (a+)+ with atomic groups (?>a+) or possessive quantifiers a++. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"0000.0.0-0.0000\" x n . \"!\" Replayed on PCRE2 10.50: preg_match fails from length 196 (backtrack_limit 100000, JIT off). The risky part is: ([0-9]{4}\\.[0-9]{1,2}\\.[0-9]{1,2}\\-[0-9]{1,2}\\.[0-9]{1,2}.[0-9]{1,2})+ Hotspot offsets: 0-70 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -5069,21 +5115,26 @@
                     "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/([0-9]{4}\\.[0-9]{1,2}\\.[0-9]{1,2}\\-[0-9]{1,2}\\.[0-9]{1,2}.[0-9]{1,2})+$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": {
                 "prefix": "",
                 "pump": "0000.0.0-0.0000",
                 "suffix": "!",
                 "n": 52,
                 "length": 196,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "0000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.0000!",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/webklex/php-imap/src/Header.php#L1028-L1034",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/webklex/php-imap/src/Header.php#L1116-L1122",
             "snippet": [
                 {
-                    "number": 1028,
+                    "number": 1116,
                     "focus": false,
                     "runs": [
                         [
@@ -5093,7 +5144,7 @@
                     ]
                 },
                 {
-                    "number": 1029,
+                    "number": 1117,
                     "focus": false,
                     "runs": [
                         [
@@ -5103,7 +5154,7 @@
                     ]
                 },
                 {
-                    "number": 1030,
+                    "number": 1118,
                     "focus": false,
                     "runs": [
                         [
@@ -5113,7 +5164,7 @@
                     ]
                 },
                 {
-                    "number": 1031,
+                    "number": 1119,
                     "focus": true,
                     "runs": [
                         [
@@ -5323,7 +5374,7 @@
                     ]
                 },
                 {
-                    "number": 1032,
+                    "number": 1120,
                     "focus": false,
                     "runs": [
                         [
@@ -5333,7 +5384,7 @@
                     ]
                 },
                 {
-                    "number": 1033,
+                    "number": 1121,
                     "focus": false,
                     "runs": [
                         [
@@ -5343,7 +5394,7 @@
                     ]
                 },
                 {
-                    "number": 1034,
+                    "number": 1122,
                     "focus": false,
                     "runs": [
                         [
@@ -5357,7 +5408,7 @@
         {
             "id": "f-dd04d4e877",
             "file": "overrides/webklex/php-imap/src/Header.php",
-            "line": 1073,
+            "line": 1161,
             "column": 33,
             "pattern": "/([A-Z]{2,3}[\\,|\\ \\,]\\ [0-9]{1,2}\\ [A-Z]{2,3}\\ [0-9]{4}\\ [0-9]{1,2}\\:[0-9]{1,2}\\:[0-9]{1,2}.*)+$/i",
             "source": "preg_match()",
@@ -5368,13 +5419,13 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"AA, 0 AA 0000 0:0:00\" x n . \"\\n!\" Replayed on PCRE2 10.49: preg_match fails from length 162 (backtrack_limit 100000, JIT off). The risky part is: .* Hotspot offsets: 90-92 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): replace nested quantifiers like (a+)+ with atomic groups (?>a+) or possessive quantifiers a++. Suggested (verify behavior): use possessive quantifiers .*+ instead of .* to prevent backtracking. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"AA, 0 AA 0000 0:0:00\" x n . \"\\n!\" Replayed on PCRE2 10.50: preg_match fails from length 162 (backtrack_limit 100000, JIT off). The risky part is: ([A-Z]{2,3}[\\,|\\ \\,]\\ [0-9]{1,2}\\ [A-Z]{2,3}\\ [0-9]{4}\\ [0-9]{1,2}\\:[0-9]{1,2}\\:[0-9]{1,2}.*)+ Hotspot offsets: 0-94 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"([A-Z]{2,3}[\\,|\\ \\,]\\ [0-9]{1,…\" at offset 0 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -5388,14 +5439,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\,|\\ \\,]\" at offset 11 holds redundant elements.",
                     "hint": "Redundant elements: ',' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[0-9]{1,2}\" at offset 80 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -5407,14 +5458,14 @@
                 "suffix": "\\n!",
                 "n": 32,
                 "length": 162,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00\n!",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/webklex/php-imap/src/Header.php#L1070-L1076",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/30dddf7de90a037b56297c5190c243c8e58ef512/overrides/webklex/php-imap/src/Header.php#L1158-L1164",
             "snippet": [
                 {
-                    "number": 1070,
+                    "number": 1158,
                     "focus": false,
                     "runs": [
                         [
@@ -5424,7 +5475,7 @@
                     ]
                 },
                 {
-                    "number": 1071,
+                    "number": 1159,
                     "focus": false,
                     "runs": [
                         [
@@ -5434,7 +5485,7 @@
                     ]
                 },
                 {
-                    "number": 1072,
+                    "number": 1160,
                     "focus": false,
                     "runs": [
                         [
@@ -5444,7 +5495,7 @@
                     ]
                 },
                 {
-                    "number": 1073,
+                    "number": 1161,
                     "focus": true,
                     "runs": [
                         [
@@ -5706,7 +5757,7 @@
                     ]
                 },
                 {
-                    "number": 1074,
+                    "number": 1162,
                     "focus": false,
                     "runs": [
                         [
@@ -5716,7 +5767,7 @@
                     ]
                 },
                 {
-                    "number": 1075,
+                    "number": 1163,
                     "focus": false,
                     "runs": [
                         [
@@ -5726,7 +5777,7 @@
                     ]
                 },
                 {
-                    "number": 1076,
+                    "number": 1164,
                     "focus": false,
                     "runs": [
                         [

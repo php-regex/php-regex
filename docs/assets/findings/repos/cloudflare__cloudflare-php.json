@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^([a-zA-Z0-9\\.=|_*-]+)$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/cloudflare/cloudflare-php/blob/e571eedcb7bb6fde417fdc1439dd78338c59e231/src/Configurations/PageRulesActions.php#L49-L55",
@@ -201,7 +206,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^([a-zA-Z0-9\\.=|_*-]+)$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/cloudflare/cloudflare-php/blob/e571eedcb7bb6fde417fdc1439dd78338c59e231/src/Configurations/PageRulesActions.php#L85-L91",
