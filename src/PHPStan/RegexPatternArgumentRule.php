@@ -87,7 +87,7 @@ final class RegexPatternArgumentRule implements Rule
         int|array|null $phpVersionRange = null,
     ) {
         $this->checker = new PatternChecker($config, $phpVersion, $phpVersionRange, $reflectionProvider);
-        $this->registry = RegexPatternRule::registry($config);
+        $this->registry = PatternChecker::functionRegistry($config);
     }
 
     public function getNodeType(): string

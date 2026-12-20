@@ -28,7 +28,6 @@ use PhpParser\PrettyPrinter\Standard;
 use PHPRegex\Automata\TrivialMatchClassifier;
 use PHPRegex\Automata\TrivialMatchKind;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
-use PHPRegex\Linter\Extraction\InteropPresets;
 use PHPRegex\Linter\Extraction\PatternFunction;
 use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\PregFunctions;
@@ -158,29 +157,7 @@ final class RegexPatternRule implements Rule
         ?ReflectionProvider $reflectionProvider = null,
     ) {
         $this->checker = new PatternChecker($config, $phpVersion, $phpVersionRange, $reflectionProvider);
-        $this->registry = self::registry($config);
-    }
-
-    /**
-     * The calls the rule reads, "extraction.interop" naming the presets.
-     *
-     * @internal RegexPatternArgumentRule leaves to this rule the calls it reads with a modifier
-     *
-     * @param ConfigArray $config
-     *
-     * @throws InvalidRegexOptionException when "extraction.interop" names a preset that does not exist
-     */
-    public static function registry(array $config): PatternFunctionRegistry
-    {
-        $interop = $config['extraction']['interop'] ?? null;
-        $presets = \is_array($interop) ? array_values(array_filter($interop, \is_string(...))) : InteropPresets::DEFAULT_PRESETS;
-        foreach ($presets as $preset) {
-            if (!InteropPresets::exists($preset)) {
-                throw new InvalidRegexOptionException(InteropPresets::unknownError($preset, 'phpRegex.extraction.interop'));
-            }
-        }
-
-        return PatternFunctionRegistry::native()->withPresets($presets);
+        $this->registry = PatternChecker::functionRegistry($config);
     }
 
     public function getNodeType(): string
