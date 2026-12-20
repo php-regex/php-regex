@@ -434,7 +434,13 @@ CHANGELOG
    the witness led by that character: `/^\s*|\s+$/` from offset 1 takes 21
    then 332 ms on 2,000 then 8,000 spaces with `pcre.jit=0`, `/a*\A/`,
    `/b*\b/` and `/\s*^/m` as much. `SearchCostReplayer::replaysLaterCall()`
-   takes the offset to replay that one call.
+   takes the offset to replay that one call. With `$everyMatch`, it reads
+   the loop of `preg_match_all()` given such an offset: its first call so,
+   then the retry after an empty match and the short matches from there,
+   as `findEveryMatch()` reads them from the start; `/\G\B(?:a+\d)?/`,
+   which ends at once from the start, takes 35 ms on 8,000 `a` after a `b`
+   from offset 1, with `pcre.jit=0`. `callsFromTheStart()` takes the offset
+   the loop starts at.
  * The search cost lets the attempts after the run match: the search tries
    those the breaker starts, and the one at the subject's end, once every
    attempt of the run has read to its end and failed. `/\s*$/` (131, 521

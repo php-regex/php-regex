@@ -73,6 +73,13 @@ final class PregFunctions
     public const OFFSET_CALL = 'preg_match offset';
 
     /**
+     * The loop of preg_match_all() given an offset other than zero: its
+     * first call starts past the subject's start, and the loop goes on
+     * from there. It runs the loop of preg_match_all() all the same.
+     */
+    public const OFFSET_LOOP = 'preg_match_all offset';
+
+    /**
      * The modes of RegexIterator and RecursiveRegexIterator under which
      * accept() looks for every match, each with the function whose loop it
      * runs, without a limit (ext/spl/spl_iterators.c): ALL_MATCHES that of
@@ -129,15 +136,14 @@ final class PregFunctions
     }
 
     /**
-     * The position and name of the offset preg_match() starts its search
-     * at; null for any other function: the loop of preg_match_all() is
-     * read from the subject's start.
+     * The position and name of the offset preg_match() and
+     * preg_match_all() start their search at; null for any other function.
      *
      * @return array{int, string}|null
      */
     public static function offset(string $function): ?array
     {
-        return 'preg_match' === $function ? [4, 'offset'] : null;
+        return 'preg_match' === $function || 'preg_match_all' === $function ? [4, 'offset'] : null;
     }
 
     /**

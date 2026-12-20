@@ -24,5 +24,7 @@ final class OffsetCallFixture
         preg_match('/^\s*|\s+$/', $subject, $matches, 0, 0); // the search starts at the subject's start
         preg_match('/^\s*|\s+$/', $subject); // the search starts at the subject's start
         preg_match('/^\s*|x/', $subject, $matches, 0, $offset); // the search from the offset finds the "x" or ends
+        preg_match_all('/\G\B(?:a+\d)?/', $subject, $matches, 0, $offset); // the loop from the offset retries after each empty match
+        preg_match_all('/\G\B(?:a+\d)?/', $subject); // the loop from the start ends at once
     }
 }

@@ -1544,7 +1544,7 @@ final class RedosSearchCostTest extends TestCase
                 throw new \LogicException('The replay of a later call is not asked.');
             }
 
-            public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): array
+            public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true, int $offset = 0): array
             {
                 throw new \LogicException('The replay from the start is not asked.');
             }
@@ -1599,7 +1599,7 @@ final class RedosSearchCostTest extends TestCase
                 throw new \LogicException('The replay of a later call is not asked.');
             }
 
-            public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): array
+            public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true, int $offset = 0): array
             {
                 throw new \LogicException('The replay from the start is not asked.');
             }

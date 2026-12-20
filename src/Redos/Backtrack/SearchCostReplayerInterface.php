@@ -93,12 +93,14 @@ interface SearchCostReplayerInterface
      * three quarters of the run at most; every match before the second ends
      * within a short match of where its call started. False when the loop
      * makes no such calls, null when the limits of the options leave the
-     * replay unable to follow it.
+     * replay unable to follow it. Given an offset, the loop starts there, as
+     * preg_match_all() given it does.
      *
      * @param bool $retries whether the loop is PHP's own, which retries after an empty match, or
      *                      one of preg_match() calls, which goes one byte on
+     * @param int  $offset  where the loop starts
      *
      * @return array{int, int}|false|null
      */
-    public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): array|false|null;
+    public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true, int $offset = 0): array|false|null;
 }

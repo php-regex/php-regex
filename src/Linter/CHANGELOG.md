@@ -13,7 +13,10 @@ CHANGELOG
    from each attempt, as `/^\s*|\s+$/` does in
    `while (preg_match($p, $s, $m, PREG_OFFSET_CAPTURE, $offset))`, with a
    message starting `Quadratic search from an offset` and an attack that
-   names the offset. The language server does not report it.
+   names the offset. `preg_match_all()` given such an offset names its
+   loop from there, `PregFunctions::OFFSET_LOOP`: the cost of its loop from
+   the start is reported for it where there is one, and otherwise the cost
+   of the loop from the offset, as for `/\G\B(?:a+\d)?/`.
  * The hint of `regex.lint.flag.override` names the modifier the inline
    group turns off and where it is set: for `/(?-i:numeric)/i`, the `i`
    after the closing delimiter sets the flag for the whole pattern, and

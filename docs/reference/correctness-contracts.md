@@ -255,9 +255,17 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     `/^\s*|\s+$/`. Measured as above, n = 2,000 / 8,000: `/^\s*|\s+$/` from offset 1 takes 21 / 332 ms, `/a*\A/`
     20 / 309 ms, `/b*\b/` 26 / 404 ms and `/\s*^/m` 21 / 341 ms; each is reported. `/^\s*|x/`, `/\G\s+$/` and
     `/^\s+$/` cost nothing more from an offset and are not. A search tied to the offset (`\G`, the `A` modifier,
-    `^` before every alternative) tries one attempt. Not read: `preg_match_all()` and the other loops given an
-    offset, whose first call is still read from the subject's start; an offset passed through `...`; the language
-    server and the Psalm plugin, which report no such call.
+    `^` before every alternative) tries one attempt. `preg_match_all()` given such an offset runs its loop from
+    there: where the loop from the subject's start has a cost, that cost is reported for the call, as before;
+    otherwise its first call is read as above, then the retry after an empty match and the short matches are read
+    as from the start, the loop's first call led by the character. `/\G\B(?:a+\d)?/`, whose `\B` fails before a
+    letter that starts the subject, ends at once from the start and takes 2.7 / 35 ms from offset 1 of
+    `"b" . "a" x n`; it is reported, its message naming `preg_match_all() given an offset`. Through a lookaround
+    the loop is read again with each lookaround taken to hold, and the witness stands on the replay alone, which
+    follows the loop from the offset: `/\G(?!\A)(?:a+\d)?/` (2.3 / 34 ms) is reported in confirmed mode and left
+    unread in theoretical mode. The language server and the Psalm plugin report both calls as the lint does. Not
+    read: an offset passed through `...`, the offset arguments of wrapper libraries, and the later calls of the
+    loop from an offset past its first (read from the subject's start only).
   - **What a lookaround's body reads at each call** is counted for the search of every match: where the search,
     read with each lookaround taken to hold, gives no witness, it is read again with each lookaround's body in
     place, no success counted behind a lookaround, as for the search of `preg_match()`. A witness so read stands on

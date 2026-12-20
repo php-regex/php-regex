@@ -390,7 +390,7 @@ final class RedosMadePossessiveRepeatTest extends TestCase
                 return $this->engine->replaysLaterCall($pattern, $prefix, $run, $breaker, $options, $retries);
             }
 
-            public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): array|false|null
+            public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true, int $offset = 0): array|false|null
             {
                 $this->patterns[] = $pattern;
 

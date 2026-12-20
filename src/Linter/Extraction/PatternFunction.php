@@ -255,11 +255,16 @@ final class PatternFunction
     /**
      * The same function, its offset argument given a value other than the
      * literal zero: a call that stops at the first match runs the search
-     * of preg_match() from past the subject's start.
+     * of preg_match() from past the subject's start, and preg_match_all()
+     * its loop from there.
      */
     public function givenAnOffset(): self
     {
-        return null === $this->everyMatch ? $this->with(everyMatch: PregFunctions::OFFSET_CALL) : $this;
+        return match ($this->everyMatch) {
+            null => $this->with(everyMatch: PregFunctions::OFFSET_CALL),
+            'preg_match_all' => $this->with(everyMatch: PregFunctions::OFFSET_LOOP),
+            default => $this,
+        };
     }
 
     /**

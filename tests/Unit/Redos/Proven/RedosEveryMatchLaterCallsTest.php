@@ -541,7 +541,8 @@ final class RedosEveryMatchLaterCallsTest extends TestCase
 
     /**
      * A library exception in the replay of the call given an offset says
-     * nothing of the search: it goes unread.
+     * nothing of the search: it goes unread, for preg_match() and for the
+     * loop of preg_match_all().
      */
     #[Test]
     public function test_offset_search_goes_unread_when_its_replay_throws_a_library_exception(): void
@@ -560,9 +561,13 @@ final class RedosEveryMatchLaterCallsTest extends TestCase
                 throw new \LogicException('The replay of the search from the start is not asked.');
             }
 
+            public bool $retried = false;
+
             public function replaysEveryMatch(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
             {
-                throw new \LogicException('The replay of every match is not asked.');
+                $this->retried = true;
+
+                throw new ResourceLimitException('The replay ran out of its limits.', ErrorCode::PatternTooLong);
             }
 
             public function replaysShortMatches(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
@@ -582,7 +587,7 @@ final class RedosEveryMatchLaterCallsTest extends TestCase
                 throw new ResourceLimitException('The replay ran out of its limits.', ErrorCode::PatternTooLong);
             }
 
-            public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): array
+            public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true, int $offset = 0): array
             {
                 throw new \LogicException('The replay from the start is not asked.');
             }
@@ -590,6 +595,104 @@ final class RedosEveryMatchLaterCallsTest extends TestCase
 
         $this->assertFalse((new SearchCostProver($failing))->findFromOffset($pattern, $ast, $outcome, true));
         $this->assertSame(1, $failing->offset, 'The replay was asked for the call from offset 1.');
+
+        $loop = '/\G\B(?:a+\d)?/';
+        $ast = RegexParser::create()->parse($loop);
+        $outcome = (new BacktrackProver($options->maxStates, $options->maxSteps, $options->boundedRepeatCutoff))->prove($ast);
+        $this->assertInstanceOf(RedosSearchCost::class, (new SearchCostProver(new SearchCostReplayer()))->findEveryMatchFromOffset($loop, $ast, $outcome, true), 'control: the witness of the loop is found and replayed');
+        $this->assertFalse((new SearchCostProver($failing))->findEveryMatchFromOffset($loop, $ast, $outcome, true));
+        $this->assertTrue($failing->retried, 'The replay of the retry was asked.');
+    }
+
+    /**
+     * preg_match_all() given an offset past the subject's start runs its
+     * loop from there: its first call starts after a character, where "\A"
+     * fails and "\G" holds, and PHP retries after each empty match as from
+     * the start. "\G(?!\A)(?:a+\d)?" fails at once from the start; from
+     * offset 1 of "b" and a run of "a" each call reads the rest of the run
+     * before its empty match, and the retry after it: 2.3 then 34 ms on
+     * 2,000 then 8,000 "a", where from the start it takes 0.02 ms. The first
+     * call alone may read the run at each of its attempts too, as "\s+$"
+     * does in "^.|\s+$" with s.
+     */
+    #[Test]
+    #[DataProvider('provideLoopsGivenAnOffset')]
+    public function test_offset_loop_search_cost_is_reported_where_the_loop_from_an_offset_reads_the_run(string $pattern, SearchCostCause $cause, string $run, bool $exact): void
+    {
+        $engine = PcreInterpreter::pattern($pattern);
+        $analyzer = new RedosAnalyzer();
+        $this->assertNull($analyzer->analyze($pattern)->searchCost, $pattern);
+
+        // Read through a lookaround, the witness stands on the replay alone:
+        // unread without it.
+        $theoretical = $analyzer->analyzeFromOffset($pattern, null, true);
+        $this->assertSame($exact, $theoretical->isEveryMatchSearchRead(), $pattern);
+        $this->assertSame($exact ? [$cause, $run, null] : null, null === $theoretical->everyMatchSearchCost ? null : [$theoretical->everyMatchSearchCost->cause, $theoretical->everyMatchSearchCost->run, $theoretical->everyMatchSearchCost->replayed], $pattern);
+
+        $cost = $analyzer->analyzeFromOffset($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low), true)->everyMatchSearchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $cost, $pattern.' in confirmed mode');
+        $this->assertSame([$cause, $run, true], [$cost->cause, $cost->run, $cost->replayed], $pattern.' in confirmed mode');
+
+        // Oracle: the loop from the offset past the witness' first character
+        // is quadratic in what follows.
+        $offset = \strlen(mb_substr($cost->prefix, 0, 1));
+        $short = $cost->build(2000);
+        $long = $cost->build(8000);
+        $seconds = CpuClock::leastPerRunInTurn([
+            'short' => static function () use ($engine, $short, $offset): void {
+                preg_match_all($engine, $short, $matches, 0, $offset);
+            },
+            'long' => static function () use ($engine, $long, $offset): void {
+                preg_match_all($engine, $long, $matches, 0, $offset);
+            },
+        ]);
+        $this->assertGreaterThanOrEqual(8 * $seconds['short'], $seconds['long'], \sprintf('Oracle: %s from offset %d is not quadratic: %.2f then %.2f ms.', $pattern, $offset, 1e3 * $seconds['short'], 1e3 * $seconds['long']));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, cause: SearchCostCause, run: string, exact: bool}>
+     */
+    public static function provideLoopsGivenAnOffset(): iterable
+    {
+        yield 'a retry past a word inside' => ['pattern' => '/\G\B(?:a+\d)?/', 'cause' => SearchCostCause::EmptyMatchRetry, 'run' => 'a', 'exact' => true];
+        yield 'a first call that searches the run' => ['pattern' => '/^.|\s+$/s', 'cause' => SearchCostCause::UnanchoredSearch, 'run' => ' ', 'exact' => true];
+        yield 'a retry past a negative subject start' => ['pattern' => '/\G(?!\A)(?:a+\d)?/', 'cause' => SearchCostCause::EmptyMatchRetry, 'run' => 'a', 'exact' => false];
+        yield 'a retry past a negative lookbehind of the start' => ['pattern' => '/\G(?<!^)(?:a+\d)?/', 'cause' => SearchCostCause::EmptyMatchRetry, 'run' => 'a', 'exact' => false];
+        yield 'short matches past a negative subject start' => ['pattern' => '/\G(?!\A)a(?:a+\d)?/', 'cause' => SearchCostCause::ShortMatch, 'run' => 'a', 'exact' => false];
+        yield 'short matches after a run read' => ['pattern' => '/\G(?!\A)a+b|\Ga/', 'cause' => SearchCostCause::ShortMatch, 'run' => 'a', 'exact' => false];
+    }
+
+    /**
+     * Where the loop from an offset ends at once, or reads what the loop
+     * from the start does, a call given an offset adds nothing.
+     */
+    #[Test]
+    #[DataProvider('provideLoopsGivenAnOffsetThatCostNothing')]
+    public function test_offset_loop_search_cost_is_not_reported_where_the_loop_from_an_offset_adds_nothing(string $pattern): void
+    {
+        $engine = PcreInterpreter::pattern($pattern);
+        $seconds = CpuClock::leastPerRunInTurn([
+            'short' => static function () use ($engine): void {
+                preg_match_all($engine, 'b'.str_repeat('a', 2000), $matches, 0, 1);
+            },
+            'long' => static function () use ($engine): void {
+                preg_match_all($engine, 'b'.str_repeat('a', 8000), $matches, 0, 1);
+            },
+        ]);
+        $this->assertLessThan(8 * max($seconds['short'], 1e-5), $seconds['long'], \sprintf('Oracle: %s from an offset is quadratic: %.3f then %.3f ms.', $pattern, 1e3 * $seconds['short'], 1e3 * $seconds['long']));
+
+        foreach ([null, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low)] as $options) {
+            $this->assertNull((new RedosAnalyzer())->analyzeFromOffset($pattern, $options, true)->everyMatchSearchCost, $pattern);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideLoopsGivenAnOffsetThatCostNothing(): iterable
+    {
+        yield 'a lookbehind the second call fails' => ['pattern' => '/\G(?<=b)(?:a+\d)?/'];
+        yield 'a literal past a negative subject start' => ['pattern' => '/\G(?!\A)x/'];
     }
 
     /**

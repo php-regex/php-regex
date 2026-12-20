@@ -25,7 +25,8 @@ use PHPUnit\Framework\Attributes\Test;
  * The search of preg_match() given an offset other than zero, as a loop
  * that walks the subject through the offset gives it: it starts past the
  * subject's start, where "^" fails, and "\s+$" in "^\s*|\s+$" reads the
- * rest of the run from each of its attempts. Reported as
+ * rest of the run from each of its attempts. preg_match_all() given one
+ * runs its loop from there, where "\B" holds between two letters. Reported as
  * regex.lint.redos.search where the offset is not the literal zero, the
  * tip in the words of a call given an offset.
  *
@@ -42,17 +43,21 @@ final class RegexPatternRuleOffsetCallTest extends RuleTestCase
         $pattern = PcreInterpreter::pattern('/^\s*|\s+$/');
         $this->assertSame(1, preg_match($pattern, $subject), 'Oracle: the search from the start matches the empty string there.');
         $this->assertSame(0, preg_match($pattern, $subject, $matches, 0, 1), 'Oracle: the search from offset 1 finds nothing.');
+        $loop = PcreInterpreter::pattern('/\G\B(?:a+\d)?/');
+        $run = 'b'.str_repeat('a', 1000);
+        $this->assertSame([0, 1000], [preg_match_all($loop, $run), preg_match_all($loop, $run, $matches, 0, 1)], 'Oracle: the loop from the start ends at once, the one from offset 1 matches empty at each position.');
         $attempt = PcreAttemptSteps::pinned('/^\s*|\s+$/');
         $this->assertGreaterThanOrEqual(250, PcreAttemptSteps::steps($attempt, $subject, 251) - PcreAttemptSteps::steps($attempt, $subject, 501), 'Oracle: an attempt past the start does not read the rest of the run.');
 
         $errors = $this->errorsWithIdentifier(RegexPatternRule::IDENTIFIER_REDOS_SEARCH);
         $this->assertSame(
-            [[20, 'Quadratic search (ReDoS): /^\s*|\s+$/'], [23, 'Quadratic search (ReDoS): /^\s*|\s+$/']],
+            [[20, 'Quadratic search (ReDoS): /^\s*|\s+$/'], [23, 'Quadratic search (ReDoS): /^\s*|\s+$/'], [27, 'Quadratic search (ReDoS): /\G\B(?:a+\d)?/']],
             array_map(static fn (Error $error): array => [$error->getLine(), $error->getMessage()], $errors),
         );
         $tip = (string) $errors[0]->getTip();
         $this->assertStringContainsString('Quadratic search from an offset', $tip);
         $this->assertStringContainsString('Attack: "!" . " " x n . "!", from offset 1', $tip);
+        $this->assertStringContainsString('preg_match_all() given an offset finds an empty match', (string) $errors[2]->getTip());
     }
 
     protected function getRule(): Rule

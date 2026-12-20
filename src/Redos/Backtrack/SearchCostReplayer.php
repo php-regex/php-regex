@@ -279,7 +279,7 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
      * over the one half-way through.
      */
     #[\Override]
-    public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): array|false|null
+    public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true, int $offset = 0): array|false|null
     {
         $interpreted = self::interpreted($pattern);
         if (null === $interpreted) {
@@ -293,6 +293,7 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
             \strlen($run),
             $options ?? new ConfirmationOptions(),
             $retries,
+            $offset,
         );
     }
 
@@ -440,17 +441,18 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
      * @param int  $prefix  the bytes before the run
      * @param int  $length  the bytes of a run word
      * @param bool $retries whether the loop is PHP's own
+     * @param int  $from    where the loop starts: the offset preg_match_all() is given
      *
      * @return array{int, int}|false|null
      */
-    private static function loopCalls(string $interpreted, string $subject, int $prefix, int $length, ConfirmationOptions $options, bool $retries): array|false|null
+    private static function loopCalls(string $interpreted, string $subject, int $prefix, int $length, ConfirmationOptions $options, bool $retries, int $from = 0): array|false|null
     {
         $quarter = intdiv(self::WORDS, 4) * $length;
         $bound = self::MAX_MATCH_WORDS * $length;
         $retry = self::retry($interpreted);
         $unicode = str_contains(NoJit::split($interpreted)[3] ?? '', 'u');
         $first = null;
-        $offset = 0;
+        $offset = $from;
         $call = $interpreted;
         while ($offset <= $prefix + 3 * $quarter) {
             if ($offset >= $prefix + $quarter) {

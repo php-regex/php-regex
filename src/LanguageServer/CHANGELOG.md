@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.redos.search` is published at `preg_match()` and
+   `preg_match_all()` given an offset other than `0`, as `regex lint`
+   reports them: the search from that offset, `/^\s*|\s+$/`, and the loop
+   from there, `/\G\B(?:a+\d)?/`, each analysed once per pattern.
  * The declarations of a package Composer links from a path repository
    are read where Composer autoloads them, as `regex lint` reads them: the
    paths of the `autoload` of its `composer.json`, not its `autoload-dev`,

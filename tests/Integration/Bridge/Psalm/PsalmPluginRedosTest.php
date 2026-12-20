@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Integration\Bridge\Psalm;
 
+use PHPRegex\Linter\Extraction\PregFunctions;
 use PHPRegex\Linter\RedosVerdict;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Redos\RedosSearchCost;
@@ -29,7 +30,8 @@ use Psalm\Exception\ConfigException;
  * the same words: RegexRedos for one attempt at or above <redosThreshold>
  * (high when unset), with the headline of regex.lint.redos; RegexRedosSearch for
  * the search cost, regex.lint.redos.search's, the loop of a function that looks
- * for every match included. A constant subject carries no attack, and the
+ * for every match included, and the search of preg_match() or the loop of
+ * preg_match_all() given an offset. A constant subject carries no attack, and the
  * check is off unless asked for.
  */
 final class PsalmPluginRedosTest extends TestCase
@@ -54,6 +56,8 @@ final class PsalmPluginRedosTest extends TestCase
         [37, 'RegexRedos', 'Exponential backtracking (ReDoS): /^(a+)+$/', null],
         [45, 'RegexRedos', 'Exponential backtracking (ReDoS): /^(a+)+$/', null],
         [46, 'RegexRedosSearch', 'Quadratic search (ReDoS): /(?:a+\d)?/', 'preg_replace'],
+        [51, 'RegexRedosSearch', 'Quadratic search (ReDoS): /^\s*|\s+$/', PregFunctions::OFFSET_CALL],
+        [53, 'RegexRedosSearch', 'Quadratic search (ReDoS): /\G\B(?:a+\d)?/', PregFunctions::OFFSET_LOOP],
     ];
 
     #[Test]
@@ -65,6 +69,10 @@ final class PsalmPluginRedosTest extends TestCase
         $retry = PcreInterpreter::pattern('/(?:a+\d)?/');
         $this->assertSame(1002, preg_match_all($retry, str_repeat('a', 1000).'!'), 'Oracle: preg_match_all() stops before the end of the run.');
         $this->assertSame(1, preg_match($retry, str_repeat('a', 1000).'!'), 'Oracle: preg_match() goes on.');
+        $offset = PcreInterpreter::pattern('/^\s*|\s+$/');
+        $this->assertSame([1, 0], [preg_match($offset, '!'.str_repeat(' ', 1000).'!'), preg_match($offset, '!'.str_repeat(' ', 1000).'!', $matches, 0, 1)], 'Oracle: only the search from the start matches.');
+        $loop = PcreInterpreter::pattern('/\G\B(?:a+\d)?/');
+        $this->assertSame([0, 1000], [preg_match_all($loop, 'b'.str_repeat('a', 1000)), preg_match_all($loop, 'b'.str_repeat('a', 1000), $matches, 0, 1)], 'Oracle: only the loop from the offset goes on.');
 
         $found = $this->findings(['redos' => 'true', 'redosThreshold' => 'medium']);
 

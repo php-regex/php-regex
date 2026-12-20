@@ -566,11 +566,13 @@ final class AnalysisService
         // The search of preg_match() stops at the first empty match; each
         // call that looks for every match retries after each one, the other
         // calls that read the literal included.
+        // preg_match_all() given an offset runs its loop: the cost of that
+        // loop from the start stands for it where there is one.
         $loops = $this->shouldReportSearchCost() ? $occurrence->everyMatchCalls() : [];
         $everyMatchCost = $redos->everyMatchSearchCost;
         if (null !== $everyMatchCost) {
             $evidence = RedosVerdict::everyMatchEvidence($everyMatchCost, $redos->pcreVersion);
-            foreach (array_diff($loops, [PregFunctions::MATCH_LOOP, PregFunctions::OFFSET_CALL]) as $function) {
+            foreach (array_unique(array_map(static fn (string $loop): string => PregFunctions::OFFSET_LOOP === $loop ? 'preg_match_all' : $loop, array_diff($loops, [PregFunctions::MATCH_LOOP, PregFunctions::OFFSET_CALL]))) as $function) {
                 $issues[] = LintIssue::at($occurrence, LintSeverity::Warning, RedosVerdict::everyMatchMessage($function, $everyMatchCost), RedosVerdict::SEARCH_ISSUE_ID, hint: implode(' ', $evidence), analysis: $redos, hints: $evidence);
             }
         }
@@ -588,14 +590,19 @@ final class AnalysisService
         }
 
         // preg_match() given an offset past the subject's start searches
-        // from there, where "^" fails: the analysis from that offset gives
-        // its cost, which the search from the start does not stand for.
-        if (\in_array(PregFunctions::OFFSET_CALL, $loops, true)) {
-            $fromOffset = (new RedosAnalyzer($this->regex))->analyzeFromOffset($occurrence->pattern, new RedosOptions($this->redosMode, $this->redosSeverityThreshold, $this->redosConfirmOptions));
+        // from there, where "^" fails, and preg_match_all() runs its loop
+        // from there: the analysis from that offset gives the cost the
+        // search from the start does not stand for.
+        foreach ([PregFunctions::OFFSET_CALL, PregFunctions::OFFSET_LOOP] as $call) {
+            if (!\in_array($call, $loops, true) || (PregFunctions::OFFSET_LOOP === $call && null !== $everyMatchCost)) {
+                continue;
+            }
+
+            $fromOffset = (new RedosAnalyzer($this->regex))->analyzeFromOffset($occurrence->pattern, new RedosOptions($this->redosMode, $this->redosSeverityThreshold, $this->redosConfirmOptions), PregFunctions::OFFSET_LOOP === $call);
             $offsetCost = $fromOffset->everyMatchSearchCost;
             if (null !== $offsetCost) {
-                $evidence = RedosVerdict::everyMatchEvidence($offsetCost, $fromOffset->pcreVersion, PregFunctions::OFFSET_CALL);
-                $issues[] = LintIssue::at($occurrence, LintSeverity::Warning, RedosVerdict::everyMatchMessage(PregFunctions::OFFSET_CALL, $offsetCost), RedosVerdict::SEARCH_ISSUE_ID, hint: implode(' ', $evidence), analysis: $fromOffset, hints: $evidence);
+                $evidence = RedosVerdict::everyMatchEvidence($offsetCost, $fromOffset->pcreVersion, $call);
+                $issues[] = LintIssue::at($occurrence, LintSeverity::Warning, RedosVerdict::everyMatchMessage($call, $offsetCost), RedosVerdict::SEARCH_ISSUE_ID, hint: implode(' ', $evidence), analysis: $fromOffset, hints: $evidence);
             }
         }
 

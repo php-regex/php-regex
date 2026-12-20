@@ -116,13 +116,15 @@ final class RedosAnalyzer
      * the subject's start: what analyze() gives, with the cost of the
      * search from there as $everyMatchSearchCost, in place of the one of
      * the functions that look for every match. That search starts after a
-     * character, where "^" without m and "\A" fail and "\G" holds.
+     * character, where "^" without m and "\A" fail and "\G" holds. With
+     * $everyMatch, the call is preg_match_all(): its loop goes on from
+     * there, retrying after each empty match.
      *
      * @internal the linter prices the calls given an offset
      */
-    public function analyzeFromOffset(string $regex, ?RedosOptions $options = null): RedosAnalysis
+    public function analyzeFromOffset(string $regex, ?RedosOptions $options = null, bool $everyMatch = false): RedosAnalysis
     {
-        return $this->analysis($regex, $options ?? $this->options, false, true);
+        return $this->analysis($regex, $options ?? $this->options, false, true, $everyMatch);
     }
 
     /**
@@ -156,9 +158,10 @@ final class RedosAnalyzer
 
     /**
      * @param bool $matchLoop  whether the loop of every match is one that calls preg_match() itself
-     * @param bool $fromOffset whether the call is preg_match() given an offset, in place of a loop
+     * @param bool $fromOffset whether the call is given an offset past the subject's start
+     * @param bool $everyMatch whether that call is preg_match_all(), in place of preg_match()
      */
-    private function analysis(string $regex, RedosOptions $options, bool $matchLoop, bool $fromOffset = false): RedosAnalysis
+    private function analysis(string $regex, RedosOptions $options, bool $matchLoop, bool $fromOffset = false, bool $everyMatch = false): RedosAnalysis
     {
         $mode = $options->mode;
         $threshold = $options->threshold;
@@ -242,6 +245,7 @@ final class RedosAnalyzer
                 $searchCost = $searchCost ?: null;
                 $everyMatch = match (true) {
                     null !== $searchCost => null,
+                    $fromOffset && $everyMatch => $prover->findEveryMatchFromOffset($regex, $ast, $outcome, $replay, $parser->target(), $confirmOptions),
                     $fromOffset => $prover->findFromOffset($regex, $ast, $outcome, $replay, $parser->target(), $confirmOptions),
                     $matchLoop => $prover->findMatchLoop($regex, $ast, $outcome, $replay, $parser->target(), $confirmOptions),
                     default => $prover->findEveryMatch($regex, $ast, $outcome, $replay, $parser->target(), $confirmOptions),
