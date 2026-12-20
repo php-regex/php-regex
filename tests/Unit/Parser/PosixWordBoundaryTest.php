@@ -836,11 +836,13 @@ final class PosixWordBoundaryTest extends TestCase
     {
         $subjects = ['a', 'ba', ' a', 'a b', 'ab', 'A', '-a-'];
 
-        foreach (['?[[:<:]]?x', '?[[:>:]]?', '?[[:<:]]a[[:>:]]?', '=[[:<:]]*a=x', '=[[:<:]]=', '=a[[:>:]]{2}=', ')[[:<:]]*)x', ')[[:>:]])', ')[[:<:]]{2}a)i', ')a[[:>:]]?+)'] as $pattern) {
+        // Under Unicode properties with an ASCII option, the look is spelled
+        // "\p{Xwd}", whose "}" ends a pattern "}" delimits.
+        foreach (['?[[:<:]]?x', '?[[:>:]]?', '?[[:<:]]a[[:>:]]?', '=[[:<:]]*a=x', '=[[:<:]]=', '=a[[:>:]]{2}=', ')[[:<:]]*)x', ')[[:>:]])', ')[[:<:]]{2}a)i', ')a[[:>:]]?+)', '}(?aW)[[:<:]]a}u', '}(?#(?aW)[[:<:]]a}u', '}(*UCP)(?a)a[[:>:]]}'] as $pattern) {
             yield 'kept as written, '.$pattern => ['pattern' => $pattern, 'kept' => true, 'subjects' => $subjects];
         }
 
-        foreach (['/[[:<:]]a/', '([[:>:]]*a)', '<[[:<:]]a[[:>:]]>', '<[[:<:]]*a[[:>:]]?>', '![[:<:]]a!', '>[[:<:]]a>', '{[[:<:]]a}', '[[[:<:]]a]', '#[[:>:]]#'] as $pattern) {
+        foreach (['/[[:<:]]a/', '([[:>:]]*a)', '<[[:<:]]a[[:>:]]>', '<[[:<:]]*a[[:>:]]?>', '![[:<:]]a!', '>[[:<:]]a>', '{[[:<:]]a}', '[[[:<:]]a]', '#[[:>:]]#', '}[[:<:]]a}', '}[[:<:]]a}u', '{(?aW)[[:<:]]a}u'] as $pattern) {
             yield 'spelled out, '.$pattern => ['pattern' => $pattern, 'kept' => false, 'subjects' => $subjects];
         }
     }

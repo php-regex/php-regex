@@ -594,8 +594,8 @@ final class PatternPrinter extends AbstractNodeVisitor
         $this->source = $this->collapseExtendedComments || !$this->preserveSpelling
             ? null
             : $node->source;
-        $this->edgeSource = $this->source ?? ($this->endsOnASpelledEdge() ? $node->source : null);
         $this->unicodeLookSource = self::unicodeLookSourceOf($node);
+        $this->edgeSource = $this->source ?? ($this->endsOnASpelledEdge() ? $node->source : null);
         $this->quotedSpans = null;
         $this->sourcePattern = $node->pattern;
         // A "\Q...\E" run holding a bracket of the delimiter that pairs with
@@ -1898,11 +1898,13 @@ final class PatternPrinter extends AbstractNodeVisitor
      * Whether the delimiter is a character the two parts of an edge hold
      * once spelled out, "(?:\b(?=\w))": written there it would end the
      * pattern. "(" pairs with ")", which that text balances, and "<" with
-     * ">", under which a lookbehind is written by its name.
+     * ">", under which a lookbehind is written by its name. A look spelled
+     * "\p{Xwd}" holds "}" as well, which "{" pairs with.
      */
     private function endsOnASpelledEdge(): bool
     {
-        return $this->delimiter === $this->closingDelimiter && str_contains('?:=)', $this->delimiter);
+        return $this->delimiter === $this->closingDelimiter
+            && (str_contains('?:=)', $this->delimiter) || ('}' === $this->delimiter && null !== $this->unicodeLookSource));
     }
 
     /**
@@ -2429,8 +2431,8 @@ final class PatternPrinter extends AbstractNodeVisitor
             : null;
         // Pretty printing normalizes the spelling: it writes from the tree.
         $this->source = self::MODE_PRETTY === $this->mode ? null : $node->source;
-        $this->edgeSource = $this->source ?? ($this->endsOnASpelledEdge() ? $node->source : null);
         $this->unicodeLookSource = self::unicodeLookSourceOf($node);
+        $this->edgeSource = $this->source ?? ($this->endsOnASpelledEdge() ? $node->source : null);
         $this->quotedSpans = null;
         $this->sourcePattern = $node->pattern;
         $options = self::startOptions($node->pattern);
