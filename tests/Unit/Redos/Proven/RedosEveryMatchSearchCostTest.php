@@ -1287,7 +1287,7 @@ final class RedosEveryMatchSearchCostTest extends TestCase
                 throw new ResourceLimitException('The replay ran out of its limits.', ErrorCode::PatternTooLong);
             }
 
-            public function replaysLaterCall(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): bool
+            public function replaysLaterCall(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true, ?int $offset = null): bool
             {
                 $this->called = true;
 

@@ -137,6 +137,10 @@ final class PatternFunction
      *                                                                         the call run preg_replace_callback() instead
      * @param PatternUse|null                             $use                 what the call does with its patterns; null reads it
      *                                                                         from $everyMatch, a match when that is null
+     * @param array{int, string}|null                     $offsetArgument      the position and the name of the offset preg_match()
+     *                                                                         starts its search at: any value but the literal zero,
+     *                                                                         one the call does not spell out included, makes it
+     *                                                                         run the search of PregFunctions::OFFSET_CALL
      */
     public function __construct(
         public readonly string $label,
@@ -157,6 +161,7 @@ final class PatternFunction
         public readonly ?array $loopArgument = null,
         public readonly ?array $callbackArgument = null,
         ?PatternUse $use = null,
+        public readonly ?array $offsetArgument = null,
     ) {
         // Sorted and without duplicates: the order the declarations were
         // read in makes no other function.
@@ -248,6 +253,16 @@ final class PatternFunction
     }
 
     /**
+     * The same function, its offset argument given a value other than the
+     * literal zero: a call that stops at the first match runs the search
+     * of preg_match() from past the subject's start.
+     */
+    public function givenAnOffset(): self
+    {
+        return null === $this->everyMatch ? $this->with(everyMatch: PregFunctions::OFFSET_CALL) : $this;
+    }
+
+    /**
      * The same function, appending a suffix to every pattern it reads.
      */
     public function withPatternSuffix(string $suffix): self
@@ -331,6 +346,7 @@ final class PatternFunction
             $this->loopArgument,
             $this->callbackArgument,
             $use ?? $this->use,
+            $this->offsetArgument,
         );
     }
 }

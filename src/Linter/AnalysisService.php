@@ -570,7 +570,7 @@ final class AnalysisService
         $everyMatchCost = $redos->everyMatchSearchCost;
         if (null !== $everyMatchCost) {
             $evidence = RedosVerdict::everyMatchEvidence($everyMatchCost, $redos->pcreVersion);
-            foreach (array_diff($loops, [PregFunctions::MATCH_LOOP]) as $function) {
+            foreach (array_diff($loops, [PregFunctions::MATCH_LOOP, PregFunctions::OFFSET_CALL]) as $function) {
                 $issues[] = LintIssue::at($occurrence, LintSeverity::Warning, RedosVerdict::everyMatchMessage($function, $everyMatchCost), RedosVerdict::SEARCH_ISSUE_ID, hint: implode(' ', $evidence), analysis: $redos, hints: $evidence);
             }
         }
@@ -584,6 +584,18 @@ final class AnalysisService
             if (null !== $loopCost) {
                 $evidence = RedosVerdict::everyMatchEvidence($loopCost, $loop->pcreVersion);
                 $issues[] = LintIssue::at($occurrence, LintSeverity::Warning, RedosVerdict::everyMatchMessage(PregFunctions::MATCH_LOOP, $loopCost), RedosVerdict::SEARCH_ISSUE_ID, hint: implode(' ', $evidence), analysis: $loop, hints: $evidence);
+            }
+        }
+
+        // preg_match() given an offset past the subject's start searches
+        // from there, where "^" fails: the analysis from that offset gives
+        // its cost, which the search from the start does not stand for.
+        if (\in_array(PregFunctions::OFFSET_CALL, $loops, true)) {
+            $fromOffset = (new RedosAnalyzer($this->regex))->analyzeFromOffset($occurrence->pattern, new RedosOptions($this->redosMode, $this->redosSeverityThreshold, $this->redosConfirmOptions));
+            $offsetCost = $fromOffset->everyMatchSearchCost;
+            if (null !== $offsetCost) {
+                $evidence = RedosVerdict::everyMatchEvidence($offsetCost, $fromOffset->pcreVersion, PregFunctions::OFFSET_CALL);
+                $issues[] = LintIssue::at($occurrence, LintSeverity::Warning, RedosVerdict::everyMatchMessage(PregFunctions::OFFSET_CALL, $offsetCost), RedosVerdict::SEARCH_ISSUE_ID, hint: implode(' ', $evidence), analysis: $fromOffset, hints: $evidence);
             }
         }
 

@@ -112,6 +112,20 @@ final class RedosAnalyzer
     }
 
     /**
+     * The verdict of a pattern that preg_match() runs from an offset past
+     * the subject's start: what analyze() gives, with the cost of the
+     * search from there as $everyMatchSearchCost, in place of the one of
+     * the functions that look for every match. That search starts after a
+     * character, where "^" without m and "\A" fail and "\G" holds.
+     *
+     * @internal the linter prices the calls given an offset
+     */
+    public function analyzeFromOffset(string $regex, ?RedosOptions $options = null): RedosAnalysis
+    {
+        return $this->analysis($regex, $options ?? $this->options, false, true);
+    }
+
+    /**
      * Whether analyze($regex) proves one attempt linear, from the proof
      * alone: no heuristics, no witness, no cost of the search, and nothing
      * of the pattern kept in the parser.
@@ -141,9 +155,10 @@ final class RedosAnalyzer
     }
 
     /**
-     * @param bool $matchLoop whether the loop of every match is one that calls preg_match() itself
+     * @param bool $matchLoop  whether the loop of every match is one that calls preg_match() itself
+     * @param bool $fromOffset whether the call is preg_match() given an offset, in place of a loop
      */
-    private function analysis(string $regex, RedosOptions $options, bool $matchLoop): RedosAnalysis
+    private function analysis(string $regex, RedosOptions $options, bool $matchLoop, bool $fromOffset = false): RedosAnalysis
     {
         $mode = $options->mode;
         $threshold = $options->threshold;
@@ -227,6 +242,7 @@ final class RedosAnalyzer
                 $searchCost = $searchCost ?: null;
                 $everyMatch = match (true) {
                     null !== $searchCost => null,
+                    $fromOffset => $prover->findFromOffset($regex, $ast, $outcome, $replay, $parser->target(), $confirmOptions),
                     $matchLoop => $prover->findMatchLoop($regex, $ast, $outcome, $replay, $parser->target(), $confirmOptions),
                     default => $prover->findEveryMatch($regex, $ast, $outcome, $replay, $parser->target(), $confirmOptions),
                 };

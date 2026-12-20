@@ -244,9 +244,20 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     `"b" . "a" x n . "b"` (20 / 79 / 310 / 1,240 ms), `/\s*^/m` on `"x\n" . " " x n . "x"` (21 / 87 / 350 /
     1,360 ms) and `/b*\b/` on `"\n" . "b" x n . "1"` (25 / 98 / 390 / 1,580 ms); with `pcre.jit=1` each takes
     0.3 ms at most. Each is reported. `/^\s*|x/` and `/\b\S+\b/`, whose later calls cost nothing, are not.
-  - **`preg_match()` given an offset** past the subject's start makes such a call, and the analysis does not read
-    it: the cost of a later call is raised only at the functions that look for every match.
-    `preg_match('/^\s*|\s+$/', $subject, $matches, 0, 1)` takes 21 / 83 / 330 / 1,370 ms, measured as above.
+  - **`preg_match()` given an offset** other than the literal `0` makes such a call, from the offset the caller
+    gives, whatever the search from the subject's start finds, as a loop that walks the subject through that
+    argument does: `while (preg_match($p, $s, $m, PREG_OFFSET_CAPTURE, $offset))`. The lint (both extraction
+    strategies) and the PHPStan rule, where the offset's type may hold anything but `0`, read that search after
+    one character of each kind the assertions tell apart, as for a later call; the witness leads with the
+    character and the offset is past it. A witness read through no lookaround is exact, any other stands on the
+    replay, which runs that one call and pins its attempts as for `search_cost`. The finding starts with
+    `Quadratic search from an offset`, and its attack names the offset: `"!" . " " x n . "!", from offset 1` for
+    `/^\s*|\s+$/`. Measured as above, n = 2,000 / 8,000: `/^\s*|\s+$/` from offset 1 takes 21 / 332 ms, `/a*\A/`
+    20 / 309 ms, `/b*\b/` 26 / 404 ms and `/\s*^/m` 21 / 341 ms; each is reported. `/^\s*|x/`, `/\G\s+$/` and
+    `/^\s+$/` cost nothing more from an offset and are not. A search tied to the offset (`\G`, the `A` modifier,
+    `^` before every alternative) tries one attempt. Not read: `preg_match_all()` and the other loops given an
+    offset, whose first call is still read from the subject's start; an offset passed through `...`; the language
+    server and the Psalm plugin, which report no such call.
   - **What a lookaround's body reads at each call** is counted for the search of every match: where the search,
     read with each lookaround taken to hold, gives no witness, it is read again with each lookaround's body in
     place, no success counted behind a lookaround, as for the search of `preg_match()`. A witness so read stands on

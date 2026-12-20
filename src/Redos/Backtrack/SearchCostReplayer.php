@@ -210,12 +210,14 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
      * preg_match() calls one byte on. A match that reads into the run ends
      * the replay: the call after it starts inside the run. Null when the
      * engine cannot count. A pattern holding "\K" does not replay: the
-     * match reported may start before the attempt that made it.
+     * match reported may start before the attempt that made it. Given an
+     * offset, the replay is the one call preg_match() makes from there.
      */
     #[\Override]
-    public function replaysLaterCall(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): ?bool
+    public function replaysLaterCall(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true, ?int $offset = null): ?bool
     {
         $options ??= new ConfirmationOptions();
+        $given = null !== $offset;
         $interpreted = self::interpreted($pattern);
         if (null === $interpreted || str_contains($pattern, '\K')) {
             return false;
@@ -225,7 +227,7 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
         $breakerAt = \strlen($subject) - \strlen($breaker);
         $retry = self::retry($interpreted);
         $unicode = str_contains(NoJit::split($interpreted)[3] ?? '', 'u');
-        $offset = 0;
+        $offset ??= 0;
         $call = $interpreted;
         while ($offset <= \strlen($prefix)) {
             $search = self::counts($call, $subject, $offset, self::MAX_STEPS, $options, \PREG_OFFSET_CAPTURE);
@@ -245,6 +247,11 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
                 }
 
                 return self::readsTheRestOfTheRun($interpreted, $subject, \strlen($prefix), \strlen($run), $options);
+            }
+
+            // The call given an offset ends on its match.
+            if ($given) {
+                return false;
             }
 
             $text = (string) $found[0];

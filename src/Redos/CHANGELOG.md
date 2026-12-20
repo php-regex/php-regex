@@ -426,6 +426,15 @@ CHANGELOG
    no longer proven safe either. `/(?:a+\d)?|a/` is now reported for the
    functions that look for every match, as for a lazy
    `Strings::matchAll()`.
+ * `RedosAnalyzer::analyzeFromOffset()` (internal) reads the search of
+   `preg_match()` given an offset past the subject's start, as a loop that
+   walks the subject through that argument runs it: the search from there,
+   after one character of each kind, whatever the search from the start
+   finds. Its cost is `$everyMatchSearchCost`, `$cause` `UnanchoredSearch`,
+   the witness led by that character: `/^\s*|\s+$/` from offset 1 takes 21
+   then 332 ms on 2,000 then 8,000 spaces with `pcre.jit=0`, `/a*\A/`,
+   `/b*\b/` and `/\s*^/m` as much. `SearchCostReplayer::replaysLaterCall()`
+   takes the offset to replay that one call.
  * The search cost lets the attempts after the run match: the search tries
    those the breaker starts, and the one at the subject's end, once every
    attempt of the run has read to its end and failed. `/\s*$/` (131, 521

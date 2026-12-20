@@ -227,6 +227,13 @@ final class RedosVerdict
         // A loop that calls preg_match() itself makes no retry: its cost
         // is the one of the attempts that read the run before they settle
         // on a match, short or empty.
+        if (PregFunctions::OFFSET_CALL === $function) {
+            return \sprintf(
+                "Quadratic search from an offset: one attempt is linear (proven), and the search from the subject's start stops at its first match, but preg_match() given an offset past the subject's start searches from there, where \"^\" and \"\\A\" no longer hold, \"^\" under m holds after a newline alone and \"\\b\" at the edge of a word, with what is left of the pattern, each of its attempts reading to the end of the run; that is quadratic in PCRE2's interpreter (pcre.jit=0, a build without JIT, or (*NO_JIT)), and the JIT may avoid it for some patterns. Severity: %s.",
+                Ascii::upper(self::searchSeverity()->value),
+            );
+        }
+
         if (PregFunctions::MATCH_LOOP === $function) {
             return \sprintf(
                 "Quadratic search over short matches: one attempt is linear (proven), but the loop that calls preg_match() again where each match ends finds a short or an empty match at each position of the run, and each attempt reads to the end of the run before it settles on it; that is quadratic in PCRE2's interpreter (pcre.jit=0, a build without JIT, or (*NO_JIT)), and the JIT may avoid it for some patterns. Severity: %s.",
@@ -263,20 +270,25 @@ final class RedosVerdict
      * The attack, why pcre.backtrack_limit does not stop it, what the
      * replay of the retry or of the attempt found, and how to remove it.
      *
+     * The search of preg_match() given an offset (PregFunctions::OFFSET_CALL)
+     * names the offset past the attack's first character.
+     *
      * @return list<string>
      */
-    public static function everyMatchEvidence(RedosSearchCost $cost, string $pcreVersion): array
+    public static function everyMatchEvidence(RedosSearchCost $cost, string $pcreVersion, ?string $function = null): array
     {
         if (SearchCostCause::UnanchoredSearch === $cost->cause) {
+            $fromOffset = PregFunctions::OFFSET_CALL === $function;
+
             return [
-                'Attack: '.$cost->render().'.',
+                'Attack: '.$cost->render().($fromOffset ? \sprintf(', from offset %d', self::firstCharacterLength($cost)) : '').'.',
                 'pcre.backtrack_limit does not stop it: the limit counts each attempt apart.',
                 ...match ($cost->replayed) {
                     true => [\sprintf('Replayed on PCRE2 %s without the JIT: an attempt of that call started further from the end of the run takes more steps.', $pcreVersion)],
                     false => [\sprintf('Not confirmed by the step replay on PCRE2 %s.', $pcreVersion)],
                     null => [],
                 },
-                'preg_match() and preg_grep() stop at the first match, before the run.',
+                $fromOffset ? 'The search from the subject\'s start stops at the first match, before the run.' : 'preg_match() and preg_grep() stop at the first match, before the run.',
                 'Bound the length of the run; an alternative tied to the subject\'s start does not protect the others past it.',
             ];
         }
@@ -303,6 +315,22 @@ final class RedosVerdict
         $lines[] = 'Make every match read at least one character, or bound the length of the run; ^ or \A before every alternative stops it, \G and the A modifier do not.';
 
         return $lines;
+    }
+
+    /**
+     * The bytes of the attack's first character: one, or under u those its
+     * UTF-8 lead byte announces.
+     */
+    private static function firstCharacterLength(RedosSearchCost $cost): int
+    {
+        $lead = \ord($cost->prefix[0] ?? "\0");
+
+        return match (true) {
+            !$cost->unicode || $lead < 0xC0 => 1,
+            $lead < 0xE0 => 2,
+            $lead < 0xF0 => 3,
+            default => 4,
+        };
     }
 
     /**

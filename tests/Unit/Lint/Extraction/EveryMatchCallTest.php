@@ -157,6 +157,40 @@ final class EveryMatchCallTest extends TestCase
     }
 
     /**
+     * preg_match() given an offset other than zero searches from past the
+     * subject's start, where "^" fails: the occurrence names that search,
+     * an offset the call does not spell out included. The oracle: "^"
+     * matches from offset 0 and not from the offset the call gives, 1 for
+     * one it does not spell out.
+     */
+    #[Test]
+    #[DataProvider('provideOffsetCalls')]
+    public function test_extraction_names_the_search_of_preg_match_given_an_offset(string $call, ?int $offset, ?string $everyMatch): void
+    {
+        $this->assertSame(null === $everyMatch ? 1 : 0, preg_match('/^/', 'xx', $matches, 0, $offset ?? 1), 'Oracle: '.$call);
+
+        $code = "<?php\n\$s = 'x';\n".$call."\n";
+        $this->assertSame([['/p/', $everyMatch]], $this->readWith(new TokenBasedExtractionStrategy([], PatternFunctionRegistry::native()), $code), 'The token strategy, on '.$call);
+        if (class_exists(ParserFactory::class)) {
+            $this->assertSame([['/p/', $everyMatch]], $this->readWith(new PhpParserExtractionStrategy([], PatternFunctionRegistry::native()), $code), 'The parser strategy, on '.$call);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{call: string, offset: int|null, everyMatch: string|null}>
+     */
+    public static function provideOffsetCalls(): iterable
+    {
+        yield 'no offset' => ['call' => "preg_match('/p/', \$s, \$m, 0);", 'offset' => 0, 'everyMatch' => null];
+        yield 'an offset of zero' => ['call' => "preg_match('/p/', \$s, \$m, 0, 0);", 'offset' => 0, 'everyMatch' => null];
+        yield 'a named offset of zero' => ['call' => "preg_match('/p/', \$s, offset: 0);", 'offset' => 0, 'everyMatch' => null];
+        yield 'an offset of one' => ['call' => "preg_match('/p/', \$s, \$m, 0, 1);", 'offset' => 1, 'everyMatch' => PregFunctions::OFFSET_CALL];
+        yield 'a named offset' => ['call' => "preg_match('/p/', \$s, offset: 2);", 'offset' => 2, 'everyMatch' => PregFunctions::OFFSET_CALL];
+        yield 'an offset in a variable' => ['call' => "preg_match('/p/', \$s, \$m, PREG_OFFSET_CAPTURE, \$offset);", 'offset' => null, 'everyMatch' => PregFunctions::OFFSET_CALL];
+        yield 'an offset it computes' => ['call' => "preg_match('/p/', \$s, \$m, 0, \$m[0][1] + 1);", 'offset' => null, 'everyMatch' => PregFunctions::OFFSET_CALL];
+    }
+
+    /**
      * RegexIterator::accept() runs the loop of preg_match_all() under
      * ALL_MATCHES, of preg_split() under SPLIT and of preg_replace() under
      * REPLACE, each without a limit (ext/spl/spl_iterators.c); MATCH, the

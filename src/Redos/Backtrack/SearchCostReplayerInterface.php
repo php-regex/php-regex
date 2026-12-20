@@ -76,10 +76,14 @@ interface SearchCostReplayerInterface
      * it; null when the limits of the options leave the replay unable to
      * finish its count.
      *
-     * @param bool $retries whether the loop is PHP's own, which retries after an empty match, or
-     *                      one of preg_match() calls, which goes one byte on
+     * Given an offset, the one call of preg_match() from there searches
+     * the whole run without a match before the breaker.
+     *
+     * @param bool     $retries whether the loop is PHP's own, which retries after an empty match, or
+     *                          one of preg_match() calls, which goes one byte on
+     * @param int|null $offset  the offset preg_match() is given, in place of the loop
      */
-    public function replaysLaterCall(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): ?bool;
+    public function replaysLaterCall(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true, ?int $offset = null): ?bool;
 
     /**
      * The two calls of the loop of every match, followed from the subject's

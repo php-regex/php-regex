@@ -124,6 +124,8 @@ final class ServerEveryMatchSearchCostTest extends TestCase
         // The loop a lazy matchAll() runs itself pays another cost, which
         // the server does not price.
         yield 'nette/utils lazy matchAll' => ['code' => "Nette\\Utils\\Strings::matchAll(\$s, '/(?:a+\\d)?/', lazy: true);", 'messages' => []];
+        // Nor does it price the search of preg_match() given an offset.
+        yield 'preg_match given an offset' => ['code' => "preg_match('/(?:a+\\d)?/', \$s, \$m, 0, \$offset);", 'messages' => []];
         yield 'a literal a lazy matchAll and preg_split read' => ['code' => "function f(\$s) {\n\$p = '/(?:a+\\d)?/';\nNette\\Utils\\Strings::matchAll(\$s, \$p, lazy: true);\npreg_split(\$p, \$s);\n}", 'messages' => [RedosVerdict::everyMatchMessage('preg_split', self::retried())]];
         yield 'a callback through Laravel\'s Str' => ['code' => "Illuminate\\Support\\Str::replaceMatches('/(?:a+\\d)?/', static fn (array \$m): string => '', \$s);", 'messages' => [RedosVerdict::everyMatchMessage('preg_replace_callback', self::retried())]];
     }

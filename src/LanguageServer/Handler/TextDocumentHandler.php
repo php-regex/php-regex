@@ -783,10 +783,11 @@ final class TextDocumentHandler
 
         // One for each such call of the literal. A call that runs the loop
         // itself, through preg_match(), pays another cost, which this one
-        // does not stand for: `regex lint` prices it.
+        // does not stand for, and so does preg_match() given an offset:
+        // `regex lint` prices both.
         $everyMatchCost = $redos->everyMatchSearchCost;
         if (null !== $everyMatchCost) {
-            foreach (array_diff($everyMatch, [PregFunctions::MATCH_LOOP]) as $function) {
+            foreach (array_diff($everyMatch, [PregFunctions::MATCH_LOOP, PregFunctions::OFFSET_CALL]) as $function) {
                 $diagnostics[] = $this->diagnosticConverter->fromRedos(
                     RedosVerdict::SEARCH_ISSUE_ID,
                     RedosVerdict::everyMatchMessage($function, $everyMatchCost),

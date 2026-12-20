@@ -91,7 +91,7 @@ final class PatternFunctionRegistry
         // functions that look for every match say so, with their limit.
         foreach (array_keys(PregFunctions::PARAMETERS) as $function) {
             $everyMatch = \in_array($function, PregFunctions::EVERY_MATCH, true) ? $function : null;
-            $functions[$function] = new PatternFunction($function, 0, keysArePatterns: 'preg_replace_callback_array' === $function, everyMatch: $everyMatch, limitArgument: PregFunctions::limit($function));
+            $functions[$function] = new PatternFunction($function, 0, keysArePatterns: 'preg_replace_callback_array' === $function, everyMatch: $everyMatch, limitArgument: PregFunctions::limit($function), offsetArgument: PregFunctions::offset($function));
         }
 
         // filter_var($value, $filter, $options), filter_input($type,
