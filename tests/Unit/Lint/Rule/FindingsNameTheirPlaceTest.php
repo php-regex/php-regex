@@ -903,6 +903,7 @@ final class FindingsNameTheirPlaceTest extends TestCase
                 'Capturing group 1 "(a(?R(1)))" repeated with "*+" holds "(?R(1))", a call that returns it, at offset 0: the JIT of PCRE2 10.49 writes out of bounds on it and may crash PHP (advisory GHSA-xp6h-2mfg-88g9, fixed in PCRE2 10.50).',
                 'Capturing group 2 "(c(?R(2)))" repeated with "++" holds "(?R(2))", a call that returns it, at offset 13: the JIT of PCRE2 10.49 writes out of bounds on it and may crash PHP (advisory GHSA-xp6h-2mfg-88g9, fixed in PCRE2 10.50).',
             ],
+            'rules' => [],
             'pcre' => '10.49',
         ];
 
