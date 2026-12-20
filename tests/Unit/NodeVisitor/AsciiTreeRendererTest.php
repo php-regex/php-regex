@@ -396,6 +396,39 @@ final class AsciiTreeRendererTest extends TestCase
         $this->assertStringContainsString('Quantifier ({2,}, greedy)', $diagram);
     }
 
+    /**
+     * Under U a quantifier swaps its greed: the tree says how it reads, as
+     * the match the engine finds shows.
+     */
+    #[Test]
+    #[DataProvider('provideQuantifiersUnderUngreedy')]
+    public function test_a_quantifier_is_labelled_with_the_greed_it_reads_under_u(string $pattern, string $line, string $match): void
+    {
+        $this->assertSame(1, preg_match($pattern, 'baaa', $matches), $pattern);
+        $this->assertSame($match, $matches[0], $pattern);
+
+        $tree = Regex::create()->parse($pattern)->accept(new AsciiTreeRenderer());
+
+        $this->assertStringContainsString($line, $tree);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, line: string, match: string}>
+     */
+    public static function provideQuantifiersUnderUngreedy(): iterable
+    {
+        yield 'a greedy spelling under U' => ['pattern' => '/a+/U', 'line' => 'Quantifier (+, lazy)', 'match' => 'a'];
+        yield 'a lazy spelling under U' => ['pattern' => '/a+?/U', 'line' => 'Quantifier (+, greedy)', 'match' => 'aaa'];
+        yield 'a possessive spelling under U' => ['pattern' => '/a++/U', 'line' => 'Quantifier (+, possessive)', 'match' => 'aaa'];
+        yield 'after an inline U' => ['pattern' => '/(?U)a+/', 'line' => 'Quantifier (+, lazy)', 'match' => 'a'];
+        yield 'after a group U ends' => ['pattern' => '/(?U:b)a+/', 'line' => 'Quantifier (+, greedy)', 'match' => 'baaa'];
+        yield 'after a bare U in a group' => ['pattern' => '/(?:(?U))a+/', 'line' => 'Quantifier (+, greedy)', 'match' => 'aaa'];
+        yield 'after a bare U in a conditional' => ['pattern' => '/(?(?=b)(?U)b)a+/', 'line' => 'Quantifier (+, greedy)', 'match' => 'baaa'];
+        yield 'after U is turned off' => ['pattern' => '/(?-U)a+/U', 'line' => 'Quantifier (+, greedy)', 'match' => 'aaa'];
+        // A caret turns i, m, n, s and x off, not U.
+        yield 'after a caret' => ['pattern' => '/(?^)a+/U', 'line' => 'Quantifier (+, lazy)', 'match' => 'a'];
+    }
+
     #[Test]
     public function test_diagram_with_lazy_quantifiers(): void
     {

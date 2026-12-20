@@ -118,16 +118,23 @@ final class AdvancedPcreFeaturesTest extends TestCase
     #[Test]
     public function test_it_explains_callouts_correctly(): void
     {
+        // PHP sets no callout function: a callout, which a function could
+        // fail, changes no match.
+        $this->assertSame(1, preg_match('/a(?C1)b/', 'ab', $matches));
+        $this->assertSame(['ab'], $matches);
+        $this->assertSame(1, preg_match('/a(?C"my_func")b(?C255)/', 'ab'));
+        $this->assertSame(0, preg_match('/a(?C1)b/', 'a'));
+
         $regexService = Regex::create();
         $ast = $regexService->parse('/(?C1)abc/');
         $explainer = new TextExplainer();
         $explanation = $ast->accept($explainer);
-        $this->assertStringContainsString('Callout: passes control to user function with argument 1', $explanation);
+        $this->assertStringContainsString('Callout: a callout with argument 1, which PHP passes over: it sets no callout function', $explanation);
 
         $ast = $regexService->parse('/(?C"my_func")abc/');
         $explainer = new TextExplainer();
         $explanation = $ast->accept($explainer);
-        $this->assertStringContainsString('Callout: passes control to user function with argument "my_func"', $explanation);
+        $this->assertStringContainsString('Callout: a callout with argument "my_func", which PHP passes over: it sets no callout function', $explanation);
     }
 
     #[Test]
@@ -137,30 +144,32 @@ final class AdvancedPcreFeaturesTest extends TestCase
         $ast = $regexService->parse('/(?C1)abc/');
         $explainer = new HtmlExplainer();
         $explanation = $ast->accept($explainer);
-        $this->assertStringContainsString('Callout: <strong>(?C1)</strong> (passes control to user function with argument 1)</span></li>', $explanation);
-        $this->assertStringContainsString('title="Callout: passes control to user function with argument 1"', $explanation);
+        $this->assertStringContainsString('Callout: <strong>(?C1)</strong> (a callout with argument 1, which PHP passes over: it sets no callout function)</span></li>', $explanation);
+        $this->assertStringContainsString('title="Callout: a callout with argument 1, which PHP passes over: it sets no callout function"', $explanation);
 
         $ast = $regexService->parse('/(?C"my_func")abc/');
         $explainer = new HtmlExplainer();
         $explanation = $ast->accept($explainer);
-        $this->assertStringContainsString('Callout: <strong>(?C&quot;my_func&quot;)</strong> (passes control to user function with argument &quot;my_func&quot;)</span></li>', $explanation);
-        $this->assertStringContainsString('title="Callout: passes control to user function with argument &quot;my_func&quot;"', $explanation);
+        $this->assertStringContainsString('Callout: <strong>(?C&quot;my_func&quot;)</strong> (a callout with argument &quot;my_func&quot;, which PHP passes over: it sets no callout function)</span></li>', $explanation);
+        $this->assertStringContainsString('title="Callout: a callout with argument &quot;my_func&quot;, which PHP passes over: it sets no callout function"', $explanation);
     }
 
     #[Test]
     public function test_it_explains_callouts_without_argument(): void
     {
+        $this->assertSame(1, preg_match('/(?C)abc/', 'abc'));
+
         $regexService = Regex::create();
         $ast = $regexService->parse('/(?C)abc/');
 
         $explainer = new TextExplainer();
         $explanation = $ast->accept($explainer);
-        $this->assertStringContainsString('Callout: passes control to user function with no argument', $explanation);
+        $this->assertStringContainsString('Callout: a callout with no argument, which PHP passes over: it sets no callout function', $explanation);
 
         $htmlExplainer = new HtmlExplainer();
         $html = $ast->accept($htmlExplainer);
-        $this->assertStringContainsString('Callout: <strong>(?C)</strong> (passes control to user function with no argument)</span></li>', $html);
-        $this->assertStringContainsString('title="Callout: passes control to user function with no argument"', $html);
+        $this->assertStringContainsString('Callout: <strong>(?C)</strong> (a callout with no argument, which PHP passes over: it sets no callout function)</span></li>', $html);
+        $this->assertStringContainsString('title="Callout: a callout with no argument, which PHP passes over: it sets no callout function"', $html);
     }
 
     #[Test]

@@ -51,6 +51,11 @@ Target  : PHP 8.4.27, PCRE2 10.49 (running PHP)
         Anchor: the end of the subject, or just before a newline (\n) that ends it
 ```
 
+The explanation is the one of the release the `Target` line names: under
+`i`, `\p{Lu}` is "an uppercase letter" up to PCRE2 10.44 and "a letter of
+any case" from 10.45, where `preg_match('/\p{Lu}/i', 'a')` returns 1. A
+callout such as `(?C1)` is passed over, since PHP sets no callout function.
+
 `explain`, `compare` and `transpile` print the banner of `lint`, the
 `Target` it judges for included, and their verdict as `lint` prints one:
 `PASS`, `FAIL` or `WARN`, a `WARN` exiting with 0. Symfony's and Laravel's
@@ -526,6 +531,9 @@ Regex (flags: i)
     |           \-- Literal ('z')
     \-- Anchor ($)
 ```
+
+A quantifier is labelled with the greed it has where it stands: under the
+`U` flag or after `(?U)`, `a+` is `lazy` and `a+?` is `greedy`.
 
 Render SVG (prints XML to stdout):
 

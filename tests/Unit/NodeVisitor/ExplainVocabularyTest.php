@@ -92,6 +92,8 @@ final class ExplainVocabularyTest extends TestCase
         yield 'space' => ['name' => 'space', 'description' => 'A whitespace character (the Unicode White_Space property)', 'subject' => "\u{2028}", 'matches' => 1];
         yield 'white space, spelled with an underscore' => ['name' => 'White_Space', 'description' => 'A whitespace character (the Unicode White_Space property)', 'subject' => "\u{85}", 'matches' => 1];
         yield 'an uppercase letter' => ['name' => 'Lu', 'description' => 'An uppercase letter (category)', 'subject' => 'ǅ', 'matches' => 0];
+        yield 'a lowercase letter' => ['name' => 'Ll', 'description' => 'A lowercase letter (category)', 'subject' => 'é', 'matches' => 1];
+        yield 'a titlecase letter' => ['name' => 'Lt', 'description' => 'A titlecase letter (category)', 'subject' => 'ǅ', 'matches' => 1];
         yield 'a currency symbol' => ['name' => 'Sc', 'description' => 'A currency symbol (category)', 'subject' => '€', 'matches' => 1];
     }
 

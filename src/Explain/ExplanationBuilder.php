@@ -259,7 +259,7 @@ final class ExplanationBuilder extends AbstractNodeVisitor
         $inner = $node->hasBraces ? substr($node->prop, 1, -1) : $node->prop;
         $negated = str_starts_with($inner, '^');
         $name = ltrim($inner, '^');
-        $meaning = Vocabulary::unicodeProperty(Ascii::lower($name), $negated)
+        $meaning = Vocabulary::unicodeProperty(Ascii::lower($name), $negated, $this->settings->caseless, $this->target)
             ?? \sprintf('any character %s "%s"', $negated ? 'non-matching' : 'matching', $name);
 
         return Explanation::leaf($meaning, 'Unicode Property', \sprintf('\%s{%s}', $negated ? 'P' : 'p', $name));
@@ -315,7 +315,13 @@ final class ExplanationBuilder extends AbstractNodeVisitor
     #[\Override]
     public function visitSubroutine(SubroutineNode $node): Explanation
     {
-        $target = \in_array($node->reference, ['R', '0'], true) ? 'the entire pattern' : 'group '.$node->reference;
+        // A relative call counts its group from where it stands.
+        $target = match (true) {
+            \in_array($node->reference, ['R', '0'], true) => 'the entire pattern',
+            str_starts_with($node->reference, '-') => \sprintf('the group %s back from here', substr($node->reference, 1)),
+            str_starts_with($node->reference, '+') => \sprintf('the group %s ahead of here', substr($node->reference, 1)),
+            default => 'group '.$node->reference,
+        };
         $syntax = 'g' === $node->syntax ? '\g<'.$node->reference.'>' : '(?'.$node->syntax.$node->reference.')';
 
         return Explanation::leaf('recurses to '.$target, 'Subroutine Call', $syntax);
@@ -350,13 +356,14 @@ final class ExplanationBuilder extends AbstractNodeVisitor
     #[\Override]
     public function visitCallout(CalloutNode $node): Explanation
     {
+        // PHP sets no callout function: PCRE2 passes a callout over.
         if (null === $node->identifier) {
-            return Explanation::leaf('passes control to user function with no argument', 'Callout', '(?C)');
+            return Explanation::leaf('a callout with no argument, which PHP passes over: it sets no callout function', 'Callout', '(?C)');
         }
 
         $argument = $node->isStringIdentifier ? '"'.$node->identifier.'"' : $node->identifier;
 
-        return Explanation::leaf('passes control to user function with argument '.$argument, 'Callout', '(?C'.$argument.')');
+        return Explanation::leaf(\sprintf('a callout with argument %s, which PHP passes over: it sets no callout function', $argument), 'Callout', '(?C'.$argument.')');
     }
 
     /**
