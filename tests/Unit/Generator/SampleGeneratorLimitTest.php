@@ -48,6 +48,38 @@ final class SampleGeneratorLimitTest extends TestCase
     }
 
     /**
+     * Repeats drawn inside repeats multiply their turns: sixteen "+"
+     * nested take two to the sixteenth turns on average, three to the
+     * sixteenth at most, and a draw went on for seconds before it passed
+     * the longest sample; eighty "*" nested, before a million turns had
+     * added nothing. Past 65,536 turns in one draw, a repeat takes its
+     * fewest: the sample is a short one, whatever the seed. Oracle: the
+     * interpreter matches it.
+     */
+    #[Test]
+    #[DataProvider('provideNestedRepeats')]
+    public function test_nested_repeats_take_their_fewest_turns_past_a_bound(string $pattern): void
+    {
+        for ($seed = 1; $seed <= 4; $seed++) {
+            $sample = (new SampleGenerator(seed: $seed))->generate($pattern);
+
+            // The interpreter, as the samples are checked: the JIT's stack
+            // may not hold a long run of nested groups.
+            $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($pattern, 1), $sample), \sprintf('Seed %d.', $seed));
+            $this->assertLessThanOrEqual(131_072, \strlen($sample), \sprintf('Seed %d.', $seed));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideNestedRepeats(): iterable
+    {
+        yield 'sixteen "+"' => ['pattern' => '/'.str_repeat('(?:', 16).'a'.str_repeat(')+', 16).'/'];
+        yield 'eighty "*" of groups' => ['pattern' => '/'.str_repeat('(', 80).'a'.str_repeat(')*', 80).'$/'];
+    }
+
+    /**
      * @return iterable<string, array{entry: string}>
      */
     public static function provideEntryPoints(): iterable
