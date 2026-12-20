@@ -3337,7 +3337,14 @@ final class SampleGenerator extends AbstractNodeVisitor
     {
         $share = null === $start ? null : self::shareOfTheLimit($subject);
         // The "A" modifier anchors the search at the offset: one start.
-        $match = null === $start || null === $share ? null : $this->engine->match($pattern.'A', $subject, $flags, $start);
+        // "\G" holds at that offset, where preg_match() holds it at the
+        // start of the subject: a pattern that may read it is searched.
+        $match = null === $start || null === $share || str_contains($pattern, '\G') ? null : $this->engine->match($pattern.'A', $subject, $flags, $start);
+        if (null === $match?->matched && self::START_PAST_END === $match?->error) {
+            // The match stands, its start moved past its end by "\K": the
+            // call given no $matches answers 1 there.
+            $match = new PcreMatch(true);
+        }
         if (true !== $match?->matched) {
             $match = $this->matched($pattern, $subject, $flags, $share);
         }

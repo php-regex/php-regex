@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Generator;
 
 use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Generator\SampleGenerator;
+use PHPRegex\Parser\Engine\PcreMatch;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreGates;
@@ -221,6 +222,55 @@ final class SampleWithoutALengthTest extends TestCase
         $this->assertFalse(@preg_match($pattern, $sample, $groups));
 
         $this->assertSame($sample, (new SampleGenerator(seed: 1))->generate($pattern));
+    }
+
+    /**
+     * "\G" holds where the search starts, which preg_match() puts at the
+     * start of the subject: the check where the sample starts asks the
+     * engine at another offset, where "\G" holds too, so a pattern that
+     * reads it is searched from the start, as preg_match() searches it.
+     * Nothing matches "\G(?!^)a": no sample is given.
+     */
+    #[Test]
+    public function test_a_pattern_that_reads_where_the_search_starts_is_checked_from_the_start(): void
+    {
+        $pattern = '/\G(?!^)a/';
+        $this->assertSame(0, preg_match($pattern, 'aa'));
+        $this->assertSame(0, preg_match($pattern, 'a a'));
+        $this->assertSame(1, preg_match($pattern, 'aa', $groups, 0, 1));
+
+        for ($seed = 1; $seed <= 4; $seed++) {
+            try {
+                $drawn = (new SampleGenerator(seed: $seed))->generate($pattern);
+                self::fail(\sprintf('Seed %d drew %s, which the pattern does not match.', $seed, json_encode($drawn)));
+            } catch (SampleGenerationException $exception) {
+                $this->assertStringStartsWith('No sample matching '.$pattern, $exception->getMessage());
+            }
+        }
+    }
+
+    /**
+     * A match that starts where the sample does is found under the
+     * caller's limits, where "\K" moves its start past its end too: PHP
+     * fails the call given $matches there, and the match stands. The
+     * search at every start under a share of 3 steps a start, for 300,002
+     * bytes, gives up on it.
+     */
+    #[Test]
+    public function test_a_keep_past_the_end_where_the_sample_starts_matches_under_the_callers_limits(): void
+    {
+        $pattern = '/(?!^)(?:[ab]{1000}){300}(?=b\K)/';
+        $this->requiresCompile($pattern, 'a keep in a lookahead');
+
+        $subject = 'a'.str_repeat('a', 300000).'b';
+        $this->assertSame(1, preg_match($pattern, $subject));
+        $this->assertFalse(@preg_match($pattern, $subject, $groups));
+
+        $checked = new \ReflectionMethod(SampleGenerator::class, 'checked');
+        $match = $checked->invoke(new SampleGenerator(seed: 1), $pattern, $subject, 0, 1);
+
+        $this->assertInstanceOf(PcreMatch::class, $match);
+        $this->assertTrue($match->matched, (string) $match->error);
     }
 
     /**
