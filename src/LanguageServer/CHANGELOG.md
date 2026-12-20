@@ -6,6 +6,13 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The "Add /u flag" quick fix inserts the flag and leaves the rest of the
+   literal as it is spelled: `"/\0?\p{L}/"` is no longer written back as a
+   concatenation, nor a `\n` as a raw line break.
+ * A rewrite of a literal a call adds modifiers to, as Nette's `utf8: true`
+   adds `u`, is written without them; a literal two calls read is rewritten
+   once, and only when both read the same new literal, where formatting
+   one with `utf8: true` wrote `u` into the pattern `preg_match()` reads.
  * The declarations of a package Composer links from a path repository
    are read where Composer autoloads them, as `regex lint` reads them: the
    paths of the `autoload` of its `composer.json`, not its `autoload-dev`,
