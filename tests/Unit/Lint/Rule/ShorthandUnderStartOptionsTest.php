@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -28,6 +29,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class ShorthandUnderStartOptionsTest extends TestCase
 {
+    use PcreGates;
+
     private const ID = 'regex.lint.unicode.shorthandWithoutU';
 
     #[Test]
@@ -73,6 +76,45 @@ final class ShorthandUnderStartOptionsTest extends TestCase
         yield 'digit under (*UTF)' => ['pattern' => '/(*UTF)\d/', 'subject' => "\u{661}"];
         yield 'digit under (*UCP) without UTF' => ['pattern' => '/(*UCP)\d/', 'subject' => "\xB2"];
         yield 'word without an option' => ['pattern' => '/\w/', 'subject' => "\xE9"];
+    }
+
+    /**
+     * The options of "a" keep a shorthand to ASCII under (*UCP): "(?aW)"
+     * restricts \w, "(?aS)" \s, "(?aD)" \d and "(?a)" all three, from where
+     * they stand to the end of their group. Their other letters, "(?aP)" for
+     * the POSIX classes and "(?aT)" for their digits, leave the shorthands.
+     */
+    #[Test]
+    #[DataProvider('provideShorthandsUnderTheOptionsOfA')]
+    public function test_a_shorthand_the_options_of_a_keep_to_ascii_is_reported_under_ucp(string $pattern, string $subject, int $matches, bool $reported): void
+    {
+        $this->requiresPcre2('10.43', 'The options of "a"');
+
+        // Oracle, PHP 8.4.29 / PCRE2 10.50: the shorthand reads the character
+        // past ASCII, or refuses it.
+        $this->assertSame($matches, preg_match($pattern, $subject));
+        if ($reported) {
+            $this->assertContains(self::ID, $this->issueIds($pattern));
+        } else {
+            $this->assertNotContains(self::ID, $this->issueIds($pattern));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, matches: int, reported: bool}>
+     */
+    public static function provideShorthandsUnderTheOptionsOfA(): iterable
+    {
+        yield 'word under (?aW)' => ['pattern' => '/(*UCP)(?aW)\w/', 'subject' => "\xE9", 'matches' => 0, 'reported' => true];
+        yield 'space under (?aS)' => ['pattern' => '/(*UCP)(?aS)\s/', 'subject' => "\xA0", 'matches' => 0, 'reported' => true];
+        yield 'word under (?a)' => ['pattern' => '/(*UCP)(?a)\w/', 'subject' => "\xE9", 'matches' => 0, 'reported' => true];
+        yield 'digit under (?aD) with UTF' => ['pattern' => '/(*UTF)(*UCP)(?aD)\d/', 'subject' => "\u{661}", 'matches' => 0, 'reported' => true];
+        yield 'word in the branch after (?aW)' => ['pattern' => '/(*UCP)(?aW)x|\w/', 'subject' => "\xE9", 'matches' => 0, 'reported' => true];
+        yield 'word under (?aD)' => ['pattern' => '/(*UCP)(?aD)\w/', 'subject' => "\xE9", 'matches' => 1, 'reported' => false];
+        yield 'word under (?aP)' => ['pattern' => '/(*UCP)(?aP)\w/', 'subject' => "\xE9", 'matches' => 1, 'reported' => false];
+        yield 'word under (?aT)' => ['pattern' => '/(*UCP)(?aT)\w/', 'subject' => "\xE9", 'matches' => 1, 'reported' => false];
+        yield 'word after (?aW) is turned off' => ['pattern' => '/(*UCP)(?aW)(?-aW)\w/', 'subject' => "\xE9", 'matches' => 1, 'reported' => false];
+        yield 'word after the group (?aW) is scoped to' => ['pattern' => '/(*UCP)(?aW:x)\w/', 'subject' => "x\xE9", 'matches' => 1, 'reported' => false];
     }
 
     /**

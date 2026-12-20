@@ -18,7 +18,9 @@ CHANGELOG
  * `regex.lint.unicode.shorthandWithoutU` reads UCP rather than UTF: a
    pattern that opens with `(*UCP)`, where `\w` and `\s` match a byte
    past ASCII, is no longer reported for them, and one that opens with
-   `(*UTF)` alone, where they match ASCII only, now is.
+   `(*UTF)` alone, where they match ASCII only, now is. A shorthand the
+   options of `a` keep to ASCII there, `\w` under `(?aW)` or `(?a)`, is
+   still reported.
  * The finding of `regex.lint.literal.multipleSpaces` ends where the run
    of spaces ends, its quantifier included, as the span its tip writes
    again: in `/a    b/`, from offset 1 to 5, no longer to 2.
