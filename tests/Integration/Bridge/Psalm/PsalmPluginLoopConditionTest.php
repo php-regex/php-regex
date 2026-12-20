@@ -38,7 +38,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
 {
     private const FILE = 'Loops/loop_conditions.php';
 
-    private const NAMESPACE = 'PHPRegex\\Tests\\Integration\\Bridge\\Psalm\\Fixtures\\Loops\\';
+    private const FIXTURE_NAMESPACE = 'PHPRegex\\Tests\\Integration\\Bridge\\Psalm\\Fixtures\\Loops\\';
 
     /**
      * @param list<array{arguments: list<string>, leaves: array<array-key, mixed>}> $runs   what the loop leaves in $matches on the engine
@@ -49,7 +49,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
     public function test_plugin_types_matches_past_a_loop_as_its_condition_leaves_it(string $function, string $expected, bool $knownPastTheLoop, array $runs, string $traced = 'return $m;'): void
     {
         self::load();
-        $loop = self::NAMESPACE.$function;
+        $loop = self::FIXTURE_NAMESPACE.$function;
         $this->assertTrue(\function_exists($loop), \sprintf('%s declares no %s().', self::FILE, $function));
         foreach ($runs as ['arguments' => $arguments, 'leaves' => $leaves]) {
             $this->assertSame($leaves, $loop(...$arguments), \sprintf('%s(%s)', $function, json_encode($arguments)));
@@ -92,7 +92,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
     public function test_plugin_reports_nothing_where_matches_is_read_past_a_loop_a_throw_left(string $function, array $runs): void
     {
         self::load();
-        $loop = self::NAMESPACE.$function;
+        $loop = self::FIXTURE_NAMESPACE.$function;
         $this->assertTrue(\function_exists($loop), \sprintf('%s declares no %s().', self::FILE, $function));
         foreach ($runs as ['arguments' => $arguments, 'returns' => $returns]) {
             $this->assertSame($returns, $loop(...$arguments), \sprintf('%s(%s)', $function, json_encode($arguments)));
