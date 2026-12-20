@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex graph` writes a label Graphviz and Mermaid read back as it is:
+   the Dot form escapes the backslashes and the quotes in one pass, where a
+   quote became `\\"` and `dot` refused the file; the Mermaid form keeps a
+   quote and a colon, where they became `'` and a space, and writes `;`, `#`
+   and `%` as `#59;`, `#35;` and `#37;`, where a `;` ended the transition.
  * `regex compare --determinizer` names the indexed construction
    `subset_indexed`, as `DeterminizationAlgorithm` does, and still reads
    `subset-indexed`.

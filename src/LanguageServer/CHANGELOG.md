@@ -10,6 +10,12 @@ CHANGELOG
    `preg_match_all()` given an offset other than `0`, as `regex lint`
    reports them: the search from that offset, `/^\s*|\s+$/`, and the loop
    from there, `/\G\B(?:a+\d)?/`, each analysed once per pattern.
+ * The hover shows the pattern and its explanation in code fences longer
+   than any run of backticks they hold: a line of backticks in an `x`
+   pattern closed the fence, and a link in a comment was drawn as one. The
+   error of a pattern, and the file a constant is written in, are escaped
+   with backslashes, a line break of theirs made a hard break: a link, an
+   HTML tag or a backtick they quote is drawn as written.
  * The declarations of a package Composer links from a path repository
    are read where Composer autoloads them, as `regex lint` reads them: the
    paths of the `autoload` of its `composer.json`, not its `autoload-dev`,

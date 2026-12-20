@@ -110,27 +110,34 @@ about 5 ms.
 
 Hover over any regex pattern to see:
 
-- The complete pattern with syntax highlighting
+- The complete pattern, as written
 - A plain-English explanation of what it matches
 - Flag documentation
 
 **Example:**
 
-```
+````text
 **Regex Pattern**
 
-`/^[a-z]+@[a-z]+\.[a-z]+$/i`
+```
+/^[a-z]+@[a-z]+\.[a-z]+$/i
+```
 
 **Explanation**
 
-Start of string
-  One or more characters from: a-z
-  Literal '@'
-  One or more characters from: a-z
-  Literal '.'
-  One or more characters from: a-z
-End of string (case-insensitive)
+```text
+Regex matches (with flags: i)
+  Anchor: the start of the subject
+  Character Class: any character in [ Range: from 'a' to 'z' ], one or more times
+  '@'
+  Character Class: any character in [ Range: from 'a' to 'z' ], one or more times
+  '.'
+  Character Class: any character in [ Range: from 'a' to 'z' ], one or more times
+  Anchor: the end of the subject, or just before a newline (\n) that ends it
 ```
+````
+
+The pattern and its explanation are shown as written, each in a code fence no line of theirs can close, and an error message is escaped with backslashes: a link, an HTML tag or a run of backticks the pattern holds is never drawn as markdown.
 
 ### Code Actions
 

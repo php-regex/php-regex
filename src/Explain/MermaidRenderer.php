@@ -43,6 +43,7 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\Printer\DisplayEscaper;
 
 /**
  * Generates a Mermaid.js flowchart to visualize the regex structure.
@@ -398,8 +399,19 @@ final class MermaidRenderer extends AbstractNodeVisitor
         return 'node'.($this->nodeCounter++);
     }
 
+    /**
+     * The label text, shown inertly: a byte of invalid UTF-8 is drawn as
+     * U+FFFD; a control byte, a line break or a character that moves or
+     * hides text is spelled as an escape, as the HTML explanation spells
+     * it; "#" and "%" are written as entity codes, since Mermaid drops a
+     * "%%" comment even inside a quoted label and reads "#name;" as an
+     * entity.
+     */
     private function escape(string $value): string
     {
-        return htmlspecialchars($value, \ENT_QUOTES | \ENT_HTML5 | \ENT_SUBSTITUTE, 'UTF-8');
+        $value = htmlspecialchars_decode(htmlspecialchars($value, \ENT_QUOTES | \ENT_SUBSTITUTE, 'UTF-8'), \ENT_QUOTES);
+        $value = strtr(DisplayEscaper::escapeToken($value), ['#' => '#35;', '%' => '#37;']);
+
+        return htmlspecialchars($value, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
     }
 }

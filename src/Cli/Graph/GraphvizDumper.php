@@ -72,7 +72,9 @@ final class GraphvizDumper
                 $labels[] = CharSetLabel::render($charSet, $unicode);
             }
             $label = implode(', ', $labels);
-            $label = str_replace(['"', '\\'], ['\\"', '\\\\'], $label);
+            // In one pass: a quote escaped first would have its backslash
+            // doubled after, and close the string.
+            $label = strtr($label, ['\\' => '\\\\', '"' => '\\"']);
 
             $output .= "  {$sourceId} -> {$targetId} [label=\"{$label}\"];\n";
         }

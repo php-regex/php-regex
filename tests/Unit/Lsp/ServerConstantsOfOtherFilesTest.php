@@ -335,7 +335,7 @@ final class ServerConstantsOfOtherFilesTest extends TestCase
         $this->assertIsArray($contents);
         $value = $contents['value'] ?? null;
         $this->assertIsString($value);
-        $this->assertStringContainsString("```\n/^[^@]+@[^@]+$/\n```\n\nPatterns::EMAIL, written in src/Support/Patterns.php on line 7\n\n**Explanation**", (string) $value);
+        $this->assertStringContainsString("```\n/^[^@]+@[^@]+$/\n```\n\nPatterns\\:\\:EMAIL, written in src/Support/Patterns\\.php on line 7\n\n**Explanation**", (string) $value);
         $this->assertNull($this->response(3), 'An argument holds no pattern text to complete.');
     }
 

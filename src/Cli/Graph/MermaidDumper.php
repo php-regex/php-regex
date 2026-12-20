@@ -62,8 +62,11 @@ final class MermaidDumper
                 $labels[] = CharSetLabel::render($charSet, $unicode);
             }
             $label = implode(', ', $labels);
-            // Escape special characters for Mermaid labels
-            $label = str_replace(['"', ':'], ['\'', ' '], $label);
+            // A ";" ends the statement inside a label: Mermaid draws its
+            // entity code #59; as ";". "#" and "%" are written as entity
+            // codes too, so that no "#name;" reads as an entity and no
+            // "%%{" as a directive.
+            $label = strtr($label, ['#' => '#35;', '%' => '#37;', ';' => '#59;']);
 
             $output .= "    {$sourceId} --> {$targetId} : {$label}\n";
         }
