@@ -70,7 +70,7 @@ final class McpCommand extends AbstractCommand
         }
 
         if (!class_exists($this->applicationClass)) {
-            $output->writeError("The MCP server is not installed: run composer require php-regex/regex-mcp, or run the regex.phar, which carries it.\n");
+            $output->writeError("The MCP server is not installed: run composer require --dev php-regex/regex-mcp, or run the regex.phar, which carries it.\n");
 
             return self::INVALID;
         }
