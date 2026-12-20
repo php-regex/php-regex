@@ -40,6 +40,7 @@ use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Bytes;
@@ -606,15 +607,18 @@ final class AutoPossession
      * and "/(?:a)+b(?1)(c)/" find the same, with and without the JIT.
      *
      * Read wider than the engine reads: every repeat of such a part counts,
-     * whatever stands around it.
+     * whatever stands around it. For a target of 10.50 or later the whole
+     * pattern is not such a part, and the groups its calls run are; without
+     * a target it is.
      *
      * @return list<NodeInterface>
      */
-    public static function repeatingPartsACallRuns(NodeInterface $pattern): array
+    public static function repeatingPartsACallRuns(NodeInterface $pattern, ?PcreTarget $target = null): array
     {
         $groups = GroupIndex::of($pattern);
+        $whole = $groups->recursesWhole() && true !== $target?->supports(PcreFeature::RepeatEndingAPatternThatCallsItselfKeptAsWritten);
 
-        return array_values(array_filter($groups->recursesWhole() ? [$pattern] : $groups->subroutineTargets(), self::repeatsSomething(...)));
+        return array_values(array_filter($whole ? [$pattern] : $groups->subroutineTargets(), self::repeatsSomething(...)));
     }
 
     /**

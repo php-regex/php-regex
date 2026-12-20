@@ -33,7 +33,7 @@ preg_match('/(\d+)\D/', 'ab12x', $m);   // "12x", "12"
 ### When the rule stays silent
 
 - It stays silent where the lazy marker matters (`/(a+?)a/` on `aaa` captures `a`, the greedy form `aa`), under `U`, where `+?` is the greedy one, where nothing that can fail follows a variable count (`quantifier.lazyEnd` reports that), in a pattern that may match the empty string, through a call of a group that may match nothing as well (after an empty match, `preg_match_all()`, `preg_replace()` and `preg_split()` try again for a non-empty one, where the two forms part: `/(\d+?,?)??/` finds `1` and `2` in `12`, the greedy form `12`) or that sets a `(*LIMIT_MATCH=…)`, `(*LIMIT_DEPTH=…)` or `(*LIMIT_HEAP=…)`, which the lazy form, backtracking more, may reach first, and past the eighth question it asks the automata about in a pattern.
-- Nor does it speak in a pattern where a call runs a repeat whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in the group it calls or anywhere when the pattern calls itself whole: the automata read PCRE2's interpreter, and its JIT reads such a pattern by how all of it is written. `/b*?(a*b)c(?1)d/` finds `abcabd` in `abcabcabd` with the JIT, where `/b*(a*b)c(?1)d/` finds `bcabd`, from PCRE2 10.39 to 10.49.
+- Nor does it speak in a pattern where a call runs a repeat whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in the group it calls or anywhere when the pattern calls itself whole and the target is older than PCRE2 10.50: the automata read PCRE2's interpreter, and its JIT reads such a pattern by how all of it is written. `/b*?(a*b)c(?1)d/` finds `abcabd` in `abcabcabd` with the JIT, where `/b*(a*b)c(?1)d/` finds `bcabd`, from PCRE2 10.39 to 10.50.
 
 ---
 

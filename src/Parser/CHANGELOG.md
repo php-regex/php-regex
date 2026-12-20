@@ -98,6 +98,14 @@ CHANGELOG
    where 10.47 to 10.49 write `[0 => 'a', 1 => '', 'r' => '', 2 => '']`).
    Judged for 10.50, the capture shape of such a call holds no
    `writtenUnset` group.
+ * `PcreFeature::RepeatEndingAPatternThatCallsItselfKeptAsWritten` (10.50):
+   a repeat at the end of a pattern that calls itself whole is left as
+   written, and `/x(?R)a|a*/` finds `xaa` in `xaa`, where up to 10.49 it
+   found the empty string.
+ * `PcreFeature::JitSizesAPossessiveReferenceRange` (10.50): the JIT keeps
+   room for the count of a back reference repeated possessively with a
+   count range, as `\1{2,}+`, where 10.48 and 10.49 may leave it out and
+   write past their memory (advisory GHSA-q9x7-hgmq-fm6m).
  * `PcreFeature::AtomicGroupLeftOnceABranchMatched` (10.44): the JIT leaves
    an atomic group once a branch of it matched, and `/(?>b*+..+|)b/` finds
    nothing in `bbaa`, where the JIT of 10.39 to 10.42 entered the empty

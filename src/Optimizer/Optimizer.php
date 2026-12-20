@@ -253,8 +253,9 @@ final class Optimizer
         // misses matches its interpreter finds, which the automata read.
         // "/(?:x){0}(a+b)c(?1)d/" finds "abcabd" in "abcabcabd" with the
         // JIT, "/(a+b)c(?1)d/" nothing, the zero repeat standing outside the
-        // group the call runs.
-        if ([] !== AutoPossession::repeatingPartsACallRuns($ast->pattern)) {
+        // group the call runs. A pattern that calls itself whole is read so
+        // up to PCRE2 10.49 alone.
+        if ([] !== AutoPossession::repeatingPartsACallRuns($ast->pattern, $this->parser->target())) {
             return null;
         }
 

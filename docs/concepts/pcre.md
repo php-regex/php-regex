@@ -456,7 +456,7 @@ Where the library still departs from what the target's PCRE2 reports:
 - **Patterns too large to compile.** PCRE2 refuses a pattern whose compiled
   form passes 64 KiB, <q>regular expression is too large</q>, as its first pass
   counts it: the library counts each item as the first pass of the targeted
-  release does, from 10.32 to 10.49, the other cases of a caseless item
+  release does, from 10.32 to 10.50, the other cases of a caseless item
   from the Unicode tables of that release, under the case rules in force
   where it is written (`r`, `(?r)`, `(*CASELESS_RESTRICT)`,
   `(*TURKISH_CASING)`), and those of a byte from the character tables of
@@ -623,6 +623,8 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `ReturnedGroupsCountedWhereSet` | 10.50 | The interpreter counts a group a call returns only where it is set, as the JIT does: "/(*NO_JIT)(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/" writes ["a"] on "a", where 10.47 to 10.49 write [0 => "a", 1 => "", "r" => "", 2 => ""]. |
 | `JitCompilesNonAtomicAssertions` | 10.35 | The JIT compiles a non-atomic assertion, which 10.34 left to the interpreter, PHP warning that the JIT failed to allocate memory. |
 | `JitCompilesCutVerbsInNonAtomicAssertions` | 10.45 | The JIT compiles "(*COMMIT)", "(*PRUNE)", "(*SKIP)" and a named "(*THEN:NAME)" inside a non-atomic assertion, and names a feature it does not support as such; 10.35 to 10.44 refused them as a failed allocation, on which PHP turns its JIT off. |
+| `RepeatEndingAPatternThatCallsItselfKeptAsWritten` | 10.50 | A repeat at the end of a pattern that calls itself whole is left as written, not made possessive: "/x(?R)a|a*/" finds "xaa", where up to 10.49 it found the empty string. |
+| `JitSizesAPossessiveReferenceRange` | 10.50 | The JIT keeps room for the count of a back reference repeated possessively with a count range, as "\1{2,}+", where 10.48 and 10.49 may leave it out and write past their memory (advisory GHSA-q9x7-hgmq-fm6m). |
 
 ## A known JIT crash
 

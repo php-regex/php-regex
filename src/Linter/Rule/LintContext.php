@@ -450,7 +450,7 @@ final class LintContext
         $pattern = $this->parentStack[0] ?? $node;
         $this->callsRunARepeat ??= new \WeakMap();
 
-        return $this->callsRunARepeat[$pattern] ??= [] !== AutoPossession::repeatingPartsACallRuns($pattern);
+        return $this->callsRunARepeat[$pattern] ??= [] !== AutoPossession::repeatingPartsACallRuns($pattern, $this->target);
     }
 
     /**

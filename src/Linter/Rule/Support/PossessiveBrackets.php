@@ -59,15 +59,15 @@ final class PossessiveBrackets
     private static ?\WeakMap $madePossessive = null;
 
     /**
-     * Whether the calls of each pattern asked about run a repeat (see
-     * AutoPossession::repeatingPartsACallRuns()), whether it holds an
-     * atomic group the JIT of PCRE2 10.39 to 10.42 enters again (see
+     * Whether each pattern asked about holds an atomic group the JIT of
+     * PCRE2 10.39 to 10.42 enters again (see
      * AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing()),
      * and whether a group repeated no time in it moves where a match may
      * start (see ZeroRepeatReading::movesTheStart()), kept as long as its
-     * tree is: a rule asks at each group it would report.
+     * tree is: a rule asks at each group it would report. Whether its calls
+     * run a repeat depends on the target, and the context keeps it.
      *
-     * @var \WeakMap<NodeInterface, array{bool, bool, bool}>|null
+     * @var \WeakMap<NodeInterface, array{bool, bool}>|null
      */
     private static ?\WeakMap $readWhole = null;
 
@@ -171,8 +171,8 @@ final class PossessiveBrackets
     private static function engineReadsWhole(NodeInterface $pattern, LintContext $context): bool
     {
         self::$readWhole ??= new \WeakMap();
-        [$calls, $atomic, $start] = self::$readWhole[$pattern] ??= [[] !== AutoPossession::repeatingPartsACallRuns($pattern), AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($pattern), ZeroRepeatReading::movesTheStart($pattern)];
+        [$atomic, $start] = self::$readWhole[$pattern] ??= [AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($pattern), ZeroRepeatReading::movesTheStart($pattern)];
 
-        return $calls || $start || ($atomic && !$context->target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched));
+        return $start || $context->aCallRunsARepeat($pattern) || ($atomic && !$context->target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched));
     }
 }
