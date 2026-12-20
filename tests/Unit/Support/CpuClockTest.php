@@ -84,4 +84,56 @@ final class CpuClockTest extends TestCase
         $this->assertSame(4, $runs);
         $this->assertLessThan(0.01, $seconds['read']);
     }
+
+    /**
+     * A piece of a millisecond is run four times in a row to last the four
+     * milliseconds asked: once, twice, then four times to find it, then
+     * four times in each of the four rounds, as its twin is.
+     */
+    #[Test]
+    public function test_the_shortest_read_is_run_as_often_as_lasts_the_time_asked(): void
+    {
+        $runs = ['short' => 0, 'long' => 0];
+        $read = static function (string $name, int $nanoseconds) use (&$runs): \Closure {
+            return static function () use ($name, $nanoseconds, &$runs): void {
+                $runs[$name]++;
+                $end = CpuClock::nanoseconds() + $nanoseconds;
+                while (CpuClock::nanoseconds() < $end) {
+                    // Busy, so that the CPU time counts it.
+                }
+            };
+        };
+
+        $seconds = CpuClock::leastPerRunInTurn(['short' => $read('short', 1_000_000), 'long' => $read('long', 3_000_000)], 0.004);
+
+        $this->assertSame(['short' => 1 + 2 + 4 + 4 * 4, 'long' => 4 * 4], $runs);
+        $this->assertSame(['short', 'long'], array_keys($seconds));
+        $this->assertGreaterThanOrEqual(0.001, $seconds['short']);
+        $this->assertLessThan(0.002, $seconds['short']);
+        $this->assertGreaterThanOrEqual(0.003, $seconds['long']);
+        $this->assertLessThan(0.004, $seconds['long']);
+    }
+
+    /**
+     * A read that takes no time the clock tells is run a million times in
+     * a row at most, not for ever: once, twice and so on up to half a
+     * million times to find that, then a million in each round.
+     */
+    #[Test]
+    public function test_a_read_the_clock_does_not_see_is_run_a_million_times_at_most(): void
+    {
+        $runs = 0;
+        $seconds = CpuClock::leastPerRunInTurn(['read' => static function () use (&$runs): void {
+            $runs++;
+        }], 3600.0, 1);
+
+        $this->assertSame((1 << 20) - 1 + 2 * (1 << 20), $runs);
+        $this->assertLessThan(1e-5, $seconds['read']);
+    }
+
+    #[Test]
+    public function test_no_read_is_timed_as_nothing(): void
+    {
+        $this->assertSame([], CpuClock::leastPerRunInTurn([]));
+    }
 }

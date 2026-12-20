@@ -111,6 +111,40 @@ final class CpuClock
     }
 
     /**
+     * The least CPU time one run of each piece of work takes, read as
+     * leastInTurn() reads it, each piece run as many times in a row as
+     * bring the first, the shortest, to $atLeast seconds: the number of
+     * runs doubles from one until it does. A piece that lasts a few
+     * hundredths of a millisecond is then read over hundreds of runs, and
+     * neither the grain of the clock nor a moment the machine spends
+     * elsewhere weighs on one reading of it more than on its long twin.
+     *
+     * @template K of array-key
+     *
+     * @param array<K, \Closure(): void> $works
+     *
+     * @return array<K, float>
+     */
+    public static function leastPerRunInTurn(array $works, float $atLeast = 0.002, int $runs = 3): array
+    {
+        $first = reset($works);
+        if (false === $first) {
+            return [];
+        }
+
+        // A clock that does not move would double for ever: a million runs
+        // of the shortest piece is the most it is read over.
+        $times = 1;
+        while ($times < 1 << 20 && self::time(self::repeated($first, $times)) < $atLeast) {
+            $times *= 2;
+        }
+
+        $least = self::leastInTurn(array_map(static fn (\Closure $work): \Closure => self::repeated($work, $times), $works), $runs);
+
+        return array_map(static fn (float $seconds): float => $seconds / $times, $least);
+    }
+
+    /**
      * What $work returns, the CPU time it took written to $seconds, with
      * the cycle collector held as time() holds it: for the work whose
      * result the test reads.
@@ -143,5 +177,21 @@ final class CpuClock
                 gc_enable();
             }
         }
+    }
+
+    /**
+     * $work run $times times in a row.
+     *
+     * @param \Closure(): void $work
+     *
+     * @return \Closure(): void
+     */
+    private static function repeated(\Closure $work, int $times): \Closure
+    {
+        return static function () use ($work, $times): void {
+            for ($run = 0; $run < $times; $run++) {
+                $work();
+            }
+        };
     }
 }

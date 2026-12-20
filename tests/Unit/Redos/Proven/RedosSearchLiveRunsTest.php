@@ -391,13 +391,20 @@ final class RedosSearchLiveRunsTest extends TestCase
 
     /**
      * The CPU time of the search of the short subject, then of the long
-     * one, each the least of three runs, timed in turn.
+     * one, each the least of three readings timed in turn, each reading
+     * as many searches in a row as last two milliseconds on the short
+     * subject. Read once, a search of a few hundredths of a millisecond
+     * took sixty-nine to seventy-one times as long on sixteen times the
+     * run, on PCRE2 10.44 on a shared runner, where it takes sixteen. Read
+     * so, a linear search takes 15.7 to 17.4 times as long, the quadratic
+     * search of "aa|bcbc|(?:a|bc)+d" on "abc" 255 to 272 times, on PCRE2
+     * 10.44 and 10.49.
      *
      * @return array{float, float}
      */
     private static function searchSeconds(string $pattern, string $short, string $long): array
     {
-        $seconds = CpuClock::leastInTurn([
+        $seconds = CpuClock::leastPerRunInTurn([
             'short' => static function () use ($pattern, $short): void {
                 preg_match($pattern, $short);
             },
