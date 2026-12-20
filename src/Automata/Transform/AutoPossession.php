@@ -51,7 +51,7 @@ use PHPRegex\Parser\Text\Bytes;
  * group or a possessive repeat holds, is made possessive as if the group
  * could not be skipped. "/a+(?:b)?+a/" and "/a+(?>(?:b)?)a/" find nothing
  * in "aa", where "/a+(?:b)?a/" finds "aa", with and without the JIT, from
- * PCRE2 10.34 to 10.49; "(*NO_AUTO_POSSESS)" brings the match back. A repeat
+ * PCRE2 10.34 to 10.50; "(*NO_AUTO_POSSESS)" brings the match back. A repeat
  * the pattern writes as a group, "(?:a)+", is never made possessive, and
  * "b?+" is skipped as it should be: the brackets decide, which the normal
  * form leaves out.
@@ -123,7 +123,7 @@ final class AutoPossession
      * round precedes the group that opens the next, wherever the two stand
      * in it: "/(?:(?>(?:b)?)a+){2}/" finds nothing in "aa", where
      * "/(?:(?>b?)a+){2}/" finds it, with and without the JIT, from PCRE2
-     * 10.39 to 10.49.
+     * 10.39 to 10.50.
      *
      * @param GroupNode|null      $unwrapped a group read as its body, as if it
      *                                       were taken out
@@ -296,7 +296,7 @@ final class AutoPossession
      * "\h" takes. "/^\v+\S\z/" finds nothing in "\x85\x85" and
      * "/^\S+\h\z/" nothing in "a\xA0", where "/^(?:\v)+\S\z/" and
      * "/^[\S]+\h\z/" find them, with and without the JIT, from PCRE2 10.39
-     * to 10.49. Under UTF without UCP "\S" takes the characters of "\h" and
+     * to 10.50. Under UTF without UCP "\S" takes the characters of "\h" and
      * "\v" past 0xFF too, U+1680 and U+2028 among them. None is found under
      * UCP, where "\s" takes every character of "\h" and "\v", unless an
      * option names "\s" ASCII; nor where the target names a locale whose
@@ -331,7 +331,7 @@ final class AutoPossession
      * lazy repeat at the end of a group: under C's tables "/^(?:\v)+\S\z/"
      * finds "\x85\x85" where "/^\v+\S\z/" finds nothing, and so does
      * "/^\v+?(?:)\S\z/" where "/^\v+?\S\z/" does not, with and without the
-     * JIT, from PCRE2 10.39 to 10.49. Read wider than for one group: "(?:a)"
+     * JIT, from PCRE2 10.39 to 10.50. Read wider than for one group: "(?:a)"
      * in "/^(?:\v)+\S(?:a)/" is kept as well.
      *
      * @param string      $flags  the flags of the pattern
@@ -371,7 +371,7 @@ final class AutoPossession
      * "\S", or it may end with a repeat of one of them. Read alone,
      * "[\S]+" and "\S+" run alike, yet "/(?P<a>[\S]+)(?P<b>\h)/" finds
      * "a\xA0" where "/(?P<a>\S+)(?P<b>\h)/" finds nothing, with and without
-     * the JIT, from PCRE2 10.39 to 10.49.
+     * the JIT, from PCRE2 10.39 to 10.50.
      *
      * Each starts the pattern where nothing before it must take a
      * character, and a repeat ends it where nothing after it must. PCRE2
@@ -455,7 +455,7 @@ final class AutoPossession
      * repeat, or the repeat from the group the engine may skip: "(?:b)" in
      * "/a+x(?:b)?+a/", "(?:a)" in "/(?:a)+x(?:b)?+a/" and "(?:\\)" in
      * "/(?:\\)?define [a-z]++ (?:,x)*+ /" match alike with and without
-     * their brackets, with and without the JIT, from PCRE2 10.39 to 10.49.
+     * their brackets, with and without the JIT, from PCRE2 10.39 to 10.50.
      *
      * A repeat that runs lazy does not count, as for groupDecides(). A
      * pattern that holds a call is read whole, every repeat counted, as
@@ -510,7 +510,7 @@ final class AutoPossession
      * match nothing. An engine that runs the pattern as written finds "aa"
      * with "/a+(?:b)?+a/", as PCRE2 does under "(*NO_AUTO_POSSESS)"; PCRE2
      * finds nothing. It leaves a repeat that runs lazy as written,
-     * "/a+?(?:b)?+a/" finding "aa", from PCRE2 10.39 to 10.49: only the
+     * "/a+?(?:b)?+a/" finding "aa", from PCRE2 10.39 to 10.50: only the
      * repeats written as the caller says the greedy ones are count, "a+?"
      * under "U". A repeat that has nothing to give back (see
      * mayGiveBack()) runs alike either way: "/a+(?:b)?+c/" finds what
@@ -1227,7 +1227,7 @@ final class AutoPossession
      * PCRE2 leaves such a repeat as written before a group it may skip,
      * whatever the brackets: "/a+?(?:b)?+a/" finds "aa" as "/a+?b?+a/"
      * does, and what it finds in every subject, with and without the JIT,
-     * from PCRE2 10.39 to 10.49. Under "U" the repeats written greedy run
+     * from PCRE2 10.39 to 10.50. Under "U" the repeats written greedy run
      * lazy; where an inline option names "U", either may, and a pattern
      * that holds a call is read with every repeat, as before.
      */
@@ -1356,7 +1356,7 @@ final class AutoPossession
      * per round, so that a repeat stands before what opens the next round:
      * "/(?:(?>(?:b)?)a+){2}/" finds nothing in "aa", where
      * "/(?:(?>b?)a+){2}/" finds it, with and without the JIT, from PCRE2
-     * 10.39 to 10.49.
+     * 10.39 to 10.50.
      *
      * Read wider than the engine reads: whatever may match nothing is read
      * through, and every repeat of a group that may run twice is read

@@ -437,7 +437,7 @@ final class ClassSetProvider
      * it holds a space or a tab, "i" not for a type, which holds every case
      * of what it holds, nor for the dot, which holds every character but
      * the newlines, nor for a general category but Lu, Ll and Lt (each
-     * holds the same set with "i" and without on PCRE2 10.39 to 10.49).
+     * holds the same set with "i" and without on PCRE2 10.39 to 10.50).
      * "r" only with "i" under UTF or UCP, and for one character only when
      * Unicode folds it across the ASCII boundary, or it is an i under
      * (*TURKISH_CASING); the ASCII options not for one character, which is
