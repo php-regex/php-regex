@@ -6,6 +6,9 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex self-update` on a PHP that does not load the phar extension
+   refuses as it does outside the phar, before it downloads anything,
+   where it stopped on an unknown `Phar` class.
  * `regex mcp` without `php-regex/regex-mcp` installed says to install it
    with `composer require --dev`, as `regex lsp` does for the language
    server and as the package's README does.

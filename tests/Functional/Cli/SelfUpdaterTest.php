@@ -97,6 +97,48 @@ final class SelfUpdaterTest extends TestCase
         $updater->run($output);
     }
 
+    /**
+     * A PHP that does not load the phar extension runs no phar: it is
+     * refused as any install that is not a phar is, before Phar is named,
+     * and nothing is downloaded.
+     *
+     * @return iterable<string, array{pharPath: bool}>
+     */
+    public static function providePharPaths(): iterable
+    {
+        yield 'the running phar' => ['pharPath' => false];
+        yield 'a phar named' => ['pharPath' => true];
+    }
+
+    #[Test]
+    #[DataProvider('providePharPaths')]
+    public function test_run_throws_when_php_does_not_load_the_phar_extension(bool $pharPath): void
+    {
+        $path = $pharPath ? $this->copyTemplatePhar() : null;
+        SelfUpdateFunctionOverrides::$missingClasses = [\Phar::class];
+        $downloader = new class implements Downloader {
+            public int $calls = 0;
+
+            public function download(string $url, string $destination): void
+            {
+                $this->calls++;
+            }
+        };
+
+        try {
+            (new SelfUpdater($downloader, $path))->run(new Output(false, true));
+            $this->fail('Self-update ran without the phar extension.');
+        } catch (CliException $e) {
+            $this->assertSame('Self-update is only supported for phar installs: this PHP does not load the phar extension.', $e->getMessage());
+        } finally {
+            if (null !== $path) {
+                @unlink($path);
+            }
+        }
+
+        $this->assertSame(0, $downloader->calls);
+    }
+
     #[Test]
     public function test_parse_checksum_accepts_valid_input_and_rejects_invalid(): void
     {

@@ -66,8 +66,17 @@ final class SelfUpdateFunctionOverrides
      */
     public static array $fileGetContentsSequence = [];
 
+    /**
+     * The classes the running PHP is made to lack, as a PHP that does not
+     * load the phar extension lacks Phar.
+     *
+     * @var list<string>
+     */
+    public static array $missingClasses = [];
+
     public static function reset(): void
     {
+        self::$missingClasses = [];
         self::$isWritableResult = null;
         self::$isWritableSequence = [];
         self::$tempnamSequence = [];
@@ -268,6 +277,11 @@ final class SelfUpdateFunctionOverrides
 namespace PHPRegex\Cli\SelfUpdate;
 
 use PHPRegex\Tests\Support\SelfUpdateFunctionOverrides;
+
+function class_exists(string $class, bool $autoload = true): bool
+{
+    return !\in_array($class, SelfUpdateFunctionOverrides::$missingClasses, true) && \class_exists($class, $autoload);
+}
 
 function is_writable(string $filename): bool
 {
