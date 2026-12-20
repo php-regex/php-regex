@@ -64,45 +64,39 @@ final class DelimiterWrittenAsSyntaxTest extends TestCase
     }
 
     /**
-     * A flag nothing reads goes with the body as written; where the library
-     * cannot read back the body it would print, the pattern stays whole.
-     */
-    #[Test]
-    #[DataProvider('provideUnreadFlagsBesideASpellingTheDelimiterEnds')]
-    public function test_an_unread_flag_beside_a_spelling_the_delimiter_ends_raises_no_error(string $pattern, string $symbolic): void
-    {
-        // Oracle: the pattern compiles, the library's own spelling of its
-        // body does not.
-        $this->assertNotFalse(@preg_match($pattern, ''), $pattern);
-        $this->assertFalse(@preg_match($symbolic, ''), $symbolic);
-
-        $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern);
-
-        $this->assertSame($pattern, $result->optimized);
-    }
-
-    /**
-     * @return iterable<string, array{pattern: string, symbolic: string}>
-     */
-    public static function provideUnreadFlagsBesideASpellingTheDelimiterEnds(): iterable
-    {
-        yield 'a named group under ">"' => ['pattern' => ">(?'n'a)\\k'n'>s", 'symbolic' => ">(?<n>a)\\k'n'>s"];
-        yield 'a script run under "_"' => ['pattern' => '_(*sr:Latin)a_s', 'symbolic' => '_(*script_run:Latin)a_s'];
-    }
-
-    /**
      * Where the body reads back, a flag nothing reads goes on its own when
-     * the rest of the rewrite is refused.
+     * the rest of the rewrite is refused. A body PHP reads under its
+     * delimiter is printed in a spelling that holds no delimiter, where the
+     * symbolic spelling would end the pattern: "(?'n'a)" stays so under
+     * ">", "(*sr:" under "_", and the flag goes all the same.
      */
     #[Test]
-    public function test_an_unread_flag_goes_where_the_body_reads_back(): void
+    #[DataProvider('provideUnreadFlagsTheBodyReadsBackWithout')]
+    public function test_an_unread_flag_goes_where_the_body_reads_back(string $pattern, string $expected, ?string $symbolic): void
     {
+        // Oracle: the pattern and the one without the flag find the same
+        // matches, and the symbolic spelling of the body does not compile.
+        $this->assertNotFalse(@preg_match($expected, ''), $expected);
         foreach (['aa', 'aba', 'a', "a\na"] as $subject) {
-            $this->assertSame(preg_match_all('/a+(?:b)?+a/m', $subject, $withFlag, \PREG_OFFSET_CAPTURE), preg_match_all('/a+(?:b)?+a/', $subject, $withoutFlag, \PREG_OFFSET_CAPTURE));
+            $this->assertSame(preg_match_all($pattern, $subject, $withFlag, \PREG_OFFSET_CAPTURE), preg_match_all($expected, $subject, $withoutFlag, \PREG_OFFSET_CAPTURE));
             $this->assertSame($withFlag, $withoutFlag);
         }
+        if (null !== $symbolic) {
+            $this->assertNotFalse(@preg_match($pattern, ''), $pattern);
+            $this->assertFalse(@preg_match($symbolic, ''), $symbolic);
+        }
 
-        $this->assertSame('/a+(?:b)?+a/', (new Optimizer(RegexParser::create(['cache' => null])))->optimize('/a+(?:b)?+a/m')->optimized);
+        $this->assertSame($expected, (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern)->optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: string, symbolic: ?string}>
+     */
+    public static function provideUnreadFlagsTheBodyReadsBackWithout(): iterable
+    {
+        yield 'a possessive group after a repeat' => ['pattern' => '/a+(?:b)?+a/m', 'expected' => '/a+(?:b)?+a/', 'symbolic' => null];
+        yield 'a named group under ">"' => ['pattern' => ">(?'n'a)\\k'n'>s", 'expected' => ">(?'n'a)\\k'n'>", 'symbolic' => ">(?<n>a)\\k'n'>s"];
+        yield 'a script run under "_"' => ['pattern' => '_(*sr:Latin)a_s', 'expected' => '_(*sr:Latin)a_', 'symbolic' => '_(*script_run:Latin)a_s'];
     }
 
     /**
