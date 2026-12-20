@@ -106,3 +106,8 @@ CHANGELOG
    gives its pattern parameter.
  * A named argument is matched with its case, as PHP does: `PATTERN:` names
    no `$pattern`.
+ * `regex.trivialMatch` is reported only for a subject PHPStan knows to be a
+   string: without `strict_types`, `preg_match('/^(?:1|2)\z/', 1)` returns 1
+   where `in_array(1, ['1', '2'], true)` is false. For a PHP older than 8.0 it
+   names no `str_contains()`, `str_starts_with()` or `str_ends_with()`, which
+   that PHP does not have; a comparison is still named.

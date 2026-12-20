@@ -26,6 +26,7 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\PrettyPrinter\Standard;
 use PHPRegex\Automata\TrivialMatchClassifier;
+use PHPRegex\Automata\TrivialMatchKind;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
 use PHPRegex\Linter\Extraction\InteropPresets;
 use PHPRegex\Linter\Extraction\PatternFunction;
@@ -214,8 +215,10 @@ final class RegexPatternRule implements Rule
             return $this->processPregReplaceCallbackArray($patternArg, $scope, $node->getStartLine(), $function, $constantSubject, $everyMatch);
         }
 
-        // preg_match($pattern, $subject) alone, its result the only output.
-        $plainMatch = $this->checker->optimizationsEnabled() && 'preg_match' === $functionName && 2 === \count($args) && null !== $subjectArg;
+        // preg_match($pattern, $subject) alone, its result the only output, on
+        // a string: without strict_types preg_match() reads an int as its
+        // digits, where in_array() and === compare without converting.
+        $plainMatch = $this->checker->optimizationsEnabled() && 'preg_match' === $functionName && 2 === \count($args) && null !== $subjectArg && $scope->getType($subjectArg)->isString()->yes();
 
         $patternType = $scope->getType($patternArg);
         // A pattern written as the argument has its literal at hand, to tell
@@ -357,6 +360,12 @@ final class RegexPatternRule implements Rule
 
         $match = ($this->trivialMatches ??= new TrivialMatchClassifier($this->checker->parser()))->classify($pattern);
         if (null === $match) {
+            return [];
+        }
+
+        // str_contains(), str_starts_with() and str_ends_with() arrived in PHP 8.0.
+        $comparison = TrivialMatchKind::Equals === $match->kind || TrivialMatchKind::OneOf === $match->kind || TrivialMatchKind::IsEmpty === $match->kind;
+        if (!$comparison && $this->checker->parser()->target()->phpVersionId < 80000) {
             return [];
         }
 
