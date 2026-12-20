@@ -96,8 +96,9 @@ final class UsageErrorExitCodeTest extends LaravelTestCase
 
     /**
      * A --jobs or a --min-savings written on the command line without its
-     * value is no number either: refused as `regex lint` and Symfony's
-     * regex:lint refuse it, never read as the default.
+     * value is no number either, and an --exclude no path: refused as
+     * `regex lint` and Symfony's regex:lint refuse it, never read as the
+     * default.
      */
     #[Test]
     #[DataProvider('provideBareOptions')]
@@ -118,6 +119,8 @@ final class UsageErrorExitCodeTest extends LaravelTestCase
         yield '--jobs' => ['option' => '--jobs', 'message' => 'The --jobs value must be a positive integer.'];
         yield '-j' => ['option' => '-j', 'message' => 'The --jobs value must be a positive integer.'];
         yield '--min-savings' => ['option' => '--min-savings', 'message' => 'The --min-savings value must be a non-negative integer.'];
+        // Never an empty list, which would lint the default excludes too.
+        yield '--exclude' => ['option' => '--exclude', 'message' => 'Missing value for --exclude.'];
     }
 
     #[Test]

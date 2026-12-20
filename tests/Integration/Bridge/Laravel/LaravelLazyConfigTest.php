@@ -88,12 +88,13 @@ final class LaravelLazyConfigTest extends LaravelTestCase
     }
 
     /**
-     * A limit the parser refuses costs the regex:* commands, which read
-     * patterns, and no other: artisan resolves no parser as it starts.
+     * A limit the parser refuses, or a cache store the application does
+     * not define, costs the regex:* commands, which read patterns, and no
+     * other: artisan resolves no parser as it starts.
      */
     #[Test]
-    #[DataProvider('provideRefusedLimits')]
-    public function test_a_limit_the_parser_refuses_leaves_artisan_working(string $key, int $value, string $message): void
+    #[DataProvider('provideRefusedSettings')]
+    public function test_a_setting_the_parser_cannot_use_leaves_artisan_working(string $key, int|string $value, string $message): void
     {
         self::configOf($this->application())->set('php-regex.'.$key, $value);
 
@@ -102,17 +103,17 @@ final class LaravelLazyConfigTest extends LaravelTestCase
     }
 
     /**
-     * Every regex:* command reports the limit as a setting it cannot use,
+     * Every regex:* command reports the setting as one it cannot use,
      * as regex:lint reports the others: exit 2, the message on a line, the
      * envelope for JSON.
      */
     #[Test]
-    #[DataProvider('provideRefusedLimits')]
-    public function test_a_limit_the_parser_refuses_stops_each_regex_command_with_the_setting_named(string $key, int $value, string $message): void
+    #[DataProvider('provideRefusedSettings')]
+    public function test_a_setting_the_parser_cannot_use_stops_each_regex_command_with_the_setting_named(string $key, int|string $value, string $message): void
     {
         self::configOf($this->application())->set('php-regex.'.$key, $value);
 
-        foreach (['regex:routes' => [], 'regex:explain' => ['pattern' => '/a/'], 'regex:lint' => $this->lintArguments()] as $command => $arguments) {
+        foreach (['regex:routes' => [], 'regex:explain' => ['pattern' => '/a/'], 'regex:compare' => ['pattern1' => '/a/', 'pattern2' => '/b/'], 'regex:transpile' => ['pattern' => '/a/'], 'regex:lint' => $this->lintArguments()] as $command => $arguments) {
             [$status, $output] = $this->runCommand($command, $arguments);
             $this->assertSame(2, $status, $command.': '.$output);
             $this->assertStringContainsString('Invalid config/php-regex.php: '.$message, $output, $command);
@@ -152,12 +153,13 @@ final class LaravelLazyConfigTest extends LaravelTestCase
     }
 
     /**
-     * @return iterable<string, array{key: string, value: int, message: string}>
+     * @return iterable<string, array{key: string, value: int|string, message: string}>
      */
-    public static function provideRefusedLimits(): iterable
+    public static function provideRefusedSettings(): iterable
     {
         yield 'a pattern length of zero' => ['key' => 'max_pattern_length', 'value' => 0, 'message' => '"max_pattern_length" must be a positive integer.'];
         yield 'a negative lookbehind length' => ['key' => 'max_lookbehind_length', 'value' => -1, 'message' => '"max_lookbehind_length" must be a non-negative integer.'];
+        yield 'a cache store the application does not define' => ['key' => 'cache.store', 'value' => 'nope', 'message' => '"cache.store" names a cache store the application cannot give: Cache store [nope] is not defined.'];
     }
 
     #[Test]

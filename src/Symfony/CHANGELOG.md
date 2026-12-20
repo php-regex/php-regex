@@ -223,7 +223,9 @@ CHANGELOG
    command and the `Regex` service stopped on it once built.
  * `regex:lint --format` written without a value is a usage error that
    exits with 2, as `regex lint` and Laravel's `regex:lint` refuse it,
-   where it printed the console report.
+   where it printed the console report. So is `--exclude` written without
+   a value, `Missing value for --exclude.`, where it emptied the list of
+   excludes and the run linted `vendor/`.
  * `regex:security` and `regex:analyze` read an `access_control` rule for
    `GET` as taking the `HEAD` requests where the application's
    `symfony/http-foundation` sends them to it (6.4.50, 7.4.23 and 8.1.11

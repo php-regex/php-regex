@@ -27,9 +27,11 @@ use PHPRegex\Toolkit\Console\ConsoleIo;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Toolkit\Report\ConsoleReportFormatter;
 use PHPRegex\Toolkit\Report\JsonReportFormatter;
+use PHPRegex\Toolkit\Report\ReportMarkup;
 use PHPRegex\Toolkit\Report\SectionedReport;
 use PHPRegex\Toolkit\Routing\RouteConflictAnalyzer;
 use PHPRegex\Toolkit\Routing\RouteConflictSection;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 
 /**
  * Lists the Laravel routes that have a regex constraint, validates the
@@ -226,12 +228,16 @@ final class RoutesCommand extends Command
         $this->line('<fg=white;options=bold>Routes with Constraints:</> '.\count($routesWithConstraints));
         $this->newLine();
 
-        foreach ($routesWithConstraints as $routeInfo) {
-            $methods = implode('|', $routeInfo['methods']);
-            $this->line("  <fg=yellow>{$methods}</> <fg=white>{$routeInfo['uri']}</>");
+        // What the routes hold is printed as written, as the Symfony reports
+        // print it: a console tag stays text, a backslash a backslash.
+        $text = OutputFormatter::escape(...);
 
-            if (null !== $routeInfo['name'] && $routeInfo['name'] !== $routeInfo['uri']) {
-                $this->line("    <fg=gray>Name: {$routeInfo['name']}</>");
+        foreach ($routesWithConstraints as $routeInfo) {
+            $methods = $text(implode('|', $routeInfo['methods']));
+            $this->line("  <fg=yellow>{$methods}</> <fg=white>{$text($routeInfo['uri'])}</>");
+
+            if ($routeInfo['name'] !== $routeInfo['uri']) {
+                $this->line("    <fg=gray>Name: {$text($routeInfo['name'])}</>");
             }
 
             if ($showConstraints) {
@@ -241,10 +247,10 @@ final class RoutesCommand extends Command
                         false => '<fg=red>✗</> ',
                         null => '',
                     };
-                    $this->line("    {$status}<fg=cyan>{$constraint['parameter']}</> = <fg=white>{$constraint['pattern']}</>");
+                    $this->line("    {$status}<fg=cyan>{$text((string) $constraint['parameter'])}</> = ".ReportMarkup::pattern($constraint['pattern']));
 
                     if (null !== $constraint['error']) {
-                        $this->line("      <fg=red>{$constraint['error']}</>");
+                        $this->line("      <fg=red>{$text($constraint['error'])}</>");
                     }
                 }
             }

@@ -169,6 +169,9 @@ final class LintCommand extends Command
             invalidOptionPrefix: 'Invalid config/php-regex.php: ',
             version: Regex::VERSION,
             unread: fn (): array => $skipValidators ? [] : $this->unreadFileResults(),
+            // --exclude with no value names no path, where "--exclude="
+            // names an empty one: never read as the configured excludes.
+            usageError: $this->input->hasParameterOption(['--exclude'], true) && \in_array(null, (array) $this->option('exclude'), true) ? 'Missing value for --exclude.' : null,
         ), $this->output->getOutput());
     }
 

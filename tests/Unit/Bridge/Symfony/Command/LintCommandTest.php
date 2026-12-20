@@ -295,7 +295,8 @@ final class LintCommandTest extends TestCase
     /**
      * An option that takes a value, written on the command line without it,
      * is refused as `regex lint` and Laravel's regex:lint refuse it: a
-     * --format names no format, a --jobs or a --min-savings no number.
+     * --format names no format, a --jobs or a --min-savings no number, an
+     * --exclude no path.
      */
     #[Test]
     #[DataProvider('provideBareOptions')]
@@ -317,6 +318,8 @@ final class LintCommandTest extends TestCase
         yield '--jobs' => ['option' => '--jobs', 'message' => 'The --jobs value must be a positive integer.'];
         yield '-j' => ['option' => '-j', 'message' => 'The --jobs value must be a positive integer.'];
         yield '--min-savings' => ['option' => '--min-savings', 'message' => 'The --min-savings value must be a non-negative integer.'];
+        // Never an empty list, which would lint the default excludes too.
+        yield '--exclude' => ['option' => '--exclude', 'message' => 'Missing value for --exclude.'];
     }
 
     /**
