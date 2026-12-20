@@ -10,7 +10,11 @@ CHANGELOG
    target does when the running PCRE2 is older than 10.43, which refuses
    them: `Analysis\RequiredLiteralAnalyzer` finds `-` in `#$(?i)-#ur` for a
    PCRE2 10.44 target on PHP 8.1 as on PHP 8.4, and the long s alone in
-   `/(?i)\x{17F}/ur`.
+   `/(?i)\x{17F}/ur`. A class of characters and ranges under `r` is read
+   from its members, on every engine: `/(?i)[\x{17F}]=/ur` requires `ſ=`
+   and `[^k]` takes the Kelvin sign. Any other class under `r` that holds
+   `k`, `s`, the long s or the Kelvin sign, or that negates anything, is
+   left unread.
  * `PatternPrinter` writes a hyphen first or last in a class without a
    backslash, where it is a member as written: `normalized()` prints both
    `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a

@@ -238,8 +238,8 @@ final class ClassSetProviderCacheTest extends TestCase
     /**
      * "r" travels with the other options of the scope, in any order. Under
      * "r" a caseless "k" stops matching the Kelvin sign U+212A ("/(?i)k/ur"
-     * on U+212A: 0; without r: 1). A PCRE2 older than 10.43 refuses the
-     * probe: the answer is null.
+     * on U+212A: 0; without r: 1). A PCRE2 older than 10.43 refuses "r",
+     * and gets the same answer.
      */
     #[Test]
     public function test_query_reads_caseless_restrict_from_the_scope(): void
@@ -252,16 +252,12 @@ final class ClassSetProviderCacheTest extends TestCase
         $this->assertSame(1, preg_match('/(?i)k/u', "\u{212A}"));
         $this->assertTrue($unrestricted->contains(0x212A));
 
-        if (!PcreTarget::runtime()->supports(PcreFeature::CaselessRestrictModifier)) {
-            $this->assertNull($restricted);
-            $this->assertNull($alreadyThere);
-
-            return;
+        if (PcreTarget::runtime()->supports(PcreFeature::CaselessRestrictModifier)) {
+            // The inline "(?r)" works on every PHP; the /r flag only from 8.4.
+            $this->assertSame(0, preg_match('/(?ir)k/u', "\u{212A}"), 'Oracle: r keeps the Kelvin sign out.');
+            $this->assertSame(1, preg_match('/(?ir)k/u', 'K'));
         }
 
-        // The inline "(?r)" works on every PHP; the /r flag only from 8.4.
-        $this->assertSame(0, preg_match('/(?ir)k/u', "\u{212A}"), 'Oracle: r keeps the Kelvin sign out.');
-        $this->assertSame(1, preg_match('/(?ir)k/u', 'K'));
         $this->assertInstanceOf(CharSet::class, $restricted);
         $this->assertSame([[0x4B, 0x4B], [0x6B, 0x6B]], $restricted->ranges);
         $this->assertInstanceOf(CharSet::class, $alreadyThere);

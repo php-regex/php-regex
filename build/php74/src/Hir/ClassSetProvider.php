@@ -311,6 +311,10 @@ final class ClassSetProvider
 
         $atom = self::spelledOnce($atom);
         $modifiers = self::bearingOn($atom, $modifiers, $unicode, $startVerbs);
+        if (false !== strpos($modifiers, 'r')) {
+            return self::restricted($atom, $unicode, $modifiers, $startVerbs, $unicodeFlag, $locale, $ucpFoldsPastAscii);
+        }
+
         $global = $unicodeFlag && $unicode ? 'u' : '';
         // Under /u the Unicode properties decide; otherwise the tables of
         // the locale, read by a scan under it.
@@ -447,9 +451,7 @@ final class ClassSetProvider
      */
     private static function bearingOn(string $atom, string $modifiers, bool $unicode, string $startVerbs): string
     {
-        // read without the engine, which a query asks only to scan
-        $digits = 0 === strncmp($atom, '\\x{', strlen('\\x{')) && 0 === substr_compare($atom, '}', -strlen('}')) ? (string) substr($atom, 3, -1) : '';
-        $codePoint = '' !== $digits && \strlen($digits) === strspn($digits, '0123456789ABCDEFabcdef') ? (int) hexdec($digits) : null;
+        $codePoint = self::codePointOf($atom);
         if (null !== $codePoint) {
             $modifiers = str_replace(['aD', 'aS', 'aW', 'aP', 'aT'], '', $modifiers);
         }
@@ -624,35 +626,146 @@ final class ClassSetProvider
     }
 
     /**
-     * The set of "\x{HH}", an ASCII character, under "i" or "ir", with
-     * Unicode case folding (UTF and UCP, as /u gives them): itself and its
-     * other case, whatever the release, as no other character folds to one;
-     * null for "k" and "s", which Unicode folds with the Kelvin sign and the
-     * long s (but under "r", which keeps the pair), for "i" and "I" under
-     * "(*TURKISH_CASING)" but "r", which pairs them with the capital dotted
-     * I and the small dotless i, and for any other atom. The long s and the
-     * Kelvin sign under "ir" hold themselves alone. Without UCP the locale's
-     * tables fold the characters, and the atom is scanned. The target has
-     * read "r", whatever the running engine does: PCRE2 10.43, 10.44 and
-     * 10.50 fold these as written here.
+     * The set of "\x{HH}", an ASCII character, under "i", with Unicode case
+     * folding (UTF and UCP, as /u gives them): itself and its other case,
+     * whatever the release, as no other character folds to one; null for
+     * "k" and "s", which Unicode folds with the Kelvin sign and the long s,
+     * for "i" and "I" under "(*TURKISH_CASING)", which pairs them with the
+     * capital dotted I and the small dotless i, and for any other atom.
+     * Without UCP the locale's tables fold the characters, and the atom is
+     * scanned. Under "r" the atom is read by restricted().
      */
     private static function caselessAscii(string $atom, string $modifiers, string $startVerbs): ?CharSet
     {
-        if ('ir' === $modifiers && \in_array($atom, ['\\x{17F}', '\\x{212A}'], true)) {
-            return CharSet::single((int) hexdec(substr($atom, 3, -1)));
-        }
-
-        if (('i' !== $modifiers && 'ir' !== $modifiers) || 1 !== LibraryPcre::match('/^\\\\x\{([0-7]?[0-9A-F])\}$/', $atom, $digits)) {
+        if ('i' !== $modifiers || 1 !== LibraryPcre::match('/^\\\\x\{([0-7]?[0-9A-F])\}$/', $atom, $digits)) {
             return null;
         }
 
         $character = \chr((int) hexdec($digits[1]));
         $lower = Ascii::lower($character);
-        if ((('k' === $lower || 's' === $lower) && 'i' === $modifiers) || ('i' === $lower && 'i' === $modifiers && false !== strpos($startVerbs, '(*TURKISH_CASING)'))) {
+        if ('k' === $lower || 's' === $lower || ('i' === $lower && false !== strpos($startVerbs, '(*TURKISH_CASING)'))) {
             return null;
         }
 
         return CharSet::single(\ord($lower))->union(CharSet::single(\ord(Ascii::upper($character))));
+    }
+
+    /**
+     * The set of an atom under "r", which bearingOn() keeps only with "i"
+     * under UTF or UCP, read the same whatever the running engine, which
+     * refuses "r" before PCRE2 10.43. "r" parts what Unicode folds across
+     * the ASCII boundary, and nothing else: "k" and "K" hold each other, as
+     * "s" and "S" do, and the long s and the Kelvin sign hold themselves
+     * alone (PCRE2 10.43, 10.44 and 10.50 read them so). A class of
+     * characters and ranges is read from its members. Any other atom is
+     * read under "i": one that holds none of those characters, and none of
+     * the Turkish i's under (*TURKISH_CASING), and that negates nothing,
+     * holds the same set under "r"; any other gets null, as "r" may change
+     * it.
+     */
+    private static function restricted(string $atom, bool $unicode, string $modifiers, string $startVerbs, bool $unicodeFlag, ?string $locale, ?bool $ucpFoldsPastAscii): ?CharSet
+    {
+        $codePoint = self::codePointOf($atom);
+        if (null !== $codePoint) {
+            switch (true) {
+                case 0x4B === $codePoint:
+                case 0x6B === $codePoint:
+                    return CharSet::single(0x4B)->union(CharSet::single(0x6B));
+                case 0x53 === $codePoint:
+                case 0x73 === $codePoint:
+                    return CharSet::single(0x53)->union(CharSet::single(0x73));
+                case 0x17F === $codePoint:
+                case 0x212A === $codePoint:
+                    return CharSet::single($codePoint);
+                default:
+                    return null;
+            }
+        }
+
+        $members = self::membersUnderRestrict($atom, $unicode, $modifiers, $startVerbs, $unicodeFlag, $locale, $ucpFoldsPastAscii);
+        if (false !== $members) {
+            return $members;
+        }
+
+        $negates = false;
+        foreach (['[^', '[:^', '\\p{^', '\\P', '\\D', '\\S', '\\W', '\\H', '\\V', '\\N', '(?['] as $negation) {
+            $negates = $negates || false !== strpos($atom, $negation);
+        }
+
+        $set = $negates ? null : self::query($atom, $unicode, str_replace('r', '', $modifiers), $startVerbs, $unicodeFlag, $locale, $ucpFoldsPastAscii);
+        if (null === $set) {
+            return null;
+        }
+
+        $parted = false !== strpos($startVerbs, '(*TURKISH_CASING)') ? array_merge(self::FOLDED_ACROSS_ASCII, self::TURKISH_I) : self::FOLDED_ACROSS_ASCII;
+        foreach ($parted as $folded) {
+            if ($set->contains($folded)) {
+                return null;
+            }
+        }
+
+        return $set;
+    }
+
+    /**
+     * The set under "r" of a class of characters and ranges, negated or not,
+     * read from two sets every engine scans: its members as written, and
+     * its set under "i". "r" takes off a character folded across the ASCII
+     * boundary that no member reaches but across it: "k" and "K" stay when
+     * "k" or "K" is a member, "s" and "S" when "s" or "S" is, the long s and
+     * the Kelvin sign only when they are members themselves. A negated class
+     * holds the rest. False for any other atom, for a class with a type, a
+     * property, a POSIX class or a nested class among its members, and
+     * under (*TURKISH_CASING).
+     *
+     * @return CharSet|false|null
+     */
+    private static function membersUnderRestrict(string $atom, bool $unicode, string $modifiers, string $startVerbs, bool $unicodeFlag, ?string $locale, ?bool $ucpFoldsPastAscii)
+    {
+        $negated = 0 === strncmp($atom, '[^', strlen('[^'));
+        $body = 0 === strncmp($atom, '[', strlen('[')) && 0 === substr_compare($atom, ']', -strlen(']')) && \strlen($atom) > ($negated ? 3 : 2) ? (string) substr($atom, $negated ? 2 : 1, -1) : '';
+        if ('' === $body || false !== strpos($body, '[') || false !== strpos($startVerbs, '(*TURKISH_CASING)')) {
+            return false;
+        }
+
+        foreach (['\\p', '\\P', '\\d', '\\D', '\\s', '\\S', '\\w', '\\W', '\\h', '\\H', '\\v', '\\V', '\\N', '\\R', '\\X', '\\C'] as $type) {
+            if (false !== strpos($body, $type)) {
+                return false;
+            }
+        }
+
+        $positive = '['.$body.']';
+        $written = self::query($positive, $unicode, str_replace(['i', 'r'], '', $modifiers), $startVerbs, $unicodeFlag, $locale, $ucpFoldsPastAscii);
+        $caseless = self::query($positive, $unicode, str_replace('r', '', $modifiers), $startVerbs, $unicodeFlag, $locale, $ucpFoldsPastAscii);
+        if (null === $written || null === $caseless) {
+            return null;
+        }
+
+        $set = $caseless;
+        foreach ([0x4B => [0x4B, 0x6B], 0x6B => [0x4B, 0x6B], 0x53 => [0x53, 0x73], 0x73 => [0x53, 0x73], 0x17F => [0x17F], 0x212A => [0x212A]] as $folded => $partners) {
+            if (!$written->contains($partners[0]) && !$written->contains($partners[\count($partners) - 1])) {
+                $set = $set->subtract(CharSet::single($folded));
+            }
+        }
+
+        return $negated ? CharSet::universe($unicode)->subtract($set) : $set;
+    }
+
+    /**
+     * The code point of "\x{...}" or of one character standing for itself,
+     * read without the engine, which a query asks only to scan; null for
+     * any other atom.
+     */
+    private static function codePointOf(string $atom): ?int
+    {
+        $digits = 0 === strncmp($atom, '\\x{', strlen('\\x{')) && 0 === substr_compare($atom, '}', -strlen('}')) ? (string) substr($atom, 3, -1) : '';
+        if ('' !== $digits) {
+            return \strlen($digits) === strspn($digits, '0123456789ABCDEFabcdef') ? (int) hexdec($digits) : null;
+        }
+
+        $codePoints = false === strpbrk($atom, '\\.[]()^$|?*+{}#') ? Utf8::decode($atom, true) : null;
+
+        return null !== $codePoints && 1 === \count($codePoints) ? $codePoints[0] : null;
     }
 
     /**

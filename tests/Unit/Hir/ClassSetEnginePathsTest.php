@@ -230,6 +230,48 @@ final class ClassSetEnginePathsTest extends TestCase
     }
 
     /**
+     * Under "r" an atom gets one answer whatever engine runs, a PCRE2 older
+     * than 10.43 refusing "r": a class of characters and ranges is read from
+     * its members, any other atom from its set under "i" when that set holds
+     * nothing "r" parts and the atom negates nothing, null otherwise.
+     *
+     * @param list<array{int, int}>|'caseless'|null $ranges
+     */
+    #[Test]
+    #[DataProvider('provideAtomsUnderCaselessRestrict')]
+    public function test_under_caseless_restrict_an_atom_reads_alike_on_every_engine(string $atom, string $startVerbs, array|string|null $ranges): void
+    {
+        $caseless = ClassSetProvider::query($atom, true, 'i', $startVerbs);
+        $expected = 'caseless' === $ranges ? $caseless?->ranges : $ranges;
+        if (null !== $expected && PcreTarget::runtime()->supports(PcreFeature::CaselessRestrictModifier)) {
+            foreach ([0x30, 0x4B, 0x53, 0x61, 0x6B, 0x73, 0x17F, 0x212A, 0x660] as $codePoint) {
+                $inside = [] !== array_filter($expected, static fn (array $run): bool => $run[0] <= $codePoint && $codePoint <= $run[1]);
+                $this->assertSame($inside ? 1 : 0, preg_match('/'.$startVerbs.'^(?ir)'.$atom.'$/u', mb_chr($codePoint, 'UTF-8')), \sprintf('Oracle: %s on U+%04X.', $atom, $codePoint));
+            }
+        }
+
+        $this->assertNotNull('caseless' === $ranges ? $caseless : true);
+        $this->assertSame($expected, ClassSetProvider::query($atom, true, 'ir', $startVerbs)?->ranges);
+    }
+
+    /**
+     * @return iterable<string, array{atom: string, startVerbs: string, ranges: list<array{int, int}>|'caseless'|null}>
+     */
+    public static function provideAtomsUnderCaselessRestrict(): iterable
+    {
+        yield 'members across the boundary' => ['atom' => '[\\x{17F}k]', 'startVerbs' => '', 'ranges' => [[0x4B, 0x4B], [0x6B, 0x6B], [0x17F, 0x17F]]];
+        yield 'negated members' => ['atom' => '[^k]', 'startVerbs' => '', 'ranges' => [[0, 0x4A], [0x4C, 0x6A], [0x6C, 0xD7FF], [0xE000, 0x10FFFF]]];
+        yield 'a type away from the folds' => ['atom' => '\\d', 'startVerbs' => '', 'ranges' => 'caseless'];
+        yield 'a class of a type away from the folds' => ['atom' => '[\\d]', 'startVerbs' => '', 'ranges' => 'caseless'];
+        yield 'a property away from the folds' => ['atom' => '\\p{Nd}', 'startVerbs' => '', 'ranges' => 'caseless'];
+        yield 'a type beside k' => ['atom' => '[\\dk]', 'startVerbs' => '', 'ranges' => null];
+        yield 'a type holding k' => ['atom' => '\\w', 'startVerbs' => '', 'ranges' => null];
+        yield 'a negated type' => ['atom' => '[^\\d]', 'startVerbs' => '', 'ranges' => null];
+        yield 'a range the engine refuses' => ['atom' => '[z-a]', 'startVerbs' => '', 'ranges' => null];
+        yield 'members under Turkish casing' => ['atom' => '[i\\x{17F}]', 'startVerbs' => '(*TURKISH_CASING)', 'ranges' => null];
+    }
+
+    /**
      * The bytes each pattern takes under the locale, as ranges: a byte, or
      * the byte twice for a pattern that repeats it.
      *

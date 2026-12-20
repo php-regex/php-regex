@@ -97,10 +97,18 @@ final class RequiredLiteralAnalyzerTest extends TestCase
         yield 'caseless restrict, ASCII punctuation' => ['pattern' => '/(?i)-:/ur', 'expected' => ['-:'], 'matches' => ['-:'], 'refuses' => []];
         yield 'caseless restrict, a letter and punctuation' => ['pattern' => '/a(?i)-_=/ur', 'expected' => ['a-_='], 'matches' => ['a-_='], 'refuses' => []];
         yield 'caseless restrict keeps the Kelvin sign apart from k' => ['pattern' => '/x(?i)k:/ur', 'expected' => ['x', ':'], 'matches' => ['xk:', 'xK:'], 'refuses' => ["x\u{212A}:"]];
+        yield 'caseless restrict keeps s apart from the long s' => ['pattern' => '/x(?i)s:/ur', 'expected' => ['x', ':'], 'matches' => ['xs:', 'xS:'], 'refuses' => ["x\u{17F}:"]];
         yield 'caseless restrict keeps the long s apart from s' => ['pattern' => '/(?i)\x{17F}:/ur', 'expected' => ["\u{17F}:"], 'matches' => ["\u{17F}:"], 'refuses' => ['s:', 'S:']];
         yield 'caseless restrict, a letter with two cases beyond ASCII' => ['pattern' => '/(?i)é:/ur', 'expected' => [':'], 'matches' => ['é:', 'É:'], 'refuses' => []];
         yield 'caseless restrict without UTF' => ['pattern' => '/(?i)-:/r', 'expected' => ['-:'], 'matches' => ['-:'], 'refuses' => []];
         yield 'ASCII options' => ['pattern' => '/(?ia)-:/u', 'expected' => ['-:'], 'matches' => ['-:'], 'refuses' => []];
+        yield 'caseless restrict, a class of one character' => ['pattern' => '/(?i)[-]=/ur', 'expected' => ['-='], 'matches' => ['-='], 'refuses' => []];
+        yield 'caseless restrict, a class holding the long s' => ['pattern' => '/(?i)[\\x{17F}]=/ur', 'expected' => ["\u{17F}="], 'matches' => ["\u{17F}="], 'refuses' => ['s=', 'S=']];
+        yield 'caseless restrict, a range away from k and s' => ['pattern' => '/(?i)[a-c]=/ur', 'expected' => ['='], 'matches' => ['b=', 'B='], 'refuses' => []];
+        yield 'caseless restrict, a negated k' => ['pattern' => '/(?i)[^k]=/ur', 'expected' => ['='], 'matches' => ["\u{212A}="], 'refuses' => ['k=', 'K=']];
+        yield 'caseless restrict, a negated class of the long s' => ['pattern' => '/(?i)[^\\x{17F}](?-i)s/ur', 'expected' => ['s'], 'matches' => ['ks', 'Ss', 'ss'], 'refuses' => ["\u{17F}s"]];
+        yield 'caseless restrict, a class with a type' => ['pattern' => '/(?i)[\\d\\x{17F}]=/ur', 'expected' => ['='], 'matches' => ["\u{17F}=", '1='], 'refuses' => ['s=']];
+        yield 'caseless restrict, a class holding the Kelvin sign' => ['pattern' => '/(?i)[\\x{212A}x]=/ur', 'expected' => ['='], 'matches' => ["\u{212A}=", 'x=', 'X='], 'refuses' => ['k=']];
     }
 
     /**
