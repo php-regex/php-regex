@@ -132,9 +132,11 @@ final class RedosAnalyzerTest extends TestCase
         $this->assertNotEmpty($analysis->hotspots);
         $this->assertInstanceOf(NodeInterface::class, $analysis->culpritNode);
 
+        // The proof names the loop the attack pumps: the outer one, whose
+        // rounds split the run of "a".
         $matched = false;
         foreach ($analysis->hotspots as $hotspot) {
-            if (1 === $hotspot->start && 3 === $hotspot->end) {
+            if (0 === $hotspot->start && 5 === $hotspot->end) {
                 $matched = true;
                 $this->assertSame(RedosSeverity::Critical, $hotspot->severity);
 
@@ -142,7 +144,9 @@ final class RedosAnalyzerTest extends TestCase
             }
         }
 
-        $this->assertTrue($matched, 'Expected a hotspot covering the inner quantifier span.');
+        $this->assertTrue($matched, 'Expected a hotspot covering the pumped loop span.');
+        $this->assertSame(0, $analysis->culpritNode->getStartPosition());
+        $this->assertSame(5, $analysis->culpritNode->getEndPosition());
     }
 
     /**

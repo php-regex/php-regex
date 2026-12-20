@@ -29,7 +29,7 @@ use PHPRegex\Redos\RedosComplexity;
  * @internal
  *
  * @phpstan-type Witness array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>, withoutMatches: bool}
- * @phpstan-type Verdict array{complexity: RedosComplexity, degree: int|null, prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>, withoutMatches: bool, approximated: bool, abstracted: bool, unwitnessed: int|null, offset: int}
+ * @phpstan-type Verdict array{complexity: RedosComplexity, degree: int|null, prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>, withoutMatches: bool, approximated: bool, abstracted: bool, unwitnessed: int|null, offset: int, loop: array{int, int}|null}
  */
 final class AmbiguityFinder
 {
@@ -55,6 +55,13 @@ final class AmbiguityFinder
     private const MAX_CONTINUATIONS = 8;
 
     private const MAX_CONTINUATION_SETS = 64;
+
+    /**
+     * The most witnesses of pumps through a lookaround the engine is asked
+     * to pay the cost of, in one search: about 3 ms each where it pays
+     * none.
+     */
+    private const MAX_ENGINE_WITNESSES = 4;
 
     /**
      * The most sets of items read to bound the runs abandoned inside one
@@ -334,9 +341,10 @@ final class AmbiguityFinder
      * The worst ambiguity: its class, the degree of a polynomial, the
      * witness as characters (prefix, pump, suffix), other suffixes that also
      * reject for the replay, the suffix to publish, whether the pump crosses
-     * an over-approximated atomic body, and the offset of an ambiguity left
-     * without witness (then the class is that ambiguity's, not proven);
-     * null when every attempt is linear.
+     * an over-approximated atomic body, the offset of an ambiguity left
+     * without witness (then the class is that ambiguity's, not proven), and
+     * the place of the loop the pump goes round; null when every attempt is
+     * linear.
      *
      * When the search holds a lookaround, the model leaves it undecided: a
      * witness is then asked of the engine too, its attempt pinned where it
@@ -375,12 +383,18 @@ final class AmbiguityFinder
         // only when no exact pump of the same class exists.
         $approximated = null;
         $unwitnessed = null;
+        // The pumps that cross a lookaround the model leaves undecided, each
+        // with its labels and loop: their witnesses are candidates the
+        // engine settles, asked only when no pump is witnessed exactly.
+        $throughLookarounds = [];
         foreach ($this->cyclic as $members) {
-            foreach ($this->exponentialCandidates($members) as [$state, $labels, $crosses, $real, $lookaround]) {
+            foreach ($this->exponentialCandidates($members) as [$state, $labels, $crosses, $real, $lookaround, $outer]) {
                 $inexact = $crosses || !$real;
                 if ($lookaround) {
-                    // The pump crosses a lookaround whose condition the
-                    // witness is not checked against.
+                    if (!$inexact) {
+                        $throughLookarounds[] = [$state, $labels, $outer];
+                    }
+
                     $unwitnessed ??= $state;
 
                     continue;
@@ -399,13 +413,18 @@ final class AmbiguityFinder
                     continue;
                 }
 
-                $verdict = $this->verdict(RedosComplexity::Exponential, null, $state, $witness, $inexact, !$crosses && !$real);
+                $verdict = $this->verdict(RedosComplexity::Exponential, null, $state, $witness, $inexact, $outer, !$crosses && !$real);
                 if (!$inexact) {
                     return $verdict;
                 }
 
                 $approximated = $verdict;
             }
+        }
+
+        $paid = $this->paidThroughLookarounds($throughLookarounds);
+        if (null !== $paid) {
+            return $paid;
         }
 
         if (null !== $approximated) {
@@ -2243,17 +2262,93 @@ final class AmbiguityFinder
 
     /**
      * The verdict of a witnessed ambiguity, at the offset of the item its
-     * pump goes round.
+     * pump goes round, with the place of the loop the pump goes round:
+     * the outermost one its paths go back into.
      *
-     * @param Witness $witness
-     * @param bool    $abstracted whether the pump rests only on loops the model
-     *                            made of bounded repeats, through exact sets
+     * @param Witness  $witness
+     * @param int|null $loop       the outermost loop the pump's paths go back into; null for none
+     * @param bool     $abstracted whether the pump rests only on loops the model
+     *                             made of bounded repeats, through exact sets
      *
      * @return Verdict
      */
-    private function verdict(RedosComplexity $complexity, ?int $degree, int $state, array $witness, bool $crosses, bool $abstracted = false): array
+    private function verdict(RedosComplexity $complexity, ?int $degree, int $state, array $witness, bool $crosses, ?int $loop, bool $abstracted = false): array
     {
-        return ['complexity' => $complexity, 'degree' => $degree, ...$witness, 'approximated' => $crosses, 'abstracted' => $abstracted, 'unwitnessed' => null, 'offset' => $this->automaton->offsetOf($state)];
+        $span = null === $loop ? null : $this->automaton->pnfa->loopSpans[$loop] ?? null;
+
+        return ['complexity' => $complexity, 'degree' => $degree, ...$witness, 'approximated' => $crosses, 'abstracted' => $abstracted, 'unwitnessed' => null, 'offset' => $this->automaton->offsetOf($state), 'loop' => $span];
+    }
+
+    /**
+     * The outer of two loops a path goes back into: a loop holding another
+     * is numbered before it. Null stands for no loop.
+     */
+    private static function outermost(?int $loop, ?int $other): ?int
+    {
+        return null === $loop || null === $other ? $loop ?? $other : min($loop, $other);
+    }
+
+    /**
+     * The exponential verdict of the first pump whose paths cross a
+     * lookaround on whose witness the engine pays the cost of its class
+     * (WitnessCheck::pays()), with the first suffix it pays it on to
+     * publish; null when it pays none, or when no engine is asked. The
+     * model reads each lookaround as holding wherever the pump goes: its
+     * witness is a candidate only, the engine's count of the steps of the
+     * whole search the proof. A few distinct witnesses are asked at most,
+     * each run within the match limits of the check.
+     *
+     * @param list<array{int, list<string>, int|null}> $candidates each pump's state, labels and outermost loop
+     *
+     * @throws ModelLimitException
+     *
+     * @return Verdict|null
+     */
+    private function paidThroughLookarounds(array $candidates): ?array
+    {
+        $check = $this->check;
+        if (null === $check || [] === $candidates) {
+            return null;
+        }
+
+        $unicode = $this->automaton->pnfa->unicode;
+        $asked = [];
+        // The witness the model builds, its lookarounds taken to hold: the
+        // engine is asked about the whole search, not about each attempt.
+        $this->check = null;
+
+        try {
+            foreach ($candidates as [$state, $labels, $outer]) {
+                $witness = $this->witness($state, $this->pumps($labels));
+                if (null === $witness) {
+                    continue;
+                }
+
+                $prefix = Utf8::encode($witness['prefix'], $unicode);
+                $pump = Utf8::encode($witness['pump'], $unicode);
+                foreach (array_unique([$witness['published'], $witness['suffix'], ...$witness['alternatives']], \SORT_REGULAR) as $suffix) {
+                    $key = implode(',', [...$witness['prefix'], -1, ...$witness['pump'], -1, ...$suffix, $witness['withoutMatches'] ? -1 : -2]);
+                    if (isset($asked[$key])) {
+                        continue;
+                    }
+
+                    if (\count($asked) >= self::MAX_ENGINE_WITNESSES) {
+                        return null;
+                    }
+
+                    $asked[$key] = true;
+                    if ($check->pays(RedosComplexity::Exponential, $prefix, $pump, Utf8::encode($suffix, $unicode), $witness['withoutMatches'])) {
+                        $witness['published'] = $suffix;
+
+                        return $this->verdict(RedosComplexity::Exponential, null, $state, $witness, false, $outer);
+                    }
+                }
+            }
+        } finally {
+            $this->check = $check;
+        }
+
+        return null;
     }
 
     /**
@@ -2276,6 +2371,7 @@ final class AmbiguityFinder
             'abstracted' => false,
             'unwitnessed' => $this->automaton->offsetOf($state),
             'offset' => $this->automaton->offsetOf($state),
+            'loop' => null,
         ];
     }
 
@@ -2415,7 +2511,7 @@ final class AmbiguityFinder
      *
      * @param list<int> $members
      *
-     * @return \Generator<int, array{int, list<string>, bool, bool, bool}>
+     * @return \Generator<int, array{int, list<string>, bool, bool, bool, int|null}>
      */
     private function exponentialCandidates(array $members): \Generator
     {
@@ -2525,7 +2621,7 @@ final class AmbiguityFinder
      *
      * @param array<int, true> $within
      *
-     * @return array{list<string>, bool, bool, bool}|null
+     * @return array{list<string>, bool, bool, bool, int|null}|null
      */
     private function splittingCycle(int $state, array $within): ?array
     {
@@ -2535,13 +2631,20 @@ final class AmbiguityFinder
     /**
      * @param array<int, true> $within
      *
-     * @return array{list<string>, bool, bool, bool}|null the labels, whether a
-     *                                                    path crosses an
-     *                                                    over-approximated atomic
-     *                                                    body, whether it goes
-     *                                                    back into a loop of the
-     *                                                    pattern, whether it
-     *                                                    crosses a lookaround
+     * @return array{list<string>, bool, bool, bool, int|null}|null the labels,
+     *                                                              whether a path
+     *                                                              crosses an
+     *                                                              over-approximated
+     *                                                              atomic body,
+     *                                                              whether it goes
+     *                                                              back into a loop
+     *                                                              of the pattern,
+     *                                                              whether it
+     *                                                              crosses a
+     *                                                              lookaround, and
+     *                                                              the outermost
+     *                                                              loop either path
+     *                                                              goes back into
      */
     private function cycleThrough(int $state, array $within): ?array
     {
@@ -2554,11 +2657,11 @@ final class AmbiguityFinder
         $fallback = $target - 1;
         $found = null;
         $parents = [$origin => null];
-        $queue = [[$state, $state, 0, 0, $automaton->isApproximated($state), false]];
+        $queue = [[$state, $state, 0, 0, $automaton->isApproximated($state), false, null]];
 
         for ($head = 0; $head < \count($queue); $head++) {
             $this->budget->step();
-            [$left, $right, $diverged, $real, $crosses, $lookaround] = $queue[$head];
+            [$left, $right, $diverged, $real, $crosses, $lookaround, $outer] = $queue[$head];
             $key = (($left * $size + $right) * 2 + $diverged) * 2 + $real;
             $label = $automaton->masks[$left] & $automaton->masks[$right];
 
@@ -2580,15 +2683,16 @@ final class AmbiguityFinder
                     $parents[$next] = [$key, $label];
                     $crossing = $crosses || $automaton->isApproximated($nextLeft) || $automaton->isApproximated($nextRight);
                     $looking = $lookaround || 0 !== ($edge & ItemAutomaton::EDGE_LOOKAROUND);
+                    $outermost = self::outermost(self::outermost($outer, $automaton->outerLoops[$left][$leftIndex] ?? null), $automaton->outerLoops[$right][$rightIndex] ?? null);
                     if ($next === $target) {
-                        return [$this->labels($parents, $target), $crossing, true, $looking];
+                        return [$this->labels($parents, $target), $crossing, true, $looking, $outermost];
                     }
 
                     if ($next === $fallback) {
-                        $found ??= [$this->labels($parents, $fallback), $crossing, false, $looking];
+                        $found ??= [$this->labels($parents, $fallback), $crossing, false, $looking, $outermost];
                     }
 
-                    $queue[] = [$nextLeft, $nextRight, $split, $loop, $crossing, $looking];
+                    $queue[] = [$nextLeft, $nextRight, $split, $loop, $crossing, $looking, $outermost];
                 }
             }
         }
@@ -2607,7 +2711,7 @@ final class AmbiguityFinder
         $bestDegree = 0;
         $unwitnessed = null;
         foreach ($links as $targets) {
-            foreach ($targets as $to => [$state, $labels, $crosses, $real, $lookaround, $end]) {
+            foreach ($targets as $to => [$state, $labels, $crosses, $real, $lookaround, $end, $outer]) {
                 $degree = 2 + $this->longestChain($to, $links, $longest);
                 $inexact = $crosses || !$real;
                 // An exact pump wins a tie with an approximated one.
@@ -2634,7 +2738,7 @@ final class AmbiguityFinder
                 }
 
                 if (null !== $witness) {
-                    $best = $this->verdict(RedosComplexity::Polynomial, $witnessed, $state, $witness, $inexact);
+                    $best = $this->verdict(RedosComplexity::Polynomial, $witnessed, $state, $witness, $inexact, $outer);
                     $bestDegree = $witnessed;
                 } elseif ($this->abandonsShortRuns($end)) {
                     // The runs tried and abandoned in the second loop are
@@ -2661,7 +2765,7 @@ final class AmbiguityFinder
      * second, and a loop there on it, the second no run PCRE2 reads in one
      * step (jumpsToTheEnd()).
      *
-     * @return array<int, array<int, array{int, list<string>, bool, bool, bool, int}>>
+     * @return array<int, array<int, array{int, list<string>, bool, bool, bool, int, int|null}>>
      */
     private function links(): array
     {
@@ -2719,8 +2823,8 @@ final class AmbiguityFinder
     }
 
     /**
-     * @param array<int, array<int, array{int, list<string>, bool, bool, bool, int}>> $links
-     * @param array<int, int>                                                         $longest
+     * @param array<int, array<int, array{int, list<string>, bool, bool, bool, int, int|null}>> $links
+     * @param array<int, int>                                                                   $longest
      */
     private function longestChain(int $component, array $links, array &$longest): int
     {
@@ -2849,15 +2953,21 @@ final class AmbiguityFinder
      * @param list<int> $from
      * @param list<int> $to
      *
-     * @return array{int, list<string>, bool, bool, bool, int}|null the state, the
-     *                                                              labels, whether a path
-     *                                                              crosses an
-     *                                                              over-approximated
-     *                                                              atomic body, whether
-     *                                                              the loops are the
-     *                                                              pattern's, whether a
-     *                                                              path crosses a
-     *                                                              lookaround
+     * @return array{int, list<string>, bool, bool, bool, int, int|null}|null the state, the
+     *                                                                        labels, whether a
+     *                                                                        path crosses an
+     *                                                                        over-approximated
+     *                                                                        atomic body,
+     *                                                                        whether the loops
+     *                                                                        are the pattern's,
+     *                                                                        whether a path
+     *                                                                        crosses a
+     *                                                                        lookaround, the
+     *                                                                        state of the
+     *                                                                        second, and the
+     *                                                                        outermost loop the
+     *                                                                        first state's path
+     *                                                                        goes back into
      */
     private function link(array $from, array $to, string $common): ?array
     {
@@ -2926,10 +3036,10 @@ final class AmbiguityFinder
 
                 $target = ($start * $size + $end) * $size + $end;
                 $parents = [($start * $size + $start) * $size + $end => null];
-                $queue = [[$start, $start, $end, $automaton->isApproximated($start) || $automaton->isApproximated($end), false, false]];
+                $queue = [[$start, $start, $end, $automaton->isApproximated($start) || $automaton->isApproximated($end), false, false, null]];
                 for ($head = 0; $head < \count($queue); $head++) {
                     $this->budget->step();
-                    [$x, $y, $z, $crosses, $real, $lookaround] = $queue[$head];
+                    [$x, $y, $z, $crosses, $real, $lookaround, $outer] = $queue[$head];
                     $key = ($x * $size + $y) * $size + $z;
                     $label = $automaton->masks[$x] & $automaton->masks[$y] & $automaton->masks[$z];
                     if (ItemAutomaton::isEmpty($label)) {
@@ -2965,11 +3075,16 @@ final class AmbiguityFinder
                                     || $automaton->isApproximated($y2) || $automaton->isApproximated($z2);
                                 $loop = $real || 0 !== ($loops & ItemAutomaton::EDGE_LOOP);
                                 $looking = $lookaround || 0 !== ($edge & ItemAutomaton::EDGE_LOOKAROUND);
+                                // The loop the first state goes round is the
+                                // one the pump drives first; a loop holding
+                                // another is numbered before it.
+                                $back = $automaton->outerLoops[$x][$xIndex] ?? $outer;
+                                $outermost = null === $outer || null === $back ? $back : min($outer, $back);
                                 if ($next === $target) {
-                                    return [$start, $this->labels($parents, $target), $crossing, $loop, $looking, $end];
+                                    return [$start, $this->labels($parents, $target), $crossing, $loop, $looking, $end, $outermost];
                                 }
 
-                                $queue[] = [$x2, $y2, $z2, $crossing, $loop, $looking];
+                                $queue[] = [$x2, $y2, $z2, $crossing, $loop, $looking, $outermost];
                             }
                         }
                     }

@@ -410,6 +410,7 @@ final class BacktrackProver
             array_values(array_unique($others)),
             $unicode,
             $best['withoutMatches'],
+            $best['loop'],
         );
     }
 

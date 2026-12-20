@@ -115,7 +115,7 @@ $analysis = Regex::redos('/^(a+)+$/');
 
 $analysis->isSafe();                  // false
 $analysis->severity->value;           // 'critical'
-$analysis->vulnerablePart; // 'a+'
+$analysis->vulnerablePart; // '(a+)+'
 $analysis->headline();                // 'Exponential backtracking (proven)'
 $analysis->witness->render();         // '"a" x n . "!"', the input that triggers it
 ```

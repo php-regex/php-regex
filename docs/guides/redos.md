@@ -103,7 +103,7 @@ The ReDoS part of the output:
   Mode       : THEORETICAL
   Confidence : MEDIUM
   Attack: "0" x n . "!"
-  Hotspot:   2-5
+  Hotspot:   1-10
 ```
 
 The same from PHP:
@@ -155,7 +155,7 @@ echo preg_last_error_msg(), "\n";              // Backtrack limit exhausted
 
 Once the pattern is fixed, the same test must get `0`, not `false`.
 
-`Hotspot: 2-5` points at the part at fault, the `\w+`.
+`Hotspot: 1-10` points at the part at fault, `(\w+\s?)+`: the loop whose rounds the attack splits in more than one way.
 
 ### Severity: what gets reported
 
@@ -177,7 +177,7 @@ vendor/bin/regex analyze '/^(\w+\s?)+$/' --redos-mode=confirmed
   Confidence : HIGH
   Attack: "0" x n . "!"
   Replayed on PCRE2 10.49: preg_match fails from length 17 (backtrack_limit 100000, JIT off).
-  Hotspot:   2-5
+  Hotspot:   1-10
 ```
 
 PCRE gave up on 17 bytes, under a limit ten times lower than PHP's default: the confidence is now `HIGH`. A polynomial verdict is not replayed: the time it takes depends on the machine, so its confidence stays `MEDIUM`. [Confirmed mode](../reference/redos-analysis.md#confirmed-mode) has the details.
@@ -257,7 +257,7 @@ On a file holding the validator above, the finding starts with:
       → /^(\w+\s?)+$/
     WARN Exponential backtracking (proven). Severity: CRITICAL, confidence: MEDIUM.
          ↳ Attack: "0" x n . "!"
-         ↳ The risky part is: \w+
+         ↳ The risky part is: (\w+\s?)+
 ```
 
 A theoretical verdict is a warning, whatever its severity: it does not fail the build. With `--redos-mode=confirmed`, an attack PCRE reproduces is an error, and the command exits with 1:

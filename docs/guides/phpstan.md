@@ -373,10 +373,9 @@ With the default threshold, `high`:
          🪪  regex.lint.redos
          💡  Severity: critical, exponential (proven).
          💡  Attack: "0" x n . "!"
-         💡  Unbounded quantifier detected. May cause backtracking on
-         non-matching input. Consider making it possessive (*+) or using
-         atomic groups (?>...). Suggested (verify behavior): Consider using
-         possessive quantifiers or atomic groups to limit backtracking.
+         💡  Make the risky part possessive, or wrap it in an atomic group
+         (?>...), where no match needs it to give back what it read: its
+         rounds then read the attack one way.
          💡
          💡  Read more about possessive quantifiers: …
          💡  Read more about atomic groups: …
@@ -395,8 +394,9 @@ With the default threshold, `high`:
 The tip starts with the severity and how it was reached: `exponential
 (proven)`, `polynomial degree N (proven)`, `heuristic`, or `heuristic (budget
 exceeded)`. A proven verdict adds the attack, `"0" x n . "!"`: the input
-`str_repeat("0", $n) . "!"` that drives the worst case. The recommendations and
-the documentation links follow. The [ReDoS guide](redos.md) explains
+`str_repeat("0", $n) . "!"` that drives the worst case, and one advice on the
+part it pumps; a heuristic verdict lists the recommendations of its findings
+instead. The documentation links follow. The [ReDoS guide](redos.md) explains
 each part of the verdict.
 
 The attack is a PHP expression that pastes back into code. A `<` in it is

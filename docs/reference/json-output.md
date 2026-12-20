@@ -1361,14 +1361,14 @@ lint issue. It is the JSON form of `RedosAnalysis`; the
 | `mode` | string | `off`, `theoretical` or `confirmed`: whether the verdict was replayed on the running PCRE |
 | `confirmed` | bool | Whether the replay made PCRE fail |
 | `confidence` | string | `low`, `medium` or `high`; an open set |
-| `vulnerable_part` | string \| null | The sub-pattern at fault |
+| `vulnerable_part` | string \| null | The sub-pattern at fault: for a proven vulnerable verdict, the loop its attack pumps |
 | `trigger` | string \| null | The construct at fault, as `quantifier +` |
 | `false_positive_risk` | string \| null | How likely the verdict is wrong, for people |
 | `suggested_rewrite` | string \| null | A rewrite to try, for people; verify it |
 | `recommendations` | list of strings | Advice, for people |
 | `error` | string \| null | Why the analysis could not finish |
 | `findings` | list of objects | Each problem the structural heuristics found; empty when one attempt is proven linear, see below |
-| `hotspots` | list of objects | Each span the structural heuristics point at; empty when one attempt is proven linear, see below |
+| `hotspots` | list of objects | Each span the structural heuristics point at; for a proven vulnerable verdict, the one loop its attack pumps; empty when one attempt is proven linear, see below |
 | `confirmation` | object \| null | The replay in confirmed mode; `null` otherwise |
 | `complexity` | string | `linear`, `polynomial`, `exponential` or `unknown`; an open set |
 | `degree` | int \| null | The degree of a polynomial verdict, 2 or more; `null` otherwise |
@@ -1391,7 +1391,12 @@ settles the verdict: next to `"proof": "proven"` and `"complexity": "linear"`
 the analysis carries no finding and no hotspot, and `vulnerable_part`,
 `trigger`, `false_positive_risk` and `suggested_rewrite` are `null` and
 `recommendations` empty. `/a+/`, which the heuristics alone call `medium`, is
-`safe (proven)` with none of them. Where `abstractions` also lists
+`safe (proven)` with none of them. A proven vulnerable verdict carries no
+finding either: its one hotspot and `vulnerable_part` are the loop its
+attack pumps, `trigger`, `false_positive_risk` and `suggested_rewrite` are
+`null`, and `recommendations` holds one advice, to make that loop possessive
+or atomic. `/^(a+)+$/` has the hotspot `{"start": 1, "end": 6, "pattern":
+"(a+)+", "trigger": null}`. Where `abstractions` also lists
 `search of every match not read exactly`, the search of every match went
 unread, its witness through a shape the model does not read exactly and
 confirmed by no replay: one attempt is proven linear all the same, and

@@ -124,20 +124,24 @@ final class RedosProvenSafeResultTest extends TestCase
     }
 
     /**
-     * A proven vulnerable verdict keeps the heuristics' culprit and hotspot:
-     * they point at the loop the witness pumps.
+     * A proven vulnerable verdict names the loop its witness pumps, from the
+     * proof: its culprit and its one hotspot are that loop, the outer one
+     * whose rounds split the run of "a", and the heuristics' findings are
+     * left out.
      */
     #[Test]
-    public function test_a_proven_vulnerable_result_keeps_its_heuristic_findings(): void
+    public function test_a_proven_vulnerable_result_names_the_loop_its_witness_pumps(): void
     {
         $analysis = (new RedosAnalyzer())->analyze('/(a+)+$/');
 
         $this->assertSame(RedosProof::Proven, $analysis->proof);
         $this->assertSame(RedosComplexity::Exponential, $analysis->complexity);
-        $this->assertNotSame([], $analysis->findings);
-        $this->assertInstanceOf(Hotspot::class, $analysis->primaryHotspot());
+        $this->assertSame([], $analysis->findings);
+        $hotspot = $analysis->primaryHotspot();
+        $this->assertInstanceOf(Hotspot::class, $hotspot);
+        $this->assertSame([0, 5], [$hotspot->start, $hotspot->end]);
         $this->assertInstanceOf(NodeInterface::class, $analysis->culpritNode);
-        $this->assertSame('a+', $analysis->vulnerablePart);
+        $this->assertSame('(a+)+', $analysis->vulnerablePart);
     }
 
     /**

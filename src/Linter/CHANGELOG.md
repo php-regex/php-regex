@@ -40,6 +40,10 @@ CHANGELOG
  * The console report shows the rewrite of a pattern under `x` written on
    one line as the two lines of any other, with no `---` between them: only
    a pattern laid out over lines gets the diff of its lines.
+ * The hint of a proven `regex.lint.redos` issue keeps the attack, the loop
+   it pumps and its offsets, and one advice: the generic lines of the
+   heuristics, the rewrites guessed from the pattern's text and the test
+   advice are left out.
  * A package Composer links from a path repository is read for the
    functions marked `#[RegexPattern]` at what Composer autoloads from it,
    the `psr-4`, `psr-0`, `classmap` and `files` of its `autoload`, without

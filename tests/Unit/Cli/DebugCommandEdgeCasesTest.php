@@ -48,15 +48,19 @@ final class DebugCommandEdgeCasesTest extends TestCase
 
     /**
      * A critical finding is red when the verdict stands confirmed, yellow
-     * otherwise; a medium one is yellow either way. "(a+)+$" fails on
-     * a…a! from 19 pumps (PCRE2 10.49, JIT off).
+     * otherwise; a medium one is yellow either way. The findings are the
+     * heuristics', which speak where nothing is proven, as on "(a+)+\1$":
+     * it fails on a…a! from 19 pumps (PCRE2 10.49, JIT off).
      */
     #[Test]
     #[DataProvider('provideFindingColours')]
     public function test_debug_command_colours_each_finding_by_the_verdict(string $mode, string $critical): void
     {
+        $this->assertFalse(@preg_match('/(a+)+\1$/', str_repeat('a', 25).'!'), 'Oracle: the engine gives up on a…a!.');
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+
         $command = new DebugCommand();
-        $input = new Input('debug', ['/(a+)+$/', '--redos-mode='.$mode], new GlobalOptions(false, false, false, true, null, null), []);
+        $input = new Input('debug', ['/(a+)+\1$/', '--redos-mode='.$mode], new GlobalOptions(false, false, false, true, null, null), []);
         $output = OutputFactory::create(true);
 
         $buffer = $this->captureOutput(static function () use ($command, $input, $output): void {

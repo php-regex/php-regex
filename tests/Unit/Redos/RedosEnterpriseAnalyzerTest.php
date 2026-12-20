@@ -13,8 +13,11 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Redos;
 
+use PHPRegex\Parser\Analysis\CharSetAnalyzer;
 use PHPRegex\Redos\RedosAnalyzer;
+use PHPRegex\Redos\RedosProfiler;
 use PHPRegex\Redos\RedosSeverity;
+use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -63,7 +66,7 @@ final class RedosEnterpriseAnalyzerTest extends TestCase
         $analysis = $this->analyzer->analyze('/(a*)*$/');
 
         $this->assertTrue($analysis->exceedsThreshold(RedosSeverity::High));
-        $this->assertTrue($this->containsRecommendation($analysis->recommendations, 'match empty'));
+        $this->assertTrue($this->containsRecommendation(self::heuristicRecommendations('/(a*)*$/'), 'match empty'));
     }
 
     #[Test]
@@ -73,16 +76,14 @@ final class RedosEnterpriseAnalyzerTest extends TestCase
         $analysis = $this->analyzer->analyze($pattern);
 
         $this->assertTrue($analysis->exceedsThreshold(RedosSeverity::Medium));
-        $this->assertTrue($this->containsRecommendation($analysis->recommendations, 'Adjacent quantified tokens'));
+        $this->assertTrue($this->containsRecommendation(self::heuristicRecommendations($pattern), 'Adjacent quantified tokens'));
     }
 
     #[Test]
     #[DataProvider('provideDisjointAdjacentPatterns')]
     public function test_adjacent_quantifiers_disjoint_are_not_reported(string $pattern): void
     {
-        $analysis = $this->analyzer->analyze($pattern);
-
-        $this->assertFalse($this->containsRecommendation($analysis->recommendations, 'Adjacent quantified tokens'));
+        $this->assertFalse($this->containsRecommendation(self::heuristicRecommendations($pattern), 'Adjacent quantified tokens'));
     }
 
     public static function provideSafePatterns(): \Iterator
@@ -162,6 +163,22 @@ final class RedosEnterpriseAnalyzerTest extends TestCase
     {
         yield 'digit then non-digit' => ['/\\d+\\D+/'];
         yield 'alpha then digits' => ['/([a-z])+\\d+/'];
+    }
+
+    /**
+     * What the structural heuristics advise on their own: a proven verdict
+     * leaves them out of the analysis, which names the loop its attack
+     * pumps instead.
+     *
+     * @return array<string>
+     */
+    private static function heuristicRecommendations(string $pattern): array
+    {
+        $tree = Regex::create(['cache' => null])->parse($pattern);
+        $profiler = new RedosProfiler(CharSetAnalyzer::forRegex($tree));
+        $tree->accept($profiler);
+
+        return $profiler->getResult()['recommendations'];
     }
 
     /**

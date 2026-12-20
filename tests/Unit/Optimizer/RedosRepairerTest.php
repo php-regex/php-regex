@@ -148,8 +148,7 @@ final class RedosRepairerTest extends TestCase
     /**
      * Every repair of a pattern, in the order it is offered, with what is
      * proven of it: the rewrites tried and what each costs may change, these
-     * answers may not. /^a*b?a*$/ is repaired though the analysis names no
-     * culprit and no hotspot in it: it is proven quadratic, and PHP takes
+     * answers may not. /^a*b?a*$/ is proven quadratic, and PHP takes
      * 6, 33 and 120 ms on 5,000, 10,000 and 20,000 "a" and a "!" (PCRE2
      * 10.49, no JIT).
      *
@@ -233,7 +232,7 @@ final class RedosRepairerTest extends TestCase
     {
         yield 'the loop around the hotspot, before the optimizer and the others' => [
             'pattern' => '/^c+(?:a+)+b+(?:[0-9]|\d)$/',
-            'hotspots' => [[6, 8]],
+            'hotspots' => [[3, 10]],
             'candidates' => [
                 '/^c+a+b+(?:[0-9]|\d)$/',
                 '/^c+(?:a+)++b+(?:[0-9]|\d)$/',
@@ -246,7 +245,7 @@ final class RedosRepairerTest extends TestCase
         ];
         yield 'neighbours that touch the hotspot on each side' => [
             'pattern' => '/^c+(?:a*)*b+$/',
-            'hotspots' => [[3, 10], [6, 8]],
+            'hotspots' => [[3, 10]],
             'candidates' => [
                 '/^c+a*b+$/',
                 '/^c+(?:a*)*+b+$/',
@@ -258,11 +257,12 @@ final class RedosRepairerTest extends TestCase
         ];
         // Proven quadratic, which PHP confirms (6, 33 and 120 ms on 5,000,
         // 10,000 and 20,000 "a" and a "!"): the two runs meet where "b?"
-        // matches nothing, as in "/^a*a*$/", and both are blamed, in the
-        // order they had.
+        // matches nothing, as in "/^a*a*$/". The proof blames the first,
+        // whose give-backs the second reads again; the order is the one
+        // they had.
         yield 'two runs that meet past an optional item: the order they had' => [
             'pattern' => '/^a*b?a*$/',
-            'hotspots' => [[1, 7], [1, 3], [5, 7]],
+            'hotspots' => [[1, 3]],
             'candidates' => [
                 '/^a*+b?a*$/',
                 '/^a*b?a*+$/',
@@ -271,17 +271,17 @@ final class RedosRepairerTest extends TestCase
         ];
         // The runs of two iterations meet where "\s*" matches nothing:
         // 385 -> 6 145 -> 98 305 steps on 8 -> 12 -> 16 "a" and a "!". The
-        // run is blamed, and the loop it lies in; so is the leading "\s*",
-        // which the loop after it, able to match nothing, keeps apart from
-        // nothing. The blamed ones come first, in the order they had.
+        // proof blames the loop whose rounds split the run, and so the
+        // quantifiers inside it; the leading "\s*", which the attack
+        // "0" x n . "!" never reaches, comes after them.
         yield 'a run that meets the next one past a space that may be empty' => [
             'pattern' => '/^\s*(?:\w+\s*)*$/',
-            'hotspots' => [[1, 4], [4, 15], [7, 10]],
+            'hotspots' => [[4, 15]],
             'candidates' => [
-                '/^\s*+(?:\w+\s*)*$/',
                 '/^\s*(?:\w+\s*)*+$/',
                 '/^\s*(?:\w++\s*)*$/',
                 '/^\s*(?:\w+\s*+)*$/',
+                '/^\s*+(?:\w+\s*)*$/',
                 '/^\s*+(?:\w++\s*+)*+$/',
             ],
         ];
