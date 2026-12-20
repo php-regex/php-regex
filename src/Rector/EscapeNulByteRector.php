@@ -100,7 +100,7 @@ final class EscapeNulByteRector extends AbstractRector
             foreach ($bytes as $offset) {
                 $body = substr($body, 0, $offset).'\x00'.substr($body, $offset + 1);
             }
-            $rewritten = $pattern[0].$body.substr($pattern, 1 + \strlen($source));
+            $rewritten = TargetRange::withBody($pattern, $tree, $body);
 
             return TargetRange::keepsTheReading($range, $reader, $pattern, $rewritten) ? $rewritten : null;
         } catch (RegexException) {
