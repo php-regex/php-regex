@@ -137,7 +137,7 @@ final class RepeatBesideSkippableGroupTest extends TestCase
         foreach ([...range(0x80, 0xFF), ...range(0x2000, 0x206F)] as $codePoint) {
             $pattern = \sprintf('/(*ANY)\x{%X}+(?:z)?+$\x{%X}/u', $codePoint, $codePoint);
             if ($this->findsAnotherMatchAsWritten($pattern, mb_chr($codePoint, 'UTF-8').mb_chr($codePoint, 'UTF-8'))) {
-                $ends[\ord(mb_chr($codePoint, 'UTF-8'))] = true;
+                $ends[\ord(mb_chr($codePoint, 'UTF-8')[0])] = true;
                 $this->assertNotNull(AutoPossession::repeatBesideSkippableGroup($parser->parse($pattern), [QuantifierType::Greedy]), $pattern);
             }
         }

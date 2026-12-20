@@ -264,7 +264,9 @@ final class UselessIFlagOfClassesAndInlineOptionsTest extends TestCase
     #[DataProvider('provideCaseProperties')]
     public function test_flag_i_is_called_useless_on_a_case_property_where_the_release_reads_it_as_written(string $pattern, string $pcre, bool $useless): void
     {
-        if (PcreTarget::runtime()->pcreAtLeast('10.45') === version_compare($pcre, '10.45', '>=')) {
+        // PCRE2 10.39 knows no \p{Lc}, \p{Lower} or \p{Upper}: an engine
+        // that refuses the pattern has nothing to say of the row.
+        if (PcreTarget::runtime()->pcreAtLeast('10.45') === version_compare($pcre, '10.45', '>=') && false !== @preg_match($pattern, '')) {
             $without = substr($pattern, 0, -\strlen(strrchr($pattern, '/') ?: '')).str_replace('i', '', strrchr($pattern, '/') ?: '');
             $subject = str_contains($pattern, '/iu') ? self::everyCharacter() : implode('', array_map(\chr(...), range(0, 255)));
             $this->assertSame($useless, preg_match_all($pattern, $subject) === preg_match_all($without, $subject), \sprintf('Oracle: %s matches otherwise than %s.', $pattern, $without));

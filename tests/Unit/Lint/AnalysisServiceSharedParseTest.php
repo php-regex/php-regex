@@ -116,7 +116,14 @@ final class AnalysisServiceSharedParseTest extends TestCase
 
         $this->assertNotSame([], $expected);
         $this->assertSame($expected, $actual);
-        $this->assertEqualsCanonicalizing($analyzed->byPattern, $parallelAnalyzed->byPattern, 'Every worker sends back what it read.');
+        // In the order of the patterns, whatever order the workers answer
+        // in: a canonical comparison would sort each entry too, a result
+        // object beside strings, which PHP 8.1 compares with a notice.
+        $read = $analyzed->byPattern;
+        $handedOver = $parallelAnalyzed->byPattern;
+        ksort($read);
+        ksort($handedOver);
+        $this->assertEquals($read, $handedOver, 'Every worker sends back what it read.');
         $this->assertCount(\count($issues), $parallelIssues, 'What the workers read is not a finding.');
     }
 
