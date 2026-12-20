@@ -16,6 +16,7 @@ namespace PHPRegex\Linter\Rule;
 use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
  * Detects \w, \d, \s shorthands that match only ASCII without the /u flag.
@@ -44,7 +45,7 @@ final class ShorthandWithoutURule extends AbstractLintRule
             return [];
         }
 
-        if (!\in_array($node->value, ['w', 'd', 's', 'W', 'D', 'S'], true) || $context->pattern->unicodeMode) {
+        if (!\in_array($node->value, ['w', 'd', 's', 'W', 'D', 'S'], true) || self::readsUnicode($node->value, $context)) {
             return [];
         }
 
@@ -57,5 +58,25 @@ final class ShorthandWithoutURule extends AbstractLintRule
             LintSeverity::Style,
             end: $node->getEndPosition(),
         )];
+    }
+
+    /**
+     * Whether the shorthand reads Unicode: under UCP, which the u modifier
+     * turns on and "(*UTF)" alone does not. Without UTF, "(*UCP)" reads a
+     * byte past ASCII as the code point it is, "\xE9" a word character, and
+     * none of them a decimal digit: "\d" stays ASCII there.
+     */
+    private static function readsUnicode(string $type, LintContext $context): bool
+    {
+        if ($context->pattern->hasFlag('u')) {
+            return true;
+        }
+
+        $options = StartOptions::items($context->pattern->source);
+        if (!\in_array('UCP', $options, true)) {
+            return false;
+        }
+
+        return 'd' !== strtolower($type) || $context->pattern->unicodeMode;
     }
 }

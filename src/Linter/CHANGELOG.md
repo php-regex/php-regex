@@ -15,6 +15,10 @@ CHANGELOG
    pattern that opens with another newline convention than `\n`, as
    `(*CR)`: the dot stops at another character there, and `[\s\S]` or the
    `s` flag would match it.
+ * `regex.lint.unicode.shorthandWithoutU` reads UCP rather than UTF: a
+   pattern that opens with `(*UCP)`, where `\w` and `\s` match a byte
+   past ASCII, is no longer reported for them, and one that opens with
+   `(*UTF)` alone, where they match ASCII only, now is.
  * The hint of `regex.lint.flag.override` names the modifier the inline
    group turns off and where it is set: for `/(?-i:numeric)/i`, the `i`
    after the closing delimiter sets the flag for the whole pattern, and
