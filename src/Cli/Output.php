@@ -215,6 +215,15 @@ final class Output
         return $this->isErrorAnsi() ? self::YELLOW.$text.self::RESET : $text;
     }
 
+    /**
+     * A status line for the error stream, where the progress is drawn,
+     * dimmed as that stream takes colour.
+     */
+    public function statusText(string $text): string
+    {
+        return $this->isErrorAnsi() ? self::GRAY.$text.self::RESET : $text;
+    }
+
     public function success(string $text): string
     {
         return $this->color($text, self::GREEN);
@@ -360,8 +369,10 @@ final class Output
 
         $this->progressTotal = $total;
         $this->progressCurrent = 0;
-        $this->progressActive = $this->ansi;
-        $this->progressPlain = !$this->ansi;
+        // The bar is redrawn in place where the error stream it is written
+        // to takes colour, a terminal: a file gets plain lines.
+        $this->progressActive = $this->isErrorAnsi();
+        $this->progressPlain = !$this->progressActive;
         $this->progressNote = null;
         $this->progressStartedAt = $this->now();
         $this->plainProgressWrittenAt = $this->progressStartedAt;
