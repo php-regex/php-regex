@@ -265,15 +265,16 @@ final class SampleGenerator extends AbstractNodeVisitor
 
     /**
      * How many bytes the starts past the first of the edits tried for one
-     * near miss may read, where no length is asked: the most each may
-     * read, for each start. A second or so of the interpreter's search.
+     * near miss may read: the most each may read, for each start. A second
+     * or so of the interpreter's search.
      */
     private const MAX_SEARCHED_BYTES = 1073741824;
 
     /**
-     * Why an edit past MAX_SEARCHED_BYTES was given up on.
+     * Marks an edit past MAX_SEARCHED_BYTES: the search stopped there, not
+     * the engine, so no limit of the engine is named for it.
      */
-    private const SEARCH_LIMIT = 'Search limit exhausted';
+    private const PAST_THE_SEARCHED_BYTES = 'past the searched bytes';
 
     /**
      * How many times the bytes of the samples found the draws in a row
@@ -1840,34 +1841,53 @@ final class SampleGenerator extends AbstractNodeVisitor
         // A string the engine gives no answer for is no near miss, and
         // is not said to match: each costs what the engine's limit lets
         // it, and sixteen of them end the search. The strings tried are
-        // counted, with their bytes: a search those end says how many.
+        // counted, with their bytes: a search those end says how many. An
+        // edit whose other starts would read past MAX_SEARCHED_BYTES is
+        // counted apart, the search and not the engine having stopped.
         $gaveUp = 0;
         $error = '';
+        $unsearched = 0;
         $tried = 0;
         $triedBytes = 0;
-        $none = static function (bool $cut, int $gaveUp, string $error, int $tried) use ($pattern, $holding): SampleGenerationException {
+        $why = static function (int $gaveUp, string $error, int $unsearched) use ($holding): string {
+            $engine = \sprintf('the engine gave up checking %d of the strings%s that were tried (%s)', $gaveUp, $holding, $error);
+            $search = \sprintf('the search of the other starts of %d %s would read more than %d bytes', $unsearched, 0 === $gaveUp ? 'of the strings'.$holding.' that were tried' : 'others', self::MAX_SEARCHED_BYTES);
+
+            return match (true) {
+                0 === $unsearched => $engine,
+                0 === $gaveUp => $search,
+                default => $engine.', '.$search,
+            };
+        };
+        $none = static function (bool $cut, int $gaveUp, string $error, int $tried, int $unsearched) use ($pattern, $holding, $why): SampleGenerationException {
             $regex = (string) $pattern->regex;
 
             return new SampleGenerationException(match (true) {
-                $gaveUp > 0 => \sprintf('No near miss of %s was found: the engine gave up checking %d of the strings%s that were tried (%s), and matches the others.', $regex, $gaveUp, $holding, $error),
+                0 === $unsearched && $gaveUp > 0 => \sprintf('No near miss of %s was found: %s, and matches the others.', $regex, $why($gaveUp, $error, 0)),
+                $unsearched > 0 => \sprintf('No near miss of %s was found: %s, and the engine matches the others.', $regex, $why($gaveUp, $error, $unsearched)),
                 $cut => \sprintf('No near miss of %s was found: it matches every string%s that was tried, and the search ended at %d of them.', $regex, $holding, $tried),
                 default => \sprintf('No near miss of %s was found: it matches every string%s that was tried.', $regex, $holding),
             }, null, ErrorCode::GenerateNoNearMiss);
         };
         $shared = [0, null] === $bounds;
         $searched = 0;
-        $matches = function (string $text) use ($checked, $pattern, $holding, $none, $shared, &$gaveUp, &$error, &$tried, &$triedBytes, &$searched): ?bool {
+        $matches = function (string $text) use ($checked, $pattern, $none, $why, $shared, &$gaveUp, &$error, &$unsearched, &$tried, &$triedBytes, &$searched): ?bool {
             if ($triedBytes >= self::MAX_EDITED_BYTES) {
-                throw $none(true, $gaveUp, $error, $tried);
+                throw $none(true, $gaveUp, $error, $tried, $unsearched);
             }
 
-            $match = $shared ? $this->edited($pattern, $checked, $text, $searched) : $this->matched($checked, $text);
+            $match = $this->edited($pattern, $checked, $text, $shared, $searched);
             $tried++;
             $triedBytes += \strlen($text);
             if (null === $match->matched) {
-                $error = (string) $match->error;
-                if (++$gaveUp >= self::MAX_NEAR_MISS_GIVE_UPS) {
-                    throw new SampleGenerationException(\sprintf('No near miss of %s was found: the engine gave up checking %d of the strings%s that were tried (%s).', (string) $pattern->regex, $gaveUp, $holding, $error), null, ErrorCode::GenerateNoNearMiss);
+                if (self::PAST_THE_SEARCHED_BYTES === $match->error) {
+                    $unsearched++;
+                } else {
+                    $error = (string) $match->error;
+                    $gaveUp++;
+                }
+                if ($gaveUp + $unsearched >= self::MAX_NEAR_MISS_GIVE_UPS) {
+                    throw new SampleGenerationException(\sprintf('No near miss of %s was found: %s.', (string) $pattern->regex, $why($gaveUp, $error, $unsearched)), null, ErrorCode::GenerateNoNearMiss);
                 }
             }
 
@@ -1884,7 +1904,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             }
         }
 
-        throw $none($cut, $gaveUp, $error, $tried);
+        throw $none($cut, $gaveUp, $error, $tried, $unsearched);
     }
 
     /**
@@ -3397,27 +3417,29 @@ final class SampleGenerator extends AbstractNodeVisitor
     }
 
     /**
-     * What the engine answers for an edit of a near miss where no length
-     * is asked: at its first start under the caller's limits, as a string
-     * past the draws a sample is owed, then at every other start under
-     * its share of MAX_CHECK_STEPS. A search that reads the string again
-     * from each start costs the square of its length: the edits of a
-     * sample of a million bytes took minutes. The engine does not count
-     * the characters a step reads, as each of "a{1000}": the bytes the
-     * other starts may read, as many as the string holds or the most a
-     * match reads, are counted for one near miss, and an edit past
-     * MAX_SEARCHED_BYTES of them is given up on.
+     * What the engine answers for an edit of a near miss: at its first
+     * start under the caller's limits, then at every other start. A search
+     * that reads the string again from each start costs the square of its
+     * length: the edits of a sample of a million bytes took minutes. The
+     * engine does not count the characters a step reads, as each of
+     * "a{1000}": the bytes the other starts may read, as many as the
+     * string holds or the most a match reads, are counted for one near
+     * miss, and an edit past MAX_SEARCHED_BYTES of them is given up on.
+     * Where no length is asked, the other starts are searched, as a
+     * string past the draws a sample is owed, under a share of
+     * MAX_CHECK_STEPS each.
      *
      * A pattern the "A" modifier, "^" or "\A" anchors has no other start;
      * one that may read "\G", or holds a verb that moves or ends the
      * search past a start, is searched from its first start.
      *
-     * @param int $searched the bytes the other starts of the edits before may have read
+     * @param bool $shared   whether no length is asked
+     * @param int  $searched the bytes the other starts of the edits before may have read
      */
-    private function edited(PreparedPattern $pattern, string $checked, string $text, int &$searched): PcreMatch
+    private function edited(PreparedPattern $pattern, string $checked, string $text, bool $shared, int &$searched): PcreMatch
     {
-        $share = self::shareOfTheLimit($text);
-        if (null === $share) {
+        $share = $shared ? self::shareOfTheLimit($text) : null;
+        if ($shared && null === $share) {
             return $this->matched($checked, $text);
         }
 
@@ -3439,13 +3461,13 @@ final class SampleGenerator extends AbstractNodeVisitor
         $most = $pattern->readsAround() || null === $most ? \strlen($text) : min(\strlen($text), $most * ($pattern->unicode ? 4 : 1));
         $reads = max(0, \strlen($text) - $next + 1 - $fewest) * $most;
         if ($reads > self::MAX_SEARCHED_BYTES - $searched) {
-            return new PcreMatch(null, [], self::SEARCH_LIMIT, \PREG_BACKTRACK_LIMIT_ERROR);
+            return new PcreMatch(null, [], self::PAST_THE_SEARCHED_BYTES);
         }
         $searched += $reads;
 
         // A start refused at once costs two steps: "^" under "m" at each
         // start of a million bytes is no search the engine gives up on.
-        $limits = new PcreLimits(max(2, $share->backtrackLimit), $share->recursionLimit);
+        $limits = null === $share ? null : new PcreLimits(max(2, $share->backtrackLimit), $share->recursionLimit);
         if (str_contains($checked, '\G') || str_contains($checked, '(*COMMIT') || str_contains($checked, '(*SKIP')) {
             return $this->matched($checked, $text, 0, $limits);
         }

@@ -1189,15 +1189,19 @@ the engine 67,108,864, after which the message says how many strings were
 tried. A pattern the running PHP does not compile has no near
 miss either: the code is `regex.pcre.runtime`.
 
-Where no length is asked, an edit is searched as a sample past its first
-two draws is: where it starts, under your limits, then at every other
-start under a share of 1,048,576 backtracking steps. The engine does not
-count the characters one step reads, as those of `a{100}`, and a search
-that reads the string again from each start costs the square of its
-length: the bytes the other starts may read, the most a match reads for
-each start the engine tries, are counted too, 1,073,741,824 for one near
-miss, and an edit past them is one the engine gave up on, with "Search
-limit exhausted". A pattern `^` or `\A` anchors has no other start:
+An edit is searched where it starts, under your limits, then at its other
+starts. The engine does not count the characters one step reads, as
+those of `a{100}`, and a search that reads the string again from each
+start costs the square of its length: the bytes the other starts may
+read, the most a match reads for each start the engine tries, are
+counted, 1,073,741,824 for one near miss, and an edit past them is given
+up on. The message says the search of the other starts of that many
+strings would read more than 1,073,741,824 bytes, and names the engine's
+own limit only for the strings the engine gave up on; the two count
+together toward the sixteen that end the search. Where no length is
+asked, the other starts are searched, as a sample past its first two
+draws is, under a share of 1,048,576 backtracking steps. A pattern `^` or
+`\A` anchors has no other start:
 `/^(?:a{1000}){1000}$/` has its near miss of a million bytes, where
 `/(?:a{1000}){1000}/`, whose edits took minutes, is refused in under a
 second.
