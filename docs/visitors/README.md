@@ -731,6 +731,8 @@ graph TD;
 ```
 {: data-run="library" }
 
+A label shows the pattern's text inertly: a control character, a line break or a bidirectional control such as U+202E is spelled as an escape (`\x01`, `\n`, `\x{202E}`), and `#` and `%` are written as the Mermaid entity codes `#35;` and `#37;`, which Mermaid draws as the characters themselves.
+
 ---
 
 ### AsciiTreeRenderer
