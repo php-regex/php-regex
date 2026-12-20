@@ -176,6 +176,87 @@ final class RedosCommandJitCallArgumentsTest extends TestCase
     }
 
     /**
+     * A back reference repeated with a possessive count range runs without
+     * the JIT where the running PCRE2 is 10.48 or 10.49, whose JIT may
+     * leave out the room for its count and write past its memory (advisory
+     * GHSA-q9x7-hgmq-fm6m, fixed in 10.50), "--jit 1" or not, and the
+     * setting shown says why. Oracle: a PHP of its own dies on the pattern
+     * and "aaab" under the JIT of those releases, the interpreter finds no
+     * match.
+     */
+    #[Test]
+    public function test_a_possessive_reference_range_is_benchmarked_without_the_jit_of_pcre2_10_48_and_10_49(): void
+    {
+        $pattern = '/(*NO_START_OPT)(a+)\1{2,}+\x00a/iu';
+        $running = PcreTarget::runtime();
+        $writesOutOfBounds = $running->pcreAtLeast('10.48') && !$running->pcreAtLeast('10.50');
+
+        if ($writesOutOfBounds && self::runsTheJit()) {
+            $this->assertFalse(JitInAFreshProcess::answers($pattern, 'aaab'), 'Oracle: the JIT brings PHP down.');
+        }
+        $this->assertSame(0, preg_match(NoJit::pattern($pattern), 'aaab'));
+
+        [$exitCode, $stdout, $stderr] = self::redos([$pattern, '--format=json']);
+
+        $this->assertSame(0, $exitCode, $stdout.$stderr);
+        $document = json_decode($stdout, true, 512, \JSON_THROW_ON_ERROR);
+        $this->assertIsArray($document);
+        $this->assertIsArray($document['runtime'] ?? null);
+        $this->assertSame(!$writesOutOfBounds, $document['runtime']['jit'] ?? null);
+        $this->assertIsArray($document['bench'] ?? null);
+        $this->assertIsArray($document['bench']['pattern'] ?? null);
+        $this->assertSame('no_match', $document['bench']['pattern']['result'] ?? null);
+
+        [$exitCode, $stdout, $stderr] = self::redos([$pattern]);
+
+        $this->assertSame(0, $exitCode, $stdout.$stderr);
+        $this->assertSame(1, preg_match('/^PCRE JIT\s*+: (.*)$/m', $stdout, $line), $stdout);
+        $this->assertSame($writesOutOfBounds ? '0 (the interpreter: the JIT of PCRE2 '.$running->pcreVersion.' writes out of bounds on a back reference repeated with a possessive count range)' : '1', $line[1]);
+
+        $this->requiresJit($pattern);
+    }
+
+    /**
+     * The same for a back reference repeated with a possessive count range
+     * on 10.48 and 10.49: where ini_set() is disabled and the verb finds no
+     * delimiter, the command refuses the pattern and names the range.
+     * Oracle: the interpreter matches "aaab)".
+     */
+    #[Test]
+    public function test_a_possessive_reference_range_the_jit_cannot_be_kept_off_is_refused(): void
+    {
+        $pattern = "_(a+)\\1{2,}+b[)#~%!@;,\x01}{><[]_";
+        $running = PcreTarget::runtime();
+        $writesOutOfBounds = $running->pcreAtLeast('10.48') && !$running->pcreAtLeast('10.50');
+        $this->assertSame($pattern, NoJit::pattern($pattern), 'The verb finds no delimiter.');
+
+        $jit = (string) ini_get('pcre.jit');
+        ini_set('pcre.jit', '0');
+
+        try {
+            $this->assertSame(1, preg_match($pattern, 'aaab)'));
+        } finally {
+            ini_set('pcre.jit', $jit);
+        }
+
+        $process = proc_open(
+            [\PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'auto_prepend_file=', '-d', 'pcre.jit=1', '-d', 'disable_functions=ini_set', \dirname(__DIR__, 3).'/bin/regex', '--no-ansi', 'redos', $pattern, '--input', 'aaab)', '--iterations', '1', '--warmup', '0'],
+            ProcessPipes::descriptors(),
+            $pipes,
+        );
+        $this->assertIsResource($process);
+        [$stdout, $stderr] = ProcessPipes::drain($pipes);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+
+        // Elsewhere the JIT reads the range right, and the pattern runs under it.
+        $this->assertSame($writesOutOfBounds ? 2 : 0, proc_close($process), $stdout.$stderr);
+        if ($writesOutOfBounds) {
+            $this->assertStringContainsString('Error: The JIT of PCRE2 '.$running->pcreVersion.' writes out of bounds on a back reference repeated with a possessive count range, and neither "(*NO_JIT)" nor ini_set() can turn it off for this pattern.', $stdout.$stderr);
+        }
+    }
+
+    /**
      * A pattern without such a call runs under the JIT, as asked.
      */
     #[Test]

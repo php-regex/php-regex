@@ -13,13 +13,9 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
-use PHPRegex\Linter\Rule\Support\QuantifierMath;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
-use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
-use PHPRegex\Parser\Node\QuantifierType;
-use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
@@ -33,7 +29,9 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * compiled bytes after the repeat, which are not read here: every range of
  * two different bounds is reported. "*+", "++", "?+" and the same counts in
  * braces compile to other codes, and a single count needs no room; a
- * pattern that turns the JIT off with "(*NO_JIT)" is left alone.
+ * pattern that turns the JIT off with "(*NO_JIT)" is left alone. The
+ * reading is PcreTarget::jitMissizesReferenceRange(), on which the ReDoS
+ * runs keep a pattern off the JIT.
  *
  * @internal
  */
@@ -53,18 +51,8 @@ final class JitBackrefRangeRule extends AbstractLintRule
 
     public function check(NodeInterface $node, LintContext $context): array
     {
-        if (!$node instanceof QuantifierNode || QuantifierType::Possessive !== $node->type || !$node->node instanceof BackrefNode) {
-            return [];
-        }
-
         $target = $context->target;
-        if (!$target->supports(PcreFeature::PossessiveReferenceRepeatedInPlace) || $target->supports(PcreFeature::JitSizesAPossessiveReferenceRange)) {
-            return [];
-        }
-
-        [$min, $max] = QuantifierMath::parseRange($node);
-        if ($min === $max || (null === $max && $min <= 1) || (0 === $min && 1 === $max)
-            || \in_array('NO_JIT', StartOptions::items($context->pattern->source), true)) {
+        if (!$target->jitMissizesReferenceRange($node) || \in_array('NO_JIT', StartOptions::items($context->pattern->source), true)) {
             return [];
         }
 

@@ -17,7 +17,10 @@ use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
+use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Text\Ascii;
@@ -280,23 +283,76 @@ final class PcreTarget implements \JsonSerializable
 
     /**
      * Whether the JIT of the PCRE2 judged may write out of bounds on the
-     * pattern. From 10.47, the first release that reads a call returning
-     * groups, through 10.49, the JIT sizes the frame of a possessive
-     * capturing group wrongly when a call inside it returns that group,
-     * and writes past it (advisory GHSA-xp6h-2mfg-88g9, fixed in 10.50);
-     * the interpreter is safe. Any call that returns groups counts, whatever
-     * the group around it: such a pattern is rare, and the shapes that
-     * fault are not all known.
+     * pattern, for one of the reasons jitOutOfBoundsCause() names.
      *
      * @internal the ReDoS confirmation and the redos command run such a pattern without the JIT
      */
     public function jitMayWriteOutOfBounds(RegexNode $tree): bool
     {
-        if (!$this->supports(PcreFeature::CallsReturnCaptureGroups()) || $this->supports(PcreFeature::JitSizesAGroupACallReturns())) {
+        return null !== $this->jitOutOfBoundsCause($tree);
+    }
+
+    /**
+     * What in the pattern the JIT of the PCRE2 judged may write out of
+     * bounds on, worded to follow "writes out of bounds on", or null.
+     *
+     * From 10.47, the first release that reads a call returning groups,
+     * through 10.49, the JIT sizes the frame of a possessive capturing group
+     * wrongly when a call inside it returns that group, and writes past it
+     * (advisory GHSA-xp6h-2mfg-88g9, fixed in 10.50). Any call that returns
+     * groups counts, whatever the group around it: such a pattern is rare,
+     * and the shapes that fault are not all known. In 10.48 and 10.49 the
+     * JIT may also leave out the room for the count of a back reference
+     * repeated with a possessive count range (jitMissizesReferenceRange()).
+     * The interpreter is safe on both.
+     *
+     * @internal the redos command names the cause where it shows the JIT setting
+     */
+    public function jitOutOfBoundsCause(RegexNode $tree): ?string
+    {
+        if ($this->supports(PcreFeature::CallsReturnCaptureGroups()) && !$this->supports(PcreFeature::JitSizesAGroupACallReturns())
+            && null !== NodeFinder::findFirst($tree, static fn (NodeInterface $node): bool => $node instanceof SubroutineNode && [] !== $node->returnedGroups)) {
+            return 'a call that returns groups';
+        }
+
+        if (null !== NodeFinder::findFirst($tree, \Closure::fromCallable([$this, 'jitMissizesReferenceRange']))) {
+            return 'a back reference repeated with a possessive count range';
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether the node is a back reference repeated possessively with a
+     * count range whose room for the count the JIT of the PCRE2 judged may
+     * leave out, and write past its memory (advisory GHSA-q9x7-hgmq-fm6m).
+     * 10.48 and 10.49 repeat such a reference in place; their JIT then reads
+     * the bounds of the repeat at the wrong place, and takes them for equal
+     * where the bytes there are, so that it keeps no room for the count;
+     * 10.50 reads them where they are. The forms "*+", "++" and "?+" take
+     * another opcode and are safe, as is a single count.
+     *
+     * The lint rule regex.lint.compat.jitBackrefRange warns of the same
+     * nodes, and the ReDoS runs keep the pattern off the JIT on them.
+     *
+     * @internal one reading for the lint rule and the runs that keep the pattern off the JIT
+     *
+     * @phpstan-assert-if-true QuantifierNode $node
+     */
+    public function jitMissizesReferenceRange(NodeInterface $node): bool
+    {
+        if (!$node instanceof QuantifierNode || QuantifierType::Possessive() !== $node->type || !$node->node instanceof BackrefNode || null === $node->bounds) {
             return false;
         }
 
-        return null !== NodeFinder::findFirst($tree, static fn (NodeInterface $node): bool => $node instanceof SubroutineNode && [] !== $node->returnedGroups);
+        if (!$this->supports(PcreFeature::PossessiveReferenceRepeatedInPlace()) || $this->supports(PcreFeature::JitSizesAPossessiveReferenceRange())) {
+            return false;
+        }
+
+        $min = $node->bounds->min;
+        $max = $node->bounds->max;
+
+        return $min !== $max && !(null === $max && $min <= 1) && !(0 === $min && 1 === $max);
     }
 
     /**
