@@ -127,9 +127,13 @@ final class LaravelLazyConfigTest extends LaravelTestCase
     /**
      * regex:routes resolves the Regex service when it runs, with the limits
      * of config/php-regex.php: a constraint longer than the pattern length
-     * allowed is invalid, a shorter one valid.
+     * allowed is invalid, a shorter one valid. The local disk serves its
+     * files through routes of its own, whose path is constrained, from
+     * Laravel 11: they are left out, so that the routes counted are the
+     * test's.
      */
     #[Test]
+    #[WithConfig('filesystems.disks.local.serve', false)]
     public function test_regex_routes_validates_with_the_regex_service_of_the_configuration(): void
     {
         self::configOf($this->application())->set('php-regex.max_pattern_length', 25);
