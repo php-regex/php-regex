@@ -160,6 +160,36 @@ final class SampleGeneratorEndAnchorTest extends TestCase
     }
 
     /**
+     * "$" and "\Z" hold before a final newline: a set drawn after either
+     * gives that newline, where the set holds it.
+     */
+    #[Test]
+    #[DataProvider('provideSetsAfterAnEndBeforeANewline')]
+    public function test_a_set_after_an_end_before_a_final_newline_draws_the_newline(string $pattern): void
+    {
+        $this->assertSame(1, preg_match($pattern, "a\n"));
+        $this->assertSame(0, preg_match($pattern, 'a!'));
+
+        for ($seed = 1; $seed <= 8; $seed++) {
+            $sample = (new SampleGenerator(seed: $seed))->generate($pattern);
+
+            $this->assertSame(1, preg_match($pattern, $sample), \sprintf('Seed %d gave %s.', $seed, json_encode($sample)));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideSetsAfterAnEndBeforeANewline(): iterable
+    {
+        yield 'dollar then a negated class' => ['pattern' => '/a$[^a]/'];
+        yield 'dollar then a cluster' => ['pattern' => '/a$\X/'];
+        yield 'dollar then a POSIX class' => ['pattern' => '/a$[[:cntrl:]]/'];
+        yield 'end before a final newline then a character type' => ['pattern' => '/a\Z\W/'];
+        yield 'dollar under m then a negated class' => ['pattern' => '/a$[^\S]/m'];
+    }
+
+    /**
      * Under "m", "$" ends a line, not the subject: text may follow it.
      */
     #[Test]

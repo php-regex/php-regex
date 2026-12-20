@@ -250,6 +250,44 @@ final class SampleWithoutALengthTest extends TestCase
     }
 
     /**
+     * A search that passes "(*COMMIT)" at one start and fails ends there,
+     * one that passes "(*SKIP)" goes on from where it stood, and the "A"
+     * modifier tries the first start alone: the start a sample with text
+     * before it has may never be tried. A pattern that holds either is
+     * searched from the start, as preg_match() searches it: each sample
+     * given is one the engine matches.
+     */
+    #[Test]
+    #[DataProvider('provideSearchesEndedBeforeTheSample')]
+    public function test_a_pattern_that_may_end_the_search_before_the_sample_is_checked_from_the_start(string $pattern, string $refused): void
+    {
+        $this->assertSame(1, preg_match($pattern.'A', $refused, $groups, 0, 1));
+        $this->assertSame(0, preg_match($pattern, $refused));
+
+        for ($seed = 1; $seed <= 8; $seed++) {
+            try {
+                $drawn = (new SampleGenerator(seed: $seed))->generate($pattern);
+            } catch (SampleGenerationException $exception) {
+                $this->assertStringStartsWith('No sample matching '.$pattern, $exception->getMessage());
+
+                continue;
+            }
+
+            $this->assertSame(1, preg_match($pattern, $drawn), \sprintf('Seed %d drew %s.', $seed, json_encode($drawn)));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, refused: string}>
+     */
+    public static function provideSearchesEndedBeforeTheSample(): iterable
+    {
+        yield 'a commit met at the first start' => ['pattern' => '/(?:\b(*COMMIT)\Z)*\w/', 'refused' => 'aZ'];
+        yield 'a skip past the start of the sample' => ['pattern' => '/(?:\b\w+(*SKIP)z)?\Bb/', 'refused' => 'ab'];
+        yield 'the anchored modifier' => ['pattern' => '/(?!^)b/A', 'refused' => 'ab'];
+    }
+
+    /**
      * A match that starts where the sample does is found under the
      * caller's limits, where "\K" moves its start past its end too: PHP
      * fails the call given $matches there, and the match stands. The

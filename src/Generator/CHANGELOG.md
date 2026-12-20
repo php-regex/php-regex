@@ -174,3 +174,17 @@ CHANGELOG
    is refused at, given with text around it to the engine and searched long
    at every start, is refused as one the engine gave up on:
    `/^(?:a{16})*(?<=b)$/` asked for 320,000 bytes or more.
+ * A sample given with text before it is one `preg_match()` matches where
+   the search may end before it: a pattern with `(*COMMIT)` or `(*SKIP)`, or
+   the `A` modifier, is searched at every start, where only the start of the
+   sample was tried, and `/(?:\b\w+(*SKIP)z)?\Bb/` gave `ab`, which nothing
+   matches.
+ * The draws refused, given again with text around them, end the search
+   once the strings tried held 524,288 bytes, past the first two draws', as
+   the draws do: `/^[a-z]++c/` asked for 20,000 bytes or more tries 45
+   strings, 900,064 bytes, where it tried 270, 5,400,634 bytes in all.
+ * A sample is found for patterns that had none: a set after `$` or `\Z`
+   gives the newline they hold before (`/a$[^a]/`, `/a\Z\W/`), and the
+   character after a possessive repeat of a group of one set, or after a
+   greedy one alone in an atomic group, lies outside the set
+   (`/(?:\W)++\X\X/`, `/(?>\W+)\X\X/`).
