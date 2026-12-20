@@ -18,7 +18,7 @@ use PHPRegex\Parser\Text\Ascii;
 
 /**
  * A pattern the engine runs without its JIT, which crashes PHP on some
- * pattern and subject pairs in PCRE2 10.40 to 10.49: "(*NO_JIT)" leads it.
+ * pattern and subject pairs in PCRE2 10.40 to 10.50: "(*NO_JIT)" leads it.
  *
  * The verb follows the opening delimiter. A delimiter the verb holds, as
  * "_", "*" or ")", would end the pattern inside it: the pattern moves to a
