@@ -22,6 +22,15 @@ CHANGELOG
    parser: `-(0)` starts at the subject's start and `-(1)` reads its last
    byte, where the tokenizer took both for an offset it could not read, and
    a limit of `+(1)` bounds `preg_replace()`.
+ * A message that quotes a quantifier on its own quotes it as written, the
+   lazy `?` or the possessive `+` after it included: `/(a)++/` is reported
+   as a quantified capturing group `with "++"`, no longer `with "+"`. The
+   quantified-assertion, empty-repeat and multibyte-without-`u` messages
+   follow, and the multibyte hint groups the character before the whole
+   quantifier, `(?:é)++`.
+ * `regex.lint.quantifier.concatenation` names where the other run stands
+   when it is written as the one reported: `/\d*\d*\d*$/` reports
+   `"\d*" at offset 0 and "\d*" at offset 3`.
  * The console lint of the Symfony and Laravel bridges says why a quiet run
    failed, as `regex lint -q` does (`Error: 1 invalid patterns.`), and
    keeps under `-q` the error line of a run it stops or of a format it

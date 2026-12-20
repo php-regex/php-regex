@@ -487,6 +487,25 @@ final class FindingsNameTheirPlaceTest extends TestCase
             ],
         ];
 
+        // Two runs written alike: the other one is named by its offset too,
+        // or the message could be about any two of the three.
+        yield 'concatenated quantifiers written alike' => [
+            'pattern' => '/\d*\d*\d*$/',
+            'ruleId' => 'regex.lint.quantifier.concatenation',
+            'messages' => [
+                'Concatenated quantifiers "\d*" at offset 0 and "\d*" at offset 3 can be optimized: one character set is a subset of the other.',
+            ],
+        ];
+
+        yield 'concatenated quantifiers written alike, then apart' => [
+            'pattern' => '/a+a+-a+a+/',
+            'ruleId' => 'regex.lint.quantifier.concatenation',
+            'messages' => [
+                'Concatenated quantifiers "a+" at offset 0 and "a+" at offset 2 can be optimized: one character set is a subset of the other.',
+                'Concatenated quantifiers "a+" at offset 5 and "a+" at offset 7 can be optimized: one character set is a subset of the other.',
+            ],
+        ];
+
         // A loop that captures nothing has no label: it is quoted, and the
         // offset is the finding's own.
         yield 'nested loops in groups that capture nothing' => [

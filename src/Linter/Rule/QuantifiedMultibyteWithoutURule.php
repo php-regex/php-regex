@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\LintSeverity;
+use PHPRegex\Linter\Rule\Support\QuantifierMath;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
@@ -61,10 +62,10 @@ final class QuantifiedMultibyteWithoutURule extends AbstractLintRule
 
             $violations[] = RuleViolation::at(
                 self::ID,
-                \sprintf('Quantifier "%s" repeats only the last byte of "%s"', $quantifier->quantifier, $character),
+                \sprintf('Quantifier "%s" repeats only the last byte of "%s"', QuantifierMath::written($quantifier), $character),
                 $quantifier->getStartPosition(),
                 ' without /u.',
-                \sprintf('Add the /u flag, or group the character: (?:%s)%s.', $character, $quantifier->quantifier),
+                \sprintf('Add the /u flag, or group the character: (?:%s)%s.', $character, QuantifierMath::written($quantifier)),
                 LintSeverity::Error,
                 end: $quantifier->getEndPosition(),
             );

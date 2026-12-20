@@ -129,11 +129,12 @@ final class QuantifierConcatenationRule extends AbstractLintRule
             // PCRE2's JIT reads it otherwise, "/(a*a+b)c(?1)d/" finding
             // "abcabd" in "abcabcabd" where "/(a+b)c(?1)d/" finds nothing.
             if (null === $rightMax && $this->isKnownSubset($left->node, $leftSet, $right->node, $rightSet, $context, $flags[$i]) && [] === $rightGuards && !$context->aCallRunsARepeat($node)) {
+                [$leftQuote, $rightQuote] = self::quotes($left, $right, $context);
                 $issues[] = RuleViolation::at(
                     self::ID,
-                    \sprintf('Concatenated quantifiers "%s"', SourceQuote::of($left, $context)),
+                    \sprintf('Concatenated quantifiers "%s"', $leftQuote),
                     $left->startPosition,
-                    \sprintf(' and "%s" can be optimized: one character set is a subset of the other.', SourceQuote::of($right, $context)),
+                    \sprintf(' and %s can be optimized: one character set is a subset of the other.', $rightQuote),
                     0 === $leftMin
                         ? 'The first quantifier can match zero times already: consider dropping the whole quantified term.'
                         : 'Consider tightening the first quantifier to its minimum.',
@@ -163,9 +164,10 @@ final class QuantifierConcatenationRule extends AbstractLintRule
                     continue;
                 }
 
+                [$rightQuote, $leftQuote] = self::quotes($right, $left, $context);
                 $issues[] = RuleViolation::at(
                     self::ID,
-                    \sprintf('Concatenated quantifiers "%s" and "%s"', SourceQuote::of($left, $context), SourceQuote::of($right, $context)),
+                    \sprintf('Concatenated quantifiers %s and "%s"', $leftQuote, $rightQuote),
                     $right->startPosition,
                     ' can be optimized: one character set is a subset of the other.',
                     0 === $rightMin
@@ -181,6 +183,24 @@ final class QuantifierConcatenationRule extends AbstractLintRule
         }
 
         return $issues;
+    }
+
+    /**
+     * The run the finding is about, quoted, and the other run, quoted with
+     * its double quotes. The other run is named by its offset too when it is
+     * written as the first is, "\d*" and "\d*": the message then says which
+     * two runs of a pattern such as /\d*\d*\d*$/ it is about. The finding's
+     * own offset is the one RuleViolation::at() writes.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private static function quotes(QuantifierNode $finding, QuantifierNode $other, LintContext $context): array
+    {
+        $quote = SourceQuote::of($finding, $context);
+        $otherQuote = SourceQuote::of($other, $context);
+        $place = $quote === $otherQuote ? ' at offset '.$other->getStartPosition() : '';
+
+        return [$quote, '"'.$otherQuote.'"'.$place];
     }
 
     /**
