@@ -18,6 +18,8 @@ CHANGELOG
  * `regex mcp` without `php-regex/regex-mcp` installed says to install it
    with `composer require --dev`, as `regex lsp` does for the language
    server and as the package's README does.
+ * The usage line `regex lint` prints after an unknown option names
+   `--no-twig`, as its help does.
  * `regex compare --determinizer` names the indexed construction
    `subset_indexed`, as `DeterminizationAlgorithm` does, and still reads
    `subset-indexed`.

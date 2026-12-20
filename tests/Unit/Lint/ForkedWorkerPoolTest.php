@@ -835,6 +835,58 @@ final class ForkedWorkerPoolTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{death: string}>
+     */
+    public static function provideParentDeath(): iterable
+    {
+        yield 'out of memory' => ['death' => "ini_set('memory_limit', (string) (memory_get_usage(true) + 8 * 1024 * 1024)); \$held = []; while (true) { \$held[] = str_repeat('x', 1024 * 1024); }"];
+        yield 'exit' => ['death' => 'exit(0);'];
+    }
+
+    /**
+     * A parent that dies in the middle of a run, a fatal error as it reads
+     * a payload (the memory limit, the most likely) or an exit, never
+     * reaches the end of the run: the payload it was reading, and those
+     * its other workers had written, stayed in the temp directory, several
+     * megabytes each on a large project.
+     */
+    #[Test]
+    #[RequiresFunction('pcntl_fork')]
+    #[DataProvider('provideParentDeath')]
+    public function test_a_parent_that_dies_reading_a_payload_leaves_no_payload_file(string $death): void
+    {
+        $script = \sprintf(<<<'PHP_WRAP'
+            require %s;
+            final class DiesOnRead
+            {
+                public function __wakeup(): void
+                {
+                    // Only the parent reads a payload back: it dies once the
+                    // other worker has written its own, or a second later.
+                    $until = microtime(true) + 1.0;
+                    while (count(glob(sys_get_temp_dir().'/regex-lint-*') ?: []) < 2 && microtime(true) < $until) {
+                        usleep(10_000);
+                    }
+                    %s
+                }
+            }
+            (new PHPRegex\Linter\Parallel\ForkedWorkerPool())->run(
+                [1, 2],
+                2,
+                static fn (array $chunk, Closure $done): array => [new DiesOnRead()],
+                null,
+                'Parallel analysis failed',
+                [DiesOnRead::class],
+                static fn (int $item): string => 'file'.$item.'.php',
+            );
+            PHP_WRAP, var_export($this->autoload(), true), $death);
+
+        $this->runPhp($script, ['sys_temp_dir='.$this->tempDirectory]);
+
+        $this->assertSame([], $this->tempFiles(), 'A payload file was left behind.');
+    }
+
+    /**
      * A phar the parent holds open (a Phar object, a stream on one of its
      * files) is read through one descriptor that every worker inherits,
      * with one file offset for all: workers loading its classes at once

@@ -2818,6 +2818,11 @@ With `--format=json` the error envelope says `"stage": "analyze"` (see
 [JSON output](../reference/json-output.md)). `--jobs=1` runs everything in
 one process.
 
+The main process holds what the workers found in about the memory a run
+in one process takes. One that dies all the same, of a fatal error such as
+PHP's `memory_limit`, ends its workers on its way out and removes the
+results they handed over (`regex-lint-*` files in the temp directory).
+
 ### Unicode classes between runs
 
 The ReDoS analysis, the automata and the lint rules that ask them read the

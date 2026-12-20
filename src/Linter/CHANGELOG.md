@@ -22,6 +22,16 @@ CHANGELOG
    parser: `-(0)` starts at the subject's start and `-(1)` reads its last
    byte, where the tokenizer took both for an offset it could not read, and
    a limit of `+(1)` bounds `preg_replace()`.
+ * A run with `--jobs` takes about the memory of the same run in one
+   process: the main process read back what the workers found, the
+   constants of each file and the patterns of each call, at four times the
+   memory they took in the workers, and ran out of a memory limit the
+   serial run kept within (the Symfony sources, `--redos`: 236 MB where
+   the serial run takes 132 MB, 117 MB now).
+ * A run whose main process dies in the middle, of a fatal error such as
+   the memory limit or of an `exit`, ends its workers and leaves none of
+   their results in the temp directory (`regex-lint-*` files, several
+   megabytes each on a large project).
  * The console lint of the Symfony and Laravel bridges says why a quiet run
    failed, as `regex lint -q` does (`Error: 1 invalid patterns.`), and
    keeps under `-q` the error line of a run it stops or of a format it

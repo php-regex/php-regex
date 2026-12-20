@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Extraction;
 
 use PHPRegex\Linter\Config\TargetConstraint;
+use PHPRegex\Linter\Parallel\PropertySerialization;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
@@ -32,6 +33,8 @@ use PHPRegex\Parser\Text\Ascii;
  */
 final class ValueExpr
 {
+    use PropertySerialization;
+
     public const LITERAL = 'literal';
     public const CONCAT = 'concat';
     public const CLASS_CONSTANT = 'class-constant';

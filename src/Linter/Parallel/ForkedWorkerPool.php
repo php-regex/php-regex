@@ -119,6 +119,18 @@ final class ForkedWorkerPool
     private static int $loading = 0;
 
     /**
+     * The pool whose workers this process runs now, for the function that
+     * ends them when the process ends in the middle of a run.
+     */
+    private static ?self $running = null;
+
+    /**
+     * The process that registered that function: a worker inherits it, and
+     * must not end its parent's workers.
+     */
+    private static ?int $endsRunsOf = null;
+
+    /**
      * When a worker last reported progress.
      */
     private float $reportedAt = 0.0;
@@ -186,6 +198,14 @@ final class ForkedWorkerPool
         $resultsByChunk = [];
 
         $this->reset();
+        // A fatal error or an exit in the middle of the run skips its
+        // finally: the process still ends the workers, and removes the
+        // payload files they wrote, on its way out.
+        self::$running = $this;
+        if (getmypid() !== self::$endsRunsOf) {
+            self::$endsRunsOf = (int) getmypid();
+            register_shutdown_function(self::endInterruptedRun(...));
+        }
 
         try {
             if (!$this->start(min($workers, \count($chunks)), $chunks, $work) || !$this->selectable()) {
@@ -238,6 +258,7 @@ final class ForkedWorkerPool
         } finally {
             $this->shutdown();
             $this->releaseParentLoader();
+            self::$running = null;
         }
 
         ksort($resultsByChunk);
@@ -541,8 +562,13 @@ final class ForkedWorkerPool
     private function payload(int $worker, string $path, array $chunks, string $failurePrefix, array $allowedClasses, \Closure $describe): array
     {
         $this->handedBack[$worker] = true;
-        $payload = @unserialize((string) @file_get_contents($path), ['allowed_classes' => $allowedClasses]);
+        // Removed before it is read back: reading a large payload is where
+        // the parent runs out of memory, and a process that dies of it
+        // leaves behind only the files it never heard of.
+        $data = (string) @file_get_contents($path);
         @unlink($path);
+        $payload = @unserialize($data, ['allowed_classes' => $allowedClasses]);
+        unset($data);
 
         $chunk = $this->inFlight[$worker] ?? null;
         $class = \is_array($payload) ? $payload['class'] ?? null : null;
@@ -623,6 +649,21 @@ final class ForkedWorkerPool
         }
 
         $this->reset();
+    }
+
+    /**
+     * Ends the workers of a run the process left in the middle, a fatal
+     * error or an exit having skipped its finally. It runs once the process
+     * ends, past what a test can measure; in a worker, which inherits it,
+     * it does nothing.
+     */
+    private static function endInterruptedRun(): void
+    {
+        // Unreachable from a test: only a process ending in the middle of
+        // a run, after its coverage stops, runs these lines.
+        if (null !== self::$running && getmypid() === self::$endsRunsOf) {
+            self::$running->shutdown();
+        }
     }
 
     /**
