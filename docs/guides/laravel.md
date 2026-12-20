@@ -221,7 +221,7 @@ $analysis = Regex::redos('/^(a+)+$/');
 
 $analysis->isSafe();                  // false
 $analysis->severity->value;           // 'critical'
-$analysis->vulnerablePart; // 'a+'
+$analysis->vulnerablePart; // '(a+)+'
 $analysis->headline();                // 'Exponential backtracking (proven)'
 $analysis->witness->render();         // '"a" x n . "!"', the input that triggers it
 ```
@@ -575,13 +575,13 @@ With `'redos' => ['enabled' => true]`, `regex:lint` adds the ReDoS issue,
       → /^(\w+\s?)+$/
      ...
      WARN  Exponential backtracking (proven). Severity: CRITICAL, confidence: MEDIUM.
-         ↳ Attack: "0" x n . "!" Unbounded quantifier detected. May cause backtracking on non-matching input. ...
+         ↳ Attack: "0" x n . "!" The risky part is: (\w+\s?)+ Hotspot offsets: 1-10 ...
 
   ./app/Validator.php:12:33
       → /\d*\d*\d*$/
      ...
      WARN  Polynomial backtracking, degree 3 (proven). Severity: HIGH, confidence: MEDIUM.
-         ↳ Attack: "0" x n . "!" Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking ...
+         ↳ Attack: "0" x n . "!" The risky part is: \d* Hotspot offsets: 0-3 ...
 ```
 
 `regex:explain` prints the explanation alone, as `regex explain` does. The
@@ -598,7 +598,7 @@ vendor/bin/regex analyze '/(a+)+$/'
   Mode       : THEORETICAL
   Confidence : MEDIUM
   Attack: "a" x n . "!"
-  Hotspot:   1-3
+  Hotspot:   0-5
 ```
 
 `Status` is the verdict's headline and `Severity` its weight; `Attack` is the input that drives

@@ -113,6 +113,23 @@ final class LoopConditions
     }
 
     /**
+     * The variable the call wrote, and every type the plugin gave it there:
+     * what it holds where the call is true, and where it is false. Null
+     * where the plugin typed nothing of it.
+     *
+     * @return array{string, Union}|null
+     */
+    public static function left(FuncCall $call, Codebase $codebase): ?array
+    {
+        $known = null === self::$written ? null : self::$written[$call] ?? null;
+        if (null === $known || null === $known[2] || null === $known[3]) {
+            return null;
+        }
+
+        return [$known[0], Type::combineUnionTypes($known[2], $known[3], $codebase)];
+    }
+
+    /**
      * The loops of the try statement, those of its catch and finally
      * blocks and of the functions written in it included, are loops a throw
      * may leave. Read before Psalm analyses the statement.

@@ -26,6 +26,7 @@ use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
+use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSearchCost;
 use PHPRegex\Redos\RedosSeverity;
 use PHPUnit\Framework\Attributes\Test;
@@ -243,6 +244,10 @@ final class LintIssueTest extends TestCase
         $this->assertSame(LintSeverity::Warning, $diagnostic->severity);
     }
 
+    /**
+     * A proven risk's diagnostic holds its attack, and its suggestion is the
+     * one advice of its class.
+     */
     #[Test]
     public function test_a_redos_finding_is_a_security_diagnostic_with_its_attack(): void
     {
@@ -255,7 +260,27 @@ final class LintIssueTest extends TestCase
         $this->assertSame(DiagnosticType::Security, $diagnostic->type);
         $this->assertSame(LintSeverity::Warning, $diagnostic->severity);
         $this->assertSame(RedosVerdict::ISSUE_ID, $diagnostic->code);
-        $this->assertStringContainsString(implode("\n", RedosVerdict::evidence($analysis))."\n", (string) $diagnostic->snippet);
+        $this->assertSame(implode("\n", RedosVerdict::evidence($analysis)), $diagnostic->snippet);
+        $this->assertCount(1, $analysis->recommendations);
+        $this->assertSame($analysis->recommendations[0], $diagnostic->suggestion);
+        $this->assertStringNotContainsString('Suggested (verify behavior)', (string) $diagnostic->suggestion);
+    }
+
+    /**
+     * A heuristic risk's diagnostic holds what its findings say, and its
+     * suggestion is the first rewrite they carry, without the message.
+     */
+    #[Test]
+    public function test_a_heuristic_redos_finding_is_a_security_diagnostic_with_its_messages(): void
+    {
+        $analysis = (new RedosAnalyzer(RegexParser::create()))->analyze('/(a+)+\1$/', new RedosOptions(RedosMode::Theoretical, RedosSeverity::Low));
+        $this->assertNotSame(RedosProof::Proven, $analysis->proof);
+
+        $hints = RedosHints::forAnalysis($analysis, '/(a+)+\1$/');
+        $diagnostic = (new LintIssue(LintSeverity::Warning, 'ReDoS.', 'a.php', 1, issueId: RedosVerdict::ISSUE_ID, hint: implode(' ', $hints), hints: $hints, analysis: $analysis))->diagnostic();
+
+        $this->assertSame(DiagnosticType::Security, $diagnostic->type);
+        $this->assertSame(RedosVerdict::ISSUE_ID, $diagnostic->code);
         $this->assertStringContainsString("\nNested unbounded quantifiers detected.", (string) $diagnostic->snippet);
         $this->assertStringNotContainsString('Suggested (verify behavior)', (string) $diagnostic->snippet);
         $suggestions = array_values(array_filter($hints, static fn (string $line): bool => str_starts_with($line, RedosHints::SUGGESTION)));

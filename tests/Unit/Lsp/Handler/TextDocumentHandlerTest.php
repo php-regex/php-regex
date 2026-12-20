@@ -528,7 +528,8 @@ final class TextDocumentHandlerTest extends TestCase
         $redos = array_values(array_filter($diagnostics, static fn (mixed $diagnostic): bool => \is_array($diagnostic) && 'regex.lint.redos' === ($diagnostic['code'] ?? null)));
         $this->assertCount(1, $redos);
         $this->assertIsArray($redos[0]);
-        $this->assertSame('a+', self::underlined($line, $redos[0]));
+        // The loop the proven attack pumps: its rounds split the run of "a".
+        $this->assertSame('(a+)+', self::underlined($line, $redos[0]));
     }
 
     /**

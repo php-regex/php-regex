@@ -21,8 +21,10 @@ use PHPRegex\Redos\Backtrack\SearchCostProver;
  * Encapsulates the results of a Regular Expression Denial of Service (ReDoS) analysis.
  *
  * The findings, hotspots, recommendations, culprit and trigger come from the
- * structural heuristics: a result whose attempt is proven linear carries none
- * of them, as the proof settles the verdict.
+ * structural heuristics, which speak only without a proof: a result whose
+ * attempt is proven linear carries none of them, as the proof settles the
+ * verdict, and a proven risk names the loop its attack pumps as its risky
+ * part, culprit and one hotspot, with one recommendation for its class.
  *
  * @api
  *

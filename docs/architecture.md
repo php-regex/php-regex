@@ -187,7 +187,7 @@ Diagnostics codes and explanations are documented in [docs/reference/diagnostics
 ReDoS analysis uses the AST and never executes the regex (unless confirmed mode is asked for). `RedosAnalyzer` does two things with the tree:
 
 1. It builds a prioritized NFA of PCRE's backtracking (`Redos\Backtrack`): ε-transitions ordered as PCRE tries them, character sets exact (computed from the running PCRE2 under `/u` and `/i`), atomic groups, possessive quantifiers and lookaround bodies as separate sub-automata. Ambiguity in that automaton proves the complexity class of one match attempt, linear, polynomial of degree k or exponential, and yields the witness `prefix . pump x n . suffix`. The work is bounded by `RedosOptions`, in states and steps.
-2. It runs `RedosProfiler`, the structural heuristics, with a `CharSetAnalyzer`. They decide when the pattern holds a construct outside the model (backreferences, conditionals, recursion, verbs, callouts) or the model runs out of budget, and they provide the findings, hotspots and recommendations of every result.
+2. Without a proof, it runs `RedosProfiler`, the structural heuristics, with a `CharSetAnalyzer`. They decide when the pattern holds a construct outside the model (backreferences, conditionals, recursion, verbs, callouts) or the model runs out of budget, and they provide the findings, hotspots and recommendations of that result.
 
 `RedosAnalysis::$proof` says which one decided. Core heuristics include:
 
@@ -210,7 +210,7 @@ Analysis results are wrapped in `RedosAnalysis` and include the severity, the co
 - `CharSetAnalyzer` compares alternation branches to detect overlap inside repetition.
 - Backreference loops inside unbounded quantifiers are flagged as high risk.
 
-Findings are collected as `Finding` objects, and the visitor records a `culpritNode` and `hotspots` so the CLI can highlight where the risk originates. The profiler runs only when the prover does not show one attempt linear: such a proof settles the verdict, and the analysis then carries no finding, hotspot or culprit.
+Findings are collected as `Finding` objects, and the visitor records a `culpritNode` and `hotspots` so the CLI can highlight where the risk originates. The profiler runs only without a proof: a proof settles the verdict. A proven linear attempt carries no finding, hotspot or culprit; a proven risk names the loop its attack pumps, which the automaton keeps the place of, as its culprit and one hotspot.
 
 ## CLI Lint Pipeline
 

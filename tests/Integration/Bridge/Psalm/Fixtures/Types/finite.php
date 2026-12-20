@@ -24,7 +24,7 @@ function bounded_repeat_group(string $s): void
     // preg_match('/x(a{1,3})/', 'xaa', $m) -> ['xaa', 'aa'] (PHP 8.4.26).
     if (preg_match('/x(a{1,3})/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'xa'|'xaa'|'xaaa', 1: 'a'|'aa'|'aaa'}
+         * @psalm-check-type-exact $m = list{'xa'|'xaa'|'xaaa', 'a'|'aa'|'aaa'}
          * @psalm-trace $m
          */
     }
@@ -35,7 +35,7 @@ function caseless_group(string $s): void
     // preg_match('/(ab)/i', 'aB', $m) -> ['aB', 'aB'] (PHP 8.4.26).
     if (preg_match('/(ab)/i', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: non-falsy-string, 1: non-falsy-string}
+         * @psalm-check-type-exact $m = list{non-falsy-string, non-falsy-string}
          * @psalm-trace $m
          */
     }

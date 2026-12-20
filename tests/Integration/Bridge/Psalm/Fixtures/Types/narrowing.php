@@ -23,7 +23,7 @@ function bare_call(string $s): void
 {
     if (preg_match('/(a)(b)?/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }
@@ -47,7 +47,7 @@ function negated_call_with_early_return(string $s): void
     }
 
     /**
-     * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+     * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
      * @psalm-trace $m
      */
 }
@@ -66,7 +66,7 @@ function assignment_in_the_condition(string $s): void
 {
     if ($found = preg_match('/(a)(b)?/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }
@@ -76,7 +76,7 @@ function call_on_the_left_of_and(string $s): void
 {
     if (preg_match('/(a)(b)?/', $s, $m) && '' !== $s) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }
@@ -89,7 +89,7 @@ function negated_call_on_the_left_of_or(string $s): void
     }
 
     /**
-     * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+     * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
      * @psalm-trace $m
      */
 }
@@ -98,7 +98,7 @@ function call_cast_to_bool(string $s): void
 {
     if ((bool) preg_match('/(a)(b)?/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }
@@ -109,7 +109,7 @@ function negation_compared_with_false(string $s): void
     // !preg_match(...) is a bool: comparing it with false reads the call's truth.
     if (false === !preg_match('/(a)(b)?/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }
@@ -119,7 +119,7 @@ function named_arguments_in_any_order(string $s): void
 {
     if (preg_match(subject: $s, pattern: '/(a)(b)?/', matches: $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }
@@ -129,7 +129,7 @@ function named_flags_first(string $s): void
 {
     if (preg_match(flags: \PREG_UNMATCHED_AS_NULL, subject: $s, matches: $m, pattern: '/(a)(b)?/')) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2: 'b'|null}
+         * @psalm-check-type-exact $m = list{'a'|'ab', 'a', 'b'|null}
          * @psalm-trace $m
          */
     }
@@ -140,7 +140,7 @@ function variable_holding_one_literal(string $s): void
     $pattern = '/(a)(b)?/';
     if (preg_match($pattern, $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }
@@ -150,7 +150,7 @@ function fully_qualified_call(string $s): void
 {
     if (\preg_match('/(a)(b)?/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }
@@ -160,14 +160,14 @@ function other_delimiters(string $s): void
 {
     if (preg_match('#(a)(b)?#', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }
 
     if (preg_match('{(a)(b)?}', $s, $n)) {
         /**
-         * @psalm-check-type-exact $n = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $n = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $n
          */
     }
@@ -195,7 +195,7 @@ function function_name_in_any_case(string $s): void
     /** @psalm-suppress WrongCaseFunction */
     if (PREG_MATCH('/(a)(b)?/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }

@@ -44,6 +44,7 @@ use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Redos\Exception\ModelLimitException;
+use PHPRegex\Redos\Nullability;
 
 /**
  * Builds the prioritized NFA of a pattern, Thompson style, from its AST.
@@ -1579,7 +1580,19 @@ final class PnfaBuilder
 
         $min = $bounds->min;
         $max = $bounds->max;
-        if (null !== $max && $max > 1) {
+        // PCRE2 repeats a lookaround at most once past its minimum: "(?=a)+"
+        // is "(?=a){1,2}", two ways on to what follows at one place.
+        if (null === $max && $node->node instanceof GroupNode && \in_array($node->node->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative], true)) {
+            $max = $min + 1;
+        }
+
+        // A count of a body that reads no character, "(?=\w){2}", tests one
+        // place as many times: its copies share no input, and stand one
+        // after the other as written, the optional ones each one more way
+        // on. A loop in the body, which may run once or not at all at that
+        // place, is left out.
+        $tests = null !== $max && $max > 1 && ($min === $max || $max <= $this->boundedRepeatCutoff) && Nullability::readsNoCharacter($node->node) && !self::holdsUnboundedRepeat($node->node);
+        if (null !== $max && $max > 1 && !$tests) {
             // The copies of a bounded repeat each may match empty: PCRE tries
             // every way to share the input among them, outside the model.
             if (self::nullable($node->node)) {
@@ -1649,20 +1662,23 @@ final class PnfaBuilder
             $first = \count($pnfa->kinds);
 
             try {
-                return $this->repeat($body, $min, $max, $next, $leave, $greedy, $flags, $pnfa, $search);
+                return $this->repeat($node, $body, $min, $max, $next, $leave, $greedy, $flags, $pnfa, $search);
             } finally {
                 $this->approximating--;
                 self::keepWhole($pnfa, $first);
             }
         }
 
-        return $this->repeat($body, $min, $max, $next, $leave, $greedy, $flags, $pnfa, $search);
+        return $this->repeat($node, $body, $min, $max, $next, $leave, $greedy, $flags, $pnfa, $search);
     }
 
-    private function repeat(NodeInterface $body, int $min, ?int $max, int $next, int $leave, bool $greedy, int $flags, Pnfa $pnfa, int $search): int
+    /**
+     * @param QuantifierNode $node the repeat as the pattern writes it, whose place its loop keeps
+     */
+    private function repeat(QuantifierNode $node, NodeInterface $body, int $min, ?int $max, int $next, int $leave, bool $greedy, int $flags, Pnfa $pnfa, int $search): int
     {
         if (null === $max) {
-            $entry = $this->loop($body, $next, $leave, 0 === $min, $greedy, $flags, $pnfa, $search);
+            $entry = $this->loop($body, $next, $leave, 0 === $min, $greedy, $flags, $pnfa, $search, $node);
             for ($copy = 1; $copy < $min; $copy++) {
                 $entry = $this->node($body, $entry, $flags, $pnfa, $search);
             }
@@ -2015,14 +2031,21 @@ final class PnfaBuilder
 
     /**
      * An unbounded loop over one copy of the body. An iteration that read
-     * nothing ends the loop, as in PCRE.
+     * nothing ends the loop, as in PCRE. A loop is numbered before its body
+     * is built: a loop inside it has a higher number.
+     *
+     * @param QuantifierNode|null $repeat the repeat the loop is made of, whose place it keeps; none for a loop the model builds for itself
      */
-    private function loop(NodeInterface $body, int $next, int $leave, bool $optional, bool $greedy, int $flags, Pnfa $pnfa, int $search): int
+    private function loop(NodeInterface $body, int $next, int $leave, bool $optional, bool $greedy, int $flags, Pnfa $pnfa, int $search, ?QuantifierNode $repeat = null): int
     {
         $loop = $this->loops++;
         if ($this->abstractedLoop) {
             $pnfa->abstractedLoops[$loop] = true;
             $this->abstractedLoop = false;
+        }
+
+        if (null !== $repeat) {
+            $pnfa->loopSpans[$loop] = [$repeat->getStartPosition(), $repeat->getEndPosition()];
         }
 
         $head = $pnfa->epsilon();
@@ -2150,7 +2173,13 @@ final class PnfaBuilder
             return $this->query($this->text($node), $flags);
         }
 
-        if ($node instanceof DotNode || $node instanceof CharTypeNode || $node instanceof UnicodePropNode || $node instanceof ExtendedCharClassNode) {
+        // A type is read by its letter: the look of "[[:<:]]" and "[[:>:]]",
+        // a "\w" PCRE2 writes for them, stands on the edge's own text.
+        if ($node instanceof CharTypeNode) {
+            return $this->query('\\'.$node->value, $flags);
+        }
+
+        if ($node instanceof DotNode || $node instanceof UnicodePropNode || $node instanceof ExtendedCharClassNode) {
             return $this->query($this->text($node), $flags);
         }
 

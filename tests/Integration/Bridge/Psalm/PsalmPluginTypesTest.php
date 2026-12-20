@@ -54,7 +54,9 @@ final class PsalmPluginTypesTest extends TestCase
      * counts none, and under PREG_SET_ORDER one array for each match, none
      * where it counts none; assigned_condition.php reads a call that wrote
      * [] where its result is false; loop.php a pattern the loop body replaces,
-     * whose shape differs; not_narrowed.php a call that returns 0, which is
+     * whose shape differs; list_parameter.php calls of patterns without a
+     * name, which PHP writes as lists whatever the flags, and one of a named
+     * group, which it does not; not_narrowed.php a call that returns 0, which is
      * not false, and leaves []; match_true.php the arms of a match (true),
      * the default one where the left call of an arm's && returned 0.
      */
@@ -85,6 +87,15 @@ final class PsalmPluginTypesTest extends TestCase
             ['function' => 'preg_match', 'pattern' => '/(x)/', 'subject' => 'y', 'returns' => 0, 'matches' => []],
             ['function' => 'preg_match', 'pattern' => '/(x)/', 'subject' => 'x', 'returns' => 1, 'matches' => ['x', 'x']],
         ],
+        'list_parameter.php' => [
+            ['function' => 'preg_match', 'pattern' => '/(a)(b)?/', 'subject' => 'a', 'returns' => 1, 'matches' => ['a', 'a']],
+            ['function' => 'preg_match', 'pattern' => '/(a)(b)?/', 'subject' => 'ab', 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
+            ['function' => 'preg_match', 'pattern' => '/(a)(b)?/', 'subject' => 'a', 'flags' => \PREG_UNMATCHED_AS_NULL, 'returns' => 1, 'matches' => ['a', 'a', null]],
+            ['function' => 'preg_match', 'pattern' => '/(a)(b)?/', 'subject' => 'a', 'flags' => \PREG_OFFSET_CAPTURE, 'returns' => 1, 'matches' => [['a', 0], ['a', 0]]],
+            ['function' => 'preg_match_all', 'pattern' => '/(a)(b)?/', 'subject' => 'a ab', 'returns' => 2, 'matches' => [['a', 'ab'], ['a', 'a'], ['', 'b']]],
+            ['function' => 'preg_match_all', 'pattern' => '/(a)(b)?/', 'subject' => 'a ab', 'flags' => \PREG_SET_ORDER, 'returns' => 2, 'matches' => [['a', 'a'], ['ab', 'a', 'b']]],
+            ['function' => 'preg_match', 'pattern' => '/(?<x>a)/', 'subject' => 'a', 'returns' => 1, 'matches' => ['a', 'x' => 'a', 1 => 'a']],
+        ],
         'loop.php' => [
             ['function' => 'preg_match', 'pattern' => '/(a)(b)?/', 'subject' => 'ab', 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
             ['function' => 'preg_match', 'pattern' => '/(x)(y)(z)/', 'subject' => 'xyz', 'returns' => 1, 'matches' => ['xyz', 'x', 'y', 'z']],
@@ -93,7 +104,7 @@ final class PsalmPluginTypesTest extends TestCase
     ];
 
     /**
-     * @param list<array{function: 'preg_match'|'preg_match_all', pattern: string, subject: string, flags?: 2, returns: int, matches: list<string|list<string>>}> $runs what the engine returns and writes for the calls the check rests on, preg_match_all() in the order of its flags
+     * @param list<array{function: 'preg_match'|'preg_match_all', pattern: string, subject: string, flags?: 0|2|256|512, returns: int, matches: array<array-key, string|list<string|int>|null>}> $runs what the engine returns and writes for the calls the check rests on, preg_match_all() in the order of its flags
      */
     #[Test]
     #[DataProvider('provideTypeChecks')]
@@ -102,8 +113,12 @@ final class PsalmPluginTypesTest extends TestCase
         // The engine first: the type the fixture expects holds what it writes.
         foreach ($runs as $run) {
             ['function' => $function, 'pattern' => $pattern, 'subject' => $subject, 'returns' => $returns, 'matches' => $matches] = $run;
-            $this->assertSame($returns, 'preg_match' === $function ? preg_match($pattern, $subject, $actual) : preg_match_all($pattern, $subject, $actual, $run['flags'] ?? \PREG_PATTERN_ORDER), \sprintf('%s(%s) on %s', $function, $pattern, json_encode($subject)));
+            // PREG_SET_ORDER is for preg_match_all() alone, the order of its matches.
+            $flags = $run['flags'] ?? 0;
+            $this->assertSame($returns, 'preg_match' === $function ? preg_match($pattern, $subject, $actual, \PREG_SET_ORDER === $flags ? 0 : $flags) : preg_match_all($pattern, $subject, $actual, 0 === $flags ? \PREG_PATTERN_ORDER : $flags), \sprintf('%s(%s) on %s', $function, $pattern, json_encode($subject)));
+            // The keys and their order too: a list where PHP writes one.
             $this->assertSame($matches, $actual, \sprintf('%s(%s) on %s', $function, $pattern, json_encode($subject)));
+            $this->assertSame(array_is_list($matches), array_is_list($actual), \sprintf('%s(%s) on %s', $function, $pattern, json_encode($subject)));
         }
 
         // The patterns the check reads, from the function it stands in.
@@ -269,7 +284,7 @@ final class PsalmPluginTypesTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{file: string, from: int, to: int, variable: string, expected: string, runs: list<array{function: 'preg_match'|'preg_match_all', pattern: string, subject: string, flags?: 2, returns: int, matches: list<string|list<string>>}>}>
+     * @return iterable<string, array{file: string, from: int, to: int, variable: string, expected: string, runs: list<array{function: 'preg_match'|'preg_match_all', pattern: string, subject: string, flags?: 0|2|256|512, returns: int, matches: array<array-key, string|list<string|int>|null>}>}>
      */
     public static function provideTypeChecks(): iterable
     {
@@ -286,7 +301,7 @@ final class PsalmPluginTypesTest extends TestCase
         yield 'narrowing.php bare_call(), after the if' => [
             'file' => 'Types/narrowing.php',
             'line' => 35,
-            'expected' => self::afterTheIf("array{0: 'a'|'ab', 1: 'a', 2?: 'b'}", "array{0?: 'a'|'ab', 1?: 'a', 2?: 'b'}"),
+            'expected' => self::afterTheIf("list{0: 'a'|'ab', 1: 'a', 2?: 'b'}", "list{0?: 'a'|'ab', 1?: 'a', 2?: 'b'}"),
             'runs' => [
                 ['pattern' => '/(a)(b)?/', 'subject' => 'a', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['a', 'a']],
                 ['pattern' => '/(a)(b)?/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
@@ -295,7 +310,7 @@ final class PsalmPluginTypesTest extends TestCase
         yield 'flags.php flags_and_offset(), after the if' => [
             'file' => 'Types/flags.php',
             'line' => 72,
-            'expected' => self::afterTheIf("array{0: 'a'|'ab', 1: 'a', 2: 'b'|null}", "array{0?: 'a'|'ab', 1?: 'a', 2?: 'b'|null}"),
+            'expected' => self::afterTheIf("list{'a'|'ab', 'a', 'b'|null}", "list{0?: 'a'|'ab', 1?: 'a', 2?: 'b'|null}"),
             'runs' => [
                 ['pattern' => '/(a)(b)?/', 'subject' => 'xa', 'flags' => \PREG_UNMATCHED_AS_NULL, 'offset' => 1, 'returns' => 1, 'matches' => ['a', 'a', null]],
                 ['pattern' => '/(a)(b)?/', 'subject' => 'xx', 'flags' => \PREG_UNMATCHED_AS_NULL, 'offset' => 1, 'returns' => 0, 'matches' => []],
@@ -304,7 +319,7 @@ final class PsalmPluginTypesTest extends TestCase
         yield 'subject.php subject_kept_where_matches_is_typed(), after the if' => [
             'file' => 'Types/subject.php',
             'line' => 190,
-            'expected' => self::afterTheIf('array{0: non-falsy-string, 1: non-falsy-string}', 'array{0?: non-falsy-string, 1?: non-falsy-string}'),
+            'expected' => self::afterTheIf('list{non-falsy-string, non-falsy-string}', 'list{0?: non-falsy-string, 1?: non-falsy-string}'),
             'runs' => [
                 ['pattern' => '/(a+)/', 'subject' => 'baab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['aa', 'aa']],
                 ['pattern' => '/(a+)/', 'subject' => 'zzz', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
@@ -347,7 +362,7 @@ final class PsalmPluginTypesTest extends TestCase
         yield 'matches_written_twice.php written_twice_after_a_left_call_compared_with_one()' => [
             'file' => 'Types/matches_written_twice.php',
             'line' => 85,
-            'expected' => PsalmRun::readsTheGroupsOfAPatternItself() ? 'array<array-key, string>' : "array{0: 'a'|'ab', 1: 'a', 2?: 'b'}",
+            'expected' => PsalmRun::readsTheGroupsOfAPatternItself() ? 'array<array-key, string>' : "list{0: 'a'|'ab', 1: 'a', 2?: 'b'}",
             'runs' => [
                 ['pattern' => '/(x)/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['x', 'x']],
                 ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
@@ -378,7 +393,7 @@ final class PsalmPluginTypesTest extends TestCase
         yield 'matches_written_twice.php written_twice_after_a_left_call_loosely_equal_to_one()' => [
             'file' => 'Types/matches_written_twice.php',
             'line' => 447,
-            'expected' => PsalmRun::readsTheGroupsOfAPatternItself() ? 'array<array-key, string>' : "array{0: 'a'|'ab', 1: 'a', 2?: 'b'}",
+            'expected' => PsalmRun::readsTheGroupsOfAPatternItself() ? 'array<array-key, string>' : "list{0: 'a'|'ab', 1: 'a', 2?: 'b'}",
             'runs' => [
                 ['pattern' => '/(x)/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['x', 'x']],
                 ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
@@ -388,7 +403,7 @@ final class PsalmPluginTypesTest extends TestCase
         yield 'matches_written_twice.php written_twice_after_a_left_call_loosely_not_equal_to_false()' => [
             'file' => 'Types/matches_written_twice.php',
             'line' => 456,
-            'expected' => PsalmRun::readsTheGroupsOfAPatternItself() ? 'array<array-key, string>' : "array{0: 'a'|'ab', 1: 'a', 2?: 'b'}",
+            'expected' => PsalmRun::readsTheGroupsOfAPatternItself() ? 'array<array-key, string>' : "list{0: 'a'|'ab', 1: 'a', 2?: 'b'}",
             'runs' => [
                 ['pattern' => '/(x)/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['x', 'x']],
                 ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
@@ -398,7 +413,7 @@ final class PsalmPluginTypesTest extends TestCase
         yield 'matches_written_twice.php written_again_by_all_matches_after_a_left_call_compared_with_one()' => [
             'file' => 'Types/matches_written_twice.php',
             'line' => 468,
-            'expected' => PsalmRun::readsTheGroupsOfAPatternItself() ? "array{0: list<'a'|'ab'>, 1: list<'a'>, 2: list<''|'b'>}" : "array{0: non-empty-list<'a'|'ab'>, 1: non-empty-list<'a'>, 2: non-empty-list<''|'b'>}",
+            'expected' => PsalmRun::readsTheGroupsOfAPatternItself() ? "list{list<'a'|'ab'>, list<'a'>, list<''|'b'>}" : "list{non-empty-list<'a'|'ab'>, non-empty-list<'a'>, non-empty-list<''|'b'>}",
             'runs' => [
                 ['pattern' => '/(x)/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['x', 'x']],
                 ['function' => 'preg_match_all', 'pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => [['ab'], ['a'], ['b']]],
@@ -448,17 +463,17 @@ final class PsalmPluginTypesTest extends TestCase
     {
         yield 'an arrow function of the right operand writes its own $m: the left call keeps its shape' => [
             'function' => 'written_by_an_arrow_function_of_the_right_operand',
-            'expected' => "\$m: array{0: 'x', 1: 'x'}",
+            'expected' => "\$m: list{'x', 'x'}",
             'runs' => [['arguments' => ['x', 'a'], 'returns' => ['x', 'x']]],
         ];
         yield 'a closure of the right operand writes its own $m: the left call keeps its shape' => [
             'function' => 'written_by_a_closure_of_the_right_operand',
-            'expected' => "\$m: array{0: 'x', 1: 'x'}",
+            'expected' => "\$m: list{'x', 'x'}",
             'runs' => [['arguments' => ['x', 'a'], 'returns' => ['x', 'x']]],
         ];
         yield 'a closure of the right operand assigns its own $m: the left call keeps its shape' => [
             'function' => 'assigned_by_a_closure_of_the_right_operand',
-            'expected' => "\$m: array{0: 'x', 1: 'x'}",
+            'expected' => "\$m: list{'x', 'x'}",
             'runs' => [['arguments' => ['x', 'a'], 'returns' => ['x', 'x']]],
         ];
         yield 'an arrow function of the right operand of a ||: [] in the else, where the left call returned 0' => [
@@ -471,7 +486,7 @@ final class PsalmPluginTypesTest extends TestCase
         ];
         yield 'a call inside a closure of the left operand is no call of the condition: it keeps its shape' => [
             'function' => 'read_by_a_closure_of_the_left_operand',
-            'expected' => "\$found: array{0: 'x', 1: 'x'}",
+            'expected' => "\$found: list{'x', 'x'}",
             'runs' => [
                 ['arguments' => ['x', 'a'], 'returns' => ['x', 'x']],
                 ['arguments' => ['y', 'a'], 'returns' => ['neither']],
@@ -523,7 +538,7 @@ final class PsalmPluginTypesTest extends TestCase
             return $shape;
         }
 
-        return PsalmRun::readsTheConditionOfACallFromItsAssertions() ? 'array<never, never>|'.$shape : $merged;
+        return PsalmRun::readsTheConditionOfACallFromItsAssertions() ? PsalmRun::besideTheEmptyArray($shape) : $merged;
     }
 
     /**

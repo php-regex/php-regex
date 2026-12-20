@@ -327,7 +327,9 @@ final class AnalysisServiceTest extends TestCase
         $this->assertNotEmpty($redosIssues);
         $this->assertNotNull($redosIssues[array_key_first($redosIssues)]->hint);
         $hint = $redosIssues[array_key_first($redosIssues)]->hint;
-        $this->assertStringContainsString('atomic groups', (string) $hint);
+        // A proven attack names the loop it pumps and gives one advice.
+        $this->assertStringContainsString('The risky part is: (a+)+', (string) $hint);
+        $this->assertStringContainsString('wrap it in an atomic group (?>...)', (string) $hint);
     }
 
     #[Test]

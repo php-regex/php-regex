@@ -153,6 +153,15 @@ final class ItemAutomaton
     public array $edges = [];
 
     /**
+     * The outermost loop the epsilon path to each successor went back into,
+     * by the successor's index, where it went back into one: the number
+     * Pnfa::$loops gives it, whose place Pnfa::$loopSpans keeps.
+     *
+     * @var array<int, array<int, int>>
+     */
+    public array $outerLoops = [];
+
+    /**
      * @var array<int, array<int, true>> the contexts each sub-search is met in
      */
     public array $markContexts = [];
@@ -214,7 +223,7 @@ final class ItemAutomaton
     private array $ids = [];
 
     /**
-     * @var array<string, array{list<int>, list<int>, list<int>, array<int, int>, int, array<int, int>, bool}> by state and path context
+     * @var array<string, array{list<int>, list<int>, list<int>, array<int, int>, int, array<int, int>, bool, array<int, int>}> by state and path context
      */
     private array $closures = [];
 
@@ -260,12 +269,15 @@ final class ItemAutomaton
                 continue;
             }
 
-            [$this->successors[$item], $this->marksAfter[$item], $this->edges[$item], $routes, $dead, $passes, $sure] = $this->closure(
+            [$this->successors[$item], $this->marksAfter[$item], $this->edges[$item], $routes, $dead, $passes, $sure, $outers] = $this->closure(
                 $pnfa->next[$this->states[$item]],
                 $this->contexts[$item],
                 $this->uncertain[$item],
             );
             $this->sureSuccesses[$item] = $sure;
+            if ([] !== $outers) {
+                $this->outerLoops[$item] = $outers;
+            }
             if ([] !== $routes) {
                 $this->routes[$item] = $routes;
             }
@@ -748,10 +760,11 @@ final class ItemAutomaton
      * one is not counted. Returned: the items, the sub-searches met, what
      * each item's path went through, how many paths reach each item more
      * than two reach, how many paths end before any item, how many go
-     * through each sub-search's mark, and whether a success is sure once the
-     * path got here (succeedsOnceRead()).
+     * through each sub-search's mark, whether a success is sure once the
+     * path got here (succeedsOnceRead()), and the outermost loop each item's
+     * path went back into, where it went back into one.
      *
-     * @return array{list<int>, list<int>, list<int>, array<int, int>, int, array<int, int>, bool}
+     * @return array{list<int>, list<int>, list<int>, array<int, int>, int, array<int, int>, bool, array<int, int>}
      */
     private function closure(int $state, int $context, bool $uncertain, bool $attemptStart = false): array
     {
@@ -773,14 +786,18 @@ final class ItemAutomaton
         $succeeds = false;
         $bare = false;
         $crossed = true;
+        // The outermost loop the path to each entry went back into, by the
+        // entry's index, where there is one.
+        $outers = [];
         // Each frame: the state, the constraint on the next character, whether
         // the end may come next, the loops this path entered, whether it went
-        // through an undecided check, and what it went through (EDGE_*).
-        $stack = [[$state, null, true, [], $uncertain, 0]];
+        // through an undecided check, what it went through (EDGE_*), and the
+        // outermost loop it went back into, -1 for none.
+        $stack = [[$state, null, true, [], $uncertain, 0, -1]];
         while ([] !== $stack) {
-            /** @var array{int, CharSet|null, bool, array<int, true>, bool, int} $frame */
+            /** @var array{int, CharSet|null, bool, array<int, true>, bool, int, int} $frame */
             $frame = array_pop($stack);
-            [$current, $peek, $end, $entered, $undecided, $edge] = $frame;
+            [$current, $peek, $end, $entered, $undecided, $edge, $outer] = $frame;
             // A frame costs what it carries: the loops it remembers.
             $this->budget->step(1 + \count($entered));
             // An atomic body kept with every way through it widens the path,
@@ -799,7 +816,7 @@ final class ItemAutomaton
                     }
 
                     for ($index = \count($targets) - 1; $index >= 0; $index--) {
-                        $stack[] = [$targets[$index], $peek, $end, $entered, $undecided, $edge];
+                        $stack[] = [$targets[$index], $peek, $end, $entered, $undecided, $edge, $outer];
                     }
 
                     break;
@@ -817,6 +834,10 @@ final class ItemAutomaton
                         $item = $this->item($current, $part, null, false, null === $peek && !$this->splitsContext, $left, $undecided);
                         $seen[$item] = ($seen[$item] ?? 0) + 1;
                         if ($seen[$item] <= 2) {
+                            if (-1 !== $outer) {
+                                $outers[\count($entries)] = $outer;
+                            }
+
                             $entries[] = $item;
                             $through[] = $edge;
                         } else {
@@ -834,7 +855,7 @@ final class ItemAutomaton
                     $narrowed = $peek?->intersect($set) ?? $set;
                     $endAllowed = $end && $allowsEnd;
                     if (!$narrowed->isEmpty() || $endAllowed) {
-                        $stack[] = [$pnfa->next[$current], $narrowed, $endAllowed, $entered, $undecided, $edge];
+                        $stack[] = [$pnfa->next[$current], $narrowed, $endAllowed, $entered, $undecided, $edge, $outer];
                     } else {
                         $dead++;
                     }
@@ -845,7 +866,7 @@ final class ItemAutomaton
                     // "\G" holds where an attempt starts: the call's offset or
                     // PHP's retry offset, after any character.
                     if ($attemptStart) {
-                        $stack[] = [$pnfa->next[$current], $peek, $end, $entered, $undecided, $edge];
+                        $stack[] = [$pnfa->next[$current], $peek, $end, $entered, $undecided, $edge, $outer];
                     } else {
                         $dead++;
                     }
@@ -854,7 +875,7 @@ final class ItemAutomaton
 
                 case Pnfa::START:
                     if (self::CONTEXT_START === $context) {
-                        $stack[] = [$pnfa->next[$current], $peek, $end, $entered, $undecided, $edge];
+                        $stack[] = [$pnfa->next[$current], $peek, $end, $entered, $undecided, $edge, $outer];
                     } else {
                         $dead++;
                     }
@@ -865,9 +886,9 @@ final class ItemAutomaton
                     // "^" holds at the subject's start, and after a newline a
                     // character follows: never at the end of the subject.
                     if (self::CONTEXT_START === $context) {
-                        $stack[] = [$pnfa->next[$current], $peek, $end, $entered, $undecided, $edge];
+                        $stack[] = [$pnfa->next[$current], $peek, $end, $entered, $undecided, $edge, $outer];
                     } elseif (self::CONTEXT_NEWLINE === $context) {
-                        $stack[] = [$pnfa->next[$current], $peek, false, $entered, $undecided, $edge];
+                        $stack[] = [$pnfa->next[$current], $peek, false, $entered, $undecided, $edge, $outer];
                     } else {
                         $dead++;
                     }
@@ -883,20 +904,21 @@ final class ItemAutomaton
                     }
 
                     $entered[$loop] = true;
-                    $stack[] = [$pnfa->next[$current], $peek, $end, $entered, $undecided, $edge];
+                    $stack[] = [$pnfa->next[$current], $peek, $end, $entered, $undecided, $edge, $outer];
 
                     break;
 
                 case Pnfa::LEAVE:
                     $loop = $pnfa->loops[$current];
                     if (isset($entered[$loop])) {
-                        $stack[] = [$pnfa->exits[$current], $peek, $end, $entered, $undecided, $edge];
+                        $stack[] = [$pnfa->exits[$current], $peek, $end, $entered, $undecided, $edge, $outer];
 
                         break;
                     }
 
                     $back = isset($pnfa->abstractedLoops[$loop]) ? self::EDGE_ABSTRACTED : self::EDGE_LOOP;
-                    $stack[] = [$pnfa->next[$current], $peek, $end, $entered, $undecided, $edge | $back];
+                    // A loop holding another is numbered before it.
+                    $stack[] = [$pnfa->next[$current], $peek, $end, $entered, $undecided, $edge | $back, -1 === $outer ? $loop : min($outer, $loop)];
 
                     break;
 
@@ -908,12 +930,12 @@ final class ItemAutomaton
                     $passes[$pnfa->marks[$current]] = ($passes[$pnfa->marks[$current]] ?? 0) + 1;
                     $this->markContexts[$pnfa->marks[$current]][$context] = true;
                     $held = \in_array($pnfa->marks[$current], $this->held, true);
-                    $stack[] = [$pnfa->next[$current], $peek, $end, $entered, $undecided || !$held, $edge | self::EDGE_LOOKAROUND];
+                    $stack[] = [$pnfa->next[$current], $peek, $end, $entered, $undecided || !$held, $edge | self::EDGE_LOOKAROUND, $outer];
 
                     break;
 
                 case Pnfa::KEEP:
-                    $stack[] = [$pnfa->next[$current], $peek, $end, $entered, $undecided, $edge | self::EDGE_KEEP];
+                    $stack[] = [$pnfa->next[$current], $peek, $end, $entered, $undecided, $edge | self::EDGE_KEEP, $outer];
 
                     break;
 
@@ -935,6 +957,10 @@ final class ItemAutomaton
                     $item = $this->item($current, null, $peek, $end, false, self::CONTEXT_OTHER, $undecided);
                     $seen[$item] = ($seen[$item] ?? 0) + 1;
                     if ($seen[$item] <= 2) {
+                        if (-1 !== $outer) {
+                            $outers[\count($entries)] = $outer;
+                        }
+
                         $entries[] = $item;
                         $through[] = $edge;
                     } else {
@@ -950,7 +976,7 @@ final class ItemAutomaton
         // path that crosses no lookaround, ends that path at once.
         $sure = $bare || ($succeeds && $crossed && 1 === \count($marks));
 
-        return $this->closures[$cacheKey] = [$entries, array_keys($marks), $through, $folded, $dead, $passes, $sure];
+        return $this->closures[$cacheKey] = [$entries, array_keys($marks), $through, $folded, $dead, $passes, $sure, $outers];
     }
 
     /**

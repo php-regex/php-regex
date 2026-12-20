@@ -17,6 +17,8 @@ use PHPRegex\Linter\Advice\RedosHints;
 use PHPRegex\Redos\Finding;
 use PHPRegex\Redos\Hotspot;
 use PHPRegex\Redos\RedosAnalysis;
+use PHPRegex\Redos\RedosComplexity;
+use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Redos\RedosWitness;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -122,6 +124,49 @@ final class RedosHintsTest extends TestCase
         ], $suggestions);
         $this->assertNotContains(RedosHints::SUGGESTION.'Use possessive quantifiers (*+ instead of *, ++ instead of +, or {m,n}+ instead of {m,n}) to prevent ReDoS.', $hints);
         $this->assertSame(self::TEST_ADVICE, end($hints));
+    }
+
+    /**
+     * A proven risk names the loop its attack pumps and one advice for its
+     * class: none of the generic lines the heuristics or the pattern's own
+     * shape would add, the test advice included, as the attack is shown.
+     */
+    #[Test]
+    public function test_a_proven_risk_keeps_its_one_advice_and_nothing_generic(): void
+    {
+        $analysis = new RedosAnalysis(
+            RedosSeverity::Critical,
+            10,
+            '(a+)+',
+            ['Make the risky part possessive or atomic, (?>...).'],
+            hotspots: [new Hotspot(1, 6, RedosSeverity::Critical, '(a+)+')],
+            complexity: RedosComplexity::Exponential,
+            proof: RedosProof::Proven,
+            witness: new RedosWitness('', 'a', '!', false),
+        );
+
+        $this->assertSame([
+            'Attack: "a" x n . "!"',
+            'The risky part is: (a+)+',
+            'Hotspot offsets: 1-6',
+            RedosHints::SUGGESTION.'Make the risky part possessive or atomic, (?>...).',
+        ], RedosHints::forAnalysis($analysis, '/^(a+)+.*$/'));
+        $this->assertSame([], RedosHints::messages($analysis));
+    }
+
+    #[Test]
+    public function test_a_proven_risk_without_a_loop_shows_its_attack_alone(): void
+    {
+        $analysis = new RedosAnalysis(
+            RedosSeverity::Medium,
+            5,
+            complexity: RedosComplexity::Polynomial,
+            degree: 2,
+            proof: RedosProof::Proven,
+            witness: new RedosWitness('', 'a', '!', false),
+        );
+
+        $this->assertSame(['Attack: "a" x n . "!"'], RedosHints::forAnalysis($analysis, '/^(a*)*.*$/'));
     }
 
     #[Test]

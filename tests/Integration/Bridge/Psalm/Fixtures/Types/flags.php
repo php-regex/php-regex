@@ -20,7 +20,7 @@ function offset_capture(string $s): void
 {
     if (preg_match('/(a)(b)?/', $s, $m, \PREG_OFFSET_CAPTURE)) {
         /**
-         * @psalm-check-type-exact $m = array{0: list{'a'|'ab', int<0, max>}, 1: list{'a', int<0, max>}, 2?: list{'b', int<-1, max>}}
+         * @psalm-check-type-exact $m = list{0: list{'a'|'ab', int<0, max>}, 1: list{'a', int<0, max>}, 2?: list{'b', int<-1, max>}}
          * @psalm-trace $m
          */
     }
@@ -30,7 +30,7 @@ function unmatched_as_null(string $s): void
 {
     if (preg_match('/(a)(b)?/', $s, $m, \PREG_UNMATCHED_AS_NULL)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2: 'b'|null}
+         * @psalm-check-type-exact $m = list{'a'|'ab', 'a', 'b'|null}
          * @psalm-trace $m
          */
     }
@@ -40,7 +40,7 @@ function both_flags(string $s): void
 {
     if (preg_match('/(a)(b)?/', $s, $m, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL)) {
         /**
-         * @psalm-check-type-exact $m = array{0: list{'a'|'ab', int<0, max>}, 1: list{'a', int<0, max>}, 2: list{'b'|null, int<-1, max>}}
+         * @psalm-check-type-exact $m = list{list{'a'|'ab', int<0, max>}, list{'a', int<0, max>}, list{'b'|null, int<-1, max>}}
          * @psalm-trace $m
          */
     }
@@ -50,7 +50,7 @@ function explicit_zero_flags(string $s): void
 {
     if (preg_match('/(a)(b)?/', $s, $m, 0)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }
@@ -60,7 +60,7 @@ function flags_and_offset(string $s): void
 {
     if (preg_match('/(a)(b)?/', $s, $m, \PREG_UNMATCHED_AS_NULL, 1)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2: 'b'|null}
+         * @psalm-check-type-exact $m = list{'a'|'ab', 'a', 'b'|null}
          * @psalm-trace $m
          */
     }

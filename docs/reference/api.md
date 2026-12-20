@@ -475,7 +475,7 @@ echo $analysis->proof->value, PHP_EOL;        // proven
 echo $analysis->witness->render(), PHP_EOL;   // "a" x n . "!b"
 echo $analysis->score, PHP_EOL;               // 10
 echo $analysis->confidence->value, PHP_EOL; // medium until replayed
-echo $analysis->vulnerablePart, PHP_EOL;      // a+
+echo $analysis->vulnerablePart, PHP_EOL;      // (a+)+
 echo $analysis->recommendations[0], PHP_EOL;  // Suggested fix
 
 // Optional: replay the attack on the running PCRE

@@ -30,7 +30,7 @@ function replace_callback_typed_parameter(string $s): void
 {
     preg_replace_callback('/(\d+)-(x)?/', static function (array $m): string {
         /**
-         * @psalm-check-type-exact $m = array{0: non-falsy-string, 1: non-empty-string, 2?: 'x'}
+         * @psalm-check-type-exact $m = list{0: non-falsy-string, 1: non-empty-string, 2?: 'x'}
          * @psalm-trace $m
          */
         return $m[1];
@@ -41,7 +41,7 @@ function replace_callback_untyped_parameter(string $s): void
 {
     preg_replace_callback('/(\d+)-(x)?/', static function ($m): string {
         /**
-         * @psalm-check-type-exact $m = array{0: non-falsy-string, 1: non-empty-string, 2?: 'x'}
+         * @psalm-check-type-exact $m = list{0: non-falsy-string, 1: non-empty-string, 2?: 'x'}
          * @psalm-trace $m
          */
         return $m[1];
@@ -52,7 +52,7 @@ function replace_callback_with_flags(string $s): void
 {
     preg_replace_callback('/(a)/', static function (array $m): string {
         /**
-         * @psalm-check-type-exact $m = array{0: list{'a', int<0, max>}, 1: list{'a', int<0, max>}}
+         * @psalm-check-type-exact $m = list{list{'a', int<0, max>}, list{'a', int<0, max>}}
          * @psalm-trace $m
          */
         return $m[1][0];
@@ -63,7 +63,7 @@ function replace_callback_named_arguments(string $s): void
 {
     preg_replace_callback(callback: static function (array $m): string {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a', 1: 'a'}
+         * @psalm-check-type-exact $m = list{'a', 'a'}
          * @psalm-trace $m
          */
         return $m[1];
@@ -74,7 +74,7 @@ function replace_callback_around_a_quoted_text(string $x, string $s): void
 {
     preg_replace_callback('/(\d+)' . preg_quote($x, '/') . '/', static function (array $m): string {
         /**
-         * @psalm-check-type-exact $m = array{0: non-empty-string, 1: non-empty-string}
+         * @psalm-check-type-exact $m = list{non-empty-string, non-empty-string}
          * @psalm-trace $m
          */
         return $m[1];
@@ -86,7 +86,7 @@ function replace_callback_pattern_held_by_a_variable(string $s): void
     $pattern = '/(a)(b)?/';
     preg_replace_callback($pattern, static function (array $m): string {
         /**
-         * @psalm-check-type-exact $m = array{0: list{'a'|'ab', int<0, max>}, 1: list{'a', int<0, max>}, 2: list{'b'|null, int<-1, max>}}
+         * @psalm-check-type-exact $m = list{list{'a'|'ab', int<0, max>}, list{'a', int<0, max>}, list{'b'|null, int<-1, max>}}
          * @psalm-trace $m
          */
         return '';
@@ -114,7 +114,7 @@ function replace_callback_in_a_loop(array $subjects): void
     foreach ($subjects as $s) {
         preg_replace_callback('/(a)/', static function (array $m): string {
             /**
-             * @psalm-check-type-exact $m = array{0: 'a', 1: 'a'}
+             * @psalm-check-type-exact $m = list{'a', 'a'}
              * @psalm-trace $m
              */
             return $m[1];

@@ -24,6 +24,7 @@ use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Psalm\Type\Atomic\TKeyedArray;
 use Psalm\Type\Union;
 
 /**
@@ -33,8 +34,9 @@ use Psalm\Type\Union;
  * combiner reads numeric-string|'a' as numeric-string, so where PHPStan
  * writes numeric-string Psalm gets non-falsy-string when every value is
  * truthy, else non-empty-string. The cases of a split pattern are merged key
- * by key into one array shape. The array $matches is a sealed shape, not a
- * list; an offset pair is a list.
+ * by key into one array shape. The array $matches is a sealed list where PHP
+ * writes one, for a pattern whose keys no name and no mark gives, whatever
+ * the flags, and a sealed shape otherwise; an offset pair is a list.
  *
  * Each row's type is exact (each contains the other) and holds what the
  * engine writes for its subjects; the parity corpus is replayed on it too.
@@ -56,10 +58,14 @@ final class MatchesTypeTest extends TestCase
         $built = MatchesType::ofMatch(self::shape($pattern), $flags);
 
         $this->assertExactly($expected, $built);
+        $written = [];
         foreach ($subjects as $subject) {
             $this->assertSame(1, preg_match($pattern, $subject, $matches, $flags), \sprintf('%s does not match %s: the row is wrong.', $pattern, json_encode($subject)));
             $this->assertHolds($built, $matches, \sprintf('%s on %s with flags %d', $pattern, json_encode($subject), $flags));
+            $written[] = $matches;
         }
+
+        $this->assertListWhereWritten($built, $written, $pattern, $flags);
     }
 
     /**
@@ -72,10 +78,19 @@ final class MatchesTypeTest extends TestCase
         $built = MatchesType::ofMatchAll(self::shape($pattern), $flags);
 
         $this->assertExactly($expected, $built);
+        $setOrder = \PREG_SET_ORDER === ($flags & 0xFF);
+        $written = [];
         foreach ($subjects as $subject) {
             $this->assertNotFalse(preg_match_all($pattern, $subject, $matches, $flags));
             $this->assertHolds($built, $matches, \sprintf('preg_match_all %s on %s with flags %d', $pattern, json_encode($subject), $flags));
+            // Under PREG_SET_ORDER, the array of each match; under PREG_PATTERN_ORDER, the array of the lists.
+            foreach ($setOrder ? $matches : [$matches] as $array) {
+                $this->assertIsArray($array);
+                $written[] = $array;
+            }
         }
+
+        $this->assertListWhereWritten($setOrder ? self::listValue($built) : $built, $written, 'preg_match_all '.$pattern, $flags);
     }
 
     #[Test]
@@ -95,7 +110,7 @@ final class MatchesTypeTest extends TestCase
         }
 
         // preg_match('/(a)|(b)/', 'a', $m) -> ['a', 'a']; on 'b' -> ['b', '', 'b']: key 1 is written on every match.
-        $this->assertExactly("array{0: 'a'|'b', 1: ''|'a', 2?: 'b'}", MatchesType::ofMatch($shape, 0));
+        $this->assertExactly("list{0: 'a'|'b', 1: ''|'a', 2?: 'b'}", MatchesType::ofMatch($shape, 0));
     }
 
     /**
@@ -282,24 +297,24 @@ final class MatchesTypeTest extends TestCase
     public static function provideMatchTypes(): iterable
     {
         // preg_match('/(a)(b)?/', 'a', $m) -> ['a', 'a']; on 'ab' -> ['ab', 'a', 'b'] (PHP 8.4.26)
-        yield 'literals, a trailing optional group left out' => ['pattern' => '/(a)(b)?/', 'flags' => 0, 'expected' => "array{0: 'a'|'ab', 1: 'a', 2?: 'b'}", 'subjects' => ['a', 'ab']];
+        yield 'literals, a trailing optional group left out' => ['pattern' => '/(a)(b)?/', 'flags' => 0, 'expected' => "list{0: 'a'|'ab', 1: 'a', 2?: 'b'}", 'subjects' => ['a', 'ab']];
         // with PREG_UNMATCHED_AS_NULL on 'a' -> ['a', 'a', null]
-        yield 'null under PREG_UNMATCHED_AS_NULL' => ['pattern' => '/(a)(b)?/', 'flags' => \PREG_UNMATCHED_AS_NULL, 'expected' => "array{0: 'a'|'ab', 1: 'a', 2: 'b'|null}", 'subjects' => ['a', 'ab']];
+        yield 'null under PREG_UNMATCHED_AS_NULL' => ['pattern' => '/(a)(b)?/', 'flags' => \PREG_UNMATCHED_AS_NULL, 'expected' => "list{'a'|'ab', 'a', 'b'|null}", 'subjects' => ['a', 'ab']];
         // with PREG_OFFSET_CAPTURE on 'ab' -> [['ab', 0], ['a', 0], ['b', 1]]
-        yield 'offset pairs' => ['pattern' => '/(a)(b)?/', 'flags' => \PREG_OFFSET_CAPTURE, 'expected' => "array{0: list{'a'|'ab', int<0, max>}, 1: list{'a', int<0, max>}, 2?: list{'b', int<-1, max>}}", 'subjects' => ['a', 'ab']];
+        yield 'offset pairs' => ['pattern' => '/(a)(b)?/', 'flags' => \PREG_OFFSET_CAPTURE, 'expected' => "list{0: list{'a'|'ab', int<0, max>}, 1: list{'a', int<0, max>}, 2?: list{'b', int<-1, max>}}", 'subjects' => ['a', 'ab']];
         // with both on 'a' -> [['a', 0], ['a', 0], [null, -1]]
-        yield 'offset pairs holding null' => ['pattern' => '/(a)(b)?/', 'flags' => \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL, 'expected' => "array{0: list{'a'|'ab', int<0, max>}, 1: list{'a', int<0, max>}, 2: list{'b'|null, int<-1, max>}}", 'subjects' => ['a', 'ab']];
+        yield 'offset pairs holding null' => ['pattern' => '/(a)(b)?/', 'flags' => \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL, 'expected' => "list{list{'a'|'ab', int<0, max>}, list{'a', int<0, max>}, list{'b'|null, int<-1, max>}}", 'subjects' => ['a', 'ab']];
         // preg_match('/(z)?(a)/', 'a', $m) -> ['a', '', 'a']
-        yield 'unset group before a set one reads empty' => ['pattern' => '/(z)?(a)/', 'flags' => 0, 'expected' => "array{0: 'a'|'za', 1: ''|'z', 2: 'a'}", 'subjects' => ['a', 'za']];
+        yield 'unset group before a set one reads empty' => ['pattern' => '/(z)?(a)/', 'flags' => 0, 'expected' => "list{'a'|'za', ''|'z', 'a'}", 'subjects' => ['a', 'za']];
         yield 'digits never falsy become non-falsy-string' => ['pattern' => '/(?<y>\d{4})-(?<m>\d\d)?/', 'flags' => 0, 'expected' => 'array{0: non-falsy-string, y: non-falsy-string, 1: non-falsy-string, m?: non-falsy-string, 2?: non-falsy-string}', 'subjects' => ['2026-10', '2026-']];
-        yield 'digits that may be 0' => ['pattern' => '/(\d+)/', 'flags' => 0, 'expected' => 'array{0: non-empty-string, 1: non-empty-string}', 'subjects' => ['0', '42']];
+        yield 'digits that may be 0' => ['pattern' => '/(\d+)/', 'flags' => 0, 'expected' => 'list{non-empty-string, non-empty-string}', 'subjects' => ['0', '42']];
         yield 'non-falsy text' => ['pattern' => '/(?<n>a+)(b)/', 'flags' => 0, 'expected' => "array{0: non-falsy-string, n: non-falsy-string, 1: non-falsy-string, 2: 'b'}", 'subjects' => ['ab', 'aab']];
-        yield 'non-empty text' => ['pattern' => '/(.+)/', 'flags' => 0, 'expected' => 'array{0: non-empty-string, 1: non-empty-string}', 'subjects' => ['0', 'xy']];
-        yield 'unknown text' => ['pattern' => '/(\w*)/', 'flags' => 0, 'expected' => 'array{0: string, 1: string}', 'subjects' => ['', 'ab']];
-        yield 'empty group' => ['pattern' => '/()/', 'flags' => 0, 'expected' => "array{0: '', 1: ''}", 'subjects' => ['']];
-        yield 'no group' => ['pattern' => '/abc/', 'flags' => 0, 'expected' => "array{0: 'abc'}", 'subjects' => ['abc']];
-        yield 'utf-8 literal' => ['pattern' => '/(é)/u', 'flags' => 0, 'expected' => "array{0: 'é', 1: 'é'}", 'subjects' => ['é']];
-        yield 'quote in a literal' => ['pattern' => "/(it's)/", 'flags' => 0, 'expected' => "array{0: 'it\\'s', 1: 'it\\'s'}", 'subjects' => ["it's"]];
+        yield 'non-empty text' => ['pattern' => '/(.+)/', 'flags' => 0, 'expected' => 'list{non-empty-string, non-empty-string}', 'subjects' => ['0', 'xy']];
+        yield 'unknown text' => ['pattern' => '/(\w*)/', 'flags' => 0, 'expected' => 'list{string, string}', 'subjects' => ['', 'ab']];
+        yield 'empty group' => ['pattern' => '/()/', 'flags' => 0, 'expected' => "list{'', ''}", 'subjects' => ['']];
+        yield 'no group' => ['pattern' => '/abc/', 'flags' => 0, 'expected' => "list{'abc'}", 'subjects' => ['abc']];
+        yield 'utf-8 literal' => ['pattern' => '/(é)/u', 'flags' => 0, 'expected' => "list{'é', 'é'}", 'subjects' => ['é']];
+        yield 'quote in a literal' => ['pattern' => "/(it's)/", 'flags' => 0, 'expected' => "list{'it\\'s', 'it\\'s'}", 'subjects' => ["it's"]];
         // preg_match('/a(*MARK:x)|b(*MARK:y)/', 'b', $m) -> ['b', 'MARK' => 'y']
         yield 'marks a verb leaves' => ['pattern' => '/a(*MARK:x)|b(*MARK:y)/', 'flags' => 0, 'expected' => "array{0: 'a'|'b', MARK?: 'x'|'y'}", 'subjects' => ['a', 'b']];
         yield 'marks a verb leaves, plain beside offset pairs' => ['pattern' => '/a(*MARK:x)|b(*MARK:y)/', 'flags' => \PREG_OFFSET_CAPTURE, 'expected' => "array{0: list{'a'|'b', int<0, max>}, MARK?: 'x'|'y'}", 'subjects' => ['a', 'b']];
@@ -310,17 +325,17 @@ final class MatchesTypeTest extends TestCase
         yield 'shared name, one group always set' => ['pattern' => '/(?J)(?<n>a)(?<n>z)?(c)/', 'flags' => 0, 'expected' => "array{0: 'ac'|'azc', n: 'a'|'z', 1: 'a', 2: ''|'z', 3: 'c'}", 'subjects' => ['ac', 'azc']];
         // preg_match('/(?J)(?<n>a)|(?<n>b)/', 'a', $m) -> ['a', 'n' => 'a', 'a']; on 'b' -> ['b', 'n' => 'b', '', 'b']
         yield 'shared name, split pattern, cases merged key by key' => ['pattern' => '/(?J)(?<n>a)|(?<n>b)/', 'flags' => 0, 'expected' => "array{0: 'a'|'b', n: 'a'|'b', 1: ''|'a', 2?: 'b'}", 'subjects' => ['a', 'b']];
-        yield 'branch reset' => ['pattern' => '/(?|(a)|(b))/', 'flags' => 0, 'expected' => "array{0: 'a'|'b', 1: 'a'|'b'}", 'subjects' => ['a', 'b']];
+        yield 'branch reset' => ['pattern' => '/(?|(a)|(b))/', 'flags' => 0, 'expected' => "list{'a'|'b', 'a'|'b'}", 'subjects' => ['a', 'b']];
         yield 'no auto capture' => ['pattern' => '/(a)(?<x>b)/n', 'flags' => 0, 'expected' => "array{0: 'ab', x: 'b', 1: 'b'}", 'subjects' => ['ab']];
         // preg_match('/(?!(b))a/', 'a', $m, PREG_UNMATCHED_AS_NULL) -> ['a', null]; without the flag -> ['a']
-        yield 'group no match sets, last' => ['pattern' => '/(?!(b))a/', 'flags' => 0, 'expected' => "array{0: 'a'}", 'subjects' => ['a']];
-        yield 'group no match sets, last, as null' => ['pattern' => '/(?!(b))a/', 'flags' => \PREG_UNMATCHED_AS_NULL, 'expected' => "array{0: 'a', 1: null}", 'subjects' => ['a']];
+        yield 'group no match sets, last' => ['pattern' => '/(?!(b))a/', 'flags' => 0, 'expected' => "list{'a'}", 'subjects' => ['a']];
+        yield 'group no match sets, last, as null' => ['pattern' => '/(?!(b))a/', 'flags' => \PREG_UNMATCHED_AS_NULL, 'expected' => "list{'a', null}", 'subjects' => ['a']];
         // preg_match('/(a)|(b)/', 'b', $m, PREG_OFFSET_CAPTURE) -> [['b', 0], ['', -1], ['b', 0]]: the pairs of the cases merge element by element
-        yield 'offset pairs of a split pattern, cases merged key by key' => ['pattern' => '/(a)|(b)/', 'flags' => \PREG_OFFSET_CAPTURE, 'expected' => "array{0: list{'a'|'b', int<0, max>}, 1: list{''|'a', int<-1, max>}, 2?: list{'b', int<0, max>}}", 'subjects' => ['a', 'b']];
+        yield 'offset pairs of a split pattern, cases merged key by key' => ['pattern' => '/(a)|(b)/', 'flags' => \PREG_OFFSET_CAPTURE, 'expected' => "list{0: list{'a'|'b', int<0, max>}, 1: list{''|'a', int<-1, max>}, 2?: list{'b', int<0, max>}}", 'subjects' => ['a', 'b']];
         // preg_match('/(\p{L}{0})/u', 'x', $m) -> ['', '']: a group that matches nothing but the empty string reads ''
-        yield 'empty group whose values are not listed' => ['pattern' => '/(\p{L}{0})/u', 'flags' => 0, 'expected' => "array{0: '', 1: ''}", 'subjects' => ['', 'x']];
+        yield 'empty group whose values are not listed' => ['pattern' => '/(\p{L}{0})/u', 'flags' => 0, 'expected' => "list{'', ''}", 'subjects' => ['', 'x']];
         // Past 16 values, a group's facts: (a|b|...|q) reads non-falsy-string
-        yield 'seventeen values' => ['pattern' => '/(a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q)/', 'flags' => 0, 'expected' => 'array{0: non-falsy-string, 1: non-falsy-string}', 'subjects' => ['a', 'q']];
+        yield 'seventeen values' => ['pattern' => '/(a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q)/', 'flags' => 0, 'expected' => 'list{non-falsy-string, non-falsy-string}', 'subjects' => ['a', 'q']];
         // preg_match("/a(*MARK:x\ty)/", 'a', $m) -> ['a', 'MARK' => "x\ty"]: a name no issue can print legibly reads non-empty-string
         yield 'mark name with a control character' => ['pattern' => "/a(*MARK:x\ty)/", 'flags' => 0, 'expected' => "array{0: 'a', MARK?: non-empty-string}", 'subjects' => ['a']];
     }
@@ -331,19 +346,19 @@ final class MatchesTypeTest extends TestCase
     public static function provideMatchAllTypes(): iterable
     {
         // preg_match_all('/(a)(b)?/', 'a ab', $m) -> [['a', 'ab'], ['a', 'a'], ['', 'b']]; on 'x' -> [[], [], []] (PHP 8.4.26)
-        yield 'pattern order' => ['pattern' => '/(a)(b)?/', 'flags' => \PREG_PATTERN_ORDER, 'expected' => "array{0: list<'a'|'ab'>, 1: list<'a'>, 2: list<''|'b'>}", 'subjects' => ['a ab', 'x']];
-        yield 'pattern order when flags are 0' => ['pattern' => '/(a)(b)?/', 'flags' => 0, 'expected' => "array{0: list<'a'|'ab'>, 1: list<'a'>, 2: list<''|'b'>}", 'subjects' => ['a ab', 'x']];
-        yield 'pattern order, null' => ['pattern' => '/(a)(b)?/', 'flags' => \PREG_PATTERN_ORDER | \PREG_UNMATCHED_AS_NULL, 'expected' => "array{0: list<'a'|'ab'>, 1: list<'a'>, 2: list<'b'|null>}", 'subjects' => ['a ab', 'x']];
-        yield 'pattern order, offsets' => ['pattern' => '/(a)(b)?/', 'flags' => \PREG_PATTERN_ORDER | \PREG_OFFSET_CAPTURE, 'expected' => "array{0: list<list{'a'|'ab', int<0, max>}>, 1: list<list{'a', int<0, max>}>, 2: list<list{''|'b', int<-1, max>}>}", 'subjects' => ['a ab', 'x']];
+        yield 'pattern order' => ['pattern' => '/(a)(b)?/', 'flags' => \PREG_PATTERN_ORDER, 'expected' => "list{list<'a'|'ab'>, list<'a'>, list<''|'b'>}", 'subjects' => ['a ab', 'x']];
+        yield 'pattern order when flags are 0' => ['pattern' => '/(a)(b)?/', 'flags' => 0, 'expected' => "list{list<'a'|'ab'>, list<'a'>, list<''|'b'>}", 'subjects' => ['a ab', 'x']];
+        yield 'pattern order, null' => ['pattern' => '/(a)(b)?/', 'flags' => \PREG_PATTERN_ORDER | \PREG_UNMATCHED_AS_NULL, 'expected' => "list{list<'a'|'ab'>, list<'a'>, list<'b'|null>}", 'subjects' => ['a ab', 'x']];
+        yield 'pattern order, offsets' => ['pattern' => '/(a)(b)?/', 'flags' => \PREG_PATTERN_ORDER | \PREG_OFFSET_CAPTURE, 'expected' => "list{list<list{'a'|'ab', int<0, max>}>, list<list{'a', int<0, max>}>, list<list{''|'b', int<-1, max>}>}", 'subjects' => ['a ab', 'x']];
         // preg_match_all('/a(*MARK:x)|b(*MARK:y)/', 'ab', $m) -> [['a', 'b'], 'MARK' => ['x', 'y']]
         yield 'pattern order, marks keyed by match' => ['pattern' => '/a(*MARK:x)|b(*MARK:y)/', 'flags' => \PREG_PATTERN_ORDER, 'expected' => "array{0: list<'a'|'b'>, MARK?: array<int, 'x'|'y'>}", 'subjects' => ['ab', 'z']];
         yield 'pattern order, group named MARK beside a verb' => ['pattern' => '/(?<MARK>a)(*MARK:m)/', 'flags' => \PREG_PATTERN_ORDER, 'expected' => "array{0: list<'a'>, MARK: list<'a'>|array<int, 'm'>, 1: list<'a'>}", 'subjects' => ['aa', 'z']];
         // preg_match_all('/(?J)(?<n>a)|(?<n>b)/', 'ab', $m) -> n => ['', 'b']: the list of the highest-numbered group
         yield 'pattern order, shared name' => ['pattern' => '/(?J)(?<n>a)|(?<n>b)/', 'flags' => \PREG_PATTERN_ORDER, 'expected' => "array{0: list<'a'|'b'>, n: list<''|'b'>, 1: list<''|'a'>, 2: list<''|'b'>}", 'subjects' => ['ab', 'z']];
-        yield 'set order' => ['pattern' => '/(a)(b)?/', 'flags' => \PREG_SET_ORDER, 'expected' => "list<array{0: 'a'|'ab', 1: 'a', 2?: 'b'}>", 'subjects' => ['a ab', 'x']];
-        yield 'set order, offsets' => ['pattern' => '/(a)(b)?/', 'flags' => \PREG_SET_ORDER | \PREG_OFFSET_CAPTURE, 'expected' => "list<array{0: list{'a'|'ab', int<0, max>}, 1: list{'a', int<0, max>}, 2?: list{'b', int<-1, max>}}>", 'subjects' => ['a ab', 'x']];
+        yield 'set order' => ['pattern' => '/(a)(b)?/', 'flags' => \PREG_SET_ORDER, 'expected' => "list<list{0: 'a'|'ab', 1: 'a', 2?: 'b'}>", 'subjects' => ['a ab', 'x']];
+        yield 'set order, offsets' => ['pattern' => '/(a)(b)?/', 'flags' => \PREG_SET_ORDER | \PREG_OFFSET_CAPTURE, 'expected' => "list<list{0: list{'a'|'ab', int<0, max>}, 1: list{'a', int<0, max>}, 2?: list{'b', int<-1, max>}}>", 'subjects' => ['a ab', 'x']];
         // preg_match_all('/(a)|(b)/', 'ab', $m, PREG_SET_ORDER) -> [['a', 'a'], ['b', '', 'b']]
-        yield 'set order of a split pattern, cases merged key by key' => ['pattern' => '/(a)|(b)/', 'flags' => \PREG_SET_ORDER, 'expected' => "list<array{0: 'a'|'b', 1: ''|'a', 2?: 'b'}>", 'subjects' => ['ab', 'x']];
+        yield 'set order of a split pattern, cases merged key by key' => ['pattern' => '/(a)|(b)/', 'flags' => \PREG_SET_ORDER, 'expected' => "list<list{0: 'a'|'b', 1: ''|'a', 2?: 'b'}>", 'subjects' => ['ab', 'x']];
     }
 
     /**
@@ -377,6 +392,47 @@ final class MatchesTypeTest extends TestCase
         PsalmTypes::codebase();
 
         return (new CaptureShapeAnalyzer(PcreTarget::runtime()))->analyze(RegexParser::create()->parse($pattern));
+    }
+
+    /**
+     * Whether the type is one array shape that is a list.
+     */
+    private static function isAList(Union $type): bool
+    {
+        $atomics = array_values($type->getAtomicTypes());
+
+        return 1 === \count($atomics) && $atomics[0] instanceof TKeyedArray && $atomics[0]->is_list;
+    }
+
+    /**
+     * What each entry of a list holds.
+     */
+    private static function listValue(Union $type): Union
+    {
+        $atomics = array_values($type->getAtomicTypes());
+        if (1 !== \count($atomics) || !$atomics[0] instanceof TKeyedArray || !$atomics[0]->is_list) {
+            throw new \LogicException(\sprintf('%s is no list.', $type->getId()));
+        }
+
+        return $atomics[0]->getGenericValueType();
+    }
+
+    /**
+     * A list where PHP writes one: every array the engine wrote is a list
+     * where the type is one, and one at least has a key a name or a mark
+     * gives where it is not.
+     *
+     * @param list<array<array-key, mixed>> $written
+     */
+    private function assertListWhereWritten(Union $type, array $written, string $call, int $flags): void
+    {
+        $this->assertNotSame([], $written, $call.': the row writes no array.');
+        $lists = array_map(array_is_list(...), $written);
+        if (self::isAList($type)) {
+            $this->assertNotContains(false, $lists, \sprintf('%s with flags %d typed %s, and wrote %s.', $call, $flags, $type->getId(), json_encode($written)));
+        } else {
+            $this->assertContains(false, $lists, \sprintf('%s with flags %d typed %s, no list, and wrote only lists: %s.', $call, $flags, $type->getId(), json_encode($written)));
+        }
     }
 
     private function assertExactly(string $expected, Union $built): void

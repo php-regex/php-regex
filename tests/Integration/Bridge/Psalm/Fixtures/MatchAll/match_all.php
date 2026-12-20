@@ -28,7 +28,7 @@ function pattern_order_by_default(string $s): void
     preg_match_all('/(a)(b)?/', $s, $m);
 
     /**
-     * @psalm-check-type-exact $m = array{0: list<'a'|'ab'>, 1: list<'a'>, 2: list<''|'b'>}
+     * @psalm-check-type-exact $m = list{list<'a'|'ab'>, list<'a'>, list<''|'b'>}
      * @psalm-trace $m
      */
 }
@@ -38,7 +38,7 @@ function pattern_order_named(string $s): void
     preg_match_all('/(a)(b)?/', $s, $m, \PREG_PATTERN_ORDER);
 
     /**
-     * @psalm-check-type-exact $m = array{0: list<'a'|'ab'>, 1: list<'a'>, 2: list<''|'b'>}
+     * @psalm-check-type-exact $m = list{list<'a'|'ab'>, list<'a'>, list<''|'b'>}
      * @psalm-trace $m
      */
 }
@@ -48,7 +48,7 @@ function pattern_order_unmatched_as_null(string $s): void
     preg_match_all('/(a)(b)?/', $s, $m, \PREG_PATTERN_ORDER | \PREG_UNMATCHED_AS_NULL);
 
     /**
-     * @psalm-check-type-exact $m = array{0: list<'a'|'ab'>, 1: list<'a'>, 2: list<'b'|null>}
+     * @psalm-check-type-exact $m = list{list<'a'|'ab'>, list<'a'>, list<'b'|null>}
      * @psalm-trace $m
      */
 }
@@ -58,7 +58,7 @@ function set_order(string $s): void
     preg_match_all('/(a)(b)?/', $s, $m, \PREG_SET_ORDER);
 
     /**
-     * @psalm-check-type-exact $m = list<array{0: 'a'|'ab', 1: 'a', 2?: 'b'}>
+     * @psalm-check-type-exact $m = list<list{0: 'a'|'ab', 1: 'a', 2?: 'b'}>
      * @psalm-trace $m
      */
 }
@@ -68,7 +68,7 @@ function set_order_with_offsets(string $s): void
     preg_match_all('/(a)(b)?/', $s, $m, \PREG_SET_ORDER | \PREG_OFFSET_CAPTURE);
 
     /**
-     * @psalm-check-type-exact $m = list<array{0: list{'a'|'ab', int<0, max>}, 1: list{'a', int<0, max>}, 2?: list{'b', int<-1, max>}}>
+     * @psalm-check-type-exact $m = list<list{0: list{'a'|'ab', int<0, max>}, 1: list{'a', int<0, max>}, 2?: list{'b', int<-1, max>}}>
      * @psalm-trace $m
      */
 }
@@ -89,7 +89,7 @@ function set_order_of_a_split_pattern_merges_the_cases_key_by_key(string $s): vo
     preg_match_all('/(a)|(b)/', $s, $m, \PREG_SET_ORDER);
 
     /**
-     * @psalm-check-type-exact $m = list<array{0: 'a'|'b', 1: ''|'a', 2?: 'b'}>
+     * @psalm-check-type-exact $m = list<list{0: 'a'|'b', 1: ''|'a', 2?: 'b'}>
      * @psalm-trace $m
      */
 }
@@ -113,7 +113,7 @@ function negative_offset(string $s): void
     preg_match_all('/(a)/', $s, $m, \PREG_PATTERN_ORDER, -10);
 
     /**
-     * @psalm-check-type-exact $m = array{0: list<'a'>, 1: list<'a'>}
+     * @psalm-check-type-exact $m = list{list<'a'>, list<'a'>}
      * @psalm-trace $m
      */
 }
@@ -124,7 +124,7 @@ function zero_offset_named(string $s): void
     preg_match_all(pattern: '/(a)/', subject: $s, matches: $m, offset: 0);
 
     /**
-     * @psalm-check-type-exact $m = array{0: list<'a'>, 1: list<'a'>}
+     * @psalm-check-type-exact $m = list{list<'a'>, list<'a'>}
      * @psalm-trace $m
      */
 }
@@ -182,7 +182,7 @@ function call_as_a_condition(string $s): void
     // preg_match_all('/(a)/', 'x', $m) -> 0, $m = [[], []] (PHP 8.4.26).
     if (!preg_match_all('/(a)/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: list<'a'>, 1: list<'a'>}
+         * @psalm-check-type-exact $m = list{list<'a'>, list<'a'>}
          * @psalm-trace $m
          */
     }

@@ -92,7 +92,7 @@ Recursion : 100000
   Mode       : THEORETICAL
   Confidence : MEDIUM
   Attack: "a" x n . "!"
-  Hotspot:   1-3
+  Hotspot:   0-5
 
   [4/4] Explanation
 Regex matches
@@ -387,7 +387,7 @@ vendor/bin/regex analyze '/(a+)+$/' --redos-mode=confirmed   # exits 1
   Confidence : HIGH
   Attack: "a" x n . "!"
   Replayed on PCRE2 10.49: preg_match fails from length 17 (backtrack_limit 100000, JIT off).
-  Hotspot:   1-3
+  Hotspot:   0-5
 
   [4/5] Confirmation
   Status:    CONFIRMED
@@ -461,24 +461,17 @@ vendor/bin/regex debug '/(a+)+$/'
 
 **Output:**
 ```
-  [1/2] Heatmap
+  [1/1] Heatmap
   Pattern:    /(a+)+$/
-                ^^
+               ^^^^^
   Status:    Exponential backtracking (proven)
   Severity:  CRITICAL (score 10)
   Mode:      THEORETICAL
   Confidence: MEDIUM
-  Culprit:    a+
-  Trigger:    quantifier +
-  Hotspots:   2
+  Culprit:    (a+)+
+  Hotspots:   1
   Attack: "a" x n . "!"
   Input:      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!" (auto)
-
-  [2/2] Findings
-  - [MEDIUM] Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...).
-      Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking.
-  - [CRITICAL] Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++).
-      Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...).
 ```
 
 The carets under the pattern mark the hotspot. The pattern line, the error
@@ -489,9 +482,11 @@ as it is shown, counted in the columns the terminal shows: `é` takes one,
 `/a+/`, gets no carets, no `Hotspots:`, `Culprit:` or `Trigger:` line, no
 `Findings` step and no generated `Input:` (one given with `--input` is still
 shown): the proof settles the verdict, and the analysis carries nothing of
-the heuristics. With
+the heuristics. A proven risk marks the loop its attack pumps, the one
+hotspot and the culprit, and leaves out the heuristics' `Trigger:` line and
+`Findings` step: `(a+)+`, whose rounds split the run of `a`. With
 `--redos-mode=confirmed`, the `Replayed on …` or `Not reproduced on …` line
-follows the attack, a `[2/3] Confirmation` step follows the heatmap, and the
+follows the attack, a `Confirmation` step follows the heatmap, and the
 exit code follows the same rule as `analyze`.
 
 ---
@@ -1413,17 +1408,11 @@ vendor/bin/regex lint src/ --redos
       → /^(a+)+$/
     WARN Exponential backtracking (proven). Severity: CRITICAL, confidence: MEDIUM.
          ↳ Attack: "a" x n . "!"
-         ↳ The risky part is: a+
-         ↳ Hotspot offsets: 2-4
-         ↳ Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive
-           (*+) or using atomic groups (?>...).
-         ↳ Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups
-           (?>...) or possessive quantifiers (*+, ++).
+         ↳ The risky part is: (a+)+
+         ↳ Hotspot offsets: 1-6
          ↳ Suggested (verify behavior):
-             - Consider using possessive quantifiers or atomic groups to limit backtracking.
-             - Replace inner quantifiers with possessive variants or wrap them in (?>...).
-             - replace nested quantifiers like (a+)+ with atomic groups (?>a+) or possessive quantifiers a++.
-         ↳ Test with adversarial inputs like repeated strings followed by a non-matching character.
+             - Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give
+               back what it read: its rounds then read the attack one way.
     INFO Quantified capturing group 1 "(a+)" with "+": only the last iteration's capture is retained.
          ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
     WARN Nested quantifiers in capturing group 1 "(a+)" can cause catastrophic backtracking.
@@ -1455,7 +1444,7 @@ vendor/bin/regex lint src/ --redos --redos-mode=confirmed
     FAIL Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
          ↳ Attack: "a" x n . "!"
          ↳ Replayed on PCRE2 10.49: preg_match fails from length 17 (backtrack_limit 100000, JIT off).
-         ↳ The risky part is: a+
+         ↳ The risky part is: (a+)+
          ...
 
   FAIL 1 invalid patterns, 1 ReDoS errors, 1 warnings, 1 infos found, 0 optimizations.
