@@ -405,6 +405,9 @@ final class PackageManifestTest extends TestCase
             // The report of the route conflicts is written in lint's console
             // layout, and a route regex is read under the running PCRE.
             'Linter\Console\ConsoleWriter', 'Parser\Engine\LibraryPcre',
+            // A report's text is escaped as lint's, printed as written by
+            // every release of symfony/console.
+            'Linter\Formatter\TagMarkup',
         ],
         'Transpiler' => [
             'Parser\Exception\Snippet', 'Parser\Hir\CharSet', 'Parser\Hir\ClassSetProvider',

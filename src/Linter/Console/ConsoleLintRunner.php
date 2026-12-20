@@ -32,7 +32,6 @@ use PHPRegex\Linter\Parallel\ForkedWorkerPool;
 use PHPRegex\Linter\Parallel\WorkerCount;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\Text\Ascii;
-use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -63,7 +62,7 @@ final class ConsoleLintRunner
         $errors = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
         $format = Ascii::lower($request->format);
         if (!$this->formatters->has($format)) {
-            $errors->writeln(\sprintf("<error>Error: Invalid format '%s'. Supported formats: %s</error>", OutputFormatter::escape($format), implode(', ', $this->formatters->getNames())));
+            $errors->writeln(\sprintf("<error>Error: Invalid format '%s'. Supported formats: %s</error>", (new TagMarkup())->escape($format), implode(', ', $this->formatters->getNames())));
 
             return LintRunFailureException::EXIT_INVALID;
         }
@@ -152,7 +151,7 @@ final class ConsoleLintRunner
                 $output->writeln('  <bg=green;fg=white;options=bold> PASS </> <fg=gray>No regex patterns found.</>');
                 $notVerifiable = LintSummary::notVerifiable($stats);
                 if (null !== $notVerifiable) {
-                    $output->writeln('  <fg=gray>'.OutputFormatter::escape($notVerifiable).'</>');
+                    $output->writeln('  <fg=gray>'.(new TagMarkup())->escape($notVerifiable).'</>');
                 }
                 $output->writeln('');
                 ConsoleWriter::footer($output);
@@ -266,7 +265,9 @@ final class ConsoleLintRunner
     private function renderFailure(string $format, OutputInterface $output, OutputInterface $errors, LintRunFailureException $failure): void
     {
         if (self::FORMAT_CONSOLE === $format) {
-            $errors->writeln('<error>Error: '.OutputFormatter::escape($failure->getMessage()).'</error>');
+            // Escaped as every release of symfony/console prints it as
+            // written, a backslash before a "<" included.
+            $errors->writeln('<error>Error: '.(new TagMarkup())->escape($failure->getMessage()).'</error>');
 
             return;
         }

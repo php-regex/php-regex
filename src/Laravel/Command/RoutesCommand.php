@@ -31,7 +31,6 @@ use PHPRegex\Toolkit\Report\ReportMarkup;
 use PHPRegex\Toolkit\Report\SectionedReport;
 use PHPRegex\Toolkit\Routing\RouteConflictAnalyzer;
 use PHPRegex\Toolkit\Routing\RouteConflictSection;
-use Symfony\Component\Console\Formatter\OutputFormatter;
 
 /**
  * Lists the Laravel routes that have a regex constraint, validates the
@@ -230,7 +229,7 @@ final class RoutesCommand extends Command
 
         // What the routes hold is printed as written, as the Symfony reports
         // print it: a console tag stays text, a backslash a backslash.
-        $text = OutputFormatter::escape(...);
+        $text = ReportMarkup::escape(...);
 
         foreach ($routesWithConstraints as $routeInfo) {
             $methods = $text(implode('|', $routeInfo['methods']));
