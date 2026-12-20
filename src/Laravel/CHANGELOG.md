@@ -248,3 +248,6 @@ CHANGELOG
  * Under `-q`, `regex:explain`, `regex:compare` and `regex:transpile` say
    why they failed in one `Error:` line on the error output, as `regex`
    does: the run exited 1 without a word.
+ * Under `-q`, `regex:routes` and `regex:lint` say why they failed in one
+   `Error:` line on the error output (`Error: 2 issues found.`, the option
+   or setting refused), where the run exited without a word.

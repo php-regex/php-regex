@@ -128,7 +128,7 @@ final class AnalyzeCommand extends Command
 
         $io = new SymfonyStyle($input, $output);
 
-        $format = $this->resolveFormat($input, $io);
+        $format = $this->resolveFormat($input, $output, $io);
         if (null === $format) {
             return Command::INVALID;
         }
@@ -245,10 +245,19 @@ final class AnalyzeCommand extends Command
             }
         }
 
-        return $this->shouldFail($report, $failOn) ? Command::FAILURE : Command::SUCCESS;
+        if (!$this->shouldFail($report, $failOn)) {
+            return Command::SUCCESS;
+        }
+
+        // Under -q the report is silenced: what fails the run is still said.
+        if (!$json) {
+            ConsoleIo::quietError($output, 'The report holds issues --fail-on names: '.implode(', ', $failOn).'.');
+        }
+
+        return Command::FAILURE;
     }
 
-    private function resolveFormat(InputInterface $input, SymfonyStyle $io): ?string
+    private function resolveFormat(InputInterface $input, OutputInterface $output, SymfonyStyle $io): ?string
     {
         $formatValue = $input->getOption('format');
         $format = is_string($formatValue) ? strtolower(trim($formatValue, " \t\n\r\0\x0B")) : '';
@@ -258,7 +267,7 @@ final class AnalyzeCommand extends Command
         }
 
         if (!\in_array($format, [self::FORMAT_CONSOLE, self::FORMAT_JSON], true)) {
-            $io->error('The --format value must be one of: console, json.');
+            ConsoleIo::error($io, $output, 'The --format value must be one of: console, json.');
 
             return null;
         }
@@ -275,7 +284,7 @@ final class AnalyzeCommand extends Command
         if ($json) {
             ConsoleWriter::document($output, JsonDocument::error($message, $stage));
         } else {
-            $io->error($message);
+            ConsoleIo::error($io, $output, $message);
         }
 
         return Command::INVALID;

@@ -407,6 +407,9 @@ command does not list them one by one:
 Each command exits with 0 when it found nothing wrong, 1 when the patterns or
 the files it judged have a problem, and 2 when an option or the configuration
 cannot be used (see [the CLI guide](cli.md#exit-codes)).
+Under `--quiet` the report is silenced and the reason the run failed is not:
+one `Error:` line, such as `Error: 1 invalid patterns.` or
+`Error: 2 issues found.`
 
 `regex:compare --method` takes the methods of `regex compare` and Symfony's
 `regex:compare`, with the same default: `intersection` (do the two patterns

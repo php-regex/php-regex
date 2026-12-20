@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The console lint of the Symfony and Laravel bridges says why a quiet run
+   failed, as `regex lint -q` does (`Error: 1 invalid patterns.`), and
+   keeps under `-q` the error line of a run it stops or of a format it
+   does not know.
  * The hint of `regex.lint.flag.override` names the modifier the inline
    group turns off and where it is set: for `/(?-i:numeric)/i`, the `i`
    after the closing delimiter sets the flag for the whole pattern, and
