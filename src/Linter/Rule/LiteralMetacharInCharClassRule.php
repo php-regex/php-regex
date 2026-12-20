@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Linter\Rule\Support\CharClassSets;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharTypeNode;
@@ -104,6 +105,8 @@ final class LiteralMetacharInCharClassRule extends AbstractLintRule
                 $meta->value,
                 $meta->value,
             ),
+            // Most classes such as [\s*/] mean the literal: a note, no warning.
+            LintSeverity::Info,
             end: $meta->getEndPosition(),
         )];
     }

@@ -187,6 +187,15 @@ final class PatternPrinter extends AbstractNodeVisitor
      */
     private bool $inClassOfExtendedClass = false;
 
+    /**
+     * The first and the last member of the class being printed, where a
+     * hyphen is a member written bare: null outside a class, and in a class
+     * inside "(?[...])".
+     *
+     * @var array{NodeInterface, NodeInterface}|null
+     */
+    private ?array $classEdges = null;
+
     private string $delimiter = '/';
 
     private string $closingDelimiter = '/';
@@ -464,6 +473,7 @@ final class PatternPrinter extends AbstractNodeVisitor
         $this->inCharClass = false;
         $this->inExtendedClass = false;
         $this->inClassOfExtendedClass = false;
+        $this->classEdges = null;
         $this->delimiter = '/';
         $this->closingDelimiter = '/';
         $this->flags = '';
@@ -775,7 +785,13 @@ final class PatternPrinter extends AbstractNodeVisitor
             return $this->writtenSpelling($node, $value, $value);
         }
 
-        return $this->markedWritten($this->writtenSpelling($node, $this->escapeString($value), $value));
+        // A hyphen first or last in a class is a member: it needs no
+        // backslash there, "[a-z-]", unless it is the delimiter.
+        $spelled = '-' === $value && null !== $this->classEdges && \in_array($node, $this->classEdges, true) && '-' !== $this->delimiter && '-' !== $this->closingDelimiter
+            ? '-'
+            : $this->escapeString($value);
+
+        return $this->markedWritten($this->writtenSpelling($node, $spelled, $value));
     }
 
     #[\Override]
@@ -846,10 +862,12 @@ final class PatternPrinter extends AbstractNodeVisitor
     #[\Override]
     public function visitCharClass(CharClassNode $node): string
     {
-        [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass] = [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass];
+        [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass, $classEdges] = [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass, $this->classEdges];
         $this->inCharClass = true;
         $this->inClassOfExtendedClass = $inExtendedClass || $inClassOfExtendedClass;
         $this->inExtendedClass = false;
+        $parts = $node->expression instanceof AlternationNode || $node->expression instanceof SequenceNode ? $node->expression->getChildren() : [$node->expression];
+        $this->classEdges = $this->inClassOfExtendedClass || [] === $parts ? null : [$parts[0], $parts[\count($parts) - 1]];
 
         try {
             $negation = $node->isNegated ? '^' : '';
@@ -857,7 +875,7 @@ final class PatternPrinter extends AbstractNodeVisitor
 
             return '['.$negation.$members.$this->beforeClassEnd($node, $members).']';
         } finally {
-            [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass] = [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass];
+            [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass, $this->classEdges] = [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass, $classEdges];
         }
     }
 

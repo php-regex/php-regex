@@ -21,6 +21,7 @@ use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Linter\Parallel\ForkedWorkerPool;
 use PHPRegex\Linter\PatternExtractor;
 use PHPRegex\Linter\PatternOccurrence;
+use PHPRegex\Linter\PatternUse;
 use PHPRegex\Tests\Support\TemporaryProject;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -75,6 +76,31 @@ final class PatternExtractorCrossFileTest extends TestCase
             ['/^[a-z-]+$/', 'src/Patterns.php', 8, 'via Patterns::SLUG', true],
             ['/own/', 'src/other.php', 4, null, false],
         ], self::rows($occurrences, $project));
+    }
+
+    /**
+     * A constant one file replaces with and another tests a subject with is
+     * reported once, as a test, whichever file is read first.
+     *
+     * @param class-string<ExtractorInterface> $strategy
+     */
+    #[Test]
+    #[DataProvider('provideStrategiesAndWorkers')]
+    public function test_a_constant_two_files_read_keeps_the_use_that_tests(string $strategy, int $workers): void
+    {
+        if ($workers > 1 && !ForkedWorkerPool::canFork()) {
+            $workers = 1;
+        }
+
+        $patterns = "<?php\n\nnamespace App;\n\nfinal class Patterns\n{\n    public const RE = '/^a|b\$/';\n}\n";
+        $replaces = "<?php\n\npreg_replace(\\App\\Patterns::RE, '', 'x');\n";
+        $tests = "<?php\n\npreg_match(\\App\\Patterns::RE, 'x');\n";
+        foreach ([['src/A.php' => $replaces, 'src/Z.php' => $tests], ['src/A.php' => $tests, 'src/Z.php' => $replaces]] as $files) {
+            $project = $this->makeProject(['src/Patterns.php' => $patterns] + $files);
+            $occurrences = (new PatternExtractor(new $strategy([], PatternFunctionRegistry::native())))->extract([$project.'/src'], [], null, $workers);
+
+            $this->assertSame([['/^a|b$/', PatternUse::Match]], array_map(static fn (PatternOccurrence $occurrence): array => [$occurrence->pattern, $occurrence->use], $occurrences));
+        }
     }
 
     /**

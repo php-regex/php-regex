@@ -22,7 +22,8 @@ use PHPRegex\Parser\Text\Bytes;
 
 /**
  * Detects redundant inline flags and inline flags that override a global
- * modifier.
+ * modifier: a flag an inline group turned on and a later one turns off,
+ * "(?i)abc(?-i)", overrides none.
  *
  * The two rule IDs interleave per flag; keeping them in one rule preserves
  * the historical emission order.
@@ -114,12 +115,14 @@ final class InlineFlagsRule extends AbstractLintRule
                     \sprintf("Remove '-%s' from the inline flag group; it has no effect unless the flag is enabled first.", $flag),
                     end: $node->getEndPosition(),
                 );
-            } else {
+            } elseif ($this->isModifier($flag, $context)) {
+                // A flag an inline group turned on, "(?i)abc(?-i)", is
+                // turned off as "(?i:abc)" reads: no modifier is overridden.
                 $issues[] = RuleViolation::at(
                     self::ID_OVERRIDE,
                     \sprintf("Inline flag '-%s' in \"%s\"", $flag, SourceQuote::of($node, $context)),
                     $node->startPosition,
-                    \sprintf(' overrides a flag %s.', $this->originOf($flag, $context, $resetAll)),
+                    ' overrides a flag set globally.',
                     'Consider removing the outer flag or limiting it to specific groups.',
                     end: $node->getEndPosition(),
                 );
@@ -135,8 +138,17 @@ final class InlineFlagsRule extends AbstractLintRule
      */
     private function originOf(string $flag, LintContext $context, bool $resetAll): string
     {
-        return (!$resetAll || !str_contains('imnrsx', $flag)) && str_contains(NodePredicates::modifierFlags($context->pattern->flags), $flag)
+        return (!$resetAll || !str_contains('imnrsx', $flag)) && $this->isModifier($flag, $context)
             ? 'set globally'
             : 'set by an earlier inline flag group';
+    }
+
+    /**
+     * Whether the flag is a modifier of the pattern, written after its
+     * closing delimiter.
+     */
+    private function isModifier(string $flag, LintContext $context): bool
+    {
+        return str_contains(NodePredicates::modifierFlags($context->pattern->flags), $flag);
     }
 }

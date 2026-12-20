@@ -56,6 +56,7 @@ final class LintSeverityContractTest extends TestCase
         yield 'contradictory lookahead' => ['pattern' => '/(?=a)b/', 'issueId' => 'regex.lint.lookaround.impossible', 'type' => 'warning', 'severity' => LintSeverity::Warning, 'lintRules' => []];
         yield 'empty group' => ['pattern' => '/a(?:)b/', 'issueId' => 'regex.lint.group.empty', 'type' => 'warning', 'severity' => LintSeverity::Warning, 'lintRules' => []];
         // Info and Style rules are infos.
+        yield 'literal metacharacter beside a shorthand in a class' => ['pattern' => '/[\w*]/', 'issueId' => 'regex.lint.charclass.literalMetachar', 'type' => 'info', 'severity' => LintSeverity::Info, 'lintRules' => []];
         yield 'unnamed quantified capture' => ['pattern' => '/(a)+/', 'issueId' => 'regex.lint.group.quantifiedCapture', 'type' => 'info', 'severity' => LintSeverity::Info, 'lintRules' => []];
         yield 'shorthand without u, a style rule' => ['pattern' => '/\w/', 'issueId' => 'regex.lint.unicode.shorthandWithoutU', 'type' => 'info', 'severity' => LintSeverity::Style, 'lintRules' => ['unicode.shorthandWithoutU' => true]];
         yield 'single-character class, a style rule' => ['pattern' => '/[a]/', 'issueId' => 'regex.lint.charclass.single', 'type' => 'info', 'severity' => LintSeverity::Style, 'lintRules' => ['charclass.single' => true]];

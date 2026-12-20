@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Linter\PatternUse;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Parser\Lexer;
 use PHPRegex\Parser\Node\AlternationNode;
@@ -31,9 +32,13 @@ use PHPRegex\Parser\Token\TokenType;
  * An anchor binds tighter than "|": "/^a|b|c$/" is "^a" or "b" or "c$".
  * A rule about intent, never a claim the pattern is wrong: it speaks when
  * the first or the last alternative of the pattern is anchored and some
- * alternative is anchored on neither side, and leaves alone an alternation
- * whose every alternative is anchored on one side, as the trim idiom
- * "/^\s+|\s+$/".
+ * alternative is anchored on neither side, or when the first opens with an
+ * anchor and the last closes with one, "/^a|b$/", each piece free on its
+ * other side. It leaves alone two such alternatives that are the same
+ * piece written the same way apart from the anchor, as the trim idiom
+ * "/^\s+|\s+$/", and any two where the call replaces or splits: there
+ * "/^<|>$/" strips, or cuts at, either end as meant. Where the call
+ * matches, or is unknown, it speaks.
  *
  * An alternative is anchored when it opens with "^", "\A" or "\G", past
  * the options, verbs and comments before it, or closes with "$", "\z" or
@@ -120,12 +125,31 @@ final class AlternationPrecedenceRule extends AbstractLintRule
             }
         }
 
-        if (null === $bare) {
+        // With no bare alternative, the first opens with an anchor and the
+        // last closes with one: two pieces, each free on its other side, a
+        // slip where the pattern tests a subject; a replacement or a split
+        // strips, or cuts at, either end as meant.
+        if (null === $bare && (null === $start || null === $end || PatternUse::Replace === $context->pattern->use || PatternUse::Split === $context->pattern->use)) {
             return [];
         }
 
         $source = $context->pattern->source;
         $quotes = self::quotes($source, $context->pattern->flags);
+        if (null === $bare) {
+            // The trim idiom "^\s+|\s+$" anchors one piece at either end.
+            if (self::branchText($first, $start, true, $source, $quotes) === self::branchText($last, $end, false, $source, $quotes)) {
+                return [];
+            }
+
+            $message = \sprintf(
+                'An anchor holds for its own alternative only: "%s" matches whatever follows it, and "%s" whatever precedes it.',
+                self::branchText($first, null, true, $source, $quotes),
+                self::branchText($last, null, true, $source, $quotes),
+            );
+        } else {
+            $message = \sprintf('An anchor holds for its own alternative only: "%s" matches anywhere in the subject.', self::branchText($bare, null, true, $source, $quotes));
+        }
+
         $texts = [];
         foreach ($alternatives as $index => $alternative) {
             $opening = 0 === $index && null !== $start;
@@ -136,14 +160,112 @@ final class AlternationPrecedenceRule extends AbstractLintRule
         $grouped = (null === $start ? '' : self::around($first, true, $source).self::text($start[0], $source))
             .'(?:'.implode('|', $texts).')'
             .(null === $end ? '' : self::text($end[0], $source).self::around($last, false, $source));
+        $keepsOptions = (null === $start || self::keepsItsOptions($alternatives, $start, true, true))
+            && (null === $end || self::keepsItsOptions($alternatives, $end, false, null !== $start));
 
         return [new RuleViolation(
             self::ID,
-            \sprintf('An anchor holds for its own alternative only: "%s" matches anywhere in the subject.', self::branchText($bare, null, true, $source, $quotes)),
+            $message,
             $node->getStartPosition(),
-            \sprintf('If the anchors are meant for every alternative, group them: "%s".', $grouped),
+            $keepsOptions ? \sprintf('If the anchors are meant for every alternative, group them: "%s".', $grouped) : null,
             end: $node->getEndPosition(),
         )];
+    }
+
+    /**
+     * Whether the anchor the tip moves out of its alternative keeps the
+     * options it holds under: "^" and "$" hold at every line under m, and
+     * a setting of m, or a reset, inside the alternative reaches the
+     * anchor where it stands, not where the tip puts it. A setting carries
+     * on into the later branches, so "$" also holds under one an earlier
+     * branch makes; a setting on the outer level of the first branch,
+     * before its start anchor, goes out with the anchor.
+     *
+     * @param list<NodeInterface>                 $alternatives
+     * @param array{NodeInterface, NodeInterface} $anchor
+     */
+    private static function keepsItsOptions(array $alternatives, array $anchor, bool $start, bool $startMoves): bool
+    {
+        $moved = $anchor[0];
+        $alternative = $start ? $alternatives[0] : $alternatives[\count($alternatives) - 1];
+        $path = self::pathTo($alternative, $moved);
+        if (!$moved instanceof AnchorNode || null === $path) {
+            return true;
+        }
+
+        foreach ($path as $depth => $ancestor) {
+            if ($ancestor instanceof GroupNode && GroupType::InlineFlags === $ancestor->type && self::setsMultiline($ancestor)) {
+                return false;
+            }
+
+            if (!$ancestor instanceof SequenceNode || (0 === $depth && $start)) {
+                continue;
+            }
+
+            $next = $path[$depth + 1] ?? $moved;
+            foreach ($ancestor->children as $child) {
+                if ($child === $next) {
+                    break;
+                }
+
+                if (NodePredicates::isStandaloneInlineFlagsGroup($child) && self::setsMultiline($child)) {
+                    return false;
+                }
+            }
+        }
+
+        if ($start) {
+            return true;
+        }
+
+        $edge = null;
+        foreach (\array_slice($alternatives, 0, -1) as $index => $before) {
+            if (0 === $index && $startMoves) {
+                $items = self::items($before);
+                $edge = [] === $items ? null : $items[0]->getStartPosition();
+            }
+
+            foreach ($before instanceof SequenceNode ? $before->children : [$before] as $child) {
+                $carried = 0 === $index && null !== $edge && $child->getEndPosition() <= $edge;
+                if (!$carried && NodePredicates::isStandaloneInlineFlagsGroup($child) && self::setsMultiline($child)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The nodes from $node down to the parent of $target, or null when
+     * $target is not inside $node.
+     *
+     * @return list<NodeInterface>|null
+     */
+    private static function pathTo(NodeInterface $node, NodeInterface $target): ?array
+    {
+        if ($node === $target) {
+            return [];
+        }
+
+        foreach ($node->getChildren() as $child) {
+            $path = self::pathTo($child, $target);
+            if (null !== $path) {
+                return [$node, ...$path];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether the options the group sets turn m on or off, or reset them.
+     */
+    private static function setsMultiline(GroupNode $group): bool
+    {
+        $flags = (string) $group->flags;
+
+        return str_contains($flags, 'm') || str_starts_with($flags, '^');
     }
 
     /**

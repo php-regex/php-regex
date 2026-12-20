@@ -6,6 +6,12 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `PatternPrinter` writes a hyphen first or last in a class without a
+   backslash, where it is a member as written: `normalized()` prints both
+   `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a
+   hyphen the source does not hold, one an optimizer built, bare. A
+   hyphen between two members, a range end or the delimiter keeps its
+   backslash.
  * `Validation\PatternCompatibility::validSince($phpVersion)` gives the PCRE2
    release a pattern needs on a PHP version, a `PHP_VERSION_ID` or a
    version as the `php_version` option reads it: the oldest verdict of that
