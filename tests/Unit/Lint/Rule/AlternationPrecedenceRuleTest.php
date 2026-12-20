@@ -104,10 +104,40 @@ final class AlternationPrecedenceRuleTest extends TestCase
     }
 
     /**
+     * An anchor the tip would move out of the reach of an option setting m
+     * would hold elsewhere: the finding stands, without a tip.
+     */
+    #[Test]
+    #[DataProvider('provideAnchorsUnderAnOptionOfTheirBranch')]
+    public function test_the_tip_is_left_out_where_the_moved_anchor_would_lose_its_options(string $pattern, string $moved, string $subject): void
+    {
+        // Oracle, PHP 8.4 / PCRE2 10.49: the linted pattern matches the
+        // subject, the tip that moves the anchor out of its option does not.
+        $this->assertSame(1, preg_match('/'.$pattern.'/', $subject));
+        $this->assertSame(0, preg_match('/'.$moved.'/', $subject));
+
+        $violation = $this->violation('/'.$pattern.'/');
+        $this->assertInstanceOf(RuleViolation::class, $violation, $pattern);
+        $this->assertNull($violation->hint, $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, moved: string, subject: string}>
+     */
+    public static function provideAnchorsUnderAnOptionOfTheirBranch(): iterable
+    {
+        yield 'start anchor in a group setting m' => ['pattern' => '(?m:^a)|b$', 'moved' => '^(?:(?m:a)|b)$', 'subject' => "x\na"];
+        yield 'end anchor after an option setting m' => ['pattern' => '^a|(?m)b$', 'moved' => '^(?:a|(?m)b)$', 'subject' => "b\nx"];
+        yield 'end anchor after an option an earlier branch sets' => ['pattern' => '^a(?m)|b$', 'moved' => '^(?:a(?m)|b)$', 'subject' => "b\nx"];
+        yield 'start anchor after an option set in its group' => ['pattern' => '(?:(?m)^a)|b', 'moved' => '^(?:(?:(?m)a)|b)', 'subject' => "x\na"];
+    }
+
+    /**
      * @return iterable<string, array{pattern: string, flags: string, grouped: string, subject: string}>
      */
     public static function provideTipsUnderTheirFlags(): iterable
     {
+        yield 'option setting m before the start anchor, kept outside' => ['pattern' => '(?m)^a|b$', 'flags' => '', 'grouped' => '(?m)^(?:a|b)$', 'subject' => 'xb'];
         // The comment would swallow the closing parenthesis.
         yield 'extended-mode comment ending the last branch' => ['pattern' => '^a|b # c', 'flags' => 'x', 'grouped' => '^(?:a|b)', 'subject' => 'xb'];
         yield 'extended-mode comment ending a middle branch' => ['pattern' => "^a|b # c\n|c # d", 'flags' => 'x', 'grouped' => '^(?:a|b|c)', 'subject' => 'xb'];

@@ -160,14 +160,112 @@ final class AlternationPrecedenceRule extends AbstractLintRule
         $grouped = (null === $start ? '' : self::around($first, true, $source).self::text($start[0], $source))
             .'(?:'.implode('|', $texts).')'
             .(null === $end ? '' : self::text($end[0], $source).self::around($last, false, $source));
+        $keepsOptions = (null === $start || self::keepsItsOptions($alternatives, $start, true, true))
+            && (null === $end || self::keepsItsOptions($alternatives, $end, false, null !== $start));
 
         return [new RuleViolation(
             self::ID,
             $message,
             $node->getStartPosition(),
-            \sprintf('If the anchors are meant for every alternative, group them: "%s".', $grouped),
+            $keepsOptions ? \sprintf('If the anchors are meant for every alternative, group them: "%s".', $grouped) : null,
             end: $node->getEndPosition(),
         )];
+    }
+
+    /**
+     * Whether the anchor the tip moves out of its alternative keeps the
+     * options it holds under: "^" and "$" hold at every line under m, and
+     * a setting of m, or a reset, inside the alternative reaches the
+     * anchor where it stands, not where the tip puts it. A setting carries
+     * on into the later branches, so "$" also holds under one an earlier
+     * branch makes; a setting on the outer level of the first branch,
+     * before its start anchor, goes out with the anchor.
+     *
+     * @param list<NodeInterface>                 $alternatives
+     * @param array{NodeInterface, NodeInterface} $anchor
+     */
+    private static function keepsItsOptions(array $alternatives, array $anchor, bool $start, bool $startMoves): bool
+    {
+        $moved = $anchor[0];
+        $alternative = $start ? $alternatives[0] : $alternatives[\count($alternatives) - 1];
+        $path = self::pathTo($alternative, $moved);
+        if (!$moved instanceof AnchorNode || null === $path) {
+            return true;
+        }
+
+        foreach ($path as $depth => $ancestor) {
+            if ($ancestor instanceof GroupNode && GroupType::InlineFlags === $ancestor->type && self::setsMultiline($ancestor)) {
+                return false;
+            }
+
+            if (!$ancestor instanceof SequenceNode || (0 === $depth && $start)) {
+                continue;
+            }
+
+            $next = $path[$depth + 1] ?? $moved;
+            foreach ($ancestor->children as $child) {
+                if ($child === $next) {
+                    break;
+                }
+
+                if (NodePredicates::isStandaloneInlineFlagsGroup($child) && $child instanceof GroupNode && self::setsMultiline($child)) {
+                    return false;
+                }
+            }
+        }
+
+        if ($start) {
+            return true;
+        }
+
+        $edge = null;
+        foreach (\array_slice($alternatives, 0, -1) as $index => $before) {
+            if (0 === $index && $startMoves) {
+                $items = self::items($before);
+                $edge = [] === $items ? null : $items[0]->getStartPosition();
+            }
+
+            foreach ($before instanceof SequenceNode ? $before->children : [$before] as $child) {
+                $carried = 0 === $index && null !== $edge && $child->getEndPosition() <= $edge;
+                if (!$carried && NodePredicates::isStandaloneInlineFlagsGroup($child) && $child instanceof GroupNode && self::setsMultiline($child)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The nodes from $node down to the parent of $target, or null when
+     * $target is not inside $node.
+     *
+     * @return list<NodeInterface>|null
+     */
+    private static function pathTo(NodeInterface $node, NodeInterface $target): ?array
+    {
+        if ($node === $target) {
+            return [];
+        }
+
+        foreach ($node->getChildren() as $child) {
+            $path = self::pathTo($child, $target);
+            if (null !== $path) {
+                return [$node, ...$path];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether the options the group sets turn m on or off, or reset them.
+     */
+    private static function setsMultiline(GroupNode $group): bool
+    {
+        $flags = (string) $group->flags;
+
+        return str_contains($flags, 'm') || str_starts_with($flags, '^');
     }
 
     /**
