@@ -174,3 +174,18 @@ CHANGELOG
    is refused at, given with text around it to the engine and searched long
    at every start, is refused as one the engine gave up on:
    `/^(?:a{16})*(?<=b)$/` asked for 320,000 bytes or more.
+ * Repeats drawn inside repeats stop drawing their turns past 65,536 turns
+   in one draw, and take their fewest: sixteen `+` nested gave no sample,
+   after up to eleven seconds of a draw that passed the longest sample, and
+   eighty `*` nested reached a million repeats that added nothing in twenty
+   seconds. Both give a sample in a fraction of a second; a count the
+   pattern sets is still taken.
+ * A near miss asked for no length searches each edit as a sample past its
+   first two draws is: where it starts, under the caller's limits, then at
+   every other start under a share of 1,048,576 backtracking steps. The
+   bytes those other starts may read are counted too, 1,073,741,824 for one
+   near miss, past which an edit is given up on ("Search limit
+   exhausted"): `/(a{1,300})\1{1,300}$/` took 78 seconds, and
+   `/(?:a{1000}){1000}/` 162, where both are now refused in under a second.
+   A pattern `^` or `\A` anchors is searched where it starts alone, and
+   keeps its long near misses.

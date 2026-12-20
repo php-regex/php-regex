@@ -92,6 +92,15 @@ final class SampleGenerator extends AbstractNodeVisitor
     private const MAX_EMPTY_REPEATS = 1048576;
 
     /**
+     * How many turns of repeats one draw takes before a repeat whose turns
+     * are drawn takes its fewest. Repeats drawn inside repeats multiply
+     * their turns: sixteen "+" nested take two to the sixteenth on
+     * average, and a draw of them went on for seconds before it passed the
+     * longest sample. A count the pattern sets is taken whatever the turns.
+     */
+    private const MAX_DRAWN_TURNS = 65536;
+
+    /**
      * How many times, for one sample, lookaheads nothing fits are drawn again.
      */
     private const MAX_LOOKAHEAD_DRAWS = 32;
@@ -255,6 +264,18 @@ final class SampleGenerator extends AbstractNodeVisitor
     private const MAX_EDITED_BYTES = 67108864;
 
     /**
+     * How many bytes the starts past the first of the edits tried for one
+     * near miss may read, where no length is asked: the most each may
+     * read, for each start. A second or so of the interpreter's search.
+     */
+    private const MAX_SEARCHED_BYTES = 1073741824;
+
+    /**
+     * Why an edit past MAX_SEARCHED_BYTES was given up on.
+     */
+    private const SEARCH_LIMIT = 'Search limit exhausted';
+
+    /**
      * How many times the bytes of the samples found the draws in a row
      * that bring a list nothing new may hold, where the draws had
      * something to choose: the last of the samples a pattern has is met
@@ -359,6 +380,11 @@ final class SampleGenerator extends AbstractNodeVisitor
      * The repeats that added nothing, over every draw of one sample.
      */
     private int $emptyRepeats = 0;
+
+    /**
+     * The turns of repeats the draw under way took.
+     */
+    private int $turns = 0;
 
     /**
      * The checks the engine gave up on, over every draw of one sample, and
@@ -871,6 +897,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $this->lookaheadDraws = 0;
         $this->sequenceDepth = 0;
         $this->sequenceWork = 0;
+        $this->turns = 0;
         $this->accepted = false;
         $this->requiredPrefixes = [];
         $this->requiredSuffixes = [];
@@ -1008,12 +1035,13 @@ final class SampleGenerator extends AbstractNodeVisitor
 
         // Pick a random number of repetitions
         // $min and $max are guaranteed to be in the correct order
-        // by parseQuantifierRange(). Where a length is asked of the
-        // repeat, it takes the turns that hold it, past the usual most
-        // where the length asks for them.
+        // by parseQuantifierRange(); past MAX_DRAWN_TURNS in the draw, the
+        // fewest. Where a length is asked of the repeat, it takes the
+        // turns that hold it, past the usual most where the length asks
+        // for them.
         $turn = [0, null];
         if (null === $wanted) {
-            $repeats = ($min === $max) ? $min : $this->randomInt($min, $max);
+            $repeats = $min === $max || $this->turns >= self::MAX_DRAWN_TURNS ? $min : $this->randomInt($min, $max);
         } else {
             $turn = $this->plan?->range($node->node) ?? $turn;
             // With no most asked for, the turns still stop at the longest
@@ -1033,6 +1061,7 @@ final class SampleGenerator extends AbstractNodeVisitor
 
         try {
             for ($i = 0; $i < $repeats; $i++) {
+                $this->turns++;
                 $this->textAhead = $ahead + ($repeats - 1 - $i) * $each;
                 if (null !== $wanted) {
                     // What this turn holds, the turns after it counted.
@@ -1825,12 +1854,14 @@ final class SampleGenerator extends AbstractNodeVisitor
                 default => \sprintf('No near miss of %s was found: it matches every string%s that was tried.', $regex, $holding),
             }, null, ErrorCode::GenerateNoNearMiss);
         };
-        $matches = function (string $text) use ($checked, $pattern, $holding, $none, &$gaveUp, &$error, &$tried, &$triedBytes): ?bool {
+        $shared = [0, null] === $bounds;
+        $searched = 0;
+        $matches = function (string $text) use ($checked, $pattern, $holding, $none, $shared, &$gaveUp, &$error, &$tried, &$triedBytes, &$searched): ?bool {
             if ($triedBytes >= self::MAX_EDITED_BYTES) {
                 throw $none(true, $gaveUp, $error, $tried);
             }
 
-            $match = $this->matched($checked, $text);
+            $match = $shared ? $this->edited($pattern, $checked, $text, $searched) : $this->matched($checked, $text);
             $tried++;
             $triedBytes += \strlen($text);
             if (null === $match->matched) {
@@ -3363,6 +3394,82 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         return $match;
+    }
+
+    /**
+     * What the engine answers for an edit of a near miss where no length
+     * is asked: at its first start under the caller's limits, as a string
+     * past the draws a sample is owed, then at every other start under
+     * its share of MAX_CHECK_STEPS. A search that reads the string again
+     * from each start costs the square of its length: the edits of a
+     * sample of a million bytes took minutes. The engine does not count
+     * the characters a step reads, as each of "a{1000}": the bytes the
+     * other starts may read, as many as the string holds or the most a
+     * match reads, are counted for one near miss, and an edit past
+     * MAX_SEARCHED_BYTES of them is given up on.
+     *
+     * A pattern the "A" modifier, "^" or "\A" anchors has no other start;
+     * one that may read "\G", or holds a verb that moves or ends the
+     * search past a start, is searched from its first start.
+     *
+     * @param int $searched the bytes the other starts of the edits before may have read
+     */
+    private function edited(PreparedPattern $pattern, string $checked, string $text, int &$searched): PcreMatch
+    {
+        $share = self::shareOfTheLimit($text);
+        if (null === $share) {
+            return $this->matched($checked, $text);
+        }
+
+        $first = $this->engine->match($checked.'A', $text);
+        if (null === $first->matched && self::START_PAST_END === $first->error) {
+            // The match stands, its start moved past its end by "\K".
+            return new PcreMatch(true);
+        }
+        if (false !== $first->matched || str_contains($pattern->tree->flags, 'A') || self::anchored($pattern->tree)) {
+            return $first;
+        }
+
+        // The engine tries no start fewer bytes than its shortest match
+        // hold remain after, up to 65,535: PCRE2 keeps that length in two
+        // bytes, and learns none past "(*ACCEPT)" or "(*NO_START_OPT)".
+        $next = $pattern->unicode ? \strlen(mb_substr($text, 0, 1, 'UTF-8')) : 1;
+        [$fewest, $most] = $pattern->lengthRange($pattern->tree->pattern);
+        $fewest = str_contains($checked, '(*ACCEPT') || str_contains($checked, '(*NO_START_OPT') ? 0 : min($fewest, 65535);
+        $most = $pattern->readsAround() || null === $most ? \strlen($text) : min(\strlen($text), $most * ($pattern->unicode ? 4 : 1));
+        $reads = max(0, \strlen($text) - $next + 1 - $fewest) * $most;
+        if ($reads > self::MAX_SEARCHED_BYTES - $searched) {
+            return new PcreMatch(null, [], self::SEARCH_LIMIT, \PREG_BACKTRACK_LIMIT_ERROR);
+        }
+        $searched += $reads;
+
+        // A start refused at once costs two steps: "^" under "m" at each
+        // start of a million bytes is no search the engine gives up on.
+        $limits = new PcreLimits(max(2, $share->backtrackLimit), $share->recursionLimit);
+        if (str_contains($checked, '\G') || str_contains($checked, '(*COMMIT') || str_contains($checked, '(*SKIP')) {
+            return $this->matched($checked, $text, 0, $limits);
+        }
+
+        $rest = $this->engine->match($checked, $text, 0, $next, $limits);
+
+        return null === $rest->matched && self::START_PAST_END === $rest->error ? new PcreMatch(true) : $rest;
+    }
+
+    /**
+     * Whether every branch of a pattern starts with "^", outside "m", or
+     * with "\A": the engine tries its first start alone.
+     */
+    private static function anchored(RegexNode $tree): bool
+    {
+        $multiline = str_contains($tree->flags, 'm');
+        foreach ($tree->pattern instanceof AlternationNode ? $tree->pattern->alternatives : [$tree->pattern] as $branch) {
+            $first = $branch instanceof SequenceNode ? ($branch->children[0] ?? null) : $branch;
+            if (!($first instanceof AnchorNode && '^' === $first->value && !$multiline) && !($first instanceof AssertionNode && 'A' === $first->value)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
