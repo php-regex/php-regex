@@ -45,6 +45,8 @@ final class TargetEngine
      *                                                regexp searches a text from its start alone
      * @param list<string>|null $build                the command that builds what the engine runs, null
      *                                                when it runs the script as it is
+     * @param list<string>      $unicode              a command that writes the Unicode version of the
+     *                                                engine's tables, "17.0" or "16.0.0"
      */
     private function __construct(
         public readonly string $name,
@@ -52,6 +54,7 @@ final class TargetEngine
         private readonly array $probe,
         public readonly bool $searchesPastTheStart = true,
         private readonly ?array $build = null,
+        private readonly array $unicode = [],
     ) {}
 
     /**
@@ -62,7 +65,7 @@ final class TargetEngine
     {
         $binary = getenv('TRANSPILER_ORACLE_NODE') ?: 'node';
 
-        return new self('node', [$binary, __DIR__.'/javascript.mjs'], [$binary, '-e', 'new RegExp("[\\\\p{L}--[a-z]]", "dv")']);
+        return new self('node', [$binary, __DIR__.'/javascript.mjs'], [$binary, '-e', 'new RegExp("[\\\\p{L}--[a-z]]", "dv")'], unicode: [$binary, '-p', 'process.versions.unicode']);
     }
 
     /**
@@ -75,7 +78,7 @@ final class TargetEngine
     {
         $binary = getenv('TRANSPILER_ORACLE_PYTHON') ?: 'python3';
 
-        return new self('python3', [$binary, '-I', __DIR__.'/python.py'], [$binary, '-I', '-c', 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)']);
+        return new self('python3', [$binary, '-I', __DIR__.'/python.py'], [$binary, '-I', '-c', 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)'], unicode: [$binary, '-I', '-c', 'import unicodedata; print(unicodedata.unidata_version)']);
     }
 
     /**
@@ -88,7 +91,7 @@ final class TargetEngine
     {
         $binary = getenv('TRANSPILER_ORACLE_GO') ?: 'go';
 
-        return new self('go', [$binary, 'run', __DIR__.'/go.go'], [$binary, 'version'], false, [$binary, 'build', '-o', '\\' === \DIRECTORY_SEPARATOR ? 'NUL' : '/dev/null', __DIR__.'/go.go']);
+        return new self('go', [$binary, 'run', __DIR__.'/go.go'], [$binary, 'version'], false, [$binary, 'build', '-o', '\\' === \DIRECTORY_SEPARATOR ? 'NUL' : '/dev/null', __DIR__.'/go.go'], [$binary, 'run', __DIR__.'/go.go', '-unicode']);
     }
 
     /**
@@ -130,6 +133,31 @@ final class TargetEngine
         fclose($pipes[2]);
 
         return 0 === proc_close($process);
+    }
+
+    /**
+     * The Unicode version of the tables the engine reads its properties
+     * from, in three parts, "17.0.0"; null when it does not say.
+     */
+    public function unicodeVersion(): ?string
+    {
+        if ([] === $this->unicode) {
+            return null;
+        }
+
+        $process = @proc_open($this->unicode, ProcessPipes::descriptors(), $pipes);
+        if (!\is_resource($process)) {
+            return null;
+        }
+
+        [$output] = ProcessPipes::drain($pipes);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        if (0 !== proc_close($process) || 1 !== preg_match('/^(\d+)\.(\d+)(?:\.(\d+))?$/', trim($output), $parts)) {
+            return null;
+        }
+
+        return \sprintf('%d.%d.%d', $parts[1], $parts[2], $parts[3] ?? 0);
     }
 
     /**
@@ -179,7 +207,7 @@ final class TargetEngine
         $binary = getenv('TRANSPILER_ORACLE_CARGO') ?: 'cargo';
         $built = ['--quiet', '--release', '--locked', '--manifest-path', __DIR__.'/'.$project.'/Cargo.toml', '--target-dir', sys_get_temp_dir().'/php-regex-transpiler-oracle-'.$project];
 
-        return new self('rust', [$binary, 'run', ...$built], [$binary, '--version'], true, [$binary, 'build', ...$built]);
+        return new self('rust', [$binary, 'run', ...$built], [$binary, '--version'], true, [$binary, 'build', ...$built], [$binary, 'run', ...$built, '--', '--unicode']);
     }
 
     /**
