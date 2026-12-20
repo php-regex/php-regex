@@ -441,6 +441,16 @@ CHANGELOG
    which ends at once from the start, takes 35 ms on 8,000 `a` after a `b`
    from offset 1, with `pcre.jit=0`. `callsFromTheStart()` takes the offset
    the loop starts at.
+ * A call past the first is read exactly where the first call matches a
+   word of one character to eight, every way it may succeed ending after
+   that word: the next call starts there, and the witness leads with the
+   word. `/^.|\s+$/s`, which went unread in theoretical mode, is reported
+   through `preg_match_all()` (21 then 334 ms on `"!"`, 2,000 then 8,000
+   spaces and `"!"`, with `pcre.jit=0`), and so are `/^..|\s+$/s`,
+   `/\A.|\s+$/s` and `/^.|\s+$/su`. Where the first call may end on
+   matches of more than one length, as with `/^.{2,3}|\s+$/s`, or where the
+   pattern holds `\K`, after which that match may be empty, the search of
+   every match still goes unread, never proven safe.
  * The search cost lets the attempts after the run match: the search tries
    those the breaker starts, and the one at the subject's end, once every
    attempt of the run has read to its end and failed. `/\s*$/` (131, 521

@@ -233,7 +233,15 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     and searches the run with `\s+$` alone. The witness is read exactly where the first call ends
     on an empty match at the subject's start, before that character, and PHP's retry there fails on the whole
     witness, so that the second call starts right after it; a lazy `Strings::matchAll()`, which makes no retry,
-    goes one byte on, and under `u` the character must be one byte. Any other such witness stands on the replay:
+    goes one byte on, and under `u` the character must be one byte. It is read exactly too where the first call
+    matches a word of one character or more, up to eight, that ends with that character, and every way the call
+    may succeed ends after that word, so that no order of branches decides where it ends: the witness then starts
+    with that word. `/^.|\s+$/` under `s` takes 21 / 334 ms through `preg_match_all()` on `"!" . " " x n . "!"`,
+    n = 2,000 / 8,000, and `/^..|\s+$/` under `s` 21 / 332 ms with `"!!"` first. Where the call may end on matches
+    of more than one length, as `/^.{2,3}|\s+$/` and `/^(?:.|..)|\s+$/` under `s` may, the theoretical mode leaves
+    the search of every match unread, never proven safe, and so it does for a pattern that holds `\K`, after which
+    the match the first call reports may be empty: `/^.\K|\s+$/` under `s` reports an empty match after the `!`,
+    and PHP retries there. Any other such witness stands on the replay:
     confirmed mode follows the loop from the subject's start, PHP's retry included, to the first call that starts
     past that character's place, which must find no match before the breaker, and replays its attempts at a
     quarter and half-way through the run, as for `search_cost`. The cost is reported with `cause`

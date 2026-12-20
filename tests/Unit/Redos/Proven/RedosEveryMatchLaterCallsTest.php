@@ -110,11 +110,13 @@ final class RedosEveryMatchLaterCallsTest extends TestCase
 
     /**
      * The first call matches the character the second starts after, or
-     * its retry does: the model does not read that the second starts right
-     * after it, and the witness stands on the replay, which follows the
-     * loop from the subject's start. "^.??|\s+$" and "^.|\s+$" under s on
-     * "!", 2,000 then 8,000 spaces and "!": 21 then 338 and 21 then 334 ms
-     * through preg_replace().
+     * its retry does, by an order of branches or a lazy repeat the model
+     * does not read: it does not read that the second starts right after
+     * it, and the witness stands on the replay, which follows the loop from
+     * the subject's start. "^.??|\s+$" under s on "!", 2,000 then 8,000
+     * spaces and "!": 21 then 338 ms through preg_replace(); "^(?:.|..)|\s+$"
+     * under s, whose first call may match one character or two, 21 then 337
+     * ms through preg_match_all().
      */
     #[Test]
     #[DataProvider('provideLaterCallsAfterAMatch')]
@@ -143,7 +145,54 @@ final class RedosEveryMatchLaterCallsTest extends TestCase
     public static function provideLaterCallsAfterAMatch(): iterable
     {
         yield 'a retry that matches the character' => ['pattern' => '/^.??|\s+$/s'];
-        yield 'a first call that matches the character' => ['pattern' => '/^.|\s+$/s'];
+        yield 'a first call whose branches match one character or two' => ['pattern' => '/^(?:.|..)|\s+$/s'];
+    }
+
+    /**
+     * The first call ends on a match of a fixed length, all its ways to
+     * succeed ending there: the next call starts right after it, past the
+     * subject's start, and searches the run. "^.|\s+$" under s on "!",
+     * 2,000 then 8,000 spaces and "!": 21 then 334 ms through
+     * preg_match_all(); "^.." 21 then 332 ms on "!!" and the run; under u
+     * on "é", 23 then 372 ms. preg_match() stops at the first match.
+     */
+    #[Test]
+    #[DataProvider('provideLaterCallsAfterAFirstMatchOfFixedLength')]
+    public function test_every_match_search_cost_is_reported_where_a_later_call_follows_a_first_match_of_fixed_length(string $pattern, string $first): void
+    {
+        $engine = PcreInterpreter::pattern($pattern);
+        $analyzer = new RedosAnalyzer();
+        $analysis = $analyzer->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Linear], [$analysis->proof, $analysis->complexity], $pattern);
+        $this->assertNull($analysis->searchCost, $pattern.': preg_match() stops at the first match.');
+        $cost = $analysis->everyMatchSearchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $cost, $pattern);
+        $this->assertSame([SearchCostCause::UnanchoredSearch, ' ', null], [$cost->cause, $cost->run, $cost->replayed], $pattern);
+        $this->assertSame($first, substr($cost->prefix, 0, \strlen($first)), $pattern.': the witness leads with the first match.');
+        $this->assertFalse($analysis->isProvenSafe(), $pattern);
+
+        // Oracle: the first call matches the head of the prefix, and the
+        // loop of every match is quadratic on the witness.
+        $this->assertSame(1, preg_match($engine, $cost->build(2000), $matches, \PREG_OFFSET_CAPTURE), 'Oracle: '.$pattern.' finds no match in its witness.');
+        $this->assertSame([$first, 0], $matches[0], 'Oracle: the first call of '.$pattern.' matches something else.');
+        $this->assertLoopIsQuadratic($engine, $pattern.' on its witness', $cost->build(2000), $cost->build(8000));
+
+        $replayed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->everyMatchSearchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $replayed, $pattern.' in confirmed mode');
+        $this->assertSame([SearchCostCause::UnanchoredSearch, true], [$replayed->cause, $replayed->replayed], $pattern.' in confirmed mode');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, first: string}>
+     */
+    public static function provideLaterCallsAfterAFirstMatchOfFixedLength(): iterable
+    {
+        yield 'a caret before a character' => ['pattern' => '/^.|\s+$/s', 'first' => '!'];
+        yield 'a subject start before a character' => ['pattern' => '/\A.|\s+$/s', 'first' => '!'];
+        yield 'a caret under m before a character' => ['pattern' => '/^.|\s+$/sm', 'first' => '!'];
+        yield 'a caret before two characters' => ['pattern' => '/^..|\s+$/s', 'first' => '!!'];
+        yield 'a caret before a character of two bytes under u' => ['pattern' => '/^.|\s+$/su', 'first' => '!'];
+        yield 'a caret before a pair or a character' => ['pattern' => '/^(?:\r\n|.)|\s+$/s', 'first' => '!'];
     }
 
     /**
@@ -151,17 +200,19 @@ final class RedosEveryMatchLaterCallsTest extends TestCase
      * space: the second starts inside the run, past the place the replay
      * looks for it, and the replay refutes the witness. Quadratic all the
      * same, 21 then 335 ms through preg_replace() on "!", 2,000 then 8,000
-     * spaces and "!": the search of every match goes unread in both modes,
-     * and nothing is proven of it.
+     * spaces and "!"; "^.{2,3}|\s+$" under s, whose first call matches
+     * two characters and a space, 21 then 421 ms on "!!" and the run: the
+     * search of every match goes unread in both modes, and nothing is
+     * proven of it.
      */
     #[Test]
-    public function test_search_of_every_match_goes_unread_where_the_replay_finds_no_later_call_before_the_run(): void
+    #[DataProvider('provideFirstMatchesIntoTheRun')]
+    public function test_search_of_every_match_goes_unread_where_the_replay_finds_no_later_call_before_the_run(string $pattern, string $first): void
     {
-        $pattern = '/^.\s?|\s+$/s';
         $engine = PcreInterpreter::pattern($pattern);
-        $this->assertSame(1, preg_match($engine, '!  !', $matches));
-        $this->assertSame('! ', $matches[0], 'Oracle: the first call matches past the character.');
-        $this->assertLoopIsQuadratic($engine, $pattern, '!'.str_repeat(' ', 2000).'!', '!'.str_repeat(' ', 8000).'!');
+        $this->assertSame(1, preg_match($engine, $first.'  !', $matches));
+        $this->assertSame($first.' ', $matches[0], 'Oracle: the first call matches past the character.');
+        $this->assertLoopIsQuadratic($engine, $pattern, $first.str_repeat(' ', 2000).'!', $first.str_repeat(' ', 8000).'!');
 
         $analyzer = new RedosAnalyzer();
         foreach ([$analyzer->analyze($pattern), $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))] as $analysis) {
@@ -169,6 +220,40 @@ final class RedosEveryMatchLaterCallsTest extends TestCase
             $this->assertFalse($analysis->isEveryMatchSearchRead());
             $this->assertFalse($analysis->isProvenSafe());
         }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, first: string}>
+     */
+    public static function provideFirstMatchesIntoTheRun(): iterable
+    {
+        yield 'an optional space after the character' => ['pattern' => '/^.\s?|\s+$/s', 'first' => '!'];
+        // Two characters or three: the first call takes a space as the
+        // third, and its length is not fixed.
+        yield 'a bounded repeat of the character' => ['pattern' => '/^.{2,3}|\s+$/s', 'first' => '!!'];
+    }
+
+    /**
+     * "\K" moves the start of the match the first call ends on: that of
+     * "^.\K|\s+$" under s is empty, after the character, and PHP retries
+     * there before the next call. Where the pattern holds "\K", a first
+     * call that matches a word is not read: the search of every match goes
+     * unread, though quadratic, 68 then 1,061 ms through preg_match_all() on
+     * "!", 2,000 then 8,000 spaces and "!".
+     */
+    #[Test]
+    public function test_search_of_every_match_goes_unread_where_the_first_call_may_report_an_empty_match_after_a_word(): void
+    {
+        $pattern = '/^.\K|\s+$/s';
+        $engine = PcreInterpreter::pattern($pattern);
+        $this->assertSame(1, preg_match($engine, '!  !', $matches, \PREG_OFFSET_CAPTURE));
+        $this->assertSame(['', 1], $matches[0], 'Oracle: the first call reports a match of the character.');
+        $this->assertLoopIsQuadratic($engine, $pattern, '!'.str_repeat(' ', 2000).'!', '!'.str_repeat(' ', 8000).'!');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertNull($analysis->everyMatchSearchCost);
+        $this->assertContains(SearchCostProver::UNREAD, $analysis->abstractions);
+        $this->assertFalse($analysis->isProvenSafe());
     }
 
     /**
@@ -288,6 +373,11 @@ final class RedosEveryMatchLaterCallsTest extends TestCase
         yield 'a literal in the other branch' => ['pattern' => '/^\s*|x/', 'subject' => 'x*x'];
         yield 'a caret before every branch' => ['pattern' => '/^\s*$|^\s+x/', 'subject' => 'x*x'];
         yield 'words between word edges' => ['pattern' => '/\b\S+\b/', 'subject' => 'x*x'];
+        yield 'a caret before a character, a literal in the other branch' => ['pattern' => '/^.|x/s', 'subject' => 'x*x'];
+        yield 'a caret before two characters, a literal in the other branch' => ['pattern' => '/^..|x/s', 'subject' => 'x*x'];
+        // The first call matches a word character, and "\b" holds after it
+        // at the run's start alone.
+        yield 'a caret before a character, a word edge before the run' => ['pattern' => '/^.|\b\s+$/s', 'subject' => 'a*!'];
     }
 
     /**
