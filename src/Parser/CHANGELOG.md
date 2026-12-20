@@ -28,6 +28,10 @@ CHANGELOG
  * `FilesystemCache` under a directory holding a NUL byte is a cache it
    cannot write to, a miss and a write that does not happen, where the
    parse failed with a `ValueError`.
+ * The `cache` option refuses a path holding a NUL byte with
+   `InvalidRegexOptionException`, where it is read.
+ * The class-set store reads a file without its final newline, cut short,
+   as nothing, where one cut where a range ends gave a smaller set.
  * `PatternPrinter` writes a hyphen first or last in a class without a
    backslash, where it is a member as written: `normalized()` prints both
    `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a

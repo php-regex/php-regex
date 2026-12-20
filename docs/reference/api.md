@@ -235,6 +235,12 @@ option was refused there, never from the message.
 each part after the major at most 99, a PHP_VERSION_ID from 70000 to 99999
 (`80200`, or `"80200"`), or `"runtime"`; `pcre_version` is a PCRE2 release,
 `"10.00"` or later. Anything else throws `InvalidRegexOptionException`.
+PHP 7.2 and earlier ship PCRE1, which the library does not judge: the facade
+refuses them with `UnsupportedTargetException`, as `regex lint`, PHPStan and
+the MCP server do, with the same message: `"php_version" names PHP 7.2: PHP 7.2
+and earlier ship PCRE1, which this library does not judge. Name a PHP version
+of 7.3 or later to judge for.` `Regex::fromOptions()` and `withTarget()` refuse
+them too.
 
 Without `php_version` nor `pcre_version`, patterns are judged for the running PHP
 and the PCRE2 it links; without `locale`, under the locale of the running PHP,
@@ -1569,7 +1575,7 @@ Exception hierarchy (simplified):
   - `FormattingException` (the formatter could not keep the pattern's meaning: a bug of the library to report with `$pattern`)
   - `LintException` (`@internal`: a lint formatter or worker that failed, inside the lint commands)
   - `UnknownLintRuleException` (a rules map that names a rule the linter does not run)
-  - `UnsupportedTargetException` (a target PHP whose engine the library does not judge: PHP 7.2 and earlier ship PCRE1)
+  - `UnsupportedTargetException` (a target PHP whose engine the library does not judge: PHP 7.2 and earlier ship PCRE1; thrown by `Regex::create()`, the lint, PHPStan and the MCP server)
   - `JsonEncodingException` (a value the JSON output cannot write)
   - `RegexException` (base exception with offset and error code)
     - `ParserException` (a malformed pattern)

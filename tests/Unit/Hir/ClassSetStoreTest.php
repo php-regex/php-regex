@@ -124,6 +124,9 @@ final class ClassSetStoreTest extends TestCase
             'not a number' => "class-set 1\nu|:\\p{Han}\nset 65-x\n",
             'no set' => "class-set 1\nu|:\\p{Han}\n",
             'a name twice' => "class-set 1\nu|:\\p{Han}\nset 65-66\nset 70-71\n",
+            // A file cut short where a range ends still reads as ranges: the
+            // newline every line is written with says it is whole.
+            'cut short after a range' => "class-set 1\nu|:\\p{Han}\nset 65-66,70-71",
         ];
         foreach ($contents as $case => $content) {
             file_put_contents($file, $content);

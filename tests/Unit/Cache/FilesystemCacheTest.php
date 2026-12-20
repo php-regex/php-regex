@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Cache {
     use PHPRegex\Parser\Cache\AstSerializer;
     use PHPRegex\Parser\Cache\FilesystemCache;
     use PHPRegex\Parser\Exception\CacheException;
+    use PHPRegex\Parser\Exception\InvalidRegexOptionException;
     use PHPRegex\Parser\Node\RegexNode;
     use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
     use PHPRegex\Toolkit\Regex;
@@ -216,7 +217,13 @@ namespace PHPRegex\Tests\Unit\Cache {
 
             $this->assertNull($cache->load($key));
             $this->assertSame('/', Regex::create(['cache' => $cache])->parse('/nul/')->delimiter);
-            $this->assertTrue(Regex::create(['cache' => $this->cacheDir."\0sub"])->validate('/nul/')->isValid);
+            // Named as the option, the path is refused where it is read.
+            try {
+                Regex::create(['cache' => $this->cacheDir."\0sub"]);
+                self::fail('A cache path holding a NUL byte was taken.');
+            } catch (InvalidRegexOptionException $e) {
+                $this->assertSame('cache', $e->option);
+            }
 
             $this->expectException(CacheException::class);
             $this->expectExceptionMessageIsOrContains('Unable to create the cache directory');
