@@ -21,7 +21,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[0-9]{1}\" at offset 1 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -210,7 +210,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"crop\" . \"-top-left-top-left\" x n . \"!\" Replayed on PCRE2 10.49: preg_match fails from length 113 (backtrack_limit 100000, JIT off). The risky part is: -top-left|-top|-top-right|-left|-center|-right|-bottom-left|-bottom|-bottom-right? Hotspot offsets: 14-96 Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"crop\" . \"-top-left-top-left\" x n . \"!\" Replayed on PCRE2 10.50: preg_match fails from length 113 (backtrack_limit 100000, JIT off). The risky part is: (-top-left|-top|-top-right|-left|-center|-right|-bottom-left|-bottom|-bottom-right?)* Hotspot offsets: 13-98 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -223,7 +223,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.overlap",
-                    "message": "Alternation branches \"-top-left\" and \"-top\" overlap.",
+                    "message": "Alternation at offset 14 has branches \"-top-left\" and \"-top\" that overlap.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-alternation-branches/"
                 }
@@ -235,7 +235,7 @@
                 "suffix": "!",
                 "n": 24,
                 "length": 113,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "crop-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left!",
@@ -308,8 +308,12 @@
                             "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
-                            ")(",
+                            ")",
                             "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "-top-left",
@@ -385,11 +389,11 @@
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "$",
@@ -455,7 +459,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"crop\" . \"-0-0-0-0-0\" x n . \"!\" Replayed on PCRE2 10.49: preg_match fails from length 75 (backtrack_limit 100000, JIT off). Suggested (verify behavior): Use possessive quantifiers (*+ instead of *, ++ instead of +, or {m,n}+ instead of {m,n}) to prevent ReDoS. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"crop\" . \"-0-0-0-0-0\" x n . \"!\" Replayed on PCRE2 10.50: preg_match fails from length 75 (backtrack_limit 100000, JIT off). The risky part is: (-[\\d]{1,3}-[\\d]{1,3}(?:-[\\d]{1,3}(?:\\.\\d+)?)?)* Hotspot offsets: 7-55 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -473,7 +477,7 @@
                 "suffix": "!",
                 "n": 28,
                 "length": 75,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "crop-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0!",
@@ -538,112 +542,116 @@
                             "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
-                            ")(",
+                            ")",
                             "pg-snippet-pattern pg-tok-group"
                         ],
                         [
-                            "-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\d",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "{1,3}",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "(",
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "-",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
                             "[",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "\\d",
-                            "pg-snippet-pattern pg-tok-escape"
+                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
                         ],
                         [
                             "]",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "{1,3}",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                        ],
+                        [
+                            "\\d",
+                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                        ],
+                        [
+                            "{1,3}",
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "(?:",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "-",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
                             "[",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "\\d",
-                            "pg-snippet-pattern pg-tok-escape"
+                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
                         ],
                         [
                             "]",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "{1,3}",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "(?:",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "\\.",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
                             "\\d",
-                            "pg-snippet-pattern pg-tok-escape"
+                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
                         ],
                         [
                             "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "$",

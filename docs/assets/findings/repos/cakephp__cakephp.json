@@ -1,7 +1,7 @@
 {
     "repo": "cakephp/cakephp",
     "github": "cakephp/cakephp",
-    "sha": "40283174c496ae8f8c2fe6dbeb5cb8f8403e5908",
+    "sha": "95aab460d5f2754b82fa2a29f4d598a0599b7c2d",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -26,10 +26,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[^\\s]+(?:(?: [^\\s]+){1,2})?\\z/u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Console/CommandCollection.php#L75-L81",
+            "permalink": "https://github.com/cakephp/cakephp/blob/95aab460d5f2754b82fa2a29f4d598a0599b7c2d/src/Console/CommandCollection.php#L75-L81",
             "snippet": [
                 {
                     "number": 75,
@@ -217,7 +222,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Console/ConsoleOutput.php#L238-L244",
+            "permalink": "https://github.com/cakephp/cakephp/blob/95aab460d5f2754b82fa2a29f4d598a0599b7c2d/src/Console/ConsoleOutput.php#L238-L244",
             "snippet": [
                 {
                     "number": 238,
@@ -428,7 +433,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\w\\\\\\\\]\" at offset 43 holds redundant elements.",
                     "hint": "Redundant elements: '\\\\' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -436,7 +441,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Core/StaticConfigTrait.php#L217-L223",
+            "permalink": "https://github.com/cakephp/cakephp/blob/95aab460d5f2754b82fa2a29f4d598a0599b7c2d/src/Core/StaticConfigTrait.php#L217-L223",
             "snippet": [
                 {
                     "number": 217,
@@ -523,7 +528,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[^0]{1}\" at offset 3 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -536,7 +541,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Core/functions.php#L442-L448",
+            "permalink": "https://github.com/cakephp/cakephp/blob/95aab460d5f2754b82fa2a29f4d598a0599b7c2d/src/Core/functions.php#L442-L448",
             "snippet": [
                 {
                     "number": 442,
@@ -671,7 +676,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[^0]{1}\" at offset 3 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -684,7 +689,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Core/functions.php#L483-L489",
+            "permalink": "https://github.com/cakephp/cakephp/blob/95aab460d5f2754b82fa2a29f4d598a0599b7c2d/src/Core/functions.php#L483-L489",
             "snippet": [
                 {
                     "number": 483,
@@ -819,7 +824,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\d+\" at offset 25 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -827,7 +832,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Database/Driver/Mysql.php#L332-L338",
+            "permalink": "https://github.com/cakephp/cakephp/blob/95aab460d5f2754b82fa2a29f4d598a0599b7c2d/src/Database/Driver/Mysql.php#L332-L338",
             "snippet": [
                 {
                     "number": 332,
@@ -1042,7 +1047,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Database/Expression/QueryExpression.php#L864-L870",
+            "permalink": "https://github.com/cakephp/cakephp/blob/95aab460d5f2754b82fa2a29f4d598a0599b7c2d/src/Database/Expression/QueryExpression.php#L864-L870",
             "snippet": [
                 {
                     "number": 864,
@@ -1265,7 +1270,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Database/Schema/SqliteSchemaDialect.php#L702-L708",
+            "permalink": "https://github.com/cakephp/cakephp/blob/95aab460d5f2754b82fa2a29f4d598a0599b7c2d/src/Database/Schema/SqliteSchemaDialect.php#L702-L708",
             "snippet": [
                 {
                     "number": 702,
@@ -1533,10 +1538,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/<(.*)>[; ]?[; ]?(.*)?/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Http/HeaderUtility.php#L31-L37",
+            "permalink": "https://github.com/cakephp/cakephp/blob/95aab460d5f2754b82fa2a29f4d598a0599b7c2d/src/Http/HeaderUtility.php#L31-L37",
             "snippet": [
                 {
                     "number": 31,
@@ -1728,10 +1738,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(.*)'(.*)'(.*)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Http/HeaderUtility.php#L52-L58",
+            "permalink": "https://github.com/cakephp/cakephp/blob/95aab460d5f2754b82fa2a29f4d598a0599b7c2d/src/Http/HeaderUtility.php#L52-L58",
             "snippet": [
                 {
                     "number": 52,
@@ -1911,7 +1926,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Http/HeaderUtility.php#L112-L118",
+            "permalink": "https://github.com/cakephp/cakephp/blob/95aab460d5f2754b82fa2a29f4d598a0599b7c2d/src/Http/HeaderUtility.php#L112-L118",
             "snippet": [
                 {
                     "number": 112,
@@ -2106,7 +2121,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[a-z]+\" at offset 1 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -2114,7 +2129,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Mailer/Message.php#L1604-L1610",
+            "permalink": "https://github.com/cakephp/cakephp/blob/95aab460d5f2754b82fa2a29f4d598a0599b7c2d/src/Mailer/Message.php#L1604-L1610",
             "snippet": [
                 {
                     "number": 1604,
@@ -2266,7 +2281,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"0::0\" . \"/A=-\" x n . \"!\" Replayed on PCRE2 10.49: preg_match fails from length 57 (backtrack_limit 100000, JIT off). The risky part is: [a-z0-9]+ Hotspot offsets: 27-36 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested bounded quantifiers detected. May cause polynomial backtracking. Consider simplifying the pattern or using atomic groups (?>...). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Flatten nested quantifiers or introduce atomic groups. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"0::0\" . \"/A=-\" x n . \"!\" Replayed on PCRE2 10.50: preg_match fails from length 57 (backtrack_limit 100000, JIT off). The risky part is: (?:/(?:[a-z][a-z0-9-_]*=)?\n                (?:([a-z0-9-_=]+)|([\"'][^'\"]+['\"]))\n            )+ Hotspot offsets: 219-312 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -2284,11 +2299,11 @@
                 "suffix": "!",
                 "n": 52,
                 "length": 57,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "0::0/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-!",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Routing/Router.php#L800-L806",
+            "permalink": "https://github.com/cakephp/cakephp/blob/95aab460d5f2754b82fa2a29f4d598a0599b7c2d/src/Routing/Router.php#L800-L806",
             "snippet": [
                 {
                     "number": 800,
@@ -2388,7 +2403,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/TestSuite/TestCase.php#L794-L800",
+            "permalink": "https://github.com/cakephp/cakephp/blob/95aab460d5f2754b82fa2a29f4d598a0599b7c2d/src/TestSuite/TestCase.php#L794-L800",
             "snippet": [
                 {
                     "number": 794,
@@ -2495,213 +2510,6 @@
             ]
         },
         {
-            "id": "f-9bed83480e",
-            "file": "src/Utility/Text.php",
-            "line": 622,
-            "column": 28,
-            "pattern": "/(<\\/?([\\w+-]+)[^>]*>)?([^<>]*)/",
-            "source": "preg_match_all()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"+\" is a literal character inside a character class, not a quantifier.",
-                    "hint": "Inside [...], \"+\" matches a literal \"+\". If you meant to quantify a shorthand like \\w, use \\w+ outside the class.",
-                    "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Utility/Text.php#L619-L625",
-            "snippet": [
-                {
-                    "number": 619,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $openTags = [];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 620,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $truncate = '';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 621,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 622,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "            preg_match_all(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "<\\/",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\w",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<>",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $text, $tags, PREG_SET_ORDER);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 623,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            foreach ($tags as $tag) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 624,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $contentLength = 0;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 625,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                if (!in_array($tag[2], static::$_defaultHtmlNoCount, true)) {",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-7f8bf8c3d2",
             "file": "src/Utility/Text.php",
             "line": 637,
@@ -2714,7 +2522,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[\\w-]+\" at offset 1 and \"[^>]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -2722,7 +2530,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/Utility/Text.php#L634-L640",
+            "permalink": "https://github.com/cakephp/cakephp/blob/95aab460d5f2754b82fa2a29f4d598a0599b7c2d/src/Utility/Text.php#L634-L640",
             "snippet": [
                 {
                     "number": 634,
@@ -2873,22 +2681,36 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\n\" at offset 77 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\ \" at offset 81 is covered by \"\\s\".",
+                    "hint": "Remove \"\\ \": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 91 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\ \" at offset 99 is covered by \"\\s\".",
+                    "hint": "Remove \"\\ \": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/View/Helper/TextHelper.php#L111-L117",
+            "permalink": "https://github.com/cakephp/cakephp/blob/95aab460d5f2754b82fa2a29f4d598a0599b7c2d/src/View/Helper/TextHelper.php#L111-L117",
             "snippet": [
                 {
                     "number": 111,
@@ -3128,10 +2950,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(?<=\\s|^|\\(|\\>|\\;)([\\p{L}0-9!#$%&'*+\\/=?^_`{|}~-]*(?:\\.[\\p{L}0-9!#$%&'*+\\/=?^_`{|}~-]+)*@[\\p{L}0-9-]+(?:\\.[\\p{L}0-9-]+)+)/u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/40283174c496ae8f8c2fe6dbeb5cb8f8403e5908/src/View/Helper/TextHelper.php#L240-L246",
+            "permalink": "https://github.com/cakephp/cakephp/blob/95aab460d5f2754b82fa2a29f4d598a0599b7c2d/src/View/Helper/TextHelper.php#L240-L246",
             "snippet": [
                 {
                     "number": 240,

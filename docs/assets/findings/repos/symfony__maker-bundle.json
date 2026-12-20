@@ -22,13 +22,13 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"CREATED: \" . \"\\\\\\\\\" x n . \"!.\" Replayed on PCRE2 10.49: preg_match fails from length 25 (backtrack_limit 100000, JIT off). The risky part is: .* Hotspot offsets: 25-27 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"CREATED: \" . \"\\\\\\\\\" x n . \"!.\" Replayed on PCRE2 10.50: preg_match fails from length 25 (backtrack_limit 100000, JIT off). The risky part is: (?:.*\\\\)* Hotspot offsets: 22-31 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(?:.*\\\\)*\" at offset 22 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -47,7 +47,7 @@
                 "suffix": "!.",
                 "n": 28,
                 "length": 25,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "CREATED: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\!.",
@@ -157,11 +157,11 @@
                         ],
                         [
                             ".",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "\\.",
@@ -197,11 +197,11 @@
                         ],
                         [
                             ".",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "(?:",

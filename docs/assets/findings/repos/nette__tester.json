@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#^-*([^|]+).*#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/nette/tester/blob/a1d7d757fdc1c42ba3f9f3795ecac957a2c45a22/src/Framework/Dumper.php#L355-L361",
@@ -189,7 +194,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#^[ \\t*]*+([^\\s@].*)#m",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/nette/tester/blob/a1d7d757fdc1c42ba3f9f3795ecac957a2c45a22/src/Framework/Helpers.php#L112-L118",
@@ -356,7 +366,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#^[ \\t*]*@(\\w+)([^\\w\\r\\n].*)?#m",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/nette/tester/blob/a1d7d757fdc1c42ba3f9f3795ecac957a2c45a22/src/Framework/Helpers.php#L116-L122",

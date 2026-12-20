@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "~<(style|script|textarea|title)\\b[^>]*+>(?>[^<]++|<(?!/\\1\\s*>))*+</\\1\\s*>(*SKIP)(*FAIL)|(?<!\\]>)<!--(?!\\[if\\b|<!|>)(?>[^-]++|-(?!->))*+-->~i",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/spiral/framework/blob/8f52f837ae1319aafee93bdcc503227dc5b49afa/src/SendIt/src/Renderer/ViewRenderer.php#L52-L58",

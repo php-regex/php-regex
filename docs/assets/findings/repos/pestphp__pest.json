@@ -22,7 +22,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"<?php\" . \"/**///\\n\" x n . \"!;\" Replayed on PCRE2 10.49: preg_match fails from length 70 (backtrack_limit 100000, JIT off). The risky part is: \\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\r\\n]*(?:\\r?\\n|$)|\\s Hotspot offsets: 11-54 Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"<?php\" . \"/**///\\n\" x n . \"!;\" Replayed on PCRE2 10.50: preg_match fails from length 70 (backtrack_limit 100000, JIT off). The risky part is: (\\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\r\\n]*(?:\\r?\\n|$)|\\s)* Hotspot offsets: 10-56 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -40,7 +40,7 @@
                 "suffix": "!;",
                 "n": 36,
                 "length": 70,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "<?php/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n/**///\n!;",
@@ -102,11 +102,11 @@
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "(",
@@ -343,7 +343,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"-+\" at offset 1 and \"[\\w-]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }

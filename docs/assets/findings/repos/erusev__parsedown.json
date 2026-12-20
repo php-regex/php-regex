@@ -386,7 +386,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^<(\\w++:\\/{2}[^ >]++)>/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/erusev/parsedown/blob/4e433a8d57078645b55d21fd12c887d3ba6ca01e/Parsedown.php#L1557-L1563",
@@ -552,8 +557,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in group \"(?:|((?s).*?)\\n)\" has an empty alternative at offset 34.",
+                    "hint": "Use a lazy quantifier (e.g., \"??\") if the empty string should be allowed: it tries the empty string first, as the alternation does.",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],

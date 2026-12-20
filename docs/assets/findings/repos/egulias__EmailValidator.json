@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^\\p{S}\\p{C}\\p{Cc}]+/u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/egulias/EmailValidator/blob/185c76c28d0bb991cee86a046a6e34a725fc8fc8/src/EmailLexer.php#L109-L115",

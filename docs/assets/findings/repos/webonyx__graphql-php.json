@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "~([\\r\\n]) \\* (.*)~",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/webonyx/graphql-php/blob/7ecff1168c1582740666a8c434e5329505e8e953/src/Utils/PhpDoc.php#L11-L17",
@@ -185,7 +190,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "~([\\r\\n])[\\* ]+([\\r\\n])~",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/webonyx/graphql-php/blob/7ecff1168c1582740666a8c434e5329505e8e953/src/Utils/PhpDoc.php#L14-L20",

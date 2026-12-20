@@ -1,7 +1,7 @@
 {
     "repo": "infection/infection",
     "github": "infection/infection",
-    "sha": "443a38a434ecf4ee10953aad1b99d311e96da24c",
+    "sha": "8581711945264e55d5f84102ac6f17cc16f4f42d",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/443a38a434ecf4ee10953aad1b99d311e96da24c/src/TestFramework/Coverage/CoverageChecker.php#L171-L177",
+            "permalink": "https://github.com/infection/infection/blob/8581711945264e55d5f84102ac6f17cc16f4f42d/src/TestFramework/Coverage/CoverageChecker.php#L171-L177",
             "snippet": [
                 {
                     "number": 171,
@@ -202,7 +202,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/443a38a434ecf4ee10953aad1b99d311e96da24c/src/TestFramework/Coverage/CoverageChecker.php#L179-L185",
+            "permalink": "https://github.com/infection/infection/blob/8581711945264e55d5f84102ac6f17cc16f4f42d/src/TestFramework/Coverage/CoverageChecker.php#L179-L185",
             "snippet": [
                 {
                     "number": 179,
@@ -347,7 +347,7 @@
         {
             "id": "f-3553874c5a",
             "file": "src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php",
-            "line": 100,
+            "line": 103,
             "column": 70,
             "pattern": "/^(.*):+.*$/",
             "source": "preg_replace()",
@@ -357,7 +357,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \":+\" at offset 5 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -365,20 +365,20 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/443a38a434ecf4ee10953aad1b99d311e96da24c/src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php#L97-L103",
+            "permalink": "https://github.com/infection/infection/blob/8581711945264e55d5f84102ac6f17cc16f4f42d/src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php#L100-L106",
             "snippet": [
                 {
-                    "number": 97,
+                    "number": 100,
                     "focus": false,
                     "runs": [
                         [
-                            "        yield '//testcase[@class=\"%s\"][1]' => $testId;",
+                            "        yield '/descendant::testcase[@class=\"%s\"][1]' => $testId;",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 98,
+                    "number": 101,
                     "focus": false,
                     "runs": [
                         [
@@ -388,7 +388,7 @@
                     ]
                 },
                 {
-                    "number": 99,
+                    "number": 102,
                     "focus": false,
                     "runs": [
                         [
@@ -398,7 +398,7 @@
                     ]
                 },
                 {
-                    "number": 100,
+                    "number": 103,
                     "focus": true,
                     "runs": [
                         [
@@ -468,7 +468,7 @@
                     ]
                 },
                 {
-                    "number": 101,
+                    "number": 104,
                     "focus": false,
                     "runs": [
                         [
@@ -478,7 +478,7 @@
                     ]
                 },
                 {
-                    "number": 102,
+                    "number": 105,
                     "focus": false,
                     "runs": [
                         [
@@ -488,11 +488,11 @@
                     ]
                 },
                 {
-                    "number": 103,
+                    "number": 106,
                     "focus": false,
                     "runs": [
                         [
-                            "        yield '//testcase[@class=\"%s\"][1]' => preg_replace('/^(.*):+.*$/', '$1', $testId);",
+                            "        yield '/descendant::testcase[@class=\"%s\"][1]' => preg_replace('/^(.*):+.*$/', '$1', $testId);",
                             ""
                         ]
                     ]
@@ -502,8 +502,8 @@
         {
             "id": "f-3553874c5a-2",
             "file": "src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php",
-            "line": 103,
-            "column": 60,
+            "line": 106,
+            "column": 71,
             "pattern": "/^(.*):+.*$/",
             "source": "preg_replace()",
             "location": null,
@@ -512,7 +512,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \":+\" at offset 5 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -520,10 +520,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/443a38a434ecf4ee10953aad1b99d311e96da24c/src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php#L100-L106",
+            "permalink": "https://github.com/infection/infection/blob/8581711945264e55d5f84102ac6f17cc16f4f42d/src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php#L103-L109",
             "snippet": [
                 {
-                    "number": 100,
+                    "number": 103,
                     "focus": false,
                     "runs": [
                         [
@@ -533,7 +533,7 @@
                     ]
                 },
                 {
-                    "number": 101,
+                    "number": 104,
                     "focus": false,
                     "runs": [
                         [
@@ -543,7 +543,7 @@
                     ]
                 },
                 {
-                    "number": 102,
+                    "number": 105,
                     "focus": false,
                     "runs": [
                         [
@@ -553,11 +553,11 @@
                     ]
                 },
                 {
-                    "number": 103,
+                    "number": 106,
                     "focus": true,
                     "runs": [
                         [
-                            "        yield '//testcase[@class=\"%s\"][1]' => preg_replace(",
+                            "        yield '/descendant::testcase[@class=\"%s\"][1]' => preg_replace(",
                             ""
                         ],
                         [
@@ -623,17 +623,7 @@
                     ]
                 },
                 {
-                    "number": 104,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    }",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 105,
+                    "number": 107,
                     "focus": false,
                     "runs": [
                         [
@@ -643,11 +633,21 @@
                     ]
                 },
                 {
-                    "number": 106,
+                    "number": 108,
                     "focus": false,
                     "runs": [
                         [
-                            "    private function getXPath(): SafeDOMXPath",
+                            "        // A format for <testsuite> without a file, e.g. a configured test suite or a data provider",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 109,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        yield '/descendant::testsuite[@name=\"%s\"][1]' => $testId;",
                             ""
                         ]
                     ]
@@ -667,7 +667,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"+?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"+?\" in \"[^\\s\\\\]+?\" at offset 1 ends the pattern, so it always matches its minimum.",
                     "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -675,7 +675,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/443a38a434ecf4ee10953aad1b99d311e96da24c/src/TestFramework/PhpUnit/CommandLine/TestFrameworkExtraArgs.php#L132-L138",
+            "permalink": "https://github.com/infection/infection/blob/8581711945264e55d5f84102ac6f17cc16f4f42d/src/TestFramework/PhpUnit/CommandLine/TestFrameworkExtraArgs.php#L132-L138",
             "snippet": [
                 {
                     "number": 132,
