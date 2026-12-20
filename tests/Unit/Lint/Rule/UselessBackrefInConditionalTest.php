@@ -53,6 +53,7 @@ final class UselessBackrefInConditionalTest extends TestCase
         yield 'yes branch, no no branch, the group after it' => ['pattern' => '/^(?:(?(1)\1)(a))+$/', 'failing' => '/^(?:(?(1)(?!))(a))+$/', 'subject' => 'aaa'];
         yield 'yes branch inside the group it reads' => ['pattern' => '/^((?(1)\1|a))+$/', 'failing' => '/^((?(1)(?!)|a))+$/', 'subject' => 'aa'];
         yield 'named group' => ['pattern' => '/^(?(<n>)\k<n>|(?<n>a))+$/', 'failing' => '/^(?(<n>)(?!)|(?<n>a))+$/', 'subject' => 'aa'];
+        yield 'no branch of a condition on another group' => ['pattern' => '/^(?:(?(2)c|\1)d|(a)|(x))+$/', 'failing' => '/^(?:(?(2)c|(?!))d|(a)|(x))+$/', 'subject' => 'aad'];
         yield 'no branch of a lookahead condition' => ['pattern' => '/^(?:(?(?=b)b|\1)(a))+$/', 'failing' => '/^(?:(?(?=b)b|(?!))(a))+$/', 'subject' => 'baaa'];
     }
 
