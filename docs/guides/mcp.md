@@ -204,7 +204,7 @@ The `redos` member of the document `regex analyze --json` prints, the [ReDoS ana
 
 ```text
 Exponential backtracking (proven)
-Nested unbounded quantifiers detected. This allows exponential backtracking. …
+Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.
 ```
 
 The [ReDoS guide](redos.md) explains the verdicts, and the [ReDoS analysis reference](../reference/redos-analysis.md) what they guarantee.

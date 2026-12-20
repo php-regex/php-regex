@@ -406,7 +406,13 @@ final class RedosProfiler extends AbstractNodeVisitor
         // --- Standard ReDoS logic for the loops the engine may retry ---
 
         $this->endsAtomicBody = false;
-        $this->totalQuantifierDepth++;
+        // A repeat whose body reads no character stays at one place: PCRE2
+        // ends a loop of it after an iteration that matched empty, and the
+        // counts it holds, "(?:\b(?<=\w){2,3})+?", have no input to split.
+        $readsNoCharacter = Nullability::readsNoCharacter($node->node);
+        if (!$readsNoCharacter) {
+            $this->totalQuantifierDepth++;
+        }
         $isUnbounded = $this->isUnbounded($node);
 
         // Check if the immediate target is an atomic group (e.g., (? >...)+)
@@ -420,8 +426,17 @@ final class RedosProfiler extends AbstractNodeVisitor
         $entersLongCount = !$isUnbounded && !$isTargetAtomic && null !== $qMax && $qMin !== $qMax && $qMax > self::UNROLLED_COUNT;
         $loopsAround = $this->unboundedQuantifierDepth;
         $isNestedUnbounded = !$isTargetAtomic && $qMin !== $qMax && $loopsAround > 0;
+        $splitsInput = ($entersUnbounded || $entersLongCount) && !$readsNoCharacter;
+        // Its copies stand at one place, each optional one another way on
+        // to what follows, which nothing around keeps apart: "(?=a)?" gives
+        // each iteration of "(?:(?=a)?a)*" two ways through. PCRE2 repeats
+        // a lookaround at most once past its minimum, and a group no more
+        // once an iteration matched empty.
+        $waysAtOnePlace = $readsNoCharacter && $qMin !== $qMax
+            && (null !== $qMax || 0 === $qMin || ($node->node instanceof GroupNode && \in_array($node->node->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative], true)));
+        $iterationsSeparated = $iterationsSeparated && !$waysAtOnePlace;
 
-        if ($entersUnbounded || $entersLongCount) {
+        if ($splitsInput) {
             $this->unboundedQuantifierDepth++;
             $this->repeatingLoopDepth++;
         }
@@ -446,9 +461,11 @@ final class RedosProfiler extends AbstractNodeVisitor
                     $vulnSeverity = $hasRecursion ? RedosSeverity::Medium : RedosSeverity::Critical;
                     $this->addVulnerability(
                         $vulnSeverity,
-                        $isUnbounded
-                            ? 'Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++).'
-                            : 'A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++).',
+                        match (true) {
+                            $waysAtOnePlace => 'A count of assertions in a loop gives each iteration several ways through at one place, as nested unbounded quantifiers do. This allows exponential backtracking. Consider writing the assertion once, without a quantifier.',
+                            $isUnbounded => 'Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++).',
+                            default => 'A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++).',
+                        },
                         $node,
                         'Replace inner quantifiers with possessive variants or wrap them in (?>...).',
                         RedosConfidence::High,
@@ -560,7 +577,7 @@ final class RedosProfiler extends AbstractNodeVisitor
 
         $this->endsAtomicBody = $wasAtomic;
         [$this->unboundedQuantifierDepth, $this->totalQuantifierDepth] = $depths;
-        if ($entersUnbounded || $entersLongCount) {
+        if ($splitsInput) {
             $this->repeatingLoopDepth--;
         }
 
@@ -1122,6 +1139,14 @@ final class RedosProfiler extends AbstractNodeVisitor
             }
 
             $branches[] = $alt;
+        }
+
+        // Two branches that read no character may both hold at one place,
+        // "(?=a)|(?=\w)", two ways on to what follows; an anchor holds at
+        // an edge of the subject or a line only, and is left out.
+        $readingNothing = array_filter($branches, static fn (NodeInterface $alt): bool => !$alt instanceof AnchorNode && Nullability::readsNoCharacter($alt));
+        if (\count($readingNothing) > 1) {
+            return true;
         }
 
         $sets = [];

@@ -42,7 +42,7 @@ function value_one_byte_below_the_limit(string $s): void
 {
     if (preg_match('/((?:aaaaaa){3}a)/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'aaaaaaaaaaaaaaaaaaa', 1: 'aaaaaaaaaaaaaaaaaaa'}
+         * @psalm-check-type-exact $m = list{'aaaaaaaaaaaaaaaaaaa', 'aaaaaaaaaaaaaaaaaaa'}
          * @psalm-trace $m
          */
     }
@@ -52,7 +52,7 @@ function value_at_the_limit(string $s): void
 {
     if (preg_match('/((?:aaaaa){4})/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: non-falsy-string, 1: non-falsy-string}
+         * @psalm-check-type-exact $m = list{non-falsy-string, non-falsy-string}
          * @psalm-trace $m
          */
     }

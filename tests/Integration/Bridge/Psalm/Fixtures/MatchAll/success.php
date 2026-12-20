@@ -23,12 +23,12 @@ function success_in_pattern_order(string $s): void
 {
     if ((bool) preg_match_all('/#([a-z]+)/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: non-empty-list<non-falsy-string>, 1: non-empty-list<non-falsy-string>}
+         * @psalm-check-type-exact $m = list{non-empty-list<non-falsy-string>, non-empty-list<non-falsy-string>}
          * @psalm-trace $m
          */
     } else {
         /**
-         * @psalm-check-type-exact $m = array{0: list<non-falsy-string>, 1: list<non-falsy-string>}
+         * @psalm-check-type-exact $m = list{list<non-falsy-string>, list<non-falsy-string>}
          * @psalm-trace $m
          */
     }
@@ -41,7 +41,7 @@ function success_in_set_order(string $s): void
 {
     if (preg_match_all('/#([a-z]+)/', $s, $m, \PREG_SET_ORDER)) {
         /**
-         * @psalm-check-type-exact $m = non-empty-list<array{0: non-falsy-string, 1: non-falsy-string}>
+         * @psalm-check-type-exact $m = non-empty-list<list{non-falsy-string, non-falsy-string}>
          * @psalm-trace $m
          */
     }
@@ -54,7 +54,7 @@ function success_after_an_early_return(string $s): void
     }
 
     /**
-     * @psalm-check-type-exact $m = array{0: non-empty-list<non-falsy-string>, 1: non-empty-list<non-falsy-string>}
+     * @psalm-check-type-exact $m = list{non-empty-list<non-falsy-string>, non-empty-list<non-falsy-string>}
      * @psalm-trace $m
      */
 }
@@ -76,7 +76,7 @@ function success_read_through_a_comparison(string $s): void
     // preg_match_all('/#([a-z]+)/', 'x', $m) -> 0 (PHP 8.4.26): 0 !== false.
     if (false !== preg_match_all('/#([a-z]+)/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: list<non-falsy-string>, 1: list<non-falsy-string>}
+         * @psalm-check-type-exact $m = list{list<non-falsy-string>, list<non-falsy-string>}
          * @psalm-trace $m
          */
     }

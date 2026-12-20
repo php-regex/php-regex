@@ -17,8 +17,10 @@ use PHPRegex\Parser\Analysis\CharSetAnalyzer;
 use PHPRegex\Parser\Analysis\LiteralExtractor;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Exception\ExceptionInterface;
+use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\NodeFinder;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Syntax\PatternParser;
@@ -50,18 +52,17 @@ final class RedosAnalyzer
     private const MAX_WOVEN_LITERALS = 4;
 
     /**
-     * What the heuristics report where a proof settles the verdict: nothing.
+     * The advice for the loop of a proven exponential attempt: committed,
+     * its rounds read the attack one way.
      */
-    private const NO_HEURISTICS = [
-        'severity' => RedosSeverity::Safe,
-        'recommendations' => [],
-        'vulnerablePattern' => null,
-        'trigger' => null,
-        'confidence' => null,
-        'falsePositiveRisk' => null,
-        'suggestedRewrite' => null,
-        'findings' => [],
-    ];
+    private const EXPONENTIAL_ADVICE = 'Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.';
+
+    /**
+     * The advice for the first loop of a proven polynomial chain:
+     * committed, it gives nothing back for the loops after it to read
+     * again.
+     */
+    private const POLYNOMIAL_ADVICE = 'Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: the loops after it then read the attack once.';
 
     private readonly RegexParser $parser;
 
@@ -174,28 +175,32 @@ final class RedosAnalyzer
             $keepsAbstractions = null !== $limit && ($limit->budgetExceeded || $limit->approximated);
             $reason = $limit?->abstraction;
 
-            // A proof of a linear attempt settles the verdict: the structural
-            // heuristics would only guess at a risk it rules out, so they do
-            // not run, and the result carries none of their findings.
-            $profiler = null;
-            $heuristics = self::NO_HEURISTICS;
-            if (RedosComplexity::Linear !== $proof?->complexity) {
+            // A proof settles the verdict: the structural heuristics would
+            // only guess at a risk it rules out, or name another part than
+            // the one its attack pumps, so they do not run, and the result
+            // carries none of their findings. A proven risk names the loop
+            // the proof found, and one advice for its class.
+            if (null === $proof) {
                 // The sets hold the bytes above ASCII the pattern writes and
                 // those a complement takes. Another locale's tables than
                 // PCRE2's own may put any byte in a type or a case: the sets
                 // read both from them, and (*UCP) gives a byte the case of its
-                // character from the target's PCRE2 10.35 on. Without a
-                // proof, a loop whose branches start alike is put to the
-                // proof alone.
+                // character from the target's PCRE2 10.35 on. A loop whose
+                // branches start alike is put to the proof alone.
                 $profiler = new RedosProfiler(
                     CharSetAnalyzer::forRegex($ast, true, $parser->target()->locale, $parser->target()->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf)),
-                    null === $proof ? $this->provenLinearAlone($ast, $parser, $options) : null,
+                    $this->provenLinearAlone($ast, $parser, $options),
                 );
                 $ast->accept($profiler);
                 $heuristics = $profiler->getResult();
+                $severity = $heuristics['severity'];
+                $culprit = $profiler->getCulpritNode();
+                $hotspots = $profiler->getHotspots();
+            } else {
+                $severity = self::provenSeverity($proof);
+                [$heuristics, $culprit, $hotspots] = self::proven($proof, $severity, $ast);
             }
 
-            $severity = null === $proof ? $heuristics['severity'] : self::provenSeverity($proof);
             $witness = null === $proof || null === $proof->pump
                 ? null
                 : new RedosWitness((string) $proof->prefix, $proof->pump, (string) $proof->suffix, $proof->unicode, $proof->withoutMatches ? WitnessCall::WithoutMatches : WitnessCall::WithMatches);
@@ -239,8 +244,8 @@ final class RedosAnalyzer
                 falsePositiveRisk: $heuristics['falsePositiveRisk'],
                 findings: array_values($heuristics['findings']),
                 suggestedRewrite: $heuristics['suggestedRewrite'],
-                culpritNode: $profiler?->getCulpritNode(),
-                hotspots: $profiler?->getHotspots() ?? [],
+                culpritNode: $culprit,
+                hotspots: $hotspots,
                 mode: $mode,
                 complexity: $proof->complexity ?? RedosComplexity::Unknown,
                 degree: $proof?->degree,
@@ -468,6 +473,43 @@ final class RedosAnalyzer
         // A runner that records no error code in its samples speaks through
         // its evidence.
         return !$errors && $confirmation->confirmed && 'backtrack_limit' === $confirmation->evidence;
+    }
+
+    /**
+     * What a proof reports in place of the heuristics: for a proven risk,
+     * the loop its attack pumps as the risky part, the culprit and the one
+     * hotspot, and one advice for its class; nothing for a proven linear
+     * attempt, nor for a risk whose loop has no place in the pattern.
+     *
+     * @return array{array{severity: RedosSeverity, recommendations: list<string>, vulnerablePattern: ?string, trigger: null, confidence: null, falsePositiveRisk: null, suggestedRewrite: null, findings: list<Finding>}, ?NodeInterface, list<Hotspot>}
+     */
+    private static function proven(ProofResult $proof, RedosSeverity $severity, RegexNode $ast): array
+    {
+        $loop = RedosComplexity::Linear === $proof->complexity ? null : $proof->loop;
+        $part = null;
+        $culprit = null;
+        $hotspots = [];
+        if (null !== $loop) {
+            [$start, $end] = $loop;
+            $part = substr($ast->source ?? '', $start, $end - $start);
+            $culprit = NodeFinder::findFirst($ast, static fn (NodeInterface $node): bool => $node instanceof QuantifierNode && $start === $node->getStartPosition() && $end === $node->getEndPosition());
+            $hotspots[] = new Hotspot($start, $end, $severity, $part);
+        }
+
+        return [
+            [
+                'severity' => $severity,
+                'recommendations' => null === $loop ? [] : [RedosComplexity::Exponential === $proof->complexity ? self::EXPONENTIAL_ADVICE : self::POLYNOMIAL_ADVICE],
+                'vulnerablePattern' => $part,
+                'trigger' => null,
+                'confidence' => null,
+                'falsePositiveRisk' => null,
+                'suggestedRewrite' => null,
+                'findings' => [],
+            ],
+            $culprit,
+            $hotspots,
+        ];
     }
 
     private static function provenSeverity(ProofResult $proof): RedosSeverity

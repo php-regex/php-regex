@@ -54,8 +54,8 @@ final class PsalmPluginTargetTest extends TestCase
     private const DEFAULT = 'array<array-key, string>';
 
     private const SHAPES = [
-        self::KEEP => "array{0: string, 1: 'a'}",
-        self::ASCII => "array{0: 'x', 1: 'x'}",
+        self::KEEP => "list{string, 'a'}",
+        self::ASCII => "list{'x', 'x'}",
         self::NO_AUTO_CAPTURE => "array{0: 'ab', x: 'b', 1: 'b'}",
     ];
 
@@ -244,8 +244,8 @@ final class PsalmPluginTargetTest extends TestCase
         $this->requiresBundledPcre2Within(80100, 80700, __FUNCTION__);
         $file = 'Target/short_quantifier.php';
         $expected = [
-            '8.2' => "array{0: 'a{,3}', 1: 'a{,3}'}",
-            '8.4' => "array{0: ''|'a'|'aa'|'aaa', 1: ''|'a'|'aa'|'aaa'}",
+            '8.2' => "list{'a{,3}', 'a{,3}'}",
+            '8.4' => "list{''|'a'|'aa'|'aaa', ''|'a'|'aa'|'aaa'}",
         ];
 
         foreach ($expected as $phpVersion => $type) {

@@ -116,16 +116,16 @@ final class RedosLookaroundEndsLoopTest extends TestCase
         yield 'the end, a lookahead in one branch' => ['pattern' => '/(?:[^b]|b(?=a)|a)*$/', 'lead' => '', 'unit' => 'a', 'tail' => 'b!', 'proof' => RedosProof::Proven];
         yield 'a letter, a lookahead in one branch' => ['pattern' => '/(?:[^b]|b(?=a)|a)*x/', 'lead' => '', 'unit' => 'a', 'tail' => '!', 'proof' => RedosProof::Proven];
         yield 'the very end, a lookahead in one branch' => ['pattern' => '/(?:[^b]|b(?=a)|a)*\z/', 'lead' => '', 'unit' => 'a', 'tail' => 'b!', 'proof' => RedosProof::Proven];
-        // The pump runs through the lookahead, which the witness is not
-        // checked against: the heuristics decide.
-        yield 'the end, a negative lookahead after the second branch' => ['pattern' => '/(?:a|a(?!c))*$/', 'lead' => '', 'unit' => 'a', 'tail' => '!', 'proof' => RedosProof::Heuristic];
-        yield 'a letter, a negative lookahead after the second branch' => ['pattern' => '/(?:a|a(?!c))*x/', 'lead' => '', 'unit' => 'a', 'tail' => '!', 'proof' => RedosProof::Heuristic];
-        yield 'the very end, a negative lookahead after the second branch' => ['pattern' => '/(?:a|a(?!c))*\z/', 'lead' => '', 'unit' => 'a', 'tail' => '!', 'proof' => RedosProof::Heuristic];
+        // The pump runs through the lookahead, which the model leaves
+        // undecided: the engine gives up on the witness, which proves it.
+        yield 'the end, a negative lookahead after the second branch' => ['pattern' => '/(?:a|a(?!c))*$/', 'lead' => '', 'unit' => 'a', 'tail' => '!', 'proof' => RedosProof::Proven];
+        yield 'a letter, a negative lookahead after the second branch' => ['pattern' => '/(?:a|a(?!c))*x/', 'lead' => '', 'unit' => 'a', 'tail' => '!', 'proof' => RedosProof::Proven];
+        yield 'the very end, a negative lookahead after the second branch' => ['pattern' => '/(?:a|a(?!c))*\z/', 'lead' => '', 'unit' => 'a', 'tail' => '!', 'proof' => RedosProof::Proven];
         yield 'the end, a lookahead before the loop' => ['pattern' => '/(?!y)(?:a|a)*$/', 'lead' => '', 'unit' => 'a', 'tail' => '!', 'proof' => RedosProof::Proven];
-        yield 'the end, a lookahead after each branch' => ['pattern' => '/(?:a(?=a)|a(?=a))*$/', 'lead' => '', 'unit' => 'a', 'tail' => '!', 'proof' => RedosProof::Heuristic];
+        yield 'the end, a lookahead after each branch' => ['pattern' => '/(?:a(?=a)|a(?=a))*$/', 'lead' => '', 'unit' => 'a', 'tail' => '!', 'proof' => RedosProof::Proven];
         // Two lookaheads stand between an "a" and the success: the one
         // after the branch may hold and the one after the loop fail.
-        yield 'a negative lookahead, a lookahead after each branch' => ['pattern' => '/(?:a(?=a)|a(?=a))*(?!a)/', 'lead' => '', 'unit' => 'a', 'tail' => '!', 'proof' => RedosProof::Heuristic];
+        yield 'a negative lookahead, a lookahead after each branch' => ['pattern' => '/(?:a(?=a)|a(?=a))*(?!a)/', 'lead' => '', 'unit' => 'a', 'tail' => '!', 'proof' => RedosProof::Proven];
         // The atomic group commits to "\K", whose empty match the option
         // refuses: no way out of the loop succeeds.
         yield 'an atomic group after the loop under (*NOTEMPTY)' => ['pattern' => '/(*NOTEMPTY)(?!y)(?:a|a)*(?>\K|)/', 'lead' => '', 'unit' => 'a', 'tail' => '', 'proof' => RedosProof::Heuristic];
@@ -161,7 +161,7 @@ final class RedosLookaroundEndsLoopTest extends TestCase
     public static function provideLoopsWhoseExitNeedsTheLookaround(): iterable
     {
         yield 'a lookahead after the loop' => ['pattern' => '/(?:a|a)*(?=b)/', 'tail' => '!', 'complexity' => RedosComplexity::Exponential, 'proof' => RedosProof::Proven];
-        yield 'a lookahead after a loop holding one' => ['pattern' => '/(?:a|a(?!c))*(?=b)/', 'tail' => '!', 'complexity' => RedosComplexity::Exponential, 'proof' => RedosProof::Heuristic];
+        yield 'a lookahead after a loop holding one' => ['pattern' => '/(?:a|a(?!c))*(?=b)/', 'tail' => '!', 'complexity' => RedosComplexity::Exponential, 'proof' => RedosProof::Proven];
         yield 'a lookahead before and after the loop' => ['pattern' => '/(?!y)(?:a|a)*(?=b)/', 'tail' => '!', 'complexity' => RedosComplexity::Exponential, 'proof' => RedosProof::Proven];
         // The loop reads every "a" before it tries its way out, and the
         // lookahead holds there.

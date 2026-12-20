@@ -109,3 +109,18 @@ CHANGELOG
  * The plugin drops its condition from a comparison that is itself compared,
    as an arm of `match (true)`: `match (true) { preg_match(…) !== false => $m }`
    typed `$m` as the shape where the call returned 0 and left `[]`.
+ * `$matches` is a `list{…}` where PHP writes a list, for a pattern without
+   a named group or a mark, whatever the flags, in `preg_match()`, in each
+   match of `preg_match_all()` under `PREG_SET_ORDER` and in its array of
+   lists under `PREG_PATTERN_ORDER`, and in the callback of
+   `preg_replace_callback()`: passed where a `list<string>` is expected, it
+   is no longer reported as an `ArgumentTypeCoercion`. A named group keeps
+   the `array{…}` shape.
+ * A `catch` and a `finally` read what a call of their `try` may have left
+   in `$matches`, the shape beside `[]`: Psalm 7.38 and earlier build them
+   from the types before the `try` and at its end, never at the throw, and
+   after `try { if (preg_match('/(x)/', $s, $m)) { throw …; } } catch (…)`
+   typed `$m` as `array<never, never>|null`, with an `EmptyArrayAccess` up
+   to 7.22, where PHP holds `['x', 'x']`. A throw in a `catch` reaches the
+   `finally` of its `try`; past a `try` whose `catch` is empty, `$matches`
+   holds the same.

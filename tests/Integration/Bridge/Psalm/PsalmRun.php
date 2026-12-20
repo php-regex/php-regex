@@ -311,6 +311,32 @@ final class PsalmRun
     }
 
     /**
+     * [] beside a shape, as the installed Psalm combines them: one shape
+     * every key of which is optional up to 7.29; from 7.30 on, the two
+     * apart, but a list a key of which is optional already, which takes []
+     * in as one list every key of which is optional, as before.
+     */
+    public static function besideTheEmptyArray(string $shape): string
+    {
+        if (!self::readsTheConditionOfACallFromItsAssertions() || (str_starts_with($shape, 'list{') && str_contains(self::keyed($shape), '?: '))) {
+            return self::everyKeyOptional($shape);
+        }
+
+        return 'array<never, never>|'.$shape;
+    }
+
+    /**
+     * The shape, every key of it optional: "list{'a', 'b'}" reads
+     * "list{0?: 'a', 1?: 'b'}". A shape inside it stays as it is.
+     */
+    public static function everyKeyOptional(string $shape): string
+    {
+        $entries = array_map(static fn (string $entry): string => (string) preg_replace('/\A(\w+)\??: /', '$1?: ', $entry), self::entries(self::keyed($shape)));
+
+        return substr($shape, 0, (int) strpos($shape, '{') + 1).implode(', ', $entries).'}';
+    }
+
+    /**
      * Whether the installed Psalm drops the false branch of a preg_match()
      * condition once the if is behind, as 7.23 to 7.29 do: in the OR group
      * of the else, the negation of the shape the call asserts where it is
@@ -400,6 +426,65 @@ final class PsalmRun
     public static function reportsTypesInTaintRun(): bool
     {
         return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.0');
+    }
+
+    /**
+     * The entries of a shape, each written "key: type", the keys of a list
+     * written out.
+     */
+    private static function keyed(string $shape): string
+    {
+        $entries = self::entries($shape);
+        if (str_starts_with($shape, 'list{') && 1 !== preg_match('/\A\w+\??: /', $entries[0])) {
+            $entries = array_map(static fn (int $key, string $entry): string => $key.': '.$entry, array_keys($entries), $entries);
+        }
+
+        return substr($shape, 0, (int) strpos($shape, '{') + 1).implode(', ', $entries).'}';
+    }
+
+    /**
+     * The entries of the outer shape, as written.
+     *
+     * @return non-empty-list<string>
+     */
+    private static function entries(string $shape): array
+    {
+        $open = strpos($shape, '{');
+        if (false === $open || !str_ends_with($shape, '}')) {
+            throw new \LogicException(\sprintf('%s is no array shape.', $shape));
+        }
+
+        $entries = [];
+        $entry = '';
+        $depth = 0;
+        $quote = null;
+        $body = substr($shape, $open + 1, -1);
+        for ($i = 0, $length = \strlen($body); $i < $length; $i++) {
+            $character = $body[$i];
+            if (null !== $quote) {
+                if ('\\' === $character) {
+                    $entry .= $character.($body[++$i] ?? '');
+
+                    continue;
+                }
+                $quote = $character === $quote ? null : $quote;
+            } elseif ('"' === $character || "'" === $character) {
+                $quote = $character;
+            } elseif (str_contains('{[<(', $character)) {
+                $depth++;
+            } elseif (str_contains('}]>)', $character)) {
+                $depth--;
+            } elseif (',' === $character && 0 === $depth) {
+                $entries[] = trim($entry);
+                $entry = '';
+
+                continue;
+            }
+            $entry .= $character;
+        }
+        $entries[] = trim($entry);
+
+        return $entries;
     }
 
     /**

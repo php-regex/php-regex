@@ -97,10 +97,10 @@ final class ServerRedosTest extends TestCase
 
         $this->assertNotNull($diagnostic);
         // The body (a+)+$ starts at character 13, past preg_match('/; the
-        // hotspot is its a+, offsets 1 to 3.
+        // hotspot is the loop the proven attack pumps, (a+)+, offsets 0 to 5.
         $this->assertSame([
-            'start' => ['line' => 1, 'character' => 14],
-            'end' => ['line' => 1, 'character' => 16],
+            'start' => ['line' => 1, 'character' => 13],
+            'end' => ['line' => 1, 'character' => 18],
         ], $diagnostic['range']);
     }
 

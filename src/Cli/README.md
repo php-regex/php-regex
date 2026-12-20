@@ -116,7 +116,7 @@ vendor/bin/regex analyze '/(a+)+$/' --no-visuals
 #   Mode: THEORETICAL
 #   Confidence: MEDIUM
 #   Attack: "a" x n . "!"
-#   Hotspot:   1-3
+#   Hotspot:   0-5
 ```
 
 `lint` walks PHP sources and reports in five formats; with `--format=github` each finding becomes an annotation GitHub renders natively:

@@ -86,7 +86,7 @@ final class ConditionAssertionsTest extends TestCase
     #[Test]
     public function test_condition_assertions_translate_what_holds_where_the_call_is_true(): void
     {
-        $shape = new IsType(PsalmTypes::parse("array{0: 'a', 1: 'a'}")->getSingleAtomic());
+        $shape = new IsType(PsalmTypes::parse("list{'a', 'a'}")->getSingleAtomic());
         $nonEmpty = new IsType(new TNonEmptyString());
         $nonFalsy = new IsType(new TNonFalsyString());
 
@@ -405,7 +405,7 @@ final class ConditionAssertionsTest extends TestCase
         $trace = self::trace(PsalmRun::issues(['ConditionAssertions/cache_off.php']));
 
         // Up to 7.10, and from 7.30 on, Psalm reads the call's assertions itself, whatever the cache.
-        $this->assertSame(PsalmRun::readsPregMatchConditionFromCacheOnly() ? '$m: array<array-key, string>' : "\$m: array{0: 'a', 1: 'a'}", $trace);
+        $this->assertSame(PsalmRun::readsPregMatchConditionFromCacheOnly() ? '$m: array<array-key, string>' : "\$m: list{'a', 'a'}", $trace);
     }
 
     /**
@@ -421,7 +421,27 @@ final class ConditionAssertionsTest extends TestCase
 
         $trace = self::trace(PsalmRun::issues(['ConditionAssertions/memo.php']));
 
-        $this->assertSame("\$m: array{0: 'a', 1: 'a'}", $trace);
+        $this->assertSame("\$m: list{'a', 'a'}", $trace);
+        $this->assertSame(PsalmRun::readsPregMatchAssertionsAsItsOwn(), self::psalmReadsThem());
+    }
+
+    /**
+     * Psalm 7.39 and later read the groups of the pattern themselves, as
+     * the plugin's type where it holds no literal, beside what they read
+     * of a subject cast to a string, where the call asserts nothing on
+     * its false side: that reading is Psalm's own, and does not tell that
+     * Psalm reads the plugin's.
+     */
+    #[Test]
+    public function test_condition_assertions_ask_whether_psalm_reads_them_apart_from_its_reading_of_the_groups(): void
+    {
+        $this->assertSame(1, preg_match('/^(\d+)$/D', (string) 0, $m));
+        $this->assertSame(['0', '0'], $m);
+        $this->assertNull(self::psalmReadsThem());
+
+        $trace = self::trace(PsalmRun::issues(['ConditionAssertions/memo_groups.php']));
+
+        $this->assertSame('$m: list{non-empty-string, non-empty-string}', $trace);
         $this->assertSame(PsalmRun::readsPregMatchAssertionsAsItsOwn(), self::psalmReadsThem());
     }
 
@@ -474,7 +494,7 @@ final class ConditionAssertionsTest extends TestCase
         $this->assertSame(['42', '42'], $m);
         $analyzer = self::analyzer();
         $call = self::typedCall($analyzer, '/^(\d+)$/D', new Variable('s'));
-        $shape = new IsType(PsalmTypes::parse('array{0: non-empty-string, 1: non-empty-string}')->getSingleAtomic());
+        $shape = new IsType(PsalmTypes::parse('list{non-empty-string, non-empty-string}')->getSingleAtomic());
 
         ConditionAssertions::cache($analyzer, null, $call, [new Possibilities(2, [$shape])], null, $call->getArgs()[2]->value);
 

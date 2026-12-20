@@ -16,7 +16,9 @@ namespace PHPRegex\Linter\Advice;
 use PHPRegex\Linter\RedosVerdict;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Redos\RedosAnalysis;
+use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosMode;
+use PHPRegex\Redos\RedosProof;
 
 /**
  * What a lint issue on a ReDoS risk advises, after the evidence the
@@ -40,7 +42,8 @@ final class RedosHints
      * its offsets, one line per distinct finding message, one suggestion
      * line per distinct rewrite (the possessive advice when the analysis
      * says nothing at all),
-     * the confirmation when it stands alone, the test advice last.
+     * the confirmation when it stands alone, the test advice last. A proven
+     * risk keeps the evidence, the loop it pumps and its one advice.
      *
      * @return list<string>
      */
@@ -55,6 +58,16 @@ final class RedosHints
         $hotspot = $analysis->primaryHotspot();
         if (null !== $hotspot) {
             $lines[] = \sprintf('Hotspot offsets: %d-%d', $hotspot->start, $hotspot->end);
+        }
+
+        // A proven risk shows its attack and the loop it pumps: the one
+        // advice for its class is all it adds.
+        if (self::isProvenRisk($analysis)) {
+            foreach ($analysis->recommendations as $recommendation) {
+                $lines[] = self::SUGGESTION.$recommendation;
+            }
+
+            return $lines;
         }
 
         [$messages, $suggestions] = self::advice($analysis);
@@ -107,6 +120,12 @@ final class RedosHints
         $messages = [];
         $suggestions = [];
 
+        // A proven risk states no message of its own: its attack and its
+        // headline say what the risk is.
+        if (self::isProvenRisk($analysis)) {
+            return [[], array_values($analysis->recommendations)];
+        }
+
         if ([] !== $analysis->findings) {
             foreach ($analysis->findings as $finding) {
                 $messages[] = $finding->message;
@@ -130,6 +149,16 @@ final class RedosHints
         }
 
         return [array_values(array_unique($messages)), $suggestions];
+    }
+
+    /**
+     * Whether the proof found the risk: an exponential or polynomial
+     * attempt, whose analysis names the loop the attack pumps.
+     */
+    private static function isProvenRisk(RedosAnalysis $analysis): bool
+    {
+        return RedosProof::Proven === $analysis->proof
+            && (RedosComplexity::Exponential === $analysis->complexity || RedosComplexity::Polynomial === $analysis->complexity);
     }
 
     /**

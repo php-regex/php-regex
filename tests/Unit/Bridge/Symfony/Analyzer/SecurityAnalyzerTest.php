@@ -214,8 +214,7 @@ final class SecurityAnalyzerTest extends TestCase
             'Verdict' => ['Polynomial backtracking, degree 3 (proven)', 'text'],
             'Score' => ['8', 'text'],
             'Pattern' => ['^/x/a*a*a*b$', 'pattern'],
-            'Vulnerable' => ['a*a*', 'pattern'],
-            'Trigger' => ['adjacent quantifiers', 'example'],
+            'Vulnerable' => ['a*', 'pattern'],
             'Attack' => [(string) Regex::create()->redos('#^/x/a*a*a*b$#')->witness?->render(), 'text'],
         ], $details);
 

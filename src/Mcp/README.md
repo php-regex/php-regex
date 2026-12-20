@@ -81,7 +81,7 @@ A tool call with `/^(a+)+$/` answers, as text:
 
 ```text
 Exponential backtracking (proven)
-Unbounded quantifier detected. May cause backtracking on non-matching input. …
+Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.
 ```
 
 and, as structured content, the ReDoS analysis object: `severity`, `complexity`, `witness` (`prefix`, `pump`, `suffix`, `call`), `hotspots` and the rest.

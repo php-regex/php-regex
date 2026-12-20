@@ -37,7 +37,10 @@ use Psalm\Type\Union;
  * plugin's unions and in the user's code alike (preg_match(…) ? $m[1] :
  * 'none'): a group of digits is non-falsy-string where every value is
  * truthy, else non-empty-string. The cases of a split pattern are merged key
- * by key into one array shape: a key some case leaves out is optional.
+ * by key into one array shape: a key some case leaves out is optional. The
+ * shape is a list where PHP writes one, for a pattern whose keys no name
+ * and no mark gives: PHP leaves out the trailing groups no match sets,
+ * never a group before a set one, whatever the flags.
  *
  * Building a literal string needs Psalm's configuration: this runs inside a
  * Psalm analysis.
@@ -47,10 +50,10 @@ use Psalm\Type\Union;
 final class MatchesType
 {
     /**
-     * What preg_match() writes on a match: a sealed array shape, an offset
-     * pair being list{string, int}. It honours PREG_OFFSET_CAPTURE and
-     * PREG_UNMATCHED_AS_NULL, and, like preg_match(), ignores a bit above
-     * the low byte.
+     * What preg_match() writes on a match: a sealed array shape, a list
+     * where no key is a string, an offset pair being list{string, int}. It
+     * honours PREG_OFFSET_CAPTURE and PREG_UNMATCHED_AS_NULL, and, like
+     * preg_match(), ignores a bit above the low byte.
      *
      * @throws InvalidRegexOptionException when $flags has a bit of the low byte set, as PREG_SET_ORDER does
      */
@@ -62,7 +65,7 @@ final class MatchesType
 
         $flags &= \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL;
         if ([] === $shape->cases) {
-            return new Union([TKeyedArray::make(self::matchProperties($shape, $flags))]);
+            return new Union([self::matchesArray(self::matchProperties($shape, $flags))]);
         }
 
         // Merged key by key: each key holds what it holds in any case, and is optional where a case leaves it out.
@@ -81,7 +84,7 @@ final class MatchesType
             }
         }
 
-        return new Union([TKeyedArray::make($properties)]);
+        return new Union([self::matchesArray($properties)]);
     }
 
     /**
@@ -197,7 +200,26 @@ final class MatchesType
             $properties[$key->key] = $value->setPossiblyUndefined($key->optional);
         }
 
-        return self::keyed($properties ?: throw new \LogicException('A layout holds the whole match under 0, always.'));
+        return self::matchesArray($properties ?: throw new \LogicException('A layout holds the whole match under 0, always.'));
+    }
+
+    /**
+     * The array of a match, or of the lists of every match: a list where
+     * no key is a string. Psalm keeps it a list only where the keys count
+     * from 0 and no required key follows an optional one, as PHP writes
+     * them.
+     *
+     * @param non-empty-array<int|string, Union> $properties
+     */
+    private static function matchesArray(array $properties): TKeyedArray
+    {
+        foreach (array_keys($properties) as $key) {
+            if (\is_string($key)) {
+                return self::keyed($properties);
+            }
+        }
+
+        return self::keyed($properties, true);
     }
 
     /**
