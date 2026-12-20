@@ -592,6 +592,18 @@ final class PatternPrinter extends AbstractNodeVisitor
             return self::SHORT_GROUP_NAMES[$opening];
         }
 
+        // So a name is quoted under ">", "(?'n'", and a group "n" keeps from
+        // capturing is written "(" under "?".
+        if ($this->symbolHoldsTheDelimiter($opening)) {
+            if (GroupType::Named === $node->type && null !== $node->name) {
+                return "(?'".$node->name."'";
+            }
+
+            if (GroupType::NonCapturing === $node->type && str_contains($this->flags, 'n')) {
+                return '(';
+            }
+        }
+
         // Under "<>" the symbol of a lookbehind or an atomic group holds a
         // bracket PHP counts: marked, it may take its name instead.
         return null !== $this->rebalancingMark && '<' === $this->delimiter && isset(DelimiterBrackets::NAMED_OPENINGS[$opening])
@@ -917,6 +929,16 @@ final class PatternPrinter extends AbstractNodeVisitor
             return $written;
         }
 
+        // A name "\k" brackets with the delimiter, "\k<n>" under ">", is
+        // bracketed otherwise.
+        if ($this->symbolHoldsTheDelimiter($compiled) && 1 === LibraryPcre::match('/^\\\\k[<\'{](\w++)[>\'}]$/', $compiled, $matches)) {
+            foreach (['\k{'.$matches[1].'}', '\k<'.$matches[1].'>', "\\k'".$matches[1]."'"] as $spelling) {
+                if (!$this->symbolHoldsTheDelimiter($spelling)) {
+                    return $spelling;
+                }
+            }
+        }
+
         return $compiled;
     }
 
@@ -988,12 +1010,14 @@ final class PatternPrinter extends AbstractNodeVisitor
         // atomic form.
         $spellings = $node->isAtomic ? ['asr', 'atomic_script_run'] : ['sr', 'script_run'];
         $written = $this->writtenText($node);
+        // Under "_" the long name would end the pattern.
+        $long = $this->symbolHoldsTheDelimiter($spellings[1]) ? $spellings[0] : $spellings[1];
 
         // Laid out under x or compacted without it, the body is written
         // again as a group's is: x reads its spaces and its "#", and an
         // inline flag in it holds up to its ")".
         if ((self::MODE_FORMAT === $this->mode || self::MODE_COMPACT === $this->mode) && null !== $node->content) {
-            $name = 1 === LibraryPcre::match('/\G\(\*([a-z_]++):/', $this->source ?? '', $matches, 0, $node->getStartPosition()) && \in_array($matches[1], $spellings, true) ? $matches[1] : $spellings[1];
+            $name = 1 === LibraryPcre::match('/\G\(\*([a-z_]++):/', $this->source ?? '', $matches, 0, $node->getStartPosition()) && \in_array($matches[1], $spellings, true) ? $matches[1] : $long;
             $flags = $this->flags;
             $body = null !== $this->layout && $this->layout->isActive() ? $this->layout->scriptRunBody($node->content) : $node->content->accept($this);
             $this->flags = $flags;
@@ -1005,7 +1029,7 @@ final class PatternPrinter extends AbstractNodeVisitor
             return $written;
         }
 
-        return '(*'.$spellings[1].':'.$node->script.')';
+        return '(*'.$long.':'.$node->script.')';
     }
 
     #[\Override]
@@ -1195,7 +1219,8 @@ final class PatternPrinter extends AbstractNodeVisitor
         return match ($node->syntax) {
             '&' => '(?&'.$node->reference.$returned.')',
             'P>' => '(?P>'.$node->reference.$returned.')',
-            'g' => '\g<'.$node->reference.'>',
+            // Under ">" the call is quoted, as it was written.
+            'g' => $this->symbolHoldsTheDelimiter('>') ? "\\g'".$node->reference."'" : '\g<'.$node->reference.'>',
             default => '(?'.$node->reference.$returned.')',
         };
     }

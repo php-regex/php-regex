@@ -594,6 +594,18 @@ final class PatternPrinter extends AbstractNodeVisitor
             return self::SHORT_GROUP_NAMES[$opening];
         }
 
+        // So a name is quoted under ">", "(?'n'", and a group "n" keeps from
+        // capturing is written "(" under "?".
+        if ($this->symbolHoldsTheDelimiter($opening)) {
+            if (GroupType::Named() === $node->type && null !== $node->name) {
+                return "(?'".$node->name."'";
+            }
+
+            if (GroupType::NonCapturing() === $node->type && false !== strpos($this->flags, 'n')) {
+                return '(';
+            }
+        }
+
         // Under "<>" the symbol of a lookbehind or an atomic group holds a
         // bracket PHP counts: marked, it may take its name instead.
         return null !== $this->rebalancingMark && '<' === $this->delimiter && isset(DelimiterBrackets::NAMED_OPENINGS[$opening])
@@ -919,6 +931,16 @@ final class PatternPrinter extends AbstractNodeVisitor
             return $written;
         }
 
+        // A name "\k" brackets with the delimiter, "\k<n>" under ">", is
+        // bracketed otherwise.
+        if ($this->symbolHoldsTheDelimiter($compiled) && 1 === LibraryPcre::match('/^\\\\k[<\'{](\w++)[>\'}]$/', $compiled, $matches)) {
+            foreach (['\k{'.$matches[1].'}', '\k<'.$matches[1].'>', "\\k'".$matches[1]."'"] as $spelling) {
+                if (!$this->symbolHoldsTheDelimiter($spelling)) {
+                    return $spelling;
+                }
+            }
+        }
+
         return $compiled;
     }
 
@@ -995,12 +1017,14 @@ final class PatternPrinter extends AbstractNodeVisitor
         // atomic form.
         $spellings = $node->isAtomic ? ['asr', 'atomic_script_run'] : ['sr', 'script_run'];
         $written = $this->writtenText($node);
+        // Under "_" the long name would end the pattern.
+        $long = $this->symbolHoldsTheDelimiter($spellings[1]) ? $spellings[0] : $spellings[1];
 
         // Laid out under x or compacted without it, the body is written
         // again as a group's is: x reads its spaces and its "#", and an
         // inline flag in it holds up to its ")".
         if ((self::MODE_FORMAT === $this->mode || self::MODE_COMPACT === $this->mode) && null !== $node->content) {
-            $name = 1 === LibraryPcre::match('/\G\(\*([a-z_]++):/', $this->source ?? '', $matches, 0, $node->getStartPosition()) && \in_array($matches[1], $spellings, true) ? $matches[1] : $spellings[1];
+            $name = 1 === LibraryPcre::match('/\G\(\*([a-z_]++):/', $this->source ?? '', $matches, 0, $node->getStartPosition()) && \in_array($matches[1], $spellings, true) ? $matches[1] : $long;
             $flags = $this->flags;
             $body = null !== $this->layout && $this->layout->isActive() ? $this->layout->scriptRunBody($node->content) : $node->content->accept($this);
             $this->flags = $flags;
@@ -1012,7 +1036,7 @@ final class PatternPrinter extends AbstractNodeVisitor
             return $written;
         }
 
-        return '(*'.$spellings[1].':'.$node->script.')';
+        return '(*'.$long.':'.$node->script.')';
     }
 
     #[\Override]
@@ -1204,7 +1228,7 @@ final class PatternPrinter extends AbstractNodeVisitor
             case 'P>' === $node->syntax:
                 return '(?P>'.$node->reference.$returned.')';
             case 'g' === $node->syntax:
-                return '\g<'.$node->reference.'>';
+                return $this->symbolHoldsTheDelimiter('>') ? "\\g'".$node->reference."'" : '\g<'.$node->reference.'>';
             default:
                 return '(?'.$node->reference.$returned.')';
         }
@@ -1510,24 +1534,24 @@ final class PatternPrinter extends AbstractNodeVisitor
             ) {
                 $result .= ($this->bracketMarkFor($char) ?? '\\').$char;
             } elseif (\ord($char) < 32 || 127 === \ord($char) || (!$unicodeMode && \ord($char) >= 128)) {
-                $matchSubject1522 = \ord($char);
+                $matchSubject1546 = \ord($char);
                 switch (true) {
-                    case 8 === $matchSubject1522:
+                    case 8 === $matchSubject1546:
                         $escape = $this->inCharClass ? '\\b' : '\\x08';
                         break;
-                    case 9 === $matchSubject1522:
+                    case 9 === $matchSubject1546:
                         $escape = '\\t';
                         break;
-                    case 10 === $matchSubject1522:
+                    case 10 === $matchSubject1546:
                         $escape = '\\n';
                         break;
-                    case 13 === $matchSubject1522:
+                    case 13 === $matchSubject1546:
                         $escape = '\\r';
                         break;
-                    case 12 === $matchSubject1522:
+                    case 12 === $matchSubject1546:
                         $escape = '\\f';
                         break;
-                    case 27 === $matchSubject1522:
+                    case 27 === $matchSubject1546:
                         $escape = '\\e';
                         break;
                     default:

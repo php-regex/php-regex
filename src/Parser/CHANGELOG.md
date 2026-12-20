@@ -554,3 +554,8 @@ CHANGELOG
    group's: `compact('/(*sr: a)/x')` gives `/(*sr:a)/`, and `format()`
    escapes a space or a `#` the added x would skip, where both threw a
    `FormattingException` about the pattern.
+ * `PatternPrinter` writes no name, reference, call, script run or group
+   in a spelling that holds the delimiter: under `>` a name is quoted,
+   `(?'n'`, a reference braced, `\k{n}`, and a call quoted, `\g'n'`, as
+   `asWritten()` now keeps it; under `_` a script run takes its short name,
+   `(*sr:`; under `?` with `n` a group that captures nothing is written `(`.
