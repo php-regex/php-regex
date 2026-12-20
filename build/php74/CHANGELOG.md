@@ -105,6 +105,13 @@ CHANGELOG
    its bound), as the interpreter does: the search of
    `/a.*+x/s` on 2,000 then 8,000 `a` and an `x` takes 0.68 then 10.7 ms
    with the JIT of 10.33, 0.02 then 0.08 ms with that of 10.34.
+ * `PcreFeature::JitCompilesNonAtomicAssertions` (10.35) and
+   `PcreFeature::JitCompilesCutVerbsInNonAtomicAssertions` (10.45): the JIT
+   of 10.34 compiles no non-atomic assertion, and that of 10.35 to 10.44
+   none that holds `(*COMMIT)`, `(*PRUNE)`, `(*SKIP)` or a named
+   `(*THEN:NAME)`. It reports a failed allocation, and PHP warns
+   `Allocation of JIT memory failed` and turns its JIT off for every
+   pattern it compiles after that one.
  * `Analysis\GroupNumbering::getWrittenGroupCount()` counts the capturing
    groups as written, not PCRE2's capture count: `/(?|(a)|(b))/` writes two,
    PCRE2 counts one, `$maxGroupNumber`.

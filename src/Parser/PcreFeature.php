@@ -419,6 +419,16 @@ enum PcreFeature
     case JitSizesAGroupACallReturns;
 
     /**
+     * The JIT compiles a non-atomic assertion, which 10.34 left to the interpreter, PHP warning that the JIT failed to allocate memory.
+     */
+    case JitCompilesNonAtomicAssertions;
+
+    /**
+     * The JIT compiles "(*COMMIT)", "(*PRUNE)", "(*SKIP)" and a named "(*THEN:NAME)" inside a non-atomic assertion, and names a feature it does not support as such; 10.35 to 10.44 refused them as a failed allocation, on which PHP turns its JIT off.
+     */
+    case JitCompilesCutVerbsInNonAtomicAssertions;
+
+    /**
      * The PCRE2 release the behaviour arrived in, as "10.45".
      */
     public function release(): string
@@ -442,7 +452,8 @@ enum PcreFeature
             self::GroupHoldingItsOwnReferenceBacktracks,
             self::RepeatedAssertionKeepsItsCount,
             self::UcpFoldsPastAsciiWithoutUtf,
-            self::DefineSkippedInLookbehind => '10.35',
+            self::DefineSkippedInLookbehind,
+            self::JitCompilesNonAtomicAssertions => '10.35',
             self::LargeOpenCountIsText,
             self::OverflowingBackslashNumberIsOctal => '10.37',
             self::LoosePropertyNames => '10.40',
@@ -476,7 +487,8 @@ enum PcreFeature
             self::CaselessReferenceHoldsItsCaseRules,
             self::CaselessCasePropertiesMatchCasedLetters,
             self::AssertedFirstCharacterCheckedAgainstRequired,
-            self::UnicodeSixteenTables => '10.45',
+            self::UnicodeSixteenTables,
+            self::JitCompilesCutVerbsInNonAtomicAssertions => '10.45',
             self::VersionConditionWholeNumbers,
             self::CallsReturnCaptureGroups,
             self::GroupListErrors,

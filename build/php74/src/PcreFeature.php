@@ -375,6 +375,16 @@ final class PcreFeature implements UnitEnum
         return self::$instances['JitSizesAGroupACallReturns'] ??= new self('JitSizesAGroupACallReturns');
     }
 
+    public static function JitCompilesNonAtomicAssertions(): self
+    {
+        return self::$instances['JitCompilesNonAtomicAssertions'] ??= new self('JitCompilesNonAtomicAssertions');
+    }
+
+    public static function JitCompilesCutVerbsInNonAtomicAssertions(): self
+    {
+        return self::$instances['JitCompilesCutVerbsInNonAtomicAssertions'] ??= new self('JitCompilesCutVerbsInNonAtomicAssertions');
+    }
+
     /**
      * @return list<self>
      */
@@ -452,6 +462,8 @@ final class PcreFeature implements UnitEnum
             self::TooLargeAtGroupEndReportedAtPatternEnd(),
             self::PossessiveReferenceRepeatedInPlace(),
             self::JitSizesAGroupACallReturns(),
+            self::JitCompilesNonAtomicAssertions(),
+            self::JitCompilesCutVerbsInNonAtomicAssertions(),
         ];
     }
 
@@ -529,6 +541,8 @@ final class PcreFeature implements UnitEnum
             'TooLargeAtGroupEndReportedAtPatternEnd' => '10.48',
             'PossessiveReferenceRepeatedInPlace' => '10.48',
             'JitSizesAGroupACallReturns' => '10.50',
+            'JitCompilesNonAtomicAssertions' => '10.35',
+            'JitCompilesCutVerbsInNonAtomicAssertions' => '10.45',
         ];
 
         return $perCase[$this->name];

@@ -92,6 +92,11 @@ What this library does about it:
   [`regex.lint.compat.jitCrash`](../reference/rules/pattern-the-jit-crashes-on.md),
   when the project's target runs PCRE2 10.47 to 10.49: it reads the pattern,
   and needs no engine of those releases.
+- A pattern the JIT does not compile, such as `(*ACCEPT)` in a non-atomic
+  assertion, is a warning,
+  [`regex.lint.compat.jitUnsupported`](../reference/rules/pattern-the-jit-does-not-compile.md):
+  PHP warns at each compile and runs the interpreter, and on PCRE2 10.44 and
+  earlier it turns its JIT off for the patterns compiled after it.
 
 To keep your own code off it: drop the possessive quantifier, or the
 argument that names the group around the call; or lead the pattern with
@@ -614,6 +619,8 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `TooLargeAtGroupEndReportedAtPatternEnd` | 10.48 | A pattern found too large only where a group or the pattern ends is reported at the end of the pattern again. *(internal)* |
 | `PossessiveReferenceRepeatedInPlace` | 10.48 | A possessive count on a back reference compiles to a possessive repeat, where it wrapped the reference in an atomic group. |
 | `JitSizesAGroupACallReturns` | 10.50 | The JIT sizes the frame of a possessive capturing group a call inside it returns, where 10.47 to 10.49 write past it (advisory GHSA-xp6h-2mfg-88g9). |
+| `JitCompilesNonAtomicAssertions` | 10.35 | The JIT compiles a non-atomic assertion, which 10.34 left to the interpreter, PHP warning that the JIT failed to allocate memory. |
+| `JitCompilesCutVerbsInNonAtomicAssertions` | 10.45 | The JIT compiles "(*COMMIT)", "(*PRUNE)", "(*SKIP)" and a named "(*THEN:NAME)" inside a non-atomic assertion, and names a feature it does not support as such; 10.35 to 10.44 refused them as a failed allocation, on which PHP turns its JIT off. |
 
 ## A known JIT crash
 

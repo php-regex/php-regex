@@ -71,6 +71,31 @@ final class JitInAFreshProcess
     }
 
     /**
+     * The warning PHP raises as it compiles the pattern with the JIT and
+     * runs it, "preg_match(): " left out; null when it raises none. PHP
+     * turns its JIT off for the patterns compiled after some of them,
+     * which a child keeps to itself.
+     */
+    public static function warning(string $pattern, string $subject): ?string
+    {
+        $code = '$w = null; set_error_handler(static function (int $level, string $message) use (&$w): bool { $w = $message; return true; }); $r = preg_match(base64_decode($argv[1]), base64_decode($argv[2])); echo json_encode(["result" => $r, "warning" => $w, "jit" => PCRE_JIT_SUPPORT]);';
+        $process = proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'pcre.jit=1', '-r', $code, '--', base64_encode($pattern), base64_encode($subject)], ProcessPipes::descriptors(), $pipes);
+        Assert::assertIsResource($process);
+        [$output, $error] = ProcessPipes::drain($pipes);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($process);
+
+        $answer = json_decode($output, true);
+        Assert::assertIsArray($answer, 'No answer from the child: '.$output.$error);
+        Assert::assertTrue($answer['jit'] ?? false, 'The engine has no JIT.');
+        $warning = $answer['warning'] ?? null;
+        Assert::assertTrue(null === $warning || \is_string($warning), 'No warning read from the child: '.$output.$error);
+
+        return null === $warning ? null : (string) preg_replace('/^preg_match\(\): /', '', $warning);
+    }
+
+    /**
      * @return array{result: int|false, matches: array<array-key, mixed>}
      */
     private static function run(string $pattern, string $subject, int $offset, string $locale = ''): array

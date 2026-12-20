@@ -64,11 +64,18 @@ final class PcreFeatureTest extends TestCase
         yield 'a run of any character moved in one step by the JIT' => [PcreFeature::JitMovesAnyCharacterRunInOneStep, '10.33', '10.34'];
         yield 'DEFINE skipped in a lookbehind' => [PcreFeature::DefineSkippedInLookbehind, '10.34', '10.35'];
         yield 'non-atomic assertion short syntax' => [PcreFeature::NonAtomicAssertionShortSyntax, '10.34', '10.35'];
+        // gcc:13, PCRE2 built with its JIT: "/(*napla:a)a/" runs in the JIT
+        // of 10.35, not in that of 10.34.
+        yield 'non-atomic assertions compiled by the JIT' => [PcreFeature::JitCompilesNonAtomicAssertions, '10.34', '10.35'];
         yield 'overflowing backslash number as octal' => [PcreFeature::OverflowingBackslashNumberIsOctal, '10.36', '10.37'];
         yield 'scan substring' => [PcreFeature::ScanSubstring, '10.44', '10.45'];
         yield 'caseless case properties' => [PcreFeature::CaselessCasePropertiesMatchCasedLetters, '10.44', '10.45'];
         yield 'asserted first character checked against the required one' => [PcreFeature::AssertedFirstCharacterCheckedAgainstRequired, '10.44', '10.45'];
         yield 'Unicode 16 tables' => [PcreFeature::UnicodeSixteenTables, '10.44', '10.45'];
+        // php:8.4-cli (10.44): "/(*napla:(*COMMIT))a/" makes PHP warn
+        // "Allocation of JIT memory failed" under pcre.jit=1; 10.45 compiles
+        // it with the JIT.
+        yield 'cut verbs in a non-atomic assertion compiled by the JIT' => [PcreFeature::JitCompilesCutVerbsInNonAtomicAssertions, '10.44', '10.45'];
         yield 'group list errors' => [PcreFeature::GroupListErrors, '10.46', '10.47'];
         yield 'substring scan listing each group once' => [PcreFeature::ScanSubstringListsEachGroupOnce, '10.46', '10.47'];
         yield 'offsets past the fault' => [PcreFeature::ErrorOffsetPastTheFault, '10.46', '10.47'];
