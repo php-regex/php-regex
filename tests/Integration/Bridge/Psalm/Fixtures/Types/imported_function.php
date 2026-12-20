@@ -22,7 +22,7 @@ function call_through_an_imported_alias(string $s): void
 {
     if (matches_pattern('/(a)(b)?/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }

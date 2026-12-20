@@ -26,7 +26,7 @@ function call_in_a_switch_case(string $kind, string $s): void
             }
 
             /**
-             * @psalm-check-type-exact $m = array{0: 'a', 1: 'a'}
+             * @psalm-check-type-exact $m = list{'a', 'a'}
              * @psalm-trace $m
              */
             break;
@@ -38,7 +38,7 @@ function call_as_the_case_of_a_switch_on_true(string $s): void
     switch (true) {
         case (bool) preg_match('/(a)/', $s, $m):
             /**
-             * @psalm-check-type-exact $m = array{0: 'a', 1: 'a'}
+             * @psalm-check-type-exact $m = list{'a', 'a'}
              * @psalm-trace $m
              */
             break;

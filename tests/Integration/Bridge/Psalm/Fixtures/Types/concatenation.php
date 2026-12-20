@@ -38,7 +38,7 @@ function quoted_literal_with_a_delimiter(string $s): void
     // preg_match('/^(a\.b)$/', 'a.b', $m) -> 1, $m = ['a.b', 'a.b'] (PHP 8.4.26).
     if (preg_match('/^('.preg_quote('a.b', '/').')$/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a.b', 1: 'a.b'}
+         * @psalm-check-type-exact $m = list{'a.b', 'a.b'}
          * @psalm-trace $m
          */
     }
@@ -59,7 +59,7 @@ function quoted_variable(string $x, string $s): void
     // preg_match('/^(\d+)-' . preg_quote('x.y', '/') . '$/', '12-x.y', $m) -> 1, $m = ['12-x.y', '12'] (PHP 8.4.26).
     if (preg_match('/^(\d+)-'.preg_quote($x, '/').'$/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: non-falsy-string, 1: non-empty-string}
+         * @psalm-check-type-exact $m = list{non-falsy-string, non-empty-string}
          * @psalm-trace $m
          */
     }
@@ -70,7 +70,7 @@ function quoted_variable_inside_a_group(string $x, string $s): void
     // The quoted text may be empty: preg_match('/(' . preg_quote('', '/') . ')/', 'a', $m) -> 1, $m = ['', ''] (PHP 8.4.26).
     if (preg_match('/('.preg_quote($x, '/').')/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: string, 1: string}
+         * @psalm-check-type-exact $m = list{string, string}
          * @psalm-trace $m
          */
     }
@@ -89,7 +89,7 @@ function quoted_variable_where_the_call_is_false(string $x, string $s): void
     }
 
     /**
-     * @psalm-check-type-exact $m = array{0: non-falsy-string, 1: 'a'}
+     * @psalm-check-type-exact $m = list{non-falsy-string, 'a'}
      * @psalm-trace $m
      */
 }

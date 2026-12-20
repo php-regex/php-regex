@@ -20,7 +20,7 @@ function call_in_a_whole_or_negated(string $s, bool $x): void
 {
     if (!(!preg_match('/(a)/', $s, $m) || $x)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a', 1: 'a'}
+         * @psalm-check-type-exact $m = list{'a', 'a'}
          * @psalm-trace $m
          */
     }

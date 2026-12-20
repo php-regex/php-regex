@@ -83,7 +83,9 @@ use Psalm\Type\Union;
  * of its calls write the same variable, the one whose condition would speak
  * of another value than the one the variable holds says nothing of it
  * (CallAssertions::mark()). Past a loop, the variable a call of the
- * condition wrote holds what the loop left it with (LoopConditions).
+ * condition wrote holds what the loop left it with (LoopConditions); in a
+ * catch and a finally, what a call of their try may have left it with
+ * (TryStatements).
  *
  * @internal
  *
@@ -111,14 +113,17 @@ final class PregCallAnalyzer implements AfterExpressionAnalysisInterface, AfterS
     public static function beforeStatementAnalysis(BeforeStatementAnalysisEvent $event): ?bool
     {
         $statement = $event->getStmt();
+        // A catch or a finally starts with what a throw may have left of $matches.
+        TryStatements::enter($statement, $event->getContext(), $event->getCodebase());
         if ($statement instanceof While_ || $statement instanceof Do_) {
             // Psalm reads the operands of the && of a loop's condition one by one, and never the && itself.
             foreach ((new NodeFinder())->findInstanceOf($statement->cond, BooleanAnd::class) as $condition) {
                 CallAssertions::mark($condition, $event->getStatementsSource(), $event->getContext()->self);
             }
         } elseif ($statement instanceof TryCatch) {
-            // A throw leaves the loops of a try with what their body held.
+            // A throw leaves the loops of a try with what their body held, and the try with what its calls left.
             LoopConditions::within($statement);
+            TryStatements::within($statement);
         }
 
         return null;
@@ -126,9 +131,11 @@ final class PregCallAnalyzer implements AfterExpressionAnalysisInterface, AfterS
 
     public static function afterStatementAnalysis(AfterStatementAnalysisEvent $event): ?bool
     {
-        $loop = $event->getStmt();
-        if ($loop instanceof While_ || $loop instanceof For_ || $loop instanceof Do_) {
-            LoopConditions::leave($loop, $event->getContext(), $event->getCodebase());
+        $statement = $event->getStmt();
+        if ($statement instanceof While_ || $statement instanceof For_ || $statement instanceof Do_) {
+            LoopConditions::leave($statement, $event->getContext(), $event->getCodebase());
+        } elseif ($statement instanceof TryCatch) {
+            TryStatements::leave($statement, $event->getContext(), $event->getCodebase());
         }
 
         return null;

@@ -45,7 +45,8 @@ use Psalm\Storage\Possibilities;
  *
  * Whether the running Psalm reads the call's assertions itself is asked of
  * it once, on the first call that has some: where it does, nothing more is
- * written.
+ * written. Its own reading of the groups, which says what the plugin's type
+ * says where it holds no literal, is left out of the answer.
  *
  * @phpstan-import-type Assertions from PsalmInternals
  *
@@ -217,7 +218,8 @@ final class ConditionAssertions
             return;
         }
 
-        self::$psalmReadsThem = self::holds($scraped, $ours);
+        // Psalm's reading of the groups is its own, the plugin's type where it holds no literal.
+        self::$psalmReadsThem = self::holds(self::withoutGroups($scraped, $source, $self, $call), $ours);
         if (!self::$psalmReadsThem) {
             PsalmInternals::cacheAssertions($source, $call, [...$ours, ...self::leftOut($scraped, $source, $self, $call, $typed)]);
         }

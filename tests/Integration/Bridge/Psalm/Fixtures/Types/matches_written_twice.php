@@ -152,7 +152,7 @@ function written_elsewhere_after_a_left_call_compared_with_one(string $s, string
 {
     if (1 === preg_match('/(x)/', $s, $m) && preg_match('/(a)(b)?/', $t, $n)) {
         /**
-         * @psalm-check-type-exact $n = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $n = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $n
          */
     }
@@ -191,7 +191,7 @@ function written_twice_in_an_and(string $s, string $t): void
 {
     if (preg_match('/(x)/', $s, $m) && preg_match('/(a)(b)?/', $t, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }
@@ -203,7 +203,7 @@ function written_elsewhere_in_an_and(string $s): void
 {
     if (preg_match('/(a)(b)?/', $s, $m) && ($trimmed = trim($s)) !== $s) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }
@@ -244,7 +244,7 @@ function written_after_another_call(string $s): void
 {
     if (strlen($s) > 1 && preg_match('/(a)(b)?/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }
@@ -407,7 +407,7 @@ function written_twice_after_a_left_call_greater_than_zero(string $s, string $t)
 {
     if (preg_match('/(x)/', $s, $m) > 0 && preg_match('/(a)(b)?/', $t, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }
@@ -417,7 +417,7 @@ function written_twice_after_a_left_call_not_identical_to_false(string $s, strin
 {
     if (false !== preg_match('/(x)/', $s, $m) && preg_match('/(a)(b)?/', $t, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }
@@ -526,7 +526,7 @@ function written_again_by_all_matches_in_set_order_past_an_early_return(string $
     }
 
     /**
-     * @psalm-check-type-exact $m = array<array-key, array{0: 'a'|'ab', 1: 'a', 2?: 'b'}|string>
+     * @psalm-check-type-exact $m = array<array-key, list{0: 'a'|'ab', 1: 'a', 2?: 'b'}|string>
      * @psalm-trace $m
      */
 }

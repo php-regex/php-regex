@@ -43,7 +43,7 @@ function matches_typed(): void
     $x = query();
     if (preg_match('/^([a-z0-9]+)$/D', $x, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: non-empty-string, 1: non-empty-string}
+         * @psalm-check-type-exact $m = list{non-empty-string, non-empty-string}
          * @psalm-trace $m
          */
         echo $x;
@@ -70,7 +70,7 @@ function matches_typed_where_the_call_is_negated(): void
     }
 
     /**
-     * @psalm-check-type-exact $m = array{0: non-empty-string, 1: non-empty-string}
+     * @psalm-check-type-exact $m = list{non-empty-string, non-empty-string}
      * @psalm-trace $m
      */
     echo $x;
@@ -89,7 +89,7 @@ function matches_typed_from_a_subject_cast_to_a_string(): void
     $x = query_scalar();
     if (preg_match('/^([a-z0-9]+)$/D', (string) $x, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: non-empty-string, 1: non-empty-string}
+         * @psalm-check-type-exact $m = list{non-empty-string, non-empty-string}
          * @psalm-trace $m
          */
         echo $x;

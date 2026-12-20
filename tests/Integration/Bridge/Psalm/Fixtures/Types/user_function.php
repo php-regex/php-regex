@@ -44,7 +44,7 @@ function fully_qualified_call_reaches_php(string $s): void
 {
     if (\preg_match('/(a)(b)?/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'ab', 1: 'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'ab', 1: 'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }

@@ -33,7 +33,7 @@ function digits_that_may_be_zero(string $s): void
 {
     if (preg_match('/(\d+)-(x)/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: non-falsy-string, 1: non-empty-string, 2: 'x'}
+         * @psalm-check-type-exact $m = list{non-falsy-string, non-empty-string, 'x'}
          * @psalm-trace $m
          */
     }
@@ -58,7 +58,7 @@ function unknown_text(string $s): void
 {
     if (preg_match('/(\w*)/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: string, 1: string}
+         * @psalm-check-type-exact $m = list{string, string}
          * @psalm-trace $m
          */
     }
@@ -69,7 +69,7 @@ function caseless_letters(string $s): void
     // preg_match('/(a)/i', 'A', $m) -> ['A', 'A']
     if (preg_match('/(a)/i', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: non-falsy-string, 1: non-falsy-string}
+         * @psalm-check-type-exact $m = list{non-falsy-string, non-falsy-string}
          * @psalm-trace $m
          */
     }
@@ -92,7 +92,7 @@ function split_pattern_union_of_the_cases(string $s): void
     // preg_match('/(a)|(b)/', 'a', $m) -> ['a', 'a']; on 'b' -> ['b', '', 'b']
     if (preg_match('/(a)|(b)/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'b', 1: ''|'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: 'a'|'b', 1: ''|'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }
@@ -127,7 +127,7 @@ function optional_groups(string $s): void
     // preg_match('/(a)?(b)?/', 'b', $m) -> ['b', '', 'b']; on 'x' -> ['']
     if (preg_match('/(a)?(b)?/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: ''|'a'|'ab'|'b', 1?: ''|'a', 2?: 'b'}
+         * @psalm-check-type-exact $m = list{0: ''|'a'|'ab'|'b', 1?: ''|'a', 2?: 'b'}
          * @psalm-trace $m
          */
     }
@@ -135,7 +135,7 @@ function optional_groups(string $s): void
     // preg_match('/(a)?b/', 'b', $m) -> ['b']: a trailing unset group is left out
     if (preg_match('/(a)?b/', $s, $n)) {
         /**
-         * @psalm-check-type-exact $n = array{0: 'ab'|'b', 1?: 'a'}
+         * @psalm-check-type-exact $n = list{0: 'ab'|'b', 1?: 'a'}
          * @psalm-trace $n
          */
     }
@@ -145,7 +145,7 @@ function branch_reset(string $s): void
 {
     if (preg_match('/(?|(a)|(b))/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a'|'b', 1: 'a'|'b'}
+         * @psalm-check-type-exact $m = list{'a'|'b', 'a'|'b'}
          * @psalm-trace $m
          */
     }
@@ -166,7 +166,7 @@ function no_group(string $s): void
 {
     if (preg_match('/abc/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'abc'}
+         * @psalm-check-type-exact $m = list{'abc'}
          * @psalm-trace $m
          */
     }
@@ -176,7 +176,7 @@ function utf8_literal(string $s): void
 {
     if (preg_match('/(é)/u', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'é', 1: 'é'}
+         * @psalm-check-type-exact $m = list{'é', 'é'}
          * @psalm-trace $m
          */
     }
@@ -187,7 +187,7 @@ function group_no_match_sets(string $s): void
     // preg_match('/(?!(b))(a)/', 'a', $m) -> ['a', '', 'a']
     if (preg_match('/(?!(b))(a)/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array{0: 'a', 1: '', 2: 'a'}
+         * @psalm-check-type-exact $m = list{'a', '', 'a'}
          * @psalm-trace $m
          */
     }
@@ -195,7 +195,7 @@ function group_no_match_sets(string $s): void
     // preg_match('/(?!(b))a/', 'a', $m, PREG_UNMATCHED_AS_NULL) -> ['a', null]
     if (preg_match('/(?!(b))a/', $s, $n, \PREG_UNMATCHED_AS_NULL)) {
         /**
-         * @psalm-check-type-exact $n = array{0: 'a', 1: null}
+         * @psalm-check-type-exact $n = list{'a', null}
          * @psalm-trace $n
          */
     }
