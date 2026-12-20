@@ -21,14 +21,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag '-i' is redundant; the flag is not set at this position.",
+                    "message": "Inline flag '-i' in \"(?-i:GET|POST|OPTIONS|HEAD|DEL…\" at offset 1 is redundant; the flag is not set at this position.",
                     "hint": "Remove '-i' from the inline flag group; it has no effect unless the flag is enabled first.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag '-i' is redundant; the flag is not set at this position.",
+                    "message": "Inline flag '-i' in \"(?-i:HTTP)\" at offset 65 is redundant; the flag is not set at this position.",
                     "hint": "Remove '-i' from the inline flag group; it has no effect unless the flag is enabled first.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 }
@@ -311,8 +311,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\r\" at offset 30 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 32 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -522,7 +529,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"+?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"+?\" in \"\\s+?\" at offset 75 ends the pattern, so it always matches its minimum.",
                     "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }

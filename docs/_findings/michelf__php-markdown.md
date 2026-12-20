@@ -11,7 +11,7 @@ findings_warn: 6
 findings_php: "7.4"
 findings_pcre: "10.33"
 findings_committed: 2025-06-17
-findings_rank: 144
+findings_rank: 142
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "{^\\xEF\\xBB\\xBF|\\x1A}"
@@ -43,7 +43,7 @@ finding_card: "<div class=\"pg-finding-head\"><a class=\"pg-finding-avatar\" hre
 				)
 			)
 			&gt;
-			&#125;xi</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/duplicate-character-class-elements/">regex.lint.charclass.duplicateChars</a> <span class="finding-row-message">Character class contains duplicate elements that do not add new matches.</span></li></ul></li><li class="finding-row is-warn" id="finding-f-a4855fa0df"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">Michelf/MarkdownExtra.php:720</code><a class="finding-row-replay" href="#f-a4855fa0df">Replay</a></p><code class="finding-row-pattern">/^1|block|span$/</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/anchor-precedence-in-alternation/">regex.lint.anchor.alternationPrecedence</a> <span class="finding-row-message">An anchor holds for its own alternative only: &quot;block&quot; matches anywhere in the subject.</span></li></ul></li><li class="finding-row is-warn" id="finding-f-3c8eacba8f"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">Michelf/MarkdownExtra.php:847</code><a class="finding-row-replay" href="#f-3c8eacba8f">Replay</a></p><code class="finding-row-pattern">&#123;
+			&#125;xi</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/duplicate-character-class-elements/">regex.lint.charclass.duplicateChars</a> <span class="finding-row-message">Character class element &quot;_&quot; at offset 54 is covered by &quot;\w&quot;.</span></li></ul></li><li class="finding-row is-warn" id="finding-f-a4855fa0df"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">Michelf/MarkdownExtra.php:720</code><a class="finding-row-replay" href="#f-a4855fa0df">Replay</a></p><code class="finding-row-pattern">/^1|block|span$/</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/anchor-precedence-in-alternation/">regex.lint.anchor.alternationPrecedence</a> <span class="finding-row-message">An anchor holds for its own alternative only: &quot;block&quot; matches anywhere in the subject.</span></li></ul></li><li class="finding-row is-warn" id="finding-f-3c8eacba8f"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">Michelf/MarkdownExtra.php:847</code><a class="finding-row-replay" href="#f-3c8eacba8f">Replay</a></p><code class="finding-row-pattern">&#123;
 			(					# wrap whole match in $1
 			  \[
 				([^\[\]]+)		# link text = $2; can&#039;t contain [ or ]

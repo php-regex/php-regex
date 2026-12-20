@@ -21,7 +21,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[a-zA-Z]{1}\" at offset 2 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -239,13 +239,13 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^\\pL\\pM\\pN\\p{Pi}\\p{Pf}'+-.,]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: ',' (covered by range '+'-'.')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
             "rewrite": {
-                "optimized": "#[^\\pL\\pM\\pN\\p{Pi}\\p{Pf}'+-.,]+#ui",
+                "optimized": "#[^\\pL\\pM\\pN\\p{Pi}\\p{Pf}'+-.,]+#u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -392,7 +392,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#(^|\\s)[+-,]+([\\pL\\pM]+)#mu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/administrator/components/com_finder/src/Indexer/Language.php#L147-L153",
@@ -581,12 +586,17 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[+-.,]\" at offset 14 holds redundant elements.",
                     "hint": "Redundant elements: ',' (covered by range '+'-'.')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#([\\pL\\pM\\pN]+)[+-.,]+(\\s|$)#mu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/administrator/components/com_finder/src/Indexer/Language.php#L148-L154",
@@ -782,13 +792,13 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Quantifier \"+\" is lazy under the U flag and ends the pattern, so it always matches its minimum.",
+                    "message": "Quantifier \"+\" in \"[\\pL\\pM]+\" at offset 18 is lazy under the U flag and ends the pattern, so it always matches its minimum.",
                     "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
             ],
             "rewrite": {
-                "optimized": "#([\\pL\\pM]+)[+.,]+([\\pL\\pM]+)#uiU",
+                "optimized": "#([\\pL\\pM]+)[+.,]+([\\pL\\pM]+)#uU",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -977,12 +987,17 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"['+-.,]\" at offset 6 holds redundant elements.",
                     "hint": "Redundant elements: ',' (covered by range '+'-'.')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#(^|\\s)['+-.,]+(\\s|$)#mu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/administrator/components/com_finder/src/Indexer/Language.php#L150-L156",
@@ -1165,7 +1180,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#(^|\\s)[\\p{Pi}\\p{Pf}]+(\\s|$)#mu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/administrator/components/com_finder/src/Indexer/Language.php#L151-L157",
@@ -1348,7 +1368,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\s+#ui",
+                "optimized": "#\\s+#u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -1474,15 +1494,15 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.quantifiedMultibyteWithoutU",
-                    "message": "Quantifier \"?\" repeats only the last byte of \"Σ\" without /u.",
+                    "message": "Quantifier \"?\" repeats only the last byte of \"Σ\" at offset 5731 without /u.",
                     "hint": "Add the /u flag, or group the character: (?:Σ)?.",
                     "docs": "https://php-regex.com/reference/rules/quantifier-after-a-multibyte-character/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 1 \"(ΕΚΟ|ΑΒΑ|ΑΓΑ|ΑΓΗ|ΑΓΩ|ΑΔΗ|ΑΔΩ|Α…\" has an empty alternative at offset 872.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
@@ -1576,7 +1596,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.duplicateDisjunction",
-                    "message": "Duplicate alternation branch \"ΑΘΡΟ\".",
+                    "message": "Duplicate alternation branch \"ΑΘΡΟ\" at offset 93.",
+                    "hint": "Remove the redundant alternative.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-alternation-branches/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.duplicateDisjunction",
+                    "message": "Duplicate alternation branch \"ΠΕΡΙΠΑ\" at offset 214.",
                     "hint": "Remove the redundant alternative.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-alternation-branches/"
                 }
@@ -1871,7 +1898,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.duplicateDisjunction",
-                    "message": "Duplicate alternation branch \"ΠΕΡΙΠΑ\".",
+                    "message": "Duplicate alternation branch \"ΠΕΡΙΠΑ\" at offset 205.",
                     "hint": "Remove the redundant alternative.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-alternation-branches/"
                 }
@@ -2158,7 +2185,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.duplicateDisjunction",
-                    "message": "Duplicate alternation branch \"ΑΝΘΡ\".",
+                    "message": "Duplicate alternation branch \"ΑΝΘΡ\" at offset 182.",
                     "hint": "Remove the redundant alternative.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-alternation-branches/"
                 }
@@ -2253,7 +2280,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.duplicateDisjunction",
-                    "message": "Duplicate alternation branch \"ΟΡΦ\".",
+                    "message": "Duplicate alternation branch \"ΟΡΦ\" at offset 302.",
                     "hint": "Remove the redundant alternative.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-alternation-branches/"
                 }
@@ -2348,8 +2375,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 1 \"(ΔΙΑΘ|Θ|ΠΑΡΑΚΑΤΑΘ|ΠΡΟΣΘ|ΣΥΝΘ|)\" has an empty alternative at offset 53.",
+                    "hint": "Write \"?\" inside the group if the empty string should be allowed, as in \"(a?)\" for \"(a|)\": outside, as in \"(a)?\", it leaves the group unset where it now captures \"\".",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
@@ -2532,7 +2559,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\p{Han}#ui",
+                "optimized": "#\\p{Han}#u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -2971,7 +2998,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\\\['a-zA-Z0-9]+#i",
+                "optimized": "#\\\\['a-zA-Z0-9]+#",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3146,7 +3173,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\s+#i",
+                "optimized": "#\\s+#",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3285,7 +3312,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\s+#i",
+                "optimized": "#\\s+#",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3580,7 +3607,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\s+#i",
+                "optimized": "#\\s+#",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3720,13 +3747,13 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^\\pL\\pM\\pN\\p{Pi}\\p{Pf}'+-.,_]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: ',' (covered by range '+'-'.')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
             "rewrite": {
-                "optimized": "#[^\\pL\\pM\\pN\\p{Pi}\\p{Pf}'+-.,_]+#ui",
+                "optimized": "#[^\\pL\\pM\\pN\\p{Pi}\\p{Pf}'+-.,_]+#u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3882,13 +3909,13 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^\\pL\\pM\\pN\\p{Pi}\\p{Pf}'+-.,_]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: ',' (covered by range '+'-'.')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
             "rewrite": {
-                "optimized": "#[^\\pL\\pM\\pN\\p{Pi}\\p{Pf}'+-.,_]+#ui",
+                "optimized": "#[^\\pL\\pM\\pN\\p{Pi}\\p{Pf}'+-.,_]+#u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -4030,8 +4057,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 2 \"(|.*)\" has an empty alternative at offset 12.",
+                    "hint": "Write \"??\" inside the group if the empty string should be allowed, as in \"(a??)\" for \"(|a)\": outside, as in \"(a)??\", it leaves the group unset where it now captures \"\".",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
@@ -4197,8 +4224,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 2 \"(|.*)\" has an empty alternative at offset 12.",
+                    "hint": "Write \"??\" inside the group if the empty string should be allowed, as in \"(a??)\" for \"(|a)\": outside, as in \"(a)??\", it leaves the group unset where it now captures \"\".",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
@@ -4364,7 +4391,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" at offset 17 and \"[^;]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -4519,7 +4546,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" at offset 17 and \"[^;]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -4674,7 +4701,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" at offset 17 and \"[^;]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -4829,8 +4856,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 1 \"(|\\[)\" has an empty alternative at offset 24.",
+                    "hint": "Write \"??\" inside the group if the empty string should be allowed, as in \"(a??)\" for \"(|a)\": outside, as in \"(a)??\", it leaves the group unset where it now captures \"\".",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
@@ -5024,7 +5051,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[a-zA-Z]+\" at offset 1 and \"[a-zA-Z0-9_]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -5219,7 +5246,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[1-9]{1}\" at offset 40 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -5455,8 +5482,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 2 \"(|.*)\" has an empty alternative at offset 12.",
+                    "hint": "Write \"??\" inside the group if the empty string should be allowed, as in \"(a??)\" for \"(|a)\": outside, as in \"(a)??\", it leaves the group unset where it now captures \"\".",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
@@ -5627,7 +5654,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(?<=[a-z0-9])(?=[A-Z])/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/libraries/loader.php#L613-L619",
@@ -5801,7 +5833,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".*\" and \" ?\" at offset 20 can be optimized: one character set is a subset of the other.",
                     "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -5896,7 +5928,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(.*\\r\\n)+\" at offset 13 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -5998,7 +6030,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(.*\\r\\n)+\" at offset 13 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -6100,7 +6132,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[a-zA-Z]+\" at offset 1 and \"[a-zA-Z0-9_]*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -6295,8 +6327,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"0-9\" at offset 17 is covered by \"\\w\".",
+                    "hint": "Remove \"0-9\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -6795,7 +6827,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"HREF=\\\"\" . \"&&\" x n Replayed on PCRE2 10.49: preg_match fails from length 18 (backtrack_limit 100000, JIT off). The risky part is: [^\"]* Hotspot offsets: 7-12 Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"HREF=\\\"\" . \"&&\" x n Replayed on PCRE2 10.50: preg_match fails from length 18 (backtrack_limit 100000, JIT off). The risky part is: ([^\"]*(&(amp;){0})[^\"]*)*? Hotspot offsets: 6-32 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -6813,7 +6845,7 @@
                 "suffix": "",
                 "n": 24,
                 "length": 18,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "HREF=\"&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&",
@@ -6917,7 +6949,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\s+#ui",
+                "optimized": "#\\s+#u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -7056,7 +7088,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\s+#ui",
+                "optimized": "#\\s+#u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -7182,7 +7214,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.duplicateDisjunction",
-                    "message": "Duplicate alternation branch \"\\/\".",
+                    "message": "Duplicate alternation branch \"\\/\" at offset 2.",
                     "hint": "Remove the redundant alternative.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-alternation-branches/"
                 }
@@ -7320,7 +7352,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/{(.*?)}/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/libraries/src/Log/Logger/FormattedtextLogger.php#L341-L347",
@@ -7458,7 +7495,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\.a-zA-Z0-9.!#$%&'*+\\/=?^_`{|…\" at offset 33 holds redundant elements.",
                     "hint": "Redundant elements: '.' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -8022,7 +8059,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/([\\w:-]+)[\\s]?=[\\s]?\"([^\"]*)\"/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/libraries/src/Utility/Utility.php#L37-L43",

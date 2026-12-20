@@ -34,7 +34,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "~{([^}]+)}~iu",
+                "optimized": "~{([^}]+)}~u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -189,7 +189,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\\z/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/opis/json-schema/blob/2b97a2badb5578a5cd89a7817ae71bd32680b58e/src/Formats/DateTimeFormats.php#L19-L25",

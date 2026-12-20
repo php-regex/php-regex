@@ -1,7 +1,7 @@
 {
     "repo": "MyIntervals/PHP-CSS-Parser",
     "github": "MyIntervals/PHP-CSS-Parser",
-    "sha": "46dde8054706f8e3991701daa7e2d3dfe2399d77",
+    "sha": "f4046980dfea8bc978a506acc0bf715c353efc91",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -34,14 +34,14 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\s/iS",
+                "optimized": "/\\s/S",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/46dde8054706f8e3991701daa7e2d3dfe2399d77/src/Parsing/ParserState.php#L175-L181",
+            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/f4046980dfea8bc978a506acc0bf715c353efc91/src/Parsing/ParserState.php#L175-L181",
             "snippet": [
                 {
                     "number": 175,
@@ -169,14 +169,14 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\s/iS",
+                "optimized": "/\\s/S",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/46dde8054706f8e3991701daa7e2d3dfe2399d77/src/Parsing/ParserState.php#L238-L244",
+            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/f4046980dfea8bc978a506acc0bf715c353efc91/src/Parsing/ParserState.php#L238-L244",
             "snippet": [
                 {
                     "number": 238,
@@ -304,14 +304,14 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[\\s{}()<>\\[\\]]/i",
+                "optimized": "/[\\s{}()<>\\[\\]]/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/46dde8054706f8e3991701daa7e2d3dfe2399d77/src/Value/CSSString.php#L57-L63",
+            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/f4046980dfea8bc978a506acc0bf715c353efc91/src/Value/CSSString.php#L57-L63",
             "snippet": [
                 {
                     "number": 57,

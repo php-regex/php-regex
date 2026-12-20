@@ -43,4 +43,4 @@ finding_card: "<div class=\"pg-finding-head\"><a class=\"pg-finding-avatar\" hre
 				)
 			)
 			&gt;
-			&#125;xi</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/duplicate-character-class-elements/">regex.lint.charclass.duplicateChars</a> <span class="finding-row-message">Character class contains duplicate elements that do not add new matches.</span></li></ul></li></ol></section>
+			&#125;xi</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/duplicate-character-class-elements/">regex.lint.charclass.duplicateChars</a> <span class="finding-row-message">Character class element &quot;_&quot; at offset 54 is covered by &quot;\w&quot;.</span></li></ul></li></ol></section>

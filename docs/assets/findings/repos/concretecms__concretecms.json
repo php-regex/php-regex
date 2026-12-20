@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^A-Za-z0-9]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/concretecms/concretecms/blob/26ba043ceeec428efeb27e205ecd26a1496c700c/concrete/attributes/rating/service.php#L64-L70",
@@ -168,7 +173,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".+\" and \"\\d+\" at offset 4 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -336,7 +341,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[A-Za-z0-9_-]+$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/concretecms/concretecms/blob/26ba043ceeec428efeb27e205ecd26a1496c700c/concrete/blocks/external_form/controller.php#L78-L84",
@@ -503,7 +513,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[<>;{}?\"`]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/concretecms/concretecms/blob/26ba043ceeec428efeb27e205ecd26a1496c700c/concrete/controllers/single_page/dashboard/pages/templates.php#L98-L104",
@@ -626,7 +641,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[<>;{}?\"`]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/concretecms/concretecms/blob/26ba043ceeec428efeb27e205ecd26a1496c700c/concrete/controllers/single_page/dashboard/pages/templates.php#L104-L110",
@@ -749,7 +769,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[<>{};?\"`]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/concretecms/concretecms/blob/26ba043ceeec428efeb27e205ecd26a1496c700c/concrete/controllers/single_page/dashboard/pages/templates/add.php#L31-L37",
@@ -872,7 +897,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[<>;{}?\"`]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/concretecms/concretecms/blob/26ba043ceeec428efeb27e205ecd26a1496c700c/concrete/controllers/single_page/dashboard/pages/templates/add.php#L37-L43",
@@ -1138,7 +1168,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[<>{};?\"`]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/concretecms/concretecms/blob/26ba043ceeec428efeb27e205ecd26a1496c700c/concrete/controllers/single_page/dashboard/system/permissions/workflows.php#L43-L49",
@@ -1261,7 +1296,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[<>{};?\"`]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/concretecms/concretecms/blob/26ba043ceeec428efeb27e205ecd26a1496c700c/concrete/controllers/single_page/dashboard/system/permissions/workflows.php#L87-L93",
@@ -1384,7 +1424,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[<>{};?\"`]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/concretecms/concretecms/blob/26ba043ceeec428efeb27e205ecd26a1496c700c/concrete/controllers/single_page/dashboard/users/group_sets.php#L25-L31",
@@ -1507,7 +1552,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[<>{};?\"`]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/concretecms/concretecms/blob/26ba043ceeec428efeb27e205ecd26a1496c700c/concrete/controllers/single_page/dashboard/users/group_sets.php#L74-L80",
@@ -1630,7 +1680,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[A-Za-z0-9_-]+$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/concretecms/concretecms/blob/26ba043ceeec428efeb27e205ecd26a1496c700c/concrete/src/Block/Block.php#L1668-L1674",
@@ -1797,7 +1852,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/%(.*?)%/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/concretecms/concretecms/blob/26ba043ceeec428efeb27e205ecd26a1496c700c/concrete/src/Express/Formatter/LabelFormatter.php#L29-L35",
@@ -1940,7 +2000,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[a-zA-Z]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/concretecms/concretecms/blob/26ba043ceeec428efeb27e205ecd26a1496c700c/concrete/src/File/Import/Processor/ExifDataExtractor.php#L118-L124",
@@ -2074,7 +2139,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".+\" and \"\\d+\" at offset 4 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -2250,7 +2315,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\/\\//i",
+                "optimized": "/\\/\\//",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -2385,7 +2450,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\/\\//i",
+                "optimized": "/\\/\\//",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -2507,7 +2572,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".+\" and \"\\d+\" at offset 4 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -2677,12 +2742,24 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\n\" at offset 1 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\r\" at offset 3 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[\\n\\r\\s\\>]*\\Z/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/concretecms/concretecms/blob/26ba043ceeec428efeb27e205ecd26a1496c700c/concrete/src/Mail/Importer/MailImportedMessage.php#L194-L200",
@@ -2808,157 +2885,6 @@
             ]
         },
         {
-            "id": "f-455268b10c",
-            "file": "concrete/src/Package/Packer/PackerFile.php",
-            "line": 279,
-            "column": 34,
-            "pattern": "/^languages\\/[\\w+\\-]+\\/LC_MESSAGES\\/messages\\.po$/",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"+\" is a literal character inside a character class, not a quantifier.",
-                    "hint": "Inside [...], \"+\" matches a literal \"+\". If you meant to quantify a shorthand like \\w, use \\w+ outside the class.",
-                    "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/concretecms/concretecms/blob/26ba043ceeec428efeb27e205ecd26a1496c700c/concrete/src/Package/Packer/PackerFile.php#L276-L282",
-            "snippet": [
-                {
-                    "number": 276,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        if ($this->type === null) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 277,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            if (preg_match('/^languages\\/messages\\.pot$/', $this->relativePath)) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 278,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $this->type = static::TYPE_TRANSLATIONS_POT;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 279,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "            } elseif (preg_match(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "languages\\/",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\w",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+\\-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\/LC_MESSAGES\\/messages\\.po",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "$",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $this->relativePath)) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 280,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $this->type = static::TYPE_TRANSLATIONS_PO;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 281,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            } elseif (preg_match('/^icon.svg$/', $this->relativePath)) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 282,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $this->type = static::TYPE_SVGICON_PACKAGE;",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-9da1847c62",
             "file": "concrete/src/Page/Search/Field/Field/DateAddedField.php",
             "line": 54,
@@ -2971,7 +2897,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".+\" and \"\\d+\" at offset 4 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -3134,7 +3060,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".+\" and \"\\d+\" at offset 4 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -3297,7 +3223,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".+\" and \"\\d+\" at offset 4 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -3460,7 +3386,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".+\" and \"\\d+\" at offset 4 can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the second quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -3630,12 +3556,24 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[^a-zA-Z0-9_\\.!#\\$\\&'\\*\\+-?^`{…\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: range '0'-'9' (covered by range '+'-'?'), '.' (covered by range '+'-'?')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.suspiciousRange",
+                    "message": "Suspicious ASCII range \"\\+-?\" at offset 23 takes in digits between \"+\" and \"?\" in ASCII order.",
+                    "hint": "If the hyphen is meant as itself, escape it: \"\\+\\-?\".",
+                    "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^a-zA-Z0-9_\\.!#\\$\\&'\\*\\+-?^`{|}~@]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/concretecms/concretecms/blob/26ba043ceeec428efeb27e205ecd26a1496c700c/concrete/src/Utility/Service/Text.php#L117-L123",
@@ -3785,7 +3723,7 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.multibyteInClassWithoutU",
-                    "message": "Character class holds \"¡\", which without /u is the bytes \\xC2 \\xA1: the class matches each byte on its own.",
+                    "message": "Character class holds \"¡\" at offset 12, which without /u is the bytes \\xC2 \\xA1: the class matches each byte on its own.",
                     "hint": "Add the /u flag; write the bytes as \\x escapes if bytes are meant.",
                     "docs": "https://php-regex.com/reference/rules/multibyte-character-in-a-class/"
                 },
@@ -3799,29 +3737,30 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\.|\\,|\\:|\\¡|\\¿|\\>|\\{|\\(]\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: '|' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"@{1}\" at offset 30 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\.|\\,|\\:|\\!|\\?|\\>|\\}|\\)]\" at offset 40 holds redundant elements.",
                     "hint": "Redundant elements: '|' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
             "rewrite": {
-                "optimized": "/([.|,|:|\\xC2\\xA1|\\xC2\\xBF|>|{|(]?)@(\\w*)([.|,|:|!|?|>|}|)]?)\\s/i",
+                "optimized": "/([.|,|:|\\xC2\\xA1|\\xC2\\xBF|>|{|(]?)@(\\w*)([.|,|:|!|?|>|}|)]?)\\s/",
                 "changes": [
-                    "Removed a quantifier that repeats once."
+                    "Removed a quantifier that repeats once.",
+                    "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
@@ -4009,7 +3948,7 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.multibyteInClassWithoutU",
-                    "message": "Character class holds \"¡\", which without /u is the bytes \\xC2 \\xA1: the class matches each byte on its own.",
+                    "message": "Character class holds \"¡\" at offset 12, which without /u is the bytes \\xC2 \\xA1: the class matches each byte on its own.",
                     "hint": "Add the /u flag; write the bytes as \\x escapes if bytes are meant.",
                     "docs": "https://php-regex.com/reference/rules/multibyte-character-in-a-class/"
                 },
@@ -4023,29 +3962,30 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\.|\\,|\\:|\\¡|\\¿|\\>|\\{|\\(]\" at offset 1 holds redundant elements.",
                     "hint": "Redundant elements: '|' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"#{1}\" at offset 30 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\.|\\,|\\:|\\!|\\?|\\>|\\}|\\)]\" at offset 40 holds redundant elements.",
                     "hint": "Redundant elements: '|' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
             "rewrite": {
-                "optimized": "/([.|,|:|\\xC2\\xA1|\\xC2\\xBF|>|{|(]?)#(\\w*)([.|,|:|!|?|>|}|)]?)\\s/i",
+                "optimized": "/([.|,|:|\\xC2\\xA1|\\xC2\\xBF|>|{|(]?)#(\\w*)([.|,|:|!|?|>|}|)]?)\\s/",
                 "changes": [
-                    "Removed a quantifier that repeats once."
+                    "Removed a quantifier that repeats once.",
+                    "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,

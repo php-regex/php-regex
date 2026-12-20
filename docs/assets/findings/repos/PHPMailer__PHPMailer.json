@@ -1,7 +1,7 @@
 {
     "repo": "PHPMailer/PHPMailer",
     "github": "PHPMailer/PHPMailer",
-    "sha": "17efcb28c0f22c637769ed175f16f1394e78fa9f",
+    "sha": "de2ea1fa7782d928365b3c03ac417f6b4dd2eec2",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/17efcb28c0f22c637769ed175f16f1394e78fa9f/src/PHPMailer.php#L979-L985",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/de2ea1fa7782d928365b3c03ac417f6b4dd2eec2/src/PHPMailer.php#L979-L985",
             "snippet": [
                 {
                     "number": 979,
@@ -157,7 +157,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(?:.*[a-f0-9][:\\]]){8,}\" at offset 516 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -171,7 +171,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(?:.*[a-f0-9]:){6,}\" at offset 606 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -186,7 +186,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/17efcb28c0f22c637769ed175f16f1394e78fa9f/src/PHPMailer.php#L1577-L1583",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/de2ea1fa7782d928365b3c03ac417f6b4dd2eec2/src/PHPMailer.php#L1577-L1583",
             "snippet": [
                 {
                     "number": 1577,
@@ -286,7 +286,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/17efcb28c0f22c637769ed175f16f1394e78fa9f/src/PHPMailer.php#L1595-L1601",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/de2ea1fa7782d928365b3c03ac417f6b4dd2eec2/src/PHPMailer.php#L1595-L1601",
             "snippet": [
                 {
                     "number": 1595,
@@ -386,7 +386,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/17efcb28c0f22c637769ed175f16f1394e78fa9f/src/PHPMailer.php#L1612-L1618",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/de2ea1fa7782d928365b3c03ac417f6b4dd2eec2/src/PHPMailer.php#L1612-L1618",
             "snippet": [
                 {
                     "number": 1612,
@@ -473,7 +473,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(.+)*?\" at offset 47 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -488,7 +488,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/17efcb28c0f22c637769ed175f16f1394e78fa9f/src/PHPMailer.php#L2675-L2681",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/de2ea1fa7782d928365b3c03ac417f6b4dd2eec2/src/PHPMailer.php#L2675-L2681",
             "snippet": [
                 {
                     "number": 2675,
@@ -711,15 +711,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 4 \"(\\.([^.\\\\/]+?)|)\" has an empty alternative at offset 38.",
+                    "hint": "Write \"?\" inside the group if the empty string should be allowed, as in \"(a?)\" for \"(a|)\": outside, as in \"(a)?\", it leaves the group unset where it now captures \"\".",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/17efcb28c0f22c637769ed175f16f1394e78fa9f/src/PHPMailer.php#L5295-L5301",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/de2ea1fa7782d928365b3c03ac417f6b4dd2eec2/src/PHPMailer.php#L5295-L5301",
             "snippet": [
                 {
                     "number": 5295,
@@ -959,7 +959,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/17efcb28c0f22c637769ed175f16f1394e78fa9f/src/SMTP.php#L328-L334",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/de2ea1fa7782d928365b3c03ac417f6b4dd2eec2/src/SMTP.php#L328-L334",
             "snippet": [
                 {
                     "number": 328,
@@ -1082,7 +1082,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(.+)*?\" at offset 47 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -1097,7 +1097,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/17efcb28c0f22c637769ed175f16f1394e78fa9f/test/Language/TranslationCompletenessTest.php#L68-L74",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/de2ea1fa7782d928365b3c03ac417f6b4dd2eec2/test/Language/TranslationCompletenessTest.php#L68-L74",
             "snippet": [
                 {
                     "number": 68,

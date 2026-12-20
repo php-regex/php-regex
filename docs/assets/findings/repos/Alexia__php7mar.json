@@ -21,13 +21,13 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[a-zA-Z]{1}\" at offset 13 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
             ],
             "rewrite": {
-                "optimized": "#^(?P<option>-[a-zA-Z]|--[a-zA-Z\\-]{2,})(?:=(?P<value>['|\"]?.+?['|\"]?))?$#",
+                "optimized": "#^(?P<option>-[a-zA-Z]|--[a-zA-Z-]{2,})(?:=(?P<value>['|\"]?.+?['|\"]?))?$#",
                 "changes": [
                     "Removed a quantifier that repeats once."
                 ]

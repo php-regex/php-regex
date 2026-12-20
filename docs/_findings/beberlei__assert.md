@@ -11,7 +11,7 @@ findings_warn: 4
 findings_php: "7.3"
 findings_pcre: "10.32"
 findings_committed: 2026-11-05
-findings_rank: 88
+findings_rank: 89
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "`\\* This is an alias of {@see (?P<aliasOf>[^\\s\\}]++)`sim"
@@ -24,4 +24,4 @@ finding_card: "<div class=\"pg-finding-head\"><a class=\"pg-finding-avatar\" hre
             (http|https)://                                                             # protocol
             (([\.\pL\pN-]+:)?([\.\pL\pN-]+)@)?                                  # basic auth
             (
-                ([\pL\pN\pS\-\.…</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/nested-quantifiers-redos-risk/">regex.lint.quantifier.nested</a> <span class="finding-row-message">Nested quantifiers in capturing group 8 &quot;([\pL\pN]|xn\-\-[\pL\pN-]+)&quot; can cause catastrophic backtracking.</span></li><li><a class="finding-row-rule" href="/reference/rules/overlapping-character-sets/">regex.lint.overlap.charset</a> <span class="finding-row-message">Alternation branches &quot;[\pL\pN]&quot; and &quot;xn\-\-[\pL\pN-]+&quot; have overlapping character sets, which may cause unnecessary backtracking.</span></li><li><a class="finding-row-rule" href="/reference/rules/nested-quantifiers-redos-risk/">regex.lint.quantifier.nested</a> <span class="finding-row-message">Nested quantifiers in &quot;(?:/(?:[\pL\pN\-._\~!$&amp;&#039;()*+,;…&quot; at offset 2635 can cause catastrophic backtracking.</span></li></ul></li></ol></section>
+                ([\pL\pN\pS\-\.…</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/nested-quantifiers-redos-risk/">regex.lint.quantifier.nested</a> <span class="finding-row-message">Nested quantifiers in capturing group 8 &quot;([\pL\pN]|xn\-\-[\pL\pN-]+)&quot; can cause catastrophic backtracking.</span></li><li><a class="finding-row-rule" href="/reference/rules/overlapping-character-sets/">regex.lint.overlap.charset</a> <span class="finding-row-message">Alternation at offset 247 has branches &quot;[\pL\pN]&quot; and &quot;xn\-\-[\pL\pN-]+&quot; with overlapping character sets, which may cause unnecessary backtracking.</span></li><li><a class="finding-row-rule" href="/reference/rules/nested-quantifiers-redos-risk/">regex.lint.quantifier.nested</a> <span class="finding-row-message">Nested quantifiers in &quot;(?:/(?:[\pL\pN\-._\~!$&amp;&#039;()*+,;…&quot; at offset 2635 can cause catastrophic backtracking.</span></li></ul></li></ol></section>

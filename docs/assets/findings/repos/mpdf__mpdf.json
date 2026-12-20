@@ -735,8 +735,29 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\n\" at offset 3 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\r\" at offset 5 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\t\" at offset 7 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\f\" at offset 9 is covered by \"\\s\".",
+                    "hint": "Remove \"\\f\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -1016,7 +1037,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "|\\s*?(\\S+?):(.+?);|",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mpdf/mpdf/blob/5ecacf0d81abb58895fadf0dc1a814dd5593c0d2/src/Css/InlineStyleParser.php#L39-L45",
@@ -1185,15 +1211,16 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"(.){1}\" at offset 4 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
             ],
             "rewrite": {
-                "optimized": "/[\"'](.)[\"']/i",
+                "optimized": "/[\"'](.)[\"']/",
                 "changes": [
-                    "Removed a quantifier that repeats once."
+                    "Removed a quantifier that repeats once.",
+                    "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
@@ -1346,7 +1373,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[\"'](\\\\[a-fA-F0-9]{1,6})[\"']/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mpdf/mpdf/blob/5ecacf0d81abb58895fadf0dc1a814dd5593c0d2/src/Css/NormalizeProperties.php#L982-L988",
@@ -1533,7 +1565,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(\\d+)[%]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mpdf/mpdf/blob/5ecacf0d81abb58895fadf0dc1a814dd5593c0d2/src/Gradient.php#L682-L688",
@@ -1676,7 +1713,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(\\d+)[%]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mpdf/mpdf/blob/5ecacf0d81abb58895fadf0dc1a814dd5593c0d2/src/Gradient.php#L691-L697",
@@ -1819,7 +1861,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(\\d+)[%]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mpdf/mpdf/blob/5ecacf0d81abb58895fadf0dc1a814dd5593c0d2/src/Gradient.php#L822-L828",
@@ -1962,7 +2009,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(\\d+)[%]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mpdf/mpdf/blob/5ecacf0d81abb58895fadf0dc1a814dd5593c0d2/src/Gradient.php#L830-L836",
@@ -2113,7 +2165,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[\\s,]+/i",
+                "optimized": "/[\\s,]+/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -2252,7 +2304,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/([0-9\\.]*)(.*)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mpdf/mpdf/blob/5ecacf0d81abb58895fadf0dc1a814dd5593c0d2/src/Image/Svg.php#L1096-L1102",
@@ -2415,7 +2472,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/([0-9\\.]*)(.*)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mpdf/mpdf/blob/5ecacf0d81abb58895fadf0dc1a814dd5593c0d2/src/Image/Svg.php#L1097-L1103",
@@ -2573,8 +2635,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 10 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -2733,7 +2795,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(.*)\\b(\\d+)[\\b|\\/](.*)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mpdf/mpdf/blob/5ecacf0d81abb58895fadf0dc1a814dd5593c0d2/src/Image/Svg.php#L2881-L2887",
@@ -3124,7 +3191,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/<!--.*?-->/s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mpdf/mpdf/blob/5ecacf0d81abb58895fadf0dc1a814dd5593c0d2/src/Image/Svg.php#L3096-L3102",
@@ -3259,7 +3331,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/<([^!?\\/a-zA-Z_:])/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mpdf/mpdf/blob/5ecacf0d81abb58895fadf0dc1a814dd5593c0d2/src/Image/Svg.php#L3099-L3105",
@@ -6474,7 +6551,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "| (\\w+?)=((?!['\"])[^\\s>\"]+)|i",
+                "optimized": "| (\\w+?)=((?!['\"])[^\\s>\"]+)|",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -6665,7 +6742,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/ (\\S+?)\\s*=\\s*\"/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mpdf/mpdf/blob/5ecacf0d81abb58895fadf0dc1a814dd5593c0d2/src/Mpdf.php#L13797-L13803",
@@ -6828,7 +6910,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\S{1,32}=['][^']*[']/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mpdf/mpdf/blob/5ecacf0d81abb58895fadf0dc1a814dd5593c0d2/src/Mpdf.php#L13825-L13831",
@@ -6999,7 +7086,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/ (\\w+?)=([^\\s>\"]+)/i",
+                "optimized": "/ (\\w+?)=([^\\s>\"]+)/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -7478,7 +7565,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\n/i",
+                "optimized": "/\n/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -7897,7 +7984,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/<([^!\\/a-zA-Z_:])/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mpdf/mpdf/blob/5ecacf0d81abb58895fadf0dc1a814dd5593c0d2/src/Mpdf.php#L27143-L27149",
@@ -8871,193 +8963,6 @@
             ]
         },
         {
-            "id": "f-bec5ea29ce",
-            "file": "src/Otl.php",
-            "line": 1257,
-            "column": 18,
-            "pattern": "/([a-zA-Z0-9]{4})([\\d+]*)/",
-            "source": "preg_match_all()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"+\" is a literal character inside a character class, not a quantifier.",
-                    "hint": "Inside [...], \"+\" matches a literal \"+\". If you meant to quantify a shorthand like \\w, use \\w+ outside the class.",
-                    "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/5ecacf0d81abb58895fadf0dc1a814dd5593c0d2/src/Otl.php#L1254-L1260",
-            "snippet": [
-                {
-                    "number": 1254,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\tif (isset($this->mpdf->OTLtags['FFPlus'])) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1255,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$ffp = $this->mpdf->OTLtags['FFPlus']; // Font Features - may include integer: salt4",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1256,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t}",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1257,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\tpreg_match_all(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "zA",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "Z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "{4}",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\d",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $ffp, $m);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1258,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\tfor ($i = 0; $i < count($m[0]); $i++) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1259,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$t = $m[1][$i];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1260,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t// Is it a valid tag?",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-4e4379e138",
             "file": "src/Shaper/Myanmar.php",
             "line": 274,
@@ -9070,7 +8975,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[C|R|V]\" at offset 27 holds redundant elements.",
                     "hint": "Redundant elements: '|' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
