@@ -61,6 +61,20 @@ final class Application
     private static ?string $memoryReserve = null;
 
     /**
+     * The failure document a run that writes one other than JSON writes
+     * when PHP stops it, null for any other run.
+     *
+     * @var (\Closure(string): string)|null
+     */
+    private static ?\Closure $fatalErrorDocument = null;
+
+    /**
+     * display_errors as it was before the run sent PHP's diagnostics off
+     * its document, null when it did not.
+     */
+    private static ?string $displayErrors = null;
+
+    /**
      * @var array<string, CommandInterface>
      */
     private array $commands = [];
@@ -201,7 +215,11 @@ final class Application
         }
 
         if (!self::$jsonRun) {
-            $output->writeError($output->errorText('Error: Fatal error: '.$error['message'])."\n");
+            $message = 'Fatal error: '.$error['message'];
+            $output->writeError($output->errorText('Error: '.$message)."\n");
+            if (null !== self::$fatalErrorDocument && !$output->hasWrittenDocument()) {
+                $output->writeDocumentPastBuffers((self::$fatalErrorDocument)($message));
+            }
 
             return CommandInterface::FAILURE;
         }
@@ -213,6 +231,34 @@ final class Application
         $output->writeDocumentPastBuffers(JsonDocument::error('Fatal error: '.$error['message'], JsonDocument::STAGE_INTERNAL));
 
         return CommandInterface::FAILURE;
+    }
+
+    /**
+     * The run writes a document of its own on stdout, other than JSON (a
+     * checkstyle report, for one): a run PHP stops writes the document
+     * $document makes of the error, and PHP's diagnostics go to stderr, off
+     * the document. Nothing outside a run of the application.
+     *
+     * @internal
+     *
+     * @param \Closure(string): string $document the failure document of an error message
+     */
+    public static function documentFatalErrors(\Closure $document): void
+    {
+        if (null === self::$runPid || getmypid() !== self::$runPid || self::$jsonRun) {
+            return;
+        }
+
+        // What the document takes is loaded now: a run that exhausted the
+        // memory has none left to load it with.
+        $document('');
+        self::$fatalErrorDocument = $document;
+
+        $displayErrors = \function_exists('ini_get') && \function_exists('ini_set') ? \ini_get('display_errors') : false;
+        if (null === self::$displayErrors && false !== $displayErrors && IniFlag::displaysErrors($displayErrors)) {
+            self::$displayErrors = $displayErrors;
+            \ini_set('display_errors', 'stderr');
+        }
     }
 
     /**
@@ -318,6 +364,11 @@ final class Application
         self::$runPid = null;
         self::$jsonRun = false;
         self::$memoryReserve = null;
+        self::$fatalErrorDocument = null;
+        if (null !== self::$displayErrors) {
+            \ini_set('display_errors', self::$displayErrors);
+            self::$displayErrors = null;
+        }
     }
 
     /**

@@ -29,7 +29,9 @@ CHANGELOG
  * A command that PHP stops with a fatal error, `memory_limit` or a time
    limit, exits with 1 where it exited with PHP's 255, and says it on
    stderr, `Error: Fatal error: ` and PHP's message, as `--format=json`
-   says it in its envelope. PHP's own message stays where `display_errors`
+   says it in its envelope. `regex lint --format=checkstyle`, `junit` or
+   `github` writes its failure document too, and PHP's own message goes to
+   stderr, off the document; otherwise it stays where `display_errors`
    sends it.
  * `regex compare --determinizer` names the indexed construction
    `subset_indexed`, as `DeterminizationAlgorithm` does, and still reads

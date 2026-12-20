@@ -282,7 +282,7 @@ Every command exits with one of three codes:
 | Code | Meaning                                                                   |
 |------|---------------------------------------------------------------------------|
 | `0`  | The command did what it was asked and found nothing wrong                 |
-| `1`  | The patterns or the files it judged have a problem                        |
+| `1`  | The patterns or the files it judged have a problem, or the run failed: PHP stopping any command with a fatal error (`memory_limit`, a time limit) exits with 1, not PHP's 255 |
 | `2`  | The command line or the configuration cannot be used; nothing was judged |
 
 What each command counts as a problem, and everything code 2 covers, is
@@ -2336,15 +2336,20 @@ target PHP of 7.2 or earlier, which ships PCRE1: one named outright, or a
 scanned. `regex` run without a command prints the help and exits
 with 2, as `regex help` with an unknown command does.
 
-A command that PHP stops with a fatal error (`memory_limit`, a time limit)
-exits with 1, not PHP's 255. With `--format=json` it prints the
-[error envelope](../reference/json-output.md#the-error-envelope), stage
-`internal`. Otherwise PHP's own message stays where `display_errors` sends
-it, and stderr gets the error line, as for any other failure:
+Every command that PHP stops with a fatal error (`memory_limit`, a time
+limit) exits with 1, not PHP's 255, and stderr gets the error line, as for
+any other failure:
 
 ```text
 Error: Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to allocate 2097152 bytes)
 ```
+
+With `--format=json` the command prints the
+[error envelope](../reference/json-output.md#the-error-envelope), stage
+`internal`, and `lint --format=checkstyle`, `junit` or `github` its failure
+document (see below), with or without `--jobs`: PHP's own message goes to
+stderr then, off the document. Otherwise it stays where `display_errors`
+sends it.
 
 For `lint`, code 2 also covers the paths it is given, as it does for
 Symfony's and Laravel's `regex:lint`:

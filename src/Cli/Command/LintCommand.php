@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Cli\Command;
 
+use PHPRegex\Cli\Application;
 use PHPRegex\Cli\Exception\CliException;
 use PHPRegex\Cli\Input;
 use PHPRegex\Cli\JsonRequest;
@@ -143,6 +144,10 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
         $formatterRegistry = new FormatterRegistry();
         if (!$formatterRegistry->has($format)) {
             return $this->fail($output, null, \sprintf('Unknown format: %s. Available formats: %s', $arguments->format, implode(', ', $formatterRegistry->getNames())), JsonDocument::STAGE_USAGE, self::INVALID);
+        }
+        if (\in_array($format, ['checkstyle', 'junit', 'github'], true)) {
+            // A run PHP stops still writes the document CI reads.
+            Application::documentFatalErrors(static fn (string $message): string => self::failureDocument($format, $message, JsonDocument::STAGE_INTERNAL, null) ?? '');
         }
 
         $baseline = null;
