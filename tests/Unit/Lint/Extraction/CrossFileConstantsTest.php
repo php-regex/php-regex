@@ -160,12 +160,16 @@ final class CrossFileConstantsTest extends TestCase
     }
 
     /**
-     * A constant of a parent class is named through that class: an
-     * inherited constant read through static:: or self:: is not followed
-     * up the hierarchy, in another file as in the file.
+     * A constant of a parent class of another file is read through that
+     * class, and through self::, parent:: and static:: of the class that
+     * extends it, a final constant there: each read reaches the literal of
+     * the parent, reported once. static:: of a constant that is not final
+     * is not read, a class extending Child may declare its own (PHP runs
+     * these reads, and their states are asserted, in
+     * InheritedClassConstantTest).
      */
     #[Test]
-    public function test_a_parent_class_of_another_file_is_named_through_its_own_name(): void
+    public function test_a_parent_class_of_another_file_is_read_through_its_name_and_the_class_that_extends_it(): void
     {
         $reader = <<<'PHP'
             <?php
@@ -177,7 +181,8 @@ final class CrossFileConstantsTest extends TestCase
                 public function run(string $s): bool
                 {
                     return 1 === preg_match(Base::OPEN, $s) && 1 === preg_match(Base::FIXED, $s)
-                        && 1 === preg_match(static::FIXED, $s) && 1 === preg_match(self::OPEN, $s) && 1 === preg_match(parent::FIXED, $s);
+                        && 1 === preg_match(static::FIXED, $s) && 1 === preg_match(self::OPEN, $s) && 1 === preg_match(parent::FIXED, $s)
+                        && 1 === preg_match(static::OPEN, $s);
                 }
             }
             PHP;

@@ -950,10 +950,13 @@ final class Version
   reads as PHP prints it: `'/^\d{' . 3 . '}$/'` is `/^\d{3}$/`. A float, a
   boolean or `null` is not read.
 - **`sprintf()`** whose format is a literal or a constant holding no
-  directive but `%s`, `%d` and `%%`. A `%d` takes an integer; an argument
-  past the last directive is ignored, as PHP ignores it. A padding or a
-  position (`%05d`, `%1$s`), a named or a spread argument, or an argument
-  missing leaves the call unread, and so does `vsprintf()`.
+  directive but `%s`, `%d` and `%%`, numbered or not: `%1$s` takes the
+  first argument, and a directive without a number the next argument no
+  such directive took yet, as PHP counts them. A `%d` takes an integer; an
+  argument no directive takes is ignored, as PHP ignores it. A padding
+  (`%05d`, `%1$5s`), a named or a spread argument, an argument missing, or
+  one that takes several values and fills two directives leaves the call
+  unread, and so does `vsprintf()`.
 - **`implode()` and `join()`** of an array of literals, written in the call
   or held in a constant, with a literal separator or none.
 
@@ -1120,9 +1123,18 @@ files: a value holding a variable, a property or an expression the file
 cannot fold is not read, `static::X` needs a `final` class or constant, a
 constant built from constants of other files is folded, 32 constants deep
 at most. A class the project declares in two files, in a fixture or a stub
-say, is ambiguous: nothing is read through it. A constant inherited from a
-parent class is read through the parent's own name, never through
-`self::`, `static::` or `parent::`.
+say, is ambiguous: nothing is read through it.
+
+A class reads the constants it inherits: `self::RE`, `static::RE` of a
+`final` class, `Child::RE` and `parent::RE` go up the classes it extends,
+in the file or in another file, to the first one that declares `RE`, and
+read its value as that class does: a `self::` written in the parent's
+value names the parent. Nothing is read when a class on the way declares
+`RE` with a value its file does not prove, when that constant is private
+(PHP passes it on to no other class), or when a class on the way
+implements an interface or uses a trait, either of which may give the
+name too. A class of another file is followed only when that file declares
+a constant.
 
 A `const` or a `define()` outside a class is read from another file too,
 `preg_match(SLUG, $s)` or `preg_match('/^'.PART.'$/', $s)`, by the name PHP
@@ -1265,7 +1277,8 @@ when `regex.json` turns it on.
 
 Counted among the arguments built at run time, though the text is in the
 file: `self::` inside a trait, `static::X` of a class that may be extended,
-a constant a class inherits read through `self::`, a private property of a
+a constant a class inherits past an interface or a trait it implements or
+uses, a private property of a
 class that is not `final`, a variable captured by a closure's `use` or an
 arrow function, a variable built with `.=`, a variable two assignments
 reach when it is one piece of a larger pattern, and a pattern with a

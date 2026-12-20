@@ -31,6 +31,10 @@ CHANGELOG
    adds `u`, is written without them; a literal two calls read is rewritten
    once, and only when both read the same new literal, where formatting
    one with `utf8: true` wrote `u` into the pattern `preg_match()` reads.
+ * A class reads the constants it inherits from a class of the workspace,
+   `self::RE` and `parent::RE` say, as `regex lint` reads them, and a
+   change to what a class of another file extends or implements is
+   followed.
  * A function a workspace file or an open document declares under the name
    of one of PHP's, `function preg_match()` in `namespace App`, takes the
    calls PHP sends it away from `preg_match()`, as `regex lint` reads them;

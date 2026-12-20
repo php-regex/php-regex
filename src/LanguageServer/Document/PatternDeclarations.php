@@ -638,6 +638,8 @@ final class PatternDeclarations
             array_map(static fn (?ValueExpr $value): ?string => null === $value ? null : self::shape($value), $contribution['globals'] ?? []),
             $contribution['functions'] ?? [],
             array_map(static fn (array $defined): array => array_map(static fn (?ValueExpr $value): ?string => null === $value ? null : self::shape($value), $defined), $contribution['defines'] ?? []),
+            $contribution['parents'] ?? [],
+            $contribution['withheld'] ?? [],
         ]));
     }
 

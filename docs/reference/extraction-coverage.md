@@ -83,6 +83,8 @@ An attribute is read from the PHP file, once.
 | A concatenation at the call, `'/'.self::PART.'/'` | Yes | Yes | No² | Types | Types | Yes | Yes |
 | A constant of the same file, `self::RE`, `Patterns::RE`, `RE` | Yes | Yes | Yes | Types | Types | Yes | Yes |
 | `static::RE` of a class that may be extended | No | No | No | No | No | No | No |
+| A constant a class inherits, `self::RE`, `parent::RE`, `Child::RE`, the parent in the file or in another file | Yes | Yes | Yes | Types | Types | Yes | Yes |
+| A constant a class inherits past an interface or a trait it implements or uses | No | No | No | Types | Types | No | No |
 | A constant of another file | Yes | Yes | Yes | Types | Types | Yes | Yes |
 | A local variable whose every assignment that may reach the call is a literal | Yes | Yes | Yes | Types | Types | Yes | Yes |
 | An assignment another one replaces on every path before the call, `$re = '/a/'; $re = '/b/';` | No | No | No | No | No | No | No |

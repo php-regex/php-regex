@@ -170,13 +170,15 @@ final class InFileResolutionShapesTest extends TestCase
      * None of these is a value of the file: a static property may be
      * written anywhere, another object's property too (alone, in a
      * concatenation, or as $this?->), a magic constant or a boolean in a
-     * concatenation is no literal, parent:: and $this:: name a class the
-     * file does not pin down.
+     * concatenation is no literal, $this:: names a class the file does
+     * not pin down. parent:: names the class Matcher extends: its
+     * constant is read (PHP runs such reads in InheritedClassConstantTest).
      */
     #[Test]
     public function test_a_name_the_file_does_not_pin_down_is_not_read(): void
     {
         $this->assertExtractedByBoth([
+            ['pattern' => '/parent/', 'at' => "'/parent/'", 'location' => 'via parent::PARENT'],
             ['pattern' => '/control/', 'at' => "'/control/'", 'location' => 'via self::CONTROL'],
         ], <<<'CODE'
             <?php

@@ -75,6 +75,15 @@ CHANGELOG
    `regex.lint.group.redundant` in `/x(?R)a|(?:a)*/`, which finds `xaa` in
    `xaa` as `/x(?R)a|a*/` does from 10.50 on. A target before 10.50 keeps
    such a pattern unreported, as before.
+ * A class reads the constants it inherits: `self::RE`, `static::RE` of a
+   `final` class, `Child::RE` and `parent::RE` go up the classes it
+   extends, in the file or in another file, to the first that declares
+   `RE`. A private constant, a value its file does not prove, or a class
+   that implements an interface or uses a trait on the way leaves the
+   argument unread.
+ * `sprintf()` reads numbered directives, `%1$s` and `%2$d`, as PHP fills
+   them; an argument of several values two directives take leaves the call
+   unread.
  * A variable no longer gives the call a value another assignment replaces
    on every path before each read: `$re = '/a/'; $re = '/b/';
    preg_match($re, $s)` reads `/b/` alone, at the file level too. A later

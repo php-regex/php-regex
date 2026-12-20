@@ -152,7 +152,7 @@ final class TokenValueCollector
      * reach when PHP's own only calls it, and whether it returns by
      * reference).
      *
-     * @var list<array{class: true, id: string|null, ranges: list<array{int, int}>, end: int}|array{class: false, id: int, ranges: list<array{int, int}>, end: int, bound: bool, held: list<string>|null, reference: bool}>
+     * @var list<array{class: true, id: string|null, parent: string|null, ranges: list<array{int, int}>, end: int}|array{class: false, id: int, ranges: list<array{int, int}>, end: int, bound: bool, held: list<string>|null, reference: bool}>
      */
     private array $stack = [];
 
@@ -807,7 +807,7 @@ final class TokenValueCollector
      * The function whose body holds the token, or the class whose body
      * does, whichever is the innermost; null at file scope.
      *
-     * @return array{class: true, id: string|null, ranges: list<array{int, int}>, end: int}|array{class: false, id: int, ranges: list<array{int, int}>, end: int, bound: bool, held: list<string>|null, reference: bool}|null
+     * @return array{class: true, id: string|null, parent: string|null, ranges: list<array{int, int}>, end: int}|array{class: false, id: int, ranges: list<array{int, int}>, end: int, bound: bool, held: list<string>|null, reference: bool}|null
      */
     private function bodyAt(int $index): ?array
     {
@@ -884,12 +884,12 @@ final class TokenValueCollector
      * The lowercase name of the class whose body holds the token; null in
      * a trait, an anonymous class, or out of any class.
      */
-    private function classAt(int $index): ?string
+    private function classAt(int $index, bool $parent = false): ?string
     {
         for ($i = \count($this->stack) - 1; $i >= 0; $i--) {
             $entry = $this->stack[$i];
             if ($entry['class'] && self::contains($entry['ranges'], $index)) {
-                return $entry['id'];
+                return $parent ? $entry['parent'] : $entry['id'];
             }
         }
 
@@ -1401,7 +1401,9 @@ final class TokenValueCollector
         return match (Ascii::lower($class)) {
             'self' => ValueExpr::classConstant($around, $name, false, $written, $calls),
             'static' => ValueExpr::classConstant($around, $name, true, $written, $calls),
-            'parent' => ValueExpr::unknown(),
+            // parent:: names the class the class around extends, whatever
+            // the class the method is called on.
+            'parent' => ValueExpr::classConstant(null === $around ? null : $this->classAt($index, true), $name, false, $written, $calls),
             default => ValueExpr::classConstant(ValueExpr::classKey($context->resolveClass($class)), $name, false, $written),
         };
     }
@@ -1494,9 +1496,19 @@ final class TokenValueCollector
             $this->values->declareClass($key, $final);
         }
 
-        $extends = \T_CLASS === $kind && null !== $this->find($index + 1, $open, static fn (array|string $token): bool => \is_array($token) && \T_EXTENDS === $token[0]);
-        $this->stack[] = ['class' => true, 'id' => $key, 'ranges' => [[$open, $close]], 'end' => $close];
-        $this->readMembers($open, $close, $key, $final, $extends, $owner, $context);
+        $extending = $this->find($index + 1, $open, static fn (array|string $token): bool => \is_array($token) && \T_EXTENDS === $token[0]);
+        $extended = null === $extending ? null : $this->next($extending + 1, $open);
+        $written = null === $extended ? null : PhpTokens::name($this->tokens[$extended]);
+        $parent = \T_CLASS === $kind && null !== $written ? ValueExpr::classKey($context->resolveClass($written)) : null;
+        if (null !== $key) {
+            // An interface it implements, or one an interface extends, may
+            // give a constant too.
+            $implements = null !== $this->find($index + 1, $open, static fn (array|string $token): bool => \is_array($token) && \T_IMPLEMENTS === $token[0]);
+            $this->values->declareParent($key, $implements || (\T_INTERFACE === $kind && null !== $extending) ? false : $parent);
+        }
+
+        $this->stack[] = ['class' => true, 'id' => $key, 'parent' => $parent, 'ranges' => [[$open, $close]], 'end' => $close];
+        $this->readMembers($open, $close, $key, $final, null !== $parent, $owner, $context);
     }
 
     /**
@@ -1544,7 +1556,7 @@ final class TokenValueCollector
                         if (\T_CASE === $id) {
                             $this->values->declareEnumCase($class, $name, $value);
                         } else {
-                            $this->values->declareClassConstant($class, $name, $value, isset($modifiers[\T_FINAL]));
+                            $this->values->declareClassConstant($class, $name, $value, isset($modifiers[\T_FINAL]), isset($modifiers[\T_PRIVATE]));
                         }
                     }
                 }

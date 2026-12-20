@@ -23,7 +23,9 @@ use PHPUnit\Framework\TestCase;
  * the file proves what they are given.
  *
  * sprintf(): the format is one constant string holding only %s, %d and
- * %%. Each argument fills its place, a %d place taking an integer and
+ * %%, each place numbered or not ("%1$s"). Each argument fills its place,
+ * a numbered place the argument of its number, which may fill several, a
+ * place without a number the next argument no such place took yet, a %d place taking an integer and
  * being a part built at run time for anything else; an argument the file
  * does not prove is such a part in its place, a preg_quote() call a
  * quoted one; an argument past the places is ignored, as PHP ignores it.
@@ -184,8 +186,11 @@ final class SprintfAndImplodeTest extends TestCase
         yield 'a string of a given width' => ['directive' => '%5s'];
         yield 'a left-justified string' => ['directive' => '%-5s'];
         yield 'a string of a given precision' => ['directive' => '%.2s'];
-        yield 'a numbered argument' => ['directive' => '%1$s'];
-        yield 'a numbered integer' => ['directive' => '%1$d'];
+        yield 'a numbered argument of a given width' => ['directive' => '%1$5s'];
+        yield 'a numbered padded integer' => ['directive' => '%1$05d'];
+        // sprintf('%0$s', 3) is a ValueError ("Argument number specifier
+        // must be greater than zero").
+        yield 'the argument numbered zero' => ['directive' => '%0$s'];
         yield 'hexadecimal' => ['directive' => '%x'];
         yield 'upper case hexadecimal' => ['directive' => '%X'];
         yield 'octal' => ['directive' => '%o'];
@@ -199,6 +204,87 @@ final class SprintfAndImplodeTest extends TestCase
         yield 'an upper case S, which PHP refuses' => ['directive' => '%S'];
         yield 'an upper case D, which PHP refuses' => ['directive' => '%D'];
         yield 'a letter that is no directive' => ['directive' => '%z'];
+    }
+
+    /**
+     * A numbered place takes the argument of its number, and the places
+     * without a number take the arguments in turn, whatever the numbered
+     * ones took.
+     *
+     * @return iterable<string, array{format: string, arguments: string, values: list<string|int>}>
+     */
+    public static function provideNumberedPlaces(): iterable
+    {
+        yield 'a numbered argument' => ['format' => '/^%1$s-%s$/', 'arguments' => "3, 'abc'", 'values' => [3, 'abc']];
+        yield 'a numbered integer' => ['format' => '/^%1$d-%s$/', 'arguments' => "3, 'abc'", 'values' => [3, 'abc']];
+        yield 'one argument in two places' => ['format' => '/^%1$s-%1$s$/', 'arguments' => "'ab'", 'values' => ['ab']];
+        yield 'the arguments in another order' => ['format' => '/^%2$s%1$s$/', 'arguments' => "'a', 'b'", 'values' => ['a', 'b']];
+        yield 'places without a number after a numbered one' => ['format' => '/^%1$s-%s-%s$/', 'arguments' => "'a', 'b'", 'values' => ['a', 'b']];
+        yield 'a numbered place after places without a number' => ['format' => '/^%s-%s-%1$s$/', 'arguments' => "'a', 'b'", 'values' => ['a', 'b']];
+        yield 'a numbered integer and a percent sign' => ['format' => '/^%1$d%%$/', 'arguments' => '50', 'values' => [50]];
+        yield 'an argument no place takes' => ['format' => '/^%2$s$/', 'arguments' => "\$given, 'b'", 'values' => ['unused', 'b']];
+    }
+
+    /**
+     * @param list<string|int> $values the arguments, as PHP is given them
+     */
+    #[Test]
+    #[DataProvider('provideNumberedPlaces')]
+    public function test_a_numbered_place_takes_the_argument_of_its_number(string $format, string $arguments, array $values): void
+    {
+        $call = "sprintf('".$format."', ".$arguments.')';
+        $code = self::matcher($call);
+
+        // What PHP builds of the same format and arguments.
+        $pattern = sprintf($format, ...$values);
+
+        $this->assertExtractedByBoth([
+            ['pattern' => $pattern, 'at' => $call, 'source' => 'preg_match()', 'location' => null],
+        ], $code);
+        $this->assertArgumentsReadByBoth([
+            ['state' => 'constant', 'expression' => $call, 'source' => 'preg_match()'],
+        ], $code);
+    }
+
+    /**
+     * A numbered place past the arguments is an error of PHP, and an
+     * argument of several values two places take gives each the same
+     * value, which the places read apart would not: nothing is read of
+     * the call.
+     *
+     * @return iterable<string, array{call: string, error: string|null}>
+     */
+    public static function provideNumberedPlacesNothingIsReadOf(): iterable
+    {
+        yield 'a number past the arguments' => ['call' => "sprintf('/^%2\$s$/', 'a')", 'error' => '3 arguments are required, 2 given'];
+        yield 'a number past the arguments, with places without one' => ['call' => "sprintf('/^%s%3\$s$/', 'a', 'b')", 'error' => '4 arguments are required, 3 given'];
+        yield 'an argument of two values in two places' => ['call' => "sprintf('/^%1\$s-%1\$s$/', \$count > 1 ? 'a' : 'b')", 'error' => null];
+    }
+
+    #[Test]
+    #[DataProvider('provideNumberedPlacesNothingIsReadOf')]
+    public function test_a_numbered_place_php_refuses_or_ties_to_another_is_not_read(string $call, ?string $error): void
+    {
+        if (null !== $error) {
+            $refused = null;
+
+            try {
+                eval('return '.$call.';');
+            } catch (\ArgumentCountError $e) {
+                $refused = $e->getMessage();
+            }
+
+            $this->assertSame($error, $refused);
+        } else {
+            // PHP builds "/^a-a$/" or "/^b-b$/", never "/^a-b$/".
+            $this->assertSame(['/^a-a$/', '/^b-b$/'], [sprintf('/^%1$s-%1$s$/', 'a'), sprintf('/^%1$s-%1$s$/', 'b')]);
+        }
+
+        $code = self::matcher($call);
+        $this->assertExtractedByBoth([], $code);
+        $this->assertArgumentsReadByBoth([
+            ['state' => 'opaque', 'expression' => $call, 'source' => 'preg_match()'],
+        ], $code);
     }
 
     #[Test]
