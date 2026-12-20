@@ -191,6 +191,31 @@ final class FindingsReportTest extends TestCase
     }
 
     /**
+     * A findings document whose replay gave up at 3 bytes: four times its
+     * pumps, "a" x 8 . "!", is a string PHP matches through under its
+     * default limit, and the card never spells it.
+     */
+    #[Test]
+    public function test_a_witness_php_gets_through_at_four_times_the_replayed_pumps_is_left_out(): void
+    {
+        $this->assertTrue(self::givesUpAtTheDefaultLimit('/^(a+)+$/', str_repeat('a', 64).'!'), 'PHP gives up on 64 pumps.');
+        $this->assertFalse(self::givesUpAtTheDefaultLimit('/^(a+)+$/', str_repeat('a', 8).'!'), 'PHP gets through 8 pumps.');
+
+        $part = $this->dir.'/parts/acme__tool.json';
+        $replayed = (string) preg_replace('/"input_length": \d+/', '"input_length": 3', (string) file_get_contents($part));
+        $this->assertStringContainsString('"input_length": 3', $replayed);
+        file_put_contents($part, $replayed);
+
+        [$exit, $output] = $this->report();
+
+        $this->assertSame(0, $exit, $output);
+        $finding = $this->finding('/^(a+)+$/');
+        $this->assertSame('regex.lint.redos', $finding['issues'][0]['rule']);
+        $this->assertNull($finding['witness'], 'The card never spells a string PHP matches through.');
+        $this->assertSame('', $finding['subject']);
+    }
+
+    /**
      * A bounded repeat caps the cost: four times the pumps of a witness
      * the replay gave up at, under the library's 100 000 limit, may stay
      * under PHP's default one, and the text field would get a string PHP
