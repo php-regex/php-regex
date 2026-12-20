@@ -92,6 +92,18 @@ final class ClassSetProvider
     private const BLOCK_SIZE = 16384;
 
     /**
+     * The characters Unicode folds across the ASCII boundary, which "r"
+     * keeps apart: "K", "S", "k", "s", the long s and the Kelvin sign.
+     */
+    private const FOLDED_ACROSS_ASCII = [0x4B, 0x53, 0x6B, 0x73, 0x17F, 0x212A];
+
+    /**
+     * "I", "i", the capital dotted I and the small dotless i, which
+     * (*TURKISH_CASING) folds together, and "r" apart.
+     */
+    private const TURKISH_I = [0x49, 0x69, 0x130, 0x131];
+
+    /**
      * The general categories caseless matching leaves as they are: all but
      * Lu, Ll and Lt, which it reads otherwise from PCRE2 10.45.
      */
@@ -292,7 +304,7 @@ final class ClassSetProvider
         StaticCaches::register(self::class, self::clear(...));
 
         $atom = self::spelledOnce($atom);
-        $modifiers = self::bearingOn($atom, $modifiers);
+        $modifiers = self::bearingOn($atom, $modifiers, $unicode, $startVerbs);
         $global = $unicodeFlag && $unicode ? 'u' : '';
         // Under /u the Unicode properties decide; otherwise the tables of
         // the locale, read by a scan under it.
@@ -420,11 +432,28 @@ final class ClassSetProvider
      * of what it holds, nor for the dot, which holds every character but
      * the newlines, nor for a general category but Lu, Ll and Lt (each
      * holds the same set with "i" and without on PCRE2 10.39 to 10.49).
-     * The others stay as given: "r" alone is refused before PCRE2 10.43,
-     * and the scan says so.
+     * "r" only with "i" under UTF or UCP, and for one character only when
+     * Unicode folds it across the ASCII boundary, or it is an i under
+     * (*TURKISH_CASING); the ASCII options not for one character, which is
+     * none of the "\d", "\s", "\w" or POSIX classes they read. An engine
+     * older than PCRE2 10.43 refuses both, and reads the atom as the
+     * target does once they are off.
      */
-    private static function bearingOn(string $atom, string $modifiers): string
+    private static function bearingOn(string $atom, string $modifiers, bool $unicode, string $startVerbs): string
     {
+        // read without the engine, which a query asks only to scan
+        $digits = str_starts_with($atom, '\\x{') && str_ends_with($atom, '}') ? substr($atom, 3, -1) : '';
+        $codePoint = '' !== $digits && \strlen($digits) === strspn($digits, '0123456789ABCDEFabcdef') ? (int) hexdec($digits) : null;
+        if (null !== $codePoint) {
+            $modifiers = str_replace(['aD', 'aS', 'aW', 'aP', 'aT'], '', $modifiers);
+        }
+
+        if (!str_contains($modifiers, 'i') || (!$unicode && !str_contains($startVerbs, '(*UCP)'))
+            || (null !== $codePoint && !\in_array($codePoint, self::FOLDED_ACROSS_ASCII, true)
+                && !(\in_array($codePoint, self::TURKISH_I, true) && str_contains($startVerbs, '(*TURKISH_CASING)')))) {
+            $modifiers = str_replace('r', '', $modifiers);
+        }
+
         if ('.' !== $atom) {
             $modifiers = str_replace('s', '', $modifiers);
         }
@@ -593,22 +622,27 @@ final class ClassSetProvider
      * Unicode case folding (UTF and UCP, as /u gives them): itself and its
      * other case, whatever the release, as no other character folds to one;
      * null for "k" and "s", which Unicode folds with the Kelvin sign and the
-     * long s (but under "r"), for "i" and "I" under "(*TURKISH_CASING)" but
-     * "r", which pairs them with the capital dotted I and the small dotless
-     * i, and for any other atom. Without UCP the locale's tables fold the
-     * characters, and the atom is scanned.
+     * long s (but under "r", which keeps the pair), for "i" and "I" under
+     * "(*TURKISH_CASING)" but "r", which pairs them with the capital dotted
+     * I and the small dotless i, and for any other atom. The long s and the
+     * Kelvin sign under "ir" hold themselves alone. Without UCP the locale's
+     * tables fold the characters, and the atom is scanned. The target has
+     * read "r", whatever the running engine does: PCRE2 10.43, 10.44 and
+     * 10.50 fold these as written here.
      */
     private static function caselessAscii(string $atom, string $modifiers, string $startVerbs): ?CharSet
     {
-        // "r" is refused before PCRE2 10.43: the scan says so.
-        $restrictOk = 'ir' !== $modifiers || PcreTarget::runtime()->supports(PcreFeature::CaselessRestrictModifier);
-        if (('i' !== $modifiers && 'ir' !== $modifiers) || !$restrictOk || 1 !== LibraryPcre::match('/^\\\\x\{([0-7]?[0-9A-F])\}$/', $atom, $digits)) {
+        if ('ir' === $modifiers && \in_array($atom, ['\\x{17F}', '\\x{212A}'], true)) {
+            return CharSet::single((int) hexdec(substr($atom, 3, -1)));
+        }
+
+        if (('i' !== $modifiers && 'ir' !== $modifiers) || 1 !== LibraryPcre::match('/^\\\\x\{([0-7]?[0-9A-F])\}$/', $atom, $digits)) {
             return null;
         }
 
         $character = \chr((int) hexdec($digits[1]));
         $lower = Ascii::lower($character);
-        if ('k' === $lower || 's' === $lower || ('i' === $lower && 'i' === $modifiers && str_contains($startVerbs, '(*TURKISH_CASING)'))) {
+        if ((('k' === $lower || 's' === $lower) && 'i' === $modifiers) || ('i' === $lower && 'i' === $modifiers && str_contains($startVerbs, '(*TURKISH_CASING)'))) {
             return null;
         }
 

@@ -15,6 +15,8 @@ namespace PHPRegex\Tests\Unit\Parser;
 
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\Analysis\RequiredLiteralAnalyzer;
+use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -54,6 +56,51 @@ final class RequiredLiteralAnalyzerTest extends TestCase
                 $this->assertStringContainsString($literal, $matches[0], \sprintf('%s matched %s.', $pattern, json_encode($matches[0])));
             }
         }
+    }
+
+    /**
+     * A target that reads "r" and the ASCII options is answered for itself:
+     * an engine that refuses them, before PCRE2 10.43, gives the same
+     * strings as one that reads them.
+     *
+     * @param list<string> $expected
+     * @param list<string> $matches
+     * @param list<string> $refuses
+     */
+    #[Test]
+    #[DataProvider('provideOptionsOfTheTarget')]
+    public function test_the_strings_follow_the_target_whatever_engine_runs(string $pattern, array $expected, array $matches, array $refuses): void
+    {
+        if (PcreTarget::runtime()->supports(PcreFeature::CaselessRestrictModifier)) {
+            foreach ($matches as $subject) {
+                $this->assertSame(1, preg_match($pattern, $subject), \sprintf('Oracle: %s matches %s.', $pattern, json_encode($subject)));
+                foreach ($expected as $literal) {
+                    $this->assertStringContainsString($literal, $subject, 'Oracle: the subject holds the string.');
+                }
+            }
+
+            foreach ($refuses as $subject) {
+                $this->assertSame(0, preg_match($pattern, $subject), \sprintf('Oracle: %s refuses %s.', $pattern, json_encode($subject)));
+            }
+        }
+
+        $parser = RegexParser::create(['php_version' => 80400, 'pcre_version' => '10.44', 'runtime_pcre_validation' => false]);
+
+        $this->assertSame($expected, (new RequiredLiteralAnalyzer())->analyze($parser->parse($pattern)));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: list<string>, matches: list<string>, refuses: list<string>}>
+     */
+    public static function provideOptionsOfTheTarget(): iterable
+    {
+        yield 'caseless restrict, ASCII punctuation' => ['pattern' => '/(?i)-:/ur', 'expected' => ['-:'], 'matches' => ['-:'], 'refuses' => []];
+        yield 'caseless restrict, a letter and punctuation' => ['pattern' => '/a(?i)-_=/ur', 'expected' => ['a-_='], 'matches' => ['a-_='], 'refuses' => []];
+        yield 'caseless restrict keeps the Kelvin sign apart from k' => ['pattern' => '/x(?i)k:/ur', 'expected' => ['x', ':'], 'matches' => ['xk:', 'xK:'], 'refuses' => ["x\u{212A}:"]];
+        yield 'caseless restrict keeps the long s apart from s' => ['pattern' => '/(?i)\x{17F}:/ur', 'expected' => ["\u{17F}:"], 'matches' => ["\u{17F}:"], 'refuses' => ['s:', 'S:']];
+        yield 'caseless restrict, a letter with two cases beyond ASCII' => ['pattern' => '/(?i)é:/ur', 'expected' => [':'], 'matches' => ['é:', 'É:'], 'refuses' => []];
+        yield 'caseless restrict without UTF' => ['pattern' => '/(?i)-:/r', 'expected' => ['-:'], 'matches' => ['-:'], 'refuses' => []];
+        yield 'ASCII options' => ['pattern' => '/(?ia)-:/u', 'expected' => ['-:'], 'matches' => ['-:'], 'refuses' => []];
     }
 
     /**

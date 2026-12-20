@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The analyses read one character under `r` or the ASCII options as the
+   target does when the running PCRE2 is older than 10.43, which refuses
+   them: `Analysis\RequiredLiteralAnalyzer` finds `-` in `#$(?i)-#ur` for a
+   PCRE2 10.44 target on PHP 8.1 as on PHP 8.4, and the long s alone in
+   `/(?i)\x{17F}/ur`.
  * `PatternPrinter` writes a hyphen first or last in a class without a
    backslash, where it is a member as written: `normalized()` prints both
    `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a
