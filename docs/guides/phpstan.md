@@ -568,8 +568,16 @@ The rule reads static calls only. An assertion called on the test case,
 `assertMatchesRegularExpression()` function, `new Regex(...)` and
 `#[Assert\Regex(...)]` of the `symfony-validator` preset, `new RegexIterator()`
 and `filter_var()` are read by `regex lint`, not by the extension (see the
-[extraction coverage](../reference/extraction-coverage.md)). Nette's
-`utf8: true` is not applied: the pattern is judged without the `u` it adds.
+[extraction coverage](../reference/extraction-coverage.md)).
+
+Nette's `utf8: true`, by name or in its place, appends `u` to the pattern, and
+the pattern is judged with it, as `regex lint` reads it:
+`Strings::match($s, "/a\xff/", utf8: true)` is reported (`regexp.pattern`, the
+engine refuses the byte under `u`), `Strings::match($s, '/\x{100}/', utf8: true)`
+is not. A `utf8` whose type is neither `true` nor `false` leaves the pattern
+unjudged. Such a call is this rule's alone: the rule reading the parameters
+marked `#[Language('RegExp')]` leaves it, as it would judge it without the
+`u`.
 
 A `phpVersion` or `pcreVersion` that names no release, or a `locale` this
 machine cannot set, stops the analysis when it starts, not on the first file.
