@@ -222,6 +222,12 @@ CHANGELOG
    possessive repeat of them gives back one character at a time:
    `/\A.+\P{Cs}*+x/` is quadratic (0.68 then 11 ms on 1,000 then 4,000 `!`
    and `!x`).
+ * A repeat of a refused property before another refused property of its
+   kind is read as the PCRE2 release judged compares them: up to 10.49 two
+   that differ are apart and the repeat is possessive, `/\P{L}+\P{N}/u`
+   finding nothing in `!!`; from 10.50 they share a character and the
+   repeat gives back, as `/\P{Lu}+\P{Ll}/u` does on `a1`. The release is
+   the target's, or the running one's.
  * A repeat of one character PCRE2 makes possessive before an atomic
    group, or a bounded possessive repeat of a group, whose body may match
    nothing, as if the group could not be skipped, is read possessive: it

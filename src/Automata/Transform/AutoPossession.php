@@ -597,10 +597,11 @@ final class AutoPossession
      * finds: "/(a+b)c(?1)d/" finds nothing in "abcabcabd" with the JIT,
      * where "/((?:a)+b)c(?1)d/", "/(a+(?:b))c(?1)d/" and "/((?:a+)b)c(?1)d/"
      * find "abcabd", and "/(\d+b)c(?1)d/" nothing in "1bc1bc1bd", where
-     * "/([0-9]+b)c(?1)d/" finds "1bc1bd", from PCRE2 10.39 to 10.49. In a
+     * "/([0-9]+b)c(?1)d/" finds "1bc1bd", from PCRE2 10.39 to 10.50. In a
      * pattern that calls itself whole the interpreter makes a repeat at its
-     * end possessive too, from PCRE2 10.44: "~x(?R)a|a*~" finds the empty
-     * string in "xaa", where "~x(?R)a|(?:a)*~" finds "xaa". A repeat
+     * end possessive too, from PCRE2 10.44 to 10.49: "~x(?R)a|a*~" finds the
+     * empty string in "xaa", where "~x(?R)a|(?:a)*~" finds "xaa"; 10.50
+     * leaves it as written (PCRE2#1034), and both find "xaa". A repeat
      * outside every such part reads alike written either way: "/a+b(?1)(c)/"
      * and "/(?:a)+b(?1)(c)/" find the same, with and without the JIT.
      *

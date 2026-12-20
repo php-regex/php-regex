@@ -419,6 +419,16 @@ enum PcreFeature
     case JitSizesAGroupACallReturns;
 
     /**
+     * Two refused properties of one kind that differ, as "\P{L}" and "\P{N}", share a character when a repeat of the first is compared with the second: "/\P{L}+\P{N}/u" finds "!!", where up to 10.49 the repeat was made possessive and found nothing.
+     */
+    case RefusedPropertiesOfOneKindShareACharacter;
+
+    /**
+     * The interpreter counts a group a call returns only where it is set, as the JIT does: "/(*NO_JIT)(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/" writes ["a"] on "a", where 10.47 to 10.49 write [0 => "a", 1 => "", "r" => "", 2 => ""].
+     */
+    case ReturnedGroupsCountedWhereSet;
+
+    /**
      * The JIT compiles a non-atomic assertion, which 10.34 left to the interpreter, PHP warning that the JIT failed to allocate memory.
      */
     case JitCompilesNonAtomicAssertions;
@@ -506,7 +516,9 @@ enum PcreFeature
             self::ExtendedClassBesideLookbehindCompiles,
             self::TooLargeAtGroupEndReportedAtPatternEnd,
             self::PossessiveReferenceRepeatedInPlace => '10.48',
-            self::JitSizesAGroupACallReturns => '10.50',
+            self::JitSizesAGroupACallReturns,
+            self::RefusedPropertiesOfOneKindShareACharacter,
+            self::ReturnedGroupsCountedWhereSet => '10.50',
         };
     }
 }

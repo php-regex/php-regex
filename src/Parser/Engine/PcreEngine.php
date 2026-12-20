@@ -20,7 +20,7 @@ use PHPRegex\Parser\Syntax\Delimiters;
  * PCRE2 engine.
  *
  * The engine runs without its JIT, which crashes PHP on some pattern and
- * subject pairs (PCRE2 10.40 to 10.49): "(*NO_JIT)" leads the pattern, right
+ * subject pairs (PCRE2 10.40 to 10.50): "(*NO_JIT)" leads the pattern, right
  * after its opening delimiter. A warning the pattern raises is captured, not
  * silenced, and reported for the pattern as the caller wrote it. Limits asked
  * for are set for the call and the ini is left as it was found. Where ini_set()

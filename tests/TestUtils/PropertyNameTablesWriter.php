@@ -21,7 +21,7 @@ use PHPRegex\Parser\Syntax\PropertyNameTables;
  * pcre2_ucptables_inc.h from 10.47, and whether each is a script, the one
  * kind "sc:" and "scx:" take.
  *
- * Every release from 10.40 to 10.49 only adds names, and makes no script
+ * Every release from 10.40 to 10.50 only adds names, and makes no script
  * another kind of property: the file lists the names by the release that
  * added them, and the reader refuses a release that breaks that rule, since
  * the library could not judge it from such lists.

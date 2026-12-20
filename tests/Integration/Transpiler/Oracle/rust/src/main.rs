@@ -16,6 +16,9 @@
 // A subject holding a code point the crate's Unicode tables leave
 // unassigned is flagged, so that tables older than PCRE2's are not read as
 // a divergence.
+//
+// Run with --unicode, it writes the Unicode version of the crate's tables
+// alone: the newest age the crate knows, which it names in no other way.
 
 use regex::{Regex, RegexBuilder};
 use serde_json::{json, Value};
@@ -75,7 +78,26 @@ fn run(case: &Value, unassigned: &Regex) -> Value {
     json!({"error": null, "results": results, "unassigned": flagged})
 }
 
+/// The newest Unicode version whose age the crate reads, "16.0.0".
+fn unicode_version() -> String {
+    for major in (1..=40).rev() {
+        for minor in (0..=9).rev() {
+            if Regex::new(&format!(r"\p{{Age={major}.{minor}}}")).is_ok() {
+                return format!("{major}.{minor}.0");
+            }
+        }
+    }
+
+    String::new()
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--unicode") {
+        print!("{}", unicode_version());
+
+        return;
+    }
+
     let mut input = String::new();
     std::io::stdin()
         .read_to_string(&mut input)

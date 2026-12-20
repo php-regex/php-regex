@@ -339,12 +339,12 @@ version, then by PCRE2 release. Each carries its `PcreTarget` and the
 `ValidationResult` the validator gave there, with its error code and offset.
 `invalidVerdicts()` keeps the ones that refuse the pattern, in the same order.
 
-Today the matrix is 170 points: PHP 7.3, 7.4, 8.0, 8.1, 8.2, 8.3, 8.4,
-8.4.25, 8.5 and 8.5.10, each with PCRE2 10.32 to 10.48. Below 10.39 a release
+Today the matrix is 190 points: PHP 7.3, 7.4, 8.0, 8.1, 8.2, 8.3, 8.4,
+8.4.25, 8.5 and 8.5.10, each with PCRE2 10.32 to 10.50. Below 10.39 a release
 is judged with the 10.39 rules but for the changes the library names (see
 [What changed in which release](../concepts/pcre.md#what-changed-in-which-release)). Every PHP is paired with every release,
 because PHP may be built against the PCRE2 of the system instead of the one it
-bundles. A newer PCRE2, such as 10.49, is judged with the rules of the newest
+bundles. A newer PCRE2, such as 10.51, is judged with the rules of the newest
 release the library knows.
 
 **The matrix widens.** Each PHP version or PCRE2 release whose rules the
@@ -427,7 +427,7 @@ target of PHP 8.2.34 on PHP 8.2.35 included.
 
 A pattern is never a reason for `compatibility()` to throw. A pattern no
 target can read, a missing delimiter included, gets a verdict refusing it at
-every point: `/abc` gets 170 verdicts with the code `regex.delimiter.unclosed`
+every point: `/abc` gets 190 verdicts with the code `regex.delimiter.unclosed`
 and no offset.
 
 The lint command judges a project's patterns over the PHP versions its

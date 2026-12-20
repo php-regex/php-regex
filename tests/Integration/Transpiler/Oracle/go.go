@@ -18,6 +18,8 @@
 // A subject holding a code point this Go's Unicode tables leave unassigned
 // is flagged, so that tables older than PCRE2's are not read as a
 // divergence.
+//
+// Run with -unicode, it writes the Unicode version of those tables alone.
 package main
 
 import (
@@ -97,6 +99,12 @@ func run(c engineCase) engineResult {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "-unicode" {
+		os.Stdout.WriteString(unicode.Version)
+
+		return
+	}
+
 	input, err := io.ReadAll(os.Stdin)
 	if err != nil {
 		panic(err)

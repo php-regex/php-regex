@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Optimizer;
 
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
@@ -77,7 +78,41 @@ final class RepeatInCalledGroupTest extends TestCase
         yield 'a group after a repeat' => ['pattern' => '/(a+(?:b))c(?1)d/', 'former' => '/(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
         yield 'an alternation of letters after a repeat' => ['pattern' => '/(a+(?:b|c))x(?1)d/', 'former' => '/(a+[bc])x(?1)d/', 'subject' => 'acxacxacd'];
         yield 'a class of digits' => ['pattern' => '/([0-9]+b)c(?1)d/', 'former' => '/(\d+b)c(?1)d/', 'subject' => '1bc1bc1bd'];
-        yield 'a repeat written as a group in a pattern that calls itself whole' => ['pattern' => '/x(?R)a|(?:a)*/', 'former' => '/x(?R)a|a*/', 'subject' => 'xaa'];
+    }
+
+    /**
+     * In a pattern that calls itself whole, PCRE2 10.39 to 10.49 make a
+     * repeat at its end possessive with the JIT: "~x(?R)a|a*~" finds the
+     * empty string in "xaa", where "~x(?R)a|(?:a)*~" finds "xaa". 10.50
+     * leaves the repeat as written (PCRE2#1034), and both find "xaa". The
+     * pattern is rewritten on no release.
+     */
+    #[Test]
+    public function test_a_repeat_at_the_end_of_a_pattern_that_calls_itself_whole_is_not_rewritten(): void
+    {
+        $pattern = '/x(?R)a|(?:a)*/';
+        $former = '/x(?R)a|a*/';
+
+        // Oracle, PCRE2 10.39 to 10.50: the interpreter finds a match of
+        // each in "xaa".
+        $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), 'xaa'), preg_match(PcreInterpreter::pattern($former), 'xaa')]);
+
+        // Oracle, PCRE2 10.39 to 10.49: apart with the JIT; 10.50: alike.
+        if (self::runsTheJit()) {
+            $this->assertSame(1, JitInAFreshProcess::matched($pattern, 'xaa'));
+            $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.50'), JitInAFreshProcess::matches($pattern, 'xaa') === JitInAFreshProcess::matches($former, 'xaa'));
+        }
+
+        $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
+        foreach ([new OptimizerOptions(), new OptimizerOptions(verifyWithAutomata: false)] as $options) {
+            $result = $optimizer->optimize($pattern, $options);
+
+            $this->assertSame($pattern, $result->optimized);
+            $this->assertSame([], $result->changes);
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($former);
     }
 
     /**

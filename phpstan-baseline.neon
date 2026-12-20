@@ -691,7 +691,7 @@ parameters:
 
 
 		-
-			rawMessage: 'Call to method PHPUnit\Framework\Assert::assertSame() with ''10.49'' and ''10.49'' will always evaluate to true.'
+			rawMessage: 'Call to method PHPUnit\Framework\Assert::assertSame() with ''10.50'' and ''10.50'' will always evaluate to true.'
 			identifier: method.alreadyNarrowedType
 			count: 1
 			path: tests/Unit/Support/PcreGatesTest.php
@@ -709,7 +709,7 @@ parameters:
 			path: tests/Unit/Support/PcreGatesTest.php
 
 		-
-			rawMessage: 'Parameter #1 $release of method PHPRegex\Tests\Unit\Support\PcreGatesTest::requiresPcre2() expects ''10.39''|''10.40''|''10.41''|''10.42''|''10.43''|''10.44''|''10.45''|''10.46''|''10.47''|''10.48''|''10.49'', ''10.99'' given.'
+			rawMessage: 'Parameter #1 $release of method PHPRegex\Tests\Unit\Support\PcreGatesTest::requiresPcre2() expects ''10.39''|''10.40''|''10.41''|''10.42''|''10.43''|''10.44''|''10.45''|''10.46''|''10.47''|''10.48''|''10.49''|''10.50'', ''10.99'' given.'
 			identifier: argument.type
 			count: 1
 			path: tests/Unit/Support/PcreGatesTest.php
@@ -721,13 +721,13 @@ parameters:
 			path: tests/Unit/Support/PcreGatesTest.php
 
 		-
-			rawMessage: 'Parameter #2 $releases of method PHPRegex\Tests\Unit\Support\PcreGatesTest::requiresPcre2For() expects array<''10.39''|''10.40''|''10.41''|''10.42''|''10.43''|''10.44''|''10.45''|''10.46''|''10.47''|''10.48''|''10.49'', list<string>>, array{''10.40'': array{''/a/''}, ''10.99'': array{''/b/'', ''/(?-r)k*+\\x{212A}…''}} given.'
+			rawMessage: 'Parameter #2 $releases of method PHPRegex\Tests\Unit\Support\PcreGatesTest::requiresPcre2For() expects array<''10.39''|''10.40''|''10.41''|''10.42''|''10.43''|''10.44''|''10.45''|''10.46''|''10.47''|''10.48''|''10.49''|''10.50'', list<string>>, array{''10.40'': array{''/a/''}, ''10.99'': array{''/b/'', ''/(?-r)k*+\\x{212A}…''}} given.'
 			identifier: argument.type
 			count: 1
 			path: tests/Unit/Support/PcreGatesTest.php
 
 		-
-			rawMessage: 'Parameter #2 $releases of method PHPRegex\Tests\Unit\Support\PcreGatesTest::requiresPcre2For() expects array<''10.39''|''10.40''|''10.41''|''10.42''|''10.43''|''10.44''|''10.45''|''10.46''|''10.47''|''10.48''|''10.49'', list<string>>, array{''10.99'': array{''/a/'', ''/b/''}} given.'
+			rawMessage: 'Parameter #2 $releases of method PHPRegex\Tests\Unit\Support\PcreGatesTest::requiresPcre2For() expects array<''10.39''|''10.40''|''10.41''|''10.42''|''10.43''|''10.44''|''10.45''|''10.46''|''10.47''|''10.48''|''10.49''|''10.50'', list<string>>, array{''10.99'': array{''/a/'', ''/b/''}} given.'
 			identifier: argument.type
 			count: 1
 			path: tests/Unit/Support/PcreGatesTest.php

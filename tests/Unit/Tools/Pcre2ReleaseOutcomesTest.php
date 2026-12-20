@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Tools;
 
+use PHPRegex\Parser\PhpVersionGates;
 use PHPRegex\Tests\TestUtils\Pcre2ReleaseOutcomes;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -52,6 +54,41 @@ final class Pcre2ReleaseOutcomesTest extends TestCase
         $this->assertFalse(Pcre2ReleaseOutcomes::applies(['pattern' => 'a', 'flags' => 'n'], '10.33', true));
         $this->assertFalse(Pcre2ReleaseOutcomes::applies(['pattern' => 'a', 'flags' => 'r'], '10.42', false));
         $this->assertTrue(Pcre2ReleaseOutcomes::applies(['pattern' => 'a', 'flags' => 'r'], '10.43', false));
+    }
+
+    /**
+     * PHP refuses "\C" under "u" itself (from 8.4.25 and 8.5.10), where
+     * pcre2test compiles it, and the library refuses it for every PHP: no
+     * release measures it.
+     */
+    #[Test]
+    #[DataProvider('provideSingleByteCases')]
+    public function test_a_case_reading_a_single_byte_under_the_u_flag_applies_nowhere(string $pattern, string $flags, string $release, bool $php7, bool $applies): void
+    {
+        // Oracle, PHP 8.4.29 with PCRE2 10.50: refused for its "\C" alone.
+        if (PhpVersionGates::neverBackslashCUnderUtf(\PHP_VERSION_ID)) {
+            $compiled = @preg_match('/'.$pattern.'/'.$flags, '');
+            if ($applies) {
+                $this->assertNotFalse($compiled, $pattern);
+            } else {
+                $this->assertFalse($compiled, $pattern);
+                $this->assertStringContainsString('\C', error_get_last()['message'] ?? '');
+            }
+        }
+
+        $this->assertSame($applies, Pcre2ReleaseOutcomes::applies(['pattern' => $pattern, 'flags' => $flags], $release, $php7));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, flags: string, release: string, php7: bool, applies: bool}>
+     */
+    public static function provideSingleByteCases(): iterable
+    {
+        yield 'under the u flag' => ['pattern' => '\A\C', 'flags' => 'u', 'release' => '10.50', 'php7' => false, 'applies' => false];
+        yield 'under the u flag, as PHP 7' => ['pattern' => '\A\C', 'flags' => 'u', 'release' => '10.32', 'php7' => true, 'applies' => false];
+        yield 'after an escaped backslash' => ['pattern' => 'a\\\\\C', 'flags' => 'iu', 'release' => '10.45', 'php7' => false, 'applies' => false];
+        yield 'a C after an escaped backslash' => ['pattern' => 'a\\\\C', 'flags' => 'u', 'release' => '10.45', 'php7' => false, 'applies' => true];
+        yield 'without the u flag' => ['pattern' => '\A\C', 'flags' => '', 'release' => '10.45', 'php7' => false, 'applies' => true];
     }
 
     #[Test]

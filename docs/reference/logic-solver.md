@@ -146,7 +146,7 @@ still takes its number, and `/(?(DEFINE)(?<n>x))a/` and `/a/`, as a group a DEFI
 Four more refusals follow from what the engine does on its own. PCRE2 makes a character
 repeated before an atomic group, or a possessive repeat of a group, that may match nothing
 possessive, as if the group could not be skipped: `/a+(?:b)?+a/` finds nothing in `aa`,
-with and without the JIT, from PCRE2 10.34 to 10.49, where `/a+(?:b)?a/` finds `aa`. Such
+with and without the JIT, from PCRE2 10.34 to 10.50, where `/a+(?:b)?a/` finds `aa`. Such
 a repeat is read as written only where its possessive spelling gives nothing back, `*+`
 over a group included: `/a+(?:b)?+c/` is read, `/a+(?:b)?+a/` and `/a+(?:b)*+a/` are
 refused. A repeat written as a group, `/(?:a)+(?:b)?+a/`, and a letter repeated
@@ -187,7 +187,7 @@ possessive before `\h`, `\v` or `\R`, lazy ones too, as if they shared no charac
 where `\s` reads the character tables, `\S` takes each byte they leave out of `\s`: C's
 leave out 0x85, which `\v` and `\R` take, and 0xA0, which `\h` takes. `/^\v+\S\z/` finds
 nothing in `\x85\x85` and `/^\S+\h\z/` nothing in `a\xA0`, with and without the JIT, from
-PCRE2 10.39 to 10.49, where `/^(?:\v)+\S\z/` and `/^[\S]+\h\z/` find them. Under `(*UTF)`
+PCRE2 10.39 to 10.50, where `/^(?:\v)+\S\z/` and `/^[\S]+\h\z/` find them. Under `(*UTF)`
 without UCP, `\S` takes the characters of `\h` and `\v` past 0xFF too, whatever the tables:
 `/(*UTF)^\S+\h\z/` finds nothing in `"a\u{1680}"`. Both solvers refuse a pattern with such a
 repeat, the other one outside a class where PCRE2 may read it from the repeat, a counted
@@ -211,7 +211,7 @@ one character, a match that holds it once is missed, with and without the JIT: b
 PCRE2 10.45, the releases PHP 7.3 to 8.5 bundle, `/(?=a)b?a/` finds nothing in `a` and
 `/(?=b)^b/m` nothing in `"a\nb"`. PCRE2 10.45 leaves the asserted character out where the
 required one is the same, but not where it is the same letter in the other case:
-`/(?=a)b?A/i` and `/(?=a?a)b?(?i:A)/` find nothing in `a` up to 10.49. The engine then finds
+`/(?=a)b?A/i` and `/(?=a?a)b?(?i:A)/` find nothing in `a` up to 10.50. The engine then finds
 fewer matches than the pattern says, never more, so the solvers answer what no missed match
 changes: two patterns with no string in common, a pattern whose strings another holds all.
 They refuse the rest, the first kind for a target before 10.45, the second for any:
@@ -223,7 +223,7 @@ alternative of the lookahead that starts with it, in every release: `/(?=A|[Aa])
 nothing in `a`, and is refused for any target. They find the lookahead wider than PCRE2
 does: where a match may start past what may match nothing, any of its first characters, a
 class counting only where it holds one character or a letter and its other case, and so an
-extended class: `/(?=(?[\x61]))b?(?i:A)/` finds nothing in `a` from 10.45 to 10.49, as
+extended class: `/(?=(?[\x61]))b?(?i:A)/` finds nothing in `a` from 10.45 to 10.50, as
 `/(?=[a])b?(?i:A)/` does. For the same character before 10.45 they find it where the
 compiler takes it: in a lookahead every alternative of the pattern opens on, groups
 included, whose alternatives all open on that character, past an option setting, a
@@ -285,8 +285,8 @@ holds included, or anywhere in a pattern that calls itself whole, is refused, wh
 follows the quantifier: PCRE2's JIT, which PHP runs by default, misses matches of such a
 pattern that its interpreter finds, and the match solver reads the interpreter. With
 `pcre.jit=1`, `/(a++)c(?1)d/` finds no match in `acacad`, where `/(a+)c(?1)d/` and the
-interpreter match `acad` (PCRE2 10.34 to 10.49), `/(a*+)c(?1)d/` none in `ccd`, and
-`/(xa++)c(?1)?d/` none in `xacxacd` (10.39 to 10.49): an attempt that ran the call fails,
+interpreter match `acad` (PCRE2 10.34 to 10.50), `/(a*+)c(?1)d/` none in `ccd`, and
+`/(xa++)c(?1)?d/` none in `xacxacd` (10.39 to 10.50): an attempt that ran the call fails,
 and no later start finds the match. `/(a+b?)c(?1)d/` and `/(a++b?)c(?1)d/` are refused as
 well, though no subject was found on which they differ. A possessive quantifier outside every
 group a call runs is read as before: `/a+;(x)(?1)/` and `/a++;(x)(?1)/` write the same
@@ -298,7 +298,7 @@ alike to no other spelling: PCRE2 makes such a repeat possessive by how the whol
 written, and its JIT then misses matches its interpreter finds. With `pcre.jit=1`,
 `/(a+b)c(?1)d/` finds nothing in `abcabcabd`, where `/((?:a)+b)c(?1)d/` finds `abcabd`, and
 so does `/(?:x){0}(a+b)c(?1)d/`, which adds no more than a group repeated no time before the
-group the call runs (PCRE2 10.39 to 10.49). Such a pattern is proven alike to itself, and one
+group the call runs (PCRE2 10.39 to 10.50). Such a pattern is proven alike to itself, and one
 whose calls run parts that repeat nothing, or only a fixed count of times, is read as before:
 `/(?:a)+b(?1)(c)/` and `/a+b(?1)(c)/` write the same `$matches`.
 

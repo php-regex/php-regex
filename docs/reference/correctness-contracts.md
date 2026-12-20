@@ -94,7 +94,7 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
 - **Limits:**
   - **The JIT** is neither modelled nor measured: it stayed linear on every loop over one character probed and was
     quadratic, or gave up, on loops over a longer word, and the analysis never runs a pattern under it (some pattern
-    and subject pairs crash PHP there, PCRE2 10.40 to 10.49).
+    and subject pairs crash PHP there, PCRE2 10.40 to 10.50).
   - **`pcre.backtrack_limit`** is counted per attempt and does not stop the cost: at the default limit `/\s+$/` takes
     123, 497 and 1,992 ms on 5,000, 10,000 and 20,000 spaces and an `x`, and returns `0` without an error.
   - **A lookaround on the run** is reported only once confirmed mode replays it. A witness the model does not read

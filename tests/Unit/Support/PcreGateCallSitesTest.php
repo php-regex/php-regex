@@ -61,7 +61,7 @@ final class PcreGateCallSitesTest extends TestCase
     {
         // A release above the ceiling skips forever on every engine the
         // suite runs on: the silent direction.
-        yield 'a release above the ceiling' => ['method' => 'requiresPcre2', 'argument' => '10.50'];
+        yield 'a release above the ceiling' => ['method' => 'requiresPcre2', 'argument' => '10.51'];
         yield 'a release far above the ceiling' => ['method' => 'requiresPcre2', 'argument' => '10.99'];
         yield 'a release the library never knew' => ['method' => 'requiresPcre2', 'argument' => '10.38'];
         // "10.4" reads as 10.04, a minor PCRE2 always spells with two digits.
@@ -91,7 +91,7 @@ final class PcreGateCallSitesTest extends TestCase
         yield 'the engine floor' => ['method' => 'requiresPcre2', 'argument' => '10.40'];
         // The ceiling itself gates on an engine that has it; it is the last
         // literal the checker may let through.
-        yield 'the ceiling itself' => ['method' => 'requiresPcre2', 'argument' => '10.49'];
+        yield 'the ceiling itself' => ['method' => 'requiresPcre2', 'argument' => '10.50'];
         yield 'the php floor the suite judges' => ['method' => 'requiresPhp', 'argument' => '8.4'];
         yield 'the php ceiling the suite judges' => ['method' => 'forbidsPhp', 'argument' => '8.5'];
         // A compile probe takes a pattern, not a version: nothing to judge.
@@ -104,7 +104,7 @@ final class PcreGateCallSitesTest extends TestCase
         $directory = sys_get_temp_dir().'/regex-gate-call-sites-'.bin2hex(random_bytes(4));
         mkdir($directory);
         $file = $directory.'/MapTest.php';
-        file_put_contents($file, "<?php\n\$this->requiresPcre2For(\$pattern, ['10.43' => ['/a/'], '10.50' => ['/b/']]);\n");
+        file_put_contents($file, "<?php\n\$this->requiresPcre2For(\$pattern, ['10.43' => ['/a/'], '10.51' => ['/b/']]);\n");
 
         try {
             $violations = $this->violations($this->gateCallSites($directory));
@@ -113,7 +113,7 @@ final class PcreGateCallSitesTest extends TestCase
             rmdir($directory);
         }
 
-        $this->assertSame(['MapTest.php calls requiresPcre2() with "10.50", which the suite does not judge.'], $violations);
+        $this->assertSame(['MapTest.php calls requiresPcre2() with "10.51", which the suite does not judge.'], $violations);
     }
 
     #[Test]

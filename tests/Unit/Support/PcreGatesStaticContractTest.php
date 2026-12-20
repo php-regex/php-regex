@@ -55,7 +55,7 @@ final class PcreGatesStaticContractTest extends TestCase
         $this->requiresPhp('8.3', 'The repository\'s PHPStan run', 'cannot load PHPUnit 12, which its configuration bootstraps');
         $this->forbidsPhp('8.5', 'The repository\'s PHPStan run', 'runs a PHPStan no release of it declares it reads');
 
-        foreach (['releaseAboveTheCeiling' => '10.50', 'misspelledMinor' => '10.4', 'unjudgedFloor' => '8.7', 'unjudgedCeiling' => '5.0'] as $marker => $version) {
+        foreach (['releaseAboveTheCeiling' => '10.51', 'misspelledMinor' => '10.4', 'unjudgedFloor' => '8.7', 'unjudgedCeiling' => '5.0'] as $marker => $version) {
             $errors = self::errorsOn($marker);
 
             $this->assertCount(1, $errors, $marker);
@@ -95,7 +95,7 @@ final class PcreGatesStaticContractTest extends TestCase
 
                 public function unjudged(string $pattern): void
                 {
-                    $this->requiresPcre2('10.50', $pattern); // releaseAboveTheCeiling
+                    $this->requiresPcre2('10.51', $pattern); // releaseAboveTheCeiling
                     $this->requiresPcre2('10.4', $pattern); // misspelledMinor
                     $this->requiresPhp('8.7', $pattern, 'does not read it'); // unjudgedFloor
                     $this->forbidsPhp('5.0', $pattern, 'refuses it'); // unjudgedCeiling

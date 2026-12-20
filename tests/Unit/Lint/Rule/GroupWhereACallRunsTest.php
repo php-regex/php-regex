@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
@@ -70,8 +71,36 @@ final class GroupWhereACallRunsTest extends TestCase
         yield 'a group after a repeat' => ['pattern' => '/(a+(?:b))c(?1)d/', 'group' => '(?:b)', 'without' => '/(a+b)c(?1)d/', 'id' => self::REDUNDANT, 'subject' => 'abcabcabd'];
         yield 'a group around a repeat' => ['pattern' => '/((?:a+)b)c(?1)d/', 'group' => '(?:a+)', 'without' => '/(a+b)c(?1)d/', 'id' => self::REDUNDANT, 'subject' => 'abcabcabd'];
         yield 'a repeat called by name' => ['pattern' => '/(?<n>(?:a)+b)c(?&n)d/', 'group' => '(?:a)', 'without' => '/(?<n>a+b)c(?&n)d/', 'id' => self::REDUNDANT, 'subject' => 'abcabcabd'];
-        yield 'a repeat written as a group in a pattern that calls itself whole' => ['pattern' => '/x(?R)a|(?:a)*/', 'group' => '(?:a)', 'without' => '/x(?R)a|a*/', 'id' => self::REDUNDANT, 'subject' => 'xaa'];
         yield 'an empty group after a repeat' => ['pattern' => '/(a+(?:)c)x(?1)d/', 'group' => '(?:)', 'without' => '/(a+c)x(?1)d/', 'id' => self::EMPTY, 'subject' => 'acxacxacd'];
+    }
+
+    /**
+     * In a pattern that calls itself whole, PCRE2 up to 10.49 makes a repeat
+     * at its end possessive with the JIT: "~x(?R)a|a*~" finds the empty
+     * string in "xaa", where "~x(?R)a|(?:a)*~" finds "xaa". From 10.50 the
+     * repeat is left as written (PCRE2#1034), and both find "xaa". The group
+     * is not reported on any release.
+     */
+    #[Test]
+    public function test_a_group_at_the_end_of_a_pattern_that_calls_itself_whole_is_not_reported(): void
+    {
+        $pattern = '/x(?R)a|(?:a)*/';
+        $without = '/x(?R)a|a*/';
+        $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), 'xaa'), preg_match(PcreInterpreter::pattern($without), 'xaa')], 'Oracle, interpreter: each finds a match.');
+
+        if (self::runsTheJit()) {
+            $this->assertSame(1, JitInAFreshProcess::matched($pattern, 'xaa'), 'Oracle, JIT: the group finds a match.');
+            if (PcreTarget::runtime()->pcreAtLeast('10.50')) {
+                $this->assertSame(JitInAFreshProcess::matches($pattern, 'xaa'), JitInAFreshProcess::matches($without, 'xaa'), 'Oracle, JIT of PCRE2 10.50: the two write the same.');
+            } else {
+                $this->assertNotSame(JitInAFreshProcess::matches($pattern, 'xaa'), JitInAFreshProcess::matches($without, 'xaa'), 'Oracle, JIT up to PCRE2 10.49: the two write the same.');
+            }
+        }
+
+        $this->assertNotContains('(?:a)', self::reported($pattern, self::REDUNDANT));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($without);
     }
 
     /**

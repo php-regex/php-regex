@@ -95,6 +95,13 @@ final class PcreFeatureTest extends TestCase
         yield 'unclosed brace at the end' => [PcreFeature::UnclosedBraceAtPatternEnd, '10.47', '10.48'];
         yield 'too large at the start' => [PcreFeature::TooLargeAtPatternStart, '10.46', '10.47'];
         yield 'too large at a group end' => [PcreFeature::TooLargeAtGroupEndReportedAtPatternEnd, '10.47', '10.48'];
+        // pcre2test 10.49 makes "\P{L}+" possessive before "\P{N}" and
+        // finds nothing in "!!"; 10.50 finds "!!".
+        yield 'two refused properties of one kind sharing a character' => [PcreFeature::RefusedPropertiesOfOneKindShareACharacter, '10.49', '10.50'];
+        // pcre2test 10.49 counts groups 1 and 2 unset after "(?&r(2))" in
+        // "/(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/" on "a"; 10.50 counts none.
+        yield 'a group a call returns counted where it is set' => [PcreFeature::ReturnedGroupsCountedWhereSet, '10.49', '10.50'];
+        yield 'the JIT sizing a group a call returns' => [PcreFeature::JitSizesAGroupACallReturns, '10.49', '10.50'];
     }
 
     /**
