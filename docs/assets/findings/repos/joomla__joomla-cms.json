@@ -245,7 +245,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#[^\\pL\\pM\\pN\\p{Pi}\\p{Pf}'+-.,]+#ui",
+                "optimized": "#[^\\pL\\pM\\pN\\p{Pi}\\p{Pf}'+-.,]+#u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -392,7 +392,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#(^|\\s)[+-,]+([\\pL\\pM]+)#mu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/administrator/components/com_finder/src/Indexer/Language.php#L147-L153",
@@ -586,7 +591,12 @@
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#([\\pL\\pM\\pN]+)[+-.,]+(\\s|$)#mu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/administrator/components/com_finder/src/Indexer/Language.php#L148-L154",
@@ -788,7 +798,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#([\\pL\\pM]+)[+.,]+([\\pL\\pM]+)#uiU",
+                "optimized": "#([\\pL\\pM]+)[+.,]+([\\pL\\pM]+)#uU",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -982,7 +992,12 @@
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#(^|\\s)['+-.,]+(\\s|$)#mu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/administrator/components/com_finder/src/Indexer/Language.php#L150-L156",
@@ -1165,7 +1180,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#(^|\\s)[\\p{Pi}\\p{Pf}]+(\\s|$)#mu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/administrator/components/com_finder/src/Indexer/Language.php#L151-L157",
@@ -1348,7 +1368,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\s+#ui",
+                "optimized": "#\\s+#u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -2539,7 +2559,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\p{Han}#ui",
+                "optimized": "#\\p{Han}#u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -2978,7 +2998,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\\\['a-zA-Z0-9]+#i",
+                "optimized": "#\\\\['a-zA-Z0-9]+#",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3153,7 +3173,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\s+#i",
+                "optimized": "#\\s+#",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3292,7 +3312,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\s+#i",
+                "optimized": "#\\s+#",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3587,7 +3607,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\s+#i",
+                "optimized": "#\\s+#",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3733,7 +3753,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#[^\\pL\\pM\\pN\\p{Pi}\\p{Pf}'+-.,_]+#ui",
+                "optimized": "#[^\\pL\\pM\\pN\\p{Pi}\\p{Pf}'+-.,_]+#u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3895,7 +3915,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#[^\\pL\\pM\\pN\\p{Pi}\\p{Pf}'+-.,_]+#ui",
+                "optimized": "#[^\\pL\\pM\\pN\\p{Pi}\\p{Pf}'+-.,_]+#u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -5634,7 +5654,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(?<=[a-z0-9])(?=[A-Z])/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/libraries/loader.php#L613-L619",
@@ -6302,8 +6327,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"0-9\" at offset 17 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"0-9\" at offset 17 is covered by \"\\w\".",
+                    "hint": "Remove \"0-9\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -6924,7 +6949,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\s+#ui",
+                "optimized": "#\\s+#u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -7063,7 +7088,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\s+#ui",
+                "optimized": "#\\s+#u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -7327,7 +7352,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/{(.*?)}/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/libraries/src/Log/Logger/FormattedtextLogger.php#L341-L347",
@@ -8029,7 +8059,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/([\\w:-]+)[\\s]?=[\\s]?\"([^\"]*)\"/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/libraries/src/Utility/Utility.php#L37-L43",

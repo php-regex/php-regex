@@ -900,7 +900,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\x{00a0}/u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/helpers/FileHelper.php#L228-L234",
@@ -999,153 +1004,6 @@
                     "runs": [
                         [
                             "        // https://github.com/craftcms/cms/issues/12741",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-fa07087d3b",
-            "file": "src/helpers/Html.php",
-            "line": 863,
-            "column": 40,
-            "pattern": "/([,\\s+]+)/",
-            "source": "preg_split()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"+\" at offset 5 is a literal character inside a character class, not a quantifier.",
-                    "hint": "Inside [...], \"+\" matches a literal \"+\". If you meant to quantify a shorthand like \\w, use \\w+ outside the class.",
-                    "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/helpers/Html.php#L860-L866",
-            "snippet": [
-                {
-                    "number": 860,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace_callback(",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 861,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            \"/(?<=\\\\s)((for|list|xlink:href|href|aria\\\\-labelledby|aria\\\\-describedby|aria\\\\-controls|aria\\\\-activedescendant|aria\\\\-flowto|aria\\\\-owns|data\\\\-target|data\\\\-reverse\\\\-target|data\\\\-target\\\\-prefix)=('|\\\"))([^'\\\"]+)\\\\3/i\",",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 862,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            function(array $match) use ($namespace, $ids): string {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 863,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "                $matchIds = preg_split(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ",",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $match[4], flags: PREG_SPLIT_DELIM_CAPTURE);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 864,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $namespacedIds = '';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 865,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                foreach ($matchIds as $i => $id) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 866,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                    if (",
                             ""
                         ]
                     ]
@@ -2215,7 +2073,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[A-Za-z0-9]{8}-[A-Za-z0-9]{4}-4[A-Za-z0-9]{3}-[89abAB][A-Za-z0-9]{3}-[A-Za-z0-9]{12}$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/models/ProjectConfigData.php#L170-L176",
@@ -2310,7 +2173,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[A-Za-z0-9]{8}-[A-Za-z0-9]{4}-4[A-Za-z0-9]{3}-[89abAB][A-Za-z0-9]{3}-[A-Za-z0-9]{12}$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/craftcms/cms/blob/d2a1cf26aec21f0ee215a6bab00434a3fee4b224/src/models/ProjectConfigData.php#L190-L196",
@@ -2766,8 +2634,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 6 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 6 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -2953,8 +2821,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 6 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 6 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],

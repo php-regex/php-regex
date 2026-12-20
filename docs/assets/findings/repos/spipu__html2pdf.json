@@ -34,7 +34,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[^a-zA-Z0-9]/iU",
+                "optimized": "/[^a-zA-Z0-9]/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -173,7 +173,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[^0-9]/iU",
+                "optimized": "/[^0-9]/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -306,7 +306,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[^0-9]/iU",
+                "optimized": "/[^0-9]/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -2321,7 +2321,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^[0-9\\.]+$/iU",
+                "optimized": "/^[0-9\\.]+$/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -2484,7 +2484,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/([^{}]+){([^}]*)}/iU",
+                "optimized": "/([^{}]+){([^}]*)}/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3447,7 +3447,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^#[0-9A-Fa-f]{6}$/iU",
+                "optimized": "/^#[0-9A-Fa-f]{6}$/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -4218,7 +4218,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^[-]?[0-9\\.]+%$/iU",
+                "optimized": "/^[-]?[0-9\\.]+%$/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -4401,7 +4401,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^[-]?[0-9\\.]+%$/iU",
+                "optimized": "/^[-]?[0-9\\.]+%$/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -4884,7 +4884,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/(<\\/?\\w[^<>]*>)|([^<]+|<)/i",
+                "optimized": "/(<\\/?\\w[^<>]*>)|([^<]+|<)/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -5083,7 +5083,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(<!--.*-->)/sU",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/spipu/html2pdf/blob/a8450a88ab153aade658bd2902821d289b4efc84/src/Parsing/HtmlLexer.php#L25-L31",
@@ -5342,7 +5347,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\/>$/iU",
+                "optimized": "/\\/>$/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -5481,7 +5486,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^[0-9]+$/iU",
+                "optimized": "/^[0-9]+$/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -5644,7 +5649,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^([0-9]+)$/iU",
+                "optimized": "/^([0-9]+)$/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -5815,7 +5820,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[^0-9]/iU",
+                "optimized": "/[^0-9]/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -5965,7 +5970,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[\\s]+/iU",
+                "optimized": "/[\\s]+/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -6108,7 +6113,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/([a-zA-Z0-9_]+)=([^\"'\\s>]+)/i",
+                "optimized": "/([a-zA-Z0-9_]+)=([^\"'\\s>]+)/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -6215,7 +6220,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/([a-zA-Z0-9_]+)=\\s*[\"]([^\"]*)[\"]/i",
+                "optimized": "/([a-zA-Z0-9_]+)=\\s*[\"]([^\"]*)[\"]/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -6322,7 +6327,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/([a-zA-Z0-9_]+)=\\s*[']([^']*)[']/i",
+                "optimized": "/([a-zA-Z0-9_]+)=\\s*[']([^']*)[']/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -6429,7 +6434,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\s+/iu",
+                "optimized": "/\\s+/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -6932,7 +6937,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^([0-9]*)$/iU",
+                "optimized": "/^([0-9]*)$/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -7103,7 +7108,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^([-]?[0-9\\.]+)%/iU",
+                "optimized": "/^([-]?[0-9\\.]+)%/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -7290,7 +7295,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^([-]?[0-9\\.]+)%/iU",
+                "optimized": "/^([-]?[0-9\\.]+)%/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]

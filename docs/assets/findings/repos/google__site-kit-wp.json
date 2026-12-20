@@ -417,7 +417,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "%[^:/@?&=#]+%uD",
+                "optimized": "%[^:/@?&=#]+%u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]

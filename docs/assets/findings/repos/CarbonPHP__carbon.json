@@ -762,7 +762,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(-?\\d+(?:\\.\\d+)?)\\h*([^\\d\\h]*)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/CarbonPHP/carbon/blob/7af76d9f19c12368056de6a22671cfa535c21bd2/src/Carbon/CarbonInterval.php#L1008-L1014",

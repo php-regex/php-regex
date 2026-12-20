@@ -484,7 +484,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#^(?:([=<>!]=?|<>)\\s*)?(.+)$#D",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/nette/utils/blob/a3f9e75b5f669d6fa509343d14b450a66212c7a6/src/Utils/Finder.php#L322-L328",

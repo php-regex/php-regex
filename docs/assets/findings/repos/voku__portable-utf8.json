@@ -1,7 +1,7 @@
 {
     "repo": "voku/portable-utf8",
     "github": "voku/portable-utf8",
-    "sha": "90930443fee703bda0269751f974dadebd3b4bc2",
+    "sha": "0efa3597291347bd69ee8801a86276a9e7018463",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -48,7 +48,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/90930443fee703bda0269751f974dadebd3b4bc2/src/voku/helper/UTF8.php#L1327-L1333",
+            "permalink": "https://github.com/voku/portable-utf8/blob/0efa3597291347bd69ee8801a86276a9e7018463/src/voku/helper/UTF8.php#L1327-L1333",
             "snippet": [
                 {
                     "number": 1327,
@@ -295,7 +295,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/90930443fee703bda0269751f974dadebd3b4bc2/src/voku/helper/UTF8.php#L3030-L3036",
+            "permalink": "https://github.com/voku/portable-utf8/blob/0efa3597291347bd69ee8801a86276a9e7018463/src/voku/helper/UTF8.php#L3030-L3036",
             "snippet": [
                 {
                     "number": 3030,
@@ -501,7 +501,7 @@
                 "limit": 100000
             },
             "subject": "<0 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\"!>",
-            "permalink": "https://github.com/voku/portable-utf8/blob/90930443fee703bda0269751f974dadebd3b4bc2/src/voku/helper/UTF8.php#L3935-L3941",
+            "permalink": "https://github.com/voku/portable-utf8/blob/0efa3597291347bd69ee8801a86276a9e7018463/src/voku/helper/UTF8.php#L3935-L3941",
             "snippet": [
                 {
                     "number": 3935,
@@ -811,7 +811,7 @@
                 "limit": 100000
             },
             "subject": "<0 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\"!>",
-            "permalink": "https://github.com/voku/portable-utf8/blob/90930443fee703bda0269751f974dadebd3b4bc2/src/voku/helper/UTF8.php#L3942-L3948",
+            "permalink": "https://github.com/voku/portable-utf8/blob/0efa3597291347bd69ee8801a86276a9e7018463/src/voku/helper/UTF8.php#L3942-L3948",
             "snippet": [
                 {
                     "number": 3942,
@@ -911,7 +911,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/90930443fee703bda0269751f974dadebd3b4bc2/src/voku/helper/UTF8.php#L3984-L3990",
+            "permalink": "https://github.com/voku/portable-utf8/blob/0efa3597291347bd69ee8801a86276a9e7018463/src/voku/helper/UTF8.php#L3984-L3990",
             "snippet": [
                 {
                     "number": 3984,
@@ -1084,14 +1084,14 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^(?:https?:\\/\\/)(?:[\\p{L}0-9][\\p{L}0-9_\\-]*(?:\\.[\\p{L}0-9][\\p{L}0-9_\\-]*))(?:\\d+)?(?:\\/\\.*)?/iu",
+                "optimized": "/^(?:https?:\\/\\/)(?:[\\p{L}0-9][\\p{L}0-9_-]*(?:\\.[\\p{L}0-9][\\p{L}0-9_-]*))(?:\\d+)?(?:\\/\\.*)?/iu",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/90930443fee703bda0269751f974dadebd3b4bc2/src/voku/helper/UTF8.php#L3991-L3997",
+            "permalink": "https://github.com/voku/portable-utf8/blob/0efa3597291347bd69ee8801a86276a9e7018463/src/voku/helper/UTF8.php#L3991-L3997",
             "snippet": [
                 {
                     "number": 3991,
@@ -1390,7 +1390,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/90930443fee703bda0269751f974dadebd3b4bc2/src/voku/helper/UTF8.php#L5548-L5554",
+            "permalink": "https://github.com/voku/portable-utf8/blob/0efa3597291347bd69ee8801a86276a9e7018463/src/voku/helper/UTF8.php#L5548-L5554",
             "snippet": [
                 {
                     "number": 5548,

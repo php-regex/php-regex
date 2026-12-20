@@ -1,7 +1,7 @@
 {
     "repo": "typephp-php/typephp",
     "github": "typephp-php/typephp",
-    "sha": "dfcf3d85e0606aa4ca1a981bdbdbf51f3256c918",
+    "sha": "f00f3771b2c82897c79a7d53779f92c8fb1f06db",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/typephp-php/typephp/blob/dfcf3d85e0606aa4ca1a981bdbdbf51f3256c918/src/Internal/Docblock/DocblockNormalizer.php#L45-L51",
+            "permalink": "https://github.com/typephp-php/typephp/blob/f00f3771b2c82897c79a7d53779f92c8fb1f06db/src/Internal/Docblock/DocblockNormalizer.php#L45-L51",
             "snippet": [
                 {
                     "number": 45,
@@ -337,7 +337,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/typephp-php/typephp/blob/dfcf3d85e0606aa4ca1a981bdbdbf51f3256c918/src/Internal/Docblock/DocblockNormalizer.php#L53-L59",
+            "permalink": "https://github.com/typephp-php/typephp/blob/f00f3771b2c82897c79a7d53779f92c8fb1f06db/src/Internal/Docblock/DocblockNormalizer.php#L53-L59",
             "snippet": [
                 {
                     "number": 53,
@@ -563,7 +563,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/typephp-php/typephp/blob/dfcf3d85e0606aa4ca1a981bdbdbf51f3256c918/src/Internal/Docblock/DocblockNormalizer.php#L108-L114",
+            "permalink": "https://github.com/typephp-php/typephp/blob/f00f3771b2c82897c79a7d53779f92c8fb1f06db/src/Internal/Docblock/DocblockNormalizer.php#L108-L114",
             "snippet": [
                 {
                     "number": 108,
@@ -882,7 +882,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/typephp-php/typephp/blob/dfcf3d85e0606aa4ca1a981bdbdbf51f3256c918/src/Internal/Docblock/DocblockNormalizer.php#L125-L131",
+            "permalink": "https://github.com/typephp-php/typephp/blob/f00f3771b2c82897c79a7d53779f92c8fb1f06db/src/Internal/Docblock/DocblockNormalizer.php#L125-L131",
             "snippet": [
                 {
                     "number": 125,
@@ -1133,7 +1133,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/typephp-php/typephp/blob/dfcf3d85e0606aa4ca1a981bdbdbf51f3256c918/src/Internal/Docblock/DocblockNormalizer.php#L132-L138",
+            "permalink": "https://github.com/typephp-php/typephp/blob/f00f3771b2c82897c79a7d53779f92c8fb1f06db/src/Internal/Docblock/DocblockNormalizer.php#L132-L138",
             "snippet": [
                 {
                     "number": 132,
@@ -1552,7 +1552,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/typephp-php/typephp/blob/dfcf3d85e0606aa4ca1a981bdbdbf51f3256c918/src/Internal/Docblock/DocblockNormalizer.php#L249-L255",
+            "permalink": "https://github.com/typephp-php/typephp/blob/f00f3771b2c82897c79a7d53779f92c8fb1f06db/src/Internal/Docblock/DocblockNormalizer.php#L249-L255",
             "snippet": [
                 {
                     "number": 249,
@@ -1844,7 +1844,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/typephp-php/typephp/blob/dfcf3d85e0606aa4ca1a981bdbdbf51f3256c918/src/Internal/Reporting/ViolationCollector.php#L918-L924",
+            "permalink": "https://github.com/typephp-php/typephp/blob/f00f3771b2c82897c79a7d53779f92c8fb1f06db/src/Internal/Reporting/ViolationCollector.php#L918-L924",
             "snippet": [
                 {
                     "number": 918,

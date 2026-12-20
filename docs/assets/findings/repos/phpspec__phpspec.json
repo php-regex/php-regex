@@ -572,13 +572,6 @@
                     "message": "Character class \"[\\n\\r\\t\\\\\"\\x00-\\x1f]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: '\\x0A' (covered by range '\\x00'-'\\x1F'), '\\x0D' (covered by range '\\x00'-'\\x1F'), '\\x09' (covered by range '\\x00'-'\\x1F')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\n\" at offset 1 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
-                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,

@@ -11,7 +11,7 @@ findings_warn: 4
 findings_php: "7.4.33"
 findings_pcre: "10.33"
 findings_committed: 2026-12-18
-findings_rank: 125
+findings_rank: 123
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "/(?:[^\\x00-\\x7F])/"

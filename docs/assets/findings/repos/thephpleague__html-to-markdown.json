@@ -177,7 +177,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[A-Za-z][A-Za-z0-9.+-]{1,31}:[^<>\\x00-\\x20]*/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/thephpleague/html-to-markdown/blob/ef2568ed00e5d15e1bb9608a78d9d4290675f2cc/src/Converter/LinkConverter.php#L81-L87",

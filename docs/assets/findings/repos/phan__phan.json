@@ -1,7 +1,7 @@
 {
     "repo": "phan/phan",
     "github": "phan/phan",
-    "sha": "c21b669c2e123cf8e34eafba4eed788e09102d2b",
+    "sha": "cd43be10873194f0654d95ba7c1d13d14c340148",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/.phan/plugins/WhitespacePlugin.php#L46-L52",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/.phan/plugins/WhitespacePlugin.php#L46-L52",
             "snippet": [
                 {
                     "number": 46,
@@ -176,7 +176,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/internal/emit_signature_map_for_php_version.php#L27-L33",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/internal/emit_signature_map_for_php_version.php#L27-L33",
             "snippet": [
                 {
                     "number": 27,
@@ -332,7 +332,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/internal/lib/IncompatibleRealStubsSignatureDetector.php#L372-L378",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/internal/lib/IncompatibleRealStubsSignatureDetector.php#L372-L378",
             "snippet": [
                 {
                     "number": 372,
@@ -528,7 +528,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/internal/lib/IncompatibleStubsSignatureDetector.php#L354-L360",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/internal/lib/IncompatibleStubsSignatureDetector.php#L354-L360",
             "snippet": [
                 {
                     "number": 354,
@@ -724,7 +724,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/internal/lib/IncompatibleXMLSignatureDetector.php#L778-L784",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/internal/lib/IncompatibleXMLSignatureDetector.php#L778-L784",
             "snippet": [
                 {
                     "number": 778,
@@ -856,7 +856,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/internal/lib/IncompatibleXMLSignatureDetector.php#L802-L808",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/internal/lib/IncompatibleXMLSignatureDetector.php#L802-L808",
             "snippet": [
                 {
                     "number": 802,
@@ -988,7 +988,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/internal/lib/IncompatibleXMLSignatureDetector.php#L985-L991",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/internal/lib/IncompatibleXMLSignatureDetector.php#L985-L991",
             "snippet": [
                 {
                     "number": 985,
@@ -1120,7 +1120,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/internal/lib/IncompatibleXMLSignatureDetector.php#L1039-L1045",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/internal/lib/IncompatibleXMLSignatureDetector.php#L1039-L1045",
             "snippet": [
                 {
                     "number": 1039,
@@ -1464,7 +1464,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/AST/InlineVarComments.php#L536-L542",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/AST/InlineVarComments.php#L536-L542",
             "snippet": [
                 {
                     "number": 536,
@@ -1776,7 +1776,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/AST/InlineVarComments.php#L538-L544",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/AST/InlineVarComments.php#L538-L544",
             "snippet": [
                 {
                     "number": 538,
@@ -2088,7 +2088,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/BlockAnalysisVisitor.php#L626-L632",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/BlockAnalysisVisitor.php#L626-L632",
             "snippet": [
                 {
                     "number": 626,
@@ -2400,7 +2400,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Element/Comment/Builder.php#L244-L250",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Language/Element/Comment/Builder.php#L244-L250",
             "snippet": [
                 {
                     "number": 244,
@@ -2705,7 +2705,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Element/Comment/Builder.php#L359-L365",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Language/Element/Comment/Builder.php#L359-L365",
             "snippet": [
                 {
                     "number": 359,
@@ -3010,7 +3010,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Element/Comment/Builder.php#L361-L367",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Language/Element/Comment/Builder.php#L361-L367",
             "snippet": [
                 {
                     "number": 361,
@@ -3085,349 +3085,6 @@
             ]
         },
         {
-            "id": "f-fdce80c830",
-            "file": "src/Phan/Language/Element/Comment/Builder.php",
-            "line": 419,
-            "column": 51,
-            "pattern": "/^[\\s\\/*]*@(?i:phan-|psalm-|phpstan-)?(?i:return)\\s+(?=\\(\\s*(?:\\$|[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*\\s+is\\s))/",
-            "source": "preg_match()",
-            "location": "via self::CONDITIONAL_RETURN_START_REGEX",
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" at offset 6 is a literal character inside a character class, not a quantifier.",
-                    "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
-                    "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Element/Comment/Builder.php#L416-L422",
-            "snippet": [
-                {
-                    "number": 416,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "     * ordinary (at)return annotations fail at the lookahead.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 417,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "     * @internal",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 418,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "     */",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 419,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "    public const CONDITIONAL_RETURN_START_REGEX = ",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "\\/*",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "@",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "i",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            ":",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "phan-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "psalm-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "phpstan-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(?",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "i",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            ":",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "return",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(?=",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\(",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\$",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "zA",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "Z_",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\x7f",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\xff",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "][",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "zA",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "Z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9_",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\x7f",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\xff",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "is",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "))",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ";",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 420,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 421,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    /** The subject is `$param` (group 1) or a template type name (group 2) */",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 422,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    private const CONDITIONAL_HEAD_REGEX = '/\\G\\(\\s*(?:\\$' . self::WORD_REGEX . '|([a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*))\\s+is\\s+(not\\s+)?(' . UnionType::union_type_regex_or_this . ')\\s*\\?\\s*/';",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-7b7ad3ffbb",
             "file": "src/Phan/Language/Element/Comment/Builder.php",
             "line": 495,
@@ -3448,7 +3105,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Element/Comment/Builder.php#L492-L498",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Language/Element/Comment/Builder.php#L492-L498",
             "snippet": [
                 {
                     "number": 492,
@@ -3516,1112 +3173,6 @@
                     "runs": [
                         [
                             "    /**",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-ca6b23ecb4",
-            "file": "src/Phan/Language/Element/Comment/Builder.php",
-            "line": 783,
-            "column": 38,
-            "pattern": "/^\\/?[*\\s]+/",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" at offset 5 is a literal character inside a character class, not a quantifier.",
-                    "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
-                    "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Element/Comment/Builder.php#L780-L786",
-            "snippet": [
-                {
-                    "number": 780,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            // > A tag always starts on a new line with an at-sign (@) followed by the name of the tag.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 781,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            // > Between the start of the line and the tag’s name (including at-sign) there may be one or more spaces or tabs.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 782,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $line = \\trim($line);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 783,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "            $trimmed = \\preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "\\/",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '', $line);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 784,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            if (($trimmed[0] ?? '') !== '@') {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 785,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                continue;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 786,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            }",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-fd9a1c79d0",
-            "file": "src/Phan/Language/Element/Comment/Builder.php",
-            "line": 1002,
-            "column": 25,
-            "pattern": "/(?:^|{)@((?i)param-out|param|deprecated|var|return|throws|throw|returns|inherits|extends|implements|use|require-extends|require-implements|suppress|unused-param|no-named-arguments|phan-[a-z0-9_-]*|(?:phpstan|psalm)-assert(?:-if-(?:true|false))?|(?:phpstan|psalm)-(?:import-)?type|phpstan-(?:return|param-out|param|var|use|extends|implements|require-extends|require-implements|template(?:-(?:co|contra)variant)?)|template-(?:use|extends|implements)|psalm-(?:use|extends|implements|template(?:-(?:co|contra)variant)?|param-out|param|var|return|require-extends|require-implements|immutable)(?-i)|method|property|property-read|property-write|abstract|template(?:-(?:co|contra)variant)?|PhanClosureScope|readonly|immutable|mixin|seal-(?:methods|properties))(?:[^a-zA-Z0-9_\\x7f-\\xff-]|$)/D",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 587 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Element/Comment/Builder.php#L999-L1005",
-            "snippet": [
-                {
-                    "number": 999,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        // (?i) makes this case-sensitive, (?-1) makes it case-insensitive",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1000,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        // phpcs:ignore Generic.Files.LineLength.MaxExceeded",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1001,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        // Support both regular tags (\"@something\") and inline versions of tags (\"optional_prefix {@something}\").",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1002,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        if (\\preg_match(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "{",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "@",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "((?",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "i",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "param-out",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "param",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "deprecated",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "var",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "return",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "throws",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "throw",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "returns",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "inherits",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "extends",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "implements",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "use",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "require-extends",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "require-implements",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "suppress",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "unused-param",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "no-named-arguments",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "phan-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9_-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "phpstan",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "psalm",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "-assert",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "-if-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "true",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "false",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "))",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "phpstan",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "psalm",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "import-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "type",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "phpstan-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "return",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "param-out",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "param",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "var",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "use",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "extends",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "implements",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "require-extends",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "require-implements",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "template",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "co",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "contra",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "variant",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "template-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "use",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "extends",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "implements",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "psalm-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "use",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "extends",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "implements",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "template",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "co",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "contra",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "variant",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "param-out",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "param",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "var",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "return",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "require-extends",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "require-implements",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "immutable",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")(?",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "-i",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "method",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "property",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "property-read",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "property-write",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "abstract",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "template",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "co",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "contra",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "variant",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "PhanClosureScope",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "readonly",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "immutable",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "mixin",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "seal-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "methods",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "properties",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "))(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "zA",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "Z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9_",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\x7f",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\xff",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "$",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "D",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $trimmed, $matches)) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1003,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $case_sensitive_type = $matches[1];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1004,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $type = \\strtolower($case_sensitive_type);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1005,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $type = self::TAG_ALIAS_MAP[$type] ?? $type;",
                             ""
                         ]
                     ]
@@ -4859,7 +3410,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Element/Comment/Builder.php#L1316-L1322",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Language/Element/Comment/Builder.php#L1316-L1322",
             "snippet": [
                 {
                     "number": 1316,
@@ -4927,324 +3478,6 @@
                     "runs": [
                         [
                             "     * `(at)phpstan-type Name Type`, `(at)phpstan-type Name = Type` and `(at)psalm-type Name = Type` (the `=` is optional for both)",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-ca6b23ecb4-2",
-            "file": "src/Phan/Language/Element/Comment/Builder.php",
-            "line": 1447,
-            "column": 46,
-            "pattern": "/^\\/?[*\\s]+/",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" at offset 5 is a literal character inside a character class, not a quantifier.",
-                    "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
-                    "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Element/Comment/Builder.php#L1444-L1450",
-            "snippet": [
-                {
-                    "number": 1444,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                continue;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1445,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            }",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1446,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            // As in build(): a tag starts the line. (`Example: @phpstan-type Token int` in the text is not a declaration)",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1447,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "            $trimmed = (string)\\preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "\\/",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '', \\trim($line));",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1448,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            if (($trimmed[0] ?? '') !== '@') {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1449,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                continue;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1450,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            }",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-c53428634e",
-            "file": "src/Phan/Language/Element/Comment/Builder.php",
-            "line": 2130,
-            "column": 28,
-            "pattern": "/^[\\s*]*([|&].*)$/D",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" at offset 4 is a literal character inside a character class, not a quantifier.",
-                    "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
-                    "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Element/Comment/Builder.php#L2127-L2133",
-            "snippet": [
-                {
-                    "number": 2127,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "     */",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2128,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    private function withTypeContinuationLines(int $i, string $line): string",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2129,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2130,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        while (\\preg_match(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "|&",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "].",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "$",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "D",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $this->lines[++$i] ?? '', $match)) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2131,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $line = \\rtrim($line) . \\rtrim($match[1]);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2132,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        }",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2133,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        return $line;",
                             ""
                         ]
                     ]
@@ -5727,7 +3960,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Element/Comment/Builder.php#L2903-L2909",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Language/Element/Comment/Builder.php#L2903-L2909",
             "snippet": [
                 {
                     "number": 2903,
@@ -6277,7 +4510,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Element/Comment/Builder.php#L2905-L2911",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Language/Element/Comment/Builder.php#L2905-L2911",
             "snippet": [
                 {
                     "number": 2905,
@@ -6372,7 +4605,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Element/Comment/Builder.php#L3692-L3698",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Language/Element/Comment/Builder.php#L3692-L3698",
             "snippet": [
                 {
                     "number": 3692,
@@ -6527,7 +4760,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Element/Comment/Builder.php#L3697-L3703",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Language/Element/Comment/Builder.php#L3697-L3703",
             "snippet": [
                 {
                     "number": 3697,
@@ -6682,7 +4915,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Element/Comment/Builder.php#L3700-L3706",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Language/Element/Comment/Builder.php#L3700-L3706",
             "snippet": [
                 {
                     "number": 3700,
@@ -6891,7 +5124,7 @@
         {
             "id": "f-0bda3914c5",
             "file": "src/Phan/Language/Type.php",
-            "line": 1286,
+            "line": 1283,
             "column": 25,
             "pattern": "/^(\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"(?:[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff])*\"))$/D",
             "source": "preg_match()",
@@ -6920,13 +5153,18 @@
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%\\^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"[- ,.\\/?:;!#%\\^*_+=a-zA-Z0-9_\\x80-\\xff]*\"))$/D",
+                "changes": [
+                    "Removed a group that changes nothing."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Type.php#L1283-L1289",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Language/Type.php#L1280-L1286",
             "snippet": [
                 {
-                    "number": 1283,
+                    "number": 1280,
                     "focus": false,
                     "runs": [
                         [
@@ -6936,7 +5174,7 @@
                     ]
                 },
                 {
-                    "number": 1284,
+                    "number": 1281,
                     "focus": false,
                     "runs": [
                         [
@@ -6946,7 +5184,7 @@
                     ]
                 },
                 {
-                    "number": 1285,
+                    "number": 1282,
                     "focus": false,
                     "runs": [
                         [
@@ -6956,7 +5194,7 @@
                     ]
                 },
                 {
-                    "number": 1286,
+                    "number": 1283,
                     "focus": true,
                     "runs": [
                         [
@@ -6966,7 +5204,7 @@
                     ]
                 },
                 {
-                    "number": 1287,
+                    "number": 1284,
                     "focus": false,
                     "runs": [
                         [
@@ -6976,7 +5214,7 @@
                     ]
                 },
                 {
-                    "number": 1288,
+                    "number": 1285,
                     "focus": false,
                     "runs": [
                         [
@@ -6986,7 +5224,7 @@
                     ]
                 },
                 {
-                    "number": 1289,
+                    "number": 1286,
                     "focus": false,
                     "runs": [
                         [
@@ -7000,7 +5238,7 @@
         {
             "id": "f-e2f5e7b942",
             "file": "src/Phan/Language/Type.php",
-            "line": 1395,
+            "line": 1392,
             "column": 61,
             "pattern": "/^(key|value)-of\\s*<\\s*\\(?\\s*(?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff\\\\]*::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*\\s*\\|?\\s*)+\\)?\\s*>$/Di",
             "source": "preg_match()",
@@ -7033,10 +5271,10 @@
                 "limit": 100000
             },
             "subject": "KEY-OF<\\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* !>",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Type.php#L1392-L1398",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Language/Type.php#L1389-L1395",
             "snippet": [
                 {
-                    "number": 1392,
+                    "number": 1389,
                     "focus": false,
                     "runs": [
                         [
@@ -7046,7 +5284,7 @@
                     ]
                 },
                 {
-                    "number": 1393,
+                    "number": 1390,
                     "focus": false,
                     "runs": [
                         [
@@ -7056,7 +5294,7 @@
                     ]
                 },
                 {
-                    "number": 1394,
+                    "number": 1391,
                     "focus": false,
                     "runs": [
                         [
@@ -7066,7 +5304,7 @@
                     ]
                 },
                 {
-                    "number": 1395,
+                    "number": 1392,
                     "focus": true,
                     "runs": [
                         [
@@ -7416,7 +5654,7 @@
                     ]
                 },
                 {
-                    "number": 1396,
+                    "number": 1393,
                     "focus": false,
                     "runs": [
                         [
@@ -7426,7 +5664,7 @@
                     ]
                 },
                 {
-                    "number": 1397,
+                    "number": 1394,
                     "focus": false,
                     "runs": [
                         [
@@ -7436,7 +5674,7 @@
                     ]
                 },
                 {
-                    "number": 1398,
+                    "number": 1395,
                     "focus": false,
                     "runs": [
                         [
@@ -7450,7 +5688,7 @@
         {
             "id": "f-0bda3914c5-2",
             "file": "src/Phan/Language/Type.php",
-            "line": 2098,
+            "line": 2095,
             "column": 25,
             "pattern": "/^(\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"(?:[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff])*\"))$/D",
             "source": "preg_match()",
@@ -7479,13 +5717,18 @@
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%\\^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"[- ,.\\/?:;!#%\\^*_+=a-zA-Z0-9_\\x80-\\xff]*\"))$/D",
+                "changes": [
+                    "Removed a group that changes nothing."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Type.php#L2095-L2101",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Language/Type.php#L2092-L2098",
             "snippet": [
                 {
-                    "number": 2095,
+                    "number": 2092,
                     "focus": false,
                     "runs": [
                         [
@@ -7495,7 +5738,7 @@
                     ]
                 },
                 {
-                    "number": 2096,
+                    "number": 2093,
                     "focus": false,
                     "runs": [
                         [
@@ -7505,7 +5748,7 @@
                     ]
                 },
                 {
-                    "number": 2097,
+                    "number": 2094,
                     "focus": false,
                     "runs": [
                         [
@@ -7515,7 +5758,7 @@
                     ]
                 },
                 {
-                    "number": 2098,
+                    "number": 2095,
                     "focus": true,
                     "runs": [
                         [
@@ -7525,7 +5768,7 @@
                     ]
                 },
                 {
-                    "number": 2099,
+                    "number": 2096,
                     "focus": false,
                     "runs": [
                         [
@@ -7535,7 +5778,7 @@
                     ]
                 },
                 {
-                    "number": 2100,
+                    "number": 2097,
                     "focus": false,
                     "runs": [
                         [
@@ -7545,7 +5788,7 @@
                     ]
                 },
                 {
-                    "number": 2101,
+                    "number": 2098,
                     "focus": false,
                     "runs": [
                         [
@@ -7577,7 +5820,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Language/Type/LiteralStringType.php#L119-L125",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Language/Type/LiteralStringType.php#L119-L125",
             "snippet": [
                 {
                     "number": 119,
@@ -7730,14 +5973,14 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/%%|%(\\d+\\$)?([0 ]?|'.)([+\\-]?)(\\d*)(\\.\\d*)?l?([bcdeEfFgGosuxX])/",
+                "optimized": "/%%|%(\\d+\\$)?([0 ]?|'.)([+-]?)(\\d*)(\\.\\d*)?l?([bcdeEfFgGosuxX])/",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Library/ConversionSpec.php#L55-L61",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Library/ConversionSpec.php#L55-L61",
             "snippet": [
                 {
                     "number": 55,
@@ -7832,7 +6075,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Library/RegexKeyExtractor.php#L556-L562",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Library/RegexKeyExtractor.php#L556-L562",
             "snippet": [
                 {
                     "number": 556,
@@ -8043,217 +6286,6 @@
             ]
         },
         {
-            "id": "f-c39ec63727",
-            "file": "src/Phan/Parse/ParseVisitor.php",
-            "line": 578,
-            "column": 47,
-            "pattern": "/(?:^|\\n)[\\s\\/*]*@(?:phan-|phpstan-|psalm-|template-)?use\\s/i",
-            "source": "preg_match()",
-            "location": "via self::USE_ANNOTATION_LINE_REGEX",
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" at offset 13 is a literal character inside a character class, not a quantifier.",
-                    "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
-                    "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Parse/ParseVisitor.php#L575-L581",
-            "snippet": [
-                {
-                    "number": 575,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    private const USE_ANNOTATION_REGEX = '/@(?:phan-|phpstan-|psalm-|template-)?use\\s/i';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 576,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 577,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    /** Matches such an annotation at the start of a line of a doc comment */",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 578,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "    private const USE_ANNOTATION_LINE_REGEX = ",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\n",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "\\/*",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "@",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "phan-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "phpstan-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "psalm-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "template-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "use",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "i",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ";",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 579,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 580,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    /**",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 581,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "     * @return list<Type> the types of the `(at)use` annotations of a doc comment above a `use Trait;` statement.",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-92b5295ac6",
             "file": "src/Phan/Parse/ParseVisitor.php",
             "line": 592,
@@ -8263,13 +6295,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" at offset 13 is a literal character inside a character class, not a quantifier.",
-                    "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
-                    "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.nested",
@@ -8372,7 +6397,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Parse/ParseVisitor.php#L589-L595",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Parse/ParseVisitor.php#L589-L595",
             "snippet": [
                 {
                     "number": 589,
@@ -8677,7 +6702,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/src/Phan/Plugin/Internal/MethodSearcherPlugin.php#L67-L73",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/src/Phan/Plugin/Internal/MethodSearcherPlugin.php#L67-L73",
             "snippet": [
                 {
                     "number": 67,
@@ -8772,7 +6797,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/tool/validate_stubs.php#L90-L96",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/tool/validate_stubs.php#L90-L96",
             "snippet": [
                 {
                     "number": 90,
@@ -8928,7 +6953,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/tool/validate_stubs.php#L92-L98",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/tool/validate_stubs.php#L92-L98",
             "snippet": [
                 {
                     "number": 92,
@@ -9084,7 +7109,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/c21b669c2e123cf8e34eafba4eed788e09102d2b/tool/validate_stubs.php#L93-L99",
+            "permalink": "https://github.com/phan/phan/blob/cd43be10873194f0654d95ba7c1d13d14c340148/tool/validate_stubs.php#L93-L99",
             "snippet": [
                 {
                     "number": 93,

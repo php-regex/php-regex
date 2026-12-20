@@ -1,7 +1,7 @@
 {
     "repo": "roundcube/roundcubemail",
     "github": "roundcube/roundcubemail",
-    "sha": "11cc952eced5ed6acd5f1bd930d13984e5917a31",
+    "sha": "4cd9510f3044cc7e78149311a22982f40636ee39",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -26,10 +26,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[\\b<](.+@.+)[\\b>]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/plugins/archive/archive.php#L490-L496",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/plugins/archive/archive.php#L490-L496",
             "snippet": [
                 {
                     "number": 490,
@@ -192,7 +197,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/plugins/enigma/lib/enigma_engine.php#L608-L614",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/plugins/enigma/lib/enigma_engine.php#L608-L614",
             "snippet": [
                 {
                     "number": 608,
@@ -331,22 +336,22 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\t\" at offset 3 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\t\" at offset 3 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\t\" at offset 13 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\t\" at offset 13 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/plugins/identity_select/identity_select.php#L86-L92",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/plugins/identity_select/identity_select.php#L86-L92",
             "snippet": [
                 {
                     "number": 86,
@@ -530,10 +535,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^([0-9]|10)$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L749-L755",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L749-L755",
             "snippet": [
                 {
                     "number": 749,
@@ -689,10 +699,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[\\x21-\\x39\\x41-\\x7E]+$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L811-L817",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L811-L817",
             "snippet": [
                 {
                     "number": 811,
@@ -848,10 +863,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[\\x21-\\x39\\x41-\\x7E]+$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L932-L938",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L932-L938",
             "snippet": [
                 {
                     "number": 932,
@@ -1007,10 +1027,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[0-9]+$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L1112-L1118",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L1112-L1118",
             "snippet": [
                 {
                     "number": 1112,
@@ -1153,15 +1178,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 7 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 7 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/plugins/markasjunk/drivers/cmd_learn.php#L50-L56",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/plugins/markasjunk/drivers/cmd_learn.php#L50-L56",
             "snippet": [
                 {
                     "number": 50,
@@ -1313,7 +1338,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/plugins/zipdownload/zipdownload.php#L421-L427",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/plugins/zipdownload/zipdownload.php#L421-L427",
             "snippet": [
                 {
                     "number": 421,
@@ -1400,15 +1425,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\t\" at offset 3 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\t\" at offset 3 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/actions/mail/headers.php#L54-L60",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/actions/mail/headers.php#L54-L60",
             "snippet": [
                 {
                     "number": 54,
@@ -1547,7 +1572,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/actions/mail/index.php#L945-L951",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/actions/mail/index.php#L945-L951",
             "snippet": [
                 {
                     "number": 945,
@@ -1739,10 +1764,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\.([^.]+)$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/actions/mail/index.php#L1274-L1280",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/actions/mail/index.php#L1274-L1280",
             "snippet": [
                 {
                     "number": 1274,
@@ -1893,7 +1923,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/actions/mail/search.php#L252-L258",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/actions/mail/search.php#L252-L258",
             "snippet": [
                 {
                     "number": 252,
@@ -2081,10 +2111,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "|^([0-9]{4})[-/]([0-9]{1,2})[-/]([0-9]{1,2})$|",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/actions/mail/search.php#L376-L382",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/actions/mail/search.php#L376-L382",
             "snippet": [
                 {
                     "number": 376,
@@ -2323,15 +2358,22 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\r\" at offset 37 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\r\" at offset 37 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 39 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/actions/mail/send.php#L107-L113",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/actions/mail/send.php#L107-L113",
             "snippet": [
                 {
                     "number": 107,
@@ -2486,15 +2528,29 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\r\" at offset 1 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\r\" at offset 1 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 3 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\t\" at offset 5 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/actions/mail/sendmdn.php#L122-L128",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/actions/mail/sendmdn.php#L122-L128",
             "snippet": [
                 {
                     "number": 122,
@@ -2625,7 +2681,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/actions/settings/index.php#L1795-L1801",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/actions/settings/index.php#L1795-L1801",
             "snippet": [
                 {
                     "number": 1795,
@@ -2865,7 +2921,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/include/rcmail_output_html.php#L1090-L1096",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/include/rcmail_output_html.php#L1090-L1096",
             "snippet": [
                 {
                     "number": 1090,
@@ -3029,7 +3085,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/include/rcmail_output_html.php#L1091-L1097",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/include/rcmail_output_html.php#L1091-L1097",
             "snippet": [
                 {
                     "number": 1091,
@@ -3224,7 +3280,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/include/rcmail_output_html.php#L1308-L1314",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/include/rcmail_output_html.php#L1308-L1314",
             "snippet": [
                 {
                     "number": 1308,
@@ -3423,15 +3479,22 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\t\" at offset 3 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\t\" at offset 3 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 5 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/include/rcmail_output_html.php#L2399-L2405",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/include/rcmail_output_html.php#L2399-L2405",
             "snippet": [
                 {
                     "number": 2399,
@@ -3562,7 +3625,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/include/rcmail_sendmail.php#L243-L249",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/include/rcmail_sendmail.php#L243-L249",
             "snippet": [
                 {
                     "number": 243,
@@ -3709,15 +3772,29 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\r\" at offset 1 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\r\" at offset 1 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 3 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\t\" at offset 5 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/include/rcmail_sendmail.php#L266-L272",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/include/rcmail_sendmail.php#L266-L272",
             "snippet": [
                 {
                     "number": 266,
@@ -3848,7 +3925,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/include/rcmail_sendmail.php#L763-L769",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/include/rcmail_sendmail.php#L763-L769",
             "snippet": [
                 {
                     "number": 763,
@@ -3948,7 +4025,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/include/rcmail_sendmail.php#L763-L769",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/include/rcmail_sendmail.php#L763-L769",
             "snippet": [
                 {
                     "number": 763,
@@ -4043,7 +4120,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/include/rcmail_sendmail.php#L786-L792",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/include/rcmail_sendmail.php#L786-L792",
             "snippet": [
                 {
                     "number": 786,
@@ -4143,7 +4220,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_charset.php#L580-L586",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_charset.php#L580-L586",
             "snippet": [
                 {
                     "number": 580,
@@ -4218,6 +4295,193 @@
             ]
         },
         {
+            "id": "f-153acd4a3e",
+            "file": "program/lib/Roundcube/rcube_config.php",
+            "line": 117,
+            "column": 24,
+            "pattern": "/^(t(rue)?)|(f(alse)?)$/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"^(t(rue)?)\" matches whatever follows it, and \"(f(alse)?)$\" whatever precedes it.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"^(?:(t(rue)?)|(f(alse)?))$\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_config.php#L114-L120",
+            "snippet": [
+                {
+                    "number": 114,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            return 'float';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 115,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 116,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 117,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "t",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "rue",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "f",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "alse",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $value)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 118,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            return 'bool';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 119,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 120,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-b728a6868d",
             "file": "program/lib/Roundcube/rcube_db.php",
             "line": 1486,
@@ -4230,15 +4494,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\t\" at offset 28 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\t\" at offset 28 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_db.php#L1483-L1489",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_db.php#L1483-L1489",
             "snippet": [
                 {
                     "number": 1483,
@@ -4410,7 +4674,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_enriched.php#L70-L76",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_enriched.php#L70-L76",
             "snippet": [
                 {
                     "number": 70,
@@ -4610,7 +4874,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_enriched.php#L81-L87",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_enriched.php#L81-L87",
             "snippet": [
                 {
                     "number": 81,
@@ -4810,7 +5074,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_html2text.php#L649-L655",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_html2text.php#L649-L655",
             "snippet": [
                 {
                     "number": 649,
@@ -4978,7 +5242,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_html2text.php#L661-L667",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_html2text.php#L661-L667",
             "snippet": [
                 {
                     "number": 661,
@@ -5138,7 +5402,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_imap_generic.php#L137-L143",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_imap_generic.php#L137-L143",
             "snippet": [
                 {
                     "number": 137,
@@ -5297,7 +5561,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_imap_generic.php#L1310-L1316",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_imap_generic.php#L1310-L1316",
             "snippet": [
                 {
                     "number": 1310,
@@ -5445,7 +5709,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_imap_generic.php#L2209-L2215",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_imap_generic.php#L2209-L2215",
             "snippet": [
                 {
                     "number": 2209,
@@ -5568,15 +5832,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\t\" at offset 3 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\t\" at offset 3 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_imap_generic.php#L2618-L2624",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_imap_generic.php#L2618-L2624",
             "snippet": [
                 {
                     "number": 2618,
@@ -5715,7 +5979,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_imap_generic.php#L2685-L2691",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_imap_generic.php#L2685-L2691",
             "snippet": [
                 {
                     "number": 2685,
@@ -5863,7 +6127,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_message.php#L1286-L1292",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_message.php#L1286-L1292",
             "snippet": [
                 {
                     "number": 1286,
@@ -6055,7 +6319,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_message.php#L1287-L1293",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_message.php#L1287-L1293",
             "snippet": [
                 {
                     "number": 1287,
@@ -6214,15 +6478,29 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\r\" at offset 4 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\r\" at offset 4 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 6 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\t\" at offset 8 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_message_part.php#L158-L164",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_message_part.php#L158-L164",
             "snippet": [
                 {
                     "number": 158,
@@ -6323,7 +6601,7 @@
                     "focus": false,
                     "runs": [
                         [
-                            "            foreach ($tokens as $token) {",
+                            "            $sections = [];",
                             ""
                         ]
                     ]
@@ -6333,7 +6611,7 @@
                     "focus": false,
                     "runs": [
                         [
-                            "                // TODO: Use order defined by the parameter name not order of occurrence in the header",
+                            "            foreach ($tokens as $token) {",
                             ""
                         ]
                     ]
@@ -6343,7 +6621,7 @@
         {
             "id": "f-89add99b63-2",
             "file": "program/lib/Roundcube/rcube_message_part.php",
-            "line": 213,
+            "line": 218,
             "column": 34,
             "pattern": "/;[\\s\\r\\n\\t]*/",
             "source": "preg_split()",
@@ -6353,18 +6631,32 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\r\" at offset 4 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\r\" at offset 4 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 6 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\t\" at offset 8 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_message_part.php#L210-L216",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_message_part.php#L215-L221",
             "snippet": [
                 {
-                    "number": 210,
+                    "number": 215,
                     "focus": false,
                     "runs": [
                         [
@@ -6374,7 +6666,7 @@
                     ]
                 },
                 {
-                    "number": 211,
+                    "number": 216,
                     "focus": false,
                     "runs": [
                         [
@@ -6384,7 +6676,7 @@
                     ]
                 },
                 {
-                    "number": 212,
+                    "number": 217,
                     "focus": false,
                     "runs": [
                         [
@@ -6394,7 +6686,7 @@
                     ]
                 },
                 {
-                    "number": 213,
+                    "number": 218,
                     "focus": true,
                     "runs": [
                         [
@@ -6448,7 +6740,7 @@
                     ]
                 },
                 {
-                    "number": 214,
+                    "number": 219,
                     "focus": false,
                     "runs": [
                         [
@@ -6458,7 +6750,7 @@
                     ]
                 },
                 {
-                    "number": 215,
+                    "number": 220,
                     "focus": false,
                     "runs": [
                         [
@@ -6468,7 +6760,7 @@
                     ]
                 },
                 {
-                    "number": 216,
+                    "number": 221,
                     "focus": false,
                     "runs": [
                         [
@@ -6506,8 +6798,29 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\f\" at offset 26 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\f\" at offset 26 is covered by \"\\s\".",
+                    "hint": "Remove \"\\f\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 28 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\r\" at offset 30 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\t\" at offset 32 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -6522,7 +6835,7 @@
                 "limit": 100000
             },
             "subject": "<\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!@",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_mime.php#L414-L420",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_mime.php#L414-L420",
             "snippet": [
                 {
                     "number": 414,
@@ -6623,8 +6936,29 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\f\" at offset 22 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\f\" at offset 22 is covered by \"\\s\".",
+                    "hint": "Remove \"\\f\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 24 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\r\" at offset 26 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\t\" at offset 28 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -6639,7 +6973,7 @@
                 "limit": 100000
             },
             "subject": "\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!@",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_mime.php#L420-L426",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_mime.php#L420-L426",
             "snippet": [
                 {
                     "number": 420,
@@ -6740,8 +7074,29 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\f\" at offset 21 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\f\" at offset 21 is covered by \"\\s\".",
+                    "hint": "Remove \"\\f\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 23 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\r\" at offset 25 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\t\" at offset 27 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -6756,7 +7111,7 @@
                 "limit": 100000
             },
             "subject": "\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!@",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_mime.php#L428-L434",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_mime.php#L428-L434",
             "snippet": [
                 {
                     "number": 428,
@@ -6843,8 +7198,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\t\" at offset 3 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\t\" at offset 3 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
@@ -6858,7 +7213,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_smtp.php#L509-L515",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_smtp.php#L509-L515",
             "snippet": [
                 {
                     "number": 509,
@@ -6998,10 +7353,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^\\w.-]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_utils.php#L297-L303",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_utils.php#L297-L303",
             "snippet": [
                 {
                     "number": 297,
@@ -7133,7 +7493,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_utils.php#L680-L686",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_utils.php#L680-L686",
             "snippet": [
                 {
                     "number": 680,
@@ -7250,7 +7610,7 @@
         {
             "id": "f-00ba1c4d03",
             "file": "program/lib/Roundcube/rcube_vcard.php",
-            "line": 838,
+            "line": 839,
             "column": 42,
             "pattern": "/[\\s\\t\\n\\r\\0\\x0B]/",
             "source": "preg_replace()",
@@ -7260,18 +7620,39 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\t\" at offset 3 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\t\" at offset 3 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 5 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\r\" at offset 7 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\x0B\" at offset 11 is covered by \"\\s\".",
+                    "hint": "Remove \"\\x0B\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_vcard.php#L835-L841",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_vcard.php#L836-L842",
             "snippet": [
                 {
-                    "number": 835,
+                    "number": 836,
                     "focus": false,
                     "runs": [
                         [
@@ -7281,7 +7662,7 @@
                     ]
                 },
                 {
-                    "number": 836,
+                    "number": 837,
                     "focus": false,
                     "runs": [
                         [
@@ -7291,7 +7672,7 @@
                     ]
                 },
                 {
-                    "number": 837,
+                    "number": 838,
                     "focus": false,
                     "runs": [
                         [
@@ -7301,7 +7682,7 @@
                     ]
                 },
                 {
-                    "number": 838,
+                    "number": 839,
                     "focus": true,
                     "runs": [
                         [
@@ -7343,7 +7724,7 @@
                     ]
                 },
                 {
-                    "number": 839,
+                    "number": 840,
                     "focus": false,
                     "runs": [
                         [
@@ -7353,7 +7734,7 @@
                     ]
                 },
                 {
-                    "number": 840,
+                    "number": 841,
                     "focus": false,
                     "runs": [
                         [
@@ -7363,7 +7744,7 @@
                     ]
                 },
                 {
-                    "number": 841,
+                    "number": 842,
                     "focus": false,
                     "runs": [
                         [
@@ -7400,7 +7781,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_washtml.php#L628-L634",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_washtml.php#L628-L634",
             "snippet": [
                 {
                     "number": 628,
@@ -7540,7 +7921,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_washtml.php#L792-L798",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_washtml.php#L792-L798",
             "snippet": [
                 {
                     "number": 792,
@@ -7720,7 +8101,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/11cc952eced5ed6acd5f1bd930d13984e5917a31/program/lib/Roundcube/rcube_washtml.php#L872-L878",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/4cd9510f3044cc7e78149311a22982f40636ee39/program/lib/Roundcube/rcube_washtml.php#L872-L878",
             "snippet": [
                 {
                     "number": 872,

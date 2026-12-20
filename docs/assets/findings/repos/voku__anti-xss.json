@@ -374,7 +374,12 @@
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#<!\\[[^>]*+>(*SKIP)(*FAIL)|<(?![\\t\\n\\f\\r ]|!--)((?<start>/*\\s*)((?<tagName>[\\p{L}:]+)(?=[^\\p{L}]|$|)|.+)[^\\s\"'\\p{L}>/=]*[^>]*)(?<closeTag>>)?#usS",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/voku/anti-xss/blob/ec96b86d33243c4bddfde6d461f24f6df38696e5/src/voku/helper/AntiXSS.php#L4056-L4062",

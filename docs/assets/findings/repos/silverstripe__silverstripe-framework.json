@@ -1265,7 +1265,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(?<amount>[\\d\\.]+)( (?<currency>\\w{3}))?$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/silverstripe/silverstripe-framework/blob/fc9b2382e88e92eba652a4faeeef18f3c0aeb96d/src/Forms/MoneyField.php#L168-L174",
@@ -1562,7 +1567,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/silverstripe/silverstripe-framework/blob/fc9b2382e88e92eba652a4faeeef18f3c0aeb96d/src/ORM/Connect/MySQLDatabase.php#L469-L475",
@@ -1757,7 +1767,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/silverstripe/silverstripe-framework/blob/fc9b2382e88e92eba652a4faeeef18f3c0aeb96d/src/ORM/Connect/MySQLDatabase.php#L486-L492",
@@ -1952,7 +1967,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/silverstripe/silverstripe-framework/blob/fc9b2382e88e92eba652a4faeeef18f3c0aeb96d/src/ORM/Connect/MySQLDatabase.php#L498-L504",
@@ -2147,7 +2167,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/silverstripe/silverstripe-framework/blob/fc9b2382e88e92eba652a4faeeef18f3c0aeb96d/src/ORM/Connect/MySQLDatabase.php#L504-L510",
@@ -2342,7 +2367,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(.+) ([^\"]+)$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/silverstripe/silverstripe-framework/blob/fc9b2382e88e92eba652a4faeeef18f3c0aeb96d/src/ORM/DataList.php#L458-L464",
@@ -2513,7 +2543,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(?<class>.+)(_[^_]+)$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/silverstripe/silverstripe-framework/blob/fc9b2382e88e92eba652a4faeeef18f3c0aeb96d/src/ORM/DataObjectSchema.php#L322-L328",
@@ -2688,7 +2723,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(.+) ([^\"]+)$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/silverstripe/silverstripe-framework/blob/fc9b2382e88e92eba652a4faeeef18f3c0aeb96d/src/ORM/EagerLoadedList.php#L749-L755",
@@ -2854,8 +2894,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 4 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 4 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -3458,8 +3498,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\n\" at offset 7 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\n\" at offset 7 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\r\" at offset 9 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],

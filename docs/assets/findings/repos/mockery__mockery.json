@@ -536,7 +536,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(?<=\\$)(\\w+)+/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mockery/mockery/blob/6929d5dd1de3dfb23dddaec7599168884e16ab3d/library/Mockery/Generator/StringManipulation/Pass/MagicMethodTypeHintsPass.php#L181-L187",

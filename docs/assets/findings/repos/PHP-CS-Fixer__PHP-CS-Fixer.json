@@ -1,7 +1,7 @@
 {
     "repo": "PHP-CS-Fixer/PHP-CS-Fixer",
     "github": "PHP-CS-Fixer/PHP-CS-Fixer",
-    "sha": "1482cf13811f2e8e7a455d9235ab9e1c602e195d",
+    "sha": "8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -18,13 +18,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 213 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
@@ -59,13 +52,6 @@
                     "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1494.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2243 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
@@ -132,27 +118,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5465 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5672 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6825 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7670.",
                     "hint": null,
@@ -162,7 +127,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/DocBlock/TypeExpression.php#L475-L481",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/DocBlock/TypeExpression.php#L475-L481",
             "snippet": [
                 {
                     "number": 475,
@@ -255,13 +220,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 274 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 533.",
                     "hint": null,
@@ -294,13 +252,6 @@
                     "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1555.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2304 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
@@ -367,27 +318,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5526 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5733 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6886 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7731.",
                     "hint": null,
@@ -397,7 +327,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/DocBlock/TypeExpression.php#L704-L710",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/DocBlock/TypeExpression.php#L704-L710",
             "snippet": [
                 {
                     "number": 704,
@@ -497,13 +427,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 283 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 542.",
                     "hint": null,
@@ -536,13 +459,6 @@
                     "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1564.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2313 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
@@ -609,27 +525,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5535 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5742 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6895 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7740.",
                     "hint": null,
@@ -639,7 +534,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/DocBlock/TypeExpression.php#L727-L733",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/DocBlock/TypeExpression.php#L727-L733",
             "snippet": [
                 {
                     "number": 727,
@@ -732,13 +627,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 273 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 532.",
                     "hint": null,
@@ -771,13 +659,6 @@
                     "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1554.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2303 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
@@ -844,27 +725,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5525 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5732 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6885 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7730.",
                     "hint": null,
@@ -874,7 +734,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/DocBlock/TypeExpression.php#L740-L746",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/DocBlock/TypeExpression.php#L740-L746",
             "snippet": [
                 {
                     "number": 740,
@@ -974,13 +834,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 283 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 542.",
                     "hint": null,
@@ -1013,13 +866,6 @@
                     "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1564.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2313 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
@@ -1086,27 +932,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5535 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5742 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6895 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7740.",
                     "hint": null,
@@ -1116,7 +941,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/DocBlock/TypeExpression.php#L777-L783",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/DocBlock/TypeExpression.php#L777-L783",
             "snippet": [
                 {
                     "number": 777,
@@ -1209,13 +1034,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 273 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 532.",
                     "hint": null,
@@ -1248,13 +1066,6 @@
                     "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1554.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2303 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
@@ -1321,27 +1132,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5525 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5732 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6885 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7730.",
                     "hint": null,
@@ -1351,7 +1141,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/DocBlock/TypeExpression.php#L790-L796",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/DocBlock/TypeExpression.php#L790-L796",
             "snippet": [
                 {
                     "number": 790,
@@ -1451,13 +1241,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 283 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 542.",
                     "hint": null,
@@ -1490,13 +1273,6 @@
                     "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1564.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2313 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
@@ -1563,27 +1339,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5535 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5742 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6895 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7740.",
                     "hint": null,
@@ -1593,7 +1348,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/DocBlock/TypeExpression.php#L812-L818",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/DocBlock/TypeExpression.php#L812-L818",
             "snippet": [
                 {
                     "number": 812,
@@ -1686,13 +1441,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 273 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 532.",
                     "hint": null,
@@ -1725,13 +1473,6 @@
                     "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1554.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2303 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
@@ -1798,27 +1539,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5525 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5732 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6885 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7730.",
                     "hint": null,
@@ -1828,7 +1548,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/DocBlock/TypeExpression.php#L825-L831",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/DocBlock/TypeExpression.php#L825-L831",
             "snippet": [
                 {
                     "number": 825,
@@ -1923,7 +1643,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Doctrine/Annotation/Tokens.php#L190-L196",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/Doctrine/Annotation/Tokens.php#L190-L196",
             "snippet": [
                 {
                     "number": 190,
@@ -2086,7 +1806,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Comment/NoEmptyCommentFixer.php#L157-L163",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/Fixer/Comment/NoEmptyCommentFixer.php#L157-L163",
             "snippet": [
                 {
                     "number": 157,
@@ -2243,13 +1963,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 293 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 552.",
                     "hint": null,
@@ -2282,13 +1995,6 @@
                     "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1574.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2323 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
@@ -2355,27 +2061,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5545 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5752 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6905 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7750.",
                     "hint": null,
@@ -2385,7 +2070,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Import/FullyQualifiedStrictTypesFixer.php#L691-L697",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/Fixer/Import/FullyQualifiedStrictTypesFixer.php#L691-L697",
             "snippet": [
                 {
                     "number": 691,
@@ -2478,13 +2163,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 289 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 548.",
                     "hint": null,
@@ -2517,13 +2195,6 @@
                     "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1570.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2319 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
@@ -2590,27 +2261,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5541 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5748 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6901 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7746.",
                     "hint": null,
@@ -2620,7 +2270,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L586-L592",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L586-L592",
             "snippet": [
                 {
                     "number": 586,
@@ -2713,13 +2363,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 287 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 546.",
                     "hint": null,
@@ -2752,13 +2395,6 @@
                     "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1568.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2317 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
@@ -2825,27 +2461,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5539 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5746 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6899 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7744.",
                     "hint": null,
@@ -2855,7 +2470,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L588-L594",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L588-L594",
             "snippet": [
                 {
                     "number": 588,
@@ -2948,13 +2563,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 290 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 549.",
                     "hint": null,
@@ -2987,13 +2595,6 @@
                     "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1571.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2320 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
@@ -3060,27 +2661,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5542 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5749 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6902 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7747.",
                     "hint": null,
@@ -3090,7 +2670,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L590-L596",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L590-L596",
             "snippet": [
                 {
                     "number": 590,
@@ -3183,13 +2763,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 287 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 546.",
                     "hint": null,
@@ -3222,13 +2795,6 @@
                     "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1568.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2317 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
@@ -3295,27 +2861,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5539 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5746 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6899 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7744.",
                     "hint": null,
@@ -3325,7 +2870,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/PhpdocNoDuplicateTypesFixer.php#L90-L96",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/Fixer/Phpdoc/PhpdocNoDuplicateTypesFixer.php#L90-L96",
             "snippet": [
                 {
                     "number": 90,
@@ -3418,13 +2963,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 287 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 546.",
                     "hint": null,
@@ -3457,13 +2995,6 @@
                     "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1568.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2317 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
@@ -3530,27 +3061,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5539 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5746 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6899 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7744.",
                     "hint": null,
@@ -3560,7 +3070,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/PhpdocNullableTypeFixer.php#L132-L138",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/Fixer/Phpdoc/PhpdocNullableTypeFixer.php#L132-L138",
             "snippet": [
                 {
                     "number": 132,
@@ -3647,15 +3157,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\n\" at offset 6 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\n\" at offset 6 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/PhpdocParamOrderFixer.php#L252-L258",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/Fixer/Phpdoc/PhpdocParamOrderFixer.php#L252-L258",
             "snippet": [
                 {
                     "number": 252,
@@ -3778,6 +3288,141 @@
             ]
         },
         {
+            "id": "f-15e608b407",
+            "file": "src/Fixer/Phpdoc/PhpdocTagTypeFixer.php",
+            "line": 215,
+            "column": 34,
+            "pattern": "/^\\/\\*\\*|\\*\\/$/",
+            "source": "Preg::replace()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"^\\/\\*\\*\" matches whatever follows it, and \"\\*\\/$\" whatever precedes it.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"^(?:\\/\\*\\*|\\*\\/)$\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/Fixer/Phpdoc/PhpdocTagTypeFixer.php#L212-L218",
+            "snippet": [
+                {
+                    "number": 212,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 213,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private function cleanComment(string $comment): string",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 214,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 215,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        $comment = Preg::replace(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "\\/\\*\\*",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\*\\/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", '', $comment);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 216,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 217,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        return Preg::replace('/(\\R)(\\h*\\*)?\\h*/', '$1', $comment);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 218,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    }",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-ffa94cd9d4",
             "file": "src/Fixer/Phpdoc/PhpdocTrimFixer.php",
             "line": 92,
@@ -3798,7 +3443,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/PhpdocTrimFixer.php#L89-L95",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/Fixer/Phpdoc/PhpdocTrimFixer.php#L89-L95",
             "snippet": [
                 {
                     "number": 89,
@@ -3893,7 +3538,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/PhpdocTrimFixer.php#L108-L114",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/Fixer/Phpdoc/PhpdocTrimFixer.php#L108-L114",
             "snippet": [
                 {
                     "number": 108,
@@ -3986,13 +3631,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 287 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in named group \"(?<array_shape_inner_key>(?:(?…\" has an empty alternative at offset 546.",
                     "hint": null,
@@ -4025,13 +3663,6 @@
                     "message": "Alternation in named group \"(?<array_shape_unsealed>(?<arr…\" has an empty alternative at offset 1568.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 2317 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
                 },
                 {
                     "level": "warn",
@@ -4098,27 +3729,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5539 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 5746 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.override",
-                    "message": "Inline flag '-i' in \"(?-i)\" at offset 6899 overrides a flag set by an earlier inline flag group.",
-                    "hint": "Consider removing the outer flag or limiting it to specific groups.",
-                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in group \"(?:(?=1)0(?<types_inner>(?>(?&…\" has an empty alternative at offset 7744.",
                     "hint": null,
@@ -4128,7 +3738,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/PhpdocTypesOrderFixer.php#L185-L191",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/Fixer/Phpdoc/PhpdocTypesOrderFixer.php#L185-L191",
             "snippet": [
                 {
                     "number": 185,
@@ -4223,7 +3833,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Phpdoc/PhpdocVarAnnotationCorrectOrderFixer.php#L74-L80",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/Fixer/Phpdoc/PhpdocVarAnnotationCorrectOrderFixer.php#L74-L80",
             "snippet": [
                 {
                     "number": 74,
@@ -4499,7 +4109,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/1482cf13811f2e8e7a455d9235ab9e1c602e195d/src/Fixer/Whitespace/MethodChainingIndentationFixer.php#L182-L188",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/8f171ba9317bb88a9e99a6bf1584f7b0e4b144b6/src/Fixer/Whitespace/MethodChainingIndentationFixer.php#L182-L188",
             "snippet": [
                 {
                     "number": 182,

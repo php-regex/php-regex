@@ -349,7 +349,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\/\\*(.*)?\\*\\//Us",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/admin/tool/brickfield/classes/local/htmlchecker/common/brickfield_accessibility_css.php#L321-L327",
@@ -790,7 +795,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\/(\\w*?)\\/\\.\\.\\/(.*?)>#is",
+                "optimized": "#\\/(\\w*?)\\/\\.\\.\\/(.*?)>#s",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -965,7 +970,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\/\\.\\/(.*?)>#is",
+                "optimized": "#\\/\\.\\/(.*?)>#s",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -1806,8 +1811,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\t\" at offset 3 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\t\" at offset 3 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -2102,8 +2107,29 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\f\" at offset 26 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\f\" at offset 26 is covered by \"\\s\".",
+                    "hint": "Remove \"\\f\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 28 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\r\" at offset 30 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\t\" at offset 32 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -2219,8 +2245,29 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\f\" at offset 22 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\f\" at offset 22 is covered by \"\\s\".",
+                    "hint": "Remove \"\\f\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 24 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\r\" at offset 26 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\t\" at offset 28 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -2336,8 +2383,29 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\f\" at offset 21 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\f\" at offset 21 is covered by \"\\s\".",
+                    "hint": "Remove \"\\f\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 23 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\r\" at offset 25 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\t\" at offset 27 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -2444,7 +2512,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[\\w.-]+$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/admin/tool/messageinbound/roundcube/rcube_utils.php#L293-L299",
@@ -3101,7 +3174,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\/\\*(.*)?\\*\\//Us",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/backup/cc/cc_lib/gral_lib/cssparser.php#L215-L221",
@@ -3644,7 +3722,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[@#$%^&*()+{}|<>?!,]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/communication/provider/matrix/classes/matrix_user_manager.php#L59-L65",
@@ -3762,15 +3845,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 9 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 9 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 32 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 32 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -4570,7 +4653,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "|(<a\\s+href\\s*=\\s*['\"]?mailto:)([\\w.\\-]+@(?:[a-zA-Z\\d\\-]+\\.)+(?:[a-zA-Z\\d]{2,4}))(['\"]?\\s*>)(.*)(</a>)|iU",
+                "optimized": "|(<a\\s+href\\s*=\\s*['\"]?mailto:)([\\w.-]+@(?:[a-zA-Z\\d-]+\\.)+(?:[a-zA-Z\\d]{2,4}))(['\"]?\\s*>)(.*)(</a>)|iU",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]
@@ -4684,9 +4767,10 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/(^|\\s+|>)([\\w.\\-]+@(?:[a-zA-Z\\d\\-]+\\.)+(?:[a-zA-Z\\d]{2,4}))($|\\s+|\\.\\s+|\\.$|<)/i",
+                "optimized": "/(^|\\s+|>)([\\w.-]+@(?:[a-zA-Z\\d-]+\\.)+(?:[a-zA-Z\\d]{2,4}))($|\\s+|\\.\\s+|\\.$|<)/",
                 "changes": [
-                    "Removed a group that changes nothing."
+                    "Removed a group that changes nothing.",
+                    "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
@@ -5407,7 +5491,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(<[^>]*>)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/filter/mediaplugin/classes/text_filter.php#L73-L79",
@@ -6873,7 +6962,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(<[^<|>]*>)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/filter/urltolink/classes/text_filter.php#L97-L103",
@@ -7512,7 +7606,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/ +/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L1142-L1148",
@@ -7641,12 +7740,17 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"0-9\" at offset 4 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"0-9\" at offset 4 is covered by \"\\w\".",
+                    "hint": "Remove \"0-9\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[\\w0-9\\-\\.]{1,255}$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L1159-L1165",
@@ -7978,12 +8082,17 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"0-9\" at offset 5 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"0-9\" at offset 5 is covered by \"\\w\".",
+                    "hint": "Remove \"0-9\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^([\\w0-9\\-\\.]{1,255})[\\-\\ ]([0-9]{1,5})\\.([0-9]{1,5})$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L2794-L2800",
@@ -8226,7 +8335,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/ +/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L4427-L4433",
@@ -8329,6 +8443,281 @@
                     "runs": [
                         [
                             "      $filePath = $contentPath . '/' . $file;",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-1c002e7d0c",
+            "file": "public/h5p/h5plib/v128/joubel/core/h5p.classes.php",
+            "line": 4985,
+            "column": 21,
+            "pattern": "%^<\\s*(/\\s*)?([a-zA-Z0-9\\-]+)\\s*([^>]*)>?|(<!--.*?-->)$%",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"^<\\s*(/\\s*)?([a-zA-Z0-9\\-]+)\\s*([^>]*)>?\" matches whatever follows it, and \"(<!--.*?-->)$\" whatever precedes it.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"^(?:<\\s*(/\\s*)?([a-zA-Z0-9\\-]+)\\s*([^>]*)>?|(<!--.*?-->))$\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L4982-L4988",
+            "snippet": [
+                {
+                    "number": 4982,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "      return '&lt;';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 4983,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 4984,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 4985,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "    if (!preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "%",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "<",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "a",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "zA",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "Z0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9\\-",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ">",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ">",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "<!--",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "-->",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "%",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $string, $matches)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 4986,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "      // Seriously malformed.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 4987,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "      return '';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 4988,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    }",
                             ""
                         ]
                     ]
@@ -8448,7 +8837,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(\\w+:\\/\\/|\\.\\.\\/)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/h5p/h5plib/v128/joubel/editor/h5peditor.class.php#L179-L185",
@@ -8599,7 +8993,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^A-Za-z0-9_-]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/install.php#L25-L31",
@@ -8746,7 +9145,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^A-Za-z0-9_-]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/install.php#L31-L37",
@@ -9817,7 +10221,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/;\\s*$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/adodb/drivers/adodb-mssql.inc.php#L736-L742",
@@ -12225,7 +12634,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#^(([a-zA-Z0-9](([a-zA-Z0-9-]{0,61})[a-zA-Z0-9])?\\.)*([a-zA-Z](([a-zA-Z0-9-]*)[a-zA-Z0-9])?))$#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/classes/ip_utils.php#L62-L68",
@@ -12328,9 +12742,10 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#^(((\\*)\\.)([a-zA-Z0-9](([a-zA-Z0-9\\-]{0,61})[a-zA-Z0-9])?\\.)*([a-zA-Z](([a-zA-Z0-9\\-]*)[a-zA-Z0-9])?))$#i",
+                "optimized": "#^(((\\*)\\.)([a-zA-Z0-9](([a-zA-Z0-9-]{0,61})[a-zA-Z0-9])?\\.)*([a-zA-Z](([a-zA-Z0-9-]*)[a-zA-Z0-9])?))$#",
                 "changes": [
-                    "Removed a quantifier that repeats once."
+                    "Removed a quantifier that repeats once.",
+                    "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
@@ -12422,8 +12837,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \".\" at offset 11 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \".\" at offset 11 is covered by \"\\S\".",
+                    "hint": "Remove \".\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -12598,7 +13013,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^a-zA-Z]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/classes/param.php#L761-L767",
@@ -12737,7 +13157,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^a-zA-Z_-]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/classes/param.php#L772-L778",
@@ -12876,7 +13301,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^A-Za-z0-9]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/classes/param.php#L783-L789",
@@ -13023,7 +13453,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^A-Za-z0-9_-]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/classes/param.php#L794-L800",
@@ -13170,7 +13605,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^0-9,]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/classes/param.php#L805-L811",
@@ -13301,7 +13741,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^a-zA-Z0-9_-]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/classes/param.php#L966-L972",
@@ -13448,7 +13893,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^a-zA-Z0-9\\/_-]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/classes/param.php#L977-L983",
@@ -13867,7 +14317,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[\\x00-\\x08\\x0b-\\x0c\\x0e-\\x1f\\x7f]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/classes/text.php#L693-L699",
@@ -15016,6 +15471,13 @@
                     "message": "Character class \"[^\\%\\w\\s+*^\\/()\\.,-<>=]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: '/' (covered by range ','-'<'), '.' (covered by range ','-'<')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.suspiciousRange",
+                    "message": "Suspicious ASCII range \",-<\" at offset 17 takes in digits between \",\" and \"<\" in ASCII order.",
+                    "hint": "If the hyphen is meant as itself, escape it: \",\\-<\".",
+                    "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 }
             ],
             "rewrite": null,
@@ -15153,7 +15615,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/<([^#%*].*?)>/s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/filterlib.php#L1136-L1142",
@@ -15299,8 +15766,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 11 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 11 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -15635,7 +16102,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[0-9]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/graphlib.php#L1221-L1227",
@@ -15774,7 +16246,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "%[^:/@?&=#]+%uD",
+                "optimized": "%[^:/@?&=#]+%u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -16740,7 +17212,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "{(\\s*<pre>.+?</pre>)}s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/markdown/Michelf/Markdown.php#L1450-L1456",
@@ -16886,8 +17363,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 54 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 54 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -19471,8 +19948,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\d\" at offset 10 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\d\" at offset 10 is covered by \"\\w\".",
+                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -20260,7 +20737,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[a-zA-Z0-9\\x{00A0}-\\x{FFFF}_-]/Su",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/php-css-parser/src/Parsing/ParserState.php#L153-L159",
@@ -20431,7 +20913,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\s/iSu",
+                "optimized": "/\\s/Su",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -20566,7 +21048,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\s/iSu",
+                "optimized": "/\\s/Su",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -20701,7 +21183,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[\\s{}()<>\\[\\]]/iu",
+                "optimized": "/[\\s{}()<>\\[\\]]/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -21789,7 +22271,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"(A\" . \" ,'0'!A\" x n . \"!)\" Replayed on PCRE2 10.49: preg_match fails from length 88 (backtrack_limit 100000, JIT off). The risky part is: ((([^\\s,!&%\\^\\/*+<>=:`\\-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.])(?::((([^\\s,!&%\\^\\/*+<>=:`\\-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.]))?|((([^\\s,!&%\\^\\/*+<>=\\-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?([_\\p{L}][_\\p{L}\\p{N}.]*) Hotspot offsets: 374-712 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Nested bounded quantifiers detected. May cause polynomial backtracking. Consider simplifying the pattern or using atomic groups (?>...). Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Flatten nested quantifiers or introduce atomic groups. Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): replace nested quantifiers like (a+)+ with atomic groups (?>a+) or possessive quantifiers a++. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"(A\" . \" ,'0'!A\" x n . \"!)\" Replayed on PCRE2 10.49: preg_match fails from length 88 (backtrack_limit 100000, JIT off). The risky part is: ((([^\\s,!&%\\^\\/*+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.])(?::((([^\\s,!&%\\^\\/*+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.]))?|((([^\\s,!&%\\^\\/*+<>=-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?([_\\p{L}][_\\p{L}\\p{N}.]*) Hotspot offsets: 374-712 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Nested bounded quantifiers detected. May cause polynomial backtracking. Consider simplifying the pattern or using atomic groups (?>...). Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Flatten nested quantifiers or introduce atomic groups. Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): replace nested quantifiers like (a+)+ with atomic groups (?>a+) or possessive quantifiers a++. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -21925,7 +22407,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^((?<string>\"(?:[^\"]|\"\")*\")|(?<function>@?(?:_xlfn\\.)?(?:_xlws\\.)?((?:__xludf\\.)?[\\p{L}][\\p{L}\\p{N}.]*)[\\s]*\\()|(?<cellRef>((([^\\s,!&%\\^\\/*+<>=:`\\-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.]))|(?<colRange>(((([^\\s(,!&%\\^\\/*+<>=:`\\-]*)|('(?:[^']|'[^!])+?')|(\".(?:[^\"]|\"[^!])?\"))!)?(\\$?[a-z]{1,3})):(?![.*]))|(?<rowRange>(((([^\\s(,!&%\\^\\/*+<>=:`\\-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?(\\$?[1-9][0-9]{0,6})):(?![.*]))|(?<number>[\\-+]?\\d*\\.?\\d+(e[\\-+]?\\d+)?)|(?<openBrace>\\()|(?<structuredReference>([\\p{L}_\\\\][\\p{L}\\p{N}._]+)?(\\[[^\\d\\]+\\-]?))|(?<definedName>((([^\\s,!&%\\^\\/*+<>=\\-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?([_\\p{L}][_\\p{L}\\p{N}.]*))|(?<error>#[A-Z][A-Z0_\\/]*[!?]?))/sui",
+                "optimized": "/^((?<string>\"(?:[^\"]|\"\")*\")|(?<function>@?(?:_xlfn\\.)?(?:_xlws\\.)?((?:__xludf\\.)?[\\p{L}][\\p{L}\\p{N}.]*)[\\s]*\\()|(?<cellRef>((([^\\s,!&%\\^\\/*+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?\\$?\\b([a-z]{1,3})\\$?(\\d{1,7})(?![\\w.]))|(?<colRange>(((([^\\s(,!&%\\^\\/*+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\".(?:[^\"]|\"[^!])?\"))!)?(\\$?[a-z]{1,3})):(?![.*]))|(?<rowRange>(((([^\\s(,!&%\\^\\/*+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?(\\$?[1-9][0-9]{0,6})):(?![.*]))|(?<number>[-+]?\\d*\\.?\\d+(e[-+]?\\d+)?)|(?<openBrace>\\()|(?<structuredReference>([\\p{L}_\\\\][\\p{L}\\p{N}._]+)?(\\[[^\\d\\]+-]?))|(?<definedName>((([^\\s,!&%\\^\\/*+<>=-]*)|('(?:[^']|'[^!])+?')|(\"(?:[^\"]|\"[^!])+?\"))!)?([_\\p{L}][_\\p{L}\\p{N}.]*))|(?<error>#[A-Z][A-Z0_\\/]*[!?]?))/sui",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]
@@ -22032,9 +22514,10 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^([\\p{L}_\\\\][\\p{L}\\p{N}._]+)?(\\[[^\\d\\]+\\-]?)$/miu",
+                "optimized": "/^([\\p{L}_\\\\][\\p{L}\\p{N}._]+)?(\\[[^\\d\\]+-]?)$/mu",
                 "changes": [
-                    "Removed a group that changes nothing."
+                    "Removed a group that changes nothing.",
+                    "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
@@ -22131,7 +22614,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/mu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1490-L1496",
@@ -22226,7 +22714,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(((([^\\s\\(,!&%^\\/\\*\\+<>=:`-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?(\\$?[1-9][0-9]{0,6})):(?![.*])/mu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1562-L1568",
@@ -22321,7 +22814,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*).*/mu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1589-L1595",
@@ -22416,7 +22914,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*).*/mu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1653-L1659",
@@ -22519,9 +23022,10 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^([\\p{L}_\\\\][\\p{L}\\p{N}._]+)?(\\[[^\\d\\]+\\-]?).*/miu",
+                "optimized": "/^([\\p{L}_\\\\][\\p{L}\\p{N}._]+)?(\\[[^\\d\\]+-]?).*/mu",
                 "changes": [
-                    "Removed a group that changes nothing."
+                    "Removed a group that changes nothing.",
+                    "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
@@ -22625,7 +23129,12 @@
                     "docs": "https://php-regex.com/reference/rules/anchor-conflicts/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/$((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)^/mu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1888-L1894",
@@ -22720,7 +23229,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/mu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L2373-L2379",
@@ -22815,7 +23329,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(?<operator>[^\"]*)(?<operand>\".*[*?].*\")/u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Database/DatabaseAbstract.php#L155-L161",
@@ -23018,7 +23537,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/([\\p{L}_\\\\][\\p{L}\\p{N}\\._]+)?(\\[(?:[^\\]\\[]+|(?R))*+\\])/iu",
+                "optimized": "/([\\p{L}_\\\\][\\p{L}\\p{N}\\._]+)?(\\[(?:[^\\]\\[]+|(?R))*+\\])/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -23828,7 +24347,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\"/u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Functions.php#L166-L172",
@@ -23951,7 +24475,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(\\$?\\d{1,7}):(\\$?\\d{1,7})$/mu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/LookupRef/Indirect.php#L78-L84",
@@ -24046,7 +24575,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/mu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/LookupRef/Offset.php#L125-L131",
@@ -24149,7 +24683,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[^_\\p{N}\\p{L}:, \\$'!]/iu",
+                "optimized": "/[^_\\p{N}\\p{L}:, \\$'!]/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -24519,7 +25053,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\$?([^\\.]+)\\.([^\\.]+):\\$?([^\\.]+)\\.([^\\.]+)/iu",
+                "optimized": "/\\$?([^\\.]+)\\.([^\\.]+):\\$?([^\\.]+)\\.([^\\.]+)/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -24770,7 +25304,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\$?([^\\.]+)\\.([^\\.]+):\\.([^\\.]+)/iu",
+                "optimized": "/\\$?([^\\.]+)\\.([^\\.]+):\\.([^\\.]+)/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -24989,7 +25523,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\$?([^\\.]+)\\.([^\\.]+)/iu",
+                "optimized": "/\\$?([^\\.]+)\\.([^\\.]+)/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -25180,7 +25714,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\.([^\\.]+):\\.([^\\.]+)/iu",
+                "optimized": "/\\.([^\\.]+):\\.([^\\.]+)/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -25367,7 +25901,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\.([^\\.]+)/iu",
+                "optimized": "/\\.([^\\.]+)/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -25526,7 +26060,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\x{FFFE}/iu",
+                "optimized": "/\\x{FFFE}/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -25661,7 +26195,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\[\\$?([^\\.]+)\\.([^\\.]+):\\.([^\\.]+)\\]/iu",
+                "optimized": "/\\[\\$?([^\\.]+)\\.([^\\.]+):\\.([^\\.]+)\\]/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -25884,7 +26418,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\[\\$?([^\\.]+)\\.([^\\.]+)\\]/iu",
+                "optimized": "/\\[\\$?([^\\.]+)\\.([^\\.]+)\\]/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -26079,7 +26613,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\[\\.([^\\.]+):\\.([^\\.]+)\\]/iu",
+                "optimized": "/\\[\\.([^\\.]+):\\.([^\\.]+)\\]/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -26270,7 +26804,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\[\\.([^\\.]+)\\]/iu",
+                "optimized": "/\\[\\.([^\\.]+)\\]/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -26433,7 +26967,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\x{FFFE}/iu",
+                "optimized": "/\\x{FFFE}/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -26736,7 +27270,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[ ,](?=([^']*'[^']*')*[^']*$)/muU",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Xlsx.php#L1943-L1949",
@@ -26947,7 +27486,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/((\\w*|'[^!]*')!)?(\\$?\\d+):(\\$?\\d+)/ui",
+                "optimized": "/((\\w*|'[^!]*')!)?(\\$?\\d+):(\\$?\\d+)/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -27554,7 +28093,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/(\\$?\\d{1,7}):(\\$?\\d{1,7})/ui",
+                "optimized": "/(\\$?\\d{1,7}):(\\$?\\d{1,7})/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -27661,7 +28200,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/@(?=(?:[^\"]*\"[^\"]*\")*[^\"]*\\Z)/iu",
+                "optimized": "/@(?=(?:[^\"]*\"[^\"]*\")*[^\"]*\\Z)/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -27872,7 +28411,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/;(?=(?:[^\"]*\"[^\"]*\")*[^\"]*\\Z)/iu",
+                "optimized": "/;(?=(?:[^\"]*\"[^\"]*\")*[^\"]*\\Z)/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -28175,7 +28714,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/_.?/u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L204-L210",
@@ -28470,7 +29014,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[0\\?#]\\.(?![^\\[]*\\])/iu",
+                "optimized": "/[0\\?#]\\.(?![^\\[]*\\])/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -29003,7 +29547,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\.(?=(?:[^\"]*\"[^\"]*\")*[^\"]*\\Z)/iu",
+                "optimized": "/\\.(?=(?:[^\"]*\"[^\"]*\")*[^\"]*\\Z)/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -29206,7 +29750,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[#0,]+\\.?[?#0,]*/u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/PercentageFormatter.php#L38-L44",
@@ -29369,7 +29918,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\.0+/iu",
+                "optimized": "/\\.0+/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -29508,7 +30057,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\.0+/iu",
+                "optimized": "/\\.0+/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -29639,7 +30188,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[\\p{L}_\\\\]/u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Worksheet/Table.php#L117-L123",
@@ -29774,7 +30328,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[\\p{L}_\\\\][\\p{L}\\p{M}0-9\\._]*$/u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Worksheet/Table.php#L120-L126",
@@ -29941,7 +30500,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[_\\p{L}][_\\p{L}\\p{N}]*$/mu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Worksheet/Worksheet.php#L57-L63",
@@ -30100,7 +30664,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)$/u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Worksheet/Worksheet.php#L1301-L1307",
@@ -30195,7 +30764,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(\"(?:[^\"]|\"\")*\")/u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Writer/Ods/Formula.php#L59-L65",
@@ -30298,7 +30872,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)/ui",
+                "optimized": "/((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -31176,7 +31750,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": ",@(\\w+),i",
+                "optimized": ",@(\\w+),",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -33383,13 +33957,6 @@
                     "message": "Character class \"[^\\x21-\\x75,\\x74]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: ',' (covered by range '!'-'u'), 't' (covered by range '!'-'u')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \",\" at offset 11 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
-                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
@@ -34250,7 +34817,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\}\\}/i",
+                "optimized": "/\\}\\}/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -35438,7 +36005,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/([>+~\\s])([.])([^>+~\\s]*)/i",
+                "optimized": "/([>+~\\s])([.])([^>+~\\s]*)/",
                 "changes": [
                     "Removed a quantifier that repeats once.",
                     "Removed a flag nothing in the pattern reads."
@@ -35649,7 +36216,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/([>+~\\s])([a-zA-Z0-9*]+)([^>+~\\s]*)/i",
+                "optimized": "/([>+~\\s])([a-zA-Z0-9*]+)([^>+~\\s]*)/",
                 "changes": [
                     "Removed a quantifier that repeats once.",
                     "Removed a flag nothing in the pattern reads."
@@ -35869,7 +36436,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\[([a-zA-Z0-9]*)[\\s]*([\\~\\^\\$\\*\\|\\=]*)[\\s]*[\"]?([^\"\\]]*)[\"]?\\]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/tcpdf/include/tcpdf_static.php#L1249-L1255",
@@ -37904,7 +38476,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/([0-9\\-\\.]+)/i",
+                "optimized": "/([0-9\\-\\.]+)/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -38067,7 +38639,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/([0-9\\-\\.]+)/i",
+                "optimized": "/([0-9\\-\\.]+)/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -38230,7 +38802,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/([0-9\\-\\.]+)/i",
+                "optimized": "/([0-9\\-\\.]+)/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -40245,7 +40817,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[\r]+/i",
+                "optimized": "/[\r]+/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -40388,7 +40960,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[\n]+/i",
+                "optimized": "/[\n]+/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -40831,7 +41403,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[\\r\\n]+/i",
+                "optimized": "/[\\r\\n]+/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -42682,7 +43254,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/<img([^\\>]*)>[\\s]+([^\\<])/i",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/tcpdf/tcpdf.php#L16628-L16634",
@@ -42869,7 +43446,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/<img([^\\>]*)>/i",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/tcpdf/tcpdf.php#L16629-L16635",
@@ -43020,7 +43602,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/<textarea([^\\>]*)>([^\\<]*)<\\/textarea>/i",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/tcpdf/tcpdf.php#L16631-L16637",
@@ -43199,7 +43786,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[\\\\][\\(]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/tcpdf/tcpdf.php#L17941-L17947",
@@ -43330,7 +43922,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[\\\\][\\)]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/tcpdf/tcpdf.php#L17942-L17948",
@@ -43461,7 +44058,13 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\[\\(([^)]*)\\)\\]/",
+                "changes": [
+                    "Wrote a character without a backslash it does not need.",
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/tcpdf/tcpdf.php#L17944-L17950",
@@ -43612,7 +44215,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/([0-9\\.\\+\\-]*)[\\s](Td|cm|m|l|c|re)[\\s]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/tcpdf/tcpdf.php#L17981-L17987",
@@ -43835,7 +44443,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[\\\\][\\(]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/tcpdf/tcpdf.php#L18156-L18162",
@@ -43966,7 +44579,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[\\\\][\\)]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/tcpdf/tcpdf.php#L18157-L18163",
@@ -44097,7 +44715,13 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\[\\(([^)]*)\\)\\]/",
+                "changes": [
+                    "Wrote a character without a backslash it does not need.",
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/tcpdf/tcpdf.php#L18158-L18164",
@@ -44248,7 +44872,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\[\\(/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/tcpdf/tcpdf.php#L18186-L18192",
@@ -46146,7 +46775,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[\\s]+/i",
+                "optimized": "/[\\s]+/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -48649,7 +49278,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/([\\,\\s]+)/i",
+                "optimized": "/([\\,\\s]+)/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -49020,7 +49649,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[\\,\\s]+/i",
+                "optimized": "/[\\,\\s]+/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -49167,7 +49796,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[\\s]*/i",
+                "optimized": "/[\\s]*/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -49397,7 +50026,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\_{2,}/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/webauthn/src/WebAuthn.php#L584-L590",
@@ -50484,7 +51118,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "~>([[:space:]]+)<~",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/weblib.php#L1273-L1279",
@@ -50635,7 +51274,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "~([\n\r])<~",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/weblib.php#L1276-L1282",
@@ -50778,7 +51422,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "~>([\n\r])~",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/weblib.php#L1277-L1283",
@@ -50921,7 +51570,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^([*]+|[#]+|[;]+|[:]+) /",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/wiki_to_markdown.php#L232-L238",
@@ -51564,7 +52218,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/([[:space:]]|^)([[:alnum:]._-]+@[[:alnum:]._-]+)\\(([^)]+)\\)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/wiki_to_markdown.php#L278-L284",
@@ -51787,7 +52446,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^!([1-6]) (.*)$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/wiki_to_markdown.php#L283-L289",
@@ -51966,7 +52630,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^!([1-6]) (.*)$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/wiki_to_markdown.php#L286-L292",
@@ -52145,7 +52814,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/ ([a-zA-Z]+):([0-9]+)\\(([^)]+)\\)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/wiki_to_markdown.php#L295-L301",
@@ -52376,7 +53050,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[[:blank:]\r]*$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/wiki_to_markdown.php#L332-L338",
@@ -52523,7 +53202,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^> /",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/wiki_to_markdown.php#L343-L349",
@@ -52650,7 +53334,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^  /",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/wiki_to_markdown.php#L349-L355",
@@ -52777,7 +53466,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\% /",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/wiki_to_markdown.php#L357-L363",
@@ -52904,7 +53598,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\%/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/wiki_to_markdown.php#L360-L366",
@@ -53031,7 +53730,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(''|'.*?[^\\\\]')/s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/xmldb/xmldb_object.php#L375-L381",
@@ -53189,8 +53893,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\d\" at offset 22 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\d\" at offset 22 is covered by \"\\w\".",
+                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"_\" at offset 24 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -54221,8 +54932,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\_\" at offset 16 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\_\" at offset 16 is covered by \"\\w\".",
+                    "hint": "Remove \"\\_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -54369,7 +55080,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(.+?)\\:(.+?)\\;$/ms",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/mod/wiki/parser/markups/nwiki.php#L165-L171",
@@ -54536,7 +55252,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(.+?)\\|(.+)/s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/mod/wiki/parser/markups/nwiki.php#L212-L218",
@@ -54691,7 +55412,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(.+?)\\ (.+)/s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/mod/wiki/parser/markups/nwiki.php#L216-L222",
@@ -54846,7 +55572,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\ *([\\*\\#]{1,5})\\ *((?:[^\n]|\n(?!(?:\\ *[\\*\\#])|\n))+)/m",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/mod/wiki/parser/markups/wikimarkup.php#L156-L162",
@@ -55077,7 +55808,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^([^\\|]+)\\|(.+)$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/mod/wiki/parser/markups/wikimarkup.php#L364-L370",
@@ -55248,7 +55984,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(.+)#(.*)/s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/mod/wiki/parser/markups/wikimarkup.php#L367-L373",
@@ -55398,8 +56139,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \".\" at offset 11 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \".\" at offset 11 is covered by \"\\S\".",
+                    "hint": "Remove \".\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -56274,8 +57015,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 6 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 6 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -56406,6 +57147,217 @@
                     "runs": [
                         [
                             "        if (empty($matches[1])) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-41d564cc00",
+            "file": "public/repository/url/locallib.php",
+            "line": 403,
+            "column": 17,
+            "pattern": "!^(\\[[\\da-f.:]+\\]])|([\\da-f.:]+)$!ui",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"^(\\[[\\da-f.:]+\\]])\" matches whatever follows it, and \"([\\da-f.:]+)$\" whatever precedes it.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"^(?:(\\[[\\da-f.:]+\\]])|([\\da-f.:]+))$\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/repository/url/locallib.php#L400-L406",
+            "snippet": [
+                {
+                    "number": 400,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\tif ( isset( $parts['pass'] ) )",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 401,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t$parts['pass']     = rawurlencode( $parts['pass'] );",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 402,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\tif ( isset( $parts['host'] ) &&",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 403,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t\t!preg_match( ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "!",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\[",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\d",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "a",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "f.:",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\]]",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\d",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "a",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "f.:",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "!",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "ui",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $parts['host'] ) )",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 404,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t$parts['host']     = rawurlencode( $parts['host'] );",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 405,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\tif ( !empty( $parts['path'] ) )",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 406,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t$parts['path']     = preg_replace( '!%2F!ui', '/',",
                             ""
                         ]
                     ]
@@ -56554,7 +57506,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^A-Za-z0-9_]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/tag/classes/index_builder.php#L119-L125",
@@ -56701,7 +57658,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^A-Za-z0-9_]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/tag/classes/index_builder.php#L120-L126",

@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#^[^@:\\/]+@([^\\/:]+)#u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/composer/satis/blob/65df48e4cd738f95d9b13b4b048b22361ef39872/src/PackageSelection/PackageSelection.php#L626-L632",

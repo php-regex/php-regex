@@ -252,7 +252,12 @@
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "`^0[0-7]*[8-9]+[0-9]*$`D",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/PHPCompatibility/PHPCompatibility/blob/9638e06f3c186c364f5abc638caedfef5e0e6133/PHPCompatibility/Sniffs/Numbers/ValidIntegersSniff.php#L178-L184",

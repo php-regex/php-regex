@@ -28,12 +28,17 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 7 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 7 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^([\\w\\._\\-]+)(?:\\[([\\-0-9]*?:[\\-0-9]*?)\\])?/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/salesforce/handlebars-php/blob/0dd1690a5c1fdb785f5d77e4010a240f9eb9d7d7/src/Handlebars/Helpers.php#L764-L770",

@@ -1,7 +1,7 @@
 {
     "repo": "zircote/swagger-php",
     "github": "zircote/swagger-php",
-    "sha": "6c1411fe396adb0a303494351b169b2abf809874",
+    "sha": "2fa395c73d1f7e5125971bda1b364f477449ac5f",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -18,6 +18,13 @@
             "location": null,
             "level": "warn",
             "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"^([12345]{1}\\d{2})\" matches whatever follows it, and \"([12345]{1}XX)$\" whatever precedes it.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"^(?:([12345]{1}\\d{2})|([12345]{1}XX))$\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
@@ -41,7 +48,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/zircote/swagger-php/blob/6c1411fe396adb0a303494351b169b2abf809874/src/Annotations/Operation.php#L218-L224",
+            "permalink": "https://github.com/zircote/swagger-php/blob/2fa395c73d1f7e5125971bda1b364f477449ac5f/src/Annotations/Operation.php#L218-L224",
             "snippet": [
                 {
                     "number": 218,

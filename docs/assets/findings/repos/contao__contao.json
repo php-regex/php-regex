@@ -560,7 +560,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(&#*\\w+)[\\x00-\\x20]+;/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/Input.php#L915-L921",
@@ -2775,7 +2780,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "([\\s/]*+([^>\\s/][^>\\s/=]*+)[\\s]*+(?:=[\\s]*+(?:\"[^\"]*\"|'[^']*'|[^>][^\\s>]*+)?+)?+)S",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/InsertTags.php#L425-L431",
@@ -2870,7 +2880,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(&#*\\w+)[\\x00-\\x20]+;/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/contao/library/Contao/StringUtil.php#L211-L217",
@@ -3477,7 +3492,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "(\n            [\\s/]*+                                    # Optional white space including slash\n            ([^>\\s/][^>\\s/=]*+)                        # Attribute name\n            \\s*+                                       # Optional white space\n            (?:\n                =                                      # Assignment\n                \\s*+                                   # Optional white space\n                (?|                                    # Value\n                    \"([^\"]*)(?:\"|$(*SKIP)(*FAIL))      # Double quoted value\n                    |'([^']*)(?:'|$(*SKIP)(*FAIL))  # Or single quoted value\n                    |([^\\s>]*+)                        # Or unquoted or missing value\n                )                                      # Value end\n            )?+                                        # Assignment is optional\n            |>(*COMMIT)(*FAIL)                         # End of HTML tag\n        )x",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/src/String/HtmlAttributes.php#L606-L612",
@@ -3572,7 +3592,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\n            (?:\n                \\\\.                              # Escape\n                |\"(?:\\\\.|[^\"\\n])*+(?:\"|\\n|$)     # String token double quotes\n                |'(?:\\\\.|[^'\\n])*+(?:'|\\n|$)  # String token single quotes\n                |\\{(?:(?R)|[^}])*+(?:}|$)         # {}-block\n                |\\[(?:(?R)|[^]])*+(?:]|$)         # []-block\n                |\\((?:(?R)|[^)])*+(?:\\)|$)        # ()-block\n                |\\/\\*(?:(?!\\*\\/).)*+(?:\\*\\/|$)    # Comment block\n                |[^;{}\\[\\]()\"']                  # Anything else\n            )++\n        /xs",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/contao/contao/blob/6ec3bec8913021f65159f15e479aafa1b94c192b/core-bundle/src/String/HtmlAttributes.php#L667-L673",

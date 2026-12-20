@@ -201,7 +201,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(\\??)([\\w\\\\]+)\\s*\\[\\]$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/modelcontextprotocol/php-sdk/blob/389d92488bf0800be7712a1e89072588535114cb/src/Server/Capability/Discovery/SchemaGenerator.php#L911-L917",
@@ -380,7 +385,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(\\??)([\\w\\\\]+)\\s*\\[\\]\\[\\]$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/modelcontextprotocol/php-sdk/blob/389d92488bf0800be7712a1e89072588535114cb/src/Server/Capability/Discovery/SchemaGenerator.php#L930-L936",
@@ -559,7 +569,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^([a-zA-Z_\\x80-\\xff][a-zA-Z0-9_\\x80-\\xff]*)\\s*:\\s*(.+)$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/modelcontextprotocol/php-sdk/blob/389d92488bf0800be7712a1e89072588535114cb/src/Server/Capability/Discovery/SchemaGenerator.php#L982-L988",
@@ -1137,7 +1152,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^([\\w\\\\]+)\\s*\\[\\]$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/modelcontextprotocol/php-sdk/blob/389d92488bf0800be7712a1e89072588535114cb/src/Server/Capability/Discovery/SchemaGenerator.php#L1046-L1052",

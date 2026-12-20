@@ -1,7 +1,7 @@
 {
     "repo": "wp-cli/wp-cli",
     "github": "wp-cli/wp-cli",
-    "sha": "2b6eff4ab881dd3133f338baf23b4f4ee39fdd71",
+    "sha": "e1e448ba028d270a1e3f8783f1b7541b8672c957",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/2b6eff4ab881dd3133f338baf23b4f4ee39fdd71/bundle/rmccue/requests/src/IdnaEncoder.php#L141-L147",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/e1e448ba028d270a1e3f8783f1b7541b8672c957/bundle/rmccue/requests/src/IdnaEncoder.php#L141-L147",
             "snippet": [
                 {
                     "number": 141,
@@ -174,10 +174,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#(\\s+)#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/2b6eff4ab881dd3133f338baf23b4f4ee39fdd71/bundle/rmccue/requests/src/Requests.php#L765-L771",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/e1e448ba028d270a1e3f8783f1b7541b8672c957/bundle/rmccue/requests/src/Requests.php#L765-L771",
             "snippet": [
                 {
                     "number": 765,
@@ -305,7 +310,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"0\" . \";=\" x n . \"!\\n\" Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off). The risky part is: (?:[\\w\\-]*)* Hotspot offsets: 33-44 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Quantifier repeats a subpattern that can match empty. This creates ambiguous backtracking paths and can be catastrophic. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Ensure the repeated subpattern consumes at least one character, or wrap it in (?>...) / use possessive quantifiers. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"0\" . \";=\" x n . \"!\\n\" Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off). The risky part is: (?:[\\w-]*)* Hotspot offsets: 33-44 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Quantifier repeats a subpattern that can match empty. This creates ambiguous backtracking paths and can be catastrophic. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Ensure the repeated subpattern consumes at least one character, or wrap it in (?>...) / use possessive quantifiers. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -324,7 +329,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^([0-9a-f]+)(?:;(?:[\\w\\-]*)(?:=(?:(?:[\\w\\-]*)*|\"[^\\r\\n]*\"))?)*\\r\\n/i",
+                "optimized": "/^([0-9a-f]+)(?:;(?:[\\w-]*)(?:=(?:(?:[\\w-]*)*|\"[^\\r\\n]*\"))?)*\\r\\n/i",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]
@@ -339,7 +344,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/2b6eff4ab881dd3133f338baf23b4f4ee39fdd71/bundle/rmccue/requests/src/Requests.php#L853-L859",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/e1e448ba028d270a1e3f8783f1b7541b8672c957/bundle/rmccue/requests/src/Requests.php#L853-L859",
             "snippet": [
                 {
                     "number": 853,
@@ -623,7 +628,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"0\" . \";=\" x n . \"!\\n\" Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off). The risky part is: (?:[\\w\\-]*)* Hotspot offsets: 33-44 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Quantifier repeats a subpattern that can match empty. This creates ambiguous backtracking paths and can be catastrophic. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Ensure the repeated subpattern consumes at least one character, or wrap it in (?>...) / use possessive quantifiers. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"0\" . \";=\" x n . \"!\\n\" Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off). The risky part is: (?:[\\w-]*)* Hotspot offsets: 33-44 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Quantifier repeats a subpattern that can match empty. This creates ambiguous backtracking paths and can be catastrophic. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Ensure the repeated subpattern consumes at least one character, or wrap it in (?>...) / use possessive quantifiers. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -642,7 +647,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^([0-9a-f]+)(?:;(?:[\\w\\-]*)(?:=(?:(?:[\\w\\-]*)*|\"[^\\r\\n]*\"))?)*\\r\\n/i",
+                "optimized": "/^([0-9a-f]+)(?:;(?:[\\w-]*)(?:=(?:(?:[\\w-]*)*|\"[^\\r\\n]*\"))?)*\\r\\n/i",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]
@@ -657,7 +662,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/2b6eff4ab881dd3133f338baf23b4f4ee39fdd71/bundle/rmccue/requests/src/Requests.php#L861-L867",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/e1e448ba028d270a1e3f8783f1b7541b8672c957/bundle/rmccue/requests/src/Requests.php#L861-L867",
             "snippet": [
                 {
                     "number": 861,
@@ -948,7 +953,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/2b6eff4ab881dd3133f338baf23b4f4ee39fdd71/php/WP_CLI/Configurator.php#L155-L161",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/e1e448ba028d270a1e3f8783f1b7541b8672c957/php/WP_CLI/Configurator.php#L155-L161",
             "snippet": [
                 {
                     "number": 155,
@@ -1043,7 +1048,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/2b6eff4ab881dd3133f338baf23b4f4ee39fdd71/php/WP_CLI/Configurator.php#L196-L202",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/e1e448ba028d270a1e3f8783f1b7541b8672c957/php/WP_CLI/Configurator.php#L196-L202",
             "snippet": [
                 {
                     "number": 196,
@@ -1138,7 +1143,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/2b6eff4ab881dd3133f338baf23b4f4ee39fdd71/php/WP_CLI/Configurator.php#L276-L282",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/e1e448ba028d270a1e3f8783f1b7541b8672c957/php/WP_CLI/Configurator.php#L276-L282",
             "snippet": [
                 {
                     "number": 276,
@@ -1233,7 +1238,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/2b6eff4ab881dd3133f338baf23b4f4ee39fdd71/php/WP_CLI/Configurator.php#L483-L489",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/e1e448ba028d270a1e3f8783f1b7541b8672c957/php/WP_CLI/Configurator.php#L483-L489",
             "snippet": [
                 {
                     "number": 483,
@@ -1328,7 +1333,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/2b6eff4ab881dd3133f338baf23b4f4ee39fdd71/php/WP_CLI/Runner.php#L1153-L1159",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/e1e448ba028d270a1e3f8783f1b7541b8672c957/php/WP_CLI/Runner.php#L1153-L1159",
             "snippet": [
                 {
                     "number": 1153,
@@ -1423,7 +1428,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/2b6eff4ab881dd3133f338baf23b4f4ee39fdd71/php/WP_CLI/Runner.php#L1156-L1162",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/e1e448ba028d270a1e3f8783f1b7541b8672c957/php/WP_CLI/Runner.php#L1156-L1162",
             "snippet": [
                 {
                     "number": 1156,
@@ -1590,7 +1595,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/2b6eff4ab881dd3133f338baf23b4f4ee39fdd71/php/WP_CLI/Runner.php#L1899-L1905",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/e1e448ba028d270a1e3f8783f1b7541b8672c957/php/WP_CLI/Runner.php#L1899-L1905",
             "snippet": [
                 {
                     "number": 1899,
@@ -1677,15 +1682,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\t\" at offset 3 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\t\" at offset 3 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/2b6eff4ab881dd3133f338baf23b4f4ee39fdd71/php/WP_CLI/SynopsisParser.php#L21-L27",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/e1e448ba028d270a1e3f8783f1b7541b8672c957/php/WP_CLI/SynopsisParser.php#L21-L27",
             "snippet": [
                 {
                     "number": 21,
@@ -1823,7 +1828,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/2b6eff4ab881dd3133f338baf23b4f4ee39fdd71/php/utils.php#L1549-L1555",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/e1e448ba028d270a1e3f8783f1b7541b8672c957/php/utils.php#L1549-L1555",
             "snippet": [
                 {
                     "number": 1549,

@@ -27,7 +27,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#^(?P<option>-[a-zA-Z]|--[a-zA-Z\\-]{2,})(?:=(?P<value>['|\"]?.+?['|\"]?))?$#",
+                "optimized": "#^(?P<option>-[a-zA-Z]|--[a-zA-Z-]{2,})(?:=(?P<value>['|\"]?.+?['|\"]?))?$#",
                 "changes": [
                     "Removed a quantifier that repeats once."
                 ]

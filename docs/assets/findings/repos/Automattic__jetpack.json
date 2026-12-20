@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/([-_].*)$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/Automattic/jetpack/blob/f72e95389958a24d192c75a99a26c14baa9a9dcf/projects/packages/agents-manager/src/class-agents-manager.php#L435-L441",
@@ -723,6 +728,189 @@
             ]
         },
         {
+            "id": "f-f9befd648e",
+            "file": "projects/packages/changelogger/src/Utils.php",
+            "line": 204,
+            "column": 18,
+            "pattern": "/(?:^Merge pull request #(\\d+))|(?:\\(#(\\d+)\\)$)/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"(?:^Merge pull request #(\\d+))\" matches whatever follows it, and \"(?:\\(#(\\d+)\\)$)\" whatever precedes it.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"^(?:(?:Merge pull request #(\\d+))|(?:\\(#(\\d+)\\)))$\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/Automattic/jetpack/blob/f72e95389958a24d192c75a99a26c14baa9a9dcf/projects/packages/changelogger/src/Utils.php#L201-L207",
+            "snippet": [
+                {
+                    "number": 201,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t// PR number.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 202,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\tif ( isset( $cmd_output[1] ) ) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 203,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\t$matches = array();",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 204,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t\t\t\tpreg_match( ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(?:",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "Merge pull request #",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\d",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "))",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(?:",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\(#",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\d",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\)",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $cmd_output[1], $matches );",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 205,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\tif ( ! empty( $matches[1] ) ) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 206,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\t\t$repo_data['pr-num'] = $matches[1];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 207,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\t}",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-69ce789ec6",
             "file": "projects/packages/codesniffer/Jetpack/Sniffs/PHPUnit/AttributesSniff/CoverageHandler.php",
             "line": 135,
@@ -1359,6 +1547,13 @@
                     "message": "Character class \"[^a-zA-Z0-9.-_:]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: range 'A'-'Z' (covered by range '.'-'_'), ':' (covered by range '.'-'_')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.suspiciousRange",
+                    "message": "Suspicious ASCII range \".-_\" at offset 11 takes in digits and uppercase letters between \".\" and \"_\" in ASCII order.",
+                    "hint": "If the hyphen is meant as itself, escape it: \".\\-_\".",
+                    "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 }
             ],
             "rewrite": null,
@@ -2623,7 +2818,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/([-_].*)$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/Automattic/jetpack/blob/f72e95389958a24d192c75a99a26c14baa9a9dcf/projects/packages/help-center/src/class-help-center.php#L193-L199",
@@ -3548,7 +3748,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/([-_].*)$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/Automattic/jetpack/blob/f72e95389958a24d192c75a99a26c14baa9a9dcf/projects/packages/jetpack-mu-wpcom/src/common/index.php#L29-L35",
@@ -3690,8 +3895,29 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\r\" at offset 4 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\r\" at offset 4 is covered by \"\\s\".",
+                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\n\" at offset 5 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\t\" at offset 6 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\x0C\" at offset 7 is covered by \"\\s\".",
+                    "hint": "Remove \"\\x0C\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -4799,7 +5025,12 @@
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[0-9,a-z,A-Z$_]+$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/Automattic/jetpack/blob/f72e95389958a24d192c75a99a26c14baa9a9dcf/projects/packages/sync/src/replicastore/class-table-checksum.php#L479-L485",
@@ -6937,7 +7168,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "~<!--.*?-->~s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/Automattic/jetpack/blob/f72e95389958a24d192c75a99a26c14baa9a9dcf/projects/plugins/boost/app/modules/optimizations/render-blocking-js/class-render-blocking-js.php#L357-L363",
@@ -7319,7 +7555,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^@?\\w{1,15}$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/Automattic/jetpack/blob/f72e95389958a24d192c75a99a26c14baa9a9dcf/projects/plugins/jetpack/_inc/lib/class.core-rest-api-endpoints.php#L3237-L3243",
@@ -7710,8 +7951,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\d\" at offset 41 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\d\" at offset 41 is covered by \"\\w\".",
+                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -8189,7 +8430,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "{(\\s*<pre>.+?</pre>)}s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/Automattic/jetpack/blob/f72e95389958a24d192c75a99a26c14baa9a9dcf/projects/plugins/jetpack/_inc/lib/markdown/extra.php#L1208-L1214",
@@ -8335,8 +8581,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 54 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 54 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -9020,7 +9266,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/([-_].*)$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/Automattic/jetpack/blob/f72e95389958a24d192c75a99a26c14baa9a9dcf/projects/plugins/jetpack/extensions/shared/cdn-locale.php#L32-L38",
@@ -9163,7 +9414,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"HTTP://-\" . \"----\" x n . \"!!http\" Replayed on PCRE2 10.49: preg_match fails from length 34 (backtrack_limit 100000, JIT off). The risky part is: [a-z0-9\\-]+ Hotspot offsets: 26-36 Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): use possessive quantifiers .*+ instead of .* to prevent backtracking. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"HTTP://-\" . \"----\" x n . \"!!http\" Replayed on PCRE2 10.49: preg_match fails from length 34 (backtrack_limit 100000, JIT off). The risky part is: [a-z0-9-]+ Hotspot offsets: 26-36 Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): use possessive quantifiers .*+ instead of .* to prevent backtracking. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -9277,7 +9528,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^$|^[a-fA-F0-9]+$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/Automattic/jetpack/blob/f72e95389958a24d192c75a99a26c14baa9a9dcf/projects/plugins/jetpack/json-endpoints/class.wpcom-json-api-site-settings-endpoint.php#L950-L956",
@@ -11182,7 +11438,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(_.*)$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/Automattic/jetpack/blob/f72e95389958a24d192c75a99a26c14baa9a9dcf/projects/plugins/jetpack/modules/sitemaps/sitemap-builder.php#L1757-L1763",

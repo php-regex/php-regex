@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\s*(\\w+)\\s+/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/akaunting/akaunting/blob/3ca1adde3374ab1c761eba3ea5e4c57d762184ab/app/Http/Middleware/AuthenticateOnceWithDynamicApi.php#L51-L57",

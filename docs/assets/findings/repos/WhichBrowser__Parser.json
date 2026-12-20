@@ -1892,7 +1892,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/(?:Obigo|Teleca)[\\- ]([WAP|[A-Z])?0?([0-9.]+[A-Z]?)[0-9]?(?:[\\/;]|$)/ui",
+                "optimized": "/(?:Obigo|Teleca)[- ]([WAP|[A-Z])?0?([0-9.]+[A-Z]?)[0-9]?(?:[\\/;]|$)/ui",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]
@@ -3654,7 +3654,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/《붉은별》\\/([0-9.]*)/u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Os.php#L2273-L2279",

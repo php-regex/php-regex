@@ -21,8 +21,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 33 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 33 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -1870,7 +1870,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)?/$#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio-video.quicktime.php#L1553-L1559",
@@ -4177,7 +4182,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\s*([\"'].*[^\\\\][\"'])\\s*:/Us",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-json.php#L815-L821",
@@ -4372,7 +4382,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^\\s*(\\w+)\\s*:/Ui",
+                "optimized": "/^\\s*(\\w+)\\s*:/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -5013,7 +5023,12 @@
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "%^(.*?)[\\\\/]*(([^/\\\\]*?)(\\.([^\\.\\\\/]+?)|))[\\\\/\\.]*$%m",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L3671-L3677",
@@ -5407,7 +5422,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#(\\s+)#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-requests.php#L664-L670",
@@ -5538,7 +5558,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"0\" . \";=\" x n . \"!\\n\" Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off). The risky part is: (?:[\\w\\-]*)* Hotspot offsets: 33-44 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Quantifier repeats a subpattern that can match empty. This creates ambiguous backtracking paths and can be catastrophic. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Ensure the repeated subpattern consumes at least one character, or wrap it in (?>...) / use possessive quantifiers. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"0\" . \";=\" x n . \"!\\n\" Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off). The risky part is: (?:[\\w-]*)* Hotspot offsets: 33-44 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Quantifier repeats a subpattern that can match empty. This creates ambiguous backtracking paths and can be catastrophic. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Ensure the repeated subpattern consumes at least one character, or wrap it in (?>...) / use possessive quantifiers. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -5557,7 +5577,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^([0-9a-f]+)(?:;(?:[\\w\\-]*)(?:=(?:(?:[\\w\\-]*)*|\"[^\\r\\n]*\"))?)*\\r\\n/i",
+                "optimized": "/^([0-9a-f]+)(?:;(?:[\\w-]*)(?:=(?:(?:[\\w-]*)*|\"[^\\r\\n]*\"))?)*\\r\\n/i",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]
@@ -5856,7 +5876,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"0\" . \";=\" x n . \"!\\n\" Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off). The risky part is: (?:[\\w\\-]*)* Hotspot offsets: 33-44 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Quantifier repeats a subpattern that can match empty. This creates ambiguous backtracking paths and can be catastrophic. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Ensure the repeated subpattern consumes at least one character, or wrap it in (?>...) / use possessive quantifiers. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"0\" . \";=\" x n . \"!\\n\" Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off). The risky part is: (?:[\\w-]*)* Hotspot offsets: 33-44 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Quantifier repeats a subpattern that can match empty. This creates ambiguous backtracking paths and can be catastrophic. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Ensure the repeated subpattern consumes at least one character, or wrap it in (?>...) / use possessive quantifiers. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -5875,7 +5895,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^([0-9a-f]+)(?:;(?:[\\w\\-]*)(?:=(?:(?:[\\w\\-]*)*|\"[^\\r\\n]*\"))?)*\\r\\n/i",
+                "optimized": "/^([0-9a-f]+)(?:;(?:[\\w-]*)(?:=(?:(?:[\\w-]*)*|\"[^\\r\\n]*\"))?)*\\r\\n/i",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]
@@ -6934,7 +6954,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "'<[\\/\\!]*?[^<>]*?>'i",
+                "optimized": "'<[\\/\\!]*?[^<>]*?>'",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -7097,7 +7117,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "|^(\\/)|",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-snoopy.php#L753-L759",
@@ -7744,7 +7769,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\x{00a0}#iu",
+                "optimized": "#\\x{00a0}#u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -8023,7 +8048,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"<a-\" . \"-\" x n . \"!>\" Replayed on PCRE2 10.49: preg_match fails from length 20 (backtrack_limit 100000, JIT off). The risky part is: [a-z0-9._\\-]+ Hotspot offsets: 33-45 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): replace nested quantifiers like (a+)+ with atomic groups (?>a+) or possessive quantifiers a++. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"<a-\" . \"-\" x n . \"!>\" Replayed on PCRE2 10.49: preg_match fails from length 20 (backtrack_limit 100000, JIT off). The risky part is: [a-z0-9._-]+ Hotspot offsets: 33-45 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): replace nested quantifiers like (a+)+ with atomic groups (?>a+) or possessive quantifiers a++. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -8530,8 +8555,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\d\" at offset 46 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\d\" at offset 46 is covered by \"\\w\".",
+                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
@@ -8644,7 +8669,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#/[^/]*$#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php#L5364-L5370",
@@ -8787,7 +8817,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#/[^/]*$#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/DataDog/dd-trace-php/blob/ea2e53badfffb7219599c6e18ab9666faf1a4ae9/dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php#L5376-L5382",
@@ -9589,7 +9624,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^\\s*(?:(?:EXPLAIN\\s+(?:EXTENDED\\s+)?)?SELECT.*?\\s+FROM|DESCRIBE|DESC|EXPLAIN|HANDLER|(?:LOCK|UNLOCK)\\s+TABLES?|(?:RENAME|OPTIMIZE|BACKUP|RESTORE|CHECK|CHECKSUM|ANALYZE|REPAIR).*\\s+TABLE|TRUNCATE(?:\\s+TABLE)?|CREATE(?:\\s+TEMPORARY)?\\s+TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?|ALTER(?:\\s+IGNORE)?\\s+TABLE|DROP\\s+TABLE(?:\\s+IF\\s+EXISTS)?|CREATE(?:\\s+\\w+)?\\s+INDEX.*\\s+ON|DROP\\s+INDEX.*\\s+ON|LOAD\\s+DATA.*INFILE.*INTO\\s+TABLE|(?:GRANT|REVOKE).*ON\\s+TABLE|SHOW\\s+(?:.*FROM|.*TABLE))\\s+\\(*\\s*((?:[0-9a-zA-Z$_.`\\-]|[\\xC2-\\xDF][\\x80-\\xBF])+)\\s*\\)*/is",
+                "optimized": "/^\\s*(?:(?:EXPLAIN\\s+(?:EXTENDED\\s+)?)?SELECT.*?\\s+FROM|DESCRIBE|DESC|EXPLAIN|HANDLER|(?:LOCK|UNLOCK)\\s+TABLES?|(?:RENAME|OPTIMIZE|BACKUP|RESTORE|CHECK|CHECKSUM|ANALYZE|REPAIR).*\\s+TABLE|TRUNCATE(?:\\s+TABLE)?|CREATE(?:\\s+TEMPORARY)?\\s+TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?|ALTER(?:\\s+IGNORE)?\\s+TABLE|DROP\\s+TABLE(?:\\s+IF\\s+EXISTS)?|CREATE(?:\\s+\\w+)?\\s+INDEX.*\\s+ON|DROP\\s+INDEX.*\\s+ON|LOAD\\s+DATA.*INFILE.*INTO\\s+TABLE|(?:GRANT|REVOKE).*ON\\s+TABLE|SHOW\\s+(?:.*FROM|.*TABLE))\\s+\\(*\\s*((?:[0-9a-zA-Z$_.`-]|[\\xC2-\\xDF][\\x80-\\xBF])+)\\s*\\)*/is",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]

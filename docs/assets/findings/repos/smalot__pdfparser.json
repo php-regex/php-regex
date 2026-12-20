@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\s*\\[(?P<array>.*)/s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Element/ElementArray.php#L109-L115",
@@ -1213,7 +1218,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\s*<<(?P<struct>.*)/s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Element/ElementStruct.php#L46-L52",
@@ -4518,13 +4528,6 @@
                     "message": "Character class \"[^\\x21-\\x75,\\x74]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: ',' (covered by range '!'-'u'), 't' (covered by range '!'-'u')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \",\" at offset 11 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
-                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
@@ -4670,7 +4673,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^( *[\\r]?[\\n])/iU",
+                "optimized": "/^( *[\\r]?[\\n])/U",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]

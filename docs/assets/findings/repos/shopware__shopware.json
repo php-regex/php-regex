@@ -21,8 +21,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\d\" at offset 21 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\d\" at offset 21 is covered by \"\\w\".",
+                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -1872,7 +1872,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-d-dollar-end-only/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/.*?(\\$(?![0-9])(?:[a-zA-Z0-9-_]|(?:\\\\[!\"#$%&'()*+,.\\/:;<=>?@\\[\\]^{|}~]))+)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/shopware/shopware/blob/4876df234df6a2ba17af686563162394aaccffb7/src/Storefront/Theme/Validator/SCSSValidator.php#L196-L202",

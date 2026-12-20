@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-d-dollar-end-only/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\d+\\.\\d+\\.\\d+/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/woocommerce/woocommerce/blob/a18ba0148e11d217e8a1dbbd2f665a0d58ce1a42/.github/workflows/scripts/post-request-shared.php#L116-L122",
@@ -181,7 +186,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/;\\s*--/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/woocommerce/woocommerce/blob/a18ba0148e11d217e8a1dbbd2f665a0d58ce1a42/packages/php/blueprint/src/Importers/ImportRunSql.php#L247-L253",
@@ -419,7 +429,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/ *\\t */i",
+                "optimized": "/ *\\t */",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -566,7 +576,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\n[ \t]*/i",
+                "optimized": "/\n[ \t]*/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -717,7 +727,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[ \t]*\n/i",
+                "optimized": "/[ \t]*\n/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -864,7 +874,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\n\n\n*/i",
+                "optimized": "/\n\n\n*/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -1003,7 +1013,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[ \t]*\n/i",
+                "optimized": "/[ \t]*\n/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -1150,7 +1160,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[\\t\\n\\f\\r ]+/i",
+                "optimized": "/[\\t\\n\\f\\r ]+/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -1293,7 +1303,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\n/i",
+                "optimized": "/\n/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -1428,7 +1438,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\n> >/i",
+                "optimized": "/\n> >/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -2722,7 +2732,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[a-zA-Z0-9\\x{00A0}-\\x{FFFF}_-]/Su",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/woocommerce/woocommerce/blob/a18ba0148e11d217e8a1dbbd2f665a0d58ce1a42/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L155-L161",
@@ -2893,7 +2908,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\s/iSu",
+                "optimized": "/\\s/Su",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3028,7 +3043,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\s/iSu",
+                "optimized": "/\\s/Su",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3163,7 +3178,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[\\s{}()<>\\[\\]]/iu",
+                "optimized": "/[\\s{}()<>\\[\\]]/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3840,7 +3855,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^https?:\\/\\/(([\\w-]+\\.)*woocommerce\\.com|([\\w-]+\\.)*woocommerce\\.test|([\\w-]+\\.)*WordPress\\.com|([\\w-]+\\.)*wp\\.com)/i",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/woocommerce/woocommerce/blob/a18ba0148e11d217e8a1dbbd2f665a0d58ce1a42/plugins/woocommerce/includes/admin/helper/class-wc-helper-sanitization.php#L46-L52",
@@ -4150,7 +4170,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#^//+(/[^/].+)$#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/woocommerce/woocommerce/blob/a18ba0148e11d217e8a1dbbd2f665a0d58ce1a42/plugins/woocommerce/includes/class-wc-product-download.php#L354-L360",
@@ -4313,7 +4338,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/&[^&\\s;]+;/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/woocommerce/woocommerce/blob/a18ba0148e11d217e8a1dbbd2f665a0d58ce1a42/plugins/woocommerce/includes/emails/class-wc-email.php#L199-L205",
@@ -4752,7 +4782,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\(.*\\)\\//",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/woocommerce/woocommerce/blob/a18ba0148e11d217e8a1dbbd2f665a0d58ce1a42/plugins/woocommerce/includes/rest-api/Controllers/Version3/class-wc-rest-controller.php#L167-L173",
@@ -5107,7 +5142,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[a-zA-Z0-9\\x{00A0}-\\x{FFFF}_-]/Su",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/woocommerce/woocommerce/blob/a18ba0148e11d217e8a1dbbd2f665a0d58ce1a42/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L155-L161",
@@ -5278,7 +5318,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\s/iSu",
+                "optimized": "/\\s/Su",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -5413,7 +5453,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\s/iSu",
+                "optimized": "/\\s/Su",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -5548,7 +5588,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[\\s{}()<>\\[\\]]/iu",
+                "optimized": "/[\\s{}()<>\\[\\]]/u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -6639,7 +6679,12 @@
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\n\\n( *?)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/woocommerce/woocommerce/blob/a18ba0148e11d217e8a1dbbd2f665a0d58ce1a42/plugins/woocommerce/src/Blocks/BlockTypes/CartOrderSummaryBlock.php#L73-L79",
@@ -8009,7 +8054,12 @@
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\n\\n( *?)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/woocommerce/woocommerce/blob/a18ba0148e11d217e8a1dbbd2f665a0d58ce1a42/plugins/woocommerce/src/Blocks/BlockTypes/CheckoutOrderSummaryBlock.php#L75-L81",
@@ -8310,7 +8360,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^0-9a-zA-Z\\.]+/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/woocommerce/woocommerce/blob/a18ba0148e11d217e8a1dbbd2f665a0d58ce1a42/plugins/woocommerce/src/Blocks/Utils/Utils.php#L25-L31",
@@ -8465,7 +8520,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^0-9a-zA-Z\\.]+/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/woocommerce/woocommerce/blob/a18ba0148e11d217e8a1dbbd2f665a0d58ce1a42/plugins/woocommerce/src/Blocks/Utils/Utils.php#L26-L32",
@@ -10294,7 +10354,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(?<=\\[).*(?=\\])/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/woocommerce/woocommerce/blob/a18ba0148e11d217e8a1dbbd2f665a0d58ce1a42/plugins/woocommerce/src/StoreApi/Authentication.php#L457-L463",

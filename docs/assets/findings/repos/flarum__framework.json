@@ -884,7 +884,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(?:[^“\"]|^)\\B#(?<slug>[-_\\p{L}\\p{N}\\p{M}\\x{200C}\\x{200D}]*[_\\p{L}\\p{N}\\p{M}\\x{200C}\\x{200D}])(?![_\\p{L}\\p{N}\\p{M}\\x{200C}\\x{200D}])/u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/flarum/framework/blob/be84a4ea4792a8705e261ca15c625da9eb5271b2/extensions/mentions/src/ConfigureMentions.php#L32-L38",

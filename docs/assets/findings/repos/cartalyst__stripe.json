@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\,/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/cartalyst/stripe/blob/ad1b78d697dcb2f322c5b126b55550bb84e64db8/src/AmountConverter.php#L30-L36",
@@ -149,7 +154,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/([^0-9\\.\\-])/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/cartalyst/stripe/blob/ad1b78d697dcb2f322c5b126b55550bb84e64db8/src/AmountConverter.php#L32-L38",

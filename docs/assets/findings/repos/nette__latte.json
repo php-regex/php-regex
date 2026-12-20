@@ -285,7 +285,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-d-dollar-end-only/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#^[a-z]#i",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/nette/latte/blob/c969a0bf5fac42760524df7b83e9ff225cda23c8/src/Latte/Compiler/TemplateParser.php#L457-L463",

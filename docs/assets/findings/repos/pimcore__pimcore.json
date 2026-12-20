@@ -2193,7 +2193,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[^\\w]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/pimcore/pimcore/blob/8a63db55200ea62df53c5454b39dbdd8a7f8fbe0/lib/Workflow/Dumper/GraphvizDumper.php#L217-L223",

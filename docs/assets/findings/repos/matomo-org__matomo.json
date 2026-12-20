@@ -1429,7 +1429,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\w+\\.\\w+/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/matomo-org/matomo/blob/5fad0eb8f3f6b0b77b55754fbffe4fb05b5f8511/core/Twig.php#L689-L695",
@@ -1570,12 +1575,17 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 7 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 7 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\[?([\\w_]+)\\]?$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/matomo-org/matomo/blob/5fad0eb8f3f6b0b77b55754fbffe4fb05b5f8511/libs/HTML/QuickForm2/Renderer/Smarty.php#L263-L269",
@@ -1742,7 +1752,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#(^[0-9])#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/matomo-org/matomo/blob/5fad0eb8f3f6b0b77b55754fbffe4fb05b5f8511/libs/Zend/Session/Namespace.php#L117-L123",
@@ -1893,7 +1908,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "@^([^/]+)[/]?([^#]*)[#]?(.*)$@",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/matomo-org/matomo/blob/5fad0eb8f3f6b0b77b55754fbffe4fb05b5f8511/plugins/Actions/ArchivingHelper.php#L1152-L1158",
@@ -1986,13 +2006,6 @@
                     "message": "Character class \"[^(\\x00-\\x7F)]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: '(' (covered by range '\\x00'-'\\x7F'), ')' (covered by range '\\x00'-'\\x7F')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"(\" at offset 2 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
-                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,

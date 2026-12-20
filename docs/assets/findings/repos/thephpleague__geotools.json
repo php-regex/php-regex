@@ -448,7 +448,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(\\-?[0-9]{1,2})\\D+([0-9]{1,2}\\.?\\d*)[, ] ?(\\-?[0-9]{1,3})\\D+([0-9]{1,2}\\.?\\d*)$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/thephpleague/geotools/blob/6aebc99f7b7dc8b928f815fa1db0217720def3ee/src/Coordinate/Coordinate.php#L220-L226",

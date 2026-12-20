@@ -1,7 +1,7 @@
 {
     "repo": "wikimedia/mediawiki",
     "github": "wikimedia/mediawiki",
-    "sha": "53f137e9598b1dd2e32b58d03ef91f254f01bc8a",
+    "sha": "7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/ExternalLinks/LinkFilter.php#L137-L143",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/ExternalLinks/LinkFilter.php#L137-L143",
             "snippet": [
                 {
                     "number": 137,
@@ -121,10 +121,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(\\d+)\\.(\\d+).*/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Installer/WebInstallerReleaseNotes.php#L16-L22",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Installer/WebInstallerReleaseNotes.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,
@@ -291,7 +296,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/JobQueue/JobRunner.php#L600-L606",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/JobQueue/JobRunner.php#L600-L606",
             "snippet": [
                 {
                     "number": 600,
@@ -462,7 +467,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Language/Converters/MniConverter.php#L81-L87",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Language/Converters/MniConverter.php#L81-L87",
             "snippet": [
                 {
                     "number": 81,
@@ -605,7 +610,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Language/Language.php#L3060-L3066",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Language/Language.php#L3060-L3066",
             "snippet": [
                 {
                     "number": 3060,
@@ -860,7 +865,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Language/Language.php#L3089-L3095",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Language/Language.php#L3089-L3095",
             "snippet": [
                 {
                     "number": 3089,
@@ -952,10 +957,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\d+=/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Language/Language.php#L4331-L4337",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Language/Language.php#L4331-L4337",
             "snippet": [
                 {
                     "number": 4331,
@@ -1086,7 +1096,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Languages/LanguageFi.php#L30-L36",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Languages/LanguageFi.php#L30-L36",
             "snippet": [
                 {
                     "number": 30,
@@ -1244,7 +1254,7 @@
                 "limit": 100000
             },
             "subject": "<H1!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!>",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/OutputTransform/Stages/HandleSectionLinks.php#L24-L30",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/OutputTransform/Stages/HandleSectionLinks.php#L24-L30",
             "snippet": [
                 {
                     "number": 24,
@@ -1605,7 +1615,7 @@
                 "limit": 100000
             },
             "subject": "<STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE>!",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Parser/BlockLevelPass.php#L369-L375",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Parser/BlockLevelPass.php#L369-L375",
             "snippet": [
                 {
                     "number": 369,
@@ -1832,7 +1842,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Parser/CoreParserFunctions.php#L2070-L2076",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Parser/CoreParserFunctions.php#L2070-L2076",
             "snippet": [
                 {
                     "number": 2070,
@@ -1927,7 +1937,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Parser/Parser.php#L1775-L1781",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Parser/Parser.php#L1775-L1781",
             "snippet": [
                 {
                     "number": 1775,
@@ -2013,6 +2023,13 @@
             "issues": [
                 {
                     "level": "warn",
+                    "rule": "regex.lint.charclass.suspiciousRange",
+                    "message": "Suspicious ASCII range \"0-A\" at offset 94 includes punctuation between \"0\" and \"A\" in ASCII order.",
+                    "hint": "Use separate ranges for the digits and letters: [0-9A].",
+                    "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
+                },
+                {
+                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in group \"(?:[:/?#].*|)\" has an empty alternative at offset 126.",
                     "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
@@ -2022,7 +2039,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Parser/Parser.php#L2218-L2224",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Parser/Parser.php#L2218-L2224",
             "snippet": [
                 {
                     "number": 2218,
@@ -2144,7 +2161,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Parser/Parser.php#L5741-L5747",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Parser/Parser.php#L5741-L5747",
             "snippet": [
                 {
                     "number": 5741,
@@ -2239,7 +2256,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Parser/Sanitizer.php#L44-L50",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Parser/Sanitizer.php#L44-L50",
             "snippet": [
                 {
                     "number": 44,
@@ -2338,10 +2355,15 @@
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\n\t\t\t\t\\s|      # general whitespace\n\t\t\t\t­|               # SOFT HYPHEN\n\t\t\t\t͏|               # COMBINING GRAPHEME JOINER\n\t\t\t\t؜|               # ARABIC LETTER MARK\n\t\t\t\t[ᅟ-ᅠ]|    # HANGUL CHOSEONG FILLER..\n\t\t\t\t\t\t\t# HANGUL JUNGSEONG FILLER\n\t\t\t\t[឴-឵]|    # KHMER VOWEL INHERENT AQ..\n\t\t\t\t\t\t\t# KHMER VOWEL INHERENT AA\n\t\t\t\t[᠋-᠍]|    # MONGOLIAN FREE VARIATION SELECTOR ONE..\n\t\t\t\t\t\t\t# MONGOLIAN FREE VARIATION SELECTOR THREE\n\t\t\t\t᠎|               # MONGOLIAN VOWEL SEPARATOR\n\t\t\t\t[​-‏]|    # ZERO WIDTH SPACE..\n\t\t\t\t\t\t\t# RIGHT-TO-LEFT MARK\n\t\t\t\t[‪-‮]|    # LEFT-TO-RIGHT EMBEDDING..\n\t\t\t\t\t\t\t# RIGHT-TO-LEFT OVERRIDE\n\t\t\t\t[⁠-⁤]|    # WORD JOINER..\n\t\t\t\t\t\t\t# INVISIBLE PLUS\n\t\t\t\t⁥|               # <reserved-2065>\n\t\t\t\t[⁦-⁯]|    # LEFT-TO-RIGHT ISOLATE..\n\t\t\t\t\t\t\t# NOMINAL DIGIT SHAPES\n\t\t\t\tㅤ|               # HANGUL FILLER\n\t\t\t\t[︀-️]|    # VARIATION SELECTOR-1..\n\t\t\t\t\t\t\t# VARIATION SELECTOR-16\n\t\t\t\t﻿|               # ZERO WIDTH NO-BREAK SPACE\n\t\t\t\tﾠ|               # HALFWIDTH HANGUL FILLER\n\t\t\t\t[￰-￸]|    # <reserved-FFF0>..\n\t\t\t\t\t\t\t# <reserved-FFF8>\n\t\t\t\t[𛲠-𛲣]|  # SHORTHAND FORMAT LETTER OVERLAP..\n\t\t\t\t\t\t\t# SHORTHAND FORMAT UP STEP\n\t\t\t\t[𝅳-𝅺]|  # MUSICAL SYMBOL BEGIN BEAM..\n\t\t\t\t\t\t\t# MUSICAL SYMBOL END PHRASE\n\t\t\t\t󠀀|              # <reserved-E0000>\n\t\t\t\t󠀁|              # LANGUAGE TAG\n\t\t\t\t[󠀂-󠀟]|  # <reserved-E0002>..\n\t\t\t\t\t\t\t# <reserved-E001F>\n\t\t\t\t[󠀠-󠁿]|  # TAG SPACE..\n\t\t\t\t\t\t\t# CANCEL TAG\n\t\t\t\t[󠂀-󠃿]|  # <reserved-E0080>..\n\t\t\t\t\t\t\t# <reserved-E00FF>\n\t\t\t\t[󠄀-󠇯]|  # VARIATION SELECTOR-17..\n\t\t\t\t\t\t\t# VARIATION SELECTOR-256\n\t\t\t\t[󠇰-󠿿]|  # <reserved-E01F0>..\n\t\t\t\t\t\t\t# <reserved-E0FFF>\n\t\t\t\t/xu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Parser/Sanitizer.php#L94-L100",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Parser/Sanitizer.php#L94-L100",
             "snippet": [
                 {
                     "number": 94,
@@ -2436,7 +2458,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Parser/Sanitizer.php#L572-L578",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Parser/Sanitizer.php#L572-L578",
             "snippet": [
                 {
                     "number": 572,
@@ -2591,7 +2613,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Parser/Sanitizer.php#L1090-L1096",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Parser/Sanitizer.php#L1090-L1096",
             "snippet": [
                 {
                     "number": 1090,
@@ -2763,10 +2785,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "!^([^:]+:)(//[^/]+)?(.*)$!D",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Parser/Sanitizer.php#L1920-L1926",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Parser/Sanitizer.php#L1920-L1926",
             "snippet": [
                 {
                     "number": 1920,
@@ -2957,22 +2984,22 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 5 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 5 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 18 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 18 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Rest/Router.php#L36-L42",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Rest/Router.php#L36-L42",
             "snippet": [
                 {
                     "number": 36,
@@ -3179,7 +3206,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Search/SearchHighlighter.php#L403-L409",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Search/SearchHighlighter.php#L403-L409",
             "snippet": [
                 {
                     "number": 403,
@@ -3298,7 +3325,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Search/SearchHighlighter.php#L487-L493",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Search/SearchHighlighter.php#L487-L493",
             "snippet": [
                 {
                     "number": 487,
@@ -3448,7 +3475,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Title/Title.php#L2206-L2212",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Title/Title.php#L2206-L2212",
             "snippet": [
                 {
                     "number": 2206,
@@ -3651,7 +3678,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Title/TitleValue.php#L187-L193",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Title/TitleValue.php#L187-L193",
             "snippet": [
                 {
                     "number": 187,
@@ -3807,7 +3834,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Upload/UploadVerification.php#L361-L367",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Upload/UploadVerification.php#L361-L367",
             "snippet": [
                 {
                     "number": 361,
@@ -4023,7 +4050,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Upload/UploadVerification.php#L367-L373",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Upload/UploadVerification.php#L367-L373",
             "snippet": [
                 {
                     "number": 367,
@@ -4243,7 +4270,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Upload/UploadVerification.php#L373-L379",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Upload/UploadVerification.php#L373-L379",
             "snippet": [
                 {
                     "number": 373,
@@ -4439,7 +4466,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Upload/UploadVerification.php#L852-L858",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Upload/UploadVerification.php#L852-L858",
             "snippet": [
                 {
                     "number": 852,
@@ -4603,7 +4630,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Upload/UploadVerification.php#L863-L869",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Upload/UploadVerification.php#L863-L869",
             "snippet": [
                 {
                     "number": 863,
@@ -4767,7 +4794,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/Upload/UploadVerification.php#L903-L909",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/Upload/UploadVerification.php#L903-L909",
             "snippet": [
                 {
                     "number": 903,
@@ -4934,7 +4961,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/libs/Leximorph/Handler/Overrides/Grammar/GrammarFi.php#L37-L43",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/libs/Leximorph/Handler/Overrides/Grammar/GrammarFi.php#L37-L43",
             "snippet": [
                 {
                     "number": 37,
@@ -5070,7 +5097,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \" <!ENTITY ! \\\"&amp;\\\">\" x n . \"!\" Replayed on PCRE2 10.49: preg_match fails from length 261 (backtrack_limit 100000, JIT off). The risky part is: \\s*<!ENTITY\\s+\\S+\\s+(?:\"(?:&[^\"%&;]{1,64};|(?:[^\"%&]|&amp;|&quot;){0,255})\"|'(?:&[^'%&;]{1,64};|(?:[^'%&]|&amp;|&apos;){0,255})')\\s*>|\\s*<!--(?:[^\\-]|-[^\\-])*-->|\\s*<!ATTLIST svg xmlns:xlink CDATA #FIXED \"http:\\/\\/www.w3.org\\/1999\\/xlink\"> Hotspot offsets: 4-241 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \" <!ENTITY ! \\\"&amp;\\\">\" x n . \"!\" Replayed on PCRE2 10.49: preg_match fails from length 261 (backtrack_limit 100000, JIT off). The risky part is: \\s*<!ENTITY\\s+\\S+\\s+(?:\"(?:&[^\"%&;]{1,64};|(?:[^\"%&]|&amp;|&quot;){0,255})\"|'(?:&[^'%&;]{1,64};|(?:[^'%&]|&amp;|&apos;){0,255})')\\s*>|\\s*<!--(?:[^-]|-[^-])*-->|\\s*<!ATTLIST svg xmlns:xlink CDATA #FIXED \"http:\\/\\/www.w3.org\\/1999\\/xlink\"> Hotspot offsets: 4-241 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -5113,7 +5140,7 @@
                 "limit": 100000
             },
             "subject": " <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\">!",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/libs/Mime/XmlTypeCheck.php#L437-L443",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/libs/Mime/XmlTypeCheck.php#L437-L443",
             "snippet": [
                 {
                     "number": 437,
@@ -5230,7 +5257,7 @@
                 "limit": 100000
             },
             "subject": "{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/libs/Rdbms/Database/DatabasePostgres.php#L616-L622",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/libs/Rdbms/Database/DatabasePostgres.php#L616-L622",
             "snippet": [
                 {
                     "number": 616,
@@ -5445,7 +5472,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/libs/Rdbms/Database/Position/MySQLPrimaryPos.php#L267-L273",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/libs/Rdbms/Database/Position/MySQLPrimaryPos.php#L267-L273",
             "snippet": [
                 {
                     "number": 267,
@@ -5672,7 +5699,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/includes/libs/Rdbms/Platform/PostgresPlatform.php#L236-L242",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/includes/libs/Rdbms/Platform/PostgresPlatform.php#L236-L242",
             "snippet": [
                 {
                     "number": 236,
@@ -5839,7 +5866,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/53f137e9598b1dd2e32b58d03ef91f254f01bc8a/maintenance/storage/trackBlobs.php#L116-L122",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/7dcf0cf7fdce6fef01cee8af92717fa8b19f68ca/maintenance/storage/trackBlobs.php#L116-L122",
             "snippet": [
                 {
                     "number": 116,

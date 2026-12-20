@@ -28,8 +28,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\t\" at offset 8 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\t\" at offset 8 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -191,8 +191,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\t\" at offset 4 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\t\" at offset 4 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
@@ -1444,7 +1444,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "{(\\s*<pre>.+?</pre>)}s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/yiisoft/yii/blob/e335defbfa3c4b1b21dcca8936652a862b63a03f/build/commands/markdown/MarkdownParser.php#L43-L49",
@@ -1603,7 +1608,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^(\\s*<p>\\s*)([a-z]+):\\s*/xi",
+                "optimized": "/^(\\s*<p>\\s*)([a-z]+):\\s*/i",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -1958,7 +1963,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "{(\\s*<pre>.+?</pre>)}s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/yiisoft/yii/blob/e335defbfa3c4b1b21dcca8936652a862b63a03f/docs/viewer/components/MarkdownParser.php#L50-L56",
@@ -2117,7 +2127,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^(\\s*<p>\\s*)([^:]+):\\s*/xi",
+                "optimized": "/^(\\s*<p>\\s*)([^:]+):\\s*/i",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -2703,9 +2713,10 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\s+\\[[^\\]]+\\]\\.(\\[[^\\]]+])/i",
+                "optimized": "/\\s+\\[[^\\]]+\\]\\.(\\[[^\\]]+])/",
                 "changes": [
-                    "Wrote a character without a backslash it does not need."
+                    "Wrote a character without a backslash it does not need.",
+                    "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
@@ -3255,7 +3266,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/([^<]*)<([^>]*)>/u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/yiisoft/yii/blob/e335defbfa3c4b1b21dcca8936652a862b63a03f/framework/logging/CEmailLogRoute.php#L84-L90",
@@ -4100,7 +4116,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "{(\\s*<pre>.+?</pre>)}s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/yiisoft/yii/blob/e335defbfa3c4b1b21dcca8936652a862b63a03f/framework/vendors/markdown/markdown.php#L1129-L1135",
@@ -4246,8 +4267,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 54 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 54 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -5172,8 +5193,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 6 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 6 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -5575,7 +5596,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\s*([\"'].*[^\\\\][\"'])\\s*:\\s*(\\S.*),?$/Us",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/yiisoft/yii/blob/e335defbfa3c4b1b21dcca8936652a862b63a03f/framework/web/helpers/CJSON.php#L519-L525",
@@ -5802,7 +5828,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^\\s*(\\w+)\\s*:\\s*(\\S.*),?$/Us",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/yiisoft/yii/blob/e335defbfa3c4b1b21dcca8936652a862b63a03f/framework/web/helpers/CJSON.php#L529-L535",
@@ -6341,7 +6372,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/((\\w+)\\s*=\\s*(\\w+))/i",
+                "optimized": "/((\\w+)\\s*=\\s*(\\w+))/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -6778,8 +6809,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"_\" at offset 6 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"_\" at offset 6 is covered by \"\\w\".",
+                    "hint": "Remove \"_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],

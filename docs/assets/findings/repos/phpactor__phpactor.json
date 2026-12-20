@@ -1,7 +1,7 @@
 {
     "repo": "phpactor/phpactor",
     "github": "phpactor/phpactor",
-    "sha": "03da9b83c09f2106bdfc0e618a7873b8287815cc",
+    "sha": "8244fb37b2433e5e70d0f432a959c8b297b94455",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -44,7 +44,7 @@
                 "limit": 100000
             },
             "subject": "class !extends !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!{",
-            "permalink": "https://github.com/phpactor/phpactor/blob/03da9b83c09f2106bdfc0e618a7873b8287815cc/lib/Completion/Bridge/TolerantParser/CompletionContext.php#L262-L268",
+            "permalink": "https://github.com/phpactor/phpactor/blob/8244fb37b2433e5e70d0f432a959c8b297b94455/lib/Completion/Bridge/TolerantParser/CompletionContext.php#L262-L268",
             "snippet": [
                 {
                     "number": 262,
@@ -299,15 +299,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\t\" at offset 10 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\t\" at offset 10 is covered by \"\\s\".",
+                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpactor/phpactor/blob/03da9b83c09f2106bdfc0e618a7873b8287815cc/lib/Completion/Bridge/TolerantParser/WorseReflection/DoctrineAnnotationCompletor.php#L134-L140",
+            "permalink": "https://github.com/phpactor/phpactor/blob/8244fb37b2433e5e70d0f432a959c8b297b94455/lib/Completion/Bridge/TolerantParser/WorseReflection/DoctrineAnnotationCompletor.php#L134-L140",
             "snippet": [
                 {
                     "number": 134,
@@ -465,19 +465,12 @@
                     "message": "Character class \"[ \\t\\x0d\\n\\r\\f]\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: '\\x0D' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\x0d\" at offset 4 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
-                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpactor/phpactor/blob/03da9b83c09f2106bdfc0e618a7873b8287815cc/lib/Completion/Core/Util/OffsetHelper.php#L9-L15",
+            "permalink": "https://github.com/phpactor/phpactor/blob/8244fb37b2433e5e70d0f432a959c8b297b94455/lib/Completion/Core/Util/OffsetHelper.php#L9-L15",
             "snippet": [
                 {
                     "number": 9,
@@ -612,15 +605,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\_\" at offset 21 is a duplicate that adds no new match.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\_\" at offset 21 is covered by \"\\w\".",
+                    "hint": "Remove \"\\_\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpactor/phpactor/blob/03da9b83c09f2106bdfc0e618a7873b8287815cc/lib/Extension/LanguageServerPhpCsFixer/Provider/PhpCsFixerDiagnosticsProvider.php#L175-L181",
+            "permalink": "https://github.com/phpactor/phpactor/blob/8244fb37b2433e5e70d0f432a959c8b297b94455/lib/Extension/LanguageServerPhpCsFixer/Provider/PhpCsFixerDiagnosticsProvider.php#L175-L181",
             "snippet": [
                 {
                     "number": 175,
@@ -779,7 +772,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpactor/phpactor/blob/03da9b83c09f2106bdfc0e618a7873b8287815cc/lib/Extension/WorseReflection/Documentor/DiagnosticDocumentor.php#L54-L60",
+            "permalink": "https://github.com/phpactor/phpactor/blob/8244fb37b2433e5e70d0f432a959c8b297b94455/lib/Extension/WorseReflection/Documentor/DiagnosticDocumentor.php#L54-L60",
             "snippet": [
                 {
                     "number": 54,
@@ -970,7 +963,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpactor/phpactor/blob/03da9b83c09f2106bdfc0e618a7873b8287815cc/lib/Indexer/Util/PhpNameMatcher.php#L12-L18",
+            "permalink": "https://github.com/phpactor/phpactor/blob/8244fb37b2433e5e70d0f432a959c8b297b94455/lib/Indexer/Util/PhpNameMatcher.php#L12-L18",
             "snippet": [
                 {
                     "number": 12,

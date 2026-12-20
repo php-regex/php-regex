@@ -581,7 +581,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/@empty(?!\\s*\\()/Uxi",
+                "optimized": "/@empty(?!\\s*\\()/Ui",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]

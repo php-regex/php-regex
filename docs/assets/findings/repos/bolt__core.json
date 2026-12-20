@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/{([\\w]+)}/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/bolt/core/blob/19ed188f259079fe64d47b445c6c519779f3294a/src/DataFixtures/ContentFixtures.php#L273-L279",
@@ -177,7 +182,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/{([\\w]+)}/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/bolt/core/blob/19ed188f259079fe64d47b445c6c519779f3294a/src/Utils/ContentHelper.php#L125-L131",
@@ -328,7 +338,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/{([\\w]+)}/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/bolt/core/blob/19ed188f259079fe64d47b445c6c519779f3294a/src/Utils/ContentHelper.php#L204-L210",
@@ -479,7 +494,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/<!--(.*)-->/Us",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/bolt/core/blob/19ed188f259079fe64d47b445c6c519779f3294a/src/Widget/Injector/QueueProcessor.php#L28-L34",

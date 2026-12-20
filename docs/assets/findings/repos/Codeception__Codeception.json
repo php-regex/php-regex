@@ -1,7 +1,7 @@
 {
     "repo": "Codeception/Codeception",
     "github": "Codeception/Codeception",
-    "sha": "989229001d6f27177e68f2dfeb8b656a00613578",
+    "sha": "cfdfe8f4245b5ed47dd5a7f61b617d994fda38a3",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Codeception/Codeception/blob/989229001d6f27177e68f2dfeb8b656a00613578/src/Codeception/Lib/Generator/GherkinSnippets.php#L119-L125",
+            "permalink": "https://github.com/Codeception/Codeception/blob/cfdfe8f4245b5ed47dd5a7f61b617d994fda38a3/src/Codeception/Lib/Generator/GherkinSnippets.php#L119-L125",
             "snippet": [
                 {
                     "number": 119,
@@ -189,7 +189,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Codeception/Codeception/blob/989229001d6f27177e68f2dfeb8b656a00613578/src/Codeception/Lib/Parser.php#L147-L153",
+            "permalink": "https://github.com/Codeception/Codeception/blob/cfdfe8f4245b5ed47dd5a7f61b617d994fda38a3/src/Codeception/Lib/Parser.php#L147-L153",
             "snippet": [
                 {
                     "number": 147,
@@ -337,7 +337,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Codeception/Codeception/blob/989229001d6f27177e68f2dfeb8b656a00613578/src/Codeception/Lib/Parser.php#L153-L159",
+            "permalink": "https://github.com/Codeception/Codeception/blob/cfdfe8f4245b5ed47dd5a7f61b617d994fda38a3/src/Codeception/Lib/Parser.php#L153-L159",
             "snippet": [
                 {
                     "number": 153,
@@ -480,7 +480,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Codeception/Codeception/blob/989229001d6f27177e68f2dfeb8b656a00613578/src/Codeception/Subscriber/Console.php#L733-L739",
+            "permalink": "https://github.com/Codeception/Codeception/blob/cfdfe8f4245b5ed47dd5a7f61b617d994fda38a3/src/Codeception/Subscriber/Console.php#L733-L739",
             "snippet": [
                 {
                     "number": 733,

@@ -41,7 +41,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\;[\\r]*\\n/i",
+                "optimized": "/\\;[\\r]*\\n/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -1667,7 +1667,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/<(.+?)[\\s]*\\/?[\\s]*>/s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/FOSSBilling/FOSSBilling/blob/41606aaff1ff4fe16f39db37bf90378c1d5f164f/src/modules/Theme/Model/Theme.php#L180-L186",

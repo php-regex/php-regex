@@ -34,7 +34,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\s/iS",
+                "optimized": "/\\s/S",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -169,7 +169,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\s/iS",
+                "optimized": "/\\s/S",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -304,7 +304,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/[\\s{}()<>\\[\\]]/i",
+                "optimized": "/[\\s{}()<>\\[\\]]/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]

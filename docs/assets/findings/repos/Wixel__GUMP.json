@@ -505,7 +505,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(\\d[\\s-]?)?[\\(\\[\\s-]{0,2}?\\d{3}[\\)\\]\\s-]{0,2}?\\d{3}[\\s-]?\\d{4}$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/Wixel/GUMP/blob/a54df210589c814c6c4f1d2d9f2de9ab79abd5eb/gump.class.php#L1956-L1962",
@@ -760,7 +765,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/['\";]/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/Wixel/GUMP/blob/a54df210589c814c6c4f1d2d9f2de9ab79abd5eb/gump.class.php#L2144-L2150",
@@ -883,7 +893,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/--/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/Wixel/GUMP/blob/a54df210589c814c6c4f1d2d9f2de9ab79abd5eb/gump.class.php#L2145-L2151",
@@ -1006,7 +1021,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\/\\*/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/Wixel/GUMP/blob/a54df210589c814c6c4f1d2d9f2de9ab79abd5eb/gump.class.php#L2146-L2152",
@@ -1129,7 +1149,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\*\\//",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/Wixel/GUMP/blob/a54df210589c814c6c4f1d2d9f2de9ab79abd5eb/gump.class.php#L2147-L2153",

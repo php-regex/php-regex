@@ -54,7 +54,12 @@
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": ",^(?<host>(\\[.*]|[^:])*)(:(?<port>[^/?#]*))?$,",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": {
                 "prefix": "",
                 "pump": "[]]",
@@ -687,7 +692,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(?<expression>\\{[^}]*})/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/thephpleague/uri/blob/07d37467c177c60c7845e3597073361c561d7c59/UriTemplate/Template.php#L48-L54",
@@ -846,7 +856,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^[a-z0-9]([a-z0-9-]{0,30})[a-z0-9]$/i",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/thephpleague/uri/blob/07d37467c177c60c7845e3597073361c561d7c59/Urn.php#L73-L79",

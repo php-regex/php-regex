@@ -11,7 +11,7 @@ findings_warn: 4
 findings_php: "8.1"
 findings_pcre: "10.39"
 findings_committed: 2025-06-25
-findings_rank: 115
+findings_rank: 114
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "{^\\xEF\\xBB\\xBF|\\x1A}"
@@ -43,4 +43,4 @@ finding_card: "<div class=\"pg-finding-head\"><a class=\"pg-finding-avatar\" hre
 				)
 			)
 			&gt;
-			&#125;xi</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/duplicate-character-class-elements/">regex.lint.charclass.duplicateChars</a> <span class="finding-row-message">Character class element &quot;_&quot; at offset 54 is a duplicate that adds no new match.</span></li></ul></li></ol></section>
+			&#125;xi</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/duplicate-character-class-elements/">regex.lint.charclass.duplicateChars</a> <span class="finding-row-message">Character class element &quot;_&quot; at offset 54 is covered by &quot;\w&quot;.</span></li></ul></li></ol></section>

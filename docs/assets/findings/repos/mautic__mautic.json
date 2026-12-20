@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "~^[0-9a-z].*://(.*?)(:[0-9]+)?(/?|/\\S+)$~iu",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mautic/mautic/blob/5e4837c2c56e95c5766a2e238d000b8724de8397/app/bundles/ApiBundle/Form/Validator/Constraints/OAuthCallbackValidator.php#L10-L16",
@@ -281,7 +286,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/^(((?!-))(xn--|_)?[a-z0-9\\-]{0,61}[a-z0-9]\\.)*(xn--)?([a-z0-9][a-z0-9\\-]{0,60}|[a-z0-9\\-]{1,30}\\.[a-z]{2,})$/",
+                "optimized": "/^(((?!-))(xn--|_)?[a-z0-9-]{0,61}[a-z0-9]\\.)*(xn--)?([a-z0-9][a-z0-9-]{0,60}|[a-z0-9-]{1,30}\\.[a-z]{2,})$/",
                 "changes": [
                     "Removed a quantifier that repeats once."
                 ]
@@ -2172,7 +2177,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^.*?[a-zA-Z0-9}\\/]$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mautic/mautic/blob/5e4837c2c56e95c5766a2e238d000b8724de8397/app/bundles/CoreBundle/Helper/UrlHelper.php#L258-L264",
@@ -2622,7 +2632,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/&#153;/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mautic/mautic/blob/5e4837c2c56e95c5766a2e238d000b8724de8397/app/bundles/EmailBundle/Helper/PlainTextHelper.php#L84-L90",
@@ -2745,7 +2760,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/&#151;/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mautic/mautic/blob/5e4837c2c56e95c5766a2e238d000b8724de8397/app/bundles/EmailBundle/Helper/PlainTextHelper.php#L85-L91",
@@ -9472,7 +9492,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^{.*?}$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mautic/mautic/blob/5e4837c2c56e95c5766a2e238d000b8724de8397/app/bundles/PageBundle/Model/TrackableModel.php#L442-L448",

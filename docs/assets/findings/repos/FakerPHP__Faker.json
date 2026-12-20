@@ -24,6 +24,13 @@
                     "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.suspiciousRange",
+                    "message": "Suspicious ASCII range \",-:\" at offset 3 takes in digits between \",\" and \":\" in ASCII order.",
+                    "hint": "If the hyphen is meant as itself, escape it: \",\\-:\".",
+                    "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
                 }
             ],
             "rewrite": {
@@ -563,6 +570,13 @@
             "location": "via $pattern",
             "level": "warn",
             "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"^([1-9]{1}[0-9]{2}[0,1,4,5,9]{1})\" matches whatever follows it, and \"([1-9]{1}[0-9]{2}[0,1,4,5,9]{1}-[0-9]{3})+$\" whatever precedes it.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"^(?:([1-9]{1}[0-9]{2}[0,1,4,5,9]{1})|([1-9]{1}[0-9]{2}[0,1,4,5,9]{1}-[0-9]{3})+)$\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",

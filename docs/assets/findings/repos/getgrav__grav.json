@@ -1991,7 +1991,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "%[^:/@?&=#]+%uD",
+                "optimized": "%[^:/@?&=#]+%u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -2681,7 +2681,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "%[^:/@?&=#]+%uD",
+                "optimized": "%[^:/@?&=#]+%u",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -2952,7 +2952,13 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^---\\n(.+?)\\n---\\n*(.*)$/us",
+                "changes": [
+                    "Wrote a quantifier in its short form.",
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/getgrav/grav/blob/4adfc56ed8dc6847ff564662d6d72b802db71cf9/system/src/Grav/Framework/File/Formatter/MarkdownFormatter.php#L125-L131",

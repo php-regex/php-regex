@@ -336,7 +336,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^([a-zA-Z0-9-._~!$&\\'()*+,;=]|%[[:xdigit:]]{2}){1,254}$/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/laminas/laminas-validator/blob/98fb22b3965c322f5087856dcc4a702c3e3b0b70/src/Hostname.php#L2013-L2019",
@@ -531,7 +536,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^([01]{8}\\.){3}[01]{8}\\z/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/laminas/laminas-validator/blob/98fb22b3965c322f5087856dcc4a702c3e3b0b70/src/Ip.php#L112-L118",
@@ -706,7 +716,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^([0-9]{3}\\.){3}[0-9]{3}\\z/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/laminas/laminas-validator/blob/98fb22b3965c322f5087856dcc4a702c3e3b0b70/src/Ip.php#L121-L127",

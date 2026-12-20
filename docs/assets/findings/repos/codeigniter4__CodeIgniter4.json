@@ -1,7 +1,7 @@
 {
     "repo": "codeigniter4/CodeIgniter4",
     "github": "codeigniter4/CodeIgniter4",
-    "sha": "bd280e656ed450dfec6e83d849d0684b22e64c6c",
+    "sha": "74a349c0d7e464d001efbf666fe40798641bbcfc",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/bd280e656ed450dfec6e83d849d0684b22e64c6c/preload.php#L89-L95",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/74a349c0d7e464d001efbf666fe40798641bbcfc/preload.php#L89-L95",
             "snippet": [
                 {
                     "number": 89,
@@ -180,7 +180,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/bd280e656ed450dfec6e83d849d0684b22e64c6c/system/Commands/Encryption/GenerateKey.php#L185-L191",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/74a349c0d7e464d001efbf666fe40798641bbcfc/system/Commands/Encryption/GenerateKey.php#L185-L191",
             "snippet": [
                 {
                     "number": 185,
@@ -403,7 +403,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/bd280e656ed450dfec6e83d849d0684b22e64c6c/system/Database/OCI8/Connection.php#L257-L263",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/74a349c0d7e464d001efbf666fe40798641bbcfc/system/Database/OCI8/Connection.php#L257-L263",
             "snippet": [
                 {
                     "number": 257,
@@ -555,7 +555,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/bd280e656ed450dfec6e83d849d0684b22e64c6c/system/Debug/Toolbar.php#L524-L530",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/74a349c0d7e464d001efbf666fe40798641bbcfc/system/Debug/Toolbar.php#L524-L530",
             "snippet": [
                 {
                     "number": 524,
@@ -694,7 +694,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/bd280e656ed450dfec6e83d849d0684b22e64c6c/system/HTTP/RequestTrait.php#L334-L340",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/74a349c0d7e464d001efbf666fe40798641bbcfc/system/HTTP/RequestTrait.php#L334-L340",
             "snippet": [
                 {
                     "number": 334,
@@ -872,7 +872,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/bd280e656ed450dfec6e83d849d0684b22e64c6c/system/Helpers/inflector_helper.php#L33-L39",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/74a349c0d7e464d001efbf666fe40798641bbcfc/system/Helpers/inflector_helper.php#L33-L39",
             "snippet": [
                 {
                     "number": 33,
@@ -1012,10 +1012,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#^(\\w+:)?//#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/bd280e656ed450dfec6e83d849d0684b22e64c6c/system/Helpers/url_helper.php#L156-L162",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/74a349c0d7e464d001efbf666fe40798641bbcfc/system/Helpers/url_helper.php#L156-L162",
             "snippet": [
                 {
                     "number": 156,
@@ -1163,10 +1168,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#^(\\w+:)?//#",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/bd280e656ed450dfec6e83d849d0684b22e64c6c/system/Helpers/url_helper.php#L187-L193",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/74a349c0d7e464d001efbf666fe40798641bbcfc/system/Helpers/url_helper.php#L187-L193",
             "snippet": [
                 {
                     "number": 187,
@@ -1317,7 +1327,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/bd280e656ed450dfec6e83d849d0684b22e64c6c/system/ThirdParty/Kint/Parser/ColorPlugin.php#L57-L63",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/74a349c0d7e464d001efbf666fe40798641bbcfc/system/ThirdParty/Kint/Parser/ColorPlugin.php#L57-L63",
             "snippet": [
                 {
                     "number": 57,
@@ -1532,7 +1542,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/bd280e656ed450dfec6e83d849d0684b22e64c6c/system/ThirdParty/Kint/Parser/FsPathPlugin.php#L53-L59",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/74a349c0d7e464d001efbf666fe40798641bbcfc/system/ThirdParty/Kint/Parser/FsPathPlugin.php#L53-L59",
             "snippet": [
                 {
                     "number": 53,
@@ -1632,7 +1642,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/bd280e656ed450dfec6e83d849d0684b22e64c6c/system/ThirdParty/Kint/Renderer/Rich/CallablePlugin.php#L72-L78",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/74a349c0d7e464d001efbf666fe40798641bbcfc/system/ThirdParty/Kint/Renderer/Rich/CallablePlugin.php#L72-L78",
             "snippet": [
                 {
                     "number": 72,
@@ -1788,10 +1798,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#<.+?>#s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/bd280e656ed450dfec6e83d849d0684b22e64c6c/system/Typography/Typography.php#L106-L112",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/74a349c0d7e464d001efbf666fe40798641bbcfc/system/Typography/Typography.php#L106-L112",
             "snippet": [
                 {
                     "number": 106,
@@ -1923,10 +1938,15 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#\\{.+?\\}#s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/bd280e656ed450dfec6e83d849d0684b22e64c6c/system/Typography/Typography.php#L110-L116",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/74a349c0d7e464d001efbf666fe40798641bbcfc/system/Typography/Typography.php#L110-L116",
             "snippet": [
                 {
                     "number": 110,
@@ -2076,7 +2096,7 @@
                 "limit": 100000
             },
             "subject": "<!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!<>",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/bd280e656ed450dfec6e83d849d0684b22e64c6c/system/Typography/Typography.php#L128-L134",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/74a349c0d7e464d001efbf666fe40798641bbcfc/system/Typography/Typography.php#L128-L134",
             "snippet": [
                 {
                     "number": 128,
@@ -2304,7 +2324,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/bd280e656ed450dfec6e83d849d0684b22e64c6c/system/View/Parser.php#L623-L629",
+            "permalink": "https://github.com/codeigniter4/CodeIgniter4/blob/74a349c0d7e464d001efbf666fe40798641bbcfc/system/View/Parser.php#L623-L629",
             "snippet": [
                 {
                     "number": 623,
