@@ -188,6 +188,9 @@ final class PackageManifestTest extends TestCase
             'Linter\Extraction\IgnoreMarker', 'Linter\Extraction\InlineIgnores', 'Linter\Extraction\LiteralSpelling',
             'Linter\Extraction\MemoryBudget', 'Linter\Extraction\PatternAttributeScanner',
             'Linter\Extraction\PatternFunctionRegistry', 'Linter\Extraction\PhpStringLiteral',
+            // The libraries are walked as the lint walks them: a linked
+            // package at its autoload paths.
+            'Linter\Extraction\DeclarationFiles',
             // A loop of preg_match() calls is named as the lint names it.
             'Linter\Extraction\PregFunctions',
             // The constants of the workspace, read as the lint reads them.
