@@ -708,6 +708,7 @@ verbatim:
 |-------------------------------------------|----------------------|
 | a backreference, subroutine call, callout or control verb | `Backreferences, subroutines, callouts and control verbs carry match state the automata solver cannot read as a pure language.` |
 | an extended grapheme cluster, `\X`         | `An extended grapheme cluster, "\X", ends where the Unicode segmentation rules say, which the automata solver does not read.` |
+| `\C` under UTF, in a tree read without validation, as `graph` reads one | `Under UTF, "\C" matches one code unit, which can split a character, and the automata solver does not read it.` |
 | a conditional group                        | `Conditional groups branch on match state the automata solver cannot read as a pure language.` |
 | a lookaround inside a lookaround           | `A lookaround inside a lookaround is beyond what the automata solver reads.` |
 | an anchor inside a lookaround              | `An anchor inside a lookaround is beyond what the automata solver reads.` |

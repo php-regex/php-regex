@@ -8,6 +8,11 @@ CHANGELOG
    grapheme cluster, "\X", ends where the Unicode segmentation rules say,
    which the automata solver does not read.`, where it named backreferences,
    subroutines, callouts and control verbs.
+ * The solver refuses `\C` under UTF, which the validator refuses first but
+   a tree read without validation, as the `graph` command reads one, still
+   holds, with `Under UTF, "\C" matches one code unit, which can split a
+   character, and the automata solver does not read it.`, where it named
+   backreferences, subroutines, callouts and control verbs.
  * `SolverOptions::__construct()` no longer takes `$strategy`, typed with
    the internal `SolverStrategy`, as the 2.0 development snapshots did: the
    internal `withStrategy()` sets it.

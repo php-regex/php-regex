@@ -34,6 +34,7 @@ preg_match('/(?!a)a/', 'aa');         // 0
 ### When the rule stays silent
 
 - The rule stays silent where it cannot read: a backreference, a lookbehind or `\K` after the lookahead, a group a subroutine call runs from elsewhere, a pattern past the automata's work cap or past the eighth lookahead it asks them about, and in UTF mode a word boundary, `\w` or a Unicode property near the lookahead.
+- That UTF silence is a known limit: `/(?!\w)é/u` never matches, `é` being a word character under `/u`, and is not reported. The automata take long to build those sets across the whole of Unicode, so the rule does not ask.
 - A repeated lookahead is `regex.lint.quantifier.assertion`'s, and an empty negative lookahead `(?!)` fails on purpose.
 - The rule stays silent in a pattern that sets an ASCII option (`(?a)`, `(?aD)`, …) or `(?xx)`, or sets `r` beside a `(?^)`: the flags it reads do not say which of them is in force.
 

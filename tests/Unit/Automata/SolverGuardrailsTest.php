@@ -225,6 +225,38 @@ final class SolverGuardrailsTest extends TestCase
     }
 
     /**
+     * Oracle: "\C" matches one code unit, which can split a UTF-8
+     * character, and PHP refuses to compile it under UTF
+     * (preg_match('/a\C/u', 'a') is false); without it "\C" is any byte
+     * (preg_match('/a\C/', "a\xFF") is 1). A tree read without
+     * validation, as the graph command reads one, reaches the solver: the
+     * refusal names "\C", not the backreferences.
+     */
+    #[Test]
+    #[DataProvider('provideCodeUnitsUnderUtf')]
+    public function test_a_code_unit_under_utf_is_refused_by_name(string $pattern): void
+    {
+        $this->assertFalse(@\preg_match($pattern, 'a'));
+        $this->assertSame(1, \preg_match('/a\C/', "a\xFF"));
+        $this->assertGreaterThan(0, \count($this->nfaOf('/a\C/')->states), 'Without UTF, "\C" is any byte, which the solver reads.');
+
+        $this->expectException(ComplexityException::class);
+        $this->expectExceptionMessageIsOrContains(HirToNfaTransformer::CODE_UNIT_MESSAGE);
+        $this->expectExceptionMessageIsOrContains('Under UTF, "\C" matches one code unit, which can split a character, and the automata solver does not read it.');
+
+        $this->nfaOf($pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideCodeUnitsUnderUtf(): iterable
+    {
+        yield 'under u' => ['pattern' => '/a\C/u'];
+        yield 'under (*UTF)' => ['pattern' => '/(*UTF)a\C/'];
+    }
+
+    /**
      * Oracle: the star pattern accepts "" and "a"; its NFA is built from
      * exactly four states — loop entry and exit around the two of the
      * class — so a budget of four answers and a budget of three refuses.
