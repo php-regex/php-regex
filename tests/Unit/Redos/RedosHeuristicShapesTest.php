@@ -379,6 +379,135 @@ final class RedosHeuristicShapesTest extends TestCase
     }
 
     /**
+     * A lookahead whose whole body is a group capturing a run, followed at
+     * once by a reference to that group, reads the run as an atomic group
+     * does: the lookahead keeps the first way through its body, and the
+     * reference reads exactly what it captured. The steps do not grow with
+     * the letters (10 -> 10 -> 10 on 8 -> 12 -> 16, start optimizations
+     * off, without the JIT), where the same loop around the captured run
+     * alone goes exponential (641 -> 10 241 -> 163 841), and the loop is
+     * not critical.
+     *
+     * @return iterable<string, array{pattern: string, without: string, tail: string}>
+     */
+    public static function provideAtomicGroupsWrittenAsALookaheadAndAReference(): iterable
+    {
+        yield 'a numbered reference' => ['pattern' => '/^(?:(?=(a+))\1)*b/', 'without' => '/^(?:(a+))*b/', 'tail' => '!b'];
+        yield 'a named reference' => ['pattern' => '/^(?:(?=(?<r>a+))\k<r>)*b/', 'without' => '/^(?:(?<r>a+))*b/', 'tail' => '!b'];
+        yield 'a relative reference' => ['pattern' => '/^(?:(?=(a+))\g{-1})*b/', 'without' => '/^(?:(a+))*b/', 'tail' => '!b'];
+        yield 'word runs before an optional space' => ['pattern' => '/^(?:(?=(\w+))\1\s?)*$/', 'without' => '/^(?:(\w+)\s?)*$/', 'tail' => '!'];
+    }
+
+    #[Test]
+    #[DataProvider('provideAtomicGroupsWrittenAsALookaheadAndAReference')]
+    public function test_a_lookahead_capture_read_back_by_a_reference_is_read_as_an_atomic_group(string $pattern, string $without, string $tail): void
+    {
+        $unoptimized = PcreInterpreter::pattern($pattern[0].'(*NO_START_OPT)'.substr($pattern, 1));
+        $short = self::steps($unoptimized, str_repeat('a', 8).$tail);
+        $long = self::steps($unoptimized, str_repeat('a', 16).$tail);
+        $this->assertSame($short, $long, 'Oracle: the engine reads the run once.');
+
+        $unoptimized = PcreInterpreter::pattern($without[0].'(*NO_START_OPT)'.substr($without, 1));
+        $short = self::steps($unoptimized, str_repeat('a', 8).$tail);
+        $long = self::steps($unoptimized, str_repeat('a', 12).$tail);
+        $this->assertGreaterThan(8 * $short, $long, 'Oracle: without the lookahead the engine goes exponential.');
+
+        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos($without)->severity);
+        $this->assertLessThan(RedosSeverity::High->rank(), Regex::create(['cache' => null])->redos($pattern)->severity->rank());
+    }
+
+    /**
+     * A count whose copies read the same input in two ways tries each way
+     * at every start the search gives it, and PHP's backtrack limit counts
+     * the steps of one start only: it never stops the search. Each copy
+     * doubles the steps of an attempt (2 048 -> 4 096 at 10 -> 11 copies
+     * without the JIT, 2^(n+2)-3 with it), and over a subject of 100 bytes
+     * the JIT's search passes the 1 000 000 steps of the default limit from
+     * 12 copies on (89 starts of 16 381 steps), not at 11 (90 of 8 189).
+     * A pattern whose every attempt starts at the start of the subject or
+     * of a line pays one attempt per start it allows: five lines of 16
+     * letters fit in 100 bytes, as do five runs of 16 after an "x".
+     *
+     * @return iterable<string, array{pattern: string, bound: int, starts: int, severity: RedosSeverity}>
+     */
+    public static function provideCountsTheSearchTriesAtEveryStart(): iterable
+    {
+        yield 'sixteen copies at every start' => ['pattern' => '/(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 85, 'severity' => RedosSeverity::Medium];
+        yield 'twelve copies at every start' => ['pattern' => '/(?:a|a){0,12}b/', 'bound' => 12, 'starts' => 89, 'severity' => RedosSeverity::Medium];
+        yield 'eleven copies at every start' => ['pattern' => '/(?:a|a){0,11}b/', 'bound' => 11, 'starts' => 103, 'severity' => RedosSeverity::Safe];
+        yield 'sixteen copies at the start of each line' => ['pattern' => '/^(?:a|a){0,16}b/m', 'bound' => 16, 'starts' => 5, 'severity' => RedosSeverity::Medium];
+        yield 'sixteen copies at the start of each line, set by an option' => ['pattern' => '/(?m)^(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 5, 'severity' => RedosSeverity::Medium];
+        yield 'sixteen copies after a letter' => ['pattern' => '/x(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 5, 'severity' => RedosSeverity::Medium];
+        yield 'sixteen copies anchored at the start' => ['pattern' => '/^(?:a|a){1,16}$/', 'bound' => 16, 'starts' => 1, 'severity' => RedosSeverity::Safe];
+        yield 'sixteen copies anchored by \A' => ['pattern' => '/\A(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 1, 'severity' => RedosSeverity::Safe];
+        yield 'sixteen copies anchored by \G' => ['pattern' => '/\G(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 1, 'severity' => RedosSeverity::Safe];
+        yield 'sixteen copies after an anchor in a group' => ['pattern' => '/(?:^x)(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 1, 'severity' => RedosSeverity::Safe];
+        yield 'sixteen copies after an anchor under an option' => ['pattern' => '/(?i:^)(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 1, 'severity' => RedosSeverity::Safe];
+        yield 'an anchor in one branch only' => ['pattern' => '/^y|(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 85, 'severity' => RedosSeverity::Medium];
+    }
+
+    #[Test]
+    #[DataProvider('provideCountsTheSearchTriesAtEveryStart')]
+    public function test_a_count_read_two_ways_at_every_start_of_the_search_is_medium(string $pattern, int $bound, int $starts, RedosSeverity $severity): void
+    {
+        $attempt = str_repeat('a', $bound).'!b';
+        $prefix = str_contains($pattern, 'x') ? 'x' : '';
+        $shorter = (string) preg_replace('/\{(\d+),'.$bound.'\}/', '{$1,'.($bound - 1).'}', $pattern);
+        $short = self::steps(PcreInterpreter::pattern($shorter), $prefix.substr($attempt, 1));
+        $long = self::steps(PcreInterpreter::pattern($pattern), $prefix.$attempt);
+        $this->assertGreaterThan(1.9 * $short, $long, 'Oracle: each copy doubles the steps of an attempt.');
+
+        if (true === \constant('PCRE_JIT_SUPPORT')) {
+            $search = $starts * self::steps($pattern, $prefix.$attempt, true);
+            if (RedosSeverity::Medium === $severity) {
+                $this->assertGreaterThan(1_000_000, $search, 'Oracle: the search over 100 bytes passes the default backtrack limit.');
+            } else {
+                $this->assertLessThan(1_000_000, $search, 'Oracle: the search stays under the default backtrack limit.');
+            }
+        }
+
+        $analysis = Regex::create(['cache' => null])->redos($pattern);
+        $this->assertSame($severity, $analysis->severity);
+        if (RedosSeverity::Medium === $severity) {
+            $this->assertStringContainsString('at every start of the search', $analysis->findings[0]->message);
+        }
+    }
+
+    /**
+     * A reference that does not follow the lookahead at once, or reads
+     * another group, is no atomic group: here "(a*)" splits the run the
+     * lookahead looked at, and "\2" reads what it took (104 -> 416 -> 1 664
+     * steps on 8 -> 12 -> 16 letters).
+     */
+    #[Test]
+    public function test_a_reference_to_another_group_after_a_lookahead_capture_stays_critical(): void
+    {
+        $pattern = '/^(?:(?=(a+))(a*)\2)*b/';
+        $unoptimized = PcreInterpreter::pattern('/(*NO_START_OPT)'.substr($pattern, 1));
+        $short = self::steps($unoptimized, str_repeat('a', 8).'!b');
+        $long = self::steps($unoptimized, str_repeat('a', 16).'!b');
+        $this->assertGreaterThan(8 * $short, $long, 'Oracle: the engine goes exponential.');
+
+        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos($pattern)->severity);
+    }
+
+    /**
+     * A verb in the capture acts otherwise in a lookahead than in an atomic
+     * group: "(*ACCEPT)" ends the lookahead alone, and the reference then
+     * reads the run, where in an atomic group it ends the whole match. The
+     * capture is read as written, and the loop stays critical.
+     */
+    #[Test]
+    public function test_a_lookahead_capture_holding_a_verb_is_not_read_as_an_atomic_group(): void
+    {
+        $this->assertSame(1, preg_match('/^(?=(a+(*ACCEPT)))\1b/', 'aab', $lookahead));
+        $this->assertSame(1, preg_match('/^(?>(a+(*ACCEPT)))b/', 'aab', $atomic));
+        $this->assertSame(['aab', 'aa'], [$lookahead[0], $atomic[0]], 'Oracle: the lookahead reads on past the verb, the atomic group ends the match.');
+
+        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos('/^(?:(?=(a+(*ACCEPT)))\1)*b/')->severity);
+    }
+
+    /**
      * A verb that cuts nothing right after a loop leaves it as it is: a
      * mark, a skip to a name no mark sets, a verb in a lookahead, one past
      * an assertion that may fail first, and one after a loop that needs

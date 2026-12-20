@@ -1037,6 +1037,8 @@ CHANGELOG
    control character, `\s` or `\W`, was run on `"a"`, which such a set
    leaves out, and `/^(\s+)+\1$/` was never confirmed. Both sets now give
    the space; the run still ends with a printable byte outside the set.
+   A set of control characters alone, as `\R`, gives its lowest byte, so
+   `/^(?:\R|\n)*x/` is confirmed on newlines.
  * The heuristics read a verb that cuts backtracking right after a loop
    that needs at most one iteration, `(*COMMIT)`, `(*PRUNE)`, `(*SKIP)` or
    a `(*SKIP:NAME)` that finds its mark, as one ending its body: the engine
@@ -1045,3 +1047,17 @@ CHANGELOG
    `/(?:\w+\s?)+(*SKIP)(*FAIL)|:/` medium, as any run outside the model;
    the steps do not grow with the run. A loop that needs more iterations,
    `{30,}`, stays critical.
+ * The heuristics rate medium a count of 12 to 16 copies that read the
+   same input in two ways, outside any loop, where the search may start at
+   more than one offset: PHP's backtrack limit counts the steps of one
+   attempt, each copy doubles them, and the search runs one attempt at
+   each offset. `/(?:a|a){0,16}b/` was safe and takes 860 ms on 100 bytes
+   without the JIT; `/(?:a|a){0,12}b/` passes the 1,000,000 steps of the
+   default limit over 100 bytes with the JIT, `/(?:a|a){0,11}b/` does not
+   and stays safe. A count every attempt reaches only past `\A`, `\G`, or
+   `^` without `m`, as in `/^(?:a|a){1,16}$/`, keeps its verdict.
+ * The heuristics read a lookahead whose whole body is a capturing group,
+   followed at once by a reference to that group, as the atomic group it
+   emulates: `/^(?:(?=(a+))\1)*b/` was critical and is safe, the engine
+   taking 10 steps whatever the run. A reference to another group stays
+   as it was.

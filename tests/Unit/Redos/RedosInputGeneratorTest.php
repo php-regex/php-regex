@@ -113,10 +113,13 @@ final class RedosInputGeneratorTest extends TestCase
     {
         $this->assertSame(1, preg_match('/^[\x00-\x1F]$/', "\x1F"), 'Oracle: PCRE takes the byte below the space in the class.');
         $this->assertSame(0, preg_match('/^[\x00-\x1F]$/', ' '), 'Oracle: PCRE leaves the space out of the class.');
+        $this->assertSame(0, preg_match('/^[\x00-\x1F]$/', 'a'), 'Oracle: PCRE leaves the "a" out of the class.');
+        $this->assertSame(1, preg_match('/^[\x00-\x1F]$/', "\x00"), 'Oracle: PCRE takes NUL in the class.');
 
         $ast = Regex::create()->parse('/[\x00-\x1F]+/');
         $input = $this->generator->generate($ast);
-        $this->assertStringStartsWith('a', $input);
+        // The run repeats a byte the class reads: its lowest, as it holds no printable one.
+        $this->assertStringStartsWith("\x00", $input);
         // The class is read: the input ends with the first printable byte outside it.
         $this->assertStringEndsWith(' ', $input);
     }
