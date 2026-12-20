@@ -37,6 +37,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresFunction;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Input\StringInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -290,6 +291,21 @@ final class LintCommandTest extends TestCase
 
         $this->assertSame(2, $status);
         $this->assertStringContainsString('positive integer', (string) $tester->getDisplay(true));
+    }
+
+    /**
+     * A -j given after other short flags, in one bundle, keeps the value
+     * the console read for it: a 0 is refused, never read as no --jobs.
+     */
+    #[Test]
+    public function test_execute_reads_a_jobs_in_a_short_option_bundle(): void
+    {
+        $command = $this->createCommand();
+        $command->setApplication(new Application());
+        $output = new BufferedOutput();
+
+        $this->assertSame(2, $command->run(new StringInput('. -vj0'), $output));
+        $this->assertStringContainsString('The --jobs value must be a positive integer.', $output->fetch());
     }
 
     /**

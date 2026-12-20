@@ -95,6 +95,17 @@ final class UsageErrorExitCodeTest extends LaravelTestCase
     }
 
     /**
+     * A -j given after other short flags, in one bundle, keeps the value
+     * the console read for it: a 0 is refused, never read as no --jobs.
+     */
+    #[Test]
+    public function test_a_jobs_in_a_short_option_bundle_keeps_its_value(): void
+    {
+        $this->assertSame(2, Artisan::call('regex:lint app --no-routes --no-validators -vj0'));
+        $this->assertStringContainsString('The --jobs value must be a positive integer.', Artisan::output());
+    }
+
+    /**
      * A --jobs or a --min-savings written on the command line without its
      * value is no number either, and an --exclude no path: refused as
      * `regex lint` and Symfony's regex:lint refuse it, never read as the

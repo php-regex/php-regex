@@ -226,6 +226,9 @@ CHANGELOG
    where it printed the console report. So is `--exclude` written without
    a value, `Missing value for --exclude.`, where it emptied the list of
    excludes and the run linted `vendor/`.
+ * `regex:lint` reads the value of a `-j` given after other short flags in
+   one bundle, `-vj2`, where it ran with the automatic count of workers:
+   `-vj0` is refused as `--jobs=0` is.
  * `regex:security` and `regex:analyze` read an `access_control` rule for
    `GET` as taking the `HEAD` requests where the application's
    `symfony/http-foundation` sends them to it (6.4.50, 7.4.23 and 8.1.11
