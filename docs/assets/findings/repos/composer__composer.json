@@ -233,8 +233,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"/\" at offset 16 is covered by \"\\S\".",
+                    "hint": "Remove \"/\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -444,7 +444,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" and \"\\r?\" at offset 3 can be optimized: one character set is a subset of the other.",
                     "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -587,7 +587,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" and \"\\r?\" at offset 3 can be optimized: one character set is a subset of the other.",
                     "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -730,7 +730,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".*\" and \"\\r?\" at offset 6 can be optimized: one character set is a subset of the other.",
                     "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -905,7 +905,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \".*\" and \"\\r?\" at offset 6 can be optimized: one character set is a subset of the other.",
                     "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1080,7 +1080,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"*\" repeats an item that can match the empty string: an empty iteration matches nothing more.",
+                    "message": "Quantifier \"*\" in \"(?:[^\"\\\\]*+|\\\\[\"\\\\bfnrt\\/]|\\\\u…\" at offset 162 repeats an item that can match the empty string: an empty iteration matches nothing more.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 },
@@ -1182,7 +1182,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \" *\" at offset 1 and \".+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1321,7 +1321,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \" *\" at offset 1 and \"[^/]+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1456,213 +1456,6 @@
             ]
         },
         {
-            "id": "f-7e20a067c4",
-            "file": "src/Composer/Repository/Vcs/HgDriver.php",
-            "line": 202,
-            "column": 58,
-            "pattern": "(^(?:[\\s*]*)([^\\s]+)\\s+\\d+:(.*)$)",
-            "source": "Preg::isMatchStrictGroups()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" is a literal character inside a character class, not a quantifier.",
-                    "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
-                    "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/515bf49fe2e17ce45171f992f33bff7c4ab912f3/src/Composer/Repository/Vcs/HgDriver.php#L199-L205",
-            "snippet": [
-                {
-                    "number": 199,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 200,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $this->process->execute(['hg', 'bookmarks'], $output, $this->repoDir);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 201,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            foreach ($this->process->splitLines($output) as $branch) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 202,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "                if ($branch && Preg::isMatchStrictGroups(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\d",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ":",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "$",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $branch, $match) && $match[1][0] !== '-') {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 203,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                    $bookmarks[$match[1]] = $match[2];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 204,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                }",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 205,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            }",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-ed5046db20",
             "file": "src/Composer/Util/Perforce.php",
             "line": 413,
@@ -1675,7 +1468,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\s*\" and \"\\r?\" at offset 8 can be optimized: one character set is a subset of the other.",
                     "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -1822,7 +1615,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.possessiveImpossible",
-                    "message": "\"([^:/\\\\]++)\" never gives back a character, and takes every one \" \" could read: the pattern can never match through here.",
+                    "message": "\"([^:/\\\\]++)\" at offset 1 never gives back a character, and takes every one \" \" could read: the pattern can never match through here.",
                     "hint": "Make the repeat greedy, or exclude from it what must follow.",
                     "docs": "https://php-regex.com/reference/rules/impossible-possessive-quantifier/"
                 }

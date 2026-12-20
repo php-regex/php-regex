@@ -34,7 +34,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#[^a-zA-Z0-9\\-\\_]#i",
+                "optimized": "#[^a-zA-Z0-9\\-\\_]#",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]

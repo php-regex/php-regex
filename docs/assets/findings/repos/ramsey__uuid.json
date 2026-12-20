@@ -26,7 +26,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-d-dollar-end-only/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\A(?:urn:)?(?:uuid:)?(\\{)?([0-9a-f]{8})(-?)([0-9a-f]{4})\\3([0-9a-f]{4})\\3([0-9a-f]{4})\\3([0-9a-f]{12})(?(1)\\})\\z/i",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/ramsey/uuid/blob/1c03c79ec6e1a47abf10d8b6f4473352197cd0c1/src/Codec/StringCodec.php#L39-L45",
@@ -436,7 +441,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-d-dollar-end-only/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\A(?:urn:)?(?:uuid:)?(?:\\{(.*)\\}|(.*))\\z/is",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/ramsey/uuid/blob/1c03c79ec6e1a47abf10d8b6f4473352197cd0c1/src/Rfc4122/Validator.php#L35-L41",
@@ -658,7 +668,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\A[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[1-8][0-9A-Fa-f]{3}-[ABab89][0-9A-Fa-f]{3}-[0-9A-Fa-f]{12}\\z/D",
+                "optimized": "/\\A[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[1-8][0-9A-Fa-f]{3}-[ABab89][0-9A-Fa-f]{3}-[0-9A-Fa-f]{12}\\z/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -757,7 +767,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-d-dollar-end-only/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\A(?:urn:)?(?:uuid:)?(?:\\{(.*)\\}|(.*))\\z/is",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/ramsey/uuid/blob/1c03c79ec6e1a47abf10d8b6f4473352197cd0c1/src/Validator/GenericValidator.php#L35-L41",
@@ -979,7 +994,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\A[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\\z/D",
+                "optimized": "/\\A[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\\z/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]

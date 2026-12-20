@@ -1,7 +1,7 @@
 {
     "repo": "aws/aws-sdk-php",
     "github": "aws/aws-sdk-php",
-    "sha": "293c414b9539b51b22e78f25f00c31ac62b665e0",
+    "sha": "07b76f87d60f7bbc0cc462cada332d7d5ea61c76",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/aws/aws-sdk-php/blob/293c414b9539b51b22e78f25f00c31ac62b665e0/src/CloudFront/Signer.php#L171-L177",
+            "permalink": "https://github.com/aws/aws-sdk-php/blob/07b76f87d60f7bbc0cc462cada332d7d5ea61c76/src/CloudFront/Signer.php#L171-L177",
             "snippet": [
                 {
                     "number": 171,
@@ -149,56 +149,56 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.literal.invisible",
-                    "message": "The pattern holds a raw control character U+000A, which does not show where the pattern is read.",
+                    "message": "The pattern holds a raw control character U+000A at offset 67, which does not show where the pattern is read.",
                     "hint": "Write \"\\n\".",
                     "docs": "https://php-regex.com/reference/rules/invisible-character-written-raw/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.literal.invisible",
-                    "message": "The pattern holds a raw control character U+000A, which does not show where the pattern is read.",
+                    "message": "The pattern holds a raw control character U+000A at offset 169, which does not show where the pattern is read.",
                     "hint": "Write \"\\n\".",
                     "docs": "https://php-regex.com/reference/rules/invisible-character-written-raw/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.literal.invisible",
-                    "message": "The pattern holds a raw control character U+000A, which does not show where the pattern is read.",
+                    "message": "The pattern holds a raw control character U+000A at offset 272, which does not show where the pattern is read.",
                     "hint": "Write \"\\n\".",
                     "docs": "https://php-regex.com/reference/rules/invisible-character-written-raw/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.literal.invisible",
-                    "message": "The pattern holds a raw control character U+000A, which does not show where the pattern is read.",
+                    "message": "The pattern holds a raw control character U+000A at offset 374, which does not show where the pattern is read.",
                     "hint": "Write \"\\n\".",
                     "docs": "https://php-regex.com/reference/rules/invisible-character-written-raw/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.literal.invisible",
-                    "message": "The pattern holds a raw control character U+000A, which does not show where the pattern is read.",
+                    "message": "The pattern holds a raw control character U+000A at offset 476, which does not show where the pattern is read.",
                     "hint": "Write \"\\n\".",
                     "docs": "https://php-regex.com/reference/rules/invisible-character-written-raw/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.literal.invisible",
-                    "message": "The pattern holds a raw control character U+000A, which does not show where the pattern is read.",
+                    "message": "The pattern holds a raw control character U+000A at offset 586, which does not show where the pattern is read.",
                     "hint": "Write \"\\n\".",
                     "docs": "https://php-regex.com/reference/rules/invisible-character-written-raw/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.literal.invisible",
-                    "message": "The pattern holds a raw control character U+000A, which does not show where the pattern is read.",
+                    "message": "The pattern holds a raw control character U+000A at offset 693, which does not show where the pattern is read.",
                     "hint": "Write \"\\n\".",
                     "docs": "https://php-regex.com/reference/rules/invisible-character-written-raw/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.literal.invisible",
-                    "message": "The pattern holds a raw control character U+000A, which does not show where the pattern is read.",
+                    "message": "The pattern holds a raw control character U+000A at offset 794, which does not show where the pattern is read.",
                     "hint": "Write \"\\n\".",
                     "docs": "https://php-regex.com/reference/rules/invisible-character-written-raw/"
                 }
@@ -212,7 +212,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/aws/aws-sdk-php/blob/293c414b9539b51b22e78f25f00c31ac62b665e0/src/EndpointV2/Ruleset/RulesetStandardLibrary.php#L13-L19",
+            "permalink": "https://github.com/aws/aws-sdk-php/blob/07b76f87d60f7bbc0cc462cada332d7d5ea61c76/src/EndpointV2/Ruleset/RulesetStandardLibrary.php#L13-L19",
             "snippet": [
                 {
                     "number": 13,

@@ -1,7 +1,7 @@
 {
     "repo": "twigphp/Twig",
     "github": "twigphp/Twig",
-    "sha": "c7a9e141452aac46d7dabc7afabc5e2c00f63ad0",
+    "sha": "ec33bae6290f45e66ad3428feef83f74c1a86b6e",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -22,7 +22,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"--TEST--\" . \"--TEMPLATE()--)--\" x n Replayed on PCRE2 10.49: preg_match fails from length 127 (backtrack_limit 100000, JIT off). The risky part is: .*? Hotspot offsets: 97-100 Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): use possessive quantifiers .*+ instead of .* to prevent backtracking. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"--TEST--\" . \"--TEMPLATE()--)--\" x n Replayed on PCRE2 10.50: preg_match fails from length 127 (backtrack_limit 100000, JIT off). The risky part is: (?:--TEMPLATE(?:\\(.*?\\))?--(?:.*?))+ Hotspot offsets: 79-115 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -35,7 +35,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(?:--TEMPLATE(?:\\(.*?\\))?--(?:…\" at offset 79 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -47,18 +47,23 @@
                     "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/--TEST--\\s*(.*?)\\s*(?:--CONDITION--\\s*(.*))?\\s*(?:--DEPRECATION--\\s*(.*?))?\\s*((?:--TEMPLATE(?:\\(.*?\\))?--(?:.*?))+)\\s*(?:--DATA--\\s*(.*))?\\s*--EXCEPTION--\\s*(.*)/s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": {
                 "prefix": "--TEST--",
                 "pump": "--TEMPLATE()--)--",
                 "suffix": "",
                 "n": 28,
                 "length": 127,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "--TEST----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)--",
-            "permalink": "https://github.com/twigphp/Twig/blob/c7a9e141452aac46d7dabc7afabc5e2c00f63ad0/src/Test/IntegrationTestCase.php#L188-L194",
+            "permalink": "https://github.com/twigphp/Twig/blob/ec33bae6290f45e66ad3428feef83f74c1a86b6e/src/Test/IntegrationTestCase.php#L188-L194",
             "snippet": [
                 {
                     "number": 188,
@@ -112,126 +117,130 @@
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "(",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             ".",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "*?",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "(?:",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "--CONDITION--",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "(",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             ".",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "))",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "?",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "(?:",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "--DEPRECATION--",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "(",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             ".",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "*?",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "))",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "?",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
-                            "((?:",
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "(?:",
                             "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
@@ -292,59 +301,59 @@
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "(?:",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "--DATA--",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "(",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             ".",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "))",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "?",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "--EXCEPTION--",
@@ -352,27 +361,27 @@
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "(",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             ".",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "/",
@@ -438,13 +447,13 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"--TEST--\" . \"--TEMPLATE()--)--\" x n . \"!--EXPECT--\" Replayed on PCRE2 10.49: preg_match fails from length 121 (backtrack_limit 100000, JIT off). The risky part is: .*? Hotspot offsets: 97-100 Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): use possessive quantifiers .*+ instead of .* to prevent backtracking. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"--TEST--\" . \"--TEMPLATE()--)--\" x n . \"!--EXPECT--\" Replayed on PCRE2 10.50: preg_match fails from length 121 (backtrack_limit 100000, JIT off). The risky part is: (?:--TEMPLATE(?:\\(.*?\\))?--(?:.*?))+ Hotspot offsets: 79-115 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
-                    "message": "An unbounded quantifier wraps a dot-star, which can cause severe backtracking.",
+                    "message": "Unbounded quantifier \"(?:--TEMPLATE(?:\\(.*?\\))?--(?:…\" at offset 79 wraps a dot-star, which can cause severe backtracking.",
                     "hint": "Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/dot-star-in-quantifier/"
                 },
@@ -463,11 +472,11 @@
                 "suffix": "!--EXPECT--",
                 "n": 24,
                 "length": 121,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "--TEST----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)--!--EXPECT--",
-            "permalink": "https://github.com/twigphp/Twig/blob/c7a9e141452aac46d7dabc7afabc5e2c00f63ad0/src/Test/IntegrationTestCase.php#L195-L201",
+            "permalink": "https://github.com/twigphp/Twig/blob/ec33bae6290f45e66ad3428feef83f74c1a86b6e/src/Test/IntegrationTestCase.php#L195-L201",
             "snippet": [
                 {
                     "number": 195,
@@ -521,126 +530,130 @@
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "(",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             ".",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "*?",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "(?:",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "--CONDITION--",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "(",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             ".",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "))",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "?",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "(?:",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "--DEPRECATION--",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "(",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             ".",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "*?",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "))",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "?",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
-                            "((?:",
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "(?:",
                             "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
@@ -701,7 +714,7 @@
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "--DATA--",
@@ -709,11 +722,11 @@
                         ],
                         [
                             ".",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "*?",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "--EXPECT--",
@@ -721,11 +734,11 @@
                         ],
                         [
                             ".",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "/",

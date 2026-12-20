@@ -1,307 +1,13 @@
 {
     "repo": "ecsphp/ecs",
     "github": "ecsphp/ecs",
-    "sha": "fae6cc2a835f365362fc03ddd80f6440b9f5cdd0",
+    "sha": "e9f46f7ca9f6e65d885fd1e5a2b155ab17dadb9f",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
         "source": "composer.json require.php"
     },
     "findings": [
-        {
-            "id": "f-1146c48b8c",
-            "file": "packages/coding-standard/src/Fixer/Annotation/RemoveEventSubscriberDescriptionFixer.php",
-            "line": 149,
-            "column": 37,
-            "pattern": "#[/*\\s]+#",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" is a literal character inside a character class, not a quantifier.",
-                    "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
-                    "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/fae6cc2a835f365362fc03ddd80f6440b9f5cdd0/packages/coding-standard/src/Fixer/Annotation/RemoveEventSubscriberDescriptionFixer.php#L146-L152",
-            "snippet": [
-                {
-                    "number": 146,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "     */",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 147,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    private function isEmptyDocblock(array $docblockLines): bool",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 148,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 149,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $bareContent = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "#[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "/*",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '', implode('', $docblockLines));",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 150,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        return $bareContent === '';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 151,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    }",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 152,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    /**",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-22cee9c454",
-            "file": "packages/coding-standard/src/Fixer/Annotation/RemoveMethodNameDuplicateDescriptionFixer.php",
-            "line": 76,
-            "column": 78,
-            "pattern": "#^([\\s*]*\\w+?)s\\b#",
-            "source": "Regex::replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.literalMetachar",
-                    "message": "\"*\" is a literal character inside a character class, not a quantifier.",
-                    "hint": "Inside [...], \"*\" matches a literal \"*\". If you meant to quantify a shorthand like \\w, use \\w* outside the class.",
-                    "docs": "https://php-regex.com/reference/rules/literal-metacharacter-in-a-character-class/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/fae6cc2a835f365362fc03ddd80f6440b9f5cdd0/packages/coding-standard/src/Fixer/Annotation/RemoveMethodNameDuplicateDescriptionFixer.php#L73-L79",
-            "snippet": [
-                {
-                    "number": 73,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $docblockLine = Regex::replace($docblockLine, '#\\b(?:a|an|the)\\b#i', '');",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 74,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                // drop 3rd person verb \"s\", so \"Contacts a user\" still duplicates contactUser(),",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 75,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                // but keep the original too, so \"has\" still duplicates has()",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 76,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "                $thirdPersonlessDocblockLine = Regex::replace($docblockLine, ",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\w",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "s",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\b",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '$1');",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 77,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                if (!$this->isDuplicateLine($docblockLine, $methodName) && !$this->isDuplicateLine($thirdPersonlessDocblockLine, $methodName)) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 78,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                    continue;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 79,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                }",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
         {
             "id": "f-445a1766fc",
             "file": "packages/coding-standard/src/Fixer/Annotation/RemoveMethodNameDuplicateDescriptionFixer.php",
@@ -315,15 +21,15 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\n\" at offset 3 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/fae6cc2a835f365362fc03ddd80f6440b9f5cdd0/packages/coding-standard/src/Fixer/Annotation/RemoveMethodNameDuplicateDescriptionFixer.php#L88-L94",
+            "permalink": "https://github.com/ecsphp/ecs/blob/e9f46f7ca9f6e65d885fd1e5a2b155ab17dadb9f/packages/coding-standard/src/Fixer/Annotation/RemoveMethodNameDuplicateDescriptionFixer.php#L88-L94",
             "snippet": [
                 {
                     "number": 88,
@@ -459,7 +165,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/fae6cc2a835f365362fc03ddd80f6440b9f5cdd0/packages/coding-standard/src/Fixer/Annotation/RemovePHPStormAnnotationFixer.php#L25-L31",
+            "permalink": "https://github.com/ecsphp/ecs/blob/e9f46f7ca9f6e65d885fd1e5a2b155ab17dadb9f/packages/coding-standard/src/Fixer/Annotation/RemovePHPStormAnnotationFixer.php#L25-L31",
             "snippet": [
                 {
                     "number": 25,
@@ -618,7 +324,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\n?\" at offset 5 and \"\\s+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -626,7 +332,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/fae6cc2a835f365362fc03ddd80f6440b9f5cdd0/packages/coding-standard/src/Fixer/Commenting/DoubleAsteriskInlineVarFixer.php#L19-L25",
+            "permalink": "https://github.com/ecsphp/ecs/blob/e9f46f7ca9f6e65d885fd1e5a2b155ab17dadb9f/packages/coding-standard/src/Fixer/Commenting/DoubleAsteriskInlineVarFixer.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,
@@ -810,7 +516,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/fae6cc2a835f365362fc03ddd80f6440b9f5cdd0/packages/coding-standard/src/Fixer/Commenting/SingleLineInlineVarDocBlockFixer.php#L24-L30",
+            "permalink": "https://github.com/ecsphp/ecs/blob/e9f46f7ca9f6e65d885fd1e5a2b155ab17dadb9f/packages/coding-standard/src/Fixer/Commenting/SingleLineInlineVarDocBlockFixer.php#L24-L30",
             "snippet": [
                 {
                     "number": 24,
@@ -929,7 +635,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"\\n?\" at offset 5 and \"\\s+\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -937,7 +643,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/fae6cc2a835f365362fc03ddd80f6440b9f5cdd0/packages/coding-standard/src/Fixer/Commenting/TypeToVarTagFixer.php#L32-L38",
+            "permalink": "https://github.com/ecsphp/ecs/blob/e9f46f7ca9f6e65d885fd1e5a2b155ab17dadb9f/packages/coding-standard/src/Fixer/Commenting/TypeToVarTagFixer.php#L32-L38",
             "snippet": [
                 {
                     "number": 32,

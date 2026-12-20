@@ -4,10 +4,277 @@
     "sha": "aa1b6c892b0b0e28dcfb097dfa5298e9044fd8e3",
     "target": {
         "php": "8.4.1",
-        "pcre": "10.49",
+        "pcre": "10.50",
         "source": "composer.json require.php"
     },
     "findings": [
+        {
+            "id": "f-700af2df19",
+            "file": "src/Symfony/Bridge/PhpUnit/DeprecationErrorHandler.php",
+            "line": 444,
+            "column": 27,
+            "pattern": "/^((screen|xterm|vt100|vt220|putty|rxvt|ansi|cygwin|linux).*)|(.*-256(color)?(-bce)?)$/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"^((screen|xterm|vt100|vt220|putty|rxvt|ansi|cygwin|linux).*)\" matches whatever follows it, and \"(.*-256(color)?(-bce)?)$\" whatever precedes it.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"^(?:((screen|xterm|vt100|vt220|putty|rxvt|ansi|cygwin|linux).*)|(.*-256(color)?(-bce)?))$\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/symfony/symfony/blob/aa1b6c892b0b0e28dcfb097dfa5298e9044fd8e3/src/Symfony/Bridge/PhpUnit/DeprecationErrorHandler.php#L441-L447",
+            "snippet": [
+                {
+                    "number": 441,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 442,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 443,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // See https://github.com/chalk/supports-color/blob/d4f413efaf8da045c5ab440ed418ef02dbb28bf1/index.js#L157",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 444,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        return preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "((",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "screen",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "xterm",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "vt100",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "vt220",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "putty",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "rxvt",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "ansi",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "cygwin",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "linux",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "-256",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "color",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "-bce",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $term);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 445,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 446,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "}",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 447,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
         {
             "id": "f-50fc7ac237",
             "file": "src/Symfony/Bundle/FrameworkBundle/Console/Descriptor/Descriptor.php",
@@ -295,8 +562,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\n\" at offset 69 is covered by \"\\s\".",
+                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -799,7 +1066,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"<\" . \"0=,0\" x n . \"!>\" Replayed on PCRE2 10.49: preg_match fails from length 59 (backtrack_limit 100000, JIT off). The risky part is: \\w+ Hotspot offsets: 3-6 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"<\" . \"0=,0\" x n . \"!>\" Replayed on PCRE2 10.50: preg_match fails from length 59 (backtrack_limit 100000, JIT off). The risky part is: (\\w+=[\\w,]+;?)* Hotspot offsets: 7-22 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -824,7 +1091,7 @@
                 "suffix": "!>",
                 "n": 56,
                 "length": 59,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "<0=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,0!>",
@@ -890,11 +1157,11 @@
                         ],
                         [
                             "\\w",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "|",
@@ -962,11 +1229,11 @@
                         ],
                         [
                             ".",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
                             "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "<\\/",
@@ -978,11 +1245,11 @@
                         ],
                         [
                             "\\w",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "|",
@@ -990,43 +1257,43 @@
                         ],
                         [
                             "(",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "\\w",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             "=",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "\\w",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
                             "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             ";",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "?",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                            "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
                             ")",
@@ -1103,7 +1370,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"+?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"+?\" in \"[^\\s\\\\]+?\" at offset 1 ends the pattern, so it always matches its minimum.",
                     "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -1186,6 +1453,273 @@
             ]
         },
         {
+            "id": "f-bc4e7c6779",
+            "file": "src/Symfony/Component/Console/Output/StreamOutput.php",
+            "line": 141,
+            "column": 27,
+            "pattern": "/^((screen|xterm|vt100|vt220|putty|rxvt|ansi|cygwin|linux).*)|(.*-256(color)?(-bce)?)$/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"^((screen|xterm|vt100|vt220|putty|rxvt|ansi|cygwin|linux).*)\" matches whatever follows it, and \"(.*-256(color)?(-bce)?)$\" whatever precedes it.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"^(?:((screen|xterm|vt100|vt220|putty|rxvt|ansi|cygwin|linux).*)|(.*-256(color)?(-bce)?))$\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/symfony/symfony/blob/aa1b6c892b0b0e28dcfb097dfa5298e9044fd8e3/src/Symfony/Component/Console/Output/StreamOutput.php#L138-L144",
+            "snippet": [
+                {
+                    "number": 138,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 139,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 140,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // See https://github.com/chalk/supports-color/blob/d4f413efaf8da045c5ab440ed418ef02dbb28bf1/index.js#L157",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 141,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        return preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "((",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "screen",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "xterm",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "vt100",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "vt220",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "putty",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "rxvt",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "ansi",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "cygwin",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "linux",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "-256",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "color",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "-bce",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $term);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 142,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 143,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "}",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 144,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-4d140638ca",
             "file": "src/Symfony/Component/DependencyInjection/Dumper/GraphvizDumper.php",
             "line": 235,
@@ -1203,7 +1737,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/\\W/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/symfony/symfony/blob/aa1b6c892b0b0e28dcfb097dfa5298e9044fd8e3/src/Symfony/Component/DependencyInjection/Dumper/GraphvizDumper.php#L232-L238",
@@ -1673,7 +2212,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"+\" repeats an item that can match the empty string: an empty iteration matches nothing more.",
+                    "message": "Quantifier \"+\" in \"(?:\\s*+(?:#[^\\n]*+)?+)++\" at offset 0 repeats an item that can match the empty string: an empty iteration matches nothing more.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 }
@@ -1985,7 +2524,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"\\\\AA\" x n . \"!\" Replayed on PCRE2 10.49: preg_match fails from length 46 (backtrack_limit 100000, JIT off). The risky part is: [a-zA-Z0-9_\\x80-\\xff]* Hotspot offsets: 25-47 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): replace nested quantifiers like (a+)+ with atomic groups (?>a+) or possessive quantifiers a++. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"\\\\AA\" x n . \"!\" Replayed on PCRE2 10.50: preg_match fails from length 46 (backtrack_limit 100000, JIT off). The risky part is: (?:\\\\?[a-zA-Z_\\x80-\\xff][a-zA-Z0-9_\\x80-\\xff]*)+ Hotspot offsets: 1-49 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -2003,7 +2542,7 @@
                 "suffix": "!",
                 "n": 60,
                 "length": 46,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA!",
@@ -2230,21 +2769,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"*\" repeats an item that can match the empty string: an empty iteration matches nothing more.",
+                    "message": "Quantifier \"*\" in \"(?:[^()]*+|(?R))*\" at offset 8 repeats an item that can match the empty string: an empty iteration matches nothing more.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"*\" repeats an item that can match the empty string: an empty iteration matches nothing more.",
+                    "message": "Quantifier \"*\" in \"(?:[^<>]*+|(?R))*\" at offset 45 repeats an item that can match the empty string: an empty iteration matches nothing more.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"*\" repeats an item that can match the empty string: an empty iteration matches nothing more.",
+                    "message": "Quantifier \"*\" in \"(?:[^{}]*+|(?R))*\" at offset 66 repeats an item that can match the empty string: an empty iteration matches nothing more.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 }
@@ -2563,21 +3102,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"*\" repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
+                    "message": "Quantifier \"*\" in \"([^()]*+|(?R))*\" at offset 2 repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"*\" repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
+                    "message": "Quantifier \"*\" in \"([^<>]*+|(?R))*\" at offset 37 repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"*\" repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
+                    "message": "Quantifier \"*\" in \"([^{}]*+|(?R))*\" at offset 56 repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 }
@@ -2876,21 +3415,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"*\" repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
+                    "message": "Quantifier \"*\" in \"([^()]*+|(?R))*\" at offset 2 repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"*\" repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
+                    "message": "Quantifier \"*\" in \"([^<>]*+|(?R))*\" at offset 37 repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"*\" repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
+                    "message": "Quantifier \"*\" in \"([^{}]*+|(?R))*\" at offset 56 repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 }
@@ -3618,7 +4157,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[-!#$%&'*+.^_`|~_A-Za-z0-9]\" at offset 49 holds redundant elements.",
                     "hint": "Redundant elements: '_' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
@@ -3973,13 +4512,13 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[0-9]{1}\" at offset 22 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
             ],
             "rewrite": {
-                "optimized": "#^release-[0-9]+[.\\-][0-9]$#",
+                "optimized": "#^release-[0-9]+[.-][0-9]$#",
                 "changes": [
                     "Wrote a quantifier in its short form.",
                     "Removed a quantifier that repeats once."
@@ -4162,7 +4701,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[<>=!]+\" at offset 23 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "Consider tightening the first quantifier to its minimum.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -4382,7 +4921,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(contactListName=)*(?<ContactListName>[^;]+)(;\\s?topicName=(?<TopicName>.+))?$/i",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/symfony/symfony/blob/aa1b6c892b0b0e28dcfb097dfa5298e9044fd8e3/src/Symfony/Component/Mailer/Bridge/Amazon/Transport/SesApiAsyncAwsTransport.php#L128-L134",
@@ -4601,7 +5145,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-x-extended/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(contactListName=)*(?<ContactListName>[^;]+)(;\\s?topicName=(?<TopicName>.+))?$/i",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/symfony/symfony/blob/aa1b6c892b0b0e28dcfb097dfa5298e9044fd8e3/src/Symfony/Component/Mailer/Bridge/Amazon/Transport/SesHttpAsyncAwsTransport.php#L101-L107",
@@ -4815,8 +5364,8 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
-                    "message": "Alternation contains an empty alternative.",
-                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "message": "Alternation in capturing group 1 \"(\\+|)\" has an empty alternative at offset 5.",
+                    "hint": "Write \"?\" inside the group if the empty string should be allowed, as in \"(a?)\" for \"(a|)\": outside, as in \"(a)?\", it leaves the group unset where it now captures \"\".",
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
@@ -4978,13 +5527,13 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[+-]{1}\" at offset 3 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
             ],
             "rewrite": {
-                "optimized": "/^#@[+\\-]/m",
+                "optimized": "/^#@[+-]/m",
                 "changes": [
                     "Removed a quantifier that repeats once."
                 ]
@@ -5549,7 +6098,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"\\\\AA\" x n . \"!\" Replayed on PCRE2 10.49: preg_match fails from length 46 (backtrack_limit 100000, JIT off). The risky part is: [a-zA-Z0-9_\\x7f-\\xff]* Hotspot offsets: 25-47 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): replace nested quantifiers like (a+)+ with atomic groups (?>a+) or possessive quantifiers a++. Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"\\\\AA\" x n . \"!\" Replayed on PCRE2 10.50: preg_match fails from length 46 (backtrack_limit 100000, JIT off). The risky part is: (?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+ Hotspot offsets: 1-49 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -5567,7 +6116,7 @@
                 "suffix": "!",
                 "n": 60,
                 "length": 46,
-                "pcre": "10.49",
+                "pcre": "10.50",
                 "limit": 100000
             },
             "subject": "\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA!",
@@ -5937,7 +6486,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.redundant",
-                    "message": "Inline flag '-i' is redundant; the flag is not set at this position.",
+                    "message": "Inline flag '-i' in \"(?-i:X|[pP][\\{CLMNPSZ]|x\\{[A-F…\" at offset 31 is redundant; the flag is not set at this position.",
                     "hint": "Remove '-i' from the inline flag group; it has no effect unless the flag is enabled first.",
                     "docs": "https://php-regex.com/reference/rules/inline-flag-redundant/"
                 }
@@ -6184,7 +6733,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.overlap",
-                    "message": "Alternation branches \"sec\" and \"second\" overlap.",
+                    "message": "Alternation at offset 16 has branches \"sec\" and \"second\" that overlap.",
                     "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-alternation-branches/"
                 }
@@ -6408,7 +6957,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "#^[\\pL_][\\pL0-9._:-]*$#u",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/symfony/symfony/blob/aa1b6c892b0b0e28dcfb097dfa5298e9044fd8e3/src/Symfony/Component/Serializer/Encoder/XmlEncoder.php#L251-L257",
@@ -6570,7 +7124,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"+\" repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
+                    "message": "Quantifier \"+\" in \"(^|_|\\.)++\" at offset 0 repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 }
@@ -6733,7 +7287,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"+\" repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
+                    "message": "Quantifier \"+\" in \"(^|_|\\.)++\" at offset 0 repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to \"\".",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 }
@@ -6896,7 +7450,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "message": "Concatenated quantifiers \"[a-z0-9\\!\\$\\&\\'\\,\\(\\)\\*\\+\\;\\=…\" and \"\\s*\" at offset 183 can be optimized: one character set is a subset of the other.",
                     "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
@@ -7303,15 +7857,22 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\s*,\\s*\\-?\\d+(\\.\\d+)?]\" at offset 48 holds redundant elements.",
                     "hint": "Redundant elements: '*' (duplicate), '+' (duplicate), '?' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\s\" at offset 49 is written twice in the class.",
+                    "hint": "Remove one of the two.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\d\" at offset 59 is written twice in the class.",
+                    "hint": "Remove one of the two.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -7405,7 +7966,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
+                    "message": "Quantifier in \"[0-9]{1}\" at offset 19 is redundant; it matches exactly once.",
                     "hint": "Remove the {1} quantifier; it does not change the match.",
                     "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
                 }
@@ -7589,6 +8150,273 @@
             ]
         },
         {
+            "id": "f-e108e9d855",
+            "file": "src/Symfony/Component/VarDumper/Dumper/CliDumper.php",
+            "line": 641,
+            "column": 27,
+            "pattern": "/^((screen|xterm|vt100|vt220|putty|rxvt|ansi|cygwin|linux).*)|(.*-256(color)?(-bce)?)$/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"^((screen|xterm|vt100|vt220|putty|rxvt|ansi|cygwin|linux).*)\" matches whatever follows it, and \"(.*-256(color)?(-bce)?)$\" whatever precedes it.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"^(?:((screen|xterm|vt100|vt220|putty|rxvt|ansi|cygwin|linux).*)|(.*-256(color)?(-bce)?))$\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/symfony/symfony/blob/aa1b6c892b0b0e28dcfb097dfa5298e9044fd8e3/src/Symfony/Component/VarDumper/Dumper/CliDumper.php#L638-L644",
+            "snippet": [
+                {
+                    "number": 638,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 639,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 640,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // See https://github.com/chalk/supports-color/blob/d4f413efaf8da045c5ab440ed418ef02dbb28bf1/index.js#L157",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 641,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        return preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "((",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "screen",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "xterm",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "vt100",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "vt220",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "putty",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "rxvt",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "ansi",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "cygwin",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "linux",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "-256",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "color",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "-bce",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $term);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 642,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 643,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 644,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    /**",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-542e02df35",
             "file": "src/Symfony/Component/VarExporter/ProxyHelper.php",
             "line": 408,
@@ -7601,7 +8429,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"*\" repeats an item that can match the empty string: an empty iteration matches nothing more.",
+                    "message": "Quantifier \"*\" in \"(?:[^'\\\\]*+(?:\\\\.)*+)*+\" at offset 2 repeats an item that can match the empty string: an empty iteration matches nothing more.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 }
@@ -7780,14 +8608,14 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"*\" repeats an item that can match the empty string: an empty iteration matches nothing more.",
+                    "message": "Quantifier \"*\" in \"(?:[^\"\\\\]*+(?:\\\\.)*+)*+\" at offset 2 repeats an item that can match the empty string: an empty iteration matches nothing more.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.emptyRepeat",
-                    "message": "Quantifier \"*\" repeats an item that can match the empty string: an empty iteration matches nothing more.",
+                    "message": "Quantifier \"*\" in \"(?:[^'\\\\]*+(?:\\\\.)*+)*+\" at offset 28 repeats an item that can match the empty string: an empty iteration matches nothing more.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
                 }
@@ -8026,15 +8854,22 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[\\s*,\\s*\\-?\\d+(\\.\\d+)?]\" at offset 48 holds redundant elements.",
                     "hint": "Redundant elements: '*' (duplicate), '+' (duplicate), '?' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
+                    "message": "Character class element \"\\s\" at offset 49 is written twice in the class.",
+                    "hint": "Remove one of the two.",
+                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.duplicateChars",
+                    "message": "Character class element \"\\d\" at offset 59 is written twice in the class.",
+                    "hint": "Remove one of the two.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],

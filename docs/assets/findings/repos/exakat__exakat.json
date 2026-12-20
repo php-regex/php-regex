@@ -1211,7 +1211,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(\\S+), (.*?)$/s",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/exakat/exakat/blob/3892cfbcc2112576689539b55526c0a01af6d244/library/Exakat/Analyzer/Functions/CouldCentralize.php#L51-L57",
@@ -1369,7 +1374,7 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"+?\" ends the pattern, so it always matches its minimum.",
+                    "message": "Lazy quantifier \"+?\" in \".+?\" at offset 13 ends the pattern, so it always matches its minimum.",
                     "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
@@ -1669,7 +1674,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(.+) = /",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/exakat/exakat/blob/3892cfbcc2112576689539b55526c0a01af6d244/library/Exakat/Reports/Emissary.php#L2961-L2967",
@@ -1812,7 +1822,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/^(.+) = /",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/exakat/exakat/blob/3892cfbcc2112576689539b55526c0a01af6d244/library/Exakat/Reports/Emissary.php#L2980-L2986",
@@ -1955,7 +1970,12 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/(\\$\\S+)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/exakat/exakat/blob/3892cfbcc2112576689539b55526c0a01af6d244/library/Exakat/Reports/Emissary.php#L3045-L3051",
@@ -3767,7 +3787,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\\\[^\\\\]*?$#i",
+                "optimized": "#\\\\[^\\\\]*?$#",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3922,7 +3942,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\\\[^\\\\]*?$#i",
+                "optimized": "#\\\\[^\\\\]*?$#",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -4077,7 +4097,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#\\\\[^\\\\]*?$#i",
+                "optimized": "#\\\\[^\\\\]*?$#",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -4233,13 +4253,13 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[$ #?;%^\\*'\\\"\\. <>~&,|\\(\\){}\\[…\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
             "rewrite": {
-                "optimized": "/[$ #?;%^\\*'\\\"\\. <>~&,|\\(\\){}\\[\\]\\/\\s=\\+!`@\\-]/i",
+                "optimized": "/[$ #?;%^\\*'\\\"\\. <>~&,|\\(\\){}\\[\\]\\/\\s=\\+!`@\\-]/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -4383,13 +4403,13 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[$ #?;%^\\*'\\\"\\. <>~&,|\\(\\){}\\[…\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
             "rewrite": {
-                "optimized": "/[$ #?;%^\\*'\\\"\\. <>~&,|\\(\\){}\\[\\]\\/\\s=+!`@\\-]/i",
+                "optimized": "/[$ #?;%^\\*'\\\"\\. <>~&,|\\(\\){}\\[\\]\\/\\s=+!`@\\-]/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -4533,13 +4553,13 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[$ #?;%^\\*'\\\"\\. <>~&,|\\(\\){}\\[…\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
             "rewrite": {
-                "optimized": "/[$ #?;%^\\*'\\\"\\. <>~&,|\\(\\){}\\[\\]\\/\\s=+!`@\\-]/i",
+                "optimized": "/[$ #?;%^\\*'\\\"\\. <>~&,|\\(\\){}\\[\\]\\/\\s=+!`@\\-]/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -4683,13 +4703,13 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
-                    "message": "Redundant elements detected in character class.",
+                    "message": "Character class \"[$ #?;%^\\*'\\\"\\. <>~&,|\\(\\){}\\[…\" at offset 0 holds redundant elements.",
                     "hint": "Redundant elements: ' ' (duplicate)",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
             "rewrite": {
-                "optimized": "/[$ #?;%^\\*'\\\"\\. <>~&,|\\(\\){}\\[\\]\\/\\s=+!`@\\-]/i",
+                "optimized": "/[$ #?;%^\\*'\\\"\\. <>~&,|\\(\\){}\\[\\]\\/\\s=+!`@\\-]/",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]

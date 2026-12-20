@@ -21,7 +21,7 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.propertyWithoutU",
-                    "message": "Without the /u flag, Unicode property \"\\pL\" only covers the first 256 code points.",
+                    "message": "Without the /u flag, Unicode property \"\\pL\" at offset 0 only covers the first 256 code points.",
                     "hint": "Add the /u flag to match beyond the first 256 code points.",
                     "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
                 }
@@ -140,7 +140,7 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.propertyWithoutU",
-                    "message": "Without the /u flag, Unicode property \"\\pN\" only covers the first 256 code points.",
+                    "message": "Without the /u flag, Unicode property \"\\pN\" at offset 0 only covers the first 256 code points.",
                     "hint": "Add the /u flag to match beyond the first 256 code points.",
                     "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
                 }
@@ -259,21 +259,21 @@
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.propertyWithoutU",
-                    "message": "Without the /u flag, Unicode property \"\\p{Z}\" only covers the first 256 code points.",
+                    "message": "Without the /u flag, Unicode property \"\\p{Z}\" at offset 0 only covers the first 256 code points.",
                     "hint": "Add the /u flag to match beyond the first 256 code points.",
                     "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
                 },
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.propertyWithoutU",
-                    "message": "Without the /u flag, Unicode property \"\\p{S}\" only covers the first 256 code points.",
+                    "message": "Without the /u flag, Unicode property \"\\p{S}\" at offset 6 only covers the first 256 code points.",
                     "hint": "Add the /u flag to match beyond the first 256 code points.",
                     "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
                 },
                 {
                     "level": "fail",
                     "rule": "regex.lint.unicode.propertyWithoutU",
-                    "message": "Without the /u flag, Unicode property \"\\p{P}\" only covers the first 256 code points.",
+                    "message": "Without the /u flag, Unicode property \"\\p{P}\" at offset 12 only covers the first 256 code points.",
                     "hint": "Add the /u flag to match beyond the first 256 code points.",
                     "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
                 }
