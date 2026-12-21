@@ -72,15 +72,17 @@ final class RequiredLiteralAnalyzerTest extends TestCase
     public function test_the_strings_follow_the_target_whatever_engine_runs(string $pattern, array $expected, array $matches, array $refuses): void
     {
         if (PcreTarget::runtime()->supports(PcreFeature::CaselessRestrictModifier)) {
+            // The inline "(?r)" works on every PHP; the /r flag only from 8.4.
+            $oracle = self::withRestrictInline($pattern);
             foreach ($matches as $subject) {
-                $this->assertSame(1, preg_match($pattern, $subject), \sprintf('Oracle: %s matches %s.', $pattern, json_encode($subject)));
+                $this->assertSame(1, preg_match($oracle, $subject), \sprintf('Oracle: %s matches %s.', $oracle, json_encode($subject)));
                 foreach ($expected as $literal) {
                     $this->assertStringContainsString($literal, $subject, 'Oracle: the subject holds the string.');
                 }
             }
 
             foreach ($refuses as $subject) {
-                $this->assertSame(0, preg_match($pattern, $subject), \sprintf('Oracle: %s refuses %s.', $pattern, json_encode($subject)));
+                $this->assertSame(0, preg_match($oracle, $subject), \sprintf('Oracle: %s refuses %s.', $oracle, json_encode($subject)));
             }
         }
 
@@ -134,5 +136,18 @@ final class RequiredLiteralAnalyzerTest extends TestCase
         yield 'control escape between literals' => ['pattern' => '/a\\cAb/', 'expected' => ["a\x01b"]];
         yield 'callout between literals' => ['pattern' => '/ab(?C1)cd/', 'expected' => ['abcd']];
         yield 'script run' => ['pattern' => '/(*sr:abc)/', 'expected' => ['abc']];
+    }
+
+    /**
+     * The pattern with its /r flag written "(?r)" at its start, which reads
+     * alike: PHP 8.2 and 8.3 on PCRE2 10.43 or later refuse the flag
+     * ("Unknown modifier 'r'") but not the inline option.
+     */
+    private static function withRestrictInline(string $pattern): string
+    {
+        $end = (int) strrpos($pattern, '/');
+        $flags = substr($pattern, $end + 1);
+
+        return str_contains($flags, 'r') ? '/(?r)'.substr($pattern, 1, $end - 1).'/'.str_replace('r', '', $flags) : $pattern;
     }
 }
