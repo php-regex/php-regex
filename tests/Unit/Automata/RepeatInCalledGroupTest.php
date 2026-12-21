@@ -100,18 +100,17 @@ final class RepeatInCalledGroupTest extends TestCase
     #[Test]
     public function test_the_interpreter_reads_apart_a_repeat_written_as_a_group_where_the_pattern_calls_itself(): void
     {
-        $this->requiresPcre2('10.44', 'the interpreter making "a*" possessive at the end of a pattern that calls itself');
-
         // Oracle, PCRE2 10.44 and 10.49: "(?:a)*" finds "xaa", "a*" the
         // empty string; 10.39 to 10.42 find the empty string with both, and
         // 10.50 "xaa" with both.
+        $runtime = PcreTarget::runtime();
         $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern('/x(?R)a|(?:a)*/'), 'xaa', $group), preg_match(PcreInterpreter::pattern('/x(?R)a|a*/'), 'xaa', $bare)]);
-        $this->assertSame(['xaa', PcreTarget::runtime()->pcreAtLeast('10.50') ? 'xaa' : ''], [$group[0], $bare[0]]);
+        $this->assertSame([$runtime->pcreAtLeast('10.44') ? 'xaa' : '', $runtime->pcreAtLeast('10.50') ? 'xaa' : ''], [$group[0], $bare[0]]);
 
         // Oracle, PCRE2 10.39 to 10.49: the JIT finds the empty string with
         // "a*", "xaa" with "(?:a)*"; 10.50 "xaa" with both.
         if (self::runsTheJit()) {
-            $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.50'), JitInAFreshProcess::matches('/x(?R)a|(?:a)*/', 'xaa') === JitInAFreshProcess::matches('/x(?R)a|a*/', 'xaa'));
+            $this->assertSame($runtime->pcreAtLeast('10.50'), JitInAFreshProcess::matches('/x(?R)a|(?:a)*/', 'xaa') === JitInAFreshProcess::matches('/x(?R)a|a*/', 'xaa'));
         }
 
         $solver = new LanguageSolver();
