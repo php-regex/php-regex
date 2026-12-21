@@ -20,6 +20,11 @@ CHANGELOG
    and `[^k]` takes the Kelvin sign. Any other class under `r` that holds
    `k`, `s`, the long s or the Kelvin sign, or that negates anything, is
    left unread.
+ * The analyses leave unread `\p{Lu}`, `\p{Ll}` and `\p{Lt}` under `i`, with
+   `r` or not, for a target on the other side of PCRE2 10.45 than the
+   running engine: 10.45 reads them caselessly as every cased letter. For
+   a PCRE2 10.50 target on PCRE2 10.44, `/(?i)(?=\p{Lt})A/u`, which finds
+   `A`, no longer reads as a pattern that matches nothing.
  * `PatternPrinter` writes a hyphen first or last in a class without a
    backslash, where it is a member as written: `normalized()` prints both
    `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a

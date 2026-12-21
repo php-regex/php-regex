@@ -280,31 +280,45 @@ final class ClassSetProvider
      * apart, it is not known (see alikeOnEveryPath()). And where the
      * target's release reads the case of a byte under (*UCP) otherwise
      * than the running engine, it is the target's (see
-     * caselessUnderUcpOfTheTables()).
+     * caselessUnderUcpOfTheTables()). Where it reads "\p{Lu}", "\p{Ll}" or
+     * "\p{Lt}" under "i" otherwise than the running engine, an atom naming
+     * one is not known.
      *
-     * @param string    $atom              one character's worth of pattern: a class, an escape, a dot
-     * @param string    $modifiers         the options in force at the atom, as above
-     * @param string    $startVerbs        the options the pattern opens with, such as "(*UCP)"
-     *                                     or "(*CR)": they change what a class or a dot matches
-     * @param bool      $unicodeFlag       whether the pattern's own /u flag is set: this PHP
-     *                                     passes PCRE2_UCP with it, so the probe carries the flag
-     *                                     only when the pattern does — a lone "(*UTF)" reads
-     *                                     UTF-8 without the Unicode properties
-     * @param ?string   $locale            the LC_CTYPE locale the pattern runs under, whose
-     *                                     character tables decide the types, the POSIX classes
-     *                                     and the other case of a character below 256 without
-     *                                     /u; the one PHP compiles under now when null
-     * @param bool|null $ucpFoldsPastAscii whether the target's release gives a byte above ASCII
-     *                                     under (*UCP) without UTF the case of the character of
-     *                                     its value, as PCRE2 does from 10.35; the running
-     *                                     engine's reading when null
+     * @param string    $atom                   one character's worth of pattern: a class, an escape, a dot
+     * @param string    $modifiers              the options in force at the atom, as above
+     * @param string    $startVerbs             the options the pattern opens with, such as "(*UCP)"
+     *                                          or "(*CR)": they change what a class or a dot matches
+     * @param bool      $unicodeFlag            whether the pattern's own /u flag is set: this PHP
+     *                                          passes PCRE2_UCP with it, so the probe carries the flag
+     *                                          only when the pattern does — a lone "(*UTF)" reads
+     *                                          UTF-8 without the Unicode properties
+     * @param ?string   $locale                 the LC_CTYPE locale the pattern runs under, whose
+     *                                          character tables decide the types, the POSIX classes
+     *                                          and the other case of a character below 256 without
+     *                                          /u; the one PHP compiles under now when null
+     * @param bool|null $ucpFoldsPastAscii      whether the target's release gives a byte above ASCII
+     *                                          under (*UCP) without UTF the case of the character of
+     *                                          its value, as PCRE2 does from 10.35; the running
+     *                                          engine's reading when null
+     * @param bool|null $caseCategoriesAllCased whether the target's release reads "\p{Lu}",
+     *                                          "\p{Ll}" and "\p{Lt}" under "i" as every cased
+     *                                          letter, as PCRE2 does from 10.45; the running
+     *                                          engine's reading when null
      */
-    public static function query(string $atom, bool $unicode, string $modifiers, string $startVerbs = '', bool $unicodeFlag = true, ?string $locale = null, ?bool $ucpFoldsPastAscii = null): ?CharSet
+    public static function query(string $atom, bool $unicode, string $modifiers, string $startVerbs = '', bool $unicodeFlag = true, ?string $locale = null, ?bool $ucpFoldsPastAscii = null, ?bool $caseCategoriesAllCased = null): ?CharSet
     {
         StaticCaches::register(self::class, self::clear(...));
 
         $atom = self::spelledOnce($atom);
         $modifiers = self::bearingOn($atom, $modifiers, $unicode, $startVerbs);
+        // Under "r" too: an engine before 10.43 refuses it, and the atom is
+        // read under "i" alone.
+        if (null !== $caseCategoriesAllCased && str_contains($modifiers, 'i')
+            && $caseCategoriesAllCased !== PcreTarget::runtime()->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters)
+            && self::namesACaseCategory($atom)) {
+            return null;
+        }
+
         if (str_contains($modifiers, 'r')) {
             return self::restricted($atom, $unicode, $modifiers, $startVerbs, $unicodeFlag, $locale, $ucpFoldsPastAscii);
         }
@@ -757,6 +771,27 @@ final class ClassSetProvider
         $codePoints = false === strpbrk($atom, '\\.[]()^$|?*+{}#') ? Utf8::decode($atom, true) : null;
 
         return null !== $codePoints && 1 === \count($codePoints) ? $codePoints[0] : null;
+    }
+
+    /**
+     * Whether the atom names "\p{Lu}", "\p{Ll}" or "\p{Lt}", by "\p" or
+     * "\P", with a caret or not, in any spelling PCRE2 reads from 10.40:
+     * case, spaces, hyphens and underscores aside. An atom the scan cannot
+     * read names one.
+     */
+    private static function namesACaseCategory(string $atom): bool
+    {
+        if (false === LibraryPcre::matchAll('/\\\\[pP]\{([^}]*+)\}/', $atom, $names)) {
+            return true;
+        }
+
+        foreach ($names[1] ?? [] as $name) {
+            if (\in_array(Ascii::lower(str_replace([' ', "\t", "\n", "\r", "\f", "\v", '_', '-', '^'], '', $name)), ['lu', 'll', 'lt'], true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
