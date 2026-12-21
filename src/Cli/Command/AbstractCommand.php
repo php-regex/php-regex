@@ -329,17 +329,23 @@ abstract class AbstractCommand implements CommandInterface
      * status first: the one status of the report. A pattern nobody judged,
      * the analysis off, failed or past its budget, has no confidence to
      * show, and is never called safe: its severity is unknown, or left out.
+     * An attempt proven linear whose search is not, or was not read, is
+     * safe "for one attempt", and the rows say the rest.
      *
      * @return array<string, string>
      */
     protected function redosRows(RedosAnalysis $analysis, Output $output): array
     {
-        $rows = ['Status' => $this->redosHeadline($analysis)];
+        $search = self::searchStatus($analysis);
+        $rows = ['Status' => $this->redosHeadline($analysis).(null === $search ? '' : ' for one attempt, '.$search)];
         $safe = RedosSeverity::Safe === $analysis->severity;
         $judged = RedosProof::NotAnalyzed !== $analysis->proof && !(RedosProof::BudgetExceeded === $analysis->proof && $safe);
 
         if ($judged || !$safe) {
-            $rows['Severity'] = $this->formatRedosSeverity($analysis, $output).' (score '.$analysis->score.')';
+            $rows['Severity'] = $this->formatRedosSeverity($analysis, $output).' (score '.$analysis->score.')'.(null === $search ? '' : ' for one attempt');
+            if ($analysis->hasQuadraticSearch()) {
+                $rows['Severity'] .= ', '.$this->formatRedosSeverity($analysis, $output, RedosVerdict::searchSeverity()).' for the search'.(null === $analysis->searchCost ? ' of every match' : '');
+            }
         }
         $rows['Mode'] = Ascii::upper($analysis->mode->value);
         if ($judged) {
@@ -432,7 +438,9 @@ abstract class AbstractCommand implements CommandInterface
      * The lines that follow the headline: what the model analysed
      * differently from the pattern as written, the budget when the
      * heuristics decided past it, then the evidence of the lint report: the
-     * attack and, in confirmed mode, what the running engine made of it.
+     * attack and, in confirmed mode, what the running engine made of it. A
+     * search quadratic where one attempt is linear is told as lint tells it,
+     * that of every match as at a call of preg_match_all().
      *
      * @return list<string>
      */
@@ -449,7 +457,17 @@ abstract class AbstractCommand implements CommandInterface
             $lines[] = 'Note: analysis budget exceeded, the heuristics decided';
         }
 
-        return [...$lines, ...RedosVerdict::evidence($analysis)];
+        $lines = [...$lines, ...RedosVerdict::evidence($analysis)];
+
+        if (null !== $analysis->searchCost) {
+            return [...$lines, RedosVerdict::searchMessage($analysis->searchCost), ...RedosVerdict::searchEvidence($analysis->searchCost, $analysis->pcreVersion)];
+        }
+
+        if (null !== $analysis->everyMatchSearchCost) {
+            return [...$lines, RedosVerdict::everyMatchMessage('preg_match_all', $analysis->everyMatchSearchCost), ...RedosVerdict::everyMatchEvidence($analysis->everyMatchSearchCost, $analysis->pcreVersion)];
+        }
+
+        return $lines;
     }
 
     /**
@@ -469,5 +487,26 @@ abstract class AbstractCommand implements CommandInterface
         }
 
         return ['Target PHP' => $output->warning($target->label()).' ('.$target->origins().')'.LintOutputRenderer::laterPoints($output, $target)];
+    }
+
+    /**
+     * What the status adds of the search that retries an attempt proven
+     * linear, where "safe" does not cover it: the cost found, else the part
+     * of the search left unread; null when there is nothing to add.
+     */
+    private static function searchStatus(RedosAnalysis $analysis): ?string
+    {
+        // What the search costs is looked at for an attempt proven linear alone.
+        if (RedosProof::Proven !== $analysis->proof || RedosComplexity::Linear !== $analysis->complexity) {
+            return null;
+        }
+
+        return match (true) {
+            null !== $analysis->searchCost => 'quadratic search',
+            null !== $analysis->everyMatchSearchCost => 'quadratic search of every match',
+            !$analysis->isSearchRead() => 'search not read',
+            !$analysis->isEveryMatchSearchRead() => 'search of every match not read',
+            default => null,
+        };
     }
 }

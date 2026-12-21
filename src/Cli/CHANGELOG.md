@@ -326,3 +326,8 @@ CHANGELOG
  * `regex redos` names a pattern run alone `Pattern`, where it called every
    one `Vulnerable`, `/^a+$/` included; beside a `--safe` one, the two keep
    their names.
+ * `regex analyze` and `regex debug` say what the search costs where one
+   attempt is proven linear: `/\s+$/`, which `regex lint` warns about, has
+   the status `safe (proven) for one attempt, quadratic search`, then the
+   words of the lint, where it read `safe (proven)` alone. A search the
+   analysis did not read, as that of `/(?! +)[^x]/`, reads `search not read`.

@@ -276,7 +276,7 @@ The same check runs in the tools you already have, once you turn it on:
 
 `Regex::redos()`, `regex analyze` and `regex debug` always run it.
 
-One more issue may show up, under its own id, `regex.lint.redos.search`: a pattern whose match attempt is safe, but whose search, which starts a new attempt at each position of the text, is quadratic. `/\s+$/` on a long run of spaces is the classic case, when PHP runs without the JIT. It is `medium`, so you see it from `--redos-threshold=medium`; [The cost of an unanchored search](../reference/redos-analysis.md#the-cost-of-an-unanchored-search) explains it.
+One more issue may show up, under its own id, `regex.lint.redos.search`: a pattern whose match attempt is safe, but whose search, which starts a new attempt at each position of the text, is quadratic. `/\s+$/` on a long run of spaces is the classic case, when PHP runs without the JIT. It is `medium`, so `regex lint` shows it from `--redos-threshold=medium`, and `regex analyze` always does, with the status `safe (proven) for one attempt, quadratic search`; [The cost of an unanchored search](../reference/redos-analysis.md#the-cost-of-an-unanchored-search) explains it.
 
 ## Defense in depth
 

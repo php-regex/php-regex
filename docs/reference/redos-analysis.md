@@ -45,7 +45,7 @@ For every pattern inside the subset of PCRE it models, `RedosAnalyzer` builds an
 | `budget_exceeded` | the model ran out of its budget: the heuristics decided | the heuristics' severity |
 | `not_analyzed` | no analysis ran: the mode was off, the pattern ignored, or the analysis failed | `safe` (off, ignored) or `unknown` (error) |
 
-Every consumer prints the same headline, from `RedosAnalysis::headline()`. It never says a bare "safe":
+Every consumer prints the same headline, from `RedosAnalysis::headline()`. It never says a bare "safe", and it is about one match attempt: `regex analyze` and `regex debug` add what [the search that retries it](#the-cost-of-an-unanchored-search) costs, as in `safe (proven) for one attempt, quadratic search`:
 
 | headline | when |
 |---|---|
@@ -268,6 +268,7 @@ An attempt tied to the start of the search is immune when every alternative is: 
 The result is `RedosAnalysis::$searchCost`, a `RedosSearchCost` (`degree` 2, the `cause`, `SearchCostCause::UnanchoredSearch`, the `prefix`, the `run` and the `breaker`, `replayed`; `build($n)` gives the attack, `render()` writes it), and the `search_cost` key of the JSON output. The severity is that of a proven quadratic attempt, `medium`, below the default thresholds, and it is a warning, never an error:
 
 - `regex lint --redos` reports it as `regex.lint.redos.search` from `--redos-threshold=medium` (or `checks.redos.threshold` set to `medium` in `regex.json`); `--disable-rule=regex.lint.redos.search`, or `"redos.search": false` in `checks.lint.rules`, turns it off. The per-attempt verdict keeps its own id, `regex.lint.redos`.
+- `regex analyze` and `regex debug` print it whatever the threshold, in the words of `regex lint`: `vendor/bin/regex analyze '/\s+$/'` has the status `safe (proven) for one attempt, quadratic search` and the severity `SAFE (score 0) for one attempt, MEDIUM for the search`. That of the functions that look for every match below reads `quadratic search of every match`, and a search the analysis did not read `search not read`.
 - PHPStan reports it as `regex.lint.redos.search`, with the message `Quadratic search (ReDoS): <pattern>`, from `threshold: medium`.
 - The Psalm plugin reports it as `RegexRedosSearch`, with the same message, from `<redosThreshold>medium</redosThreshold>` (see [the Psalm guide](../guides/psalm.md#redos-findings)), at the `preg_*` calls, the loop of the functions that look for every match included.
 - The `ValidRegex` constraint of the Symfony bundle and the `ValidRegex` rule of the Laravel package refuse a submitted pattern whose search is quadratic, this cost or that of the functions that look for every match below, from `redosThreshold: 'medium'`, as a `medium` risk.
