@@ -31,6 +31,8 @@ final class RegexPatternRuleOwnNativeFunctionTest extends RuleTestCase
 {
     private const FIXTURE = __DIR__.'/Fixtures/OwnNativeFunctionFixture.php';
 
+    private const OFFSET_FIXTURE = __DIR__.'/Fixtures/OwnNativeOffsetFixture.php';
+
     private bool $withReflection = true;
 
     /**
@@ -45,6 +47,7 @@ final class RegexPatternRuleOwnNativeFunctionTest extends RuleTestCase
         if (!\function_exists('PHPRegex\\Tests\\Integration\\Bridge\\PHPStan\\Fixtures\\OwnNative\\preg_match')) {
             ob_start();
             require self::FIXTURE;
+            require self::OFFSET_FIXTURE;
             ob_end_clean();
         }
     }
@@ -55,14 +58,23 @@ final class RegexPatternRuleOwnNativeFunctionTest extends RuleTestCase
         // PHP sends the project's function the unqualified, the qualified
         // and the relative calls, the library's function the next one; the
         // last reaches preg_match() itself and prints nothing.
-        $process = \proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'display_errors=stderr', self::FIXTURE], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-        $this->assertIsResource($process);
-        $output = (string) \stream_get_contents($pipes[1]);
-        $error = (string) \stream_get_contents($pipes[2]);
-        $this->assertSame(0, \proc_close($process), $error);
-        $this->assertSame("own:/(a+)+$/\nown:/(b+)+$/\nown:/(c+)+$/\nsafe:/(d+)+$/\n", $output);
+        $this->assertSame("own:/(a+)+$/\nown:/(b+)+$/\nown:/(c+)+$/\nsafe:/(d+)+$/\n", self::runPhp(self::FIXTURE));
 
-        $this->assertSame([31, 32], $this->redosLines());
+        $this->assertSame([31, 32], $this->lines(self::FIXTURE, RegexPatternRule::IDENTIFIER_REDOS));
+    }
+
+    /**
+     * The same with an offset: the project's function takes its own, and
+     * the native call beside it is reported where the constant the class
+     * inherits starts the search past the subject's start.
+     */
+    #[Test]
+    public function test_an_offset_given_to_a_function_of_the_project_is_not_read(): void
+    {
+        // Past the subject's start "^" fails, and the pattern finds nothing.
+        $this->assertSame("own:1\nown:2\n0\n1\n0\n", self::runPhp(self::OFFSET_FIXTURE));
+
+        $this->assertSame([37, 39], $this->lines(self::OFFSET_FIXTURE, RegexPatternRule::IDENTIFIER_REDOS_SEARCH));
     }
 
     /**
@@ -74,7 +86,7 @@ final class RegexPatternRuleOwnNativeFunctionTest extends RuleTestCase
     {
         $this->withReflection = false;
 
-        $this->assertSame([28, 29, 30, 31, 32], $this->redosLines());
+        $this->assertSame([28, 29, 30, 31, 32], $this->lines(self::FIXTURE, RegexPatternRule::IDENTIFIER_REDOS));
     }
 
     protected function getRule(): Rule
@@ -89,15 +101,31 @@ final class RegexPatternRuleOwnNativeFunctionTest extends RuleTestCase
     }
 
     /**
+     * What PHP prints running the fixture.
+     */
+    private static function runPhp(string $file): string
+    {
+        $process = \proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'display_errors=stderr', $file], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        self::assertIsResource($process);
+        $output = (string) \stream_get_contents($pipes[1]);
+        $error = (string) \stream_get_contents($pipes[2]);
+        self::assertSame(0, \proc_close($process), $error);
+
+        return $output;
+    }
+
+    /**
+     * The lines of the fixture an error of the identifier is reported at.
+     *
      * @return list<int>
      */
-    private function redosLines(): array
+    private function lines(string $file, string $identifier): array
     {
         $lines = array_values(array_unique(array_map(
             static fn (Error $error): int => (int) $error->getLine(),
             array_filter(
-                $this->gatherAnalyserErrors([self::FIXTURE]),
-                static fn (Error $error): bool => RegexPatternRule::IDENTIFIER_REDOS === $error->getIdentifier(),
+                $this->gatherAnalyserErrors([$file]),
+                static fn (Error $error): bool => $identifier === $error->getIdentifier(),
             ),
         )));
         sort($lines);
