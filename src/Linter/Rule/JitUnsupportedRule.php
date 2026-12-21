@@ -50,6 +50,17 @@ final class JitUnsupportedRule extends AbstractLintRule
      */
     private const CUT_VERBS = ['COMMIT' => true, 'PRUNE' => true, 'SKIP' => true];
 
+    /**
+     * Whether the pattern starts with "(*NO_JIT)", read at its first
+     * assertion: null until then.
+     */
+    private ?bool $jitTurnedOff = null;
+
+    public function begin(LintContext $context): void
+    {
+        $this->jitTurnedOff = null;
+    }
+
     public function getRuleIds(): array
     {
         return [self::ID];
@@ -74,7 +85,7 @@ final class JitUnsupportedRule extends AbstractLintRule
             }
         }
 
-        if (\in_array('NO_JIT', StartOptions::items($context->pattern->source), true)) {
+        if ($this->jitTurnedOff ??= \in_array('NO_JIT', StartOptions::items($context->pattern->source), true)) {
             return [];
         }
 
@@ -129,7 +140,8 @@ final class JitUnsupportedRule extends AbstractLintRule
         $cutVerbsRefused = !$target->supports(PcreFeature::JitCompilesCutVerbsInNonAtomicAssertions);
         foreach (NodeFinder::findInstanceOf($group, PcreVerbNode::class) as $verb) {
             if ('ACCEPT' === $verb->name
-                || ($cutVerbsRefused && (isset(self::CUT_VERBS[$verb->name]) || ('THEN' === $verb->name && null !== $verb->argument)))
+                // "(*THEN:)", its name empty, is a "(*THEN)" to the JIT.
+                || ($cutVerbsRefused && (isset(self::CUT_VERBS[$verb->name]) || ('THEN' === $verb->name && '' !== ($verb->argument ?? ''))))
             ) {
                 return $verb;
             }

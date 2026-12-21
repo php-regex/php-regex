@@ -148,6 +148,8 @@ final class JitUnsupportedRuleTest extends TestCase
         yield 'in a group the assertion calls' => ['pattern' => '/(*napla:(?1))((*ACCEPT))/', 'subject' => 'a', 'matched' => 1];
         yield 'a mark' => ['pattern' => '/(*napla:(*MARK:x)a)a/', 'subject' => 'aa', 'matched' => 1];
         yield 'then without a name' => ['pattern' => '/(*napla:(*THEN))a/', 'subject' => 'a', 'matched' => 1];
+        // An empty name is no name: 10.42 compiles it with its JIT.
+        yield 'then with an empty name' => ['pattern' => '/(*napla:(*THEN:))a/', 'subject' => 'a', 'matched' => 1];
         yield 'fail' => ['pattern' => '/(*napla:(*FAIL)|a)a/', 'subject' => 'aa', 'matched' => 1];
         yield 'quoted text' => ['pattern' => '/(*napla:\Q(*ACCEPT)\E)a/', 'subject' => '(*ACCEPT)', 'matched' => 0];
         yield 'a comment under x' => ['pattern' => "/(*napla:#(*ACCEPT)\n)a/x", 'subject' => 'a', 'matched' => 1];
