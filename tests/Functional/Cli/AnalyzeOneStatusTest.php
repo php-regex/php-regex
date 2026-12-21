@@ -183,13 +183,13 @@ final class AnalyzeOneStatusTest extends TestCase
     }
 
     /**
-     * An engine whose limits cannot be set replays nothing (ini_set()
-     * disabled, a limit fixed by php_admin_value): the analyses are built
-     * by hand.
+     * What no run of the command reaches here is built by hand: an engine
+     * whose limits cannot be set replays nothing (ini_set() disabled, a
+     * limit fixed by php_admin_value).
      */
     #[Test]
-    #[DataProvider('provideSkippedReplays')]
-    public function test_the_confidence_of_a_replay_the_engine_cannot_make(RedosAnalysis $analysis, string $confidence): void
+    #[DataProvider('provideAnalysesBuiltByHand')]
+    public function test_the_confidence_of_an_analysis_built_by_hand(RedosAnalysis $analysis, string $confidence): void
     {
         $this->assertSame($confidence, self::confidence($analysis));
     }
@@ -197,16 +197,21 @@ final class AnalyzeOneStatusTest extends TestCase
     /**
      * @return iterable<string, array{analysis: RedosAnalysis, confidence: string}>
      */
-    public static function provideSkippedReplays(): iterable
+    public static function provideAnalysesBuiltByHand(): iterable
     {
         $skipped = self::skippedConfirmation();
 
-        yield 'proven' => [
+        yield 'proven, replay skipped' => [
             'analysis' => new RedosAnalysis(RedosSeverity::Critical, 10, confidence: RedosConfidence::Medium, mode: RedosMode::Confirmed, confirmation: $skipped, complexity: RedosComplexity::Exponential, proof: RedosProof::Proven),
             'confidence' => 'MEDIUM, the attack is proven but could not be replayed on PCRE',
         ];
-        yield 'heuristic' => [
+        yield 'heuristic, run skipped' => [
             'analysis' => new RedosAnalysis(RedosSeverity::High, 8, confidence: RedosConfidence::Medium, mode: RedosMode::Confirmed, confirmation: $skipped),
+            'confidence' => 'MEDIUM, judged by the shape of the pattern, not proven',
+        ];
+        // The headline of a proof without a class is the heuristics' too.
+        yield 'a proof without a class' => [
+            'analysis' => new RedosAnalysis(RedosSeverity::High, 8, confidence: RedosConfidence::Medium, proof: RedosProof::Proven),
             'confidence' => 'MEDIUM, judged by the shape of the pattern, not proven',
         ];
     }

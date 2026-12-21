@@ -364,7 +364,7 @@ abstract class AbstractCommand implements CommandInterface
     protected function redosConfidence(RedosAnalysis $analysis): string
     {
         return Ascii::upper($analysis->confidence->value).', '.match (true) {
-            RedosProof::Proven !== $analysis->proof => 'judged by the shape of the pattern, '.match (true) {
+            RedosProof::Proven !== $analysis->proof || RedosComplexity::Unknown === $analysis->complexity => 'judged by the shape of the pattern, '.match (true) {
                 $analysis->isConfirmed() => 'confirmed on PCRE',
                 null === $analysis->confirmation || $analysis->confirmation->wasSkipped() => 'not proven',
                 default => 'not confirmed on PCRE',
