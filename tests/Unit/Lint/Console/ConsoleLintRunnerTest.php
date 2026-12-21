@@ -31,6 +31,7 @@ use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\ArgumentCarriers;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Tests\Support\Newlines;
@@ -152,15 +153,35 @@ final class ConsoleLintRunnerTest extends TestCase
     }
 
     /**
-     * Under --quiet the console writes nothing, the steps and the report
-     * included; the exit code still says what was found.
+     * Under --quiet the console writes neither the steps nor the report;
+     * what fails the run is still said, in one error line counting it as
+     * the summary does, and the exit code says it too.
      */
     #[Test]
-    public function test_quiet_console_writes_nothing(): void
+    public function test_quiet_console_says_only_why_it_failed(): void
     {
+        // Oracle: PCRE refuses the class left open.
+        $this->assertFalse(EngineProbe::compiles('/[a-z/'));
+
         $status = $this->lint(self::request(['/[a-z/']), OutputInterface::VERBOSITY_QUIET);
 
         $this->assertSame(1, $status);
+        $this->assertSame('', $this->standard());
+        $this->assertSame("Error: 1 invalid patterns.\n", $this->error());
+    }
+
+    /**
+     * A quiet run that finds nothing to fail on writes nothing at all.
+     */
+    #[Test]
+    public function test_quiet_console_writes_nothing_on_a_clean_run(): void
+    {
+        // Oracle: PCRE compiles the class.
+        $this->assertSame(1, preg_match('/[a-z]/', 'a'));
+
+        $status = $this->lint(self::request(['/[a-z]/']), OutputInterface::VERBOSITY_QUIET);
+
+        $this->assertSame(0, $status);
         $this->assertSame('', $this->standard());
         $this->assertSame('', $this->error());
     }

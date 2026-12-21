@@ -42,8 +42,8 @@ enum Arguments
     case Patterns;
 
     /**
-     * Paths, as many as given. An argument starting with "-" is an option,
-     * "--" included.
+     * Paths, as many as given. An argument starting with "-" is an option
+     * until "--" ends them.
      */
     case Paths;
 
@@ -99,7 +99,7 @@ enum Arguments
      */
     public function endsOptions(): bool
     {
-        return self::Pattern === $this || self::LoosePattern === $this || self::Patterns === $this;
+        return self::Pattern === $this || self::LoosePattern === $this || self::Patterns === $this || self::Paths === $this;
     }
 
     /**

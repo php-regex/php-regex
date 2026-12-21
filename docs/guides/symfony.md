@@ -1095,6 +1095,9 @@ every key of the `regex:analyze` report.
 Each command exits with 0 when it found nothing wrong, 1 when the patterns or
 the files it judged have a problem, and 2 when an option or the configuration
 cannot be used (see [the CLI guide](cli.md#exit-codes)).
+Under `-q` the report is silenced and the reason the run failed is not: one
+`Error:` line on the error output, such as `Error: 2 issues found.` or the
+refused option.
 
 ## Upgrading from 1.x
 

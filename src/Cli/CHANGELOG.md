@@ -265,3 +265,36 @@ CHANGELOG
    bounds on a possessive group such a call returns (advisory
    GHSA-xp6h-2mfg-88g9, fixed in 10.50). `PCRE JIT` reads `0 (the
    interpreter: ...)`, and `runtime.jit` is `false` in the JSON document.
+ * An unknown command and a global option without its value (`regex
+   analyze /a/ --php-version`) are reported on stderr, as every other usage
+   error is: they were printed on stdout. The list of the commands after an
+   unknown one stays on stdout, as `regex help <command>` writes it.
+ * `regex lint --output=` names no file and is a usage error, `Missing
+   value for --output.`, before anything is scanned, as `--baseline=` is: the
+   run printed its report, then failed with exit code 2.
+ * `regex redos --input-file` reads a pipe too, `/dev/stdin` or a shell's
+   `<(...)`: anything that can be read but a directory, where a regular
+   file alone was read.
+ * The help of `explain`, `graph` and `transpile` lists `--php-version`,
+   `--pcre-version` and `--locale`, which they read as every command that
+   reads a pattern does, and `regex help <command>` prints the page
+   `regex <command> --help` prints: `help transpile` described the command
+   in other words.
+ * `regex highlight` reads `--format` and `--theme` in any case, as the
+   other commands read their format: `--format=HTML` was a usage error.
+ * `-q` silences the output, the warnings and the notes, never the errors,
+   as Symfony's `--quiet` does from 7.2 on: a run that fails says why in one
+   `Error:` line on stderr, with its exit code, and stdout stays empty.
+   `analyze`, `validate`, `explain`, `parse`, `transpile`, `compare`,
+   `diagram`, `graph`, `redos`, `debug` and `lint` exited 1 without a word.
+ * `--silent` writes nothing, the errors and the reports included, as
+   Symfony's `--silent` does from 7.2 on: the exit code alone says how the
+   run went. It was the same as `--quiet`.
+ * `regex graph` writes the error of a pattern it cannot draw on stderr, as
+   every other command writes its error line: it was on stdout, where the
+   graph goes.
+ * `--` ends the options of `regex lint` too, as the guide says: `regex lint
+   -- -legacy.php` lints the file, where `--` was an unknown option.
+ * `regex help lint` lists `--report-unmatched-ignores`,
+   `--no-report-unmatched-ignores` and `--no-report-dynamic`, which the
+   guide documents and the command read without listing them.

@@ -13,9 +13,11 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Integration\Bridge\Laravel;
 
+use PHPRegex\Tests\Support\EngineProbe;
 use Illuminate\Support\Facades\Artisan;
 use PHPRegex\Laravel\PHPRegexServiceProvider;
 use PHPRegex\Tests\Support\Newlines;
+use PHPRegex\Tests\Support\ResetsShellVerbosity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -25,6 +27,8 @@ use PHPUnit\Framework\Attributes\Test;
  */
 final class InvalidPatternOutputTest extends LaravelTestCase
 {
+    use ResetsShellVerbosity;
+
     /**
      * @param array<string, string> $options
      */
@@ -32,6 +36,9 @@ final class InvalidPatternOutputTest extends LaravelTestCase
     #[DataProvider('provideCommands')]
     public function test_command_prints_the_message_and_the_caret_snippet(string $command, array $options): void
     {
+        // Oracle: PCRE refuses an unbounded lookbehind.
+        $this->assertFalse(EngineProbe::compiles('/(?<=a+)b/'));
+
         $exitCode = Artisan::call($command, ['pattern' => '/(?<=a+)b/'] + $options);
         $output = Newlines::lf(Artisan::output());
 
@@ -39,6 +46,25 @@ final class InvalidPatternOutputTest extends LaravelTestCase
         $this->assertStringContainsString("      FAIL Invalid pattern: Lookbehind is unbounded. PCRE requires a bounded maximum length.\n      Line 1: (?<=a+)b\n", $output);
         $this->assertMatchesRegularExpression('/^ {14}\^$/m', $output);
         $this->assertStringContainsString("\n      Hint: Use a bounded quantifier instead of \"+\".\n", $output);
+    }
+
+    /**
+     * Under --quiet the report is silenced and the error is not: one
+     * "Error: " line, as the regex binary writes it.
+     *
+     * @param array<string, string> $options
+     */
+    #[Test]
+    #[DataProvider('provideCommands')]
+    public function test_a_quiet_command_still_says_why_it_failed(string $command, array $options): void
+    {
+        // Oracle: PCRE refuses an unbounded lookbehind.
+        $this->assertFalse(EngineProbe::compiles('/(?<=a+)b/'));
+
+        $exitCode = Artisan::call($command, ['pattern' => '/(?<=a+)b/', '--quiet' => true] + $options);
+
+        $this->assertSame(1, $exitCode);
+        $this->assertSame("Error: Lookbehind is unbounded. PCRE requires a bounded maximum length.\n", Newlines::lf(Artisan::output()));
     }
 
     /**

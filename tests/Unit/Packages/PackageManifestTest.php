@@ -215,7 +215,7 @@ final class PackageManifestTest extends TestCase
             'Linter\LintService', 'Linter\LintSetup', 'Linter\PatternExtractor',
             'Linter\Source\PatternSourceCollection', 'Linter\Source\PatternSourceContext',
             'Linter\Source\PatternSourceInterface', 'Linter\Source\PhpFilePatternSource',
-            'Parser\Json\JsonDocument', 'Parser\Engine\LibraryPcre', 'Parser\Text\Path',
+            'Parser\Json\JsonDocument', 'Parser\Engine\LibraryPcre',
             // regex:explain, regex:compare and regex:transpile run the
             // commands of the regex binary: one implementation, one output.
             'Toolkit\Console\CommandResult', 'Toolkit\Console\CompareCommandRunner', 'Toolkit\Console\ConsoleContext',

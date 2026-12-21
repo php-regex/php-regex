@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The console lint of the Symfony and Laravel bridges says why a quiet run
+   failed, as `regex lint -q` does (`Error: 1 invalid patterns.`), and
+   keeps under `-q` the error line of a run it stops or of a format it
+   does not know.
  * `regex.lint.backref.useless` reads the other branch of a conditional
    as a way an earlier iteration of a loop takes to set the group:
    `/^(?(1)\1|(a))+$/`, which matches `aa`, is no longer reported. Under a
@@ -633,6 +637,28 @@ CHANGELOG
    directory below a linted path only. A directory name is still matched
    anywhere under the linted paths, and any exclude still replaces the
    default `vendor`.
+ * A directory the lint excludes is not entered: one it cannot read, as a
+   cache a container wrote as another user, stopped `regex lint` with
+   `Failed to collect patterns` and exit code 1 even under
+   `--exclude=var/cache`. The Twig templates and Laravel's validation
+   rules are walked the same way.
+ * A PCRE2 release newer than the library knows, `--pcre-version=10.51` or
+   the release of the running PHP, is said in a note, `PCRE2 10.51 is judged
+   with the PCRE2 10.50 rules, the newest this library knows.`, as an older
+   one is: it was judged with the newest rules without a word.
+ * `regex.json` and `regex.dist.json` saved with a UTF-8 byte order mark are
+   refused by name, as Composer refuses one in `composer.json`: `Config file
+   starts with a UTF-8 byte order mark; save it without one: ...`, exit code
+   2, stage `config`, where the run said `Invalid JSON in ...: Syntax
+   error`. One that is a directory is named as one, `Config file is a
+   directory, not a file: ...`, where it was reported as invalid JSON.
+ * A directory the lint walks and cannot read, or cannot search, stops the
+   run in the library's words, `Failed to collect patterns: The directory
+   "./var/cache" cannot be read.`, exit code 1 and stage `collect`: the
+   message was PHP's own, `RecursiveDirectoryIterator::__construct(...)`,
+   and a directory without the search permission was passed over without a
+   word. The walks of the Twig templates and of Laravel's validation rules
+   stop the same way.
  * A file named as a path to lint is read whatever its suffix: `regex lint
    bin/console` and `regex lint Legacy.PHP` found no pattern and passed. A
    directory is still walked for its `.php` files.

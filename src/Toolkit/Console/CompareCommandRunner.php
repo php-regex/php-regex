@@ -175,7 +175,7 @@ final class CompareCommandRunner
                     // The message names the pattern, as the console does;
                     // "validation" keeps the validation's own.
                     ? new CommandResult(CommandResult::FAILURE, JsonDocument::error($which.': '.($validation->error ?? 'Invalid pattern.'), JsonDocument::STAGE_PATTERN, ['validation' => $validation]), $errors, $notices, true)
-                    : new CommandResult(CommandResult::FAILURE, $screen.CommandScreen::invalidPattern($layout, $regex, $validation, $pattern, $which), $errors, $notices);
+                    : new CommandResult(CommandResult::FAILURE, $screen.CommandScreen::invalidPattern($layout, $regex, $validation, $pattern, $which), $errors, $notices, failure: $which.': '.PatternDisplay::message($regex, $validation->error ?? 'Invalid pattern.', $pattern));
             }
         }
 
@@ -232,6 +232,8 @@ final class CompareCommandRunner
             $screen.$layout->verdict($outcome['badge'], $outcome['sentence']).$layout->rows($outcome['rows']).$layout->time($elapsed),
             $errors,
             $notices,
+            // A refusal by a later version is in the errors already.
+            failure: $outcome['passed'] ? '' : $outcome['sentence'],
         );
     }
 
@@ -315,6 +317,6 @@ final class CompareCommandRunner
             return new CommandResult(CommandResult::FAILURE, JsonDocument::error($message, $stage), $errors, $notices, true);
         }
 
-        return new CommandResult(CommandResult::FAILURE, $screen.$layout->verdict(ConsoleBadge::Fail, $lead.$shown), $errors, $notices);
+        return new CommandResult(CommandResult::FAILURE, $screen.$layout->verdict(ConsoleBadge::Fail, $lead.$shown), $errors, $notices, failure: $lead.$shown);
     }
 }

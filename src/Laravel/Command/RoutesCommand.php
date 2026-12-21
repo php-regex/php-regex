@@ -203,6 +203,11 @@ final class RoutesCommand extends Command
         $formatter->render(new SectionedReport([$section]), $this->output, false, $debug);
         $formatter->renderFooter($this->output);
 
+        // Under -q the report is silenced: what fails the run is still said.
+        if (self::FAILURE === $exitCode) {
+            ConsoleIo::quietError($this->output->getOutput(), ConsoleIo::issuesFound(new SectionedReport([$section]), \count($issues)));
+        }
+
         return $exitCode;
     }
 

@@ -22,7 +22,6 @@ use PHPRegex\Linter\Source\PatternSourceContext;
 use PHPRegex\Linter\Source\PatternSourceInterface;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Exception\InternalFailureException;
-use PHPRegex\Parser\Text\Path;
 
 /**
  * Extracts regex patterns from Laravel validation rules.
@@ -164,14 +163,9 @@ final class ValidationRulePatternSource implements PatternSourceInterface
     private function extractFromDirectory(string $directory, PatternSourceContext $context): array
     {
         $patterns = [];
-        // Walked with "/" on every host; the excludes leave a file out as
-        // they leave out its PHP patterns.
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator(Path::fromHost($directory), \RecursiveDirectoryIterator::SKIP_DOTS | \FilesystemIterator::UNIX_PATHS),
-        );
-
-        /** @var \SplFileInfo $file */
-        foreach ($iterator as $file) {
+        // Walked with "/" on every host, an excluded directory not entered;
+        // the excludes leave a file out as they leave out its PHP patterns.
+        foreach ($context->filesUnder($directory) as $file) {
             if (!$file->isFile() || 'php' !== $file->getExtension()) {
                 continue;
             }

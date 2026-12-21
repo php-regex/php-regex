@@ -84,7 +84,7 @@ final class RoutesCommand extends Command
         $io = new SymfonyStyle($input, $output);
 
         if (null === $this->router) {
-            $io->getErrorStyle()->error('Router service is not available. Install Symfony Routing or enable the router service.');
+            ConsoleIo::error($io, $output, 'Router service is not available. Install Symfony Routing or enable the router service.');
 
             return Command::INVALID;
         }
@@ -99,7 +99,12 @@ final class RoutesCommand extends Command
         $report = new SectionedReport($this->routes->analyze($context));
 
         $this->formatter->render($report, $io, true, $context->debug);
+        if (!$report->hasAnyIssues()) {
+            return Command::SUCCESS;
+        }
 
-        return $report->hasAnyIssues() ? Command::FAILURE : Command::SUCCESS;
+        ConsoleIo::quietError($output, ConsoleIo::issuesFound($report));
+
+        return Command::FAILURE;
     }
 }

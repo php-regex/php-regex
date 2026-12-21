@@ -19,6 +19,7 @@ use PHPRegex\Cli\Command\HelpCommand;
 use PHPRegex\Cli\GlobalOptions;
 use PHPRegex\Cli\Input;
 use PHPRegex\Tests\TestUtils\OutputFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -51,6 +52,31 @@ final class HelpCoversEveryCommandTest extends TestCase
                 \sprintf('"help %s" has nothing to show.', $command->getName()),
             );
             $this->assertStringContainsString($command->getDescription(), $page);
+        }
+    }
+
+    /**
+     * Every command that reads a pattern takes its target from
+     * --php-version, --pcre-version and --locale: its help page lists them.
+     */
+    #[Test]
+    #[DataProvider('providePatternCommands')]
+    public function test_the_help_of_a_pattern_command_lists_the_target_options(string $command): void
+    {
+        $page = $this->render([$command]);
+
+        foreach (['--php-version <ver>', '--pcre-version <ver>', '--locale <name>'] as $option) {
+            $this->assertStringContainsString($option, $page, \sprintf('"help %s" does not list %s.', $command, $option));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{command: string}>
+     */
+    public static function providePatternCommands(): iterable
+    {
+        foreach (['analyze', 'compare', 'debug', 'diagram', 'explain', 'format', 'generate', 'graph', 'highlight', 'parse', 'redos', 'transpile', 'validate'] as $command) {
+            yield $command => ['command' => $command];
         }
     }
 

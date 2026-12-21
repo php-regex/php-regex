@@ -357,12 +357,7 @@ final class TwigTemplatePatternSource implements PatternSourceInterface
                 continue;
             }
 
-            $iterator = new \RecursiveIteratorIterator(
-                new \RecursiveDirectoryIterator(Path::fromHost($path), \RecursiveDirectoryIterator::SKIP_DOTS | \FilesystemIterator::UNIX_PATHS),
-            );
-
-            /** @var \SplFileInfo $file */
-            foreach ($iterator as $file) {
+            foreach ($context->filesUnder($path) as $file) {
                 $pathname = $file->getPathname();
                 if ($file->isFile() && str_ends_with($pathname, self::SUFFIX) && !$context->excludes($pathname)) {
                     $files[] = $pathname;

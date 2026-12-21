@@ -137,6 +137,33 @@ final class ProjectTargetEdgeCasesTest extends TestCase
         $this->assertSame([], $resolved->notices());
     }
 
+    /**
+     * A release past the newest the library knows is judged with the
+     * newest rules it has: said as the older ones are, the newest itself
+     * passed over.
+     *
+     * @param list<string> $notices
+     */
+    #[Test]
+    #[DataProvider('provideNewerReleases')]
+    public function test_resolve_names_a_pcre2_release_newer_than_the_library_knows(string $pcre, array $notices): void
+    {
+        $resolved = ProjectTarget::resolve('8.4', $pcre, [], $this->makeProject(), []);
+
+        $this->assertSame($pcre, $resolved->target()->pcreVersion);
+        $this->assertSame($notices, $resolved->notices());
+    }
+
+    /**
+     * @return iterable<string, array{pcre: string, notices: list<string>}>
+     */
+    public static function provideNewerReleases(): iterable
+    {
+        yield 'the newest known' => ['pcre' => '10.50', 'notices' => []];
+        yield 'the next one' => ['pcre' => '10.51', 'notices' => ['PCRE2 10.51 is judged with the PCRE2 10.50 rules, the newest this library knows.']];
+        yield 'a release far ahead' => ['pcre' => '11.2', 'notices' => ['PCRE2 11.2 is judged with the PCRE2 10.50 rules, the newest this library knows.']];
+    }
+
     #[Test]
     public function test_resolve_names_an_older_pcre2_release_named_alone(): void
     {

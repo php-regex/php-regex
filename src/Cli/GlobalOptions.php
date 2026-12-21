@@ -36,5 +36,10 @@ final class GlobalOptions
          * option.
          */
         public readonly ?string $locale = null,
+        /**
+         * Whether --silent was given: nothing is written, the errors
+         * included, as Symfony's --silent does. --quiet keeps the errors.
+         */
+        public readonly bool $silent = false,
     ) {}
 }
