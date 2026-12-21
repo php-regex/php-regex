@@ -59,7 +59,7 @@ final class PsalmPluginTypesTest extends TestCase
      * group, which it does not; not_narrowed.php a call that returns 0, which is
      * not false, and leaves []; match_true.php the arms of a match (true),
      * the default one where the left call of an arm's && returned 0; scan.php
-     * calls from another offset than 0, where "^" no longer matches, and a
+     * calls from another offset than 0, where "^" may no longer match, and a
      * scan, which resumes after an empty match: the rows a callback receives;
      * scans.php a zero-width first branch, which wins from the start of the
      * subject alone: preg_match() from an offset, positive or counted from

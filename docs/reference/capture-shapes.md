@@ -255,10 +255,13 @@ is ignored, as PHP ignores it: `preg_match('/(a)/', 'a', $m, 1024)` writes `['a'
 
 It holds for a call that searches from the start of the subject, with no offset or an
 offset of `0`. A zero-width first branch, `^`, `\A` or `\b`, wins that one match before
-a later branch is tried, and nowhere else. From any other offset, a negative one
-included, `^` and `\A` never match, and `\b` fails inside a word, so the later branches
-fill the match, in each case of a split pattern too. `scanShape($flags)` is the shape for
-those calls:
+a later branch is tried. From any other offset, a negative one included, it may fail
+where the search starts, and the later branches may then fill the match, in each case of
+a split pattern too: `\b` fails inside a word, `\A` past the first byte, and `^` past
+it too unless it follows a newline under `m`. A negative offset that counts back to the
+first byte still lets them match, `preg_match('/^|b/', 'xb', $m, 0, -2)` writes `['']`,
+and so does a newline: `preg_match('/^|b/m', "x\nb", $m, 0, 2)` writes `['']` too.
+`scanShape($flags)` is the shape for those calls, which holds both:
 
 ```php
 $shape = (new CaptureShapeAnalyzer())->analyze(RegexParser::create()->parse('/^|b/'));

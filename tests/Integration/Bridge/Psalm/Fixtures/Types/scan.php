@@ -14,9 +14,10 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Integration\Bridge\Psalm\Fixtures\Types;
 
 // A match from the start of the subject takes an empty "^" first: then
-// preg_match('/^|a/', 'xa', $m) -> ['']. From another offset "^" no longer
-// matches: preg_match('/^|a/', 'xa', $m, 0, 1) -> ['a'], and so from -1,
-// which counts from the end. A scan resumes after an empty match, where "^"
+// preg_match('/^|a/', 'xa', $m) -> ['']. From another offset "^" may no
+// longer match: preg_match('/^|a/', 'xa', $m, 0, 1) -> ['a'], and so from
+// -1, which counts from the end; from -2, which counts back to the start,
+// it does. A scan resumes after an empty match, where "^"
 // no longer matches either: preg_replace_callback('/^|1?$/', $f, '1') calls
 // $f with [''], then ['1'], then [''] (PHP 8.4.29).
 

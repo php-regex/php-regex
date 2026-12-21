@@ -139,9 +139,10 @@ final class MatchesType
      * preg_replace_callback() receives, and what preg_match() writes from
      * an offset. A zero-width first branch wins the match from the start of
      * the subject alone: a scan resumes after an empty match, and from an
-     * offset "^" and "\A" never match, nor "\b" inside a word, so the whole
-     * joins the later branches' values, in each case of a split pattern
-     * too. The flags are read as ofMatch() reads them.
+     * offset past the first byte "\A" never matches, "^" only after a
+     * newline under "m", and "\b" never inside a word, so the whole joins
+     * the later branches' values, in each case of a split pattern too. The
+     * flags are read as ofMatch() reads them.
      *
      * @throws InvalidRegexOptionException when $flags has a bit of the low byte set, as PREG_SET_ORDER does
      */

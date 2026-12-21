@@ -68,10 +68,11 @@ before a set one. The shape is then a `list{…}`, which passes where a
 `list<string>` is expected. A named group puts its name in, and the shape
 stays an `array{…}`.
 
-A zero-width first branch, `^`, `\A` or `\b`, wins the one match from the
-start of the subject, and no other: from an offset other than `0`, a
-negative or unknown one included, `$matches` holds the later branches'
-values too. `preg_match('/^|b/', 'xb', $m)` writes `['']`, and
+A zero-width first branch, `^`, `\A` or `\b`, is sure to win the one
+match from the start of the subject alone: from an offset other than `0`,
+a negative or unknown one included, it may fail where the search starts,
+and `$matches` may hold the later branches' values too.
+`preg_match('/^|b/', 'xb', $m)` writes `['']`, and
 `preg_match('/^|b/', 'xb', $m, 0, 1)` writes `['b']`:
 
 ```php

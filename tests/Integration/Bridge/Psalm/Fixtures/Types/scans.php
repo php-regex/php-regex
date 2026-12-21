@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Integration\Bridge\Psalm\Fixtures\Types;
 
 // A zero-width first branch wins the one match preg_match() makes from the
-// start of the subject, and no other: preg_match('/^|b/', 'xb', $m) -> [''],
-// but from an offset "^" cannot match, and preg_match('/^|b/', 'xb', $m, 0, 1)
+// start of the subject, and may lose any other: preg_match('/^|b/', 'xb', $m)
+// -> [''], but from an offset "^" may fail, and preg_match('/^|b/', 'xb', $m, 0, 1)
 // -> ['b'], as does a negative offset, which counts from the end:
 // preg_match('/^|b/', 'xb', $m, 0, -1) -> ['b']. A scan tries again at the
 // same place after an empty match, without letting it be empty:

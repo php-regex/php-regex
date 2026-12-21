@@ -168,7 +168,8 @@ final class CaptureShape
      * 0. A scan resumes after an empty match, so the whole widens to the
      * scan values — a zero-width first branch that wins the single match
      * does not win the scan, in each case of a split pattern too — and from
-     * an offset "^" and "\A" never match, nor "\b" inside a word. The flags
+     * an offset past the first byte "\A" never matches, "^" only after a
+     * newline under "m", and "\b" never inside a word. The flags
      * are read as matchShape() reads them.
      */
     public function scanShape(int $flags = 0): string
