@@ -65,11 +65,6 @@
   `preg_match()` given an offset is such a later call. #527 lists them in
   the correctness contracts. Keep them as documented limits until after
   2.0.0, or design that reading before the tag.
-- **A repeat of quantified assertions is `critical`**: the ReDoS analysis
-  reports `/(?:\b(?<=\w){2,3})+?/` and `/(\b(?=\w){2} +)*a/` as `critical`,
-  as it does `/(?:[[:>:]]{2,3})+?/` and `/([[:<:]]{2} +)*a/`, where PCRE2
-  finds nothing in 16,000 bytes in under a millisecond: a repeated
-  assertion consumes nothing.
 - **A sample without a most has no time bound**: under a most, a draw and a
   refusal are bounded since #528 (the refusals that took 20 to 65 s take
   under 1.5 s). Without one, a fuzzed pattern of nested possessive repeats,
