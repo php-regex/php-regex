@@ -253,7 +253,9 @@ final class PatternDeclarationsLibrariesTest extends TestCase
     private static function remove(string $path): void
     {
         if (is_link($path)) {
-            unlink($path);
+            // Windows removes a link to a directory as the directory it
+            // names: rmdir, where unlink says it is one.
+            '\\' === \DIRECTORY_SEPARATOR && is_dir($path) ? rmdir($path) : unlink($path);
         } elseif (is_dir($path)) {
             foreach (scandir($path) ?: [] as $entry) {
                 if ('.' !== $entry && '..' !== $entry) {

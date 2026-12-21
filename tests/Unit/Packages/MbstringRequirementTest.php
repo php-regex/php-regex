@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class MbstringRequirementTest extends TestCase
 {
-    private const CALLING = ['Automata', 'Cli', 'Explain', 'Generator', 'LanguageServer', 'Linter', 'Optimizer', 'Parser', 'Redos', 'Transpiler'];
+    private const CALLING = ['Automata', 'Cli', 'Explain', 'Generator', 'LanguageServer', 'Linter', 'Optimizer', 'PHPUnit', 'Parser', 'Redos', 'Transpiler'];
 
     #[Test]
     public function test_every_package_calling_mbstring_requires_the_extension(): void

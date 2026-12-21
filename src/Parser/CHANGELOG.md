@@ -348,6 +348,17 @@ CHANGELOG
    writes `[0 => 'a', 1 => '', 'r' => '', 2 => '']` on `a`, where the shape
    said `2?: 'a'`; it says `2?: ''|'a'`. `Analysis\CaptureGroupShape::$writtenUnset`
    tells such a group. `CaptureShapeAnalyzer::ANALYSIS_VERSION` is `'22'`.
+ * `CaptureShape::scanShape()` and `matchAllShape()` read past a zero-width
+   first branch (`^`, `\A`, `\b`) in every case of a split pattern: it wins
+   the one match from the start of the subject, never a scan, which resumes
+   after an empty match. `/^|(b)/` read `0: list<''>` under
+   `PREG_PATTERN_ORDER`, where `preg_match_all('/^|(b)/', 'b', $m)` writes
+   `[['', 'b'], ['', 'b']]`, and `/(?:^|ab)(?:(c)|d)?/` left `'ab'` out of
+   each row under `PREG_SET_ORDER` and out of what a replace callback
+   receives. `matchShape()` holds for a call from the start of the subject;
+   the set-order rows are `scanShape()`, which also types `preg_match()` from
+   any other offset, a negative one included.
+   `CaptureShapeAnalyzer::ANALYSIS_VERSION` is `'23'`.
  * `PatternFormatter` keeps a `#` comment that ends in an escaped space as
    written wherever it lays it out: on a line of its own, after the start
    options and past ten indent levels, `# path\ ` came out as `# path\x20`,

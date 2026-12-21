@@ -77,6 +77,10 @@ final class RoutesCommand extends Command
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (null !== $refused = ConsoleIo::input($input, $this, $output)) {
+            return $refused;
+        }
+
         $io = new SymfonyStyle($input, $output);
 
         if (null === $this->router) {

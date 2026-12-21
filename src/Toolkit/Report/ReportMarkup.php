@@ -13,8 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Toolkit\Report;
 
+use PHPRegex\Linter\Formatter\TagMarkup;
 use PHPRegex\Parser\Printer\DisplayEscaper;
-use Symfony\Component\Console\Formatter\OutputFormatter;
 
 /**
  * The parts of a line the sectioned reports write alike; the lines every
@@ -47,7 +47,7 @@ final class ReportMarkup
             return '<fg=cyan>""</>';
         }
 
-        return '<fg=cyan>'.OutputFormatter::escape(DisplayEscaper::escape($pattern)).'</>';
+        return '<fg=cyan>'.self::escape(DisplayEscaper::escape($pattern)).'</>';
     }
 
     /**
@@ -55,7 +55,18 @@ final class ReportMarkup
      */
     public static function text(string $text): string
     {
-        return OutputFormatter::escape(DisplayEscaper::escapeText($text));
+        return self::escape(DisplayEscaper::escapeText($text));
+    }
+
+    /**
+     * Text with its console markup escaped, printed as written by every
+     * release of symfony/console: OutputFormatter::escape() leaves a "<" or
+     * a ">" after a backslash as it is before 6.4.44, 7.4.17 and 8.1.5,
+     * where the console then drops the backslash.
+     */
+    public static function escape(string $text): string
+    {
+        return (new TagMarkup())->escape($text);
     }
 
     /**
@@ -72,6 +83,6 @@ final class ReportMarkup
             return DisplayEscaper::quote($example);
         }
 
-        return '<fg=cyan>'.OutputFormatter::escape(DisplayEscaper::quote($example)).'</>';
+        return '<fg=cyan>'.self::escape(DisplayEscaper::quote($example)).'</>';
     }
 }

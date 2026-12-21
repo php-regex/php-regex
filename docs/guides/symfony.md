@@ -130,8 +130,10 @@ for one of `php_regex.paths`, which the message names.
 A value the bundle cannot read stops the container compile with the key
 named: an unknown ReDoS threshold, a `php_version` that is no version and
 no range `regex lint --php-version` takes, a `pcre_version` that is no
-release, a `complexity.threshold` or an `optimizations.min_savings` below 1. `safe` and `unknown` are not thresholds:
-they are the verdicts a pattern gets.
+release, a `max_pattern_length`, a `complexity.threshold` or an
+`optimizations.min_savings` below 1, or a negative `max_lookbehind_length`.
+`safe` and `unknown` are not thresholds: they are the verdicts a pattern
+gets.
 
 `redos.ignored_patterns` lists patterns, fragments of patterns or whole
 regexes the risk analysis skips, such as the requirement constants of
@@ -391,14 +393,15 @@ Each one is read as the pattern Symfony runs:
   makes it non-capturing), or a named one where the router drops its name,
   are not reported.
 - A security `path` (in `access_control` or as a firewall `pattern`) is
-  matched with `{...}s`, and a `host` with `{...}i`, as written and without
+  matched with `{...}sD`, and a `host` with `{...}i`, as written and without
   anchors: `path: /api` matches `/v1/api` too, and a space or a line feed
   at either end is part of the pattern, so `' ^/admin'` matches no path.
   `symfony/http-foundation` adds the `s` to a path since 6.4.46, 7.4.19
-  and 8.1.7, and never on 8.0: a path is read with the `s` where the
-  application's release adds it, and without it elsewhere, so that `.`
-  takes the line feed a request path decodes `%0A` to only where Symfony
-  lets it. An `access_control` path or host of `""` or `"0"` is none, as
+  and 8.1.7, and never on 8.0, and the `D` since 6.4.53, 7.4.26, 8.1.14
+  and 8.2.1: a path is read with each modifier where the application's
+  release adds it, and without it elsewhere, so that `.` takes the line
+  feed a request path decodes `%0A` to, and `$` the one that ends it, only
+  where Symfony lets them. An `access_control` path or host of `""` or `"0"` is none, as
   the security bundle reads it. The options a path opens with,
   `(*UTF)` or `(*LIMIT_MATCH=1000)`, are read there, as PCRE reads them,
   and a path ending on a comment of the `x` flag or on a `\Q` left open
@@ -534,8 +537,12 @@ command does not list them one by one:
 
 Every command is listed by `bin/console list`, and takes these arguments
 and options. `regex:lint` refuses a `--jobs` that is not a whole number of 1
-or more, and a `--min-savings` that is not a whole number of 0 or more, with
-exit code 2 and stage `usage` in the JSON envelope, as `regex lint` does.
+or more, a `--min-savings` that is not a whole number of 0 or more, and a
+`--format` or an `--exclude` written without a value (`Missing value for
+--exclude.`), with exit code 2 and stage `usage` in the JSON envelope, as
+`regex lint` does. A `-j` that ends a bundle of short flags without a value,
+`-vj`, is refused as a bare `--jobs` from `symfony/console` 7.1 on; with
+an older console it reads as no `--jobs`.
 
 | Command | Arguments | Options |
 |---|---|---|
@@ -586,13 +593,22 @@ bundle's own: `regex:routes`, `regex:security`
 and `regex:analyze` read Symfony's router and security configuration;
 Laravel's `regex:routes` finds the shadowed and overlapping routes with the
 same analysis, and also lists and validates route constraints. An option
-given from code, through an `ArrayInput`, is read as the command line gives
-it: a number as its digits (`'--jobs' => 4`), a single value of an option
-that takes several as a list of one; a list where one value goes, or a
-boolean, is refused with exit code 2 and a message naming the option
-(`The "--format" option takes a string, array given.`). An error line takes
-the colours of the error output it is written to, not those of the
-standard output.
+or an argument given from code, through an `ArrayInput`, is read as the
+command line gives it: a number as its digits (`'--jobs' => 4`,
+`'pattern' => 5`), a single value where several go as a list of one
+(`'paths' => 'src'`), a flag as `true` or `false`. A list where one value
+goes, a boolean for an option that takes a value, or anything but a
+boolean for a flag, is refused with exit code 2 and a message naming the
+option or the argument (`The "--format" option takes a string, array
+given.`, `The "--no-routes" option takes a boolean, string given.`); the
+flags of the application, `--verbose` among them, are read as Symfony
+reads them. Every command writes an error that stops it to stderr,
+`regex:analyze`, `regex:security`, `regex:validator` and `regex:routes`
+included (`[ERROR] Router service is not available. …`); the standard
+output holds the report alone, or the JSON envelope under `--format=json`.
+An error line, and the progress bar of `regex:analyze`, take the colours
+of the error output they are written to, not those of the standard
+output.
 
 Their console reports print what the configuration holds, paths, roles,
 patterns and the attacks drawn from them, in display form: a line break, a

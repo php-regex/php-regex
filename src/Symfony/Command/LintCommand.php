@@ -164,7 +164,7 @@ final class LintCommand extends Command
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        if (null !== $refused = ConsoleIo::options($input, $this->getDefinition(), $output)) {
+        if (null !== $refused = ConsoleIo::input($input, $this, $output)) {
             return $refused;
         }
 
@@ -179,7 +179,8 @@ final class LintCommand extends Command
         $jobs = $input->getOption('jobs');
 
         return (new ConsoleLintRunner($this->formatterRegistry))->run(new ConsoleLintRequest(
-            format: \is_string($format) ? $format : 'console',
+            // --format with no value names no format.
+            format: \is_string($format) ? $format : ($input->hasParameterOption(['--format'], true) ? '' : 'console'),
             paths: $configured ? $this->fromProject($this->defaultPaths) : $givenPaths,
             pathsSetting: $configured ? 'php_regex.paths' : null,
             exclude: self::stringList($input->getOption('exclude')),
@@ -189,8 +190,10 @@ final class LintCommand extends Command
             // --min-savings with no value is no number either; without it,
             // the bundle's min_savings.
             minSavings: $input->hasParameterOption(['--min-savings'], true) ? (\is_string($minSavings) ? $minSavings : '') : (string) $this->minSavings,
-            // --jobs with no value is no count either.
-            jobs: $input->hasParameterOption(['--jobs', '-j'], true) ? (\is_string($jobs) ? $jobs : '') : null,
+            // --jobs with no value is no count either, a -j ending a bundle
+            // of flags (-vj) included. The value read for a -j bundled after
+            // other flags (-vj0) is kept.
+            jobs: \is_string($jobs) ? $jobs : (ConsoleIo::written($input, $this->getDefinition(), 'jobs') ? '' : null),
             disabledSources: array_keys(array_filter(['routes' => (bool) $input->getOption('no-routes'), 'validators' => (bool) $input->getOption('no-validators'), 'twig' => (bool) $input->getOption('no-twig')])),
             optimizations: $this->defaultOptimizations,
             checkOptimizations: $this->checkOptimizations,
@@ -220,6 +223,9 @@ final class LintCommand extends Command
             ),
             invalidOptionPrefix: 'Invalid option: ',
             version: Regex::VERSION,
+            // --exclude with no value names no path: never an empty list,
+            // which would lint what the configured excludes leave out.
+            usageError: self::bareExclude($input) ? 'Missing value for --exclude.' : null,
         ), $output);
     }
 
@@ -239,6 +245,17 @@ final class LintCommand extends Command
         }
 
         return array_map(static fn (string $path): string => RelativePathHelper::absolutize($path, $projectDir), $paths);
+    }
+
+    /**
+     * Whether --exclude is written without a value: the console gives it
+     * as null, where "--exclude=" gives an empty path.
+     */
+    private static function bareExclude(InputInterface $input): bool
+    {
+        $exclude = $input->getOption('exclude');
+
+        return $input->hasParameterOption(['--exclude'], true) && \is_array($exclude) && \in_array(null, $exclude, true);
     }
 
     /**

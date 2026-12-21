@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1c48ec62a51ec0423a8a193bbe97b941",
+    "content-hash": "cc5ba3ca3762010f182fb518985ee5d9",
     "packages": [
         {
             "name": "brick/math",
@@ -2103,7 +2103,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../..",
-                "reference": "d84c015bc48f8daa273e5a5a565d614208fc4259"
+                "reference": "57fa80032e4248ec7ff673d383aaf8425d851810"
             },
             "require": {
                 "ext-mbstring": "*",
@@ -2111,6 +2111,7 @@
                 "php": ">=8.1"
             },
             "conflict": {
+                "fakerphp/faker": "<1.17",
                 "illuminate/console": "<10.37",
                 "illuminate/contracts": "<10.37",
                 "illuminate/routing": "<10.37",
@@ -2155,6 +2156,7 @@
                 "ext-intl": "To resolve \\N{...} escapes by Unicode name.",
                 "ext-pcntl": "To lint in parallel worker processes.",
                 "ext-posix": "To signal the lint workers and to check that the cache directory belongs to the running user.",
+                "fakerphp/faker": "To draw samples and near misses as Faker formatters (php-regex/regex-generator).",
                 "illuminate/console": "Required for Laravel Artisan commands.",
                 "illuminate/contracts": "Required for Laravel integration.",
                 "illuminate/routing": "Required for Laravel route analysis.",

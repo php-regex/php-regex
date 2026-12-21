@@ -482,6 +482,8 @@ final class ConsoleLintRunnerTest extends TestCase
         yield 'a --min-savings with a sign' => ['request' => ['minSavings' => '+5'], 'message' => 'The --min-savings value must be a non-negative integer.', 'stage' => 'usage', 'exitCode' => 2];
         yield 'a --min-savings past the integer range' => ['request' => ['minSavings' => '99999999999999999999'], 'message' => 'The --min-savings value must be a non-negative integer.', 'stage' => 'usage', 'exitCode' => 2];
         yield 'a path given that does not exist' => ['request' => ['paths' => ['missing'], 'setup' => self::failingSetup(new UnsupportedTargetException('No target.'))], 'message' => 'Path not found: missing', 'stage' => 'usage', 'exitCode' => 2];
+        // Printed as written whatever the release of symfony/console.
+        yield 'a path with a backslash before a tag character' => ['request' => ['paths' => ['a\<b\>']], 'message' => 'Path not found: a\<b\>', 'stage' => 'usage', 'exitCode' => 2];
         yield 'a configured path that does not exist' => ['request' => ['paths' => ['missing'], 'pathsSetting' => 'php_regex.paths'], 'message' => 'Path not found: missing (from php_regex.paths)', 'stage' => 'config', 'exitCode' => 2];
         yield 'a target the run cannot judge for' => ['request' => ['setup' => self::failingSetup(new UnsupportedTargetException('No target.'))], 'message' => 'No target.', 'stage' => 'target', 'exitCode' => 2];
         yield 'a setting the run cannot read' => ['request' => ['setup' => self::failingSetup(new InvalidRegexOptionException('"locale" is no locale.'))], 'message' => 'Invalid option: "locale" is no locale.', 'stage' => 'config', 'exitCode' => 2];

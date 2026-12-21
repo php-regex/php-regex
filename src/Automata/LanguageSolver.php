@@ -41,6 +41,7 @@ use PHPRegex\Automata\Support\WorkBudget;
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Automata\Transform\HirToNfaTransformer;
+use PHPRegex\Automata\Transform\LastByteLookedForAlone;
 use PHPRegex\Automata\Transform\LocaleBoundClasses;
 use PHPRegex\Automata\Transform\NewlineSequencePossession;
 use PHPRegex\Automata\Transform\RegularSubsetValidator;
@@ -48,6 +49,7 @@ use PHPRegex\Automata\Transform\SearchStarts;
 use PHPRegex\Automata\Unicode\CodePointHelper;
 use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\DelimitedPattern;
+use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ParserException;
@@ -218,7 +220,13 @@ final class LanguageSolver
             }
         }
 
-        [$leftDfa, $rightDfa] = $this->buildDfas($left, $right, $options, $nfas);
+        try {
+            [$leftDfa, $rightDfa] = $this->buildDfas($left, $right, $options, $nfas);
+        } catch (ComplexityException $limit) {
+            // Two languages with no string in common differ by a string of
+            // each, which the product of their NFAs finds without a DFA.
+            return ($limit->isLimitReached() ? $this->disjointlyApart($left, $right, $options) : null) ?? throw $limit;
+        }
 
         $leftOnlyExample = $this->findExample(
             $leftDfa,
@@ -365,6 +373,10 @@ final class LanguageSolver
         $translator = new HirTranslator($this->parser->target());
         $leftAst = $this->parser->parse($left);
         $rightAst = $this->parser->parse($right);
+        if (self::namesLastByteLookedForAlone($this->parser->target(), $leftAst, $rightAst)) {
+            return null;
+        }
+
         $hirs = [$translator->translate($leftAst)];
         $defined = [$translator->defined()];
         $hirs[] = $translator->translate($rightAst);
@@ -460,6 +472,9 @@ final class LanguageSolver
         $translator = new HirTranslator($this->parser->target());
         $leftAst = $this->parser->parse($left);
         $rightAst = $this->parser->parse($right);
+        if (self::namesLastByteLookedForAlone($this->parser->target(), $leftAst, $rightAst)) {
+            return false;
+        }
 
         return self::readsAlike($leftAst, $rightAst, $translator->translate($leftAst), $translator->translate($rightAst), true, $this->parser->target());
     }
@@ -502,7 +517,8 @@ final class LanguageSolver
         if (!self::sameSettings($leftAst, $rightAst) || AutoPossession::shape($leftAst->pattern, false) !== AutoPossession::shape($rightAst->pattern, false)
             || self::holdsRepeatMadePossessiveAmiss($this->parser->target(), $leftAst, $rightAst)
             || null !== NewlineSequencePossession::repeat($leftAst) || null !== NewlineSequencePossession::repeat($rightAst)
-            || self::holdsLookaheadLookedForAmiss($this->parser->target(), $leftAst, $rightAst)) {
+            || self::holdsLookaheadLookedForAmiss($this->parser->target(), $leftAst, $rightAst)
+            || self::namesLastByteLookedForAlone($this->parser->target(), $leftAst, $rightAst)) {
             return false;
         }
 
@@ -645,6 +661,31 @@ final class LanguageSolver
         ];
 
         return \hash('sha256', \implode('|', $parts));
+    }
+
+    /**
+     * The answer of equivalent() for two patterns with no string in common:
+     * the shortest string of each is a string of it alone, and two empty
+     * languages are equivalent. Null where they meet, or where the product
+     * of their NFAs outgrows the limits too.
+     *
+     * @throws ParserException
+     * @throws SemanticErrorException
+     */
+    private function disjointlyApart(string $left, string $right, SolverOptions $options): ?EquivalenceResult
+    {
+        try {
+            if (!$this->intersect($left, $right, $options)->isEmpty) {
+                return null;
+            }
+
+            $leftExample = $this->intersect($left, $left, $options)->example;
+            $rightExample = $this->intersect($right, $right, $options)->example;
+        } catch (ComplexityException) {
+            return null;
+        }
+
+        return new EquivalenceResult(null === $leftExample && null === $rightExample, $leftExample, $rightExample, target: $this->parser->target());
     }
 
     /**
@@ -902,16 +943,44 @@ final class LanguageSolver
      */
     private function refuseWhereMatchesMayBeMissed(string ...$patterns): void
     {
+        $target = $this->parser->target();
+        // Under tables that give the byte 0xFF another case, PCRE2 may look
+        // for it in its own case alone (see LastByteLookedForAlone).
+        $lastByteHasACase = 0xFF !== CharacterTables::forLocale($target->locale)->otherCase(0xFF, $target);
         foreach ($patterns as $pattern) {
+            if ($lastByteHasACase) {
+                $ast = $this->parser->parse($pattern);
+                $lastByte = LastByteLookedForAlone::in((new HirTranslator($target))->translate($ast), $target, HirTranslator::unicodeOf($ast));
+                if (null !== $lastByte) {
+                    throw new ComplexityException(LastByteLookedForAlone::MESSAGE, $lastByte->startPosition, $pattern);
+                }
+            }
+
             if (!str_contains($pattern, '(?=') && !str_contains($pattern, '(?*') && !str_contains($pattern, '(*')) {
                 continue;
             }
 
-            $lookahead = AssertedFirstCharacter::lookahead($this->parser->parse($pattern), $this->parser->target());
+            $lookahead = AssertedFirstCharacter::lookahead($this->parser->parse($pattern), $target);
             if (null !== $lookahead) {
                 throw new ComplexityException(HirToNfaTransformer::ASSERTED_FIRST_CHARACTER_MESSAGE, $lookahead->getStartPosition(), $pattern);
             }
         }
+    }
+
+    /**
+     * Whether one of the patterns names the byte 0xFF where the target's
+     * tables give it another case: PCRE2 may look for it in its own case
+     * alone, after how the pattern spells it (see LastByteLookedForAlone).
+     */
+    private static function namesLastByteLookedForAlone(PcreTarget $target, RegexNode ...$asts): bool
+    {
+        foreach ($asts as $ast) {
+            if (null !== LastByteLookedForAlone::named($ast, $target)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -1273,6 +1342,13 @@ final class LanguageSolver
 
         $translator = new HirTranslator($target);
         $form = $translator->translate($ast);
+
+        // PCRE2 may look for the byte 0xFF in its own case alone, though
+        // the tables give it another.
+        $lastByteAlone = LastByteLookedForAlone::in($form, $target, $ast->isUnicode());
+        if (null !== $lastByteAlone) {
+            throw new ComplexityException(LastByteLookedForAlone::MESSAGE, $lastByteAlone->startPosition, $pattern);
+        }
 
         // Under "(*CRLF)" a dot reads a "\r" alone but not one before a
         // "\n", through a lookahead, which the match solver does not model.

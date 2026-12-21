@@ -26,6 +26,7 @@ use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\ScriptRunNode;
@@ -123,6 +124,11 @@ final class PreparedPattern
      * The fewest bytes a character of its samples takes; null until asked.
      */
     private ?int $narrowest = null;
+
+    /**
+     * Whether the pattern runs "(*COMMIT)" or "(*SKIP)"; null until asked.
+     */
+    private ?bool $endsTheSearch = null;
 
     /**
      * @param RegexNode       $tree     the pattern, as the parser read it
@@ -298,6 +304,17 @@ final class PreparedPattern
     }
 
     /**
+     * Whether the pattern runs "(*COMMIT)" or "(*SKIP)", with a name or
+     * not: a search that passes one at a start and then fails ends there,
+     * or goes on past that start. A comment or a quoted run that spells
+     * one is text, and runs none.
+     */
+    public function mayEndTheSearch(): bool
+    {
+        return $this->endsTheSearch ??= self::runsAVerbThatEndsTheSearch($this->tree->pattern);
+    }
+
+    /**
      * The fewest bytes a character of a sample takes, as far as the
      * pattern tells: under "u", a pattern whose samples hold the
      * characters it writes and no other, as "/^é+$/u", takes two bytes or
@@ -416,6 +433,21 @@ final class PreparedPattern
 
         foreach ($node->getChildren() as $child) {
             if (self::readsTextAround($child)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function runsAVerbThatEndsTheSearch(NodeInterface $node): bool
+    {
+        if ($node instanceof PcreVerbNode && 1 === LibraryPcre::match('/^(?:COMMIT|SKIP)(?::|$)/', $node->verb)) {
+            return true;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            if (self::runsAVerbThatEndsTheSearch($child)) {
                 return true;
             }
         }

@@ -71,6 +71,35 @@ final class RoutesCommandVerdictTest extends LaravelTestCase
         $this->assertStringNotContainsString('All route constraints are valid.', $output);
     }
 
+    /**
+     * A constraint is printed as written, as the Symfony reports print a
+     * pattern: a console tag in it stays text, a backslash before a "<" or
+     * at its end stays a backslash, and so does the error printed under it.
+     */
+    #[Test]
+    public function test_show_constraints_prints_a_constraint_and_its_error_as_written(): void
+    {
+        Route::get('/t/{t}', static fn (): string => '')->where('t', '<fg=red>x</>')->name('tagged');
+        Route::get('/s/{s}', static fn (): string => '')->where('s', 'a\<b')->name('escaped');
+        $trailing = Route::get('/e/{e}', static fn (): string => '')->where('e', 'a\\')->name('trailing');
+        $unclosed = Route::get('/q/{q}', static fn (): string => '')->where('q', '(<b>')->name('unclosed');
+        // Oracle: a backslash before "<" is a literal "<"; the router's own
+        // regex fails to compile where a trailing backslash escapes the
+        // group's ")" it closes, and where "(" stays open.
+        $this->assertSame(1, preg_match('{^(?P<s>a\<b)$}sDu', 'a<b'));
+        $this->assertFalse(@preg_match($trailing->toSymfonyRoute()->compile()->getRegex(), ''));
+        $this->assertFalse(@preg_match($unclosed->toSymfonyRoute()->compile()->getRegex(), ''));
+
+        $this->assertSame(1, Artisan::call('regex:routes', ['--show-constraints' => true, '--validate' => true]));
+        $lines = array_map('trim', explode("\n", Artisan::output()));
+
+        $this->assertContains('✓ t = <fg=red>x</>', $lines);
+        $this->assertContains('✓ s = a\<b', $lines);
+        $this->assertContains('✗ e = a\\', $lines);
+        $this->assertContains('✗ q = (<b>', $lines);
+        $this->assertContains('Expected ) at end of input (found eof).', $lines);
+    }
+
     #[Test]
     public function test_validate_says_when_every_constraint_is_valid(): void
     {

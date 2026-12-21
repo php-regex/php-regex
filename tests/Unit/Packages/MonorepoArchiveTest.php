@@ -146,7 +146,7 @@ final class MonorepoArchiveTest extends TestCase
         fwrite($stdin, $input);
         rewind($stdin);
 
-        $process = proc_open(['git', '-C', self::root(), ...$arguments], [0 => $stdin, 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
+        $process = proc_open(['git', '-C', self::root(), ...$arguments], [0 => $stdin, 1 => ['pipe', 'w'], 2 => ['file', '\\' === \DIRECTORY_SEPARATOR ? 'NUL' : '/dev/null', 'w']], $pipes);
         if (!\is_resource($process)) {
             return '';
         }

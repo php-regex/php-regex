@@ -18,14 +18,15 @@ use Symfony\Component\HttpFoundation\RequestMatcher\PathRequestMatcher;
 
 /**
  * The pattern Symfony matches a security path or host with:
- * preg_match('{'.$path.'}s', ...) in PathRequestMatcher and
+ * preg_match('{'.$path.'}sD', ...) in PathRequestMatcher and
  * preg_match('{'.$host.'}i', ...) in HostRequestMatcher. A path or a host
  * is a fragment, never a delimited pattern, and is compiled as written: it
  * gets no anchor, and a space or a line feed at either end is part of it.
  *
  * symfony/http-foundation adds the "s" to a path since 6.4.46, 7.4.19 and
- * 8.1.7, and never on 8.0: a path is read with the modifier of the
- * PathRequestMatcher the application runs.
+ * 8.1.7, and never on 8.0, and the "D" since 6.4.53, 7.4.26, 8.1.14 and
+ * 8.2.1: a path is read with the modifiers of the PathRequestMatcher the
+ * application runs.
  *
  * @internal
  */
@@ -35,10 +36,13 @@ final class SecurityPatternNormalizer
 
     public function __construct()
     {
-        // Under "s", a dot takes the line feed "%0A" decodes to. The request
-        // is built as is: Request::create() would call the factory the
-        // application may give Request::setFactory().
-        $this->pathModifier = (new PathRequestMatcher('^/.$'))->matches(new Request(server: ['REQUEST_URI' => '/%0A'])) ? 's' : '';
+        // Under "s", a dot takes the line feed "%0A" decodes to; under "D",
+        // a $ no longer takes one that ends the path. The request is built
+        // as is: Request::create() would call the factory the application
+        // may give Request::setFactory().
+        $lineFeed = new Request(server: ['REQUEST_URI' => '/%0A']);
+        $this->pathModifier = ((new PathRequestMatcher('^/.$'))->matches($lineFeed) ? 's' : '')
+            .((new PathRequestMatcher('^/$'))->matches($lineFeed) ? '' : 'D');
     }
 
     public function normalize(string $pattern, bool $host = false): string

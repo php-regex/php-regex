@@ -193,3 +193,32 @@ CHANGELOG
    may not have matched or a group a repetition may leave unset.
  * The Python target carries `(?i:…)`, which it dropped, `(?i)`, `/U` and
    `/x`, which lost an escaped space.
+ * The JavaScript literal writes U+2028 and U+2029 as `\u2028` and
+   `\u2029`: written as they are, they ended the regex literal, which did
+   not parse. An empty pattern is written `/(?:)/`, as RegExp's `source`
+   spells it, where `//` opened a comment. The pattern and the constructor
+   are unchanged.
+ * The Python target escapes `&`, `|` and `~` in a class, as `[a\&\&b]`:
+   `re.compile()` warned of `&&`, `||` and `~~` there, which a later
+   release may read as set operations.
+ * A group name PCRE takes under `u` and the target does not is refused:
+   U+2E2F for JavaScript and `html_pattern`, and for Python the letters
+   `str.isidentifier()` leaves out, as U+037A, or takes only after the
+   first character, as U+0E33. They were written into a pattern the engine
+   does not compile.
+ * A relative backreference, `\g{-1}`, `\g-1` or `\g{+1}`, is written with
+   the number of the group it stands for, `/(a)\g{-1}/` becoming `(a)\1`,
+   for JavaScript, `html_pattern` and Python, which refused it. It is then
+   read as that number would be: refused in JavaScript where the group may
+   not have matched, in Python where it has not closed.
+ * The Python target writes a condition on a group, `(?(1)a|b)`,
+   `(?(<n>)a|b)`, `(?('n')a|b)` or `(?(n)a|b)`, as `re` spells it,
+   `(?(1)a|b)` or `(?(n)a|b)`: by number for a relative condition,
+   `(?(-1)…)`, and for a name whose group comes later, which `re` does not
+   know yet. A condition on an assertion, on recursion, `(?(R)…)`, or on
+   the version is still refused, and so is one inside a lookbehind on a
+   group that has not closed before it.
+ * The Python target refuses a reference to the group 100 or later,
+   `\100`, `\g{100}` or a relative one that numbers it: `re` reads `\100`
+   as the octal escape `@`, and the pattern matched `a@` where PCRE
+   matches `aa`.

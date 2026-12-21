@@ -38,6 +38,29 @@ use PHPRegex\Redos\RedosProof;
  */
 final class PatternLab
 {
+    /**
+     * What a reader sees as written past ASCII: the well-formed UTF-8
+     * sequences, no overlong form, no surrogate. Each lead byte range with
+     * the range its second byte takes: first and last lead byte, lowest and
+     * highest second byte. The bytes after it are continuation bytes, 0x80
+     * to 0xBF.
+     */
+    private const UTF8_LEADS = [
+        [0xC2, 0xDF, 0x80, 0xBF],
+        [0xE0, 0xE0, 0xA0, 0xBF],
+        [0xE1, 0xEC, 0x80, 0xBF],
+        [0xED, 0xED, 0x80, 0x9F],
+        [0xEE, 0xEF, 0x80, 0xBF],
+        [0xF0, 0xF0, 0x90, 0xBF],
+        [0xF1, 0xF3, 0x80, 0xBF],
+        [0xF4, 0xF4, 0x80, 0x8F],
+    ];
+
+    /**
+     * The controls written with a letter; another is "\xHH".
+     */
+    private const LETTER_ESCAPES = ["\0" => '\0', "\t" => '\t', "\n" => '\n', "\r" => '\r'];
+
     private static ?RegexParser $parser = null;
 
     private static ?PcreEngine $engine = null;
@@ -200,7 +223,9 @@ final class PatternLab
                 self::$exportCut = true;
             } else {
                 self::$exportBudget--;
-                if (!\is_array($value)) {
+                if (\is_string($value)) {
+                    self::appendString($value);
+                } elseif (!\is_array($value)) {
                     self::appendExport(null === $value || \is_scalar($value) ? self::exportScalar($value) : get_debug_type($value));
                 } elseif ($depth >= 8) {
                     self::appendExport('[…]');
@@ -236,21 +261,206 @@ final class PatternLab
         }
     }
 
-    private static function exportScalar(bool|int|float|string|null $value): string
+    private static function exportScalar(bool|int|float|null $value): string
     {
         return match (true) {
             null === $value => 'null',
             \is_bool($value) => $value ? 'true' : 'false',
-            // Sliced before escaping so a large scalar or key cannot create
-            // an unbounded temporary string. This prefix already fills the cap.
-            \is_string($value) => "'".str_replace(['\\', "'"], ['\\\\', "\\'"], substr($value, 0, 8192))."'",
             default => (string) $value,
         };
     }
 
-    private static function appendExport(string $part): void
+    /**
+     * A string between single quotes, a backslash and a quote escaped, and
+     * what a reader cannot see written as an escape, "\n", "\t", "\r", "\0",
+     * or "\xHH" for another C0 control, DEL and a byte that is no UTF-8:
+     * "x\0z" never reads as "x z". Valid UTF-8 is written as it is. Only the
+     * first 8192 bytes are read, so a large string or key creates no
+     * unbounded temporary string: they already fill the ceiling.
+     */
+    private static function appendString(string $value): void
+    {
+        $value = substr($value, 0, 8192);
+        self::appendExport("'");
+        for ($at = 0, $length = \strlen($value); $at < $length && !self::$exportCut;) {
+            $run = self::visibleRunAt($value, $at);
+            if (null === $run) {
+                self::appendExport(self::escapeByte($value[$at]), true);
+                $at++;
+
+                continue;
+            }
+
+            // A backslash and a quote are doubled or escaped whole, never
+            // cut in two; the text between them is cut between characters.
+            for ($from = 0, $runLength = \strlen($run); $from < $runLength && !self::$exportCut;) {
+                $plain = strcspn($run, "\\'", $from);
+                if ($plain > 0) {
+                    self::appendExport(substr($run, $from, $plain));
+                    $from += $plain;
+                }
+                if ($from < $runLength) {
+                    self::appendExport('\\'.$run[$from], true);
+                    $from++;
+                }
+            }
+            $at += \strlen($run);
+        }
+        self::appendExport("'");
+    }
+
+    /**
+     * The run of characters a reader sees as written from the offset, null
+     * when the byte there is none. Read byte by byte, with no regex: it
+     * holds whatever limits or settings the caller runs under.
+     */
+    private static function visibleRunAt(string $value, int $at): ?string
+    {
+        $end = $at;
+        while (0 < $width = self::visibleWidthAt($value, $end)) {
+            $end += $width;
+        }
+
+        return $end > $at ? substr($value, $at, $end - $at) : null;
+    }
+
+    /**
+     * The bytes of the character a reader sees as written at the offset:
+     * one for printable ASCII, the length of a well-formed UTF-8 sequence,
+     * 0 for any other byte and past the end.
+     */
+    private static function visibleWidthAt(string $value, int $at): int
+    {
+        if (!isset($value[$at])) {
+            return 0;
+        }
+
+        $lead = \ord($value[$at]);
+        if ($lead >= 0x20 && $lead <= 0x7E) {
+            return 1;
+        }
+
+        foreach (self::UTF8_LEADS as [$first, $last, $low, $high]) {
+            if ($lead < $first || $lead > $last) {
+                continue;
+            }
+
+            $length = $lead < 0xE0 ? 2 : ($lead < 0xF0 ? 3 : 4);
+            $second = isset($value[$at + 1]) ? \ord($value[$at + 1]) : -1;
+            if ($second < $low || $second > $high) {
+                return 0;
+            }
+            for ($next = 2; $next < $length; $next++) {
+                $byte = isset($value[$at + $next]) ? \ord($value[$at + $next]) : -1;
+                if ($byte < 0x80 || $byte > 0xBF) {
+                    return 0;
+                }
+            }
+
+            return $length;
+        }
+
+        return 0;
+    }
+
+    /**
+     * A byte a reader cannot see, written as an escape.
+     */
+    private static function escapeByte(string $byte): string
+    {
+        return self::LETTER_ESCAPES[$byte] ?? \sprintf('\x%02X', \ord($byte));
+    }
+
+    /**
+     * The caret snippet of a library error with the invisible bytes of its
+     * line escaped as export() escapes them, the caret moved to stay under
+     * the character it points at. The snippet counts the columns before the
+     * caret as a terminal draws them, a wide character two, or in bytes when
+     * those characters are no UTF-8: the character it points at is found
+     * the same way, then the caret is set by the escaped text before it.
+     */
+    private static function readableSnippet(string $snippet): string
+    {
+        $lines = explode("\n", $snippet);
+        $labelEnd = strpos($lines[0], ': ');
+        if (2 !== \count($lines) || false === $labelEnd || '^' !== ltrim($lines[1], ' ')) {
+            return $snippet;
+        }
+
+        $label = substr($lines[0], 0, $labelEnd + 2);
+        $line = substr($lines[0], $labelEnd + 2);
+        if ('' === $line || $line === self::visibleRunAt($line, 0)) {
+            return $snippet;
+        }
+
+        // Each character of the line: its bytes, as it is written, the
+        // columns it takes as written and once escaped.
+        $characters = [];
+        for ($at = 0, $length = \strlen($line); $at < $length;) {
+            $run = self::visibleRunAt($line, $at);
+            if (null === $run) {
+                $characters[] = [$line[$at], self::escapeByte($line[$at]), 1, \strlen(self::escapeByte($line[$at]))];
+                $at++;
+
+                continue;
+            }
+
+            foreach (mb_str_split($run, 1, 'UTF-8') as $character) {
+                $width = mb_strwidth($character, 'UTF-8');
+                $characters[] = [$character, $character, $width, $width];
+            }
+            $at += \strlen($run);
+        }
+
+        $caret = \strlen($lines[1]) - 1 - \strlen($label);
+        $before = self::charactersBefore($characters, $caret, false);
+        if (!mb_check_encoding(implode('', array_column(\array_slice($characters, 0, $before[0]), 0)), 'UTF-8')) {
+            $before = self::charactersBefore($characters, $caret, true);
+        }
+
+        $shown = 0;
+        foreach (\array_slice($characters, 0, $before[0]) as $character) {
+            $shown += $character[3];
+        }
+
+        return $label.implode('', array_column($characters, 1))."\n".str_repeat(' ', \strlen($label) + $shown + $before[1]).'^';
+    }
+
+    /**
+     * How many characters stand before the caret, and the columns it stands
+     * past the end of the line: counted by their columns, or by their bytes.
+     *
+     * @param list<array{string, string, int, int}> $characters
+     *
+     * @return array{int, int}
+     */
+    private static function charactersBefore(array $characters, int $caret, bool $inBytes): array
+    {
+        $count = 0;
+        foreach ($characters as $character) {
+            $width = $inBytes ? \strlen($character[0]) : $character[2];
+            if ($caret < $width) {
+                return [$count, 0];
+            }
+            $caret -= $width;
+            $count++;
+        }
+
+        return [$count, $caret];
+    }
+
+    /**
+     * @param bool $whole an escape: written whole or not at all, never cut
+     */
+    private static function appendExport(string $part, bool $whole = false): void
     {
         if (self::$exportCut) {
+            return;
+        }
+
+        if ($whole && \strlen($part) > 8192 - 3 - \strlen(self::$exportOutput)) {
+            self::$exportCut = true;
+
             return;
         }
 
@@ -414,7 +624,7 @@ final class PatternLab
     {
         $snippet = $e->caretSnippet ?? '';
 
-        return '' === $snippet ? $e->getMessage() : $e->getMessage()."\n".$snippet;
+        return '' === $snippet ? $e->getMessage() : $e->getMessage()."\n".self::readableSnippet($snippet);
     }
 
     /**

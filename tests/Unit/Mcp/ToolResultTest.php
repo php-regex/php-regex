@@ -51,4 +51,21 @@ final class ToolResultTest extends TestCase
         $this->assertFalse($result->isError);
         $this->assertSame('/\xE9/', $result->structured['pattern']);
     }
+
+    /**
+     * The text travels as JSON too, which holds UTF-8 only: a byte no
+     * UTF-8 character takes is spelled as the document spells it.
+     */
+    #[Test]
+    public function test_the_text_spells_invalid_bytes_as_the_document_does(): void
+    {
+        $document = ToolResult::document("/\xE9/", ['pattern' => "/\xE9/"]);
+        $failure = ToolResult::failure("No \xE9 here.", 'pattern');
+
+        $this->assertSame('/\xE9/', $document->text);
+        $this->assertSame($document->structured['pattern'], $document->text);
+        $this->assertSame('No \xE9 here.', $failure->text);
+        $this->assertSame($failure->structured['error'], $failure->text);
+        $this->assertSame('/é/', ToolResult::document('/é/', [])->text, 'Valid UTF-8 is left as it is.');
+    }
 }

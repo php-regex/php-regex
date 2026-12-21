@@ -169,7 +169,8 @@ final class PositionConverterTest extends TestCase
     {
         $converter = new PositionConverter("héllo\n\u{1F600}monde");
 
-        $this->assertSame(7, $converter->positionToOffset(0, 6));
+        $this->assertSame(6, $converter->positionToOffset(0, 5));
+        $this->assertSame(6, $converter->positionToOffset(0, 6), 'One past the line end is its end, before the line break.');
         $this->assertSame(11, $converter->positionToOffset(1, 2));
         $this->assertSame(['line' => 1, 'character' => 2], $converter->offsetToPosition(11));
     }
@@ -211,6 +212,35 @@ final class PositionConverterTest extends TestCase
     public function test_a_position_past_the_document_is_its_end(): void
     {
         $this->assertSame(5, (new PositionConverter("ab\ncd"))->positionToOffset(9, 0));
+    }
+
+    /**
+     * A character past the end of a line stands at that line's end, before
+     * its line break, as the protocol reads it: never on the next line.
+     *
+     * @param array{int, int} $position
+     */
+    #[Test]
+    #[DataProvider('providePositionsPastALineEnd')]
+    public function test_a_character_past_a_line_end_is_that_line_end(string $content, array $position, int $offset): void
+    {
+        $this->assertSame($offset, (new PositionConverter($content))->positionToOffset(...$position));
+    }
+
+    /**
+     * @return iterable<string, array{content: string, position: array{int, int}, offset: int}>
+     */
+    public static function providePositionsPastALineEnd(): iterable
+    {
+        yield 'past "\n"' => ['content' => "ab\ncd", 'position' => [0, 100], 'offset' => 2];
+        yield 'past "\r\n"' => ['content' => "ab\r\ncd", 'position' => [0, 100], 'offset' => 2];
+        yield 'past a lone "\r"' => ['content' => "ab\rcd", 'position' => [0, 100], 'offset' => 2];
+        yield 'one past the end' => ['content' => "ab\ncd", 'position' => [0, 3], 'offset' => 2];
+        yield 'at the end' => ['content' => "ab\ncd", 'position' => [0, 2], 'offset' => 2];
+        yield 'past the last line, which has no break' => ['content' => "ab\ncd", 'position' => [1, 100], 'offset' => 5];
+        yield 'past a line holding a character of two units' => ['content' => "a\u{1F600}\nb", 'position' => [0, 9], 'offset' => 5];
+        yield 'past an empty line' => ['content' => "\n\nx", 'position' => [1, 4], 'offset' => 1];
+        yield 'past a line of bytes that are no UTF-8' => ['content' => "a\xFF\nb", 'position' => [0, 9], 'offset' => 2];
     }
 
     #[Test]
