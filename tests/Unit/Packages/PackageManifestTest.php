@@ -171,8 +171,14 @@ final class PackageManifestTest extends TestCase
         // before a failure included, and the mode a leading "(*UTF)" sets.
         'Explain' => ['Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Printer\DisplayEscaper', 'Parser\Engine\LibraryPcre', 'Parser\Lexer', 'Parser\Syntax\StartOptions'],
         // The generator draws a property as the running engine spells what
-        // the target means.
-        'Generator' => ['Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Engine\LibraryPcre', 'Parser\Cache\StaticCaches', 'Parser\Hir\ClassSetProvider'],
+        // the target means, and reads the classes and word edges of a
+        // pattern as the target's release does, where a release changed
+        // what one holds.
+        'Generator' => [
+            'Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Engine\LibraryPcre', 'Parser\Cache\StaticCaches', 'Parser\Hir\ClassSetProvider',
+            'Parser\Hir\AssertionHir', 'Parser\Hir\AssertionKind', 'Parser\Hir\CharSet', 'Parser\Hir\ClassHir', 'Parser\Hir\Hir',
+            'Parser\Hir\HirTranslator',
+        ],
         // A kill string escapes the delimiters the mutant is written in.
         'Infection' => ['Parser\Syntax\Delimiters'],
         // The library's own regexes run under the PCRE floor in every
