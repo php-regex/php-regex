@@ -17,6 +17,7 @@ use PHPRegex\Parser\AbstractNodeVisitor;
 use PHPRegex\Parser\Analysis\ByteCharSet;
 use PHPRegex\Parser\Analysis\CharSetAnalyzer;
 use PHPRegex\Parser\Analysis\LengthRangeCalculator;
+use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
@@ -1202,7 +1203,7 @@ final class RedosProfiler extends AbstractNodeVisitor
 
         // Every reference the parser builds is spelled one of these ways;
         // one spelled otherwise reads no group, number 0.
-        preg_match('/^\\\\(?:g?\{?(?<number>\d+)\}?|g\{?(?<relative>-\d+)\}?|k<(?<angled>\w+)>|k\{(?<braced>\w+)\}|k\'(?<quoted>\w+)\'|g\{(?<named>\w+)\})$/', $reference->ref, $parts, \PREG_UNMATCHED_AS_NULL);
+        LibraryPcre::match('/^\\\\(?:g?\{?(?<number>\d+)\}?|g\{?(?<relative>-\d+)\}?|k<(?<angled>\w+)>|k\{(?<braced>\w+)\}|k\'(?<quoted>\w+)\'|g\{(?<named>\w+)\})$/', $reference->ref, $parts, \PREG_UNMATCHED_AS_NULL);
         $name = $parts['angled'] ?? $parts['braced'] ?? $parts['quoted'] ?? $parts['named'] ?? null;
         $relative = $parts['relative'] ?? null;
         $reads = match (true) {

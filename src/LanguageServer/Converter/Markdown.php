@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\LanguageServer\Converter;
 
+use PHPRegex\Parser\Engine\LibraryPcre;
+
 /**
  * Text of the user's files written into markdown, drawn as written.
  *
@@ -53,7 +55,7 @@ final class Markdown
     public static function fence(string $text, string $info = ''): string
     {
         $longest = 2;
-        preg_match_all('/`++/', $text, $runs);
+        LibraryPcre::matchAll('/`++/', $text, $runs);
         foreach ($runs[0] as $run) {
             $longest = max($longest, \strlen($run));
         }
