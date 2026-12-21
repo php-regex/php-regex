@@ -1360,7 +1360,7 @@ lint issue. It is the JSON form of `RedosAnalysis`; the
 | `score` | int | The severity as a number from 0 to 10 |
 | `mode` | string | `off`, `theoretical` or `confirmed`: whether the verdict was replayed on the running PCRE |
 | `confirmed` | bool | Whether the replay made PCRE fail |
-| `confidence` | string | `low`, `medium` or `high`; an open set |
+| `confidence` | string | `low`, `medium` or `high`; an open set. `medium` for a proven risk the running PCRE has not reproduced, `high` once it has and for a proven linear attempt |
 | `vulnerable_part` | string \| null | The sub-pattern at fault: for a proven vulnerable verdict, the loop its attack pumps |
 | `trigger` | string \| null | The construct at fault, as `quantifier +` |
 | `false_positive_risk` | string \| null | How likely the verdict is wrong, for people |

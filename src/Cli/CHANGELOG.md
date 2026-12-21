@@ -311,3 +311,18 @@ CHANGELOG
  * `regex help lint` lists `--report-unmatched-ignores`,
    `--no-report-unmatched-ignores` and `--no-report-dynamic`, which the
    guide documents and the command read without listing them.
+ * `regex analyze` and `regex debug` print one `Status`, the ReDoS verdict.
+   `regex analyze '/^(a+)+$/'` said `Status : OK`, the pattern being valid,
+   before `Status : Exponential backtracking (proven)`: the first row is now
+   `Valid : yes`, or `no`, and that of the confirmation `Confirmed: yes`,
+   `no` or `not run`. The reason a pattern is invalid is said once. The JSON
+   documents and the exit codes do not change.
+ * The `Confidence` of `regex analyze` and `regex debug` says what it rests
+   on beside its level, `MEDIUM, the attack is proven but not replayed on
+   PCRE (--redos-mode=confirmed replays it)`, where a verdict marked
+   `(proven)` read `MEDIUM` alone. A pattern not analysed, under
+   `--redos-mode=off` or past the budget with nothing found, no longer reads
+   `Severity : SAFE`, and has no confidence.
+ * `regex redos` names a pattern run alone `Pattern`, where it called every
+   one `Vulnerable`, `/^a+$/` included; beside a `--safe` one, the two keep
+   their names.

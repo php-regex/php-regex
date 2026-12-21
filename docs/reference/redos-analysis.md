@@ -75,7 +75,7 @@ vendor/bin/regex analyze '/(\w*a\w+)+\b/'
   Status     : Potential backtracking (heuristic)
   Severity   : CRITICAL (score 10)
   Mode       : THEORETICAL
-  Confidence : HIGH
+  Confidence : HIGH, judged by the shape of the pattern, not proven
   Model: ambiguity without witness at offset 1
 ```
 
@@ -119,7 +119,7 @@ The limits of the guarantee, each one deliberate:
 
 Outside the model, the heuristics decide and `proof` is `heuristic`: backreferences, conditionals, recursion and subroutine calls, backtracking control verbs, what a start option changes and the model does not read (`(*UTF)` without `/u`, under which PHP hands PCRE2 a subject it does not check; under a newline convention other than LF, `$` but under `/D` alone, `\Z`, and `^` and `$` under `/m`; caseless matching under `(*TURKISH_CASING)`), callouts, `\X` and `\R`, non-atomic lookarounds (`(?*…)`, `(*napla:…)`, `(?<*…)`, `(*naplb:…)`), `\b` and `\B` under two different ASCII scopes in one pattern (`(?aW:\b)…\b`), and a bounded repeat `{m,n}` (`n` above 1) whose body can match the empty string.
 
-A proven vulnerable verdict certifies the class of the model. Its confidence is `high` only once the running PCRE has reproduced it (see [Confirmed mode](#confirmed-mode)); until then it is `medium`. A proven safe verdict has `high` confidence.
+A proven vulnerable verdict certifies the class of the model. Its confidence is `high` only once the running PCRE has reproduced it (see [Confirmed mode](#confirmed-mode)); until then it is `medium`. A proven safe verdict has `high` confidence. `regex analyze` and `regex debug` print the level and what it rests on, `MEDIUM, the attack is proven but not replayed on PCRE`.
 
 ## The witness
 
@@ -134,7 +134,7 @@ vendor/bin/regex analyze '/(a|aa)*$/'
   Status     : Exponential backtracking (proven)
   Severity   : CRITICAL (score 10)
   Mode       : THEORETICAL
-  Confidence : MEDIUM
+  Confidence : MEDIUM, the attack is proven but not replayed on PCRE (--redos-mode=confirmed replays it)
   Attack: "aaa" x n . "!"
   Hotspot:   0-7
 ```
@@ -187,7 +187,7 @@ vendor/bin/regex analyze '/(a+)+b/' --redos-mode=confirmed
   Status     : Exponential backtracking (proven)
   Severity   : CRITICAL (score 10)
   Mode       : CONFIRMED
-  Confidence : HIGH
+  Confidence : HIGH, the attack is proven and PCRE reproduced it
   Attack: "a" x n . "!b"
   Replayed on PCRE2 10.49: preg_match fails from length 18 (backtrack_limit 100000, JIT off).
   Hotspot:   0-5
@@ -216,7 +216,7 @@ vendor/bin/regex analyze "/'(?:\\\\.|''|[^'])*'/s" --redos-mode=confirmed
   Status     : Exponential backtracking (proven)
   Severity   : CRITICAL (score 10)
   Mode       : CONFIRMED
-  Confidence : MEDIUM
+  Confidence : MEDIUM, the attack is proven but PCRE did not reproduce it
   Attack: "'" . "\\\\\\\\" x n
   Not reproduced on PCRE2 10.50 (PCRE's optimisations defuse it).
 ```
@@ -392,7 +392,7 @@ vendor/bin/regex analyze '/(a)\1+$/'
   Status     : Potential backtracking (heuristic)
   Severity   : MEDIUM (score 5)
   Mode       : THEORETICAL
-  Confidence : MEDIUM
+  Confidence : MEDIUM, judged by the shape of the pattern, not proven
 ```
 
 A condition that asks whether a group is set, `(?(1)…)` or `(?(<name>)…)`, or whether a recursion runs, `(?(R)…)`, reads no character: the heuristics read it neither as a backreference nor as a subroutine call. `/((?(1)|b))+/`, which PCRE2 reads in 5 steps whatever the length of the subject, gets no backreference finding.
@@ -427,7 +427,7 @@ vendor/bin/regex analyze '/^(?:(?:\d{1,16}\.){1,16}\d{1,16})(?:,(?:\d{1,16}\.){1
   Status     : Potential backtracking (heuristic)
   Severity   : LOW (score 2)
   Mode       : THEORETICAL
-  Confidence : LOW
+  Confidence : LOW, judged by the shape of the pattern, not proven
   Note: analysis budget exceeded, the heuristics decided
 ```
 

@@ -24,7 +24,6 @@ use PHPRegex\Cli\Output;
 use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Linter\PcreRuntimeInfo;
 use PHPRegex\Linter\RangePoints;
-use PHPRegex\Linter\RedosVerdict;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
@@ -33,7 +32,6 @@ use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Validation\ValidationResult;
-use PHPRegex\Redos\Confirmation;
 use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
@@ -275,10 +273,11 @@ final class AnalyzeCommand extends AbstractCommand implements JsonCommandInterfa
             $output->write("\n");
         }
 
+        // "Status" is the ReDoS verdict's, the one row a reader may stop at:
+        // a valid pattern may still be at risk.
         $style->renderSection('Validation', 2, $steps);
-        $validationStatus = $validation->isValid ? $output->success('OK') : $output->error('INVALID');
         $style->renderKeyValueBlock([
-            'Status' => $validationStatus,
+            'Valid' => $validation->isValid ? $output->success('yes') : $output->error('no'),
         ]);
 
         if (!$validation->isValid && null !== $validation->error) {
@@ -294,22 +293,16 @@ final class AnalyzeCommand extends AbstractCommand implements JsonCommandInterfa
         }
 
         $style->renderSection('ReDoS analysis', 3, $steps);
-        $severityOutput = $this->formatRedosSeverity($analysis, $output);
-        $status = $this->redosHeadline($analysis);
-
-        $style->renderKeyValueBlock([
-            'Status' => $status,
-            'Severity' => $severityOutput.' (score '.$analysis->score.')',
-            'Mode' => Ascii::upper($analysis->mode->value),
-            'Confidence' => Ascii::upper($analysis->confidence->value),
-        ]);
+        $style->renderKeyValueBlock($this->redosRows($analysis, $output));
 
         foreach ($this->redosVerdictLines($analysis) as $line) {
             $output->write('  '.$line."\n");
         }
 
-        if ($analysis->error) {
-            $output->write('  '.$output->error('ReDoS error: '.$analysis->error)."\n");
+        // The analysis of an invalid pattern stops on the validation's
+        // error, said above.
+        if ($validation->isValid && null !== $analysis->error) {
+            $output->write('  '.$output->error('ReDoS error: '.DisplayEscaper::escapeText($analysis->error))."\n");
         }
 
         $hotspot = $analysis->primaryHotspot();
@@ -318,7 +311,9 @@ final class AnalyzeCommand extends AbstractCommand implements JsonCommandInterfa
         }
 
         if (null !== $confirmation) {
-            $this->renderConfirmationSection($output, $style, $confirmation, $steps);
+            $output->write("\n");
+            $style->renderSection('Confirmation', 4, $steps);
+            $this->renderConfirmation($output, $confirmation);
         }
 
         if ($style->visualsEnabled()) {
@@ -327,39 +322,6 @@ final class AnalyzeCommand extends AbstractCommand implements JsonCommandInterfa
 
         $style->renderSection('Explanation', $steps, $steps);
         $output->write($explain."\n");
-    }
-
-    private function renderConfirmationSection(Output $output, ConsoleStyle $style, Confirmation $confirmation, int $steps): void
-    {
-        $output->write("\n");
-        $style->renderSection('Confirmation', 4, $steps);
-
-        $sampleParts = [];
-        foreach ($confirmation->samples as $sample) {
-            $sampleParts[] = \sprintf('len=%d avg=%.2fms', $sample->inputLength, $sample->durationMs);
-        }
-
-        $output->write('  Status:    '.($confirmation->confirmed ? 'CONFIRMED' : 'NOT CONFIRMED')."\n");
-
-        if (null !== $confirmation->evidence) {
-            $output->write('  Evidence:  '.$confirmation->evidence."\n");
-        }
-
-        if ([] !== $sampleParts) {
-            $output->write('  Samples:   '.implode(', ', $sampleParts)."\n");
-        }
-
-        $output->write('  JIT:       '.($confirmation->jitSetting ?? 'unknown')."\n");
-        $output->write('  Backtrack: '.($confirmation->backtrackLimit ?? 'unknown')."\n");
-        $output->write('  Recursion: '.($confirmation->recursionLimit ?? 'unknown')."\n");
-
-        if ($confirmation->timedOut) {
-            $output->write("  Note:      confirmation timed out within limits\n");
-        }
-
-        if (null !== $confirmation->note) {
-            $output->write('  Note:      '.$confirmation->note."\n");
-        }
     }
 
     /**
@@ -379,21 +341,5 @@ final class AnalyzeCommand extends AbstractCommand implements JsonCommandInterfa
         self::quietError($output, $shown);
 
         return self::FAILURE;
-    }
-
-    private function formatRedosSeverity(RedosAnalysis $analysis, Output $output): string
-    {
-        $label = Ascii::upper($analysis->severity->value);
-
-        $color = match ($analysis->severity) {
-            RedosSeverity::Safe, RedosSeverity::Low => $output->success($label),
-            RedosSeverity::Medium => $output->warning($label),
-            RedosSeverity::High, RedosSeverity::Critical => RedosVerdict::standsConfirmed($analysis)
-                ? $output->error($label)
-                : $output->warning($label),
-            RedosSeverity::Unknown => $output->info($label),
-        };
-
-        return $color;
     }
 }

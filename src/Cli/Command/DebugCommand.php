@@ -25,13 +25,11 @@ use PHPRegex\Linter\Config\LintConfigLoader;
 use PHPRegex\Linter\Config\LintDefaultsBuilder;
 use PHPRegex\Linter\Formatter\ReportSpelling;
 use PHPRegex\Linter\PcreRuntimeInfo;
-use PHPRegex\Linter\RedosVerdict;
 use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Redos\Heatmap;
-use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Redos\RedosSeverity;
@@ -263,11 +261,9 @@ final class DebugCommand extends AbstractCommand implements JsonCommandInterface
                 $output->write('  Error:      '.$output->error($spell($error))."\n");
             }
 
-            $severityOutput = $this->formatRedosSeverity($analysis, $output);
-            $output->write('  Status:    '.$this->redosHeadline($analysis)."\n");
-            $output->write('  Severity:  '.$severityOutput.' (score '.$analysis->score.")\n");
-            $output->write('  Mode:      '.Ascii::upper($analysis->mode->value)."\n");
-            $output->write('  Confidence: '.Ascii::upper($analysis->confidence->value)."\n");
+            foreach ($this->redosRows($analysis, $output) as $label => $value) {
+                $output->write('  '.str_pad($label.': ', 11).$value."\n");
+            }
 
             if (null !== $analysis->vulnerablePart) {
                 $output->write('  Culprit:    '.$spell($analysis->vulnerablePart)."\n");
@@ -291,29 +287,9 @@ final class DebugCommand extends AbstractCommand implements JsonCommandInterface
             }
 
             if ($hasConfirmation && null !== $analysis->confirmation) {
-                $confirmation = $analysis->confirmation;
                 $output->write("\n");
                 $style->renderSection('Confirmation', 2, $steps);
-                $sampleParts = [];
-                foreach ($confirmation->samples as $sample) {
-                    $sampleParts[] = \sprintf('len=%d avg=%.2fms', $sample->inputLength, $sample->durationMs);
-                }
-                $output->write('  Status:    '.($confirmation->confirmed ? 'CONFIRMED' : 'NOT CONFIRMED')."\n");
-                if (null !== $confirmation->evidence) {
-                    $output->write('  Evidence:  '.$confirmation->evidence."\n");
-                }
-                if ([] !== $sampleParts) {
-                    $output->write('  Samples:   '.implode(', ', $sampleParts)."\n");
-                }
-                $output->write('  JIT:       '.($confirmation->jitSetting ?? 'unknown')."\n");
-                $output->write('  Backtrack: '.($confirmation->backtrackLimit ?? 'unknown')."\n");
-                $output->write('  Recursion: '.($confirmation->recursionLimit ?? 'unknown')."\n");
-                if ($confirmation->timedOut) {
-                    $output->write("  Note:      confirmation timed out within limits\n");
-                }
-                if (null !== $confirmation->note) {
-                    $output->write('  Note:      '.$confirmation->note."\n");
-                }
+                $this->renderConfirmation($output, $analysis->confirmation);
             }
 
             if ([] !== $analysis->findings) {
@@ -416,26 +392,5 @@ final class DebugCommand extends AbstractCommand implements JsonCommandInterface
     private static function errorResult(string $error): array
     {
         return ['pattern' => '', 'inputValue' => null, 'format' => 'console', 'redosMode' => RedosMode::Theoretical, 'redosThreshold' => null, 'error' => $error];
-    }
-
-    /**
-     * The severity, the verdict's own by default, coloured by what stands
-     * behind the verdict.
-     */
-    private function formatRedosSeverity(RedosAnalysis $analysis, Output $output, ?RedosSeverity $severity = null): string
-    {
-        $severity ??= $analysis->severity;
-        $label = Ascii::upper($severity->value);
-
-        $color = match ($severity) {
-            RedosSeverity::Safe, RedosSeverity::Low => $output->success($label),
-            RedosSeverity::Medium => $output->warning($label),
-            RedosSeverity::High, RedosSeverity::Critical => RedosVerdict::standsConfirmed($analysis)
-                ? $output->error($label)
-                : $output->warning($label),
-            RedosSeverity::Unknown => $output->info($label),
-        };
-
-        return $color;
     }
 }

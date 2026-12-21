@@ -25,7 +25,9 @@ use PHPRegex\Linter\RedosVerdict;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Redos\Confirmation;
 use PHPRegex\Redos\RedosAnalysis;
+use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSeverity;
@@ -320,6 +322,110 @@ abstract class AbstractCommand implements CommandInterface
         }
 
         return $analysis->headline();
+    }
+
+    /**
+     * The rows of the verdict in the reports of analyze and debug, the
+     * status first: the one status of the report. A pattern nobody judged,
+     * the analysis off, failed or past its budget, has no confidence to
+     * show, and is never called safe: its severity is unknown, or left out.
+     *
+     * @return array<string, string>
+     */
+    protected function redosRows(RedosAnalysis $analysis, Output $output): array
+    {
+        $rows = ['Status' => $this->redosHeadline($analysis)];
+        $safe = RedosSeverity::Safe === $analysis->severity;
+        $judged = RedosProof::NotAnalyzed !== $analysis->proof && !(RedosProof::BudgetExceeded === $analysis->proof && $safe);
+
+        if ($judged || !$safe) {
+            $rows['Severity'] = $this->formatRedosSeverity($analysis, $output).' (score '.$analysis->score.')';
+        }
+        $rows['Mode'] = Ascii::upper($analysis->mode->value);
+        if ($judged) {
+            $rows['Confidence'] = $this->redosConfidence($analysis);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The confidence of a verdict: its level, the one of the JSON document
+     * and of lint, then what it rests on. A proven attack is of medium
+     * confidence until PCRE reproduces it, which "(proven)" beside "MEDIUM"
+     * does not say.
+     */
+    protected function redosConfidence(RedosAnalysis $analysis): string
+    {
+        return Ascii::upper($analysis->confidence->value).', '.match (true) {
+            RedosProof::Proven !== $analysis->proof => 'judged by the shape of the pattern, '.match (true) {
+                $analysis->isConfirmed() => 'confirmed on PCRE',
+                null === $analysis->confirmation || $analysis->confirmation->wasSkipped() => 'not proven',
+                default => 'not confirmed on PCRE',
+            },
+            RedosComplexity::Linear === $analysis->complexity => 'proven for one match attempt',
+            true === $analysis->replayed => 'the attack is proven and PCRE reproduced it',
+            false === $analysis->replayed => 'the attack is proven but PCRE did not reproduce it',
+            RedosComplexity::Polynomial === $analysis->complexity => 'the attack is proven but a polynomial one is never replayed on PCRE',
+            RedosVerdict::replaySkipped($analysis) => 'the attack is proven but could not be replayed on PCRE',
+            default => 'the attack is proven but not replayed on PCRE (--redos-mode=confirmed replays it)',
+        };
+    }
+
+    /**
+     * The severity, the verdict's own by default, coloured by what stands
+     * behind the verdict.
+     */
+    protected function formatRedosSeverity(RedosAnalysis $analysis, Output $output, ?RedosSeverity $severity = null): string
+    {
+        $severity ??= $analysis->severity;
+        $label = Ascii::upper($severity->value);
+
+        return match ($severity) {
+            RedosSeverity::Safe, RedosSeverity::Low => $output->success($label),
+            RedosSeverity::Medium => $output->warning($label),
+            RedosSeverity::High, RedosSeverity::Critical => RedosVerdict::standsConfirmed($analysis)
+                ? $output->error($label)
+                : $output->warning($label),
+            RedosSeverity::Unknown => $output->info($label),
+        };
+    }
+
+    /**
+     * The confirmation of a verdict, under its section: whether PCRE
+     * reproduced it, on which inputs and under which settings.
+     */
+    protected function renderConfirmation(Output $output, Confirmation $confirmation): void
+    {
+        $output->write('  Confirmed: '.match (true) {
+            $confirmation->confirmed => 'yes',
+            $confirmation->wasSkipped() => 'not run',
+            default => 'no',
+        }."\n");
+
+        if (null !== $confirmation->evidence) {
+            $output->write('  Evidence:  '.$confirmation->evidence."\n");
+        }
+
+        $samples = [];
+        foreach ($confirmation->samples as $sample) {
+            $samples[] = \sprintf('len=%d avg=%.2fms', $sample->inputLength, $sample->durationMs);
+        }
+        if ([] !== $samples) {
+            $output->write('  Samples:   '.implode(', ', $samples)."\n");
+        }
+
+        $output->write('  JIT:       '.($confirmation->jitSetting ?? 'unknown')."\n");
+        $output->write('  Backtrack: '.($confirmation->backtrackLimit ?? 'unknown')."\n");
+        $output->write('  Recursion: '.($confirmation->recursionLimit ?? 'unknown')."\n");
+
+        if ($confirmation->timedOut) {
+            $output->write("  Note:      confirmation timed out within limits\n");
+        }
+
+        if (null !== $confirmation->note) {
+            $output->write('  Note:      '.$confirmation->note."\n");
+        }
     }
 
     /**
