@@ -534,7 +534,10 @@ final class RedosHeuristicShapesTest extends TestCase
      * A recursion into the whole pattern runs its end inside the call, and
      * what follows the call may fail there: "a(?R)b" sends the loop that
      * ends the other branch exponential (305 837 steps on "a", 8 pumps and
-     * a "!"), and it stays critical.
+     * a "!"), and it stays critical. PCRE2 10.42 and older read that call
+     * in 19, 25 and 31 steps for 4, 6 and 8 pumps: the analysis reads the
+     * engine of PCRE2 10.44 and later, and the oracle checks each where it
+     * was measured.
      */
     #[Test]
     public function test_a_loop_ending_a_pattern_that_recurses_into_itself_stays_critical(): void
@@ -543,7 +546,11 @@ final class RedosHeuristicShapesTest extends TestCase
         $unoptimized = PcreInterpreter::pattern('/(*NO_START_OPT)(*NO_AUTO_POSSESS)'.substr($pattern, 1));
         $short = self::steps($unoptimized, 'a'.str_repeat('fw: ', 4).'!');
         $long = self::steps($unoptimized, 'a'.str_repeat('fw: ', 6).'!');
-        $this->assertGreaterThan(8 * $short, $long, 'Oracle: the engine goes exponential inside the call.');
+        if (PcreTarget::runtime()->pcreAtLeast('10.44')) {
+            $this->assertGreaterThan(8 * $short, $long, 'Oracle: the engine goes exponential inside the call.');
+        } elseif (!PcreTarget::runtime()->pcreAtLeast('10.43')) {
+            $this->assertLessThan(2 * $short, $long, 'Oracle: PCRE2 10.42 and older read the call in a few steps.');
+        }
 
         $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos($pattern)->severity);
     }

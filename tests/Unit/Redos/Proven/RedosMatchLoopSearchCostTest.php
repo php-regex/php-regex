@@ -284,6 +284,13 @@ final class RedosMatchLoopSearchCostTest extends TestCase
         $this->assertNull($analyzer->analyzeMatchLoop($lazy)->everyMatchSearchCost, $lazy.' through the loop');
 
         $branch = '/(?:a+\d)?|a/';
+        $attempt = PcreAttemptSteps::pinned($branch);
+        // The retry is the attempt with its empty match refused at its start.
+        $retry = PcreAttemptSteps::pinned('/(?:a+\d)|a/');
+        $this->assertGreaterThanOrEqual(self::QUARTER, PcreAttemptSteps::steps($attempt, $subject, self::QUARTER) - PcreAttemptSteps::steps($attempt, $subject, 2 * self::QUARTER), 'Oracle: the attempt of '.$branch.' reads the run.');
+        $this->assertGreaterThanOrEqual(self::QUARTER, PcreAttemptSteps::steps($retry, $subject, self::QUARTER) - PcreAttemptSteps::steps($retry, $subject, 2 * self::QUARTER), 'Oracle: the retry of '.$branch.' reads the run again.');
+        preg_match_all($branch, 'aa!', $matches, \PREG_OFFSET_CAPTURE);
+        $this->assertSame([['', 0], ['a', 0]], \array_slice($matches[0], 0, 2),'Oracle: PHP retries after the empty match and ends on the "a".');
         $this->assertSame(SearchCostCause::ShortMatch, $analyzer->analyze($branch)->everyMatchSearchCost?->cause, $branch.' through the functions that look for every match');
         $this->assertSame(SearchCostCause::ShortMatch, $analyzer->analyzeMatchLoop($branch)->everyMatchSearchCost?->cause, $branch.' through the loop');
     }
