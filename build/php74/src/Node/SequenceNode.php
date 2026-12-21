@@ -22,7 +22,6 @@ final class SequenceNode extends AbstractNode
 {
     /**
      * @var list<NodeInterface>
-     *
      */
     public array $children;
 

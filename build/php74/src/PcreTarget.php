@@ -41,8 +41,6 @@ use PHPRegex\Parser\Text\Ascii;
  */
 final class PcreTarget implements \JsonSerializable
 {
-    /**
-     */
     public string $pcreVersion;
     /**
      * The oldest release whose rules the library knows in full, 10.39.
@@ -57,7 +55,6 @@ final class PcreTarget implements \JsonSerializable
     /**
      * The LC_CTYPE locale the patterns run under, as the C library names
      * it: "C" for PCRE2's own tables.
-     *
      */
     public string $locale;
 
@@ -78,11 +75,7 @@ final class PcreTarget implements \JsonSerializable
      */
     private static ?array $runningEngine = null;
 
-    /**
-     */
     private int $release;
-    /**
-     */
     public int $phpVersionId;
 
     /**

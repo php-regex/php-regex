@@ -60,8 +60,6 @@ use PHPRegex\Parser\Text\Bytes;
  */
 final class CaptureFacts
 {
-    /**
-     */
     private LengthRangeCalculator $calculator;
     /**
      * @var \SplObjectStorage<NodeInterface, LengthRange>
@@ -150,7 +148,6 @@ final class CaptureFacts
 
     /**
      * @var \SplObjectStorage<NodeInterface, Facts>
-     *
      */
     private \SplObjectStorage $groupFacts;
 
@@ -211,14 +208,8 @@ final class CaptureFacts
      * @var array<int, true>
      */
     private array $atEnd = [];
-    /**
-     */
     private bool $unicode = false;
-    /**
-     */
     private bool $ucp = false;
-    /**
-     */
     private ?GroupIndex $groups = null;
 
     /**

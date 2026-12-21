@@ -24,11 +24,7 @@ use PHPRegex\Parser\Node\NodeInterface;
  */
 final class OpaqueHir extends Hir
 {
-    /**
-     */
     public NodeInterface $node;
-    /**
-     */
     public ?Hir $body = null;
 
     public function __construct(

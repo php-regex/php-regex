@@ -23,11 +23,7 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class ControlCharNode extends AbstractNode
 {
-    /**
-     */
     public string $char;
-    /**
-     */
     public int $codePoint;
 
     public function __construct(

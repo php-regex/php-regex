@@ -28,11 +28,8 @@ final class FormattingException extends \RuntimeException implements ExceptionIn
 {
     /**
      * Always ErrorCode::FormattingUnsafe.
-     *
      */
     public ErrorCode $errorCode;
-    /**
-     */
     public string $pattern;
 
     /**

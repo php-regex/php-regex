@@ -39,20 +39,10 @@ use PHPRegex\Parser\Printer\DisplayEscaper;
  */
 final class RangeChecks
 {
-    /**
-     */
     private PcreTarget $target;
-    /**
-     */
     private ?string $pattern = null;
-    /**
-     */
     private ?string $source = null;
-    /**
-     */
     private int $offset = 0;
-    /**
-     */
     private bool $utf = false;
 
     /**

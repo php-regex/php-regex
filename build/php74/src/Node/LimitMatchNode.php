@@ -23,8 +23,6 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class LimitMatchNode extends AbstractNode
 {
-    /**
-     */
     public int $limit;
 
     public function __construct(

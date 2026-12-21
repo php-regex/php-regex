@@ -20,14 +20,8 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class ConditionalNode extends AbstractNode
 {
-    /**
-     */
     public NodeInterface $condition;
-    /**
-     */
     public NodeInterface $yes;
-    /**
-     */
     public NodeInterface $no;
 
     public function __construct(

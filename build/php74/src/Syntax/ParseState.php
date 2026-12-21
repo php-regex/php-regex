@@ -112,20 +112,10 @@ final class ParseState
      * read: a quantifier after it repeats only the last digit.
      */
     public ?SequenceNode $splitEscape = null;
-    /**
-     */
     public TokenStream $stream;
-    /**
-     */
     public string $pattern;
-    /**
-     */
     public PcreTarget $target;
-    /**
-     */
     public bool $unicodeMode;
-    /**
-     */
     public bool $badEscapeIsLiteral;
 
     /**

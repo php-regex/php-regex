@@ -103,7 +103,6 @@ final class CompiledLength
     /**
      * Whether the release measured checks each item with its own branch,
      * and each branch with those before it where the next one starts.
-     *
      */
     private bool $branchesApart;
     /**
@@ -274,26 +273,13 @@ final class CompiledLength
     private ?GroupIndex $groups = null;
     /**
      * @var \Closure(NodeInterface): int
-     *
      */
     private \Closure $floor;
-    /**
-     */
     private string $source;
-    /**
-     */
     private bool $utf;
-    /**
-     */
     private bool $ucp;
-    /**
-     */
     private string $flags;
-    /**
-     */
     private PcreTarget $target;
-    /**
-     */
     private ?CharacterTables $tables = null;
 
     /**

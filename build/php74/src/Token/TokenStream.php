@@ -32,11 +32,8 @@ final class TokenStream
     private int $maxPosition = 0;
     /**
      * @var list<Token>
-     *
      */
     private array $tokens;
-    /**
-     */
     private string $pattern;
 
     /**

@@ -52,6 +52,11 @@ perl -i -pe 's/\?final \$category/?ValidationErrorCategory \$category/; s/\?fina
 grep -rl 'WeakMap' build/php74 --include='*.php' \
 	| xargs -r -n1 perl -i -pe 's/\\WeakMap\b/\\SplObjectStorage/g' || true
 
+# @readonly docblocks lie in the twin (properties are plain now); the @ is
+# escaped so perl does not interpolate an array out of the pattern. Before
+# the style pass, which drops the docblocks this leaves empty.
+find build/php74 -name '*.php' -exec perl -i -ne 'print unless /^\s*\* \@readonly\s*$/' {} +
+
 # style the shipped tree here, not as a gate: what gets verified is what
 # gets published. The twin has its own rules (build/php-cs-fixer-twin.php):
 # the repository's migrate to PHP 8.2. A style pass that fails stops the
@@ -80,10 +85,6 @@ if ! find build/php74 -name '*.php' -print0 \
 	exit 1
 fi
 
-# @readonly docblocks lie in the twin (properties are plain now); the @ is
-# escaped so perl does not interpolate an array out of the pattern
-find build/php74 -name '*.php' -exec perl -i -ne 'print unless /^\s*\* \@readonly\s*$/' {} +
-
 # the twin is a package laid out like any other: code under src/, the
 # repo furniture the split carries (readme with its art, license,
 # changelog, schema, git attributes and workflows, IDE meta) at the root
@@ -93,6 +94,20 @@ for rootFile in .github .gitattributes .phpstorm.meta.php README.md ast.schema.j
 		mv "build/php74/src/$rootFile" "build/php74/$rootFile"
 	fi
 done
+
+# the changelog is the parser's, with what only the twin changes
+# (php74-changelog.md) at the head of the release it ships in
+php -r '
+	$changelog = (string) file_get_contents("build/php74/CHANGELOG.md");
+	$heading = strpos($changelog, "\n---\n\n");
+	if (false === $heading) {
+		fwrite(STDERR, "generate.sh: the changelog has no release heading for the twin entries\n");
+		exit(1);
+	}
+
+	$at = $heading + 6;
+	file_put_contents("build/php74/CHANGELOG.md", substr($changelog, 0, $at).file_get_contents("build/php74-changelog.md").substr($changelog, $at));
+'
 
 # the split fragment's manifest goes with it; what it says that matters
 # lands in the twin's own manifest below

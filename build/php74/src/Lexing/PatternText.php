@@ -35,21 +35,17 @@ use PHPRegex\Parser\Syntax\StartOptions;
  */
 final class PatternText
 {
-    /**
-     */
     public int $length;
 
     /**
      * Whether the text is not valid UTF-8, and read byte by byte, the way
      * PCRE compiles it outside UTF mode.
-     *
      */
     public bool $byteMode;
 
     /**
      * Whether PCRE reads the pattern as UTF-8, one character being several
      * bytes: under "u", or "(*UTF)" at its start.
-     *
      */
     public bool $utf;
     /**
@@ -64,7 +60,6 @@ final class PatternText
      * PCRE2_EXTRA_BAD_ESCAPE_IS_LITERAL: PHP 7.3 and 7.4 without "X". An
      * escape PCRE2 refuses as it reads it is then the character after the
      * backslash.
-     *
      */
     public bool $badEscapeIsLiteral;
 
@@ -72,12 +67,9 @@ final class PatternText
      * The newline convention set by the options the whole pattern opens
      * with, "LF" when they set none, and whether PCRE reads the whole
      * pattern as UTF-8: under "x" a "#" comment ends at that newline.
-     *
      */
     public string $newline;
 
-    /**
-     */
     public bool $newlineUtf;
 
     /**
@@ -89,14 +81,8 @@ final class PatternText
      * @var array<string, array{0: int, 1: int|false}>
      */
     private array $nextFound = [];
-    /**
-     */
     public TargetSyntax $syntax;
-    /**
-     */
     public string $pattern;
-    /**
-     */
     public int $offset;
 
     /**

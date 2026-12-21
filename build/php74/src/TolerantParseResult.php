@@ -21,12 +21,9 @@ use PHPRegex\Parser\Node\RegexNode;
  */
 final class TolerantParseResult
 {
-    /**
-     */
     public RegexNode $ast;
     /**
      * @var list<RegexException>
-     *
      */
     public array $errors = [];
 

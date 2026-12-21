@@ -180,14 +180,12 @@ final class Lexer
 
     /**
      * The syntax the PHP and PCRE2 judged read, asked once.
-     *
      */
     private TargetSyntax $syntax;
 
     /**
      * Where the reading stands and the modes it reads in, which the readers
      * of the quoted runs, comments, classes and group openers move too.
-     *
      */
     private LexerState $state;
 

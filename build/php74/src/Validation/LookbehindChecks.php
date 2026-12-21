@@ -61,7 +61,6 @@ final class LookbehindChecks
 {
     /**
      * Measures a lookbehind branch, telling this class of what it meets.
-     *
      */
     private LookbehindLength $length;
 
@@ -93,19 +92,12 @@ final class LookbehindChecks
      * capturing group once; with one, each time it meets it.
      */
     private const MAX_BRANCH_MEASURES = 2001;
-    /**
-     */
     private GroupIndex $groups;
     /**
      * @var \Closure(BackrefNode|SubroutineNode): void
-     *
      */
     private \Closure $checkReference;
-    /**
-     */
     private ?string $pattern;
-    /**
-     */
     private int $maxLength;
 
     /**

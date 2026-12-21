@@ -21,17 +21,9 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class ClassSetOperationNode extends AbstractNode
 {
-    /**
-     */
     public ClassSetOperator $operator;
-    /**
-     */
     public ?NodeInterface $left;
-    /**
-     */
     public NodeInterface $right;
-    /**
-     */
     public string $symbol;
 
     /**

@@ -20,11 +20,7 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class CharClassNode extends AbstractNode
 {
-    /**
-     */
     public NodeInterface $expression;
-    /**
-     */
     public bool $isNegated;
 
     public function __construct(

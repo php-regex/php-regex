@@ -26,29 +26,20 @@ use PHPRegex\Parser\Exception\InvalidRegexOptionException;
  */
 final class CaptureShape
 {
-    /**
-     */
     public CaptureGroupShape $whole;
     /**
      * @var array<int<1, max>, CaptureGroupShape>
-     *
      */
     public array $groups;
     /**
      * @var list<string>
-     *
      */
     public array $marks;
     /**
      * @var list<self>
-     *
      */
     public array $cases = [];
-    /**
-     */
     public ?CaptureGroupShape $scanWhole = null;
-    /**
-     */
     public ?CaptureGroupShape $subject = null;
     /**
      * Mirrors PHPStan's ConstantArrayTypeBuilder::ARRAY_COUNT_LIMIT: past this many value types, nested arrays included, PHPStan generalises a union of array shapes.

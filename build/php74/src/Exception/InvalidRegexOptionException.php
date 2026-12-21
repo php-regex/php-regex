@@ -20,8 +20,6 @@ namespace PHPRegex\Parser\Exception;
  */
 final class InvalidRegexOptionException extends \InvalidArgumentException implements ExceptionInterface
 {
-    /**
-     */
     public ?string $option = null;
 
     /**

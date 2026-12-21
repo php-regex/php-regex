@@ -23,8 +23,6 @@ final class SemanticErrorException extends RegexException implements ExceptionIn
     use PatternContextTrait {
         PatternContextTrait::__construct as private buildWithContext;
     }
-    /**
-     */
     public ?string $hint = null;
 
     /**

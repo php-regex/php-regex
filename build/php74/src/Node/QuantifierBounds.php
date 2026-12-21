@@ -24,11 +24,7 @@ use PHPRegex\Parser\Engine\LibraryPcre;
  */
 final class QuantifierBounds
 {
-    /**
-     */
     public int $min;
-    /**
-     */
     public ?int $max;
 
     private function __construct(int $min, ?int $max)

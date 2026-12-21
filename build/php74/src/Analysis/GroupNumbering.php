@@ -18,17 +18,13 @@ namespace PHPRegex\Parser\Analysis;
  */
 final class GroupNumbering
 {
-    /**
-     */
     public int $maxGroupNumber;
     /**
      * @var array<int>
-     *
      */
     public array $captureSequence;
     /**
      * @var array<string, array<int>>
-     *
      */
     public array $namedGroups;
 

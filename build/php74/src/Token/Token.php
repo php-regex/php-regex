@@ -26,17 +26,10 @@ final class Token
 {
     /**
      * Bytes of the pattern this token was cut from.
-     *
      */
     public int $sourceLength;
-    /**
-     */
     public TokenType $type;
-    /**
-     */
     public string $value;
-    /**
-     */
     public int $position;
 
     /**

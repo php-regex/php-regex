@@ -30,55 +30,24 @@ use PHPRegex\Parser\NewlineConvention;
  */
 final class PatternInfo
 {
-    /**
-     */
     public int $captureCount;
     /**
      * @var array<string, list<int>>
-     *
      */
     public array $names;
-    /**
-     */
     public int $maxBackreference;
-    /**
-     */
     public int $minMatchLength;
-    /**
-     */
     public ?int $maxMatchLength;
-    /**
-     */
     public int $maxLookbehind;
-    /**
-     */
     public bool $usesBackslashC;
-    /**
-     */
     public ?int $matchLimit;
-    /**
-     */
     public ?int $depthLimit;
-    /**
-     */
     public ?int $heapLimit;
-    /**
-     */
     public ?NewlineConvention $newline;
-    /**
-     */
     public ?BsrConvention $bsr;
-    /**
-     */
     public bool $anchoredStart;
-    /**
-     */
     public bool $anchoredEnd;
-    /**
-     */
     public bool $alwaysMatches = false;
-    /**
-     */
     public bool $alwaysMatchesFromAnyOffset = false;
 
     /**

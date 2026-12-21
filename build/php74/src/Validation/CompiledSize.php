@@ -73,21 +73,18 @@ final class CompiledSize
 {
     /**
      * The pattern between its delimiters, null for a tree built by hand.
-     *
      */
     private ?string $source;
 
     /**
      * Whether the "u" flag itself is set: "(*UTF)" alone reads "\d", "\s",
      * "\w" and the POSIX names as bytes.
-     *
      */
     private bool $unicodeFlag;
 
     /**
      * Whether the pattern may hold a caseless item, which the ceiling
      * allows for.
-     *
      */
     private bool $caseless;
     /**
@@ -113,21 +110,18 @@ final class CompiledSize
     /**
      * Whether a capture in the pattern may be wrapped for a reference to
      * itself (up to 10.34), which the ceiling allows for.
-     *
      */
     private bool $mayWrapCaptures;
 
     /**
      * Whether the pattern may hold an inline "a", which keeps types and
      * POSIX names to ASCII under UCP.
-     *
      */
     private bool $asciiOptions;
 
     /**
      * Whether the pattern may be read under UCP, where Unicode folds the
      * bytes past ASCII of a caseless class without UTF.
-     *
      */
     private bool $ucp;
 
@@ -138,14 +132,8 @@ final class CompiledSize
      * @var array<string, bool>
      */
     private array $foldsToEveryByte = [];
-    /**
-     */
     private RegexNode $regex;
-    /**
-     */
     private bool $utf;
-    /**
-     */
     private PcreTarget $target;
 
     /**

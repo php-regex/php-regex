@@ -63,7 +63,6 @@ final class RegexParser
 {
     /**
      * The trees a persistent cache gave or took in this process.
-     *
      */
     private ?ArrayCache $front;
     /**
@@ -74,20 +73,10 @@ final class RegexParser
      * @var array<string, ValidationResult>
      */
     private array $results = [];
-    /**
-     */
     private int $maxPatternLength;
-    /**
-     */
     private int $maxLookbehindLength;
-    /**
-     */
     private CacheInterface $cache;
-    /**
-     */
     private bool $runtimePcreValidation;
-    /**
-     */
     private int $maxNestingDepth;
     /**
      * Cache version for AST serialization, and part of the key of a
@@ -119,12 +108,8 @@ final class RegexParser
     private const CACHE_VERSION_PREFIX = '#cache=';
     private const TARGET_PREFIX = '#target=';
 
-    /**
-     */
     private PcreTarget $target;
 
-    /**
-     */
     private PcreEngine $engine;
 
     /**

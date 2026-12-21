@@ -30,11 +30,7 @@ use PHPRegex\Parser\Text\Utf8;
  */
 final class VersionCondition
 {
-    /**
-     */
     public string $operator;
-    /**
-     */
     public string $version;
     /**
      * The comparisons that may follow "VERSION", longest first so that ">="

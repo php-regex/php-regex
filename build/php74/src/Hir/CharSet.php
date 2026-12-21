@@ -23,7 +23,6 @@ final class CharSet
 {
     /**
      * @var list<array{int, int}>
-     *
      */
     public array $ranges;
     private const FIRST_PRINTABLE = 0x21;

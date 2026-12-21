@@ -43,29 +43,17 @@ use PHPRegex\Parser\Validation\Validator;
  */
 final class ExtendedClassParser
 {
-    /**
-     */
     private string $pattern;
-    /**
-     */
     private PcreTarget $target;
-    /**
-     */
     private ParseState $state;
-    /**
-     */
     private string $flags;
-    /**
-     */
     private int $maxNestingDepth;
     /**
      * @var \Closure(list<Token>, bool): NodeInterface
-     *
      */
     private \Closure $readPart;
     /**
      * @var \Closure(int, int): void
-     *
      */
     private \Closure $nest;
 

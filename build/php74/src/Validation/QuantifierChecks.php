@@ -40,17 +40,9 @@ use PHPRegex\Parser\Text\Bytes;
  */
 final class QuantifierChecks
 {
-    /**
-     */
     private PcreTarget $target;
-    /**
-     */
     private ?string $pattern = null;
-    /**
-     */
     private ?string $source = null;
-    /**
-     */
     private int $offset = 0;
 
     /**

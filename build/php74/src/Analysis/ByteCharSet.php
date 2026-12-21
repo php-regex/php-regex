@@ -22,11 +22,8 @@ final class ByteCharSet
 {
     /**
      * @var array<array{0: int, 1: int}>
-     *
      */
     private array $ranges = [];
-    /**
-     */
     private bool $unknown = false;
     private const ASCII_MAX = 0x7F;
 

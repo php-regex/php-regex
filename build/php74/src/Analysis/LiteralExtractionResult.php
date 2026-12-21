@@ -20,19 +20,13 @@ final class LiteralExtractionResult
 {
     /**
      * @var array<string>
-     *
      */
     public array $literals;
     /**
      * @var array<string>
-     *
      */
     public array $patterns;
-    /**
-     */
     public LiteralConfidence $confidence;
-    /**
-     */
     public LiteralSet $literalSet;
 
     /**

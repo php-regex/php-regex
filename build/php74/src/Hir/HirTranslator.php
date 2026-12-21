@@ -147,7 +147,6 @@ final class HirTranslator
     /**
      * The locale whose character tables the sets without /u are read
      * under, the target's; the one PHP compiles under when null.
-     *
      */
     private ?string $locale;
 
@@ -173,8 +172,6 @@ final class HirTranslator
      * dotless i, whatever the tables say, but where "r" holds.
      */
     private bool $turkishCasing = false;
-    /**
-     */
     private ?PcreTarget $target = null;
 
     /**

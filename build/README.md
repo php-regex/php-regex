@@ -56,6 +56,9 @@ bash build/generate.sh
 
 ## Publish
 
+The twin ships the parser's changelog, with what only the twin changes
+(`php74-changelog.md`) at the head of its release.
+
 `php74/` is committed, and `bin/split` publishes it as
 `php-regex/regex-parser-php74`, as it does every package: its `2.x` once a
 day, and a tag on every release, made on the split of the tagged commit.

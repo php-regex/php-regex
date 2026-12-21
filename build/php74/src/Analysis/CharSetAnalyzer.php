@@ -65,13 +65,10 @@ use PHPRegex\Parser\Text\Utf8;
  */
 final class CharSetAnalyzer
 {
-    /**
-     */
     private string $flags;
 
     /**
      * Whether the engine compiles with PCRE2's own tables, as under "C".
-     *
      */
     private bool $ownTables;
 
@@ -79,7 +76,6 @@ final class CharSetAnalyzer
      * Under another locale's tables, those read: they give the bytes of
      * each type and the other case of each byte. Null where they are not
      * known.
-     *
      */
     private ?CharacterTables $tables;
 
@@ -89,7 +85,6 @@ final class CharSetAnalyzer
      * UTF, (*UCP), the caseless restriction or Turkish casing on.
      *
      * @var array{newline: string, anyCrlfBreaks: bool, utf: bool, ucp: bool, restricted: bool, turkish: bool}
-     *
      */
     private array $options;
     /**
@@ -97,54 +92,35 @@ final class CharSetAnalyzer
      */
     private const POSIX_NAMES = ['alpha', 'lower', 'upper', 'alnum', 'ascii', 'blank', 'cntrl', 'digit', 'graph', 'print', 'punct', 'space', 'word', 'xdigit'];
 
-    /**
-     */
     private bool $unicodeMode;
 
     /**
      * Whether (*UCP) gives a byte above ASCII without UTF the case of the
      * character of its value, as PCRE2 does from 10.35: before, the tables
      * give it, as without (*UCP).
-     *
      */
     private bool $ucpCases;
 
-    /**
-     */
     private bool $utf;
 
-    /**
-     */
     private bool $caseless;
 
     /**
      * Whether r keeps a character of ASCII and one above it from matching
      * each other caselessly: "k" and the Kelvin sign.
-     *
      */
     private bool $restricted;
 
     /**
      * Whether "i" and "I" match the Turkish letters above ASCII caselessly
      * rather than each other: (*TURKISH_CASING), unless r holds.
-     *
      */
     private bool $turkish;
 
-    /**
-     */
     private ByteCharSet $dot;
-    /**
-     */
     private string $startOptions = '';
-    /**
-     */
     private bool $readsAboveAscii = false;
-    /**
-     */
     private bool $asciiSpaces = false;
-    /**
-     */
     private bool $unicodeCases = false;
 
     /**

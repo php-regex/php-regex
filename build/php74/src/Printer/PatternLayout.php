@@ -80,8 +80,6 @@ final class PatternLayout
      * what is written then gets no last pass.
      */
     private string $commentEnd;
-    /**
-     */
     private PatternPrinter $printer;
     /**
      * What a piece of a run of atoms is to the layout: a character of a
@@ -134,21 +132,14 @@ final class PatternLayout
      */
     private const MAX_DEPTH = 2;
 
-    /**
-     */
     private int $width;
 
-    /**
-     */
     private bool $countsCodePoints;
 
-    /**
-     */
     private ?string $source;
 
     /**
      * @var non-empty-string
-     *
      */
     private string $trail;
 

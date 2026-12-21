@@ -21,14 +21,8 @@ use PHPRegex\Parser\Syntax\PatternParser;
  */
 final class DelimitedPattern implements \Stringable
 {
-    /**
-     */
     public string $pattern;
-    /**
-     */
     public string $flags = '';
-    /**
-     */
     public string $delimiter = '/';
 
     public function __construct(string $pattern, string $flags = '', string $delimiter = '/')

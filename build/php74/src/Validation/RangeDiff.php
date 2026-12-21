@@ -37,12 +37,9 @@ use PHPRegex\Parser\RegexParser;
  */
 final class RangeDiff
 {
-    /**
-     */
     private RegexParser $from;
     /**
      * @var list<RegexParser>
-     *
      */
     private array $later = [];
     /**

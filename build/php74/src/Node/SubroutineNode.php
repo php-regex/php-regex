@@ -20,15 +20,10 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class SubroutineNode extends AbstractNode
 {
-    /**
-     */
     public string $reference;
-    /**
-     */
     public string $syntax;
     /**
      * @var list<string>
-     *
      */
     public array $returnedGroups = [];
 

@@ -23,7 +23,6 @@ final class PcreVerbNode extends AbstractNode
     /**
      * The verb's name as PCRE2 documents it: MARK for a mark written
      * "(*:x)", FAIL for "(*F)", LIMIT_DEPTH for "(*LIMIT_DEPTH=5)".
-     *
      */
     public string $name;
 
@@ -32,11 +31,8 @@ final class PcreVerbNode extends AbstractNode
      * "(*MARK:x)" and "(*PRUNE:x)", the value of a limit, "5" in
      * "(*LIMIT_DEPTH=5)". Null when the verb takes none, "" when it is
      * written and empty, as in "(*MARK:)".
-     *
      */
     public ?string $argument;
-    /**
-     */
     public string $verb;
 
     /**
