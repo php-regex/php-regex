@@ -29,5 +29,9 @@ final class OffsetCallFixture
         preg_match('/^\s*|\s+$/', $subject, ...$rest, offset: 1); // the offset is named after the spread
         preg_match('/^\s*|\s+$/', $subject, ...$rest); // the spread may hold an offset
         preg_match('/^\s*|\s+$/', $subject, offset: -1); // the search reads the last byte alone
+        preg_match('/^\s*|\s+$/', $subject, offset: -(0)); // the search starts at the subject's start
+        preg_match('/^\s*|\s+$/', $subject, $matches, 0, (0)); // the search starts at the subject's start
+        preg_match('/^\s*|\s+$/', $subject, offset: -(1)); // the search reads the last byte alone
+        preg_match_all('/\G\B(?:a+\d)?/', $subject, offset: -(1)); // the loop reads the last byte alone
     }
 }

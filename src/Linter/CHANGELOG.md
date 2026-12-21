@@ -17,7 +17,11 @@ CHANGELOG
    names the offset. `preg_match_all()` given such an offset names its
    loop from there, `PregFunctions::OFFSET_LOOP`: the cost of its loop from
    the start is reported for it where there is one, and otherwise the cost
-   of the loop from the offset, as for `/\G\B(?:a+\d)?/`.
+   of the loop from the offset, as for `/\G\B(?:a+\d)?/`. The literal is
+   read under its signs and parentheses with the tokenizer as with the PHP
+   parser: `-(0)` starts at the subject's start and `-(1)` reads its last
+   byte, where the tokenizer took both for an offset it could not read, and
+   a limit of `+(1)` bounds `preg_replace()`.
  * The console lint of the Symfony and Laravel bridges says why a quiet run
    failed, as `regex lint -q` does (`Error: 1 invalid patterns.`), and
    keeps under `-q` the error line of a run it stops or of a format it

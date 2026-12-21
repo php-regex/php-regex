@@ -87,6 +87,8 @@ final class EveryMatchCallTest extends TestCase
         yield 'preg_replace with a limit it cannot read' => ['call' => "preg_replace('/p/', '', \$s, \$n);", 'function' => 'preg_replace', 'limit' => null, 'everyMatch' => 'preg_replace'];
         yield 'preg_replace with a limit it computes' => ['call' => "preg_replace('/p/', '', \$s, 1 + \$n);", 'function' => 'preg_replace', 'limit' => null, 'everyMatch' => 'preg_replace'];
         yield 'preg_replace with a limit under signs and parentheses' => ['call' => "preg_replace('/p/', '', \$s, (- -1));", 'function' => 'preg_replace', 'limit' => 1, 'everyMatch' => null];
+        yield 'preg_replace with a limit in parentheses under a sign' => ['call' => "preg_replace('/p/', '', \$s, +(1));", 'function' => 'preg_replace', 'limit' => 1, 'everyMatch' => null];
+        yield 'preg_replace with no limit in parentheses under a sign' => ['call' => "preg_replace('/p/', '', \$s, -(1));", 'function' => 'preg_replace', 'limit' => -1, 'everyMatch' => 'preg_replace'];
         yield 'preg_replace with its arguments spread' => ['call' => "preg_replace('/p/', ...\$rest);", 'function' => 'preg_replace', 'limit' => null, 'everyMatch' => 'preg_replace'];
         yield 'preg_filter' => ['call' => "preg_filter('/p/', '', \$s);", 'function' => 'preg_filter', 'limit' => null, 'everyMatch' => 'preg_filter'];
         yield 'preg_replace_callback' => ['call' => "preg_replace_callback('/p/', static fn (\$m) => '', \$s);", 'function' => 'preg_replace_callback', 'limit' => null, 'everyMatch' => 'preg_replace_callback'];
@@ -98,6 +100,7 @@ final class EveryMatchCallTest extends TestCase
         yield 'preg_split with no limit and a flag' => ['call' => "preg_split('/p/', \$s, -1, PREG_SPLIT_NO_EMPTY);", 'function' => 'preg_split', 'limit' => -1, 'everyMatch' => 'preg_split'];
         yield 'preg_split with a limit' => ['call' => "preg_split('/p/', \$s, 2);", 'function' => 'preg_split', 'limit' => 2, 'everyMatch' => null];
         yield 'preg_split with a negative limit' => ['call' => "preg_split('/p/', \$s, -2);", 'function' => 'preg_split', 'limit' => -2, 'everyMatch' => null];
+        yield 'preg_split with a negative limit in parentheses under a sign' => ['call' => "preg_split('/p/', \$s, -( /* two */ (2)));", 'function' => 'preg_split', 'limit' => -2, 'everyMatch' => null];
         yield 'Safe drop-in' => ['call' => "\\Safe\\preg_match_all('/p/', \$s);", 'function' => 'preg_match_all', 'limit' => null, 'everyMatch' => 'preg_match_all'];
         yield 'composer/pcre matchAll' => ['call' => "\\Composer\\Pcre\\Preg::matchAll('/p/', \$s);", 'function' => 'preg_match_all', 'limit' => null, 'everyMatch' => 'preg_match_all', 'presets' => [InteropPresets::COMPOSER_PCRE]];
         yield 'composer/pcre isMatchAll' => ['call' => "\\Composer\\Pcre\\Preg::isMatchAll('/p/', \$s);", 'function' => 'preg_match_all', 'limit' => null, 'everyMatch' => 'preg_match_all', 'presets' => [InteropPresets::COMPOSER_PCRE]];
@@ -184,6 +187,9 @@ final class EveryMatchCallTest extends TestCase
         yield 'a negative offset' => ['call' => "preg_match('/p/', \$s, \$m, 0, -1);", 'everyMatch' => null];
         yield 'a named negative offset' => ['call' => "preg_match('/p/', \$s, offset: -5);", 'everyMatch' => null];
         yield 'preg_match_all with a negative offset' => ['call' => "preg_match_all('/p/', \$s, \$m, 0, -1);", 'everyMatch' => 'preg_match_all'];
+        yield 'a negative offset in parentheses under a sign' => ['call' => "preg_match('/p/', \$s, \$m, 0, -(1));", 'everyMatch' => null];
+        yield 'a named negative offset in nested parentheses' => ['call' => "preg_match('/p/', \$s, offset: (-( (5) )));", 'everyMatch' => null];
+        yield 'preg_match_all with a negative offset in parentheses under a sign' => ['call' => "preg_match_all('/p/', \$s, offset: -(1));", 'everyMatch' => 'preg_match_all'];
     }
 
     /**
@@ -215,6 +221,10 @@ final class EveryMatchCallTest extends TestCase
         yield 'no offset' => ['call' => "preg_match('/p/', \$s, \$m, 0);", 'offset' => 0, 'everyMatch' => null];
         yield 'an offset of zero' => ['call' => "preg_match('/p/', \$s, \$m, 0, 0);", 'offset' => 0, 'everyMatch' => null];
         yield 'a named offset of zero' => ['call' => "preg_match('/p/', \$s, offset: 0);", 'offset' => 0, 'everyMatch' => null];
+        yield 'an offset of zero in parentheses' => ['call' => "preg_match('/p/', \$s, \$m, 0, (0));", 'offset' => 0, 'everyMatch' => null];
+        yield 'a named offset of zero in parentheses under a sign' => ['call' => "preg_match('/p/', \$s, offset: -(0));", 'offset' => 0, 'everyMatch' => null];
+        yield 'preg_match_all with an offset of zero in parentheses under a sign' => ['call' => "preg_match_all('/p/', \$s, \$m, 0, -(0));", 'offset' => 0, 'everyMatch' => 'preg_match_all'];
+        yield 'an offset of one in parentheses under a sign' => ['call' => "preg_match('/p/', \$s, \$m, 0, +(1));", 'offset' => 1, 'everyMatch' => PregFunctions::OFFSET_CALL];
         yield 'an offset of one' => ['call' => "preg_match('/p/', \$s, \$m, 0, 1);", 'offset' => 1, 'everyMatch' => PregFunctions::OFFSET_CALL];
         yield 'a named offset' => ['call' => "preg_match('/p/', \$s, offset: 2);", 'offset' => 2, 'everyMatch' => PregFunctions::OFFSET_CALL];
         yield 'an offset in a variable' => ['call' => "preg_match('/p/', \$s, \$m, PREG_OFFSET_CAPTURE, \$offset);", 'offset' => null, 'everyMatch' => PregFunctions::OFFSET_CALL];

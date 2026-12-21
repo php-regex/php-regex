@@ -113,38 +113,30 @@ final class CallArguments
 
     /**
      * The integer an argument in [$start, $end) writes as a literal, under
-     * its signs and parentheses: 2, -1, (+3); null for anything else.
+     * its signs and parentheses, around a sign or beneath it: 2, -1, (+3),
+     * -(0); null for anything else.
      *
      * @param array<int, array{int, string, int}|string> $tokens
      */
     public static function integer(array $tokens, int $start, int $end): ?int
     {
-        [$slice] = StringExpressionReader::stripParentheses(...PhpTokens::slice($tokens, $start, $end));
+        [$slice, $indexes] = StringExpressionReader::stripParentheses(...PhpTokens::slice($tokens, $start, $end));
         $negative = false;
-        $number = null;
-        foreach ($slice as $token) {
-            if (PhpTokens::isIgnorable($token)) {
-                continue;
-            }
-
-            if (null !== $number) {
-                return null;
-            }
-
-            if ('-' === $token || '+' === $token) {
-                $negative = $negative !== ('-' === $token);
-
-                continue;
-            }
-
-            if (!\is_array($token) || \T_LNUMBER !== $token[0]) {
-                return null;
-            }
-
-            $number = PhpTokens::integerValue($token[1]);
+        $first = PhpTokens::nextSignificant($slice, 0, \count($slice));
+        while (null !== $first && ('-' === $slice[$first] || '+' === $slice[$first])) {
+            $negative = $negative !== ('-' === $slice[$first]);
+            [$slice, $indexes] = StringExpressionReader::stripParentheses(\array_slice($slice, $first + 1), \array_slice($indexes, $first + 1));
+            $first = PhpTokens::nextSignificant($slice, 0, \count($slice));
         }
 
-        return null === $number || !$negative ? $number : -$number;
+        $token = null === $first ? null : $slice[$first];
+        if (!\is_array($token) || \T_LNUMBER !== $token[0] || null !== PhpTokens::nextSignificant($slice, $first + 1, \count($slice))) {
+            return null;
+        }
+
+        $number = PhpTokens::integerValue($token[1]);
+
+        return $negative ? -$number : $number;
     }
 
     /**
