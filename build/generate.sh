@@ -143,7 +143,13 @@ done
 # the changelog is the parser's, with what only the twin changes
 # (php74-changelog.md) at the head of the release it ships in
 php -r '
-	$changelog = (string) file_get_contents("build/php74/CHANGELOG.md");
+	$changelog = file_get_contents("build/php74/CHANGELOG.md");
+	$entries = file_get_contents("build/php74-changelog.md");
+	if (false === $changelog || false === $entries) {
+		fwrite(STDERR, "generate.sh: cannot read the changelog or the twin entries\n");
+		exit(1);
+	}
+
 	$heading = strpos($changelog, "\n---\n\n");
 	if (false === $heading) {
 		fwrite(STDERR, "generate.sh: the changelog has no release heading for the twin entries\n");
@@ -151,7 +157,10 @@ php -r '
 	}
 
 	$at = $heading + 6;
-	file_put_contents("build/php74/CHANGELOG.md", substr($changelog, 0, $at).file_get_contents("build/php74-changelog.md").substr($changelog, $at));
+	if (false === file_put_contents("build/php74/CHANGELOG.md", substr($changelog, 0, $at).$entries.substr($changelog, $at))) {
+		fwrite(STDERR, "generate.sh: cannot write the twin changelog\n");
+		exit(1);
+	}
 '
 
 # the split fragment's manifest goes with it; what it says that matters
