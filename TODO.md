@@ -60,15 +60,6 @@
   refusal are bounded since #528 (the refusals that took 20 to 65 s take
   under 1.5 s). Without one, a fuzzed pattern of nested possessive repeats,
   recursion and a conditional still takes 18.7 s at one seed, as before.
-- **A call in a `try`, read in its `catch`**: Psalm builds the types of a
-  `catch` from those before the `try` and at its end. After
-  `try { if (preg_match('/(x)/', $s, $m)) { throw …; } } catch (…) { … }`,
-  PHP has `['x', 'x']` in the catch; the plugin types `$m` as
-  `array<never, never>|null` on Psalm 6.19 to 7.38, with an
-  `EmptyArrayAccess` up to 7.22, where Psalm alone says
-  `array<array-key, string>|null`; 7.39 is right. #529 no longer sharpens
-  `$matches` past a loop written inside a `try`; an `if` there is as it
-  was. Decide what a call inside a `try` may assert.
 ## Release 2.0.0
 
 By hand, in this order.
