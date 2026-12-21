@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Integration\Bridge\PHPStan;
 
 use PHPRegex\PHPStan\RegexPatternArgumentRule;
 use PHPRegex\PHPStan\RegexPatternRule;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPStan\Analyser\Error;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
@@ -84,12 +85,11 @@ final class RegexPatternRuleWrapperModifierTest extends RuleTestCase
      */
     private static function refusal(string $pattern): ?string
     {
-        error_clear_last();
-        if (false !== @preg_match($pattern, '')) {
-            return null;
-        }
+        // Through a handler: PHPUnit 10.5 leaves error_get_last() empty
+        // after a suppressed warning.
+        $warning = EngineProbe::warning($pattern);
 
-        return str_replace('preg_match(): Compilation failed: ', '', (string) (error_get_last()['message'] ?? ''));
+        return null === $warning ? null : str_replace('preg_match(): Compilation failed: ', '', $warning);
     }
 
     /**
