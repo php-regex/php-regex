@@ -15,6 +15,7 @@ namespace PHPRegex\Cli\Command;
 
 use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\Printer\DisplayEscaper;
+use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Redos\InputGenerator;
 use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosComplexity;
@@ -110,7 +111,7 @@ final class RedosInput
     {
         // Whatever can be read but a directory: a pipe too, as /dev/stdin
         // or the <(...) of a shell.
-        $content = !is_dir($file) && is_readable($file) ? @file_get_contents($file, false, null, 0, self::MAX_REPEATED_LENGTH + 1) : false;
+        $content = !is_dir($file) && is_readable($file) ? @file_get_contents(self::descriptor($file) ?? $file, false, null, 0, self::MAX_REPEATED_LENGTH + 1) : false;
         if (false === $content) {
             return null;
         }
@@ -168,6 +169,29 @@ final class RedosInput
         $generated = (new InputGenerator())->generate($analysis->culpritNode, $flags, $analysis->severity);
 
         return '' === $generated ? null : $generated;
+    }
+
+    /**
+     * The stream of a path that names a descriptor of this process, null
+     * for any other path. On Linux /dev/stdin and /dev/fd/N link to
+     * /proc/self/fd/N, which links to "pipe:[…]" behind a pipe: PHP
+     * resolves the links before it opens a path, and no path opens that
+     * name. The descriptor itself still reads.
+     */
+    private static function descriptor(string $file): ?string
+    {
+        if ('/dev/stdin' === $file) {
+            return 'php://fd/0';
+        }
+
+        foreach (['/dev/fd/', '/proc/self/fd/'] as $directory) {
+            $number = str_starts_with($file, $directory) ? substr($file, \strlen($directory)) : '';
+            if ('' !== $number && Ascii::isDigit($number)) {
+                return 'php://fd/'.$number;
+            }
+        }
+
+        return null;
     }
 
     /**

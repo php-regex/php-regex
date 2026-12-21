@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Functional\Cli;
 
 use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Tests\Support\ProcessPipes;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresOperatingSystem;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -27,11 +28,16 @@ use PHPUnit\Framework\TestCase;
  */
 final class RedosInputFileStreamTest extends TestCase
 {
+    /**
+     * On Linux both name /proc/self/fd/0, whose link reads "pipe:[…]"
+     * behind a pipe: a name no path opens.
+     */
     #[Test]
+    #[DataProvider('provideStandardInputPaths')]
     #[RequiresOperatingSystem('Linux|Darwin')] // /dev/stdin is a path on these hosts only
-    public function test_the_standard_input_is_read_as_an_input_file(): void
+    public function test_the_standard_input_is_read_as_an_input_file(string $path): void
     {
-        [$exitCode, $stdout, $stderr] = self::runRedos(['redos', '/a+$/', '--input-file=/dev/stdin', '--repeat=3', '--iterations=1', '--warmup=0', '--json'], 'ab');
+        [$exitCode, $stdout, $stderr] = self::runRedos(['redos', '/a+$/', '--input-file='.$path, '--repeat=3', '--iterations=1', '--warmup=0', '--json'], 'ab');
 
         $this->assertSame(0, $exitCode, $stdout.$stderr);
         $document = JsonContract::decodeDocument($stdout);
@@ -40,6 +46,16 @@ final class RedosInputFileStreamTest extends TestCase
         $this->assertSame('file', $input['source'] ?? null);
         $this->assertSame(2, $input['base_length'] ?? null);
         $this->assertSame(6, $input['final_length'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{path: string}>
+     */
+    public static function provideStandardInputPaths(): iterable
+    {
+        yield 'its name' => ['path' => '/dev/stdin'];
+        // The <(...) of a shell names a descriptor so: /dev/fd/63.
+        yield 'its descriptor' => ['path' => '/dev/fd/0'];
     }
 
     #[Test]
