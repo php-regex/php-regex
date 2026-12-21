@@ -174,6 +174,30 @@ final class OverwrittenAssignmentTest extends TestCase
             'states' => ['finite_set'],
             'exact' => false,
         ];
+        // "if (...): ... endif;" delimits its statements with no brace:
+        // the second stands in the loop's braces, and runs on some paths.
+        yield 'the second in an alternative block of a loop of braces' => [
+            'body' => "foreach ([1, 2] as \$turn) {\n        \$re = '/first/';\n        if (1 === \$turn):\n            \$s .= 'x';\n            \$re = '/second/';\n        endif;\n        preg_match(\$re, \$s);\n    }",
+            'subjects' => ['x'],
+            'patterns' => ['/first/', '/second/'],
+            'states' => ['finite_set'],
+            'exact' => true,
+        ];
+        yield 'the second in an alternative loop of a branch of braces' => [
+            'body' => "if ('' !== \$s) {\n        \$re = '/first/';\n        while ('b' === \$s):\n            \$s = 'c';\n            \$re = '/second/';\n        endwhile;\n        preg_match(\$re, \$s);\n    }",
+            'subjects' => ['a', 'b'],
+            'patterns' => ['/first/', '/second/'],
+            'states' => ['finite_set'],
+            'exact' => true,
+        ];
+        // Past the "endif", the statements of the loop run on every path.
+        yield 'both after an alternative block of the loop of braces' => [
+            'body' => "foreach ([1, 2] as \$turn) {\n        if (1 === \$turn):\n            \$s .= 'x';\n        endif;\n        \$re = '/first/';\n        \$re = '/second/';\n        preg_match(\$re, \$s);\n    }",
+            'subjects' => ['x'],
+            'patterns' => ['/second/'],
+            'states' => ['constant'],
+            'exact' => true,
+        ];
         // A goto may run any statement again: nothing is told replaced.
         yield 'a body with a goto' => [
             'body' => "\$re = '/first/';\n    \$re = '/second/';\n    goto read;\n    read:\n    preg_match(\$re, \$s);",

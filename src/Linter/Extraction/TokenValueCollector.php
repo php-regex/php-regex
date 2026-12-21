@@ -650,19 +650,21 @@ final class TokenValueCollector
         // A class body holds no statement.
         $body = $this->bodyAt($index);
         $scope = null === $body ? InFileValueResolver::FILE : ($body['class'] ? null : $body['id']);
-        if (null === $scope || $index <= ($this->nestedUntil[$scope] ?? -1)) {
+        if (null === $scope) {
             return;
         }
 
         if ('{' === $id) {
             $before = $this->previous($index - 1);
-            if ($index !== ($body['ranges'][1][0] ?? null) && (null === $before || (!$this->endsStatement($before) && !$this->namesNamespace($before)))) {
+            if ($index > ($this->nestedUntil[$scope] ?? -1) && $index !== ($body['ranges'][1][0] ?? null) && (null === $before || (!$this->endsStatement($before) && !$this->namesNamespace($before)))) {
                 $this->nestedUntil[$scope] = $this->closers[$index] ?? \PHP_INT_MAX;
             }
 
             return;
         }
 
+        // Counted in a nested block too: the brace around one does not
+        // delimit its statements.
         if (isset(self::ENDS_ALTERNATIVE_BLOCK[$id])) {
             $this->alternativeBlocks[$scope] = ($this->alternativeBlocks[$scope] ?? 0) - 1;
 
