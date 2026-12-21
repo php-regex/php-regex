@@ -61,6 +61,7 @@ final class PHPRegexSymfonyBundle extends AbstractBundle
             ->children()
                 ->integerNode('max_pattern_length')
                     ->defaultValue(Regex::DEFAULT_MAX_PATTERN_LENGTH)
+                    ->min(1)
                     ->info('The maximum allowed length for a regex pattern string to parse.')
                 ->end()
                 ->integerNode('max_lookbehind_length')

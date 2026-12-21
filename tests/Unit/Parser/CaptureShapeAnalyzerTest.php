@@ -1269,12 +1269,47 @@ final class CaptureShapeAnalyzerTest extends TestCase
     }
 
     /**
+     * A zero-width first branch wins the one match preg_match() makes from
+     * the start, never a scan: after an empty match the scan tries again at
+     * the same place without letting the match be empty, and reaches the
+     * later branches. A pattern that splits into cases keeps that wider whole
+     * for the list of whole matches, past PHPStan's budget for the scan's
+     * rows too.
+     *
+     * @param array<int|string, list<string>> $written
+     */
+    #[Test]
+    #[DataProvider('provideScansPastAZeroWidthFirstBranch')]
+    public function test_match_all_shape_of_a_split_pattern_holds_the_branches_a_scan_reaches(string $pattern, string $subject, array $written, string $expected, string $scanned): void
+    {
+        $this->assertSame(\count($written[0]), preg_match_all($pattern, $subject, $matches));
+        $this->assertSame($written, $matches);
+
+        $shape = $this->analyze($pattern);
+
+        $this->assertNotSame([], $shape->cases, \sprintf('%s must split.', $pattern));
+        $this->assertSame($expected, $shape->matchAllShape());
+        $this->assertSame($scanned, (new CaptureShape($shape->whole, $shape->groups, $shape->marks, scanWhole: $shape->scanWhole))->scanShape());
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, written: array<int|string, list<string>>, expected: string, scanned: string}>
+     */
+    public static function provideScansPastAZeroWidthFirstBranch(): iterable
+    {
+        yield 'a caret before a group' => ['pattern' => '/^|(b)/', 'subject' => 'b', 'written' => [['', 'b'], ['', 'b']], 'expected' => "array{0: list<''|'b'>, 1: list<''|'b'>}", 'scanned' => "array{0: ''|'b', 1?: 'b'}"];
+        yield 'a caret in a non-capturing group' => ['pattern' => '/(?:^|(b))/', 'subject' => 'xb', 'written' => [['', 'b'], ['', 'b']], 'expected' => "array{0: list<''|'b'>, 1: list<''|'b'>}", 'scanned' => "array{0: ''|'b', 1?: 'b'}"];
+        yield 'a multiline caret' => ['pattern' => '/^|(b)/m', 'subject' => "b\nb", 'written' => [['', 'b', '', 'b'], ['', 'b', '', 'b']], 'expected' => "array{0: list<''|'b'>, 1: list<''|'b'>}", 'scanned' => "array{0: ''|'b', 1?: 'b'}"];
+        yield 'a word boundary before a named group' => ['pattern' => '/\b|(?<w>a)/', 'subject' => 'a', 'written' => [0 => ['', 'a', ''], 'w' => ['', 'a', ''], 1 => ['', 'a', '']], 'expected' => "array{0: list<''|'a'>, w: list<''|'a'>, 1: list<''|'a'>}", 'scanned' => "array{0: ''|'a', w?: 'a', 1?: 'a'}"];
+    }
+
+    /**
      * Each set preg_match_all() writes under PREG_SET_ORDER is what
      * preg_match() writes for that match, trailing unset groups left out:
      * preg_match_all('/(a)(b)?(c)?/', 'a ab', $m, PREG_SET_ORDER) ->
      * [["a","a"],["ab","a","b"]], with PREG_UNMATCHED_AS_NULL
      * [["a","a",null,null],["ab","a","b",null]] (PHP 8.4.26, PCRE2 10.49).
-     * The element is matchShape() under the same offset and null flags,
+     * The element is scanShape() under the same offset and null flags,
      * the union of the cases included. Replayed on the subjects, one by one
      * and concatenated, each set the engine writes follows the merged shape,
      * and one case when the pattern splits.
@@ -1293,7 +1328,7 @@ final class CaptureShapeAnalyzerTest extends TestCase
         $replayed = array_values(array_unique([implode('', $subjects), ...$subjects]));
 
         foreach (self::FLAG_SETS as $flags) {
-            $this->assertSame('list<'.$shape->matchShape($flags).'>', $shape->matchAllShape(\PREG_SET_ORDER | $flags), \sprintf('%s with flags %d', $pattern, $flags));
+            $this->assertSame('list<'.$shape->scanShape($flags).'>', $shape->matchAllShape(\PREG_SET_ORDER | $flags), \sprintf('%s with flags %d', $pattern, $flags));
 
             foreach ($replayed as $subject) {
                 $sets = [];

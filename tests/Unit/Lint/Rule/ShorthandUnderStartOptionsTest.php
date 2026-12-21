@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Lint\Rule;
+
+use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Toolkit\Regex;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * A shorthand reads Unicode under UCP, which the u modifier and "(*UCP)"
+ * turn on, and "(*UTF)" does not: under "(*UTF)" alone "\w" matches ASCII
+ * only, under "(*UCP)" without UTF it matches a byte past ASCII as the
+ * code point it is, "\xE9" (é) for "\w". No byte past ASCII is a decimal
+ * digit, so "\d" stays ASCII under "(*UCP)" until UTF is on.
+ */
+final class ShorthandUnderStartOptionsTest extends TestCase
+{
+    use PcreGates;
+
+    private const ID = 'regex.lint.unicode.shorthandWithoutU';
+
+    #[Test]
+    #[DataProvider('provideShorthandsThatReadPastAscii')]
+    public function test_a_shorthand_that_matches_past_ascii_is_not_reported(string $pattern, string $subject): void
+    {
+        // Oracle, PHP 8.4.29 / PCRE2 10.50, and PHP 8.2 / PCRE2 10.40: the
+        // shorthand matches a character past ASCII.
+        $this->assertSame(1, preg_match($pattern, $subject));
+
+        $this->assertNotContains(self::ID, $this->issueIds($pattern));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string}>
+     */
+    public static function provideShorthandsThatReadPastAscii(): iterable
+    {
+        yield 'word under (*UCP)' => ['pattern' => '/(*UCP)\w/', 'subject' => "\xE9"];
+        yield 'space under (*UCP)' => ['pattern' => '/(*UCP)\s/', 'subject' => "\xA0"];
+        yield 'digit under (*UTF)(*UCP)' => ['pattern' => '/(*UTF)(*UCP)\d/', 'subject' => "\u{661}"];
+        yield 'word under the u modifier' => ['pattern' => '/\w/u', 'subject' => 'é'];
+    }
+
+    #[Test]
+    #[DataProvider('provideShorthandsThatMatchAsciiOnly')]
+    public function test_a_shorthand_that_matches_ascii_only_is_reported(string $pattern, string $subject): void
+    {
+        // Oracle, PHP 8.4.29 / PCRE2 10.50, and PHP 8.2 / PCRE2 10.40: the
+        // shorthand refuses the character past ASCII.
+        $this->assertSame(0, preg_match($pattern, $subject));
+
+        $this->assertContains(self::ID, $this->issueIds($pattern));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string}>
+     */
+    public static function provideShorthandsThatMatchAsciiOnly(): iterable
+    {
+        yield 'word under (*UTF)' => ['pattern' => '/(*UTF)\w/', 'subject' => 'é'];
+        yield 'space under (*UTF)' => ['pattern' => '/(*UTF)\s/', 'subject' => "\u{A0}"];
+        yield 'digit under (*UTF)' => ['pattern' => '/(*UTF)\d/', 'subject' => "\u{661}"];
+        yield 'digit under (*UCP) without UTF' => ['pattern' => '/(*UCP)\d/', 'subject' => "\xB2"];
+        yield 'word without an option' => ['pattern' => '/\w/', 'subject' => "\xE9"];
+    }
+
+    /**
+     * The options of "a" keep a shorthand to ASCII under (*UCP): "(?aW)"
+     * restricts \w, "(?aS)" \s, "(?aD)" \d and "(?a)" all three, from where
+     * they stand to the end of their group. Their other letters, "(?aP)" for
+     * the POSIX classes and "(?aT)" for their digits, leave the shorthands.
+     */
+    #[Test]
+    #[DataProvider('provideShorthandsUnderTheOptionsOfA')]
+    public function test_a_shorthand_the_options_of_a_keep_to_ascii_is_reported_under_ucp(string $pattern, string $subject, int $matches, bool $reported): void
+    {
+        $this->requiresPcre2('10.43', 'The options of "a"');
+
+        // Oracle, PHP 8.4.29 / PCRE2 10.50: the shorthand reads the character
+        // past ASCII, or refuses it.
+        $this->assertSame($matches, preg_match($pattern, $subject));
+        if ($reported) {
+            $this->assertContains(self::ID, $this->issueIds($pattern));
+        } else {
+            $this->assertNotContains(self::ID, $this->issueIds($pattern));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, matches: int, reported: bool}>
+     */
+    public static function provideShorthandsUnderTheOptionsOfA(): iterable
+    {
+        yield 'word under (?aW)' => ['pattern' => '/(*UCP)(?aW)\w/', 'subject' => "\xE9", 'matches' => 0, 'reported' => true];
+        yield 'space under (?aS)' => ['pattern' => '/(*UCP)(?aS)\s/', 'subject' => "\xA0", 'matches' => 0, 'reported' => true];
+        yield 'word under (?a)' => ['pattern' => '/(*UCP)(?a)\w/', 'subject' => "\xE9", 'matches' => 0, 'reported' => true];
+        yield 'digit under (?aD) with UTF' => ['pattern' => '/(*UTF)(*UCP)(?aD)\d/', 'subject' => "\u{661}", 'matches' => 0, 'reported' => true];
+        yield 'word in the branch after (?aW)' => ['pattern' => '/(*UCP)(?aW)x|\w/', 'subject' => "\xE9", 'matches' => 0, 'reported' => true];
+        yield 'word under (?aD)' => ['pattern' => '/(*UCP)(?aD)\w/', 'subject' => "\xE9", 'matches' => 1, 'reported' => false];
+        yield 'word under (?aP)' => ['pattern' => '/(*UCP)(?aP)\w/', 'subject' => "\xE9", 'matches' => 1, 'reported' => false];
+        yield 'word under (?aT)' => ['pattern' => '/(*UCP)(?aT)\w/', 'subject' => "\xE9", 'matches' => 1, 'reported' => false];
+        yield 'word after (?aW) is turned off' => ['pattern' => '/(*UCP)(?aW)(?-aW)\w/', 'subject' => "\xE9", 'matches' => 1, 'reported' => false];
+        yield 'word after the group (?aW) is scoped to' => ['pattern' => '/(*UCP)(?aW:x)\w/', 'subject' => "x\xE9", 'matches' => 1, 'reported' => false];
+    }
+
+    /**
+     * Where an option of "a" keeps the shorthand to ASCII, the hint names
+     * that option as written and the option that leaves the shorthand
+     * free, and asks for /u only where the pattern needs it too: the
+     * rewrite it gives matches the character the shorthand refused.
+     */
+    #[Test]
+    #[DataProvider('provideOptionsOfAInTheHint')]
+    public function test_the_hint_names_the_option_of_a_that_keeps_the_shorthand_to_ascii(string $pattern, string $subject, string $hint, string $rewritten): void
+    {
+        $this->requiresPcre2('10.43', 'The options of "a"');
+
+        // Oracle, PHP 8.4.29 / PCRE2 10.50: the shorthand refuses the
+        // character, and the rewrite the hint gives matches it.
+        $this->assertSame(0, preg_match($pattern, $subject));
+        $this->assertSame(1, preg_match($rewritten, $subject));
+
+        $linter = new PatternLinter(rules: ['unicode.shorthandWithoutU' => true]);
+        $hints = [];
+        foreach ($linter->analyze(Regex::create(['cache' => null])->parse($pattern)) as $issue) {
+            $hints[] = $issue->hint;
+        }
+
+        $this->assertSame([$hint], $hints);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, hint: string, rewritten: string}>
+     */
+    public static function provideOptionsOfAInTheHint(): iterable
+    {
+        yield 'word under (?aW)' => ['pattern' => '/(*UCP)(?aW)\w/', 'subject' => "\xE9", 'hint' => 'Remove "(?aW)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(*UCP)\w/'];
+        yield 'space under (?a)' => ['pattern' => '/(*UCP)(?a)\s/', 'subject' => "\xA0", 'hint' => 'Remove "(?a)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(*UCP)\s/'];
+        yield 'word under (?iaW)' => ['pattern' => '/(*UCP)(?iaW)\w/', 'subject' => "\xE9", 'hint' => 'Change "(?iaW)" to "(?i)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(*UCP)(?i)\w/'];
+        yield 'word under (?aDaW)' => ['pattern' => '/(*UCP)(?aDaW)\w/', 'subject' => "\xE9", 'hint' => 'Change "(?aDaW)" to "(?aD)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(*UCP)(?aD)\w/'];
+        yield 'word under a scoped (?aW:' => ['pattern' => '/(*UCP)(?aW:\w)/', 'subject' => "\xE9", 'hint' => 'Change "(?aW:" to "(?:" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(*UCP)(?:\w)/'];
+        yield 'space in the branch after (?aS)' => ['pattern' => '/(*UCP)(?aS)x|\s/', 'subject' => "\xA0", 'hint' => 'Remove "(?aS)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(*UCP)x|\s/'];
+        yield 'word under (?aW) without (*UCP)' => ['pattern' => '/(?aW)\w/', 'subject' => 'é', 'hint' => 'Remove "(?aW)" and add /u flag for Unicode support, or use \p{L} for letters.', 'rewritten' => '/\w/u'];
+        yield 'digit under (?aD) without UTF' => ['pattern' => '/(*UCP)(?aD)\d/', 'subject' => "\u{663}", 'hint' => 'Remove "(?aD)" and add /u flag for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(*UCP)\d/u'];
+    }
+
+    #[Test]
+    public function test_the_hint_without_an_option_of_a_asks_for_u(): void
+    {
+        $linter = new PatternLinter(rules: ['unicode.shorthandWithoutU' => true]);
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse('/(?i)\w/'));
+
+        $this->assertCount(1, $issues);
+        $this->assertSame('Add /u flag for Unicode support, or use \p{L} for letters.', $issues[0]->hint);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function issueIds(string $pattern): array
+    {
+        $linter = new PatternLinter(rules: ['unicode.shorthandWithoutU' => true]);
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
+
+        return array_map(static fn ($issue): string => $issue->id, $issues);
+    }
+}

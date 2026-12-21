@@ -78,6 +78,25 @@ final class RegexPatternArgumentRuleTest extends RuleTestCase
         $this->assertSame(['regexp.pattern'], array_values($identifiers));
     }
 
+    /**
+     * Nette's methods carry PhpStorm's attribute, and append "u" to the
+     * pattern under utf8: true: RegexPatternRule reads them with that "u",
+     * as `regex lint` does, so they are left to it. Read here without it,
+     * "/\x{100}/" would be refused where the call compiles it.
+     */
+    #[Test]
+    public function test_a_call_whose_own_arguments_modify_its_pattern_is_left_to_the_pattern_rule(): void
+    {
+        // The oracle: valid under the "u" the call appends, refused without.
+        $this->assertSame(0, preg_match('/\x{100}/u', ''));
+        $this->assertFalse(self::runningEngineCompiles('/\x{100}/'));
+
+        $this->assertSame([], array_map(
+            static fn (Error $error): array => [$error->getLine(), $error->getMessage()],
+            $this->gatherAnalyserErrors([__DIR__.'/Fixtures/WrapperModifierFixture.php']),
+        ));
+    }
+
     protected function getRule(): Rule
     {
         // The fixture declares its own functions and classes, out of the

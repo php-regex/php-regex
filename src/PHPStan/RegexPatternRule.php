@@ -26,16 +26,18 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\PrettyPrinter\Standard;
 use PHPRegex\Automata\TrivialMatchClassifier;
+use PHPRegex\Automata\TrivialMatchKind;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
-use PHPRegex\Linter\Extraction\InteropPresets;
 use PHPRegex\Linter\Extraction\PatternFunction;
 use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\PregFunctions;
 use PHPRegex\Linter\RedosVerdict;
 use PHPRegex\Parser\Analysis\GroupNumbering;
 use PHPRegex\Parser\Analysis\GroupNumberingCollector;
+use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
+use PHPRegex\Parser\PhpVersionGates;
 use PHPStan\Analyser\Scope;
 use PHPStan\Php\PhpVersion;
 use PHPStan\Reflection\ReflectionProvider;
@@ -156,14 +158,7 @@ final class RegexPatternRule implements Rule
         ?ReflectionProvider $reflectionProvider = null,
     ) {
         $this->checker = new PatternChecker($config, $phpVersion, $phpVersionRange, $reflectionProvider);
-        $interop = $config['extraction']['interop'] ?? null;
-        $presets = \is_array($interop) ? array_values(array_filter($interop, \is_string(...))) : InteropPresets::DEFAULT_PRESETS;
-        foreach ($presets as $preset) {
-            if (!InteropPresets::exists($preset)) {
-                throw new InvalidRegexOptionException(InteropPresets::unknownError($preset, 'phpRegex.extraction.interop'));
-            }
-        }
-        $this->registry = PatternFunctionRegistry::native()->withPresets($presets);
+        $this->registry = PatternChecker::functionRegistry($config);
     }
 
     public function getNodeType(): string
@@ -214,8 +209,10 @@ final class RegexPatternRule implements Rule
             return $this->processPregReplaceCallbackArray($patternArg, $scope, $node->getStartLine(), $function, $constantSubject, $everyMatch);
         }
 
-        // preg_match($pattern, $subject) alone, its result the only output.
-        $plainMatch = $this->checker->optimizationsEnabled() && 'preg_match' === $functionName && 2 === \count($args) && null !== $subjectArg;
+        // preg_match($pattern, $subject) alone, its result the only output, on
+        // a string: without strict_types preg_match() reads an int as its
+        // digits, where in_array() and === compare without converting.
+        $plainMatch = $this->checker->optimizationsEnabled() && 'preg_match' === $functionName && 2 === \count($args) && null !== $subjectArg && $scope->getType($subjectArg)->isString()->yes();
 
         $patternType = $scope->getType($patternArg);
         // A pattern written as the argument has its literal at hand, to tell
@@ -278,7 +275,11 @@ final class RegexPatternRule implements Rule
         $errors = [];
         foreach ($function->eachArgument() as $carrier) {
             $patternArg = self::patternArgument($args, $carrier);
-            if (null === $patternArg) {
+            // Nette's utf8: true appends "u" to every pattern; any value but
+            // true or false leaves the flags unknown, and the pattern
+            // unjudged, as `regex lint` reads it.
+            $suffix = self::patternSuffix($args, $carrier, $scope);
+            if (null === $patternArg || null === $suffix) {
                 continue;
             }
 
@@ -295,14 +296,63 @@ final class RegexPatternRule implements Rule
             }
 
             foreach ($patterns as $pattern => $offset) {
+                $pattern .= $suffix;
+                // RegexPatternArgumentRule leaves a call whose own arguments
+                // modify its pattern to this rule: what the engine refuses
+                // in it is reported here.
+                $refusal = null === $carrier->utf8Argument ? null : (new PcreEngine())->compile($pattern);
+                if (null !== $refusal) {
+                    $errors[] = ErrorFactory::invalid($refusal->message, $node->getStartLine());
+
+                    continue;
+                }
+
                 $errors = array_merge(
                     $errors,
-                    $this->checker->check((string) $pattern, $node->getStartLine(), $scope, $this->formatSource($function->label), false, $offset, $everyMatch, $carrier->use),
+                    $this->checker->check($pattern, $node->getStartLine(), $scope, $this->formatSource($function->label), false, $offset, $everyMatch, $carrier->use),
                 );
             }
         }
 
         return $errors;
+    }
+
+    /**
+     * What the call appends to its patterns: "u" under Nette's utf8: true,
+     * nothing under false or when the call leaves the argument out; null
+     * when the argument may hold anything else, or a spread may hold it.
+     *
+     * @param array<Arg> $args
+     */
+    private static function patternSuffix(array $args, PatternFunction $carrier, Scope $scope): ?string
+    {
+        if (null === $carrier->utf8Argument) {
+            return $carrier->patternSuffix;
+        }
+
+        [$position, $name] = $carrier->utf8Argument;
+        $value = null;
+        foreach (array_values($args) as $index => $arg) {
+            if ($arg->unpack) {
+                return null;
+            }
+
+            if (null === $arg->name ? $position === $index : $name === $arg->name->toString()) {
+                $value = $arg->value;
+            }
+        }
+
+        if (null === $value) {
+            return $carrier->patternSuffix;
+        }
+
+        $type = $scope->getType($value);
+
+        return match (true) {
+            $type->isTrue()->yes() => $carrier->patternSuffix.'u',
+            $type->isFalse()->yes() => $carrier->patternSuffix,
+            default => null,
+        };
     }
 
     /**
@@ -357,6 +407,12 @@ final class RegexPatternRule implements Rule
 
         $match = ($this->trivialMatches ??= new TrivialMatchClassifier($this->checker->parser()))->classify($pattern);
         if (null === $match) {
+            return [];
+        }
+
+        // str_contains(), str_starts_with() and str_ends_with() arrived in PHP 8.0.
+        $comparison = TrivialMatchKind::Equals === $match->kind || TrivialMatchKind::OneOf === $match->kind || TrivialMatchKind::IsEmpty === $match->kind;
+        if (!$comparison && $this->checker->parser()->target()->phpVersionId < PhpVersionGates::STRING_SEARCH_FUNCTIONS) {
             return [];
         }
 

@@ -778,7 +778,8 @@ Notes:
 - A pattern the engine refuses throws what `validate()` refuses, as `info()` does: `/\N{U+41}/` without `u` has
   nothing to translate. `Transpiler`, called directly, reads the tree as it parses.
 - Unsupported PCRE constructs throw `TranspileException`, and so does a construct the target engine would match
-  otherwise and has no way to write: in Python a backreference inside a lookbehind or under `/iu`, a lookbehind
+  otherwise and has no way to write: in Python a backreference inside a lookbehind or under `/iu`, or to the group
+  100 or later (`re` reads `\100` as an octal escape), a lookbehind
   branch whose length in characters varies (`(?<=a{1,3})`, and `(?<=(?:ab|é))` without `u` too; a top-level
   alternation of fixed branches is split, `(?<=ab|c)`), `\w` or `\b` under `u`, and an atomic group or a
   possessive quantifier unless `pythonVersion` is 3.11 or later; in JavaScript a backreference to a group that may
@@ -1054,8 +1055,28 @@ those are asked the length with that text taken off. Where the engine gave
 up on the first, past a limit of its own, the second is owed only if it
 shares the length differently: `/(.*)(Debug|Info)(.*)/` has its sample of a
 million bytes from the second, and `/^(a|b)+$/`, whose samples of a length
-all have one shape, is refused after the first. The message then says how
-many strings were tried, and how many bytes they held.
+all have one shape, is refused after the first. The draws refused are given
+again with text around them, and those strings end the search the same way,
+past the first two draws': `/^[a-z]++c/` asked for 20,000 bytes or more tries 45
+strings, where every draw was given nine times again. The message then says how
+many strings were tried, and how many bytes they held. Where every draw was refused before
+the bytes ended them, thirty-two more are made wider, a set giving any of the
+printable characters it holds: `[^a]` gives `b` first, which `/^[^a]\B$/`
+refuses at every draw. A seed gives the samples it gave before, and the
+failure, where those draws fail too, is that of the first ones.
+
+Where no length is asked, each string past the first two draws, and each
+draw given with text around it, is also given a number of steps: the
+engine is asked first whether a match starts where the sample does, under
+your limits, then at every start under a share of 1,048,576 backtracking
+steps spread over the starts of the string. A pattern whose search may end
+before that start, failing past `(*COMMIT)`, moving past it after `(*SKIP)`,
+or tried at the first start alone under the `A` modifier, is searched at
+every start, as `preg_match()` searches it. One it needs more on is one it
+gave up on, and is not given again with text around it: a pattern the
+engine searches long at every start is refused in about the time its first
+two draws take, where nine checks of one such draw with text around it
+took eighteen seconds.
 
 Where no length is asked, each string past the first two draws, and each
 draw given with text around it, is also given a number of steps: the

@@ -205,6 +205,11 @@ final class SampleOfHardPatternsTest extends TestCase
         yield 'under i' => ['pattern' => '/^[a-c]++[a-d]$/i', 'matched' => 'aBD', 'refused' => 'abC'];
         yield 'under u' => ['pattern' => '/^\p{Ll}++\pL$/u', 'matched' => 'éàÜ', 'refused' => 'éàü'];
         yield 'a literal after it' => ['pattern' => '/^a++b$/', 'matched' => 'aab', 'refused' => 'aaa'];
+        yield 'a group of one set' => ['pattern' => '/^(?:\W)++\X\X$/', 'matched' => '!ab', 'refused' => '!!a'];
+        yield 'a capturing group of one set' => ['pattern' => '/^(\W)++\X\X$/', 'matched' => '!ab', 'refused' => '!?a'];
+        yield 'a group under its own flag' => ['pattern' => '/^(?i:[a-c])++[a-d]$/', 'matched' => 'aBd', 'refused' => 'abC'];
+        yield 'a greedy repeat alone in an atomic group' => ['pattern' => '/^(?>[a-c]+)[a-d]$/', 'matched' => 'abd', 'refused' => 'abc'];
+        yield 'a greedy repeat of a group alone in an atomic group' => ['pattern' => '/^(?>(?:\W)+)\X\X$/', 'matched' => '!ab', 'refused' => '!!a'];
     }
 
     /**

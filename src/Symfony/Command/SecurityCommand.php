@@ -102,7 +102,7 @@ final class SecurityCommand extends Command
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        if (null !== $refused = ConsoleIo::options($input, $this->getDefinition(), $output)) {
+        if (null !== $refused = ConsoleIo::input($input, $this, $output)) {
             return $refused;
         }
 
@@ -129,13 +129,13 @@ final class SecurityCommand extends Command
         try {
             $config = $this->security->read($context);
         } catch (SecurityConfigException $e) {
-            $io->error($e->getMessage());
+            $io->getErrorStyle()->error($e->getMessage());
 
             return Command::INVALID;
         }
 
         if (null === $config) {
-            $io->error('No security configuration found: configure the SecurityBundle, or name a security file with --config.');
+            $io->getErrorStyle()->error('No security configuration found: configure the SecurityBundle, or name a security file with --config.');
 
             return Command::INVALID;
         }
@@ -154,7 +154,7 @@ final class SecurityCommand extends Command
         try {
             return RedosSeverity::fromConfig('' === $threshold ? $this->defaultRedosThreshold : $threshold);
         } catch (InvalidRegexOptionException $e) {
-            $io->error('Invalid value for --redos-threshold: '.$e->getMessage());
+            $io->getErrorStyle()->error('Invalid value for --redos-threshold: '.$e->getMessage());
 
             return null;
         }

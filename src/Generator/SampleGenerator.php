@@ -120,6 +120,20 @@ final class SampleGenerator extends AbstractNodeVisitor
     private const START_PAST_END = 'Get subpatterns list failed';
 
     /**
+     * What "$" and "\Z" ask of a character drawn after them, by the verb
+     * that sets what a newline is: the newline they hold before, its first
+     * character where it has two. A line feed where no verb is written.
+     */
+    private const NEWLINES = [
+        'LF' => '(?=\n)',
+        'CR' => '(?=\r)',
+        'CRLF' => '(?=\r)',
+        'ANYCRLF' => '(?=[\r\n])',
+        'ANY' => '(?=\v)',
+        'NUL' => '(?=\x00)',
+    ];
+
+    /**
      * The most a counted repeat may ask for, as PCRE2 reads "{n}".
      */
     private const MAX_COUNT = 65535;
@@ -456,10 +470,17 @@ final class SampleGenerator extends AbstractNodeVisitor
     /**
      * The sets the next character drawn lies outside, each as a negative
      * lookahead PCRE reads: "(?![a-z])" after a possessive repeat of the
-     * set, which took every character of it. The first text drawn after
-     * them ends them.
+     * set, which took every character of it; and the newline the next
+     * character is, as "(?=\n)" after "$" or "\Z", which hold before it.
+     * The first text drawn after them ends them.
      */
     private string $nextOutside = '';
+
+    /**
+     * What "$" and "\Z" ask of the next character under the newline the
+     * pattern sets, one of NEWLINES: the last verb that sets it decides.
+     */
+    private string $newlineNext = self::NEWLINES['LF'];
 
     /**
      * Whether the next character drawn is a word character, after a word
@@ -468,6 +489,12 @@ final class SampleGenerator extends AbstractNodeVisitor
      * text drawn after it ends it.
      */
     private ?bool $nextIsWord = null;
+
+    /**
+     * The greedy repeat an atomic group holds alone, as "(?>[a-z]+)": it
+     * gives nothing back, as a possessive repeat does.
+     */
+    private ?QuantifierNode $atomicRepeat = null;
 
     /**
      * The word boundary met before any text of the sample, "b" or "B":
@@ -608,7 +635,10 @@ final class SampleGenerator extends AbstractNodeVisitor
      * does, under the caller's limits, then at every start under a share of
      * 1,048,576 backtracking steps, which it gives up past. A pattern it
      * searches long at every start is so refused in about the time the
-     * first two draws take.
+     * first two draws take. Where every draw was refused before the bytes
+     * ended them, thirty-two more are made wider, a set giving any of the
+     * printable characters it holds: "[^a]" gives "b" first, which
+     * "/^[^a]\B$/" refuses at every draw.
      *
      * @param string   $regex     The delimited pattern
      * @param int      $minLength The fewest characters the sample holds, 1,048,576 at most
@@ -631,7 +661,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         self::refuseFewestTheLongestCannotHold($pattern, $bounds, 'sample');
         $this->restart();
 
-        return $this->wider ? $this->drawnWider($pattern, $bounds) : $this->drawn($pattern, $bounds);
+        return $this->wider ? $this->drawnWider($pattern, $bounds) : $this->drawn($pattern, $bounds, true);
     }
 
     /**
@@ -692,7 +722,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $samples = $this->distinct($count, function (int $idle, array $found, int $idleBytes) use ($pattern, $bounds, &$stalled, &$refused): string {
             $stalled = $stalled || $idle >= self::IDLE_DRAWS_BEFORE_WIDER || $idleBytes >= intdiv(self::MAX_IDLE_BYTES, self::IDLE_DRAWS_BEFORE_WIDER);
 
-            return $stalled && $refused < self::MAX_REFUSED_WIDER_DRAWS ? $this->drawnWider($pattern, $bounds, $refused) : $this->drawn($pattern, $bounds);
+            return $stalled && $refused < self::MAX_REFUSED_WIDER_DRAWS ? $this->drawnWider($pattern, $bounds, $refused) : $this->drawn($pattern, $bounds, true);
         }, $ended, self::IDLE_BYTES_FOR_A_BYTE_FOUND);
         $found = \count($samples);
         if ($found < $count) {
@@ -883,6 +913,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $this->nextOutside = '';
         $this->nextIsWord = null;
         $this->boundaryAtStart = null;
+        $this->newlineNext = self::NEWLINES['LF'];
         $this->unicode = $this->pattern->unicode ?? false;
 
         // A seeded sample starts again from the seed; the draws of one
@@ -971,11 +1002,16 @@ final class SampleGenerator extends AbstractNodeVisitor
         if (GroupType::InlineFlags === $node->type) {
             $this->applyFlags($node->flags ?? '');
         }
+        $atomicRepeat = $this->atomicRepeat;
+        if (GroupType::Atomic === $node->type && $node->child instanceof QuantifierNode && QuantifierType::Greedy === $node->child->type) {
+            $this->atomicRepeat = $node->child;
+        }
 
         try {
             return $this->generateGroup($node);
         } finally {
             [$this->caseless, $this->dotAll, $this->dollarEndsLine] = $modes;
+            $this->atomicRepeat = $atomicRepeat;
         }
     }
 
@@ -1074,7 +1110,9 @@ final class SampleGenerator extends AbstractNodeVisitor
 
         // A possessive repeat of one character set, short of its most, took
         // every character of the set it met: the next one lies outside it.
-        if (QuantifierType::Possessive === $node->type && null !== $node->bounds && $repeats < ($node->bounds->max ?? \PHP_INT_MAX) && $this->drawsOneCharacter($node->node)) {
+        // So did a greedy one alone in an atomic group, and either of a
+        // group that holds the set alone, as "(?:\W)++".
+        if ((QuantifierType::Possessive === $node->type || $node === $this->atomicRepeat) && null !== $node->bounds && $repeats < ($node->bounds->max ?? \PHP_INT_MAX) && $this->drawsOneCharacter($this->groupedSet($node->node))) {
             $set = $this->written($node->node);
             if (null !== $set) {
                 $this->nextOutside .= '(?!'.$this->modes().$set.')';
@@ -1125,7 +1163,13 @@ final class SampleGenerator extends AbstractNodeVisitor
     #[\Override]
     public function visitAnchor(AnchorNode $node): string
     {
-        // Anchors do not generate text
+        // Anchors do not generate text. A character after "$" is the
+        // newline it holds before, at the end of the subject or, under
+        // "m", of a line.
+        if ('$' === $node->value) {
+            $this->nextOutside .= $this->newlineNext;
+        }
+
         return '';
     }
 
@@ -1140,6 +1184,9 @@ final class SampleGenerator extends AbstractNodeVisitor
             if ('' === $before) {
                 $this->boundaryAtStart ??= $node->value;
             }
+        } elseif ('Z' === $node->value) {
+            // A character after it is the final newline it holds before.
+            $this->nextOutside .= $this->newlineNext;
         }
 
         return '';
@@ -1381,7 +1428,10 @@ final class SampleGenerator extends AbstractNodeVisitor
     #[\Override]
     public function visitPcreVerb(PcreVerbNode $node): string
     {
-        // Verbs do not generate text
+        // Verbs do not generate text. One at the start may set what a
+        // newline is, which "$" and "\Z" hold before.
+        $this->newlineNext = self::NEWLINES[$node->name] ?? $this->newlineNext;
+
         return '';
     }
 
@@ -1716,12 +1766,38 @@ final class SampleGenerator extends AbstractNodeVisitor
      * for, drawn from where the random source stands.
      *
      * @param array{0: int, 1: int|null}|null $bounds
+     * @param bool                            $widerAfter whether every draw refused is followed by wider draws,
+     *                                                    where nothing goes on after a refusal
      *
      * @throws SampleGenerationException when no sample the running engine matches was found
      */
-    private function drawn(PreparedPattern $pattern, ?array $bounds): string
+    private function drawn(PreparedPattern $pattern, ?array $bounds, bool $widerAfter = false): string
     {
-        return $this->sought($pattern, $bounds) ?? throw $this->noneFound($pattern, $bounds);
+        $sample = $this->sought($pattern, $bounds);
+        if (null !== $sample) {
+            return $sample;
+        }
+
+        // Every draw was refused, before their bytes ended the search: a
+        // set may have given at each draw the one character it starts
+        // with, which nothing around it takes, as "[^a]" gives "b" before
+        // "\B$". The draws are made again wider, a set giving any of the
+        // printable characters it holds; the samples the first draws give
+        // stay what they are, and the failure is that of the first draws.
+        $refused = $this->noneFound($pattern, $bounds);
+        if (!$widerAfter || $this->wide || $this->endedByBytes) {
+            throw $refused;
+        }
+
+        $this->wide = true;
+
+        try {
+            return $this->sought($pattern, $bounds) ?? throw $refused;
+        } catch (SampleGenerationException) {
+            throw $refused;
+        } finally {
+            $this->wide = false;
+        }
     }
 
     /**
@@ -2270,11 +2346,17 @@ final class SampleGenerator extends AbstractNodeVisitor
         // Where no most is asked, each is checked under a share of the
         // backtrack limit, past where the sample starts: nine checks of a
         // draw the engine searches long at every start would cost nine
-        // times what that draw did.
-        foreach (array_keys($attempts) as $attempt) {
+        // times what that draw did. Past the first two draws, the bytes of
+        // the strings tried end them, as they end the draws.
+        foreach (array_keys($attempts) as $index => $attempt) {
             $attempt = (string) $attempt;
             foreach (['a', ' ', "\n"] as $padding) {
                 foreach (self::within(self::MAX_SAMPLE_LENGTH, [$padding, $attempt], [$attempt, $padding], [$padding, $attempt, $padding]) as $layout => $padded) {
+                    if (self::MIN_DRAWS <= $index && $this->spent()) {
+                        $this->endedByBytes = true;
+
+                        break 3;
+                    }
                     // The sample starts after the text put before it, none
                     // in the second layout. One that does not hold the
                     // length is not the answer: the engine is not asked.
@@ -2681,6 +2763,20 @@ final class SampleGenerator extends AbstractNodeVisitor
             $node instanceof LiteralNode => 1 === $this->textLength($node->value),
             default => false,
         };
+    }
+
+    /**
+     * What a group holds alone, through the groups around it that match
+     * what it matches: a capture, a name, flags or an atomic group. Any
+     * other node is itself.
+     */
+    private function groupedSet(NodeInterface $node): NodeInterface
+    {
+        while ($node instanceof GroupNode && \in_array($node->type, [GroupType::Capturing, GroupType::NonCapturing, GroupType::Named, GroupType::InlineFlags, GroupType::Atomic], true)) {
+            $node = $node->child;
+        }
+
+        return $node;
     }
 
     /**
@@ -3340,7 +3436,8 @@ final class SampleGenerator extends AbstractNodeVisitor
         // The "A" modifier anchors the search at the offset: one start.
         // "\G" holds at that offset, where preg_match() holds it at the
         // start of the subject: a pattern that may read it is searched.
-        $match = null === $start || null === $share || str_contains($pattern, '\G') ? null : $this->engine->match($pattern.'A', $subject, $flags, $start);
+        // So is one whose search may end before the offset.
+        $match = null === $start || null === $share || !$this->searchTries($pattern, $start) ? null : $this->engine->match($pattern.'A', $subject, $flags, $start);
         if (null === $match?->matched && self::START_PAST_END === $match?->error) {
             // The match stands, its start moved past its end by "\K": the
             // call given no $matches answers 1 there.
@@ -3363,6 +3460,36 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         return $match;
+    }
+
+    /**
+     * Whether preg_match() tries the start at the offset as the "A"
+     * modifier tries it there, whatever the starts before it gave. Not
+     * where "\G" may be read, which holds there and at no other start of
+     * preg_match(); nor, past the first byte, where the "A" modifier tries
+     * the first start alone, or where a start before the offset may end
+     * the search, failing past "(*COMMIT)", or move it past the offset,
+     * failing past "(*SKIP)". The verbs are those the pattern read runs;
+     * of a pattern it did not read, those its text spells.
+     */
+    private function searchTries(string $pattern, int $start): bool
+    {
+        if (str_contains($pattern, '\G')) {
+            return false;
+        }
+        if (0 === $start) {
+            return true;
+        }
+
+        // The modifiers follow the closing delimiter, which is no letter:
+        // the pattern checked is written again, with no space among them.
+        $modifiers = substr($pattern, \strlen(rtrim($pattern, 'a..zA..Z')));
+
+        $verbs = null !== $this->pattern && $pattern === $this->pattern->checked
+            ? $this->pattern->mayEndTheSearch()
+            : str_contains($pattern, '(*COMMIT') || str_contains($pattern, '(*SKIP');
+
+        return !str_contains($modifiers, 'A') && !$verbs;
     }
 
     /**

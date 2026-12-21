@@ -572,6 +572,34 @@ final class SampleOfLengthTest extends TestCase
     }
 
     /**
+     * The draws refused are given again with text around them, and those
+     * strings count too: past the first two draws, they end once the
+     * strings tried held 524,288 bytes, where every draw was given nine
+     * times again, 5,400,634 bytes for a fewest of 20,000. Oracle: the
+     * possessive repeat takes the "c", so nothing matches.
+     */
+    #[Test]
+    #[DataProvider('provideLengthsALookaheadRefuses')]
+    public function test_the_draws_given_with_text_around_them_end_by_the_bytes_checked(int $length): void
+    {
+        $pattern = '/^[a-z]++c/';
+        $this->assertSame(0, preg_match($pattern, 'abc'));
+        $this->assertSame(0, preg_match($pattern, str_repeat('a', $length - 1).'c'));
+
+        try {
+            (new SampleGenerator(seed: 1))->generate($pattern, $length);
+            $this->fail('A sample the possessive repeat refuses was drawn.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertStringStartsWith(\sprintf('No sample matching %s and holding %d bytes or more was found: its matches hold 2 bytes or more, and none of that length was drawn. The search ended once ', $pattern, $length), $exception->getMessage());
+            $this->assertSame(1, preg_match('/ended once (\d+) strings were tried, (\d+) bytes in all\.$/', $exception->getMessage(), $counted), $exception->getMessage());
+            // Half of the longest sample, a draw more, and the eighteen
+            // strings owed to the first two draws.
+            $this->assertGreaterThanOrEqual(524288, (int) $counted[2]);
+            $this->assertLessThan(524288 + 19 * ($length + 2), (int) $counted[2]);
+        }
+    }
+
+    /**
      * A draw that holds more than twice the most asked is not the answer,
      * whatever the engine says of it: it is not checked. The pattern is
      * one drawn at random, whose draws under a most of eight characters

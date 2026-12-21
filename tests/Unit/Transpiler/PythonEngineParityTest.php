@@ -121,6 +121,36 @@ final class PythonEngineParityTest extends TestCase
         yield 'a non-space beside a member under u' => ['pattern' => '/[\Sa]/u', 'python' => '(?:[a]|[^\t-\r \x85\xA0\u1680\u180E\u2000-\u200A\u2028\u2029\u202F\u205F\u3000])', 'flags' => '', 'subject' => ' b', 'spans' => [[1, 2]]];
         yield 'no non-space among spaces under u' => ['pattern' => '/[\Sa]/u', 'python' => '(?:[a]|[^\t-\r \x85\xA0\u1680\u180E\u2000-\u200A\u2028\u2029\u202F\u205F\u3000])', 'flags' => '', 'subject' => "\u{2028} \u{85}", 'spans' => null];
         yield 'a named character under u' => ['pattern' => '/\N{U+2022}/u', 'python' => '\u2022', 'flags' => '', 'subject' => "\u{2022}", 'spans' => [[0, 3]]];
+        // Python warns of "&&", "||" and "~~" in a class, which a later re
+        // may read as set operations: each of them is escaped there.
+        yield 'two ampersands in a class' => ['pattern' => '/[a&&b]/', 'python' => '[a\&\&b]', 'flags' => 'a', 'subject' => '&', 'spans' => [[0, 1]]];
+        yield 'two bars in a class' => ['pattern' => '/[a||b]/', 'python' => '[a\|\|b]', 'flags' => 'a', 'subject' => '|', 'spans' => [[0, 1]]];
+        yield 'two tildes in a class' => ['pattern' => '/[a~~b]/', 'python' => '[a\~\~b]', 'flags' => 'a', 'subject' => '~', 'spans' => [[0, 1]]];
+        yield 'a range to a tilde in a class' => ['pattern' => '/[|-~]+/', 'python' => '[\|-\~]+', 'flags' => 'a', 'subject' => '{|}~', 'spans' => [[1, 4]]];
+        // A relative reference names a group by its distance: "-1" is the
+        // last group opened before it. Python numbers it.
+        yield 'a relative reference' => ['pattern' => '/(a)\g{-1}/', 'python' => '(a)\1', 'flags' => 'a', 'subject' => 'aa', 'spans' => [[0, 2], [0, 1]]];
+        yield 'a relative reference without braces' => ['pattern' => '/(a)(b)\g-2/', 'python' => '(a)(b)\1', 'flags' => 'a', 'subject' => 'aba', 'spans' => [[0, 3], [0, 1], [1, 2]]];
+        yield 'a relative reference before a digit' => ['pattern' => '/(a)\g{-1}0/', 'python' => '(a)(?:\1)0', 'flags' => 'a', 'subject' => 'aa0', 'spans' => [[0, 3], [0, 1]]];
+        // re tests whether a group has matched as PCRE does, by number or
+        // by name: "(?(1)", "(?(<n>)", "(?('n')" and "(?(n)" are "(?(1)"
+        // and "(?(n)", a relative test is numbered.
+        yield 'a condition on a group number' => ['pattern' => '/(a)?(?(1)b|c)/', 'python' => '(a)?(?(1)b|c)', 'flags' => 'a', 'subject' => 'c', 'spans' => [[0, 1], null]];
+        yield 'a condition on a name in angle brackets' => ['pattern' => '/(?<n>a)?(?(<n>)b|c)/', 'python' => '(?P<n>a)?(?(n)b|c)', 'flags' => 'a', 'subject' => 'ab', 'spans' => [[0, 2], [0, 1]]];
+        yield 'a condition on a quoted name' => ['pattern' => "/(?<n>a)?(?('n')b)/", 'python' => '(?P<n>a)?(?(n)b)', 'flags' => 'a', 'subject' => 'x', 'spans' => [[0, 0], null]];
+        yield 'a condition on a bare name' => ['pattern' => '/(?<n>a)?(?(n)b|c)/', 'python' => '(?P<n>a)?(?(n)b|c)', 'flags' => 'a', 'subject' => 'c', 'spans' => [[0, 1], null]];
+        yield 'a condition on the group before it' => ['pattern' => '/(a)?(?(-1)b|c)/', 'python' => '(a)?(?(1)b|c)', 'flags' => 'a', 'subject' => 'c', 'spans' => [[0, 1], null]];
+        yield 'a condition on the group after it' => ['pattern' => '/(?(+1)b|c)(a)/', 'python' => '(?(1)b|c)(a)', 'flags' => 'a', 'subject' => 'ca', 'spans' => [[0, 2], [1, 2]]];
+        yield 'a condition on a number with a leading zero' => ['pattern' => '/(a)?(?(01)b)/', 'python' => '(a)?(?(1)b)', 'flags' => 'a', 'subject' => 'ab', 'spans' => [[0, 2], [0, 1]]];
+        yield 'a condition on a group repeated after it' => ['pattern' => '/(?:(?(1)b|c)(a))+/', 'python' => '(?:(?(1)b|c)(a))+', 'flags' => 'a', 'subject' => 'caba', 'spans' => [[0, 4], [3, 4]]];
+        yield 'a condition inside the group it tests' => ['pattern' => '/(a(?(1)b|c))+/', 'python' => '(a(?(1)b|c))+', 'flags' => 'a', 'subject' => 'acab', 'spans' => [[0, 4], [2, 4]]];
+        yield 'a condition on a name before its group' => ['pattern' => '/(?(n)b|c)(?<n>a)/', 'python' => '(?(1)b|c)(?P<n>a)', 'flags' => 'a', 'subject' => 'ca', 'spans' => [[0, 2], [1, 2]]];
+        yield 'a condition in a lookbehind on a group before it' => ['pattern' => '/(?<n>a)?(?<=(?(n)a|b))b/', 'python' => '(?P<n>a)?(?<=(?(1)a|b))b', 'flags' => 'a', 'subject' => 'bb', 'spans' => [[1, 2], null]];
+        yield 'a condition with a group of alternatives in a branch' => ['pattern' => '/(a)?(?(1)(?:b|c)|d)/', 'python' => '(a)?(?(1)(?:b|c)|d)', 'flags' => 'a', 'subject' => 'ac', 'spans' => [[0, 2], [0, 1]]];
+        yield 'a condition with a parenthesis in a class' => ['pattern' => '/(a)?(?(1)[(]|\B)/', 'python' => '(a)?(?(1)[(]|(?:\B|\A\Z))', 'flags' => 'a', 'subject' => 'a(', 'spans' => [[0, 2], [0, 1]]];
+        // An option set in the first branch goes on into the second, as in
+        // any group.
+        yield 'a caseless switch in a condition' => ['pattern' => '/(a)?(?(1)a(?i)b|c)/', 'python' => '(a)?(?(1)a(?i:b)|(?i:c))', 'flags' => 'a', 'subject' => 'C', 'spans' => [[0, 1], null]];
     }
 
     /**

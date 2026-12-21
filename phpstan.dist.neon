@@ -194,6 +194,16 @@ parameters:
           identifier: method.alreadyNarrowedType
           path: tests/Unit/Lint/Extraction/MemoryBudgetTest.php
           reportUnmatched: false
+        # The console gives its raw tokens from symfony/console 7.1 on: the
+        # tests assert the reading of the release installed, which the
+        # analysis of the newest one knows.
+        - message: '#^Call to function method_exists\(\) with .+ and ''getRawTokens'' will always evaluate to true\.$#'
+          identifier: function.alreadyNarrowedType
+          paths:
+              - tests/Integration/Bridge/Laravel/UsageErrorExitCodeTest.php
+              - tests/Unit/Bridge/Symfony/Command/LintCommandTest.php
+              - tests/Unit/Toolkit/Console/ConsoleIoTest.php
+          reportUnmatched: false
         # The generator's twister draws through PHP 8.2's randomizer on a
         # 32-bit PHP that has one, behind a class_exists() check: the
         # analysis for 8.1 has no such class, the one for 8.2 sees it whole.

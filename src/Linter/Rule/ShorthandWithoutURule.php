@@ -14,8 +14,16 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\LintSeverity;
+use PHPRegex\Linter\Rule\Support\FlagScope;
+use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Parser\Node\CharTypeNode;
+use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\Syntax\StartOptions;
+use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Parser\Text\Bytes;
 
 /**
  * Detects \w, \d, \s shorthands that match only ASCII without the /u flag.
@@ -27,6 +35,22 @@ use PHPRegex\Parser\Node\NodeInterface;
 final class ShorthandWithoutURule extends AbstractLintRule
 {
     public const ID = 'regex.lint.unicode.shorthandWithoutU';
+
+    /**
+     * The letters an option of "a" names: "(?aD)" for \d, "(?aS)" for \s,
+     * "(?aW)" for \w, "(?aP)" and "(?aT)" for the POSIX classes.
+     */
+    private const LETTERS = ['D', 'S', 'W', 'P', 'T'];
+
+    /**
+     * Whether the pattern opens with "(*UCP)", read once per pattern.
+     */
+    private bool $ucp = false;
+
+    public function begin(LintContext $context): void
+    {
+        $this->ucp = \in_array('UCP', StartOptions::items($context->pattern->source), true);
+    }
 
     public function getRuleIds(): array
     {
@@ -44,7 +68,7 @@ final class ShorthandWithoutURule extends AbstractLintRule
             return [];
         }
 
-        if (!\in_array($node->value, ['w', 'd', 's', 'W', 'D', 'S'], true) || $context->pattern->unicodeMode) {
+        if (!\in_array($node->value, ['w', 'd', 's', 'W', 'D', 'S'], true) || $this->readsUnicode($node, $context)) {
             return [];
         }
 
@@ -53,9 +77,195 @@ final class ShorthandWithoutURule extends AbstractLintRule
             \sprintf('Shorthand "\\%s"', $node->value),
             $node->startPosition,
             ' matches only ASCII without /u flag.',
-            'Add /u flag for Unicode support, or use \\p{L} for letters.',
+            $this->hint($node, $context),
             LintSeverity::Style,
             end: $node->getEndPosition(),
         )];
+    }
+
+    /**
+     * What lifts the restriction: /u, and where an option of "a" keeps the
+     * shorthand to ASCII, that option rewritten without it, "(?iaW)" as
+     * "(?i)". Under "(*UCP)" the option alone keeps it, and /u is not asked
+     * for, but for "\d" without UTF, which UCP leaves ASCII.
+     */
+    private function hint(CharTypeNode $node, LintContext $context): string
+    {
+        $type = Ascii::upper($node->value);
+        $key = $this->keepsToAscii($node, $context);
+        $option = null === $key ? null : self::optionSetting($node, $key, $context);
+        if (null === $key || null === $option) {
+            return 'Add /u flag for Unicode support, or use \\p{L} for letters.';
+        }
+
+        $flags = (string) $option->flags;
+        $standalone = NodePredicates::isStandaloneInlineFlags($option);
+        $written = '(?'.$flags.($standalone ? ')' : ':');
+        $kept = self::without($flags, $key);
+        $action = '' === $kept && $standalone
+            ? \sprintf('Remove "%s"', $written)
+            : \sprintf('Change "%s" to "%s"', $written, '(?'.$kept.($standalone ? ')' : ':'));
+        $needsU = !$this->ucp || ('D' === $type && !$context->pattern->unicodeMode);
+
+        return $action.($needsU ? ' and add /u flag' : '').' for Unicode support, or use \\p{L} for letters.';
+    }
+
+    /**
+     * Whether the shorthand reads Unicode: under UCP, which the u modifier
+     * turns on and "(*UTF)" alone does not. Without UTF, "(*UCP)" reads a
+     * byte past ASCII as the code point it is, "\xE9" a word character, and
+     * none of them a decimal digit: "\d" stays ASCII there. Under "(*UCP)",
+     * the options of "a" in force at the shorthand keep it to ASCII:
+     * "(?aD)", "(?aS)" or "(?aW)" for its own type, "(?a)" for all of them.
+     */
+    private function readsUnicode(CharTypeNode $node, LintContext $context): bool
+    {
+        if ($context->pattern->hasFlag('u')) {
+            return true;
+        }
+
+        if (!$this->ucp) {
+            return false;
+        }
+
+        if ('D' === Ascii::upper($node->value) && !$context->pattern->unicodeMode) {
+            return false;
+        }
+
+        return null === $this->keepsToAscii($node, $context);
+    }
+
+    /**
+     * The option of "a" that keeps the shorthand to ASCII where it stands:
+     * the letter of its type, for "(?aW)" and the like, or "a" for a bare
+     * "(?a)", which keeps all of them; null where none does.
+     */
+    private function keepsToAscii(CharTypeNode $node, LintContext $context): ?string
+    {
+        // No modifier is "a": without it in force, no option of "a" stands
+        // here. Otherwise read from the root with no modifier: a D or an S
+        // found there is the one of "(?aD)" or "(?aS)", never /D or /S.
+        if (!str_contains($context->activeFlags(), 'a')) {
+            return null;
+        }
+        $root = $context->parents()[0] ?? $node;
+        $inline = FlagScope::flagsAt($node, $root, '') ?? '';
+        if (!str_contains($inline, 'a')) {
+            return null;
+        }
+
+        $type = Ascii::upper($node->value);
+        $letters = array_intersect(self::LETTERS, Bytes::split($inline));
+        if ([] === $letters) {
+            return 'a';
+        }
+
+        return \in_array($type, $letters, true) ? $type : null;
+    }
+
+    /**
+     * The option group whose "a" option, of the key keepsToAscii() gives,
+     * is the last one set before the shorthand, read as FlagScope reads
+     * the flags: a scoped group for its content, a standalone one for what
+     * follows it in its sequence and in the later branches.
+     */
+    private static function optionSetting(CharTypeNode $node, string $key, LintContext $context): ?GroupNode
+    {
+        return self::settersAt($node, $context->parents()[0] ?? $node, [])[$key] ?? null;
+    }
+
+    /**
+     * @param array<string, GroupNode> $setters
+     *
+     * @return array<string, GroupNode>|null null when $target is not inside $node
+     */
+    private static function settersAt(NodeInterface $target, NodeInterface $node, array $setters): ?array
+    {
+        if ($node === $target) {
+            return $setters;
+        }
+
+        if ($node instanceof GroupNode) {
+            $scoped = GroupType::InlineFlags === $node->type && null !== $node->flags && !NodePredicates::isStandaloneInlineFlags($node);
+
+            return self::settersAt($target, $node->child, $scoped ? self::setBy($node, $setters) : $setters);
+        }
+
+        foreach ($node->getChildren() as $child) {
+            $found = self::settersAt($target, $child, $setters);
+            if (null !== $found) {
+                return $found;
+            }
+
+            $setters = self::settersAfter($child, $setters);
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<string, GroupNode> $setters
+     *
+     * @return array<string, GroupNode>
+     */
+    private static function settersAfter(NodeInterface $node, array $setters): array
+    {
+        if ($node instanceof GroupNode && NodePredicates::isStandaloneInlineFlags($node)) {
+            return self::setBy($node, $setters);
+        }
+
+        if ($node instanceof SequenceNode) {
+            foreach ($node->children as $child) {
+                $setters = self::settersAfter($child, $setters);
+            }
+        }
+
+        return $setters;
+    }
+
+    /**
+     * The setters once the group's options are set: "aW" for the W key, a
+     * bare "a" for the a key.
+     *
+     * @param array<string, GroupNode> $setters
+     *
+     * @return array<string, GroupNode>
+     */
+    private static function setBy(GroupNode $group, array $setters): array
+    {
+        $set = explode('-', ltrim((string) $group->flags, '^'), 2)[0];
+        for ($at = 0, $length = \strlen($set); $at < $length; $at++) {
+            if ('a' !== $set[$at]) {
+                continue;
+            }
+
+            $letter = $set[$at + 1] ?? '';
+            $setters[\in_array($letter, self::LETTERS, true) ? $letter : 'a'] = $group;
+        }
+
+        return $setters;
+    }
+
+    /**
+     * The options written without the one of the key: "iaW" without W is
+     * "i", "aDaW" without W is "aD", "ai" without a is "i".
+     */
+    private static function without(string $flags, string $key): string
+    {
+        $parts = explode('-', $flags, 2);
+        $set = $parts[0];
+        $unset = $parts[1] ?? null;
+        $kept = '';
+        for ($at = 0, $length = \strlen($set); $at < $length; $at++) {
+            $letter = 'a' === $set[$at] ? ($set[$at + 1] ?? '') : '';
+            if (\in_array($letter, self::LETTERS, true)) {
+                $kept .= $letter === $key ? '' : 'a'.$letter;
+                $at++;
+            } elseif ('a' !== $set[$at] || 'a' !== $key) {
+                $kept .= $set[$at];
+            }
+        }
+
+        return null === $unset ? $kept : $kept.'-'.$unset;
     }
 }

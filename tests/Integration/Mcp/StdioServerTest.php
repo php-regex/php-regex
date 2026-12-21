@@ -83,6 +83,32 @@ final class StdioServerTest extends TestCase
         $this->assertSame(['error' => 'Atomic groups are not supported in JavaScript.', 'stage' => 'pattern'], self::at($answers, 3, 'result', 'structuredContent'));
     }
 
+    /**
+     * Without u, "é{2}" repeats the second byte of "é" alone: laid out at
+     * a narrow width, the two bytes of the character land on two lines,
+     * and the text holds bytes no UTF-8 character takes. The answer still
+     * travels as JSON, those bytes spelled as the structured document
+     * spells them.
+     */
+    #[Test]
+    public function test_a_layout_that_splits_a_character_is_answered(): void
+    {
+        $answers = $this->serve([
+            self::request(1, 'initialize', self::INITIALIZE),
+            self::notification('notifications/initialized'),
+            self::request(2, 'tools/call', ['name' => 'regex_format', 'arguments' => ['pattern' => '/é{2}/', 'width' => 5]]),
+        ]);
+
+        $formatted = self::at($answers, 2, 'result', 'structuredContent', 'formatted');
+        $this->assertSame("/\n    \\xC3\n    \\xA9{2}\n/x", $formatted);
+        $this->assertSame($formatted, self::at($answers, 2, 'result', 'content', '0', 'text'));
+        // The spelled layout matches what the pattern given matches.
+        $this->assertSame(1, preg_match('/é{2}/', "é\xA9"));
+        $this->assertSame(0, preg_match('/é{2}/', 'éé'));
+        $this->assertSame(1, preg_match($formatted, "é\xA9"));
+        $this->assertSame(0, preg_match($formatted, 'éé'));
+    }
+
     #[Test]
     public function test_the_server_target_is_the_default_of_a_call(): void
     {

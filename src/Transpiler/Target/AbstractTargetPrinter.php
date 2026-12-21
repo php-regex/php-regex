@@ -16,6 +16,7 @@ namespace PHPRegex\Transpiler\Target;
 use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\AbstractNodeVisitor;
+use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Hir\ClassSetProvider;
@@ -152,6 +153,16 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      */
     private bool $warnedOfASet = false;
 
+    /**
+     * The tree being printed, whose groups a relative reference counts.
+     */
+    private ?NodeInterface $root = null;
+
+    /**
+     * The groups of the tree, numbered once a relative reference asks.
+     */
+    private ?GroupIndex $groupIndex = null;
+
     public function __construct(protected readonly TranspileContext $context) {}
 
     #[\Override]
@@ -210,6 +221,8 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         $this->bodyIsUtf8 = mb_check_encoding($node->source ?? $this->context->sourcePattern, 'UTF-8');
         $body = $this->body = $node->source ?? '';
         $this->asciiUnderU = $node->delimiter.(LibraryPcre::replace('/[\x80-\xFF]/', 'x', $body) ?? $body).Delimiters::closing($node->delimiter).$node->flags.'u';
+        $this->root = $node->pattern;
+        $this->groupIndex = null;
 
         // PCRE2 reads the second alternative of a group repeated no time as
         // the item the pattern opens with, where the target skips the group.
@@ -343,6 +356,60 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     {
         if ('*' === $node->flags && \in_array($node->type, self::LOOKAROUNDS, true)) {
             $this->unsupported('Non-atomic assertions are not supported in '.$target.'.', $node);
+        }
+    }
+
+    /**
+     * A relative reference written with the number of the group it stands
+     * for: PCRE counts the groups opened before the reference, "-1" the
+     * last of them and "+1" the next one. "\g{-1}" or "\g-1" after one
+     * group is "\g{1}", a condition's "-1" is "1"; any other reference is
+     * returned as written.
+     */
+    protected function absoluteReference(BackrefNode $node): string
+    {
+        if (1 !== LibraryPcre::match('/^(\\\\g\{?+)?([+-])(\d++)\}?$/', $node->ref, $matches)) {
+            return $node->ref;
+        }
+
+        $next = $this->groupIndex()?->nextNumberAt($node) ?? 0;
+        // The parser refuses a reference past the groups, and "-0": a
+        // number below 1 would be refused by the target's spelling.
+        $number = '-' === $matches[2] ? $next - (int) $matches[3] : $next + (int) $matches[3] - 1;
+
+        return '' === $matches[1] ? (string) $number : '\\g{'.$number.'}';
+    }
+
+    /**
+     * The groups of the tree being printed, as PCRE numbers them.
+     */
+    protected function groupIndex(): ?GroupIndex
+    {
+        return null === $this->root ? null : $this->groupIndex ??= GroupIndex::of($this->root);
+    }
+
+    /**
+     * Refuse a group name the target cannot take: under u PCRE names a
+     * group with any letter or decimal digit, where the target takes an
+     * identifier, which leaves some of those letters out.
+     *
+     * @param list<int> $nowhere code points the target takes nowhere in a name
+     * @param list<int> $first   code points it takes in a name, but not first
+     *
+     * @throws TranspileException
+     */
+    protected function refuseAGroupName(GroupNode $node, string $target, array $nowhere, array $first = []): void
+    {
+        if (null === $node->name || 1 !== LibraryPcre::match('/[^\x00-\x7F]/', $node->name)) {
+            return;
+        }
+
+        foreach (mb_str_split($node->name, 1, 'UTF-8') as $at => $character) {
+            $codePoint = mb_ord($character, 'UTF-8');
+            $starts = 0 === $at && \in_array($codePoint, $first, true);
+            if ($starts || \in_array($codePoint, $nowhere, true)) {
+                $this->unsupported(\sprintf('%s names a group with an identifier, which "%s" is not: U+%04X cannot %s one.', $target, $node->name, $codePoint, $starts ? 'start' : 'stand in'), $node);
+            }
         }
     }
 

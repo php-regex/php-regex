@@ -37,13 +37,15 @@ final class ToolResult
     /**
      * A success: the text, and the document the CLI prints for the same
      * question, its strings spelled as the CLI spells them (an invalid byte
-     * as \xNN).
+     * as \xNN). The text travels as JSON too, which holds UTF-8 only: it is
+     * spelled the same way, as a layout that puts the two bytes of a
+     * character on two lines leaves it.
      *
      * @param array<string, mixed> $document
      */
     public static function document(string $text, array $document): self
     {
-        return new self($text, self::asCliDocument($document), false);
+        return new self(JsonDocument::spellInvalidBytes($text), self::asCliDocument($document), false);
     }
 
     /**
@@ -58,7 +60,7 @@ final class ToolResult
             $envelope['validation'] = $validation;
         }
 
-        return new self($message, self::asCliDocument($envelope), true);
+        return new self(JsonDocument::spellInvalidBytes($message), self::asCliDocument($envelope), true);
     }
 
     /**

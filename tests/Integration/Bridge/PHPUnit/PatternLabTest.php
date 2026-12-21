@@ -15,6 +15,8 @@ namespace PHPRegex\Tests\Integration\Bridge\PHPUnit;
 
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\PHPUnit\PatternLab;
+use PHPRegex\Tests\Support\ProcessPipes;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -140,16 +142,137 @@ final class PatternLabTest extends TestCase
     }
 
     /**
-     * A run of bytes 0x80 to 0xBF is no UTF-8: the cut steps back three
-     * bytes at most, as far as a character's continuation goes, and the
-     * message keeps the rest of the subject.
+     * A run of bytes 0x80 to 0xBF is no UTF-8: each byte is written as
+     * "\x80", and the cut never falls inside one.
      */
     #[Test]
-    public function test_export_keeps_a_long_run_of_continuation_bytes(): void
+    public function test_export_escapes_a_long_run_of_continuation_bytes(): void
     {
         $export = PatternLab::export(str_repeat("\x80", 10000));
 
-        $this->assertSame("'".str_repeat("\x80", 8185).'…', $export);
+        $this->assertSame("'".str_repeat('\x80', 2047).'…', $export);
+    }
+
+    /**
+     * What a reader cannot see is written as an escape: the C0 controls, DEL
+     * and every byte that is no UTF-8. Valid UTF-8 stays as it is, and a
+     * backslash is doubled, so "\\n" written out is no newline.
+     */
+    #[Test]
+    #[DataProvider('provideInvisibleBytes')]
+    public function test_export_escapes_what_a_reader_cannot_see(string $value, string $expected): void
+    {
+        $this->assertSame($expected, PatternLab::export($value));
+    }
+
+    /**
+     * @return iterable<string, array{value: string, expected: string}>
+     */
+    public static function provideInvisibleBytes(): iterable
+    {
+        yield 'NUL' => ['value' => "x\0z", 'expected' => "'x\\0z'"];
+        yield 'tab' => ['value' => "a\tb", 'expected' => "'a\\tb'"];
+        yield 'newline and carriage return' => ['value' => "a\r\nb", 'expected' => "'a\\r\\nb'"];
+        yield 'other C0 controls and DEL' => ['value' => "\x01\x1B\x7F", 'expected' => "'\\x01\\x1B\\x7F'"];
+        yield 'a byte that is no UTF-8' => ['value' => "a\xFF", 'expected' => "'a\\xFF'"];
+        yield 'a cut UTF-8 sequence' => ['value' => "\xE2\x82", 'expected' => "'\\xE2\\x82'"];
+        yield 'an overlong form' => ['value' => "\xC0\x80\xE0\x80\x80", 'expected' => "'\\xC0\\x80\\xE0\\x80\\x80'"];
+        yield 'a surrogate' => ['value' => "\xED\xA0\x80", 'expected' => "'\\xED\\xA0\\x80'"];
+        yield 'past the last code point' => ['value' => "\xF4\x90\x80\x80", 'expected' => "'\\xF4\\x90\\x80\\x80'"];
+        yield 'a four-byte sequence cut short' => ['value' => "\xF0\x9F\x98a", 'expected' => "'\\xF0\\x9F\\x98a'"];
+        yield 'valid UTF-8 stays' => ['value' => "é€\u{1F600}\u{85}", 'expected' => "'é€\u{1F600}\u{85}'"];
+        yield 'a written backslash is no escape' => ['value' => 'a\nb', 'expected' => "'a\\\\nb'"];
+    }
+
+    /**
+     * The cut keeps a doubled backslash and an escaped quote whole: the two
+     * bytes left after the NUL escapes take the "x" only, never "x\" alone.
+     */
+    #[Test]
+    #[DataProvider('provideEscapesAtTheCut')]
+    public function test_export_keeps_a_backslash_or_quote_escape_whole_at_the_cut(string $value, string $expected): void
+    {
+        $this->assertSame($expected, PatternLab::export($value));
+    }
+
+    /**
+     * @return iterable<string, array{value: string, expected: string}>
+     */
+    public static function provideEscapesAtTheCut(): iterable
+    {
+        yield 'a backslash' => ['value' => str_repeat("\0", 4093).'x\\', 'expected' => "'".str_repeat('\0', 4093).'x…'];
+        yield 'a quote' => ['value' => str_repeat("\0", 4093)."x'", 'expected' => "'".str_repeat('\0', 4093).'x…'];
+        yield 'a backslash that fits' => ['value' => str_repeat("\0", 4092).'\\', 'expected' => "'".str_repeat('\0', 4092)."\\\\'"];
+    }
+
+    /**
+     * Visible text is told from bytes a reader cannot see without changing
+     * any setting: with ini_set() disabled, "abé" is still written as it is.
+     */
+    #[Test]
+    public function test_export_reads_visible_text_where_ini_set_is_disabled(): void
+    {
+        $script = 'require '.var_export(\dirname(__DIR__, 4).'/vendor/autoload.php', true).';'
+            .'echo json_encode([function_exists("ini_set"), \PHPRegex\PHPUnit\PatternLab::export("ab\u{e9}\0")]);';
+        $process = proc_open(
+            [\PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'auto_prepend_file=', '-d', 'disable_functions=ini_set', '-r', $script],
+            ProcessPipes::descriptors(),
+            $pipes,
+        );
+        $this->assertIsResource($process);
+        [$output, $errors] = ProcessPipes::drain($pipes);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $this->assertSame(0, proc_close($process), $errors.$output);
+
+        $this->assertSame([false, "'abé\\0'"], json_decode($output, true), $errors.$output);
+    }
+
+    /**
+     * The visible runs are read under PHP's default limits: a suite that
+     * runs with a small backtrack limit still reads "abc" as written, not as
+     * escapes.
+     */
+    #[Test]
+    public function test_export_reads_a_visible_run_under_a_small_backtrack_limit(): void
+    {
+        $jit = (string) \ini_get('pcre.jit');
+        $backtrackLimit = (string) \ini_get('pcre.backtrack_limit');
+        ini_set('pcre.jit', '0');
+        ini_set('pcre.backtrack_limit', '1');
+
+        try {
+            // The oracle: the run is no answer under that limit.
+            $this->assertFalse(preg_match('/\G(?:[\x20-\x7E])++/', 'abc'));
+            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+
+            $export = PatternLab::export('abc');
+        } finally {
+            ini_set('pcre.jit', $jit);
+            ini_set('pcre.backtrack_limit', $backtrackLimit);
+        }
+
+        $this->assertSame("'abc'", $export);
+    }
+
+    /**
+     * Two subjects the engine tells apart are never printed alike, nor with
+     * a byte the reader cannot see.
+     */
+    #[Test]
+    public function test_export_tells_apart_subjects_differing_by_an_invisible_byte(): void
+    {
+        $this->assertSame(1, preg_match('/^x\0z$/', "x\0z"));
+        $this->assertSame(0, preg_match('/^x\0z$/', 'x z'));
+        $this->assertSame(0, preg_match('/^x\0z$/', 'x\0z'));
+
+        $exports = array_map(PatternLab::export(...), ["x\0z", 'x z', 'x\0z', "a\tb", 'a b', "a\xA0b"]);
+
+        $this->assertSame($exports, array_values(array_unique($exports)));
+        foreach ($exports as $export) {
+            $this->assertTrue(mb_check_encoding($export, 'UTF-8'));
+            $this->assertDoesNotMatchRegularExpression('/[\x00-\x1F\x7F]/', $export);
+        }
     }
 
     /**

@@ -568,8 +568,16 @@ The rule reads static calls only. An assertion called on the test case,
 `assertMatchesRegularExpression()` function, `new Regex(...)` and
 `#[Assert\Regex(...)]` of the `symfony-validator` preset, `new RegexIterator()`
 and `filter_var()` are read by `regex lint`, not by the extension (see the
-[extraction coverage](../reference/extraction-coverage.md)). Nette's
-`utf8: true` is not applied: the pattern is judged without the `u` it adds.
+[extraction coverage](../reference/extraction-coverage.md)).
+
+Nette's `utf8: true`, by name or in its place, appends `u` to the pattern, and
+the pattern is judged with it, as `regex lint` reads it:
+`Strings::match($s, "/a\xff/", utf8: true)` is reported (`regexp.pattern`, the
+engine refuses the byte under `u`), `Strings::match($s, '/\x{100}/', utf8: true)`
+is not. A `utf8` whose type is neither `true` nor `false` leaves the pattern
+unjudged. Such a call is this rule's alone: the rule reading the parameters
+marked `#[Language('RegExp')]` leaves it, as it would judge it without the
+`u`.
 
 A `phpVersion` or `pcreVersion` that names no release, or a `locale` this
 machine cannot set, stops the analysis when it starts, not on the first file.
@@ -594,7 +602,7 @@ custom wiring, reads them in any case.
 | `regex.lint.redos` | a pattern at or above the ReDoS threshold; the severity is in the tip |
 | `regex.lint.redos.search` | a pattern whose one attempt is proven linear and whose unanchored search is quadratic in PCRE2's interpreter, at the ReDoS threshold `medium` or below |
 | `regex.optimization` | a pattern with a shorter equivalent |
-| `regex.trivialMatch` | a `preg_match($pattern, $subject)` a string function answers alike, `str_starts_with()` for `/^https:/`, proven by the automata; with `optimizations` on |
+| `regex.trivialMatch` | a `preg_match($pattern, $subject)` a string function answers alike, `str_starts_with()` for `/^https:/`, proven by the automata; with `optimizations` on, for a subject PHPStan knows to be a string, and naming `str_contains()`, `str_starts_with()` or `str_ends_with()` only for PHP 8.0 and later |
 | `regex.lint.<rule>` | a lint rule, as `regex.lint.flag.useless.i` |
 | `regex.lint.complexity` | a pattern whose complexity score reaches `checks.complexity.threshold`; with `complexity` on |
 

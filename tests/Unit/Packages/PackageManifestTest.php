@@ -198,6 +198,8 @@ final class PackageManifestTest extends TestCase
             'Linter\Extraction\TargetMarker', 'Linter\Extraction\TargetMarkers',
             'Linter\Extraction\TokenBasedExtractionStrategy', 'Linter\RedosVerdict',
             'Linter\Rule\InvisibleCharacterRule', 'Linter\Rule\RuleCatalog', 'Linter\Rule\RuleId', 'Parser\Text\Ascii', 'Parser\Text\Path', 'Parser\Engine\IniFlag',
+            // The modifiers a call adds are read one byte at a time.
+            'Parser\Text\Bytes',
             'Parser\Engine\LibraryPcre',
             // A hover, a diagnostic or a fix quoting bytes that are no
             // UTF-8 spells them as the JSON reports do, so the answer
@@ -226,6 +228,9 @@ final class PackageManifestTest extends TestCase
             'Toolkit\Report\ConsoleReportFormatter', 'Toolkit\Report\JsonReportFormatter', 'Toolkit\Report\SectionedReport',
             'Toolkit\Routing\RouteConflictAnalyzer', 'Toolkit\Routing\RouteConflictSection', 'Toolkit\Routing\RouteDefinition',
             'Toolkit\Routing\RouteTable',
+            // regex:routes --show-constraints prints a constraint as the
+            // Symfony reports print a pattern.
+            'Toolkit\Report\ReportMarkup',
             // A php_version of another type is refused in lint's words,
             // naming the Composer constraint it takes.
             'Linter\Config\TargetSpec',
@@ -303,6 +308,9 @@ final class PackageManifestTest extends TestCase
             'Linter\Extraction\PatternAttributeScanner', 'Linter\Extraction\PregFunctions', 'Linter\Rule\RuleCatalog',
             // The words of a ReDoS finding, which the Psalm plugin gives too.
             'Linter\RedosFinding',
+            // The PHP release from which a trivial match is named against the
+            // string functions.
+            'Parser\PhpVersionGates',
             // A ReDoS finding is reported under the ids the lint gives it.
             'Linter\RedosVerdict',
             // phpRegex.phpVersion takes a Composer constraint or {min, max}:
@@ -400,6 +408,9 @@ final class PackageManifestTest extends TestCase
             // The report of the route conflicts is written in lint's console
             // layout, and a route regex is read under the running PCRE.
             'Linter\Console\ConsoleWriter', 'Parser\Engine\LibraryPcre',
+            // A report's text is escaped as lint's, printed as written by
+            // every release of symfony/console.
+            'Linter\Formatter\TagMarkup',
         ],
         'Transpiler' => [
             'Parser\Exception\Snippet', 'Parser\Hir\CharSet', 'Parser\Hir\ClassSetProvider',
@@ -419,6 +430,9 @@ final class PackageManifestTest extends TestCase
             // The possessive quantifiers and the atomic groups that commit
             // to nothing, which the JavaScript printer prints plain.
             'Parser\Analysis\InertCommitments',
+            // The group a relative reference or a condition stands for,
+            // numbered as PCRE numbers it.
+            'Parser\Analysis\GroupIndex',
         ],
     ];
 

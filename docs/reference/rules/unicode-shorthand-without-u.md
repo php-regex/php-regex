@@ -13,6 +13,8 @@ rule_ids:
 
 **When it triggers:** A `\w`, `\d`, `\s` or one of their negations runs without `/u`: each matches ASCII only, so `é` is no `\w` match. A style rule: turn it on with `"unicode.shorthandWithoutU": true` under `checks.lint.rules`, or `--enable-rule=unicode.shorthandWithoutU` on the command line.
 
+What turns Unicode on for a shorthand is UCP, which `/u` sets, and so does a pattern that opens with `(*UCP)`: there `\w` and `\s` read a byte past ASCII as the character it is, `/(*UCP)\w/` matches `"\xE9"`, and the rule stays silent. No such byte is a decimal digit, so `\d` is still reported under `(*UCP)` until `(*UTF)` joins it. `(*UTF)` alone does not set UCP: `/(*UTF)\w/` does not match `é`, and is reported.
+
 **Example** (real `regex lint` output):
 ```
       → /\w+/

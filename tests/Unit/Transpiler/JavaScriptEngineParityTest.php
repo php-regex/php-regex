@@ -173,6 +173,21 @@ final class JavaScriptEngineParityTest extends TestCase
         yield 'a group once in a lookbehind' => ['pattern' => '/(?<=(a){1})b/', 'literal' => '/(?<=(a){1})b/', 'subject' => 'ab', 'spans' => [[1, 2], [0, 1]]];
         yield 'a group beside a count in a lookbehind' => ['pattern' => '/(?<=(a)b{2})c/', 'literal' => '/(?<=(a)b{2})c/', 'subject' => 'abbc', 'spans' => [[3, 4], [0, 1]]];
         yield 'a group of one character under u in a lookbehind' => ['pattern' => '/(?<=(é|a))b/u', 'literal' => '/(?<=(é|a))b/u', 'subject' => 'éb', 'spans' => [[2, 3], [0, 2]]];
+        // A regex literal ends at a line terminator, U+2028 and U+2029
+        // included: a literal writes them as escapes, which every flag reads.
+        yield 'a line separator written as it is' => ['pattern' => "/a\u{2028}b/u", 'literal' => '/a\u2028b/u', 'subject' => "a\u{2028}b", 'spans' => [[0, 5]]];
+        yield 'a paragraph separator in a class' => ['pattern' => "/[x\u{2029}]+/u", 'literal' => '/[x\u2029]+/u', 'subject' => "\u{2029}x", 'spans' => [[0, 4]]];
+        // "//" opens a comment, not a regex literal: an empty pattern is
+        // written "(?:)", as RegExp's source spells it.
+        yield 'an empty pattern' => ['pattern' => '//', 'literal' => '/(?:)/', 'subject' => 'a', 'spans' => [[0, 0]]];
+        yield 'a pattern of a comment alone' => ['pattern' => '/(?#c)/u', 'literal' => '/(?:)/u', 'subject' => 'a', 'spans' => [[0, 0]]];
+        // A relative reference names a group by its distance: "-1" is the
+        // last group opened before it. JavaScript numbers it.
+        yield 'a relative reference' => ['pattern' => '/(a)\g{-1}/', 'literal' => '/(a)\1/', 'subject' => 'xaa', 'spans' => [[1, 3], [1, 2]]];
+        yield 'a relative reference without braces' => ['pattern' => '/(a)(b)\g-2/', 'literal' => '/(a)(b)\1/', 'subject' => 'aba', 'spans' => [[0, 3], [0, 1], [1, 2]]];
+        yield 'a relative reference to a named group' => ['pattern' => '/(?<n>a)(b)\g{-2}/u', 'literal' => '/(?<n>a)(b)\1/u', 'subject' => 'aba', 'spans' => [[0, 3], [0, 1], [1, 2]]];
+        yield 'a relative reference inside a later group' => ['pattern' => '/(a)(b)((c)\g{-3})/', 'literal' => '/(a)(b)((c)\2)/', 'subject' => 'abcb', 'spans' => [[0, 4], [0, 1], [1, 2], [2, 4], [2, 3]]];
+        yield 'a relative reference before a digit' => ['pattern' => '/(a)\g{-1}0/', 'literal' => '/(a)(?:\1)0/', 'subject' => 'aa0', 'spans' => [[0, 3], [0, 1]]];
     }
 
     /**
@@ -198,6 +213,20 @@ final class JavaScriptEngineParityTest extends TestCase
      */
     public static function provideRefusedPatterns(): iterable
     {
+        // A relative reference is read with the number it stands for, and
+        // refused as that number would be.
+        yield 'a relative reference to a group that may be unset' => [
+            'pattern' => '/(a)?\g{-1}b/', 'message' => 'A backreference to a group that may not have matched cannot be carried into JavaScript',
+            'subject' => 'b', 'spans' => null, 'javaScript' => 'matches "b": a reference to an unset group matches the empty string',
+        ];
+        yield 'a forward relative reference' => [
+            'pattern' => '/(?:\g{+1}b|(a))+/', 'message' => 'A backreference to a group that may not have matched cannot be carried into JavaScript',
+            'subject' => 'b', 'spans' => null, 'javaScript' => 'matches "b": the group has not matched when the reference is read',
+        ];
+        yield 'a relative reference in a lookbehind to its group' => [
+            'pattern' => '/(?<=(a)\g{-1})b/', 'message' => 'A backreference to a group of the same lookbehind cannot be carried into JavaScript',
+            'subject' => 'ab', 'spans' => null, 'javaScript' => 'matches "b": right to left, the reference is read before its group',
+        ];
         yield 'a reference to a group that may be unset' => [
             'pattern' => '/(a)|b\1/', 'message' => 'A backreference to a group that may not have matched cannot be carried into JavaScript',
             'subject' => 'b', 'spans' => null, 'javaScript' => 'matches "b": a reference to an unset group matches the empty string',

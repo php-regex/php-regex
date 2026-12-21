@@ -238,6 +238,25 @@ past `^` (but under `m`), `$`, lookarounds and groups of nothing else, as `/(?=A
 `/^(?=(?>a+)-)a+-$/`, sets that one, and is read. `(*NO_START_OPT)` turns the search off,
 and the pattern is read.
 
+Without `u`, PCRE2 looks for the first byte of a match, and for the last byte a match must
+hold, in either case below 0xFF only: it looks for the byte 0xFF in its own case, whatever
+other case the tables of the locale give it. Under ru_RU.KOI8-R, whose tables pair 0xFF
+with 0xDF, `/\xFF/i` finds nothing in `"\xDF"` without the JIT and finds it with the JIT,
+and `/a\xFF/i` finds nothing in `"a\xDF"` with either; fr_FR.ISO8859-15 pairs 0xFF with
+0xBE. The engine again finds fewer matches than the pattern says, so for a target whose
+tables give 0xFF another case, a pattern that reads 0xFF and that case as one character,
+under `i` or as the class `[\xFF\xDF]`, is answered as above: `intersection()` still
+answers that two patterns have no string in common, and `subsetOf()` that its strings are
+all another's, and `equivalent()`, `language()`, `compile()`, `acceptsPrefix()` and
+`matchEquivalent()` refuse it. Where 0xFF stands is not read: `/a\xFFb/i`, which looks for
+`a` and `b`, is refused too. A class that holds a third byte, `[\xFF\xDFa]`, is read.
+PCRE2 compiles a class of a byte and its other case, in that order, as the byte read
+caselessly: `[\xFF\xDF]` looks for 0xFF alone, and `[\xDF\xFF]`, the same set, for 0xDF
+in either case, so `/a[\xFF\xDF]/` finds nothing in `"a\xDF"` where `/a[\xDF\xFF]/` finds
+it. For such a target `readAlike()`, `rewritesAlikeInPlace()` and `runsOfEveryCall()`
+prove nothing of a pattern that names the byte 0xFF, however it is written, and the
+pattern is kept as written.
+
 A lookaround is read, and never run. Two patterns that hold one write the same `$matches`
 when the solver builds one automaton for both, the lookaround and its body included:
 `/(?=x)[0-9]/` and `/(?=x)\d/`, or `/(?<=x)a{2}/` and `/(?<=x)aa/`. Two patterns it builds
@@ -706,6 +725,7 @@ verbatim:
 | under `(*CRLF)`, a dot without `/s` or `\N` inside a lookaround | `Under (*CRLF) the dot reads a "\r" alone but not one before a "\n", which the automata solver does not read inside a lookaround.` |
 | a search under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` that may find a match only from between a `\r` and a `\n` | `A search under (*CRLF), (*ANYCRLF) or (*ANY) may skip a match that starts between "\r" and "\n", which the solvers do not read.` |
 | a lookahead opening the pattern on a character the pattern requires again, for a target before PCRE2 10.45, or in the other case, for any target: `(?=a)b?a`, `(?=a)b?A` under `i`; an empty intersection, and a subset of which it is the left side, are still answered | `PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; and it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a", which the automata solver does not read.` |
+| without `u`, for a target whose tables give the byte 0xFF another case, as ru_RU.KOI8-R and fr_FR.ISO8859-15 do, 0xFF and that case read as one character: `\xFF` under `i`, `[\xFF\xDF]`; an empty intersection, and a subset of which it is the left side, are still answered | `Without "u", PCRE2 looks for the byte 0xFF in its own case alone where a match starts with it or must hold it, though the tables of the target's locale give it another case: "/\xFF/i" finds no "\xDF" under ru_RU.KOI8-R without the JIT, and "/a\xFF/i" none in "a\xDF" with it, which the solvers do not read.` |
 | `(*NOTEMPTY)` or `(*NOTEMPTY_ATSTART)`, which PHP's JIT ignores | `(*NOTEMPTY) and (*NOTEMPTY_ATSTART) refuse an empty match without the JIT and are ignored with it, which the automata solver does not read.` |
 | the flag `A`                               | `Unsupported regex flags for automata: A.` (the pattern's own flags, in order) |
 
@@ -831,6 +851,14 @@ limit it gives up and leaves the answer to the eager search, which reads the
 patterns under its own limits: the answer is the eager one's, and so is a
 refusal. For a pattern read as UTF-8 beside one read as bytes, the search is
 the eager one.
+
+Where the eager search gives up past a limit too, `equivalent()` asks the
+product of the NFAs whether the two patterns have a string in common. Two that
+have none differ by the shortest string of each, which the product finds
+without a DFA: matched whole, `/[ab]*a[ab]{25}/` and `/[ab]*b[ab]{25}/`,
+whose DFA passes the 10,000-state limit, differ on 26 `a` and on `b` before
+25 `a`. Two patterns that meet are refused as before, as these two are when
+searched.
 
 A DFA cache does not choose the search: the lazy one runs first with a cache
 as without one, and the eager one, when it runs, reads its DFAs from the cache
@@ -1066,3 +1094,10 @@ Use this to surface safe failure messages in CI or tooling.
   `U+D800`-`U+DFFF`; without `/u` the alphabet is the 256 bytes, and a
   multi-byte subject is read byte by byte, as the engine does without `/u`.
 - Partial matching is modeled as **Σ\* L Σ\***; an anchor reads where it stands.
+- A language holds every string a pattern matches however long the engine
+  takes to find it: the match limits, `(*LIMIT_MATCH=…)`, `(*LIMIT_DEPTH=…)`,
+  `(*LIMIT_HEAP=…)`, `pcre.backtrack_limit` and `pcre.recursion_limit`, are
+  not read. Where the engine runs out of one, `preg_match()` returns `false`
+  and `preg_last_error()` names the limit, neither a match nor its absence:
+  without the JIT, `/(*LIMIT_MATCH=10)(?:a|b)*c/` gives up on `"abab…abc"`,
+  and the solver answers it equivalent to `/(?:a|b)*c/`.

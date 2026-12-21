@@ -251,6 +251,59 @@ final class CompletionHandlerTest extends TestCase
     }
 
     /**
+     * A cursor past the end of a line stands at its end, as the protocol
+     * reads it: in a literal that goes on to the next line, what was typed
+     * before it ends with "(?" there, not with the line break after it.
+     */
+    #[Test]
+    public function test_completion_past_the_end_of_a_line_completes_at_its_end(): void
+    {
+        $line = "preg_match('/(?";
+        $this->documents->open('file:///a.php', "<?php\n".$line."\n:a)/x', \$s);\n");
+
+        $atTheEnd = $this->labelsAt(1, \strlen($line));
+        $pastTheEnd = $this->labelsAt(1, \strlen($line) + 40);
+
+        $this->assertContains('(?:...)', $atTheEnd);
+        $this->assertNotContains('\d', $atTheEnd, 'The group constructs alone.');
+        $this->assertSame($atTheEnd, $pastTheEnd);
+    }
+
+    /**
+     * The labels offered at a position of the open document.
+     *
+     * @return list<string>
+     */
+    private function labelsAt(int $line, int $character): array
+    {
+        $stream = fopen('php://memory', 'w+');
+        $this->assertIsResource($stream);
+
+        (new CompletionHandler(new Transport($stream), $this->documents))->handle(new Message(
+            jsonrpc: '2.0',
+            method: 'textDocument/completion',
+            id: 1,
+            params: ['textDocument' => ['uri' => 'file:///a.php'], 'position' => ['line' => $line, 'character' => $character]],
+        ));
+
+        rewind($stream);
+        $output = (string) stream_get_contents($stream);
+        $body = json_decode(substr($output, (int) strpos($output, "\r\n\r\n") + 4), true);
+        $this->assertIsArray($body);
+        $this->assertIsArray($body['result'] ?? null);
+        $this->assertIsArray($body['result']['items'] ?? null);
+
+        $labels = [];
+        foreach ($body['result']['items'] as $item) {
+            $this->assertIsArray($item);
+            $this->assertIsString($item['label'] ?? null);
+            $labels[] = $item['label'];
+        }
+
+        return $labels;
+    }
+
+    /**
      * @return list<string>
      */
     private function complete(string $pattern, int $typed): array
