@@ -6,6 +6,9 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex debug` shows a pattern between brackets closed by its closing
+   bracket: `{(a+)+$}` was shown as `{(a+)+${` above the caret under the
+   loop the attack pumps.
  * `regex graph` writes a label Graphviz and Mermaid read back as it is:
    the Dot form escapes the backslashes and the quotes in one pass, where a
    quote became `\\"` and `dot` refused the file; the Mermaid form keeps a
