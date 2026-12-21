@@ -23,6 +23,7 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Parser\Text\Bytes;
 
 /**
  * Detects \w, \d, \s shorthands that match only ASCII without the /u flag.
@@ -154,7 +155,7 @@ final class ShorthandWithoutURule extends AbstractLintRule
         }
 
         $type = Ascii::upper($node->value);
-        $letters = array_intersect(self::LETTERS, str_split($inline));
+        $letters = array_intersect(self::LETTERS, Bytes::split($inline));
         if ([] === $letters) {
             return 'a';
         }
