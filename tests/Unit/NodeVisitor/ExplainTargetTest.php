@@ -106,6 +106,7 @@ final class ExplainTargetTest extends TestCase
         yield 'an uppercase letter under i, 10.44' => ['pattern' => '/\p{Lu}/i', 'pcre' => '10.44', 'locale' => 'C', 'description' => 'An uppercase letter (category)'];
         yield 'an uppercase letter under i, 10.45' => ['pattern' => '/\p{Lu}/i', 'pcre' => '10.45', 'locale' => 'C', 'description' => self::CASED_LETTER];
         yield 'a lowercase letter under i, 10.44' => ['pattern' => '/\p{Ll}/iu', 'pcre' => '10.44', 'locale' => 'C', 'description' => 'A lowercase letter (category)'];
+        yield 'a titlecase letter under an inline i, 10.44' => ['pattern' => '/(?i)\p{Lt}/u', 'pcre' => '10.44', 'locale' => 'C', 'description' => 'A titlecase letter (category)'];
         yield 'a titlecase letter under an inline i, 10.45' => ['pattern' => '/(?i)\p{Lt}/u', 'pcre' => '10.45', 'locale' => 'C', 'description' => self::CASED_LETTER];
         yield 'no lowercase letter under i, 10.45' => ['pattern' => '/\P{Ll}/i', 'pcre' => '10.45', 'locale' => 'C', 'description' => self::NOT_A_CASED_LETTER];
         yield 'an uppercase letter once i is off, 10.45' => ['pattern' => '/(?i:a)(?-i)\p{Lu}/', 'pcre' => '10.45', 'locale' => 'C', 'description' => 'An uppercase letter (category)'];
