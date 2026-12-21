@@ -221,6 +221,44 @@ final class NearMissTest extends TestCase
     }
 
     /**
+     * A backtrack limit set lower than the share of each string leaves the
+     * other starts under the caller's limits, and their bytes are counted
+     * all the same: the limit does not bound them, as the engine counts
+     * none of the characters "a{100}" reads. Oracle: under a backtrack
+     * limit of 2, the interpreter matches the sample of a hundred thousand
+     * "a", and refuses one fewer from its 34,000th byte without an error,
+     * each of the 465 starts it tries there reading some 65,000 of them.
+     */
+    #[Test]
+    public function test_an_edit_whose_other_starts_may_read_too_much_is_given_up_on_under_a_low_backtrack_limit(): void
+    {
+        $limit = \ini_get('pcre.backtrack_limit');
+        ini_set('pcre.backtrack_limit', '2');
+
+        try {
+            $sample = preg_match('/(*NO_JIT)(?:a{100}){1000}/', str_repeat('a', 100000));
+            $edit = preg_match('/(*NO_JIT)(?:a{100}){1000}/', str_repeat('a', 99999), $matches, 0, 34000);
+            $error = preg_last_error();
+            $exception = null;
+
+            try {
+                $given = \strlen((new SampleGenerator(seed: 1))->generateNearMiss('/(?:a{100}){1000}/'));
+            } catch (SampleGenerationException $caught) {
+                $exception = $caught;
+                $given = null;
+            }
+        } finally {
+            ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
+        }
+
+        $this->assertSame([1, 0, \PREG_NO_ERROR], [$sample, $edit, $error]);
+        $this->assertNull($given, 'A near miss of that many bytes was given.');
+        $this->assertInstanceOf(SampleGenerationException::class, $exception);
+        $this->assertSame('No near miss of /(?:a{100}){1000}/ was found: the search of the other starts of 16 of the strings that were tried would read more than 1073741824 bytes.', $exception->getMessage());
+        $this->assertSame(ErrorCode::GenerateNoNearMiss, $exception->errorCode);
+    }
+
+    /**
      * A near miss asked for a length counts the same bytes: an edit of
      * a hundred thousand "a" refused where it starts is searched again from
      * each of the 34,466 starts that leave a match room, each reading up

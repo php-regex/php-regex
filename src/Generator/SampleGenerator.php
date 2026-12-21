@@ -3536,11 +3536,10 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private function edited(PreparedPattern $pattern, string $checked, string $text, bool $shared, int &$searched): PcreMatch
     {
+        // No share, where the caller's backtrack limit is lower, leaves the
+        // caller's limits: they do not bound the bytes a step reads, which
+        // are counted all the same.
         $share = $shared ? self::shareOfTheLimit($text) : null;
-        if ($shared && null === $share) {
-            return $this->matched($checked, $text);
-        }
-
         $first = $this->engine->match($checked.'A', $text);
         if (null === $first->matched && self::START_PAST_END === $first->error) {
             // The match stands, its start moved past its end by "\K".
