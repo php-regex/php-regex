@@ -2,39 +2,6 @@
 
 ## Before the tag
 
-- **Rule precision from the corpus log, a spec first**: sort the corpus
-  findings before narrowing anything.
-  - `flag.override` reports `(?i)…(?-i)` 76 times, an idiom that reads as
-    `(?i:…)`, and its hint says to remove an outer flag there is none of:
-    offer `(?i:…)`.
-  - `charclass.literalMetachar` reports 34 classes such as `[\s*/]`, most
-    of them meant, a few maybe not (`[,\s+]`).
-  - `charclass.redundant` and `charclass.duplicateChars` both report one
-    class, each a different element; the second says "duplicate" for an
-    element a shorthand covers (`\r` beside `\s`) and names the first only.
-  - `charclass.suspiciousRange` reads a range of two letters only: it
-    misses `+-^` in `[\w!#$&.+-^_]` (Adyen `HeaderSelector.php:123`), a
-    range over digits and capitals meant as three characters, where
-    `[ -~]` is meant.
-  - `anchor.alternationPrecedence` leaves alone every alternation anchored on
-    one side per branch, to spare the trim idiom `/^\s+|\s+$/`, and so
-    misses `/^([12345]{1}\d{2})|([12345]{1}XX)$/` (swagger-php), which
-    matches `123abc` and `abc123XX`: the trim idiom repeats one piece in
-    both branches, this one does not.
-  - The rewrite a TIP shows keeps a flag the block calls useless: 166
-    blocks warn that `i` is useless and keep it (`#[^a-zA-Z0-9\-\_]#is`
-    gives `#[^a-zA-Z0-9\-\_]#i`), 10 for `D`, 4 for `x`.
-    `FlagRewrites::removeUselessFlags()` drops `s` and `m` only: drop a
-    flag on the verdict of the `flag.useless.*` rules, not a copy of it.
-    In `deptrac.yaml`, `Linter` depends on `Optimizer` and not the other
-    way around, so the linter either passes those flags in or the check
-    moves below both.
-  - A pattern under `x` on one line gets the diff of a layout, a `---`
-    between its `-` and `+` lines (10 single-line blocks, e.g.
-    `/.*Array\s\( (.*)\)/msx`): `ConsoleFormatter::isExtendedModePattern()`
-    reads the flag, not whether the pattern spans several lines.
-  - The rewrite escapes a hyphen that closes a class, `[a-zA-Z-]` into
-    `[a-zA-Z\-]` (php7mar `options.php:174`): longer, and nothing gained.
 - **A proven ReDoS names the part its attack pumps, a spec first**: the
   witness comes from the proof, the risky part and the hotspot offsets
   from the heuristics, which name the first loop of the shape — or
