@@ -341,7 +341,7 @@ final class RedosHeuristicShapesTest extends TestCase
      * one iteration is passed once the loop has matched, and the engine
      * never goes back into the loop: the first failure after it lands on
      * the verb and ends the attempt, or the whole match. The steps do not
-     * grow with the letters (start optimizations off, the JIT counting),
+     * grow with the letters (start optimizations off, in the interpreter and the JIT),
      * and the loop is no longer critical, as each is without the verb: an
      * alternation of one letter is safe, a run inside the loop keeps the
      * medium every unbounded run outside the model gets.
@@ -363,6 +363,17 @@ final class RedosHeuristicShapesTest extends TestCase
     public function test_a_verb_that_cuts_backtracking_right_after_a_loop_keeps_it_from_critical(string $pattern, RedosSeverity $severity): void
     {
         $without = (string) preg_replace('/\(\*(?:COMMIT|PRUNE|SKIP(?::n)?)\)/', '', $pattern);
+        // Oracle in the interpreter, which every build has.
+        $unoptimized = PcreInterpreter::pattern($pattern[0].'(*NO_START_OPT)'.substr($pattern, 1));
+        $short = self::steps($unoptimized, str_repeat('a', 8).'!:');
+        $long = self::steps($unoptimized, str_repeat('a', 16).'!:');
+        $this->assertLessThan(2 * $short, $long, 'Oracle: the interpreter ends the attempt at once.');
+
+        $unoptimized = PcreInterpreter::pattern($without[0].'(*NO_START_OPT)'.substr($without, 1));
+        $short = self::steps($unoptimized, str_repeat('a', 8).'!:');
+        $long = self::steps($unoptimized, str_repeat('a', 12).'!:');
+        $this->assertGreaterThan(8 * $short, $long, 'Oracle: without the verb the interpreter goes exponential.');
+
         if (true === \constant('PCRE_JIT_SUPPORT')) {
             $unoptimized = $pattern[0].'(*NO_START_OPT)'.substr($pattern, 1);
             $short = self::steps($unoptimized, str_repeat('a', 8).'!:', true);
@@ -617,23 +628,36 @@ final class RedosHeuristicShapesTest extends TestCase
      * thirty iterations, which the engine looks for in every way to split
      * the run before it gets to the verb. The engine goes exponential
      * (start optimizations off, the JIT counting): 765 -> 12 285 -> 196 605
-     * steps on 8 -> 12 -> 16 letters for the thirty iterations.
+     * steps on 8 -> 12 -> 16 letters for the thirty iterations. The
+     * interpreter goes exponential too (129 -> 2 049 -> 32 769), but for
+     * the skip to a name no mark sets: it ends that attempt at the skip,
+     * 5 steps whatever the letters, from PCRE2 10.39 to 10.50.
      *
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, interpreterGrows: bool}>
      */
     public static function provideLoopsBeforeAVerbThatCutsNothing(): iterable
     {
-        yield 'mark' => ['pattern' => '/^(?:\w+\s?)+(*MARK:n):/'];
-        yield 'skip to a name no mark sets' => ['pattern' => '/^(?:\w+\s?)+(*SKIP:n):/'];
-        yield 'commit in a lookahead' => ['pattern' => '/^(?:\w+\s?)+(?=(*COMMIT)):/'];
-        yield 'commit past an assertion that may fail' => ['pattern' => '/^(?:\w+\s?)+(?<!a)(*COMMIT):/'];
-        yield 'commit after a loop needing thirty iterations' => ['pattern' => '/^(?:\w+\s?){30,}(*COMMIT):/'];
+        yield 'mark' => ['pattern' => '/^(?:\w+\s?)+(*MARK:n):/', 'interpreterGrows' => true];
+        yield 'skip to a name no mark sets' => ['pattern' => '/^(?:\w+\s?)+(*SKIP:n):/', 'interpreterGrows' => false];
+        yield 'commit in a lookahead' => ['pattern' => '/^(?:\w+\s?)+(?=(*COMMIT)):/', 'interpreterGrows' => true];
+        yield 'commit past an assertion that may fail' => ['pattern' => '/^(?:\w+\s?)+(?<!a)(*COMMIT):/', 'interpreterGrows' => true];
+        yield 'commit after a loop needing thirty iterations' => ['pattern' => '/^(?:\w+\s?){30,}(*COMMIT):/', 'interpreterGrows' => true];
     }
 
     #[Test]
     #[DataProvider('provideLoopsBeforeAVerbThatCutsNothing')]
-    public function test_a_verb_that_cuts_nothing_after_a_loop_leaves_it_critical(string $pattern): void
+    public function test_a_verb_that_cuts_nothing_after_a_loop_leaves_it_critical(string $pattern, bool $interpreterGrows): void
     {
+        // Oracle in the interpreter, which every build has.
+        $interpreted = PcreInterpreter::pattern($pattern[0].'(*NO_START_OPT)'.substr($pattern, 1));
+        $short = self::steps($interpreted, str_repeat('a', 8).'!:');
+        $long = self::steps($interpreted, str_repeat('a', 12).'!:');
+        if ($interpreterGrows) {
+            $this->assertGreaterThan(8 * $short, $long, 'Oracle: the interpreter goes exponential.');
+        } else {
+            $this->assertSame($short, $long, 'Oracle: the interpreter ends the attempt at the skip.');
+        }
+
         if (true === \constant('PCRE_JIT_SUPPORT')) {
             $unoptimized = $pattern[0].'(*NO_START_OPT)'.substr($pattern, 1);
             $short = self::steps($unoptimized, str_repeat('a', 8).'!:', true);
