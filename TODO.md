@@ -2,13 +2,6 @@
 
 ## Before the tag
 
-- **`regex:lint` walks a linked repository whole**: the declaration walk
-  follows a package Composer links from a path repository, so in the demo
-  applications, whose `vendor/php-regex/php-regex` links the repository
-  root, it reads 651,789 files (the repository's `vendor/`,
-  `tools/*/vendor/` and corpus included) before it lints `app/`. Skip the
-  `vendor/` of a linked package, whose dependencies Composer installs in
-  the application's own `vendor/`.
 - **Rule precision from the corpus log, a spec first**: sort the corpus
   findings before narrowing anything.
   - `flag.override` reports `(?i)…(?-i)` 76 times, an idiom that reads as
