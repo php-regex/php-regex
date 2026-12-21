@@ -24,6 +24,7 @@ use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\TestUtils\FileUri;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -192,6 +193,19 @@ final class ServerEveryMatchSearchCostTest extends TestCase
     }
 
     /**
+     * A pattern the Regex the server was started with ignores has no
+     * search cost from an offset either, as it has no verdict.
+     */
+    #[Test]
+    public function test_the_search_cost_from_an_offset_is_not_published_for_a_pattern_the_regex_ignores(): void
+    {
+        $code = "preg_match('/^\\s*|\\s+\$/', \$s, \$m, 0, \$offset);";
+        $this->assertContains(self::SEARCH, array_column($this->diagnostics($code, Regex::create()), 'code'));
+
+        $this->assertNotContains(self::SEARCH, array_column($this->diagnostics($code, Regex::create(['redos_ignored_patterns' => ['/^\\s*|\\s+$/']])), 'code'));
+    }
+
+    /**
      * A pattern whose attempt is not linear has no search cost of its own
      * loop: the call that looks for every match publishes its verdict, as
      * one that stops at the first match does, and nothing more.
@@ -234,7 +248,7 @@ final class ServerEveryMatchSearchCostTest extends TestCase
     /**
      * @return list<array<mixed>>
      */
-    private function diagnostics(string $code): array
+    private function diagnostics(string $code, ?Regex $regex = null): array
     {
         ftruncate($this->output, 0);
         rewind($this->output);
@@ -255,7 +269,7 @@ final class ServerEveryMatchSearchCostTest extends TestCase
         }
         rewind($this->input);
 
-        (new Server(null, $this->input, transport: new Transport($this->output)))->run();
+        (new Server($regex, $this->input, transport: new Transport($this->output)))->run();
 
         rewind($this->output);
         $published = [];

@@ -818,9 +818,11 @@ final class TextDocumentHandler
 
         // preg_match() given an offset searches from past the subject's
         // start, and preg_match_all() runs its loop from there, where no
-        // cost of its loop from the start stands for it.
+        // cost of its loop from the start stands for it. A pattern the
+        // Regex ignores has no analysis, and no cost from an offset either.
+        $ignored = RedosProof::NotAnalyzed === $redos->proof && null === $redos->error;
         foreach ([PregFunctions::OFFSET_CALL, PregFunctions::OFFSET_LOOP] as $call) {
-            if (!\in_array($call, $everyMatch, true) || (PregFunctions::OFFSET_LOOP === $call && null !== $everyMatchCost)) {
+            if ($ignored || !\in_array($call, $everyMatch, true) || (PregFunctions::OFFSET_LOOP === $call && null !== $everyMatchCost)) {
                 continue;
             }
 
