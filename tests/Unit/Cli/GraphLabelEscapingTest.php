@@ -91,6 +91,7 @@ final class GraphLabelEscapingTest extends TestCase
             $this->assertStringNotContainsString('%%', $line);
             if (1 === preg_match('/\A {4}\d+ --> \d+ : (.*)\z/', $line, $match)) {
                 $this->assertDoesNotMatchRegularExpression('/;(?<!#\d\d;)/', $match[1], 'A ";" of the label ends the statement: '.$line);
+                $this->assertStringNotContainsString(':', $match[1], 'Mermaid 11 reads no ":" in a transition label: '.$line);
             }
         }
     }
@@ -102,10 +103,10 @@ final class GraphLabelEscapingTest extends TestCase
     {
         yield 'a semicolon' => ['pattern' => '/;/', 'subjects' => [';'], 'label' => '[#59;]'];
         yield 'a quote' => ['pattern' => '/"/', 'subjects' => ['"'], 'label' => '["]'];
-        yield 'a colon' => ['pattern' => '/:/', 'subjects' => [':'], 'label' => '[:]'];
+        yield 'a colon' => ['pattern' => '/:/', 'subjects' => [':'], 'label' => '[#58;]'];
         yield 'a hash' => ['pattern' => '/#/', 'subjects' => ['#'], 'label' => '[#35;]'];
         yield 'a percent sign' => ['pattern' => '/%/', 'subjects' => ['%'], 'label' => '[#37;]'];
-        yield 'a set of all of them' => ['pattern' => '/[#%;:"]/', 'subjects' => ['#', '%', ';', ':', '"'], 'label' => '["-#35;#37;:-#59;]'];
+        yield 'a set of all of them' => ['pattern' => '/[#%;:"]/', 'subjects' => ['#', '%', ';', ':', '"'], 'label' => '["-#35;#37;#58;-#59;]'];
     }
 
     private function nfaOf(string $pattern): Nfa

@@ -9,8 +9,9 @@ CHANGELOG
  * `regex graph` writes a label Graphviz and Mermaid read back as it is:
    the Dot form escapes the backslashes and the quotes in one pass, where a
    quote became `\\"` and `dot` refused the file; the Mermaid form keeps a
-   quote and a colon, where they became `'` and a space, and writes `;`, `#`
-   and `%` as `#59;`, `#35;` and `#37;`, where a `;` ended the transition.
+   quote, where it became `'`, and writes `:`, `;`, `#` and `%` as `#58;`,
+   `#59;`, `#35;` and `#37;`, where a colon became a space and a `;` ended
+   the transition.
  * `regex self-update` on a PHP that does not load the phar extension
    refuses as it does outside the phar, before it downloads anything,
    where it stopped on an unknown `Phar` class.
