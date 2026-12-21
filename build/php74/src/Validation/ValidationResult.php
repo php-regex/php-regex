@@ -21,32 +21,14 @@ use PHPRegex\Parser\Node\RegexNode;
  */
 final class ValidationResult implements \JsonSerializable
 {
-    /**
-     */
     public bool $isValid;
-    /**
-     */
     public ?string $error = null;
-    /**
-     */
     public int $complexityScore = 0;
-    /**
-     */
     public ?ValidationErrorCategory $category = null;
-    /**
-     */
     public ?int $offset = null;
-    /**
-     */
     public ?string $caretSnippet = null;
-    /**
-     */
     public ?string $hint = null;
-    /**
-     */
     public ?ErrorCode $errorCode = null;
-    /**
-     */
     public ?RegexNode $ast = null;
 
     /**

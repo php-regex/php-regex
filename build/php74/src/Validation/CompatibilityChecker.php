@@ -43,8 +43,6 @@ use PHPRegex\Parser\RegexParser;
  */
 final class CompatibilityChecker
 {
-    /**
-     */
     private ?RegexParser $base = null;
     private const OLDEST_RELEASE = 32;
 

@@ -33,8 +33,6 @@ final class ArrayCache implements ClearableCacheInterface
      * @var array<string, RegexNode>
      */
     private array $trees = [];
-    /**
-     */
     private int $maxEntries = 1024;
 
     /**

@@ -27,7 +27,7 @@ use PHPRegex\Parser\PcreFeature;
  * not be skipped, and the brackets decide which: "/a+(?:b)?+a/" finds
  * nothing in "aa" where "/a+b?+a/" finds it, and "/(?:a)+(?:b)?+a/" finds
  * "aa" where "/a+(?:b)?+a/" does not, with and without the JIT, from
- * PCRE2 10.34 to 10.49. An empty group the engine enters decides it as
+ * PCRE2 10.34 to 10.50. An empty group the engine enters decides it as
  * well: "/a+(?>(?:)|b)a/" finds "aa", "/a+(?>|b)a/" nothing. So do the
  * brackets beside a repeat PCRE2 makes possessive as if the byte 0xFF were
  * no word character, where the tables of the target may hold it in "\w":
@@ -59,15 +59,15 @@ final class PossessiveBrackets
     private static ?\WeakMap $madePossessive = null;
 
     /**
-     * Whether the calls of each pattern asked about run a repeat (see
-     * AutoPossession::repeatingPartsACallRuns()), whether it holds an
-     * atomic group the JIT of PCRE2 10.39 to 10.42 enters again (see
+     * Whether each pattern asked about holds an atomic group the JIT of
+     * PCRE2 10.39 to 10.42 enters again (see
      * AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing()),
      * and whether a group repeated no time in it moves where a match may
      * start (see ZeroRepeatReading::movesTheStart()), kept as long as its
-     * tree is: a rule asks at each group it would report.
+     * tree is: a rule asks at each group it would report. Whether its calls
+     * run a repeat depends on the target, and the context keeps it.
      *
-     * @var \WeakMap<NodeInterface, array{bool, bool, bool}>|null
+     * @var \WeakMap<NodeInterface, array{bool, bool}>|null
      */
     private static ?\WeakMap $readWhole = null;
 
@@ -128,7 +128,7 @@ final class PossessiveBrackets
      * whose calls run a repeat stays wherever it stands, as in
      * groupDecides(): "(?:a)" in "/(?:)(?:a)?(?<q>a+b)c(?&q)d/", which finds
      * "aabcabd" in "aabcaabcabd" with the JIT where
-     * "/(?:)a?(?<q>a+b)c(?&q)d/" finds nothing, from PCRE2 10.39 to 10.49.
+     * "/(?:)a?(?<q>a+b)c(?&q)d/" finds nothing, from PCRE2 10.39 to 10.50.
      * So does, for a target before 10.44, a group of a pattern that holds
      * an atomic group the JIT of 10.39 to 10.42 enters again: "(?:b)" in
      * "/(?>(?:b)*+..+|)b/", where that JIT finds "b" in "bbaa" without it.
@@ -171,8 +171,8 @@ final class PossessiveBrackets
     private static function engineReadsWhole(NodeInterface $pattern, LintContext $context): bool
     {
         self::$readWhole ??= new \WeakMap();
-        [$calls, $atomic, $start] = self::$readWhole[$pattern] ??= [[] !== AutoPossession::repeatingPartsACallRuns($pattern), AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($pattern), ZeroRepeatReading::movesTheStart($pattern)];
+        [$atomic, $start] = self::$readWhole[$pattern] ??= [AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($pattern), ZeroRepeatReading::movesTheStart($pattern)];
 
-        return $calls || $start || ($atomic && !$context->target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched));
+        return $start || $context->aCallRunsARepeat($pattern) || ($atomic && !$context->target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched));
     }
 }

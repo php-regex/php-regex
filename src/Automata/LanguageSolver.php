@@ -1228,7 +1228,7 @@ final class LanguageSolver
      * JIT misses matches of such a pattern that its interpreter, which the
      * match solver reads, finds, once an attempt that ran the call failed:
      * /(a++)c(?1)d/ finds nothing in "acacad" with the JIT, from PCRE2 10.34
-     * to 10.49, where the interpreter and /(a+)c(?1)d/ match "acad". The
+     * to 10.50, where the interpreter and /(a+)c(?1)d/ match "acad". The
      * possessive need give nothing back: no pattern of this shape is read.
      */
     private static function possessiveWhereACallRuns(string $pattern, RegexParser $parser): bool

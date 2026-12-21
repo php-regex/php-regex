@@ -33,15 +33,10 @@ final class PsrCacheAdapter implements ClearableCacheInterface
      * @var array<string, true>
      */
     private array $written = [];
-    /**
-     */
     private CacheItemPoolInterface $pool;
-    /**
-     */
     private string $prefix = 'regex_';
     /**
      * @var \Closure(string): mixed|null
-     *
      */
     private ?\Closure $keyFactory = null;
 

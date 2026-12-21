@@ -24,14 +24,8 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class ScriptRunNode extends AbstractNode
 {
-    /**
-     */
     public string $script;
-    /**
-     */
     public ?NodeInterface $content = null;
-    /**
-     */
     public bool $isAtomic = false;
 
     public function __construct(

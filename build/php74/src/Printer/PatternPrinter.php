@@ -361,11 +361,7 @@ final class PatternPrinter extends AbstractNodeVisitor
      * it, as comparing two patterns needs that form.
      */
     private bool $preserveSpelling = true;
-    /**
-     */
     private bool $pretty = false;
-    /**
-     */
     private bool $collapseExtendedComments = false;
 
     /**

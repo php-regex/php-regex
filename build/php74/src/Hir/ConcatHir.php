@@ -22,7 +22,6 @@ final class ConcatHir extends Hir
 {
     /**
      * @var list<Hir>
-     *
      */
     public array $parts;
 

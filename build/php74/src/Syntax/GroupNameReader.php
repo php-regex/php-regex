@@ -36,7 +36,6 @@ final class GroupNameReader
 {
     /**
      * The longest name the release read takes, in code units.
-     *
      */
     private int $maxNameLength;
 
@@ -44,7 +43,6 @@ final class GroupNameReader
      * Whether a name is read whole before its length is judged, as from
      * PCRE2 10.33, and one too long refused where it ends; before, at the
      * character that takes it past the limit.
-     *
      */
     private bool $readsWhole;
     /**
@@ -74,11 +72,7 @@ final class GroupNameReader
      * holds, or null when a name holds ASCII word characters only.
      */
     private ?PcreTarget $unicodeTables = null;
-    /**
-     */
     private TokenStream $stream;
-    /**
-     */
     private PcreTarget $target;
 
     /**

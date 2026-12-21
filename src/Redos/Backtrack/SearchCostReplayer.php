@@ -29,7 +29,7 @@ use PHPRegex\Redos\ConfirmationOptions;
  * the same characters but counts none of them. Only the steps are counted
  * so: where a search or an attempt matches is read of the pattern as PHP
  * runs it, auto-possession on, which may match otherwise: "/a+(?:b)?+a/"
- * finds nothing in "aa" on PCRE2 10.39 to 10.49, with the verb it finds
+ * finds nothing in "aa" on PCRE2 10.39 to 10.50, with the verb it finds
  * "aa".
  *
  * The witness replays when the search on it matches nowhere before the

@@ -34,8 +34,9 @@ use PHPRegex\Redos\Backtrack\WitnessReplayer;
 /**
  * Runs the pattern on inputs growing in length, through the engine: without
  * the JIT, a pattern holding "(*SKIP:NAME)" aside, which runs under the JIT
- * unless it holds a call returning groups on PCRE2 10.47 to 10.49, whose JIT
- * may write out of bounds there, under the limits of the options, the ini
+ * unless it holds a call returning groups on PCRE2 10.47 to 10.49, or a back
+ * reference repeated with a possessive count range on 10.48 and 10.49, whose
+ * JIT may write out of bounds there, under the limits of the options, the ini
  * left as it was found.
  *
  * An exponential verdict with a witness is replayed, in the call of
@@ -112,7 +113,9 @@ final class ConfirmationRunner implements ConfirmationRunnerInterface
         $tree = self::tree($regex);
         $required = null === $tree ? null : self::requiredCharacter($tree);
         // The JIT of PCRE2 10.47 to 10.49 may write out of bounds on a call
-        // that returns groups: the pattern runs without it there.
+        // that returns groups, and that of 10.48 and 10.49 on a back
+        // reference repeated with a possessive count range: the pattern
+        // runs without it there.
         $underTheJit = null !== $tree && self::skipsToAName($tree->pattern) && !PcreTarget::runtime()->jitMayWriteOutOfBounds($tree);
         $engine = $underTheJit ? PcreEngine::withJit() : $this->engine;
 

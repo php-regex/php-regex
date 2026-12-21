@@ -20,14 +20,8 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class UnicodePropNode extends AbstractNode
 {
-    /**
-     */
     public string $prop;
-    /**
-     */
     public bool $hasBraces;
-    /**
-     */
     public bool $isNegatedSyntax = false;
 
     public function __construct(

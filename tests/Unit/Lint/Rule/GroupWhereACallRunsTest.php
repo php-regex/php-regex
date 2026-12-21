@@ -79,10 +79,10 @@ final class GroupWhereACallRunsTest extends TestCase
      * at its end possessive with the JIT: "~x(?R)a|a*~" finds the empty
      * string in "xaa", where "~x(?R)a|(?:a)*~" finds "xaa". From 10.50 the
      * repeat is left as written (PCRE2#1034), and both find "xaa". The group
-     * is not reported on any release.
+     * is reported for a target of 10.50, and not for an older one.
      */
     #[Test]
-    public function test_a_group_at_the_end_of_a_pattern_that_calls_itself_whole_is_not_reported(): void
+    public function test_a_group_at_the_end_of_a_pattern_that_calls_itself_whole_is_reported_from_pcre2_10_50(): void
     {
         $pattern = '/x(?R)a|(?:a)*/';
         $without = '/x(?R)a|a*/';
@@ -97,7 +97,8 @@ final class GroupWhereACallRunsTest extends TestCase
             }
         }
 
-        $this->assertNotContains('(?:a)', self::reported($pattern, self::REDUNDANT));
+        $this->assertNotContains('(?:a)', self::reported($pattern, self::REDUNDANT, '10.49'));
+        $this->assertContains('(?:a)', self::reported($pattern, self::REDUNDANT, '10.50'));
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($without);
@@ -144,10 +145,10 @@ final class GroupWhereACallRunsTest extends TestCase
      *
      * @return list<string>
      */
-    private static function reported(string $pattern, string $id): array
+    private static function reported(string $pattern, string $id, ?string $pcre = null): array
     {
         $groups = [];
-        foreach (Regex::create(['cache' => null])->lint($pattern) as $violation) {
+        foreach (Regex::create(null === $pcre ? ['cache' => null] : ['cache' => null, 'php_version' => '8.4', 'pcre_version' => $pcre])->lint($pattern) as $violation) {
             if ($id === $violation->id && 1 === preg_match('/^(?:Redundant non-capturing group|Empty group) "(.+)"/', $violation->message, $quoted)) {
                 $groups[] = $quoted[1];
             }

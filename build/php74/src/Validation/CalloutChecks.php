@@ -31,14 +31,8 @@ use PHPRegex\Parser\Text\Bytes;
  */
 final class CalloutChecks
 {
-    /**
-     */
     private ?string $pattern = null;
-    /**
-     */
     private ?string $source = null;
-    /**
-     */
     private int $offset = 0;
 
     /**

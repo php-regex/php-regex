@@ -78,7 +78,8 @@ withdrew none of the rewrites. Turned off, the rewrites ship as the rewriter
 writes them, but one that adds a possessive quantifier or an atomic group,
 which is proven whatever the option says. A pattern where a call runs a repeat
 whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in
-the group it calls or anywhere when the pattern calls itself whole, is not
+the group it calls or anywhere when the pattern calls itself whole and the
+target is older than PCRE2 10.50, is not
 rewritten at all, whatever the options say, but for a useless `s` or `m`:
 PCRE2 compiles such a pattern by how all of it is written, and its JIT then
 misses matches its interpreter finds. `/(?:x){0}(a+b)c(?1)d/` keeps its zero

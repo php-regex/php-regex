@@ -25,48 +25,24 @@ namespace PHPRegex\Parser\Analysis;
  */
 final class CaptureGroupShape
 {
-    /**
-     */
     public int $number;
-    /**
-     */
     public ?string $name;
-    /**
-     */
     public Participation $participation;
-    /**
-     */
     public int $minLength;
-    /**
-     */
     public ?int $maxLength;
     /**
      * @var list<string>|null
-     *
      */
     public ?array $values;
-    /**
-     */
     public bool $nonFalsy = false;
-    /**
-     */
     public bool $digitsOnly = false;
-    /**
-     */
     public bool $decimalInt = false;
-    /**
-     */
     public bool $lowercase = false;
-    /**
-     */
     public bool $uppercase = false;
     /**
      * @var list<self>
-     *
      */
     public array $arms = [];
-    /**
-     */
     public bool $writtenUnset = false;
 
     /**

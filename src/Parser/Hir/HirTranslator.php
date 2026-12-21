@@ -517,11 +517,12 @@ final class HirTranslator
         }
 
         $atom = ClassSetProvider::spelledFor($atom, $this->target);
-        $set = null === $atom ? null : ClassSetProvider::query($atom, $this->unicode, $modifiers, $this->startVerbs, $this->unicodeFlag, $this->locale, $this->target?->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf));
+        $set = null === $atom ? null : ClassSetProvider::query($atom, $this->unicode, $modifiers, $this->startVerbs, $this->unicodeFlag, $this->locale, $this->target?->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf), $this->target?->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters));
         if (null === $set) {
             // PCRE refused the atom on its own, or gave up scanning it under
             // its limits, or the running engine has no name for a property
-            // of it as the target reads it: one character, of a set unknown.
+            // of it as the target reads it, or reads a case category under
+            // "i" otherwise: one character, of a set unknown.
             return $this->opaque($node, new Properties(1, 1, false, null, null, null, [], [], 0, false, false));
         }
 

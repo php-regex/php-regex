@@ -38,12 +38,10 @@ final class OtherCases
     private static array $tables = [];
     /**
      * @var array<int, int>
-     *
      */
     private array $otherCases;
     /**
      * @var list<int>
-     *
      */
     private array $codePoints;
 

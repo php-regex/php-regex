@@ -4,8 +4,27 @@ CHANGELOG
 2.0
 ---
 
+ * `DelimitedPattern` implements `\Stringable` on PHP 7.4 too, as on PHP 8:
+   the PHP 8.0 polyfill the package requires declares the interface there.
+ * On PHP 7.4, the analyses sort as PHP 8 does, keeping the order of the
+   items they rank alike: `CaptureShape::matchShape()` lists the types of a
+   group named `MARK` beside sixteen mark verbs in the original's order.
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The analyses read one character under `r` or the ASCII options as the
+   target does when the running PCRE2 is older than 10.43, which refuses
+   them: `Analysis\RequiredLiteralAnalyzer` finds `-` in `#$(?i)-#ur` for a
+   PCRE2 10.44 target on PHP 8.1 as on PHP 8.4, and the long s alone in
+   `/(?i)\x{17F}/ur`. A class of characters and ranges under `r` is read
+   from its members, on every engine: `/(?i)[\x{17F}]=/ur` requires `ſ=`
+   and `[^k]` takes the Kelvin sign. Any other class under `r` that holds
+   `k`, `s`, the long s or the Kelvin sign, or that negates anything, is
+   left unread.
+ * The analyses leave unread `\p{Lu}`, `\p{Ll}` and `\p{Lt}` under `i`, with
+   `r` or not, for a target on the other side of PCRE2 10.45 than the
+   running engine: 10.45 reads them caselessly as every cased letter. For
+   a PCRE2 10.50 target on PCRE2 10.44, `/(?i)(?=\p{Lt})A/u`, which finds
+   `A`, no longer reads as a pattern that matches nothing.
  * `PatternPrinter` writes a hyphen first or last in a class without a
    backslash, where it is a member as written: `normalized()` prints both
    `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a
@@ -98,6 +117,14 @@ CHANGELOG
    where 10.47 to 10.49 write `[0 => 'a', 1 => '', 'r' => '', 2 => '']`).
    Judged for 10.50, the capture shape of such a call holds no
    `writtenUnset` group.
+ * `PcreFeature::RepeatEndingAPatternThatCallsItselfKeptAsWritten` (10.50):
+   a repeat at the end of a pattern that calls itself whole is left as
+   written, and `/x(?R)a|a*/` finds `xaa` in `xaa`, where up to 10.49 it
+   found the empty string.
+ * `PcreFeature::JitSizesAPossessiveReferenceRange` (10.50): the JIT keeps
+   room for the count of a back reference repeated possessively with a
+   count range, as `\1{2,}+`, where 10.48 and 10.49 may leave it out and
+   write past their memory (advisory GHSA-q9x7-hgmq-fm6m).
  * `PcreFeature::AtomicGroupLeftOnceABranchMatched` (10.44): the JIT leaves
    an atomic group once a branch of it matched, and `/(?>b*+..+|)b/` finds
    nothing in `bbaa`, where the JIT of 10.39 to 10.42 entered the empty

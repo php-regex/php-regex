@@ -22,14 +22,8 @@ namespace PHPRegex\Parser\Hir;
  */
 final class LookHir extends Hir
 {
-    /**
-     */
     public Hir $body;
-    /**
-     */
     public LookKind $kind;
-    /**
-     */
     public bool $atomic = true;
 
     public function __construct(

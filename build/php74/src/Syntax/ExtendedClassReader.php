@@ -47,15 +47,10 @@ final class ExtendedClassReader
      */
     private array $operands = [];
     private int $operations = 0;
-    /**
-     */
     private int $length;
-    /**
-     */
     private string $pattern;
     /**
      * @var \Closure(string, int): NodeInterface
-     *
      */
     private \Closure $escape;
     /**
@@ -82,26 +77,17 @@ final class ExtendedClassReader
     }
     /**
      * @var \Closure(string, int): NodeInterface
-     *
      */
     private \Closure $class;
     /**
      * @var \Closure(LexerException|LimitException|ParserException, int, list<NodeInterface>): never
-     *
      */
     private \Closure $fail;
-    /**
-     */
     private PcreTarget $target;
-    /**
-     */
     private bool $utf = false;
-    /**
-     */
     private int $maxOperations = 1024;
     /**
      * @var \Closure(int, int): void|null
-     *
      */
     private ?\Closure $nest = null;
 

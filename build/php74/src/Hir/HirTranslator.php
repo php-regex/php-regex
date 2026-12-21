@@ -147,7 +147,6 @@ final class HirTranslator
     /**
      * The locale whose character tables the sets without /u are read
      * under, the target's; the one PHP compiles under when null.
-     *
      */
     private ?string $locale;
 
@@ -173,8 +172,6 @@ final class HirTranslator
      * dotless i, whatever the tables say, but where "r" holds.
      */
     private bool $turkishCasing = false;
-    /**
-     */
     private ?PcreTarget $target = null;
 
     /**
@@ -562,11 +559,12 @@ final class HirTranslator
         }
 
         $atom = ClassSetProvider::spelledFor($atom, $this->target);
-        $set = null === $atom ? null : ClassSetProvider::query($atom, $this->unicode, $modifiers, $this->startVerbs, $this->unicodeFlag, $this->locale, ($nullsafeVariable2 = $this->target) ? $nullsafeVariable2->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf()) : null);
+        $set = null === $atom ? null : ClassSetProvider::query($atom, $this->unicode, $modifiers, $this->startVerbs, $this->unicodeFlag, $this->locale, ($nullsafeVariable2 = $this->target) ? $nullsafeVariable2->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf()) : null, ($nullsafeVariable3 = $this->target) ? $nullsafeVariable3->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters()) : null);
         if (null === $set) {
             // PCRE refused the atom on its own, or gave up scanning it under
             // its limits, or the running engine has no name for a property
-            // of it as the target reads it: one character, of a set unknown.
+            // of it as the target reads it, or reads a case category under
+            // "i" otherwise: one character, of a set unknown.
             return $this->opaque($node, new Properties(1, 1, false, null, null, null, [], [], 0, false, false));
         }
 
@@ -688,12 +686,12 @@ final class HirTranslator
         if ([] !== $codePoints) {
             $flat[] = new LiteralHir($codePoints, $literalStart, $literalEnd);
         }
-        $matchSubject695 = \count($flat);
+        $matchSubject696 = \count($flat);
 
         switch (true) {
-            case 0 === $matchSubject695:
+            case 0 === $matchSubject696:
                 return new EmptyHir($start, $end);
-            case 1 === $matchSubject695:
+            case 1 === $matchSubject696:
                 return $flat[0];
             default:
                 return new ConcatHir($flat, $start, $end);

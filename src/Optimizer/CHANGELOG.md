@@ -6,6 +6,16 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * For a target of PCRE2 10.50 or later, a pattern that calls itself whole
+   is rewritten as any other by the `Modernizer` given that target, and by
+   the optimizer given `verifyWithAutomata: false`: 10.50 leaves a repeat
+   at its end as written
+   (`PcreFeature::RepeatEndingAPatternThatCallsItselfKeptAsWritten`), and
+   `/x(?R)a|(?:a)*/` becomes `/x(?R)a|a*/`, both finding `xaa` in `xaa`,
+   where up to 10.49 the second finds the empty string. The optimizer's
+   default options still keep it as written, as the automata cannot prove
+   a rewrite of a pattern that calls itself. A target before 10.50, or
+   none, keeps such a pattern as written.
  * `Optimizer::optimize()` takes, third, the flags the caller found the
    pattern does not read, as the linter's useless-flag rules judge them:
    each `i`, `m`, `s`, `x` or `D` given goes, and the pattern without them

@@ -31,7 +31,6 @@ final class CaptureLayout
 {
     /**
      * @var list<CaptureKey>
-     *
      */
     public array $keys;
     /**

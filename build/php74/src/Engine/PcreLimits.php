@@ -21,11 +21,7 @@ use PHPRegex\Parser\Exception\InvalidRegexOptionException;
  */
 final class PcreLimits
 {
-    /**
-     */
     public int $backtrackLimit;
-    /**
-     */
     public int $recursionLimit;
 
     /**

@@ -20,11 +20,7 @@ namespace PHPRegex\Parser\Engine;
  */
 final class PcreError
 {
-    /**
-     */
     public string $message;
-    /**
-     */
     public ?int $offset = null;
 
     /**

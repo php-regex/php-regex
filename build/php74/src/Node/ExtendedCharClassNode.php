@@ -22,11 +22,7 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class ExtendedCharClassNode extends AbstractNode
 {
-    /**
-     */
     public NodeInterface $expression;
-    /**
-     */
     public string $text = '';
 
     /**

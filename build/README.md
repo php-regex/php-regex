@@ -14,7 +14,9 @@ bash build/generate.sh
 
 1. `src/Parser` is copied and downgraded by Rector (`rector-downgrade.php`:
    the PHP 8.1 and 8.0 sets, which bring the code to 7.4 and keep its typed
-   properties; the enum rule is left out, step 4 writes the enums).
+   properties; the enum rule is left out, step 4 writes the enums, and so
+   is the one that drops `\Stringable`, which PHP 7.4 does not add to a
+   class with `__toString()` and the PHP 8.0 polyfill declares there).
 2. A second Rector pass (`rector-post.php`, rules in `rector/`) puts back
    what the downgrade loses:
    - `StrictSwitchRector`: each switch written from a match compares
@@ -27,7 +29,13 @@ bash build/generate.sh
      (`property-order.php` reads it), which reflection, `get_object_vars()`,
      `serialize()` and the structural fingerprint see;
    - `DowngradeLeftoversRector`: the `null;` statements and the
-     `iterator_to_array()` fallbacks of array spreads the twin does not need.
+     `iterator_to_array()` fallbacks of array spreads the twin does not need;
+   - `StableSortRector`: each `usort()` calls the twin's `StableSort`,
+     which keeps the order of the items the comparator ties, as PHP 8.0
+     does and PHP 7.4 does not; a `uasort()` or a `uksort()` stops the
+     build;
+   - `NamedArgumentLeftRector`: a named argument the downgrade leaves, on a
+     closure or a callable it cannot resolve, stops the build.
 3. `restore-docblock-types.php` writes back as PHPDoc each native type the
    downgrade drops untagged (`mixed`), from the original's signatures.
 4. `emit-enum-factories.php` writes each enum as a class of shared
@@ -35,7 +43,8 @@ bash build/generate.sh
    `->name`, `->value`, `instanceof` and the native type hints hold;
    `from()` throws PHP's `ValueError` with PHP's message; the classes
    implement the twin's `UnitEnum` / `BackedEnum`. An enum with a constant,
-   an interface or a method with parameters stops the build.
+   an interface, a method with parameters or a method that returns an
+   object stops the build.
 5. `rewrite-enum-calls.php` turns `Enum::Case` into `Enum::Case()` and
    `\UnitEnum` / `\BackedEnum` into the twin's interfaces, reading tokens and
    resolving names, so no string or comment is touched.
@@ -45,8 +54,14 @@ bash build/generate.sh
    gives each its shared instance back (`EnumCases::shared()`).
 8. php-cs-fixer styles the tree with `php-cs-fixer-twin.php`, layout rules
    only: the repository's rules migrate to PHP 8.2.
+9. Every file is compiled by the PHP that generates the twin: an enum case
+   left in a constant expression, `GroupType::Capturing()` as a parameter
+   default, compiles on no PHP and stops the build.
 
 ## Publish
+
+The twin ships the parser's changelog, with what only the twin changes
+(`php74-changelog.md`) at the head of its release.
 
 `php74/` is committed, and `bin/split` publishes it as
 `php-regex/regex-parser-php74`, as it does every package: its `2.x` once a

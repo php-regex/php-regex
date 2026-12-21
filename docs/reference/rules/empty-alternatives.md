@@ -24,10 +24,10 @@ counts, and a `(?U:...)` group reads the flags outside it, since the quantifier 
 the group. A `(?U)` or `(?-U)` that changes them inside the alternation itself leaves no hint
 in a capturing group or in the pattern: written after its atom the quantifier reads it, as in
 `((?U)a??)` for `((?U)a|)`, written around a new group it does not, as in `((?:(?U)a)?)`.
-There is no hint either in a pattern where a call runs a repeat whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in the group it calls or anywhere when the pattern calls itself whole: PCRE2 compiles such a pattern by how all of it is
+There is no hint either in a pattern where a call runs a repeat whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in the group it calls or anywhere when the pattern calls itself whole and the target is older than PCRE2 10.50: PCRE2 compiles such a pattern by how all of it is
 written, and its JIT then misses matches its interpreter finds. `/(?:a*(?:b)?a)(a++b)c(?1)d/`
 finds `aabcaabd` in `aabcaabcaabd` with the JIT, where `/(?:a*(?:b|)a)(a++b)c(?1)d/` finds
-nothing, from PCRE2 10.39 to 10.49.
+nothing, from PCRE2 10.39 to 10.50.
 
 **Example:**
 ```php

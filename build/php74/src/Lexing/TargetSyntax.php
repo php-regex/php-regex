@@ -29,33 +29,28 @@ final class TargetSyntax
      * Whether the pattern is read by PCRE2 10.43 or newer, where "{,2}" and
      * counts padded with spaces, "{ 2 }", repeat. Before, those braces are
      * literal text.
-     *
      */
     public bool $wideRepeatCounts;
 
     /**
      * Whether "(*scs:" and "(*scan_substring:" are read.
-     *
      */
     public bool $readsScanSubstring;
 
     /**
      * Whether the Perl extended class "(?[...])" is read.
-     *
      */
     public bool $readsExtendedClass;
 
     /**
      * Whether a class opened by "\E" or "\Q\E" alone, at the end of the
      * pattern, is left open; before, PCRE meets a trailing backslash there.
-     *
      */
     public bool $emptyQuoteOpeningClassIsUnclosed;
 
     /**
      * Whether "(*pla:" and the other alphabetic names of the assertions
      * are read; before, they are verbs PCRE does not know.
-     *
      */
     public bool $readsAlphabeticAssertions;
 
@@ -63,40 +58,34 @@ final class TargetSyntax
      * Whether a name is read whole before it is judged; before, a verb name
      * is a run of letters, and a name is refused at the character that
      * takes it past 32.
-     *
      */
     public bool $namesReadWhole;
 
     /**
      * Whether "(*sr:" and the other names of a script run are read.
-     *
      */
     public bool $readsScriptRuns;
 
     /**
      * Whether "(*napla:" and the other names of the non-atomic lookarounds
      * are read.
-     *
      */
     public bool $readsNonAtomicAssertions;
 
     /**
      * Whether "(?*" spells a non-atomic lookahead; before, the "*" follows
      * "(?" where no option letter may.
-     *
      */
     public bool $readsNonAtomicShortSyntax;
 
     /**
      * Whether a backslash and digits past 214748363 is an octal escape and
      * text; before, the number is refused at the digit that takes it there.
-     *
      */
     public bool $overflowingNumberIsOctal;
 
     /**
      * The PHP judged.
-     *
      */
     public int $phpVersionId;
 
@@ -105,11 +94,8 @@ final class TargetSyntax
      * "[\N]" or the "\d" of "[a-\d]", is read as its letter under
      * PCRE2_EXTRA_BAD_ESCAPE_IS_LITERAL, as PCRE2 10.32 reads it: the
      * negation of PcreFeature::BadEscapeInClassStaysRefused.
-     *
      */
     public bool $classBadEscapeReadAsLetter;
-    /**
-     */
     public PcreTarget $target;
 
     /**

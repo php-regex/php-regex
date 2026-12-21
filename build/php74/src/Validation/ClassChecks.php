@@ -38,17 +38,9 @@ use PHPRegex\Parser\Syntax\PosixItem;
  */
 final class ClassChecks
 {
-    /**
-     */
     private PcreTarget $target;
-    /**
-     */
     private ?string $pattern = null;
-    /**
-     */
     private ?string $source = null;
-    /**
-     */
     private int $offset = 0;
     /**
      * The names of POSIX classes PCRE2 knows, matched case-sensitively.

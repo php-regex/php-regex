@@ -29,11 +29,7 @@ use PHPRegex\Parser\Text\Bytes;
  */
 final class InlineFlags
 {
-    /**
-     */
     public string $set;
-    /**
-     */
     public string $unset;
     /**
      * The modifiers PCRE lets a group carry, "r" excepted: it arrived in

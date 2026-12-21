@@ -21,12 +21,9 @@ use PHPRegex\Parser\NodeVisitorInterface;
 final class CalloutNode extends AbstractNode
 {
     /**
-     *
      * @var int|string|null
      */
     public $identifier;
-    /**
-     */
     public bool $isStringIdentifier;
 
     /**

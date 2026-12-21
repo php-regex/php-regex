@@ -125,12 +125,18 @@ final class Modernizer extends AbstractNodeVisitor
     private readonly bool $possessiveGroupsKept;
 
     /**
+     * The PHP, the PCRE2 and the locale the pattern runs under, when known.
+     */
+    private readonly ?PcreTarget $target;
+
+    /**
      * @param PcreTarget|null $target the PHP, the PCRE2 and the locale the pattern runs under; null, the release
      *                                and the locale unknown, writes no "\s" and reads the pattern as the JIT
      *                                of PCRE2 10.39 to 10.42 does
      */
     public function __construct(?PcreTarget $target = null)
     {
+        $this->target = $target;
         $this->locale = $target?->locale;
         $this->atomicGroupEnteredAgain = null === $target || !$target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched);
         $this->possessiveGroupsKept = null === $target || !$target->supports(PcreFeature::PossessiveRepeatGroupsClearedEachStart);
@@ -145,7 +151,8 @@ final class Modernizer extends AbstractNodeVisitor
         // is written decides which: "/(a+b)c(?1)d/" finds nothing in
         // "abcabcabd" with the JIT, where "/((?:a)+b)c(?1)d/" and
         // "/(?:x){0}(a+b)c(?1)d/" find "abcabd", and "/(\d+b)c(?1)d/" nothing
-        // in "1bc1bc1bd", where "/([0-9]+b)c(?1)d/" finds "1bc1bd". So,
+        // in "1bc1bc1bd", where "/([0-9]+b)c(?1)d/" finds "1bc1bd"; so, up to
+        // 10.49, does a pattern that calls itself whole. So,
         // before PCRE2 10.44, does an atomic group a branch of which, after
         // the first, may match nothing (see
         // AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing()):
@@ -156,7 +163,7 @@ final class Modernizer extends AbstractNodeVisitor
         // (see ZeroRepeatReading::movesTheStart()): "/(?:)(?:x|.*){0}a/"
         // finds "a" in "ba", where "/(?:x|.*){0}a/" finds nothing. Such a
         // pattern is left as written.
-        if ([] !== AutoPossession::repeatingPartsACallRuns($node->pattern)
+        if ([] !== AutoPossession::repeatingPartsACallRuns($node->pattern, $this->target)
             || ZeroRepeatReading::movesTheStart($node->pattern)
             || ($this->atomicGroupEnteredAgain && AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($node->pattern))) {
             return $node;

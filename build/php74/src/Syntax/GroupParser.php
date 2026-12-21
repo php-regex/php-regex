@@ -42,17 +42,9 @@ use PHPRegex\Parser\Token\TokenType;
  */
 final class GroupParser
 {
-    /**
-     */
     private TokenStream $stream;
-    /**
-     */
     private string $pattern;
-    /**
-     */
     private PcreTarget $target;
-    /**
-     */
     private ParseState $state;
     /**
      * The marker a lookaround carries in its flags when it is non-atomic,
@@ -99,19 +91,15 @@ final class GroupParser
         ];
     }
 
-    /**
-     */
     private GroupNameReader $groupNames;
 
     /**
      * @var \Closure(): NodeInterface
-     *
      */
     private \Closure $branches;
 
     /**
      * @var \Closure(): NodeInterface
-     *
      */
     private \Closure $resetBranches;
 

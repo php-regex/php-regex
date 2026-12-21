@@ -19,16 +19,10 @@ use PHPRegex\Parser\Syntax\PatternParser;
 /**
  * Represents a regex pattern with its components.
  */
-final class DelimitedPattern
+final class DelimitedPattern implements \Stringable
 {
-    /**
-     */
     public string $pattern;
-    /**
-     */
     public string $flags = '';
-    /**
-     */
     public string $delimiter = '/';
 
     public function __construct(string $pattern, string $flags = '', string $delimiter = '/')

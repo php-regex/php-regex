@@ -20,11 +20,7 @@ use PHPRegex\Parser\PcreTarget;
  */
 final class TargetVerdict
 {
-    /**
-     */
     public PcreTarget $target;
-    /**
-     */
     public ValidationResult $validation;
 
     /**

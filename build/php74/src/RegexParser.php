@@ -63,7 +63,6 @@ final class RegexParser
 {
     /**
      * The trees a persistent cache gave or took in this process.
-     *
      */
     private ?ArrayCache $front;
     /**
@@ -74,20 +73,10 @@ final class RegexParser
      * @var array<string, ValidationResult>
      */
     private array $results = [];
-    /**
-     */
     private int $maxPatternLength;
-    /**
-     */
     private int $maxLookbehindLength;
-    /**
-     */
     private CacheInterface $cache;
-    /**
-     */
     private bool $runtimePcreValidation;
-    /**
-     */
     private int $maxNestingDepth;
     /**
      * Cache version for AST serialization, and part of the key of a
@@ -102,7 +91,7 @@ final class RegexParser
      * "task cache-version" writes it, "task lint" runs that, and the test
      * suite fails while the constant and the code disagree.
      */
-    public const CACHE_VERSION = 'ast-e5f33c3f51a4398e6510925009028074';
+    public const CACHE_VERSION = 'ast-2af0cc79d9d6b5c9a63122239589337d';
 
     /**
      * How many validate() results a parser keeps, the latest read first.
@@ -119,12 +108,8 @@ final class RegexParser
     private const CACHE_VERSION_PREFIX = '#cache=';
     private const TARGET_PREFIX = '#target=';
 
-    /**
-     */
     private PcreTarget $target;
 
-    /**
-     */
     private PcreEngine $engine;
 
     /**

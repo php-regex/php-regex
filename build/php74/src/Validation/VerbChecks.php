@@ -41,23 +41,11 @@ use PHPRegex\Parser\Text\Utf8;
  */
 final class VerbChecks
 {
-    /**
-     */
     private PcreTarget $target;
-    /**
-     */
     private ?string $pattern = null;
-    /**
-     */
     private ?string $source = null;
-    /**
-     */
     private int $offset = 0;
-    /**
-     */
     private bool $utf = false;
-    /**
-     */
     private ?int $startOfPatternEnd = null;
     /**
      * The longest (*MARK), (*PRUNE), (*SKIP) or (*THEN) name, in code units.

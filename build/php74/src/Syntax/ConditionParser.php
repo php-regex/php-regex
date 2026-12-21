@@ -53,49 +53,33 @@ use PHPRegex\Parser\Token\TokenType;
  */
 final class ConditionParser
 {
-    /**
-     */
     private TokenStream $stream;
-    /**
-     */
     private string $pattern;
-    /**
-     */
     private PcreTarget $target;
-    /**
-     */
     private ParseState $state;
-    /**
-     */
     private GroupNameReader $groupNames;
     /**
      * @var list<string>
-     *
      */
     private array $patternNames;
     /**
      * @var \Closure(): NodeInterface
-     *
      */
     private \Closure $branches;
     /**
      * @var \Closure(int, bool): ?GroupNode
-     *
      */
     private \Closure $lookaround;
     /**
      * @var \Closure(Token, int): NodeInterface
-     *
      */
     private \Closure $verb;
     /**
      * @var \Closure(): int
-     *
      */
     private \Closure $skipTrivia;
     /**
      * @var \Closure(string): void
-     *
      */
     private \Closure $recursionTest;
 

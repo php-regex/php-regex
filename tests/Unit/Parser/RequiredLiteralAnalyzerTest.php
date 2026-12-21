@@ -15,6 +15,8 @@ namespace PHPRegex\Tests\Unit\Parser;
 
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\Analysis\RequiredLiteralAnalyzer;
+use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -57,6 +59,61 @@ final class RequiredLiteralAnalyzerTest extends TestCase
     }
 
     /**
+     * A target that reads "r" and the ASCII options is answered for itself:
+     * an engine that refuses them, before PCRE2 10.43, gives the same
+     * strings as one that reads them.
+     *
+     * @param list<string> $expected
+     * @param list<string> $matches
+     * @param list<string> $refuses
+     */
+    #[Test]
+    #[DataProvider('provideOptionsOfTheTarget')]
+    public function test_the_strings_follow_the_target_whatever_engine_runs(string $pattern, array $expected, array $matches, array $refuses): void
+    {
+        if (PcreTarget::runtime()->supports(PcreFeature::CaselessRestrictModifier)) {
+            // The inline "(?r)" works on every PHP; the /r flag only from 8.4.
+            $oracle = self::withRestrictInline($pattern);
+            foreach ($matches as $subject) {
+                $this->assertSame(1, preg_match($oracle, $subject), \sprintf('Oracle: %s matches %s.', $oracle, json_encode($subject)));
+                foreach ($expected as $literal) {
+                    $this->assertStringContainsString($literal, $subject, 'Oracle: the subject holds the string.');
+                }
+            }
+
+            foreach ($refuses as $subject) {
+                $this->assertSame(0, preg_match($oracle, $subject), \sprintf('Oracle: %s refuses %s.', $oracle, json_encode($subject)));
+            }
+        }
+
+        $parser = RegexParser::create(['php_version' => 80400, 'pcre_version' => '10.44', 'runtime_pcre_validation' => false]);
+
+        $this->assertSame($expected, (new RequiredLiteralAnalyzer())->analyze($parser->parse($pattern)));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: list<string>, matches: list<string>, refuses: list<string>}>
+     */
+    public static function provideOptionsOfTheTarget(): iterable
+    {
+        yield 'caseless restrict, ASCII punctuation' => ['pattern' => '/(?i)-:/ur', 'expected' => ['-:'], 'matches' => ['-:'], 'refuses' => []];
+        yield 'caseless restrict, a letter and punctuation' => ['pattern' => '/a(?i)-_=/ur', 'expected' => ['a-_='], 'matches' => ['a-_='], 'refuses' => []];
+        yield 'caseless restrict keeps the Kelvin sign apart from k' => ['pattern' => '/x(?i)k:/ur', 'expected' => ['x', ':'], 'matches' => ['xk:', 'xK:'], 'refuses' => ["x\u{212A}:"]];
+        yield 'caseless restrict keeps s apart from the long s' => ['pattern' => '/x(?i)s:/ur', 'expected' => ['x', ':'], 'matches' => ['xs:', 'xS:'], 'refuses' => ["x\u{17F}:"]];
+        yield 'caseless restrict keeps the long s apart from s' => ['pattern' => '/(?i)\x{17F}:/ur', 'expected' => ["\u{17F}:"], 'matches' => ["\u{17F}:"], 'refuses' => ['s:', 'S:']];
+        yield 'caseless restrict, a letter with two cases beyond ASCII' => ['pattern' => '/(?i)é:/ur', 'expected' => [':'], 'matches' => ['é:', 'É:'], 'refuses' => []];
+        yield 'caseless restrict without UTF' => ['pattern' => '/(?i)-:/r', 'expected' => ['-:'], 'matches' => ['-:'], 'refuses' => []];
+        yield 'ASCII options' => ['pattern' => '/(?ia)-:/u', 'expected' => ['-:'], 'matches' => ['-:'], 'refuses' => []];
+        yield 'caseless restrict, a class of one character' => ['pattern' => '/(?i)[-]=/ur', 'expected' => ['-='], 'matches' => ['-='], 'refuses' => []];
+        yield 'caseless restrict, a class holding the long s' => ['pattern' => '/(?i)[\\x{17F}]=/ur', 'expected' => ["\u{17F}="], 'matches' => ["\u{17F}="], 'refuses' => ['s=', 'S=']];
+        yield 'caseless restrict, a range away from k and s' => ['pattern' => '/(?i)[a-c]=/ur', 'expected' => ['='], 'matches' => ['b=', 'B='], 'refuses' => []];
+        yield 'caseless restrict, a negated k' => ['pattern' => '/(?i)[^k]=/ur', 'expected' => ['='], 'matches' => ["\u{212A}="], 'refuses' => ['k=', 'K=']];
+        yield 'caseless restrict, a negated class of the long s' => ['pattern' => '/(?i)[^\\x{17F}](?-i)s/ur', 'expected' => ['s'], 'matches' => ['ks', 'Ss', 'ss'], 'refuses' => ["\u{17F}s"]];
+        yield 'caseless restrict, a class with a type' => ['pattern' => '/(?i)[\\d\\x{17F}]=/ur', 'expected' => ['='], 'matches' => ["\u{17F}=", '1='], 'refuses' => ['s=']];
+        yield 'caseless restrict, a class holding the Kelvin sign' => ['pattern' => '/(?i)[\\x{212A}x]=/ur', 'expected' => ['='], 'matches' => ["\u{212A}=", 'x=', 'X='], 'refuses' => ['k=']];
+    }
+
+    /**
      * @return iterable<string, array{pattern: string, expected: list<string>}>
      */
     public static function providePatterns(): iterable
@@ -79,5 +136,18 @@ final class RequiredLiteralAnalyzerTest extends TestCase
         yield 'control escape between literals' => ['pattern' => '/a\\cAb/', 'expected' => ["a\x01b"]];
         yield 'callout between literals' => ['pattern' => '/ab(?C1)cd/', 'expected' => ['abcd']];
         yield 'script run' => ['pattern' => '/(*sr:abc)/', 'expected' => ['abc']];
+    }
+
+    /**
+     * The pattern with its /r flag written "(?r)" at its start, which reads
+     * alike: PHP 8.2 and 8.3 on PCRE2 10.43 or later refuse the flag
+     * ("Unknown modifier 'r'") but not the inline option.
+     */
+    private static function withRestrictInline(string $pattern): string
+    {
+        $end = (int) strrpos($pattern, '/');
+        $flags = substr($pattern, $end + 1);
+
+        return str_contains($flags, 'r') ? '/(?r)'.substr($pattern, 1, $end - 1).'/'.str_replace('r', '', $flags) : $pattern;
     }
 }

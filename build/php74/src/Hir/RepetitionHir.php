@@ -20,17 +20,9 @@ namespace PHPRegex\Parser\Hir;
  */
 final class RepetitionHir extends Hir
 {
-    /**
-     */
     public Hir $body;
-    /**
-     */
     public int $min;
-    /**
-     */
     public ?int $max;
-    /**
-     */
     public Greed $greed;
 
     public function __construct(

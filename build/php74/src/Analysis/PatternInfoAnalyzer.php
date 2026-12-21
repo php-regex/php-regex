@@ -68,8 +68,6 @@ use PHPRegex\Parser\Syntax\StartOptions;
  */
 final class PatternInfoAnalyzer
 {
-    /**
-     */
     private ?PcreTarget $target = null;
     /**
      * Rises when a sound bound narrows, or when a fact changes for the same

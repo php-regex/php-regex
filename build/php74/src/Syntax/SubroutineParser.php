@@ -34,27 +34,17 @@ use PHPRegex\Parser\Token\TokenType;
  */
 final class SubroutineParser
 {
-    /**
-     */
     private TokenStream $stream;
 
-    /**
-     */
     private string $pattern;
 
-    /**
-     */
     private PcreTarget $target;
 
     /**
      * The reader of the list of groups a call returns, made on the first.
      */
     private ?GroupListReader $groupLists = null;
-    /**
-     */
     private ParseState $state;
-    /**
-     */
     private GroupNameReader $groupNames;
 
     public function __construct(ParseState $state, GroupNameReader $groupNames)

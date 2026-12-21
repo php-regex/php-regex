@@ -37,7 +37,7 @@ use PHPRegex\Parser\Node\QuantifierNode;
  * of the pattern opens with, and first_significant_code() passes the
  * group over with "code += 2 + GET(code, 2) + LINK_SIZE": past the end of
  * its first alternative, past the whole group only when it has no other
- * (pcre2_compile.c, 10.39 to 10.49). Given two alternatives or more, it
+ * (pcre2_compile.c, 10.39 to 10.50). Given two alternatives or more, it
  * lands on the second and reads it as the item the pattern opens with.
  * There "^", "\A", "\G" or a lookahead, or a dot repeated from zero
  * without bound (".*", ".*?", ".*+", "\N*", "\p{Any}*", "\C*" without "u",

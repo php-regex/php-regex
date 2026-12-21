@@ -50,35 +50,19 @@ use PHPRegex\Parser\Text\NearMiss;
  */
 final class ReferenceChecks
 {
-    /**
-     */
     private GroupIndex $groups;
-    /**
-     */
     private GroupNumbering $numbering;
-    /**
-     */
     private PcreTarget $target;
     /**
      * @var \Closure(SemanticErrorException): void
-     *
      */
     private \Closure $missing;
-    /**
-     */
     private ?string $pattern = null;
-    /**
-     */
     private ?string $source = null;
-    /**
-     */
     private int $offset = 0;
-    /**
-     */
     private bool $utf = false;
     /**
      * @var \Closure(int, int): int|null
-     *
      */
     private ?\Closure $first = null;
     /**

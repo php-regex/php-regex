@@ -17,8 +17,13 @@ use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassSetProvider;
+use PHPRegex\Parser\Hir\ConcatHir;
+use PHPRegex\Parser\Hir\HirTranslator;
+use PHPRegex\Parser\Hir\LookHir;
+use PHPRegex\Parser\Hir\OpaqueHir;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\ProcessPipes;
@@ -227,6 +232,93 @@ final class ClassSetEnginePathsTest extends TestCase
         foreach (['fr_FR.ISO8859-1', 'fr_FR.ISO8859-15', 'el_GR.ISO8859-7', 'tr_TR.ISO8859-9', 'ru_RU.KOI8-R', 'xx_YY.NOWHERE'] as $locale) {
             $this->assertNull(ClassSetProvider::query('\x{C9}', false, 'i', '(*UCP)', false, $locale, $releaseApart), $locale);
         }
+    }
+
+    /**
+     * Under "i", "\p{Lu}", "\p{Ll}" and "\p{Lt}" match every cased letter
+     * from PCRE2 10.45, and as written before it: for a target whose
+     * release reads them otherwise than the running engine, a caseless atom
+     * naming one is not known, under "r" too, which an engine before 10.43
+     * refuses and reads under "i" alone.
+     *
+     * Engine: "/(?i)\p{Lt}/u" and "/(?ir)(?=\p{Lt})A/u" on "A": 0 on PCRE2
+     * 10.40 (the second refused) and 10.44, 1 on 10.50.
+     */
+    #[Test]
+    public function test_a_caseless_case_category_is_not_known_for_a_release_apart(): void
+    {
+        $runningReads = PcreTarget::runtime()->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters);
+        $before1045 = (new PcreTarget(80400, '10.44'))->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters);
+        $from1045 = (new PcreTarget(80400, '10.45'))->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters);
+        $releaseApart = $runningReads ? $before1045 : $from1045;
+
+        // Oracle: the running engine reads "\p{Lt}" caselessly as its
+        // release does.
+        $this->assertSame($runningReads ? 1 : 0, preg_match('/(?i)\p{Lt}/u', 'A'));
+        $this->assertSame(0, preg_match('/\p{Lt}/u', 'A'));
+
+        foreach (['\p{Lt}', '\p{Lu}', '\p{Ll}', '\P{Lt}', '\p{^Lt}', '[\p{Lt}x]', '[^\p{Lt}]'] as $atom) {
+            foreach (['i', 'ir'] as $modifiers) {
+                $this->assertNull(ClassSetProvider::query($atom, true, $modifiers, '', true, null, null, $releaseApart), $atom.' under '.$modifiers);
+            }
+        }
+
+        // Read as the running engine does: for its own release, without
+        // "i", and for a category "i" leaves alone.
+        $this->assertTrue(ClassSetProvider::query('\p{Lt}', true, 'i', '', true, null, null, $runningReads)?->contains(0x1C5));
+        $this->assertFalse(ClassSetProvider::query('\p{Lt}', true, '', '', true, null, null, $releaseApart)?->contains(0x41));
+        $this->assertTrue(ClassSetProvider::query('\p{Nd}', true, 'i', '', true, null, null, $releaseApart)?->contains(0x30));
+
+        // The target the translator reads the atom for.
+        $target = new PcreTarget(80400, $runningReads ? '10.44' : '10.50');
+        foreach (['/(?i)(?=\p{Lt})A/u', '/(?ir)(?=\p{Lt})A/u'] as $pattern) {
+            $look = (new HirTranslator($target))->translate(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => $target->pcreVersion, 'runtime_pcre_validation' => false])->parse($pattern));
+            $this->assertInstanceOf(ConcatHir::class, $look);
+            $this->assertInstanceOf(LookHir::class, $look->parts[0]);
+            $this->assertInstanceOf(OpaqueHir::class, $look->parts[0]->body, $pattern);
+        }
+    }
+
+    /**
+     * Under "r" an atom gets one answer whatever engine runs, a PCRE2 older
+     * than 10.43 refusing "r": a class of characters and ranges is read from
+     * its members, any other atom from its set under "i" when that set holds
+     * nothing "r" parts and the atom negates nothing, null otherwise.
+     *
+     * @param list<array{int, int}>|'caseless'|null $ranges
+     */
+    #[Test]
+    #[DataProvider('provideAtomsUnderCaselessRestrict')]
+    public function test_under_caseless_restrict_an_atom_reads_alike_on_every_engine(string $atom, string $startVerbs, array|string|null $ranges): void
+    {
+        $caseless = ClassSetProvider::query($atom, true, 'i', $startVerbs);
+        $expected = 'caseless' === $ranges ? $caseless?->ranges : $ranges;
+        if (null !== $expected && PcreTarget::runtime()->supports(PcreFeature::CaselessRestrictModifier)) {
+            foreach ([0x30, 0x4B, 0x53, 0x61, 0x6B, 0x73, 0x17F, 0x212A, 0x660] as $codePoint) {
+                $inside = [] !== array_filter($expected, static fn (array $run): bool => $run[0] <= $codePoint && $codePoint <= $run[1]);
+                $this->assertSame($inside ? 1 : 0, preg_match('/'.$startVerbs.'^(?ir)'.$atom.'$/u', mb_chr($codePoint, 'UTF-8')), \sprintf('Oracle: %s on U+%04X.', $atom, $codePoint));
+            }
+        }
+
+        $this->assertNotNull('caseless' === $ranges ? $caseless : true);
+        $this->assertSame($expected, ClassSetProvider::query($atom, true, 'ir', $startVerbs)?->ranges);
+    }
+
+    /**
+     * @return iterable<string, array{atom: string, startVerbs: string, ranges: list<array{int, int}>|'caseless'|null}>
+     */
+    public static function provideAtomsUnderCaselessRestrict(): iterable
+    {
+        yield 'members across the boundary' => ['atom' => '[\\x{17F}k]', 'startVerbs' => '', 'ranges' => [[0x4B, 0x4B], [0x6B, 0x6B], [0x17F, 0x17F]]];
+        yield 'negated members' => ['atom' => '[^k]', 'startVerbs' => '', 'ranges' => [[0, 0x4A], [0x4C, 0x6A], [0x6C, 0xD7FF], [0xE000, 0x10FFFF]]];
+        yield 'a type away from the folds' => ['atom' => '\\d', 'startVerbs' => '', 'ranges' => 'caseless'];
+        yield 'a class of a type away from the folds' => ['atom' => '[\\d]', 'startVerbs' => '', 'ranges' => 'caseless'];
+        yield 'a property away from the folds' => ['atom' => '\\p{Nd}', 'startVerbs' => '', 'ranges' => 'caseless'];
+        yield 'a type beside k' => ['atom' => '[\\dk]', 'startVerbs' => '', 'ranges' => null];
+        yield 'a type holding k' => ['atom' => '\\w', 'startVerbs' => '', 'ranges' => null];
+        yield 'a negated type' => ['atom' => '[^\\d]', 'startVerbs' => '', 'ranges' => null];
+        yield 'a range the engine refuses' => ['atom' => '[z-a]', 'startVerbs' => '', 'ranges' => null];
+        yield 'members under Turkish casing' => ['atom' => '[i\\x{17F}]', 'startVerbs' => '(*TURKISH_CASING)', 'ranges' => null];
     }
 
     /**

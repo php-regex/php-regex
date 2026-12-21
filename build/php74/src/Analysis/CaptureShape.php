@@ -26,29 +26,20 @@ use PHPRegex\Parser\Exception\InvalidRegexOptionException;
  */
 final class CaptureShape
 {
-    /**
-     */
     public CaptureGroupShape $whole;
     /**
      * @var array<int<1, max>, CaptureGroupShape>
-     *
      */
     public array $groups;
     /**
      * @var list<string>
-     *
      */
     public array $marks;
     /**
      * @var list<self>
-     *
      */
     public array $cases = [];
-    /**
-     */
     public ?CaptureGroupShape $scanWhole = null;
-    /**
-     */
     public ?CaptureGroupShape $subject = null;
     /**
      * Mirrors PHPStan's ConstantArrayTypeBuilder::ARRAY_COUNT_LIMIT: past this many value types, nested arrays included, PHPStan generalises a union of array shapes.
@@ -311,7 +302,7 @@ final class CaptureShape
     {
         $types = array_values(array_unique($types));
         // '' first and null last, as PHPStan prints them.
-        usort($types, static fn (string $a, string $b): int => self::rank($a) <=> self::rank($b));
+        \PHPRegex\Parser\StableSort::usort($types, static fn (string $a, string $b): int => self::rank($a) <=> self::rank($b));
         // PHPStan's type parser reads an intersection inside a union only in parentheses.
         $type = 1 === \count($types) ? $types[0] : implode('|', array_map(static fn (string $type): string => false !== strpos($type, '&') ? '('.$type.')' : $type, $types));
 

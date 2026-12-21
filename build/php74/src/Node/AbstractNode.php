@@ -18,11 +18,7 @@ namespace PHPRegex\Parser\Node;
  */
 abstract class AbstractNode implements NodeInterface
 {
-    /**
-     */
     public int $startPosition;
-    /**
-     */
     public int $endPosition;
 
     public function __construct(int $startPosition, int $endPosition)

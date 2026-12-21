@@ -100,7 +100,7 @@ final class DelimiterBrackets
         if (null !== $pattern) {
             $unused = [];
             self::collectSpans($pattern, '', $texts, $unused);
-            usort($texts, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
+            \PHPRegex\Parser\StableSort::usort($texts, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
         }
 
         $spans = [];
@@ -424,7 +424,7 @@ final class DelimiterBrackets
         $spans = [];
         $literals = [];
         self::collectSpans($pattern, $opening.$closing, $spans, $literals);
-        usort($spans, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
+        \PHPRegex\Parser\StableSort::usort($spans, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
 
         $tokens = [];
         $span = 0;

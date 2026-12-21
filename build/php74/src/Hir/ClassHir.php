@@ -21,8 +21,6 @@ namespace PHPRegex\Parser\Hir;
  */
 final class ClassHir extends Hir
 {
-    /**
-     */
     public CharSet $set;
 
     public function __construct(

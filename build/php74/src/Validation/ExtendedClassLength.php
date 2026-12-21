@@ -81,8 +81,6 @@ final class ExtendedClassLength
      * Whether the class is read under rules kept to ASCII.
      */
     private bool $restricted = false;
-    /**
-     */
     private ClassLength $classes;
 
     public function __construct(ClassLength $classes)

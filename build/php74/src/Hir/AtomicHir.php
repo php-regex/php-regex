@@ -20,8 +20,6 @@ namespace PHPRegex\Parser\Hir;
  */
 final class AtomicHir extends Hir
 {
-    /**
-     */
     public Hir $body;
 
     public function __construct(

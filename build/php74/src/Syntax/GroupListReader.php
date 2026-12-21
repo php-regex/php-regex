@@ -31,8 +31,6 @@ use PHPRegex\Parser\PcreFeature;
  */
 final class GroupListReader
 {
-    /**
-     */
     private ParseState $state;
 
     public function __construct(ParseState $state)

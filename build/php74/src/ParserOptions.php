@@ -49,20 +49,11 @@ final class ParserOptions
     /**
      * The PHP version, the PCRE2 release and the locale patterns are judged
      * for.
-     *
      */
     public PcreTarget $target;
-    /**
-     */
     public int $maxPatternLength = self::DEFAULT_MAX_PATTERN_LENGTH;
-    /**
-     */
     public int $maxLookbehindLength = self::DEFAULT_MAX_LOOKBEHIND_LENGTH;
-    /**
-     */
     public CacheInterface $cache;
-    /**
-     */
     public bool $runtimePcreValidation = false;
     /**
      * Default maximum allowed regex pattern length.
@@ -113,8 +104,6 @@ final class ParserOptions
         'locale',
     ];
 
-    /**
-     */
     public int $maxNestingDepth = self::DEFAULT_MAX_NESTING_DEPTH;
 
     /**

@@ -53,6 +53,7 @@ final class LintRuleExamplesTest extends TestCase
         'regex.lint.charclass.single' => ['/[a]/', '/[^a]/'],
         'regex.lint.charclass.suspiciousPipe' => ['/[foo|bar]/', '/foo|bar/'],
         'regex.lint.charclass.suspiciousRange' => ['/[a-Z]/', '/[a-z]/'],
+        'regex.lint.compat.jitBackrefRange' => ['/(a+)\1{2,}+b/', '/(*NO_JIT)(a+)\1{2,}+b/'],
         'regex.lint.compat.jitCrash' => ['/(a(?R(1)))*+b/', '/(*NO_JIT)(a(?R(1)))*+b/'],
         'regex.lint.compat.jitUnsupported' => ['/(*napla:a(*ACCEPT))b/', '/(*NO_JIT)(*napla:a(*ACCEPT))b/'],
         'regex.lint.dotstar.nested' => ['/(?:.*)*/', '/.*/'],
@@ -97,6 +98,7 @@ final class LintRuleExamplesTest extends TestCase
      * not read them: a call that returns groups needs 10.47.
      */
     private const TARGETS = [
+        'regex.lint.compat.jitBackrefRange' => '10.49',
         'regex.lint.compat.jitCrash' => '10.49',
     ];
 

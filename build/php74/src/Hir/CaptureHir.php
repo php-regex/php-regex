@@ -20,14 +20,8 @@ namespace PHPRegex\Parser\Hir;
  */
 final class CaptureHir extends Hir
 {
-    /**
-     */
     public Hir $body;
-    /**
-     */
     public int $index;
-    /**
-     */
     public ?string $name = null;
 
     public function __construct(

@@ -40,12 +40,8 @@ use PHPRegex\Parser\Syntax\Delimiters;
  */
 final class PatternFormatter
 {
-    /**
-     */
     private int $width;
 
-    /**
-     */
     private PcreTarget $target;
 
     /**
