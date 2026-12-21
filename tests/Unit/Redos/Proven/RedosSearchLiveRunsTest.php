@@ -157,11 +157,8 @@ final class RedosSearchLiveRunsTest extends TestCase
      * ends there. "<page([^>]*)>" needs a ">" PCRE2 looks for before it
      * starts an attempt: without one the search of 16,000 "<page" starts
      * none (0.00 ms), and the first attempt matches up to the first one
-     * (0.05 then 0.80 ms on 1,000 then 16,000). Beside "(?s:.)+\z", which
-     * reads any subject to its end, no character ends every attempt on a
-     * run of "aba": the first matches (0.12 then 1.9 ms on 1,000 then
-     * 16,000 "aba" before "def"). The runs are found, each with no
-     * breaker, and the proof of safety stands.
+     * (0.05 then 0.80 ms on 1,000 then 16,000). The runs are found, each
+     * with no breaker, and the proof of safety stands.
      */
     #[Test]
     #[DataProvider('provideRunsNoBreakerEnds')]
@@ -184,7 +181,59 @@ final class RedosSearchLiveRunsTest extends TestCase
     {
         yield 'a run without the code unit required' => ['pattern' => '/<page([^>]*)>/isU', 'run' => '<page', 'breaker' => '', 'matches' => 0];
         yield 'a run before the code unit required' => ['pattern' => '/<page([^>]*)>/isU', 'run' => '<page', 'breaker' => '>', 'matches' => 1];
-        yield 'an attempt that reads to the end' => ['pattern' => '/aaa|bbb|abab|baba|[^ab]|[ab]+c|'.self::loopsEndedByALetterEach(3).'|(?s:.)+\z/', 'run' => 'aba', 'breaker' => 'def', 'matches' => 1];
+    }
+
+    /**
+     * Beside "(?s:.)+\z", which reads any subject to its end, no character
+     * ends every attempt on a run of "aba": the first attempt matches the
+     * whole subject, and the search is that attempt alone. Its steps grow
+     * as the run does, 15,014 then 240,014 on 1,000 then 16,000 "aba"
+     * before "def" on PCRE2 10.39 to 10.50. The run is found with no
+     * breaker, and the proof of safety stands.
+     *
+     * The search is timed beside "(?s:.)+\z" alone on the long subject, not
+     * against itself on a run sixteen times shorter. The loop keeps a frame
+     * for each character it may give back, 640 KiB of them on the short
+     * subject and 10 MiB on the long one, and frames that outgrow the
+     * cache cost more for each character: on a shared runner the search
+     * took 0.08 then 5.8 ms, seventy-two times as long, on PCRE2 10.47 in
+     * the interpreter, where a desktop takes sixteen on PCRE2 10.42 to
+     * 10.50, and twenty-three on 10.39 and 10.40, which set the frames up
+     * afresh at each attempt. The loop alone keeps as many frames: the
+     * search takes 1.2 to 3.7 times as long as it on PCRE2 10.39 to 10.50,
+     * and an attempt that read the rest of the run again at each
+     * character, which the steps do not see behind a possessive loop, over
+     * a thousand times.
+     */
+    #[Test]
+    public function test_search_stays_proven_safe_where_an_attempt_reads_to_the_end(): void
+    {
+        $pattern = '/aaa|bbb|abab|baba|[^ab]|[ab]+c|'.self::loopsEndedByALetterEach(3).'|(?s:.)+\z/';
+        $engine = PcreInterpreter::pattern($pattern);
+        $short = str_repeat('aba', 1000).'def';
+        $long = str_repeat('aba', 16000).'def';
+        $this->assertSame(1, preg_match($engine, $long, $match, \PREG_OFFSET_CAPTURE), 'Oracle: '.$pattern.' matches the run then "def".');
+        $this->assertSame([$long, 0], $match[0], 'Oracle: the first attempt of '.$pattern.' matches the whole subject.');
+
+        $counted = PcreAttemptSteps::counted($pattern);
+        $steps = PcreAttemptSteps::steps($counted, $short);
+        $this->assertLessThan(64 * $steps, PcreAttemptSteps::steps($counted, $long), \sprintf('Oracle: the attempt of %s takes %d steps on the short subject.', $pattern, $steps));
+
+        $loop = PcreInterpreter::pattern('/(?s:.)+\z/');
+        $seconds = CpuClock::leastPerRunInTurn([
+            'loop' => static function () use ($loop, $long): void {
+                preg_match($loop, $long);
+            },
+            'search' => static function () use ($engine, $long): void {
+                preg_match($engine, $long);
+            },
+        ]);
+        $this->assertLessThan(8 * $seconds['loop'], $seconds['search'], \sprintf('Oracle: %s on PCRE2 %s, %.2f ms, the loop alone %.2f ms.', $pattern, \PCRE_VERSION, 1e3 * $seconds['search'], 1e3 * $seconds['loop']));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertNull($analysis->searchCost, $pattern);
+        $this->assertNotContains(SearchCostProver::UNREAD_SEARCH, $analysis->abstractions, $pattern);
+        $this->assertTrue($analysis->isProvenSafe(), $pattern);
     }
 
     /**
@@ -393,12 +442,14 @@ final class RedosSearchLiveRunsTest extends TestCase
      * The CPU time of the search of the short subject, then of the long
      * one, each the least of three readings timed in turn, each reading
      * as many searches in a row as last two milliseconds on the short
-     * subject. Read once, a search of a few hundredths of a millisecond
-     * took sixty-nine to seventy-one times as long on sixteen times the
-     * run, on PCRE2 10.44 on a shared runner, where it takes sixteen. Read
-     * so, a linear search takes 15.7 to 17.4 times as long, the quadratic
-     * search of "aa|bcbc|(?:a|bc)+d" on "abc" 255 to 272 times, on PCRE2
-     * 10.44 and 10.49.
+     * subject: a search of a few hundredths of a millisecond is read above
+     * the grain of the clock. What it cannot take out is memory that grows
+     * with the run: the search that took sixty-nine to seventy-two times
+     * as long on sixteen times the run on a shared runner, read once or
+     * so, keeps a frame for each character, and is timed beside its loop
+     * alone. Read so, a linear search takes 15.7 to 17.4 times as long,
+     * the quadratic search of "aa|bcbc|(?:a|bc)+d" on "abc" 255 to 272
+     * times, on PCRE2 10.44 and 10.49.
      *
      * @return array{float, float}
      */
