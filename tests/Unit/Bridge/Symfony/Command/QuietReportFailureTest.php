@@ -172,7 +172,7 @@ final class QuietReportFailureTest extends TestCase
         ];
         foreach (self::provideFailingRuns() as $name => $row) {
             if ('lint, a format it does not know' !== $name) {
-                yield $name => ['error' => $reported[$name] ?? $row['error']] + $row;
+                yield $name => array_replace($row, ['error' => $reported[$name] ?? $row['error']]);
             }
         }
     }
