@@ -3,7 +3,7 @@ description: "The JIT of PCRE2 10.48 and 10.49 may write past its memory on /(a+
 head_title: "A back reference range the PCRE2 JIT misreads"
 parent: /reference/rules/
 rule_category: "Compatibility & Limitations"
-rule_order: 3
+rule_order: 4
 rule_ids:
   - regex.lint.compat.jitBackrefRange
 ---
