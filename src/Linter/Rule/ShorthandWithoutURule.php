@@ -86,8 +86,9 @@ final class ShorthandWithoutURule extends AbstractLintRule
     /**
      * What lifts the restriction: /u, and where an option of "a" keeps the
      * shorthand to ASCII, that option rewritten without it, "(?iaW)" as
-     * "(?i)". Under "(*UCP)" the option alone keeps it, and /u is not asked
-     * for, but for "\d" without UTF, which UCP leaves ASCII.
+     * "(?i)". Under UCP, which the u modifier and "(*UCP)" turn on, the
+     * option alone keeps it, and /u is not asked for, but for "\d" without
+     * UTF, which UCP leaves ASCII.
      */
     private function hint(CharTypeNode $node, LintContext $context): string
     {
@@ -105,7 +106,8 @@ final class ShorthandWithoutURule extends AbstractLintRule
         $action = '' === $kept && $standalone
             ? \sprintf('Remove "%s"', $written)
             : \sprintf('Change "%s" to "%s"', $written, '(?'.$kept.($standalone ? ')' : ':'));
-        $needsU = !$this->ucp || ('D' === $type && !$context->pattern->unicodeMode);
+        $ucp = $this->ucp || $context->pattern->hasFlag('u');
+        $needsU = !$ucp || ('D' === $type && !$context->pattern->unicodeMode);
 
         return $action.($needsU ? ' and add /u flag' : '').' for Unicode support, or use \\p{L} for letters.';
     }
@@ -114,14 +116,15 @@ final class ShorthandWithoutURule extends AbstractLintRule
      * Whether the shorthand reads Unicode: under UCP, which the u modifier
      * turns on and "(*UTF)" alone does not. Without UTF, "(*UCP)" reads a
      * byte past ASCII as the code point it is, "\xE9" a word character, and
-     * none of them a decimal digit: "\d" stays ASCII there. Under "(*UCP)",
-     * the options of "a" in force at the shorthand keep it to ASCII:
-     * "(?aD)", "(?aS)" or "(?aW)" for its own type, "(?a)" for all of them.
+     * none of them a decimal digit: "\d" stays ASCII there. Under UCP, the
+     * options of "a" in force at the shorthand keep it to ASCII: "(?aD)",
+     * "(?aS)" or "(?aW)" for its own type, "(?a)" for all of them, under
+     * the u modifier as under "(*UCP)".
      */
     private function readsUnicode(CharTypeNode $node, LintContext $context): bool
     {
         if ($context->pattern->hasFlag('u')) {
-            return true;
+            return null === $this->keepsToAscii($node, $context);
         }
 
         if (!$this->ucp) {

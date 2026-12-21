@@ -115,6 +115,18 @@ final class ShorthandUnderStartOptionsTest extends TestCase
         yield 'word under (?aT)' => ['pattern' => '/(*UCP)(?aT)\w/', 'subject' => "\xE9", 'matches' => 1, 'reported' => false];
         yield 'word after (?aW) is turned off' => ['pattern' => '/(*UCP)(?aW)(?-aW)\w/', 'subject' => "\xE9", 'matches' => 1, 'reported' => false];
         yield 'word after the group (?aW) is scoped to' => ['pattern' => '/(*UCP)(?aW:x)\w/', 'subject' => "x\xE9", 'matches' => 1, 'reported' => false];
+        // The u modifier turns UCP on as "(*UCP)" does: the options of "a"
+        // keep the shorthand to ASCII under it all the same.
+        yield 'word under (?aW) with the u modifier' => ['pattern' => '/(?aW)\w/u', 'subject' => 'é', 'matches' => 0, 'reported' => true];
+        yield 'space under (?aS) with the u modifier' => ['pattern' => '/(?aS)\s/u', 'subject' => "\u{A0}", 'matches' => 0, 'reported' => true];
+        yield 'digit under (?aD) with the u modifier' => ['pattern' => '/(?aD)\d/u', 'subject' => "\u{663}", 'matches' => 0, 'reported' => true];
+        yield 'word under (?a) with the u modifier' => ['pattern' => '/(?a)\w/u', 'subject' => 'é', 'matches' => 0, 'reported' => true];
+        yield 'word in the branch after (?aW) with the u modifier' => ['pattern' => '/(?aW)x|\w/u', 'subject' => 'é', 'matches' => 0, 'reported' => true];
+        yield 'word under (?aD) with the u modifier' => ['pattern' => '/(?aD)\w/u', 'subject' => 'é', 'matches' => 1, 'reported' => false];
+        yield 'word under (?aP) with the u modifier' => ['pattern' => '/(?aP)\w/u', 'subject' => 'é', 'matches' => 1, 'reported' => false];
+        yield 'word under (?aT) with the u modifier' => ['pattern' => '/(?aT)\w/u', 'subject' => 'é', 'matches' => 1, 'reported' => false];
+        yield 'word after (?aW) is turned off with the u modifier' => ['pattern' => '/(?aW)(?-aW)\w/u', 'subject' => 'é', 'matches' => 1, 'reported' => false];
+        yield 'word after the group (?aW) is scoped to with the u modifier' => ['pattern' => '/(?aW:x)\w/u', 'subject' => 'xé', 'matches' => 1, 'reported' => false];
     }
 
     /**
@@ -156,6 +168,11 @@ final class ShorthandUnderStartOptionsTest extends TestCase
         yield 'space in the branch after (?aS)' => ['pattern' => '/(*UCP)(?aS)x|\s/', 'subject' => "\xA0", 'hint' => 'Remove "(?aS)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(*UCP)x|\s/'];
         yield 'word under (?aW) without (*UCP)' => ['pattern' => '/(?aW)\w/', 'subject' => 'é', 'hint' => 'Remove "(?aW)" and add /u flag for Unicode support, or use \p{L} for letters.', 'rewritten' => '/\w/u'];
         yield 'digit under (?aD) without UTF' => ['pattern' => '/(*UCP)(?aD)\d/', 'subject' => "\u{663}", 'hint' => 'Remove "(?aD)" and add /u flag for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(*UCP)\d/u'];
+        // Under the u modifier, the option alone keeps the shorthand to
+        // ASCII: /u is not asked for again.
+        yield 'word under (?aW) with the u modifier' => ['pattern' => '/(?aW)\w/u', 'subject' => 'é', 'hint' => 'Remove "(?aW)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/\w/u'];
+        yield 'word under (?iaW) with the u modifier' => ['pattern' => '/(?iaW)\w/u', 'subject' => 'é', 'hint' => 'Change "(?iaW)" to "(?i)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?i)\w/u'];
+        yield 'digit under (?aD) with the u modifier' => ['pattern' => '/(?aD)\d/u', 'subject' => "\u{663}", 'hint' => 'Remove "(?aD)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/\d/u'];
     }
 
     #[Test]

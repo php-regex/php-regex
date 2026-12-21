@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.unicode.shorthandWithoutU` reports a shorthand an option of
+   `a` keeps to ASCII under `/u`, as it does under `(*UCP)`: `/(?aW)\w/u`,
+   which does not match `é`, was not reported. Its hint names the option
+   to change, `Remove "(?aW)"`, and does not ask for `/u` again.
  * `preg_match()` given an offset other than the literal `0` or a negative
    literal, which counts from the end, or one a spread may hold, names the
    search it runs, `PregFunctions::OFFSET_CALL`, in both extraction
