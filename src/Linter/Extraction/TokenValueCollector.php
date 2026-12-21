@@ -595,7 +595,7 @@ final class TokenValueCollector
         }
 
         // The arm a literal true or false takes on every run.
-        $taken = $this->literalCondition($first, $question);
+        $taken = $this->literalCondition($first, $question, $context);
         if (null !== $taken) {
             return $taken ? $this->expression($question + 1, $colon, $context) : $otherwise;
         }
@@ -606,10 +606,10 @@ final class TokenValueCollector
     /**
      * The value of the condition written in [$first, $end), when it is the
      * literal true or false, in any case, qualified or not, in any number
-     * of parentheses: no namespace declares either. Null for any other
-     * condition.
+     * of parentheses: no namespace declares either. "namespace\true" is the
+     * literal out of any namespace only. Null for any other condition.
      */
-    private function literalCondition(int $first, int $end): ?bool
+    private function literalCondition(int $first, int $end, NameResolutionContext $context): ?bool
     {
         $start = $this->next($first, $end);
         $last = null === $start ? null : $this->previous($end - 1, $start);
@@ -618,13 +618,17 @@ final class TokenValueCollector
             $last = null === $start ? null : $this->previous($last - 1, $start);
         }
 
-        if (null === $start || $start !== $last || !$this->is($start, \T_STRING, \T_NAME_FULLY_QUALIFIED)) {
+        if (null === $start || $start !== $last || !$this->is($start, \T_STRING, \T_NAME_FULLY_QUALIFIED, \T_NAME_RELATIVE)) {
             return null;
         }
 
         $token = $this->tokens[$start];
+        $name = \is_array($token) ? $token[1] : '';
+        if ($this->is($start, \T_NAME_RELATIVE)) {
+            $name = $context->resolveClass($name);
+        }
 
-        return match (\is_array($token) ? Ascii::lower(ltrim($token[1], '\\')) : '') {
+        return match (Ascii::lower(ltrim($name, '\\'))) {
             'true' => true,
             'false' => false,
             default => null,

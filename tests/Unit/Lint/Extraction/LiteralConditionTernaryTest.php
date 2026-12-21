@@ -95,6 +95,41 @@ final class LiteralConditionTernaryTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{code: string, prints: string|null, patterns: list<string>}>
+     */
+    public static function provideRelativeConditions(): iterable
+    {
+        yield 'true' => ['code' => "const RE = namespace\\true ? '/then/' : '/else/';\n", 'prints' => '/then/', 'patterns' => ['/then/']];
+        yield 'FALSE, in parentheses' => ['code' => "const RE = (NAMESPACE\\FALSE) ? '/then/' : '/else/';\n", 'prints' => '/else/', 'patterns' => ['/else/']];
+        // The constant App\true, which nothing declares.
+        yield 'true, in a namespace' => ['code' => "namespace App;\n\nconst RE = namespace\\true ? '/then/' : '/else/';\n", 'prints' => null, 'patterns' => ['/else/', '/then/']];
+    }
+
+    /**
+     * "namespace\true" is the literal out of any namespace, and a constant
+     * of the namespace in one.
+     *
+     * @param string|null  $prints   the value PHP gives the constant, null when it throws
+     * @param list<string> $patterns the patterns read, sorted
+     */
+    #[Test]
+    #[DataProvider('provideRelativeConditions')]
+    public function test_a_relative_condition_is_the_literal_out_of_any_namespace(string $code, ?string $prints, array $patterns): void
+    {
+        [$status, $out, $err] = self::runPhp($code.'echo RE;');
+        if (null === $prints) {
+            $this->assertNotSame(0, $status);
+            $this->assertStringContainsString('Undefined constant "App\\true"', $err);
+        } else {
+            $this->assertSame([0, $prints, ''], [$status, $out, $err]);
+        }
+
+        $read = $this->patternsReadByBoth("<?php\n\n".$code."\npreg_match(RE, 'x');\n");
+        sort($read, \SORT_STRING);
+        $this->assertSame($patterns, $read);
+    }
+
+    /**
      * The patterns PHP gives preg_match() running the code, with a
      * function of the namespace standing for it, sorted.
      *
@@ -106,15 +141,27 @@ final class LiteralConditionTernaryTest extends TestCase
         $oracle = str_starts_with($code, 'namespace App;')
             ? str_replace(['namespace App;', '\\preg_match('], ['namespace App; '.$printer, 'preg_match('], $code)
             : 'namespace Oracle; '.$printer.$code;
-        $process = \proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'display_errors=stderr', '-r', $oracle], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-        self::assertIsResource($process);
-        $out = (string) \stream_get_contents($pipes[1]);
-        $err = (string) \stream_get_contents($pipes[2]);
-        self::assertSame(0, \proc_close($process), $err);
+        [$status, $out, $err] = self::runPhp($oracle);
+        self::assertSame(0, $status, $err);
 
         $given = array_values(array_filter(explode("\n", $out), static fn (string $line): bool => '' !== $line));
         sort($given, \SORT_STRING);
 
         return $given;
+    }
+
+    /**
+     * The status, the output and the errors of PHP running the code.
+     *
+     * @return array{int, string, string}
+     */
+    private static function runPhp(string $code): array
+    {
+        $process = \proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'display_errors=stderr', '-d', 'log_errors=0', '-r', $code], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        self::assertIsResource($process);
+        $out = (string) \stream_get_contents($pipes[1]);
+        $err = (string) \stream_get_contents($pipes[2]);
+
+        return [\proc_close($process), $out, $err];
     }
 }
