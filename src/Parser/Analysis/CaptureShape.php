@@ -55,7 +55,8 @@ final class CaptureShape
      * the pattern is split and PHPStan keeps that union as array shapes (the
      * merged shape otherwise). It honours PREG_UNMATCHED_AS_NULL and
      * PREG_OFFSET_CAPTURE; like preg_match(), it ignores a bit above the low
-     * byte and refuses any other flag.
+     * byte and refuses any other flag. It holds for a call from the start of
+     * the subject, with no offset or 0: from any other offset, scanShape().
      *
      * @throws InvalidRegexOptionException when $flags has a bit of the low byte set, as PREG_SET_ORDER does
      */
@@ -114,8 +115,9 @@ final class CaptureShape
      * match did.
      *
      * Under PREG_SET_ORDER: a list of what preg_match() writes at each match,
-     * "list<S>" where S is matchShape() for the same PREG_OFFSET_CAPTURE and
-     * PREG_UNMATCHED_AS_NULL flags.
+     * "list<S>" where S is scanShape() for the same PREG_OFFSET_CAPTURE and
+     * PREG_UNMATCHED_AS_NULL flags: matchShape(), the whole widened where a
+     * scan reaches past an empty first branch.
      *
      * @throws InvalidRegexOptionException when the low byte of $flags is neither 0, PREG_PATTERN_ORDER nor PREG_SET_ORDER, as when both orders are set
      */
@@ -136,19 +138,18 @@ final class CaptureShape
 
     /**
      * The shape one match of a scan reads: the shape preg_replace_callback()
-     * hands its callback on each call and the shape of one row under
-     * PREG_SET_ORDER. A scan resumes after an empty match, so the whole
-     * widens to the scan values — a zero-width first branch that wins the
-     * single match does not win the scan. The flags are read as
-     * matchShape() reads them.
+     * hands its callback on each call, the shape of one row under
+     * PREG_SET_ORDER, and what preg_match() writes from an offset other than
+     * 0. A scan resumes after an empty match, so the whole widens to the
+     * scan values — a zero-width first branch that wins the single match
+     * does not win the scan, in each case of a split pattern too — and from
+     * an offset past the first byte "\A" never matches, "^" only after a
+     * newline under "m", and "\b" never inside a word. The flags
+     * are read as matchShape() reads them.
      */
     public function scanShape(int $flags = 0): string
     {
-        if (null === $this->scanWhole) {
-            return $this->matchShape($flags);
-        }
-
-        return (new self($this->scanWhole, $this->groups, $this->marks, $this->cases))->matchShape($flags);
+        return $this->scanned()->matchShape($flags);
     }
 
     /**
@@ -214,6 +215,19 @@ final class CaptureShape
     private static function keyName(CaptureKey $key): string
     {
         return $key->key.($key->optional ? '?' : '');
+    }
+
+    /**
+     * The shape read for a scan: the whole widened to the scan values, here
+     * and in each case.
+     */
+    private function scanned(): self
+    {
+        if (null === $this->scanWhole && [] === $this->cases) {
+            return $this;
+        }
+
+        return new self($this->scanWhole ?? $this->whole, $this->groups, $this->marks, array_map(static fn (self $case): self => $case->scanned(), $this->cases), subject: $this->subject);
     }
 
     /**

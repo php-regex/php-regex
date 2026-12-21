@@ -308,6 +308,9 @@ final class PackageManifestTest extends TestCase
             'Linter\Extraction\PatternAttributeScanner', 'Linter\Extraction\PregFunctions', 'Linter\Rule\RuleCatalog',
             // The words of a ReDoS finding, which the Psalm plugin gives too.
             'Linter\RedosFinding',
+            // The PHP release from which a trivial match is named against the
+            // string functions.
+            'Parser\PhpVersionGates',
             // A ReDoS finding is reported under the ids the lint gives it.
             'Linter\RedosVerdict',
             // phpRegex.phpVersion takes a Composer constraint or {min, max}:

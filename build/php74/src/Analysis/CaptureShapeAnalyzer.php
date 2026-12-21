@@ -60,7 +60,7 @@ final class CaptureShapeAnalyzer
      * Rises in any release that changes an answer: a fact, or either string
      * CaptureShape writes, the matchShape() one or the matchAllShape() one.
      */
-    public const ANALYSIS_VERSION = '22';
+    public const ANALYSIS_VERSION = '23';
 
     private const MAX_CASES = 16;
 
@@ -358,7 +358,9 @@ final class CaptureShapeAnalyzer
         }
         $this->selection = null;
 
-        return new CaptureShape($merged->whole, $merged->groups, $merged->marks, $cases, null, $merged->subject);
+        // the merged view keeps the whole a scan reads: preg_match_all()
+        // writes it under PREG_PATTERN_ORDER, and a scan's row past the budget
+        return new CaptureShape($merged->whole, $merged->groups, $merged->marks, $cases, $merged->scanWhole, $merged->subject);
     }
 
     /**
@@ -666,11 +668,11 @@ final class CaptureShapeAnalyzer
      */
     private static function union(array $nodes, NodeInterface $at): ?NodeInterface
     {
-        $matchSubject606 = \count($nodes);
+        $matchSubject608 = \count($nodes);
         switch (true) {
-            case 0 === $matchSubject606:
+            case 0 === $matchSubject608:
                 return null;
-            case 1 === $matchSubject606:
+            case 1 === $matchSubject608:
                 return $nodes[0];
             default:
                 return new AlternationNode($nodes, $at->getStartPosition(), $at->getEndPosition());

@@ -648,10 +648,10 @@ final class FindingsNameTheirPlaceTest extends TestCase
         ];
 
         yield 'backreferences an earlier iteration fills from groups that always match nothing' => [
-            'pattern' => '/(?:()|\1)+x(?:()|\2)+/',
+            'pattern' => '/(?:()\1|b)+x(?:()\2|b)+/',
             'ruleId' => 'regex.lint.backref.useless',
             'messages' => [
-                'Backreference "\1" at offset 6 refers to a capturing group that always matches an empty string.',
+                'Backreference "\1" at offset 5 refers to a capturing group that always matches an empty string.',
                 'Backreference "\2" at offset 17 refers to a capturing group that always matches an empty string.',
             ],
         ];

@@ -75,6 +75,37 @@ final class MultipleSpacesRuleTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('provideSpansOfRuns')]
+    public function test_the_finding_spans_the_run_the_tip_writes_again(string $pattern, int $offset, int $end, string $tip): void
+    {
+        $body = substr($pattern, 1, -1);
+        $rewrite = '/'.substr($body, 0, $offset).$tip.substr($body, $end).'/';
+
+        // Oracle, PHP 8.4.29 / PCRE2 10.50: the tip in the place of the
+        // span matches the same text.
+        foreach (self::SUBJECTS as $subject) {
+            $this->assertSame(preg_match($pattern, $subject, $original), preg_match($rewrite, $subject, $rewritten), $rewrite.' on '.var_export($subject, true));
+            $this->assertSame($original, $rewritten);
+        }
+
+        $violation = $this->violation($pattern, self::ENABLED);
+        $this->assertInstanceOf(RuleViolation::class, $violation, $pattern);
+        $this->assertSame($offset, $violation->offset);
+        $this->assertSame($end, $violation->end);
+        $this->assertSame(\sprintf('Write "%s" instead.', $tip), $violation->hint);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, offset: int, end: int, tip: string}>
+     */
+    public static function provideSpansOfRuns(): iterable
+    {
+        yield 'three spaces' => ['pattern' => '/a   b/', 'offset' => 1, 'end' => 4, 'tip' => ' {3}'];
+        yield 'quantifier on the last space' => ['pattern' => '/a  +b/', 'offset' => 1, 'end' => 4, 'tip' => ' {2,}'];
+        yield 'bounded range on the last space' => ['pattern' => '/a  {1,3}b/', 'offset' => 1, 'end' => 8, 'tip' => ' {2,4}'];
+    }
+
+    #[Test]
     #[DataProvider('provideSpacesThatAreNotARun')]
     public function test_spaces_that_are_not_a_literal_run_are_not_reported(string $pattern): void
     {

@@ -60,6 +60,12 @@ final class PhpVersionGates
     public const BAD_ESCAPE_IS_REFUSED = 80000;
 
     /**
+     * PHP 8.0 adds str_contains(), str_starts_with() and str_ends_with(),
+     * the string functions a trivial preg_match() is named against.
+     */
+    public const STRING_SEARCH_FUNCTIONS = 80000;
+
+    /**
      * PHP 8.1.1 and later bundle PCRE2 10.39; 8.1.0 bundled 10.37, judged
      * as 10.39.
      */

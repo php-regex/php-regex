@@ -148,10 +148,16 @@ nothing to choose, as `/^a+$/` asked for a million bytes.
 The search for one sample ends the same way, once the strings tried for it held 524,288 bytes, past its first two
 draws, one for each way of sharing the length between the parts of the pattern, and the two that follow a match of
 another length. After a draw the engine gave up on, the second is owed only where it shares the length differently,
-as `/(.*)(Debug|Info)(.*)/` asked for a million bytes, which it gives. Where no most is asked, the strings past
+as `/(.*)(Debug|Info)(.*)/` asked for a million bytes, which it gives. The draws refused are given again with text
+around them, and those strings end the search the same way, past the first two draws': `/^[a-z]++c/` asked for 20,000
+bytes or more tries 45 strings, where every draw was given nine times again. Where every draw
+was refused before the bytes ended them, thirty-two more are made wider, a set giving any of the printable characters
+it holds: `[^a]` gives `b` first, which `/^[^a]\B$/` refuses at every draw. Where no most is asked, the strings past
 the first two draws, and the draws given with text around them, are also given a number of steps: the engine is
 asked first whether a match starts where the sample does, under your limits, then at every start under a share of
-1,048,576 backtracking steps spread over the starts of the string, past which it gives up on it. A pattern the
+1,048,576 backtracking steps spread over the starts of the string, past which it gives up on it. A pattern whose
+search may end before that start, failing past `(*COMMIT)`, moving past it after `(*SKIP)`, or tried at the first
+start alone under the `A` modifier, is searched at every start, as `preg_match()` searches it. A pattern the
 engine searches long at every start, where one draw of 480,944 bytes took two seconds to refuse and as long again
 each time it was given with text around it, is refused in about the time its first two draws take. No clock is
 read, so a seed gives the same answer on every machine:

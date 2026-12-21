@@ -106,3 +106,15 @@ CHANGELOG
    gives its pattern parameter.
  * A named argument is matched with its case, as PHP does: `PATTERN:` names
    no `$pattern`.
+ * `regex.trivialMatch` is reported only for a subject PHPStan knows to be a
+   string: without `strict_types`, `preg_match('/^(?:1|2)\z/', 1)` returns 1
+   where `in_array(1, ['1', '2'], true)` is false. For a PHP older than 8.0 it
+   names no `str_contains()`, `str_starts_with()` or `str_ends_with()`, which
+   that PHP does not have; a comparison is still named.
+ * Nette's `utf8: true` appends `u` to the pattern, by name or in its place,
+   as `regex lint` reads it: `Strings::match($s, "/a\xff/", utf8: true)` is
+   reported (`regexp.pattern`), and `Strings::match($s, '/\x{100}/',
+   utf8: true)` is no longer reported as invalid by the rule reading
+   `#[Language('RegExp')]` parameters, which leaves such calls to
+   `RegexPatternRule`. A `utf8` neither `true` nor `false` leaves the pattern
+   unjudged.
