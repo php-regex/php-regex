@@ -78,18 +78,6 @@
   `array<array-key, string>|null`; 7.39 is right. #529 no longer sharpens
   `$matches` past a loop written inside a `try`; an `if` there is as it
   was. Decide what a call inside a `try` may assert.
-- **The bridge commands differ**: explain, compare and transpile run one
-  implementation in the CLI and both bridges, with the same lines,
-  colours, exit codes and JSON (#532, #533). Left:
-  `regex:routes` lists and validates the constraints in Laravel but finds
-  shadowed and overlapping routes in Symfony; the conflict analysis moves
-  to the toolkit and both bridges report it. Two small gaps stay open: an
-  error line written to stderr takes its colours from stdout (the CLI did
-  already), and an option given from code as something other than a string
-  is ignored. `regex:security` and `regex:validator` stay Symfony's, and
-  Laravel gets no `regex:analyze`. Names, options and JSON freeze with the
-  tag.
-
 ## Release 2.0.0
 
 By hand, in this order.
