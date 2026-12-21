@@ -8,8 +8,12 @@ CHANGELOG
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * `regex.lint.unicode.shorthandWithoutU` reports a shorthand an option of
    `a` keeps to ASCII under `/u`, as it does under `(*UCP)`: `/(?aW)\w/u`,
-   which does not match `é`, was not reported. Its hint names the option
-   to change, `Remove "(?aW)"`, and does not ask for `/u` again.
+   which does not match `é`, was not reported. Where the option alone
+   keeps it there, under `/u` or `(*UCP)`, the finding names it,
+   `Shorthand "\w" at offset 5 matches only ASCII under "(?aW)".`, where
+   `/(*UCP)(?aW)\w/` got `matches only ASCII without /u flag.`; its hint
+   names the option to change, `Remove "(?aW)"`, and does not ask for
+   `/u` again.
  * `preg_match()` given an offset other than the literal `0` or a negative
    literal, which counts from the end, or one a spread may hold, names the
    search it runs, `PregFunctions::OFFSET_CALL`, in both extraction

@@ -72,44 +72,48 @@ final class ShorthandWithoutURule extends AbstractLintRule
             return [];
         }
 
+        $key = $this->keepsToAscii($node, $context);
+        $option = null === $key ? null : self::optionSetting($node, $key, $context);
+        // Under UCP, which the u modifier and "(*UCP)" turn on, the option
+        // alone keeps the shorthand to ASCII, but for "\d" without UTF,
+        // which UCP leaves ASCII: there /u is what is missing.
+        $ucp = $this->ucp || $context->pattern->hasFlag('u');
+        $needsU = !$ucp || ('D' === Ascii::upper($node->value) && !$context->pattern->unicodeMode);
+        $written = null === $option ? null : self::written($option);
+
         return [RuleViolation::at(
             self::ID,
             \sprintf('Shorthand "\\%s"', $node->value),
             $node->startPosition,
-            ' matches only ASCII without /u flag.',
-            $this->hint($node, $context),
+            null === $written || $needsU ? ' matches only ASCII without /u flag.' : \sprintf(' matches only ASCII under "%s".', $written),
+            null === $key || null === $option ? 'Add /u flag for Unicode support, or use \\p{L} for letters.' : self::hint($option, $key, $needsU),
             LintSeverity::Style,
             end: $node->getEndPosition(),
         )];
     }
 
     /**
-     * What lifts the restriction: /u, and where an option of "a" keeps the
-     * shorthand to ASCII, that option rewritten without it, "(?iaW)" as
-     * "(?i)". Under UCP, which the u modifier and "(*UCP)" turn on, the
-     * option alone keeps it, and /u is not asked for, but for "\d" without
-     * UTF, which UCP leaves ASCII.
+     * What lifts the restriction where an option of "a" keeps the shorthand
+     * to ASCII: that option rewritten without it, "(?iaW)" as "(?i)", and
+     * /u where the pattern needs it as well.
      */
-    private function hint(CharTypeNode $node, LintContext $context): string
+    private static function hint(GroupNode $option, string $key, bool $needsU): string
     {
-        $type = Ascii::upper($node->value);
-        $key = $this->keepsToAscii($node, $context);
-        $option = null === $key ? null : self::optionSetting($node, $key, $context);
-        if (null === $key || null === $option) {
-            return 'Add /u flag for Unicode support, or use \\p{L} for letters.';
-        }
-
-        $flags = (string) $option->flags;
         $standalone = NodePredicates::isStandaloneInlineFlags($option);
-        $written = '(?'.$flags.($standalone ? ')' : ':');
-        $kept = self::without($flags, $key);
+        $kept = self::without((string) $option->flags, $key);
         $action = '' === $kept && $standalone
-            ? \sprintf('Remove "%s"', $written)
-            : \sprintf('Change "%s" to "%s"', $written, '(?'.$kept.($standalone ? ')' : ':'));
-        $ucp = $this->ucp || $context->pattern->hasFlag('u');
-        $needsU = !$ucp || ('D' === $type && !$context->pattern->unicodeMode);
+            ? \sprintf('Remove "%s"', self::written($option))
+            : \sprintf('Change "%s" to "%s"', self::written($option), '(?'.$kept.($standalone ? ')' : ':'));
 
         return $action.($needsU ? ' and add /u flag' : '').' for Unicode support, or use \\p{L} for letters.';
+    }
+
+    /**
+     * The option group as it opens: "(?iaW)" standalone, "(?aW:" scoped.
+     */
+    private static function written(GroupNode $option): string
+    {
+        return '(?'.($option->flags ?? '').(NodePredicates::isStandaloneInlineFlags($option) ? ')' : ':');
     }
 
     /**

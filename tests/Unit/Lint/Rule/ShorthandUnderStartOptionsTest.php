@@ -175,6 +175,46 @@ final class ShorthandUnderStartOptionsTest extends TestCase
         yield 'digit under (?aD) with the u modifier' => ['pattern' => '/(?aD)\d/u', 'subject' => "\u{663}", 'hint' => 'Remove "(?aD)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/\d/u'];
     }
 
+    /**
+     * The finding names what keeps the shorthand to ASCII: the option of
+     * "a", as written, where UCP is on and the option alone keeps it there;
+     * the missing /u where UCP is off, or where "\d" is without UTF, which
+     * UCP leaves ASCII, whatever option stands before it.
+     */
+    #[Test]
+    #[DataProvider('provideFindingMessages')]
+    public function test_the_finding_names_what_keeps_the_shorthand_to_ascii(string $pattern, string $subject, string $message): void
+    {
+        $this->requiresPcre2('10.43', 'The options of "a"');
+
+        // Oracle, PHP 8.4.29 / PCRE2 10.50: the shorthand refuses the
+        // character past ASCII.
+        $this->assertSame(0, preg_match($pattern, $subject));
+
+        $linter = new PatternLinter(rules: ['unicode.shorthandWithoutU' => true]);
+        $messages = [];
+        foreach ($linter->analyze(Regex::create(['cache' => null])->parse($pattern)) as $issue) {
+            $messages[] = $issue->message;
+        }
+
+        $this->assertSame([$message], $messages);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, message: string}>
+     */
+    public static function provideFindingMessages(): iterable
+    {
+        yield 'word under (?aW) with the u modifier' => ['pattern' => '/(?aW)\w/u', 'subject' => 'é', 'message' => 'Shorthand "\w" at offset 5 matches only ASCII under "(?aW)".'];
+        yield 'digit under (?aD) with the u modifier' => ['pattern' => '/(?aD)\d/u', 'subject' => "\u{663}", 'message' => 'Shorthand "\d" at offset 5 matches only ASCII under "(?aD)".'];
+        yield 'space under (?a) with the u modifier' => ['pattern' => '/(?a)\s/u', 'subject' => "\u{A0}", 'message' => 'Shorthand "\s" at offset 4 matches only ASCII under "(?a)".'];
+        yield 'word under a scoped (?iaW: with the u modifier' => ['pattern' => '/(?iaW:\w)/u', 'subject' => 'é', 'message' => 'Shorthand "\w" at offset 6 matches only ASCII under "(?iaW:".'];
+        yield 'word under (*UCP) and (?aW)' => ['pattern' => '/(*UCP)(?aW)\w/', 'subject' => "\xE9", 'message' => 'Shorthand "\w" at offset 11 matches only ASCII under "(?aW)".'];
+        yield 'word under (?aW) without UCP' => ['pattern' => '/(?aW)\w/', 'subject' => 'é', 'message' => 'Shorthand "\w" at offset 5 matches only ASCII without /u flag.'];
+        yield 'digit under (*UCP) and (?aD) without UTF' => ['pattern' => '/(*UCP)(?aD)\d/', 'subject' => "\u{663}", 'message' => 'Shorthand "\d" at offset 11 matches only ASCII without /u flag.'];
+        yield 'word without an option' => ['pattern' => '/\w/', 'subject' => "\xE9", 'message' => 'Shorthand "\w" at offset 0 matches only ASCII without /u flag.'];
+    }
+
     #[Test]
     public function test_the_hint_without_an_option_of_a_asks_for_u(): void
     {
