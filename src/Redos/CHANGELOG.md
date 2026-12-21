@@ -445,8 +445,12 @@ CHANGELOG
    then the retry after an empty match and the short matches from there,
    as `findEveryMatch()` reads them from the start; `/\G\B(?:a+\d)?/`,
    which ends at once from the start, takes 35 ms on 8,000 `a` after a `b`
-   from offset 1, with `pcre.jit=0`. `callsFromTheStart()` takes the offset
-   the loop starts at.
+   from offset 1, with `pcre.jit=0`. A pattern that reads nothing before
+   an attempt's start, no `^`, `\A`, `\b`, `\B` nor lookbehind, runs that
+   loop from the offset as from the start: `/(?:a+\d)?/`, whose loop from
+   offset 1 was proven safe, is reported with the cost of the loop from
+   the start, its witness led by a character the offset is past.
+   `callsFromTheStart()` takes the offset the loop starts at.
  * A call past the first is read exactly where the first call matches a
    word of one character to eight, every way it may succeed ending after
    that word: the next call starts there, and the witness leads with the

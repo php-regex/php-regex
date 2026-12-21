@@ -426,7 +426,10 @@ final class SearchCostProver
      * the short matches findEveryMatch() reads, from that first call:
      * "\G(?!\A)(?:a+\d)?" fails at once from the start, and from offset 1
      * each call reads the rest of the run before its empty match. That
-     * character leads the witness; the offset is past it.
+     * character leads the witness; the offset is past it. A pattern that
+     * reads nothing before an attempt's start runs that loop as from the
+     * start, on what follows the offset: "(?:a+\d)?" is read as
+     * findEveryMatch() reads it, its witness led by a character.
      *
      * A witness through a lookaround, or one the model does not read
      * exactly, stands on its replay alone, which follows the loop from the
@@ -560,6 +563,15 @@ final class SearchCostProver
         $starts = self::starts($automaton, $first, $unicode);
         // Whether the run words tried stopped short of those found.
         $capped = false;
+        // A loop of every match whose pattern reads nothing before where an
+        // attempt starts, no "^", "\A", "\b", "\B" nor lookbehind, runs from
+        // an offset as from the subject's start, on what follows the offset:
+        // "(?:a+\d)?" retries after each empty match from either. It is read
+        // as the loop from the start, and its witness led by a character
+        // the offset is past.
+        $shifted = $fromOffset && $everyMatch && !self::holds($regex->pattern, static fn (NodeInterface $node): bool => ($node instanceof GroupNode && \in_array($node->type, [GroupType::LookbehindPositive, GroupType::LookbehindNegative], true))
+            || (($node instanceof AnchorNode || $node instanceof AssertionNode) && \in_array($node->value, ['^', 'A', 'b', 'B'], true)));
+        $fromOffset = $fromOffset && !$shifted;
 
         try {
             // Under "(*NOTEMPTY)" no match is empty, and PHP never retries;
@@ -735,6 +747,10 @@ final class SearchCostProver
             $found['breakers'] = $untouched;
         }
 
+        if ($shifted) {
+            $found['prefix'] = [[...$found['prefix'], ...$found['run']][0], ...$found['prefix']];
+        }
+
         $prefix = Utf8::encode($found['prefix'], $unicode);
         $run = Utf8::encode($found['run'], $unicode);
         $breakers = array_map(static fn (array $breaker): string => Utf8::encode($breaker, $unicode), $found['breakers']);
@@ -758,7 +774,7 @@ final class SearchCostProver
         // of its own: past its first attempt, "\G" holds nowhere.
         $laterCall = ($fromOffset || $everyMatch) && SearchCostCause::UnanchoredSearch === $cause;
         // The call given an offset starts past the witness' first character.
-        $offset = $fromOffset ? \strlen(Utf8::encode(\array_slice($found['prefix'], 0, 1), $unicode)) : null;
+        $offset = $fromOffset || $shifted ? \strlen(Utf8::encode(\array_slice($found['prefix'], 0, 1), $unicode)) : null;
         $pinnable = ($everyMatch && !$laterCall) || !self::holds($regex->pattern, static fn (NodeInterface $node): bool => $node instanceof AssertionNode && 'G' === $node->value);
         $counted = self::countingReads($pattern, $regex, $sets, $unicode, $caseless, $ucp, $pnfa->madePossessive, $target);
         $replayed = null;

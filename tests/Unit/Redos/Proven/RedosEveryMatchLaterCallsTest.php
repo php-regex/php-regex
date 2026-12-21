@@ -786,6 +786,57 @@ final class RedosEveryMatchLaterCallsTest extends TestCase
     }
 
     /**
+     * A pattern that reads nothing before the offset runs the same loop
+     * from there as from the start, on what follows the offset: the cost of
+     * the loop from the start is the cost of the loop from the offset, and
+     * the analysis from the offset reports it. "(?:a+\d)?" from offset 1 of
+     * "!" and a run of "a" makes one call per character, and the retry
+     * after the empty match of each reads the rest of the run.
+     */
+    #[Test]
+    #[DataProvider('provideLoopsThatReadNothingBeforeTheOffset')]
+    public function test_offset_loop_search_cost_is_reported_where_the_loop_reads_the_same_from_any_offset(string $pattern, SearchCostCause $cause, string $run): void
+    {
+        // Oracle: from offset 1, one call per run character, and the retry
+        // pinned at the offset reads the rest of the run.
+        $retry = PcreAttemptSteps::pinned('/(*NOTEMPTY_ATSTART)'.substr($pattern, 1));
+        $calls = [];
+        $steps = [];
+        foreach ([256, 1024] as $length) {
+            $subject = '!'.str_repeat($run, $length).'!';
+            $calls[$length] = preg_match_all(PcreInterpreter::pattern($pattern), $subject, $matches, 0, 1);
+            $steps[$length] = PcreAttemptSteps::steps($retry, $subject, 1);
+        }
+        $this->assertGreaterThan(256, $calls[256], 'Oracle: '.$pattern.' makes a call per run character.');
+        $this->assertGreaterThan(1024, $calls[1024], 'Oracle: '.$pattern.' makes a call per run character.');
+        $this->assertGreaterThan(3 * $steps[256], $steps[1024], 'Oracle: the retry of '.$pattern.' at the offset reads the rest of the run.');
+
+        $analyzer = new RedosAnalyzer();
+        $this->assertNotNull($analyzer->analyze($pattern)->everyMatchSearchCost, $pattern.': the loop from the start has the same cost.');
+
+        $theoretical = $analyzer->analyzeFromOffset($pattern, null, true);
+        $cost = $theoretical->everyMatchSearchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $cost, $pattern);
+        $this->assertSame([$cause, $run, null], [$cost->cause, $cost->run, $cost->replayed], $pattern);
+        $this->assertFalse($theoretical->isProvenSafe(), $pattern);
+        // The witness leads with a character the offset is past.
+        $this->assertSame(1, \strlen(mb_substr($cost->prefix, 0, 1)), $pattern);
+
+        $replayed = $analyzer->analyzeFromOffset($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low), true)->everyMatchSearchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $replayed, $pattern.' in confirmed mode');
+        $this->assertSame([$cause, true], [$replayed->cause, $replayed->replayed], $pattern.' in confirmed mode');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, cause: SearchCostCause, run: string}>
+     */
+    public static function provideLoopsThatReadNothingBeforeTheOffset(): iterable
+    {
+        yield 'a retry after an empty match' => ['pattern' => '/(?:a+\d)?/', 'cause' => SearchCostCause::EmptyMatchRetry, 'run' => 'a'];
+        yield 'a retry tied to the call' => ['pattern' => '/\G(?:a+\d)?/', 'cause' => SearchCostCause::EmptyMatchRetry, 'run' => 'a'];
+    }
+
+    /**
      * The replay of a call given an offset searches from there alone: no
      * match before the breaker, and the attempt a quarter through the run
      * takes one more step per run word than the one half-way.
