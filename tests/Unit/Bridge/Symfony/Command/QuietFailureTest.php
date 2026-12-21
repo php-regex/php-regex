@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Bridge\Symfony\Command;
 use PHPRegex\Symfony\Command\CompareCommand;
 use PHPRegex\Symfony\Command\ExplainCommand;
 use PHPRegex\Symfony\Command\TranspileCommand;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -30,6 +31,8 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 final class QuietFailureTest extends TestCase
 {
+    private const REFUSED = '/(?<=a+)b/';
+
     /**
      * @param array<string, string> $arguments
      */
@@ -37,6 +40,16 @@ final class QuietFailureTest extends TestCase
     #[DataProvider('provideFailingRuns')]
     public function test_a_quiet_run_that_fails_says_why_on_the_error_output(Command $command, array $arguments, string $error): void
     {
+        // Oracle: PCRE refuses the unbounded lookbehind and compiles the
+        // other patterns.
+        foreach (array_intersect_key($arguments, ['pattern' => true, 'pattern1' => true, 'pattern2' => true]) as $pattern) {
+            if (self::REFUSED === $pattern) {
+                $this->assertFalse(EngineProbe::compiles($pattern), $pattern);
+            } else {
+                $this->assertTrue(EngineProbe::compiles($pattern), $pattern);
+            }
+        }
+
         $tester = new CommandTester($command);
 
         $this->assertSame(Command::FAILURE, $tester->execute($arguments, ['capture_stderr_separately' => true, 'verbosity' => OutputInterface::VERBOSITY_QUIET, 'decorated' => false]));
@@ -56,10 +69,10 @@ final class QuietFailureTest extends TestCase
     {
         $unbounded = 'Lookbehind is unbounded. PCRE requires a bounded maximum length.';
 
-        yield 'explain' => ['command' => new ExplainCommand(), 'arguments' => ['pattern' => '/(?<=a+)b/'], 'error' => $unbounded];
-        yield 'transpile' => ['command' => new TranspileCommand(), 'arguments' => ['pattern' => '/(?<=a+)b/'], 'error' => $unbounded];
+        yield 'explain' => ['command' => new ExplainCommand(), 'arguments' => ['pattern' => self::REFUSED], 'error' => $unbounded];
+        yield 'transpile' => ['command' => new TranspileCommand(), 'arguments' => ['pattern' => self::REFUSED], 'error' => $unbounded];
         yield 'transpile, a construct the dialect lacks' => ['command' => new TranspileCommand(), 'arguments' => ['pattern' => '/(?>a)/', '--dialect' => 'python'], 'error' => 'Transpile failed: Atomic groups are not supported in Python re.'];
-        yield 'compare' => ['command' => new CompareCommand(), 'arguments' => ['pattern1' => '/(?<=a+)b/', 'pattern2' => '/b/'], 'error' => 'Pattern 1: '.$unbounded];
+        yield 'compare' => ['command' => new CompareCommand(), 'arguments' => ['pattern1' => self::REFUSED, 'pattern2' => '/b/'], 'error' => 'Pattern 1: '.$unbounded];
         yield 'compare, the answer no' => ['command' => new CompareCommand(), 'arguments' => ['pattern1' => '/a/', 'pattern2' => '/b/', '--method' => 'subset'], 'error' => 'Pattern 1 allows strings that Pattern 2 forbids.'];
     }
 }

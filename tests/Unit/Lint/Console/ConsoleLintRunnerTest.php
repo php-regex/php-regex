@@ -31,6 +31,7 @@ use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\ArgumentCarriers;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Tests\Support\Newlines;
@@ -159,6 +160,9 @@ final class ConsoleLintRunnerTest extends TestCase
     #[Test]
     public function test_quiet_console_says_only_why_it_failed(): void
     {
+        // Oracle: PCRE refuses the class left open.
+        $this->assertFalse(EngineProbe::compiles('/[a-z/'));
+
         $status = $this->lint(self::request(['/[a-z/']), OutputInterface::VERBOSITY_QUIET);
 
         $this->assertSame(1, $status);
@@ -172,6 +176,9 @@ final class ConsoleLintRunnerTest extends TestCase
     #[Test]
     public function test_quiet_console_writes_nothing_on_a_clean_run(): void
     {
+        // Oracle: PCRE compiles the class.
+        $this->assertSame(1, preg_match('/[a-z]/', 'a'));
+
         $status = $this->lint(self::request(['/[a-z]/']), OutputInterface::VERBOSITY_QUIET);
 
         $this->assertSame(0, $status);

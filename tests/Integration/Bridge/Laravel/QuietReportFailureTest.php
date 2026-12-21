@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Integration\Bridge\Laravel;
 
+use PHPRegex\Tests\Support\EngineProbe;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 use Orchestra\Testbench\Attributes\WithConfig;
@@ -35,6 +36,9 @@ final class QuietReportFailureTest extends LaravelTestCase
     #[Test]
     public function test_a_quiet_routes_run_says_the_issues_it_found(): void
     {
+        // Oracle: PCRE refuses the constraint left open.
+        $this->assertFalse(EngineProbe::compiles('/(unclosed/'));
+
         Route::get('/users/{id}', static fn (): string => '')->name('users.show');
         Route::get('/users/create', static fn (): string => '')->name('users.create');
         Route::get('/x/{v}', static fn (): string => '')->where('v', '(unclosed')->name('broken');
@@ -46,6 +50,9 @@ final class QuietReportFailureTest extends LaravelTestCase
     #[Test]
     public function test_a_quiet_routes_run_that_passes_prints_nothing(): void
     {
+        // Oracle: PCRE compiles the numeric constraint.
+        $this->assertSame(1, preg_match('/^\d+$/', '42'));
+
         Route::get('/y/{id}', static fn (): string => '')->where('id', '\d+')->name('numeric');
 
         $this->assertSame(0, Artisan::call('regex:routes', ['--validate' => true, '--quiet' => true]));
@@ -55,6 +62,9 @@ final class QuietReportFailureTest extends LaravelTestCase
     #[Test]
     public function test_a_quiet_lint_run_says_the_invalid_patterns_it_found(): void
     {
+        // Oracle: PCRE refuses the group left open.
+        $this->assertFalse(EngineProbe::compiles('/(a/'));
+
         $project = $this->makeProject(['src/a.php' => "<?php\n\npreg_match('/(a/', \$s);\n"]);
 
         $this->assertSame(1, Artisan::call('regex:lint', ['paths' => [$project.'/src'], '--no-routes' => true, '--no-validators' => true, '--jobs' => '1', '--quiet' => true]));
