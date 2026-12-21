@@ -35,6 +35,7 @@
   then `Status: Exponential backtracking (proven)`, under `Mode:
   THEORETICAL, Confidence: MEDIUM`, as analyze does not replay the attack.
   Say one status, the proven one.
+- **`/^(?:\w+\s?)+(*SKIP:n):/` is critical for the JIT only.** The interpreter ends the anchored attempt at a skip no mark named (5 steps on 8 and on 12 letters, PCRE2 10.39 to 10.50), while the JIT grows; unanchored, both grow. The verdict follows the JIT, which PHP uses by default; a build without the JIT, or `pcre.jit=0`, reads it as a false critical. Kept as is in #550; decide whether the verdict should depend on the JIT.
 
 ## Open questions
 
