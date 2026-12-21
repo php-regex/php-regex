@@ -1750,9 +1750,11 @@ there does, where the CLI exits with 2:
   on, on every version in the CLI): it coloured every terminal and no pipe.
 - `regex:explain` prints the explanation alone, as `regex explain` does:
   the optimization, the ReDoS warning, the lint issues and the random
-  sample are gone; `vendor/bin/regex analyze '<pattern>'` prints them for
-  one pattern. `--highlight` is gone: on a terminal the pattern is coloured.
-  `--format=json` prints the document of `regex explain`.
+  sample are gone. `vendor/bin/regex analyze '<pattern>'` prints the ReDoS
+  verdict of one pattern, `vendor/bin/regex generate '<pattern>'` samples,
+  and `regex:lint` reports the lint issues and the optimizations of the
+  patterns of your files. `--highlight` is gone: on a terminal the pattern
+  is coloured. `--format=json` prints the document of `regex explain`.
 - `regex explain` refuses a pattern PHP refuses, `/a{2,1}/` included, with
   exit code 1, where it explained it and exited with 0.
 - The CLI's lines change with the bridges': the banner has no author line
