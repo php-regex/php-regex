@@ -9,18 +9,6 @@
   `tools/*/vendor/` and corpus included) before it lints `app/`. Skip the
   `vendor/` of a linked package, whose dependencies Composer installs in
   the application's own `vendor/`.
-- **Findings name their place, in two pull requests**: the corpus log
-  showed one rule's message thirteen times for one pattern
-  (`PhpdocNullableTypeFixer.php:135`, "Alternation contains an empty
-  alternative." ×13), each at its own offset. The first pull request gives
-  the 22 rules that repeat a quote and `at offset N`, and PHPStan the
-  message without its offset; the second gives the ~24 other per-node rules
-  their offset and a test that holds every id to it. The second also
-  reports every duplicate branch of `alternation.duplicateDisjunction`,
-  which stops at the first (`/^(?:ab|cd|ab|ef|cd)$/` misses `cd`), and
-  quotes the two branches of `overlap.charset` from where they differ,
-  where both read `"[a-zA-Z_\x7f-\xff][a-zA-Z0-9_…"` today. Both merge
-  before the tag, then `task corpus` refreshes the findings pages.
 - **Rule precision from the corpus log, a spec first**: sort the corpus
   findings before narrowing anything.
   - `flag.override` reports `(?i)…(?-i)` 76 times, an idiom that reads as
@@ -68,6 +56,35 @@
   only without a proof. The ten or so generic lines under each proven
   finding go with it.
 
+## Found on the pull requests of 2026-12-21
+
+- **`/(?aW)\w/u` is not reported**: `ShorthandWithoutURule` stops under
+  `/u`, though an option of `a` keeps `\w` to ASCII there (found on #545).
+- **The language server offers "Add /u flag" where an option of `a`
+  restricts the shorthand**: `/u` alone does not lift it
+  (`CodeActionHandler`, found on #545).
+- **A class under `(*TURKISH_CASING)` and `r` is left unread**
+  (`ClassSetProvider::membersUnderRestrict()`): `/(*TURKISH_CASING)(?r)(?![i])I/iu`
+  and `(?=[^i])I`, which match nothing, are not reported impossible. Under
+  `r`, `i` and `I` hold each other, and U+0130 and U+0131 themselves alone
+  (PCRE2 10.50).
+- **The PHP 8.1 test cells are twice as slow**: #550 gave them 55 minutes
+  (41 at the dependency floor under PHPUnit 10.5, where the other cells
+  take about 20); #547 was cancelled at 97 % of the 40 it had. Find what
+  makes that cell slow, so the limit comes back to 40.
+- **`ExtendedCharClassDisplayTest` depends on the order**:
+  `test_the_highlight_is_whole_or_fails_under_a_backtrack_limit_of_one`
+  fails in a large mixed run and passes alone: an earlier test leaves a
+  PCRE setting or a cache the highlight reads.
+- **12 auto-possession tests fail on PCRE2 10.50**
+  (`RedosAutoPossessionReadingTest`, `PossessivePairsTest`):
+  `/\P{L}+\P{N}/u` matches `!!` there, and their oracle reads the
+  auto-possession of 10.49.
+- **Assertions under a lowered `pcre.backtrack_limit`**: about 20 test
+  files lower it, and one that asserts before restoring it breaks under
+  PHPUnit 10.5 once PHPUnit's own regex was compiled without the JIT
+  (`RedosHeuristicShapesTest::steps()`, fixed in #550). Sweep the others.
+
 ## Open questions
 
 - **The search of every match keeps to the run words**: it is not read
@@ -88,28 +105,6 @@
   `preg_match()` given an offset is such a later call. #527 lists them in
   the correctness contracts. Keep them as documented limits until after
   2.0.0, or design that reading before the tag.
-- **`$matches` as a list in the Psalm plugin**: the plugin types it
-  `array{0: …, 1: …}`, and Psalm 7.39 alone `list{…}`. Passed to a
-  `list<string>` parameter, the plugin's shape is reported
-  (`ArgumentTypeCoercion`) where Psalm alone reports nothing. Type it as a
-  list where PHP writes one, a pattern without a named group, or keep the
-  shape. Psalm 7.39 itself keeps the type of the right call past
-  `1 === preg_match(A, $s, $m) && 1 === preg_match(B, $t, $m)`, where `$m`
-  may be `[]`: the plugin's guide names it as a limit of Psalm, and nothing
-  was reported to Psalm.
-- **A word edge under the ASCII word option**: under `(?aW)` or `(?a)`
-  with `u` (PCRE2 10.43 and later), PCRE2 narrows the `\b` of `[[:<:]]` and
-  `[[:>:]]` to ASCII and keeps their look at a word character Unicode; the
-  library reads both as ASCII. `/(?aW)a[[:<:]]é/u` matches `aé` for the
-  engine and nothing for the library, the solver's language is empty, and
-  `/(?aW)[[:<:]]{N}a/u` is valid up to 9,360 for the library where the
-  engine stops at 7,280. The tree has no node for a word character that is
-  Unicode whatever the ASCII option: the validator, the solver's
-  translation and the lint rule on Unicode properties each read a node's
-  text back from the source, so the fix touches about eleven files. #527
-  pins it in `PosixWordBoundaryTest`, with the engine in the same method.
-  The size half holds for a written `\w` too: `/(?aD)\b(?=\w){7281}a/u` is
-  valid for the library and too large for the engine.
 - **A repeat of quantified assertions is `critical`**: the ReDoS analysis
   reports `/(?:\b(?<=\w){2,3})+?/` and `/(\b(?=\w){2} +)*a/` as `critical`,
   as it does `/(?:[[:>:]]{2,3})+?/` and `/([[:<:]]{2} +)*a/`, where PCRE2
