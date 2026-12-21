@@ -55,6 +55,9 @@ final class ConsoleLintRequest
      * @param string                              $version             the version the banner names
      * @param (\Closure(): list<LintResult>)|null $unread              the files the sources could not read, asked once the
      *                                                                 patterns are collected
+     * @param string|null                         $usageError          what the command line holds that the run cannot use and
+     *                                                                 the bridge found reading it, "Missing value for
+     *                                                                 --exclude."; refused as the run refuses its own
      */
     public function __construct(
         public readonly string $format,
@@ -78,5 +81,6 @@ final class ConsoleLintRequest
         public readonly string $invalidOptionPrefix,
         public readonly string $version,
         public readonly ?\Closure $unread = null,
+        public readonly ?string $usageError = null,
     ) {}
 }

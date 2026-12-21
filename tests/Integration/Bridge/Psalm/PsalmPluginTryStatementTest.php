@@ -35,7 +35,7 @@ final class PsalmPluginTryStatementTest extends TestCase
 {
     private const FILE = 'TryStatements/try_statements.php';
 
-    private const NAMESPACE = 'PHPRegex\\Tests\\Integration\\Bridge\\Psalm\\Fixtures\\TryStatements\\';
+    private const FIXTURE_NAMESPACE = 'PHPRegex\\Tests\\Integration\\Bridge\\Psalm\\Fixtures\\TryStatements\\';
 
     /**
      * @param list<array{arguments: list<string>, returns: mixed}> $runs what the function returns on the engine
@@ -45,7 +45,7 @@ final class PsalmPluginTryStatementTest extends TestCase
     public function test_plugin_types_matches_where_a_throw_may_leave_a_try(string $function, string $expected, array $runs): void
     {
         self::load();
-        $read = self::NAMESPACE.$function;
+        $read = self::FIXTURE_NAMESPACE.$function;
         $this->assertTrue(\function_exists($read), \sprintf('%s declares no %s().', self::FILE, $function));
         foreach ($runs as ['arguments' => $arguments, 'returns' => $returns]) {
             $this->assertSame($returns, $read(...$arguments), \sprintf('%s(%s)', $function, json_encode($arguments)));

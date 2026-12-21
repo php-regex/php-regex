@@ -229,6 +229,11 @@ final class BundleConfigurationTest extends TestCase
         yield 'a complexity threshold of zero' => ['config' => ['complexity' => ['threshold' => 0]], 'message' => 'php_regex.complexity.threshold'];
         yield 'a flat optimizer option' => ['config' => ['optimizations' => ['digits' => false]], 'message' => 'Unrecognized option "digits" under "php_regex.optimizations"'];
         yield 'a saving of zero' => ['config' => ['optimizations' => ['min_savings' => 0]], 'message' => 'php_regex.optimizations.min_savings'];
+        // The parser takes a pattern length of 1 or more: a lower one would
+        // stop every regex:* command, and the Regex service, once built.
+        yield 'a pattern length of zero' => ['config' => ['max_pattern_length' => 0], 'message' => 'php_regex.max_pattern_length'];
+        yield 'a negative pattern length' => ['config' => ['max_pattern_length' => -1], 'message' => 'php_regex.max_pattern_length'];
+        yield 'a negative lookbehind length' => ['config' => ['max_lookbehind_length' => -1], 'message' => 'php_regex.max_lookbehind_length'];
     }
 
     /**

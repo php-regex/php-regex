@@ -65,11 +65,29 @@ final class PythonPrinter extends AbstractTargetPrinter
         '|' => true, '*' => true, '+' => true, '?' => true, '{' => true, '}' => true,
     ];
 
+    /**
+     * What a class escapes: its own syntax, and the characters Python
+     * warns of doubled in a class ("&&", "||", "~~"), which a later re may
+     * read as set operations.
+     */
     private const CHAR_CLASS_META = [
-        '\\' => true, ']' => true, '-' => true, '^' => true, '[' => true,
+        '\\' => true, ']' => true, '-' => true, '^' => true, '[' => true, '&' => true, '|' => true, '~' => true,
     ];
 
     private const SUPPORTED_CHAR_TYPES = ['d', 's', 'w', 'D', 'S', 'W'];
+
+    /**
+     * The letters PCRE takes in a group name that re.compile() refuses
+     * there, as str.isidentifier() does: those NFKC turns into something
+     * else, and U+2E2F VERTICAL TILDE, a pattern syntax character.
+     */
+    private const NAME_REFUSED = [0x037A, 0x2E2F, 0xFC5E, 0xFC5F, 0xFC60, 0xFC61, 0xFC62, 0xFC63, 0xFDFA, 0xFDFB, 0xFE70, 0xFE72, 0xFE74, 0xFE76, 0xFE78, 0xFE7A, 0xFE7C, 0xFE7E];
+
+    /**
+     * The letters re.compile() takes in a group name after another
+     * character, never first.
+     */
+    private const NAME_REFUSED_FIRST = [0x0E33, 0x0EB3, 0xFF9E, 0xFF9F];
 
     private bool $inCharClass = false;
 
@@ -79,6 +97,11 @@ final class PythonPrinter extends AbstractTargetPrinter
      * How many lookbehinds the printer stands in.
      */
     private int $lookbehinds = 0;
+
+    /**
+     * How many groups had opened where the outermost lookbehind begins.
+     */
+    private int $groupsBeforeLookbehind = 0;
 
     private string $source = '';
 
@@ -153,6 +176,7 @@ final class PythonPrinter extends AbstractTargetPrinter
         }
 
         $this->refuseNonAtomic($node, 'Python re');
+        $this->refuseAGroupName($node, 'Python re', self::NAME_REFUSED, self::NAME_REFUSED_FIRST);
         if (GroupType::Atomic === $node->type && !$this->atomic()) {
             return $this->unsupported('Atomic groups are not supported in Python re.', $node);
         }
@@ -167,6 +191,10 @@ final class PythonPrinter extends AbstractTargetPrinter
         }
 
         $lookbehind = GroupType::LookbehindPositive === $node->type || GroupType::LookbehindNegative === $node->type;
+        if ($lookbehind && 0 === $this->lookbehinds) {
+            $this->groupsBeforeLookbehind = $this->groupCount;
+        }
+
         $this->lookbehinds += $lookbehind ? 1 : 0;
 
         try {
@@ -428,7 +456,7 @@ final class PythonPrinter extends AbstractTargetPrinter
             return $this->unsupported('A backreference under /i and u cannot be carried into Python re: it matches "I", "i", "İ" and "ı" with one another, where PCRE pairs "I" with "i" alone.', $node);
         }
 
-        $reference = $this->normalizeBackreference($node->ref, $node->getStartPosition());
+        $reference = $this->normalizeBackreference($this->absoluteReference($node), $node->getStartPosition());
 
         return $this->caseScoped($reference);
     }
@@ -475,7 +503,32 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitConditional(ConditionalNode $node): string
     {
-        return $this->unsupported('Conditional subpatterns are not supported in Python re.', $node);
+        $condition = $node->condition;
+        if ($condition instanceof SubroutineNode) {
+            return $this->unsupported('A condition on recursion cannot be carried into Python re, which tests whether a group has matched alone.', $node);
+        }
+
+        if ($condition instanceof GroupNode) {
+            return $this->unsupported('A condition on an assertion cannot be carried into Python re, which tests whether a group has matched alone.', $node);
+        }
+
+        if (!$condition instanceof BackrefNode) {
+            // A version condition, which visitVersionCondition() refuses.
+            return $condition->accept($this);
+        }
+
+        $test = $this->conditionTest($condition, $node);
+
+        // An option set in the first branch holds in the second, as in any
+        // alternation, and ends with the condition.
+        $scope = $this->scope();
+        $yes = $node->yes->accept($this);
+        $no = $node->no->accept($this);
+        $this->restoreScope($scope);
+
+        // A branch holds no alternative of its own, PCRE refusing a third,
+        // and each construct is printed as an atom.
+        return '(?('.$test.')'.$yes.('' === $no ? '' : '|'.$no).')';
     }
 
     #[\Override]
@@ -559,6 +612,29 @@ final class PythonPrinter extends AbstractTargetPrinter
         }
 
         return $result;
+    }
+
+    /**
+     * The group a condition tests, as re writes it: by name where the
+     * group has opened before, re knowing no name before its group, and by
+     * number otherwise, a relative number counted as PCRE does. In a
+     * lookbehind re reads a group closed before the lookbehind alone.
+     */
+    private function conditionTest(BackrefNode $condition, ConditionalNode $node): string
+    {
+        $ref = $this->absoluteReference($condition);
+        if (isset($this->names[$ref]) && 0 === $this->lookbehinds) {
+            return $ref;
+        }
+
+        // The parser has found the group: a number, or a name, which no
+        // digit starts.
+        $number = 1 === LibraryPcre::match('/^\d++$/', $ref) ? (int) $ref : $this->names[$ref] ?? $this->groupIndex()?->numbersNamed($ref)[0] ?? 0;
+        if ($this->lookbehinds > 0 && (!isset($this->closed[$number]) || $number > $this->groupsBeforeLookbehind)) {
+            return $this->unsupported('A condition inside a lookbehind on a group that has not closed before the lookbehind cannot be carried into Python re.', $node);
+        }
+
+        return (string) $number;
     }
 
     /**
@@ -701,6 +777,11 @@ final class PythonPrinter extends AbstractTargetPrinter
     {
         if (LibraryPcre::match('/^\\\\g?\{?([1-9]\\d*)\}?$/', $ref, $matches)) {
             $number = (int) $matches[1];
+            // Three digits are an octal escape to re, which numbers no
+            // reference past 99 otherwise.
+            if ($number > 99) {
+                throw new TranspileException('Python re has no spelling for a reference to the group '.$number.': it reads "\\'.$number.'" as an octal escape, and numbers a reference up to 99 alone.', $position, $this->context->snippetSource());
+            }
             $reference = '\\'.$matches[1];
         } elseif (LibraryPcre::match('/^\\\\k(?:<([^>]++)>|\{([^}]++)\}|\'([^\']++)\')$/', $ref, $found)) {
             // The parser has read the name: a letter of any script is one.

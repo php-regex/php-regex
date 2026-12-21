@@ -214,6 +214,24 @@ CHANGELOG
    shadows `^/admin\nx`. A path is still searched for across the line
    feeds of a request path, whatever the modifier. The package requires
    `symfony/http-foundation`, which `symfony/http-kernel` already installs.
+ * `regex:security` and `regex:analyze` read an `access_control` path, and
+   a firewall pattern, with the `D` modifier too where the application's
+   `symfony/http-foundation` compiles it with `D` (6.4.53, 7.4.26, 8.1.14
+   and 8.2.1 on): there `^/admin$` no longer takes `/admin%0A`.
+ * `php_regex.max_pattern_length` below 1 is a configuration error naming
+   the key, raised as the container is built, where every `regex:*`
+   command and the `Regex` service stopped on it once built.
+ * `regex:lint --format` written without a value is a usage error that
+   exits with 2, as `regex lint` and Laravel's `regex:lint` refuse it,
+   where it printed the console report. So is `--exclude` written without
+   a value, `Missing value for --exclude.`, where it emptied the list of
+   excludes and the run linted `vendor/`.
+ * `regex:lint` reads the value of a `-j` given after other short flags in
+   one bundle, `-vj2`, where it ran with the automatic count of workers:
+   `-vj0` is refused as `--jobs=0` is.
+ * `regex:lint -vj`, a `-j` that ends a bundle of short flags without a
+   value, is refused as a bare `--jobs` is, from `symfony/console` 7.1 on,
+   where it ran with the automatic count of workers.
  * `regex:security` and `regex:analyze` read an `access_control` rule for
    `GET` as taking the `HEAD` requests where the application's
    `symfony/http-foundation` sends them to it (6.4.50, 7.4.23 and 8.1.11
@@ -545,3 +563,21 @@ CHANGELOG
    value goes, or a boolean, is a usage error naming the option, exit code
    2, where it was ignored: `The "--format" option takes a string, array
    given.`
+ * An argument given from code is read as the command line gives it too:
+   a number as its digits (`'pattern' => 5`, which was refused), a single
+   path of `regex:lint` as a list of one (`'paths' => 'src'`, which linted
+   the configured paths instead); a path of `regex:lint` or a class of
+   `regex:validator` that is no string or number is a usage error naming
+   the argument, where it was left out. A flag given from code takes `true` or `false`; any
+   other value is a usage error, `The "--no-routes" option takes a
+   boolean, string given.`, where `'false'` set it. `regex:routes` reads
+   its flags so too. The flags of the application, `--verbose` among them,
+   are Symfony's to read.
+ * The progress bar of `regex:analyze` is drawn as the error output it is
+   written to takes colour: a terminal there draws it with the standard
+   output piped, and a file there gets none.
+ * `regex:analyze`, `regex:security`, `regex:validator` and `regex:routes`
+   write an error that stops them to stderr, as `regex:explain` and
+   `regex:lint` do, where they wrote it among the report on stdout; the
+   exit code stays 2, and under `--format=json` the envelope is still the
+   only thing on stdout.

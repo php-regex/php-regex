@@ -1211,3 +1211,7 @@ CHANGELOG
    in 10.50), and `{2,}+`, the shape of the fix's regression test: a
    bounded repeat, an atomic group and a pattern that starts with
    `(*NO_JIT)` are left alone.
+ * The error line of the console lint run prints a backslash before a `<`
+   or a `>` as written, `Path not found: a\<b`, with every release of
+   `symfony/console`: before 6.4.44, 7.4.17 and 8.1.5 the backslash was
+   dropped.

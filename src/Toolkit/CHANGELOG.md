@@ -55,4 +55,11 @@ CHANGELOG
    code is read as the command line gives it (a number as its digits, one
    value of an option that takes several as a list of one), and one no
    command line gives, a list where one value goes, a boolean, is a usage
-   error naming the option, exit code 2.
+   error naming the option, exit code 2. An argument given from code is
+   read so too, a number as its digits and one value where several go as a
+   list of one, and a flag of the command takes `true` or `false` only.
+ * The sectioned console reports, Symfony's `regex:routes`,
+   `regex:security`, `regex:validator` and `regex:analyze` and Laravel's
+   `regex:routes`, print a backslash before a `<` or a `>` as written,
+   `a\<b`, with every release of `symfony/console`: before 6.4.44, 7.4.17
+   and 8.1.5 the backslash was dropped.

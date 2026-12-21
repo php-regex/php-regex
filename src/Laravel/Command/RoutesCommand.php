@@ -19,6 +19,7 @@ use PHPRegex\Laravel\Routing\RouteAction;
 use PHPRegex\Laravel\Routing\RouteConstraintNormalizer;
 use PHPRegex\Laravel\Routing\RouteTableReader;
 use PHPRegex\Linter\Console\ConsoleWriter;
+use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Toolkit\Console\CommandResult;
 use PHPRegex\Toolkit\Console\CommandScreen;
@@ -26,6 +27,7 @@ use PHPRegex\Toolkit\Console\ConsoleIo;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Toolkit\Report\ConsoleReportFormatter;
 use PHPRegex\Toolkit\Report\JsonReportFormatter;
+use PHPRegex\Toolkit\Report\ReportMarkup;
 use PHPRegex\Toolkit\Report\SectionedReport;
 use PHPRegex\Toolkit\Routing\RouteConflictAnalyzer;
 use PHPRegex\Toolkit\Routing\RouteConflictSection;
@@ -84,14 +86,13 @@ final class RoutesCommand extends Command
         the counts of the analysis and why a route was skipped.
         HELP;
 
-    private readonly RouteConflictAnalyzer $conflicts;
-
-    public function __construct(
-        private readonly Router $router,
-        private readonly Regex $regex,
-        private readonly RouteConstraintNormalizer $normalizer = new RouteConstraintNormalizer(),
-    ) {
-        $this->conflicts = new RouteConflictAnalyzer($regex);
+    /**
+     * The Regex service is resolved when the command runs, not when artisan
+     * lists its commands: a setting it cannot use then stops this command,
+     * not every artisan command.
+     */
+    public function __construct(private readonly Router $router, private readonly RouteConstraintNormalizer $normalizer = new RouteConstraintNormalizer())
+    {
         parent::__construct();
     }
 
@@ -100,7 +101,7 @@ final class RoutesCommand extends Command
      */
     public function handle(): int
     {
-        if (null !== $refused = ConsoleIo::options($this->input, $this->getDefinition(), $this->output->getOutput())) {
+        if (null !== $refused = ConsoleIo::input($this->input, $this, $this->output->getOutput())) {
             return $refused;
         }
 
@@ -112,6 +113,15 @@ final class RoutesCommand extends Command
             $output = $this->output->getOutput();
 
             return ConsoleIo::write($output, CommandResult::usage(CommandScreen::invalidValue('format', $this->stringOption('format'), CommandScreen::choices(self::FORMATS)), false, ConsoleIo::context($output)));
+        }
+
+        try {
+            /** @var Regex $regex */
+            $regex = $this->laravel->make(Regex::class);
+        } catch (InvalidRegexOptionException $e) {
+            $output = $this->output->getOutput();
+
+            return ConsoleIo::write($output, CommandResult::invalid('Invalid config/php-regex.php: '.$e->getMessage(), JsonDocument::STAGE_CONFIG, 'json' === $format, ConsoleIo::context($output)));
         }
 
         $routes = $this->router->getRoutes();
@@ -146,7 +156,7 @@ final class RoutesCommand extends Command
 
                 if ($validate) {
                     $normalized = $this->normalizer->normalize($route, (string) $parameter, $pattern);
-                    $validation = $this->regex->validate($normalized);
+                    $validation = $regex->validate($normalized);
 
                     if (!$validation->isValid) {
                         $constraintInfo['valid'] = false;
@@ -169,7 +179,7 @@ final class RoutesCommand extends Command
         $debug = $this->output->isVerbose();
         $section = [] === $routeData
             ? RouteConflictSection::noRoutes()
-            : (new RouteConflictSection())->build($this->conflicts->analyze(RouteTableReader::read($routes), $showOverlaps), $showOverlaps, $debug);
+            : (new RouteConflictSection())->build((new RouteConflictAnalyzer($regex))->analyze(RouteTableReader::read($routes), $showOverlaps), $showOverlaps, $debug);
         $exitCode = [] !== $issues || [] !== $section->issues ? self::FAILURE : self::SUCCESS;
 
         if ('json' === $format) {
@@ -217,12 +227,16 @@ final class RoutesCommand extends Command
         $this->line('<fg=white;options=bold>Routes with Constraints:</> '.\count($routesWithConstraints));
         $this->newLine();
 
-        foreach ($routesWithConstraints as $routeInfo) {
-            $methods = implode('|', $routeInfo['methods']);
-            $this->line("  <fg=yellow>{$methods}</> <fg=white>{$routeInfo['uri']}</>");
+        // What the routes hold is printed as written, as the Symfony reports
+        // print it: a console tag stays text, a backslash a backslash.
+        $text = ReportMarkup::escape(...);
 
-            if (null !== $routeInfo['name'] && $routeInfo['name'] !== $routeInfo['uri']) {
-                $this->line("    <fg=gray>Name: {$routeInfo['name']}</>");
+        foreach ($routesWithConstraints as $routeInfo) {
+            $methods = $text(implode('|', $routeInfo['methods']));
+            $this->line("  <fg=yellow>{$methods}</> <fg=white>{$text($routeInfo['uri'])}</>");
+
+            if ($routeInfo['name'] !== $routeInfo['uri']) {
+                $this->line("    <fg=gray>Name: {$text($routeInfo['name'])}</>");
             }
 
             if ($showConstraints) {
@@ -232,10 +246,10 @@ final class RoutesCommand extends Command
                         false => '<fg=red>✗</> ',
                         null => '',
                     };
-                    $this->line("    {$status}<fg=cyan>{$constraint['parameter']}</> = <fg=white>{$constraint['pattern']}</>");
+                    $this->line("    {$status}<fg=cyan>{$text((string) $constraint['parameter'])}</> = ".ReportMarkup::pattern($constraint['pattern']));
 
                     if (null !== $constraint['error']) {
-                        $this->line("      <fg=red>{$constraint['error']}</>");
+                        $this->line("      <fg=red>{$text($constraint['error'])}</>");
                     }
                 }
             }

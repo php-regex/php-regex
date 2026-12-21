@@ -242,10 +242,17 @@ final class PHPRegexServiceProvider extends ServiceProvider
             $cacheConfig = $config['cache'];
 
             // Use Laravel cache store if specified
+            // A store the application cannot give is a setting the regex:*
+            // commands cannot use, reported as the others are.
             if (null !== $cacheConfig['store'] && '' !== $cacheConfig['store']) {
                 /** @var CacheFactory $cache */
                 $cache = $app->make('cache');
-                $store = $cache->store($cacheConfig['store']);
+
+                try {
+                    $store = $cache->store($cacheConfig['store']);
+                } catch (\InvalidArgumentException $e) {
+                    throw new InvalidRegexOptionException('"cache.store" names a cache store the application cannot give: '.$e->getMessage(), 'cache.store', $e);
+                }
 
                 return new PsrSimpleCacheAdapter($store, $cacheConfig['prefix']);
             }

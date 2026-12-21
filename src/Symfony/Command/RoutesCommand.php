@@ -16,6 +16,7 @@ namespace PHPRegex\Symfony\Command;
 use PHPRegex\Symfony\Analyzer\AnalysisContext;
 use PHPRegex\Symfony\Analyzer\RoutesAnalyzer;
 use PHPRegex\Symfony\Routing\RouteConflictAnalyzer;
+use PHPRegex\Toolkit\Console\ConsoleIo;
 use PHPRegex\Toolkit\Report\ConsoleReportFormatter;
 use PHPRegex\Toolkit\Report\SectionedReport;
 use PHPRegex\Toolkit\Routing\RouteConflictSuggestionBuilder;
@@ -76,10 +77,14 @@ final class RoutesCommand extends Command
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (null !== $refused = ConsoleIo::input($input, $this, $output)) {
+            return $refused;
+        }
+
         $io = new SymfonyStyle($input, $output);
 
         if (null === $this->router) {
-            $io->error('Router service is not available. Install Symfony Routing or enable the router service.');
+            $io->getErrorStyle()->error('Router service is not available. Install Symfony Routing or enable the router service.');
 
             return Command::INVALID;
         }

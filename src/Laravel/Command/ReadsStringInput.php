@@ -16,8 +16,8 @@ namespace PHPRegex\Laravel\Command;
 use Illuminate\Console\Command;
 
 /**
- * The string an argument or a value option holds, read as the console
- * gives it: the empty string when it holds none.
+ * The string a value option holds, read as the console gives it: the
+ * empty string when it holds none.
  *
  * @internal
  *
@@ -25,13 +25,6 @@ use Illuminate\Console\Command;
  */
 trait ReadsStringInput
 {
-    private function stringArgument(string $name): string
-    {
-        $value = $this->argument($name);
-
-        return \is_string($value) ? $value : '';
-    }
-
     private function stringOption(string $name): string
     {
         $value = $this->option($name);
