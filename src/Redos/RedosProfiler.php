@@ -1156,7 +1156,10 @@ final class RedosProfiler extends AbstractNodeVisitor
             $child = $node->children[$index];
             $capture = $this->capturedAhead($child, $node->children[$index + 1] ?? null);
             if (null !== $capture) {
-                $children[] = new GroupNode($this->withAtomicCaptures($capture), GroupType::Atomic, null, null, $child->getStartPosition(), $node->children[++$index]->getEndPosition());
+                $reference = $node->children[++$index];
+                $atomic = new GroupNode($this->withAtomicCaptures($capture), GroupType::Atomic, null, null, $child->getStartPosition(), $reference->getEndPosition());
+                $this->writtenAs[spl_object_id($atomic)] = new SequenceNode([$child, $reference], $child->getStartPosition(), $reference->getEndPosition());
+                $children[] = $atomic;
                 $changed = true;
 
                 continue;
@@ -1858,7 +1861,7 @@ final class RedosProfiler extends AbstractNodeVisitor
         ?string $falsePositiveRisk = null,
         ?string $triggerOverride = null,
     ): void {
-        $triggerNode = $this->writtenAs[spl_object_id($triggerNode)] ?? $triggerNode;
+        $triggerNode = $this->written($triggerNode);
         $pattern = $this->compileNode($triggerNode);
         $trigger = $triggerOverride ?? $this->describeTrigger($triggerNode);
 
@@ -1884,6 +1887,23 @@ final class RedosProfiler extends AbstractNodeVisitor
             $this->culpritSeverity = $severity;
             $this->culpritNode = $triggerNode;
         }
+    }
+
+    /**
+     * The node as written: the one read in its place, or a span a finding
+     * builds over items of a sequence, adjacent loops and those between
+     * them, with each item read in place of one written restored.
+     */
+    private function written(NodeInterface $node): NodeInterface
+    {
+        $written = $this->writtenAs[spl_object_id($node)] ?? null;
+        if (null !== $written || !$node instanceof SequenceNode) {
+            return $written ?? $node;
+        }
+
+        $children = array_map(fn (NodeInterface $child): NodeInterface => $this->writtenAs[spl_object_id($child)] ?? $child, $node->children);
+
+        return $children === $node->children ? $node : new SequenceNode($children, $node->getStartPosition(), $node->getEndPosition());
     }
 
     private function compileNode(NodeInterface $node): string

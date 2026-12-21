@@ -20,6 +20,7 @@ use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Redos\Finding;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Redos\RedosProfiler;
@@ -414,6 +415,37 @@ final class RedosHeuristicShapesTest extends TestCase
 
         $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos($without)->severity);
         $this->assertLessThan(RedosSeverity::High->rank(), Regex::create(['cache' => null])->redos($pattern)->severity->rank());
+    }
+
+    /**
+     * A finding whose span runs over several items, as adjacent loops do,
+     * shows them as written, a lookahead capture and its reference included,
+     * never the atomic group the analysis reads in their place.
+     *
+     * @return iterable<string, array{pattern: string, span: string}>
+     */
+    public static function provideSpansOverALookaheadCapture(): iterable
+    {
+        yield 'a loop around the capture before a run' => ['pattern' => '/^(?:(?=(a+))\1)*a+$/', 'span' => '(?:(?=(a+))\1)*a+'];
+        yield 'a capture between two runs' => ['pattern' => '/^a+(?=(a*))\1a+$/', 'span' => 'a+(?=(a*))\1a+'];
+        yield 'two captures between two runs' => ['pattern' => '/^a+(?=(a*))\1(?=(a*))\2a+$/', 'span' => 'a+(?=(a*))\1(?=(a*))\2a+'];
+    }
+
+    #[Test]
+    #[DataProvider('provideSpansOverALookaheadCapture')]
+    public function test_a_finding_over_a_lookahead_capture_shows_it_as_written(string $pattern, string $span): void
+    {
+        // Oracle: the span as written is a pattern of its own the engine
+        // compiles.
+        $this->assertNotFalse(@preg_match('/'.$span.'/', ''), 'Oracle: '.$span.' compiles.');
+
+        $analysis = Regex::create(['cache' => null])->redos($pattern);
+        $body = substr($pattern, 1, (int) strrpos($pattern, '/') - 1);
+        $this->assertContains($span, array_map(static fn (Finding $finding): string => $finding->pattern, $analysis->findings));
+        $this->assertSame($span, $analysis->vulnerablePart);
+        foreach ($analysis->hotspots as $hotspot) {
+            $this->assertSame(substr($body, $hotspot->start, $hotspot->end - $hotspot->start), $hotspot->pattern, $pattern);
+        }
     }
 
     /**

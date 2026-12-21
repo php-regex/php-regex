@@ -1124,7 +1124,9 @@ CHANGELOG
    followed at once by a reference to that group, as the atomic group it
    emulates: `/^(?:(?=(a+))\1)*b/` was critical and is safe, the engine
    taking 10 steps whatever the run. A reference to another group stays
-   as it was.
+   as it was. The findings show the lookahead and its reference as
+   written, a span over adjacent loops too: `/^(?:(?=(a+))\1)*a+$/` names
+   `(?:(?=(a+))\1)*a+`.
  * The heuristics leave alone a loop with nothing after it that can fail,
    one that ends the pattern or is followed only by items that always
    match, as they leave one that ends an atomic group: once it has
