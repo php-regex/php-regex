@@ -22,10 +22,6 @@
   `test_the_highlight_is_whole_or_fails_under_a_backtrack_limit_of_one`
   fails in a large mixed run and passes alone: an earlier test leaves a
   PCRE setting or a cache the highlight reads.
-- **12 auto-possession tests fail on PCRE2 10.50**
-  (`RedosAutoPossessionReadingTest`, `PossessivePairsTest`):
-  `/\P{L}+\P{N}/u` matches `!!` there, and their oracle reads the
-  auto-possession of 10.49.
 - **Assertions under a lowered `pcre.backtrack_limit`**: about 20 test
   files lower it, and one that asserts before restoring it breaks under
   PHPUnit 10.5 once PHPUnit's own regex was compiled without the JIT
