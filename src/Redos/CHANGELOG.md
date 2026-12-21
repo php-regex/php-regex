@@ -1117,7 +1117,9 @@ CHANGELOG
    without the JIT; `/(?:a|a){0,12}b/` passes the 1,000,000 steps of the
    default limit over 100 bytes with the JIT, `/(?:a|a){0,11}b/` does not
    and stays safe. A count every attempt reaches only past `\A`, `\G`, or
-   `^` without `m`, as in `/^(?:a|a){1,16}$/`, keeps its verdict.
+   `^` without `m`, as in `/^(?:a|a){1,16}$/`, keeps its verdict; so does
+   one past a `^` inside a group that turns `m` off, as in
+   `/(?-m:^(?:a|a){0,16}b)/m`.
  * The heuristics read a lookahead whose whole body is a capturing group,
    followed at once by a reference to that group, as the atomic group it
    emulates: `/^(?:(?=(a+))\1)*b/` was critical and is safe, the engine

@@ -51,6 +51,7 @@ use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\Syntax\InlineFlags;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
@@ -1287,7 +1288,19 @@ final class RedosProfiler extends AbstractNodeVisitor
         }
 
         if ($node instanceof GroupNode && \in_array($node->type, [GroupType::Capturing, GroupType::NonCapturing, GroupType::Named, GroupType::Atomic, GroupType::InlineFlags], true)) {
-            return $this->markAnchored($node->child, $anchored, $lines);
+            // A group that turns m off, "(?-m:...)" or "(?^:...)", holds "^"
+            // to the subject's start inside it, whatever the modifiers
+            // outside say, unless an option setting inside turns m on
+            // again: "(?m)" in a branch holds in the branches after it too.
+            $options = GroupType::InlineFlags === $node->type && null !== $node->flags ? InlineFlags::read(InlineFlags::withoutAsciiOptions($node->flags), InlineFlags::LETTERS.'r') : null;
+            $inside = match (true) {
+                null === $options => $lines,
+                $options->turnsOn('m') => true,
+                $options->turnsOff('m') => self::setsMultiline($node->child),
+                default => $lines,
+            };
+
+            return $this->markAnchored($node->child, $anchored, $inside);
         }
 
         foreach ($node->getChildren() as $child) {

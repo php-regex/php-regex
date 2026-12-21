@@ -444,6 +444,12 @@ final class RedosHeuristicShapesTest extends TestCase
         yield 'sixteen copies after an anchor in a group' => ['pattern' => '/(?:^x)(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 1, 'severity' => RedosSeverity::Safe];
         yield 'sixteen copies after an anchor under an option' => ['pattern' => '/(?i:^)(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 1, 'severity' => RedosSeverity::Safe];
         yield 'an anchor in one branch only' => ['pattern' => '/^y|(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 85, 'severity' => RedosSeverity::Medium];
+        // A caret inside a group that turns m off holds at the subject's
+        // start alone, whatever the modifiers outside it say.
+        yield 'sixteen copies after a caret a group turns m off for' => ['pattern' => '/(?-m:^(?:a|a){0,16}b)/m', 'bound' => 16, 'starts' => 1, 'severity' => RedosSeverity::Safe];
+        yield 'sixteen copies after a caret a group resets the options for' => ['pattern' => '/(?^:^(?:a|a){0,16}b)/m', 'bound' => 16, 'starts' => 1, 'severity' => RedosSeverity::Safe];
+        yield 'sixteen copies after a caret m is turned on again for' => ['pattern' => '/(?-m:(?m)^(?:a|a){0,16}b)/m', 'bound' => 16, 'starts' => 5, 'severity' => RedosSeverity::Medium];
+        yield 'sixteen copies after a caret an earlier branch turns m on for' => ['pattern' => '/(?-m:y(?m)|^(?:a|a){0,16}b)/', 'bound' => 16, 'starts' => 5, 'severity' => RedosSeverity::Medium];
     }
 
     #[Test]
@@ -456,6 +462,7 @@ final class RedosHeuristicShapesTest extends TestCase
         $short = self::steps(PcreInterpreter::pattern($shorter), $prefix.substr($attempt, 1));
         $long = self::steps(PcreInterpreter::pattern($pattern), $prefix.$attempt);
         $this->assertGreaterThan(1.9 * $short, $long, 'Oracle: each copy doubles the steps of an attempt.');
+        $this->assertSame(1 === $starts ? 0 : 1, preg_match(PcreInterpreter::pattern($pattern), "!\n".$prefix.'ab'), 'Oracle: '.$pattern.(1 === $starts ? ' starts at the subject\'s start alone.' : ' starts past it.'));
 
         if (true === \constant('PCRE_JIT_SUPPORT')) {
             $search = $starts * self::steps($pattern, $prefix.$attempt, true);
