@@ -1030,7 +1030,7 @@ final class PossessiveRewrites
      * whole. PCRE2's JIT, which PHP runs by default, misses matches of a
      * possessive quantifier there that its interpreter finds, once an
      * attempt that ran the call failed: "/(a++)c(?1)d/" finds no match in
-     * "acacad" with the JIT, from PCRE2 10.34 to 10.49, where "/(a+)c(?1)d/"
+     * "acacad" with the JIT, from PCRE2 10.34 to 10.50, where "/(a+)c(?1)d/"
      * matches "acad". Such a repeat stays greedy, whatever follows it.
      */
     private function insideACalledGroup(): bool

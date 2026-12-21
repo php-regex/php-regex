@@ -270,8 +270,6 @@ final class Validator extends AbstractNodeVisitor
      */
     private ?int $lookbehindReferenceGroup = null;
 
-    /**
-     */
     private PcreTarget $target;
 
     /**
@@ -318,14 +316,8 @@ final class Validator extends AbstractNodeVisitor
      * The measure of the lookbehinds of the pattern.
      */
     private LookbehindChecks $lookbehindChecks;
-    /**
-     */
     private int $maxLookbehindLength = ParserOptions::DEFAULT_MAX_LOOKBEHIND_LENGTH;
-    /**
-     */
     private ?string $pattern = null;
-    /**
-     */
     private PcreEngine $engine;
 
     /**

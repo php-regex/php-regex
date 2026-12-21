@@ -44,25 +44,14 @@ use PHPRegex\Parser\Syntax\VersionCondition;
  */
 final class ConditionalChecks
 {
-    /**
-     */
     private PcreTarget $target;
     /**
      * @var \Closure(SemanticErrorException): void
-     *
      */
     private \Closure $branchCount;
-    /**
-     */
     private ?string $pattern = null;
-    /**
-     */
     private ?string $source = null;
-    /**
-     */
     private int $offset = 0;
-    /**
-     */
     private bool $utf = false;
 
     /**

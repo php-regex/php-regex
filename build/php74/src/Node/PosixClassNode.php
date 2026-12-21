@@ -20,8 +20,6 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class PosixClassNode extends AbstractNode
 {
-    /**
-     */
     public string $class;
 
     public function __construct(

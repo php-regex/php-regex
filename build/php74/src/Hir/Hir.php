@@ -28,14 +28,8 @@ namespace PHPRegex\Parser\Hir;
  */
 abstract class Hir
 {
-    /**
-     */
     public Properties $properties;
-    /**
-     */
     public int $startPosition;
-    /**
-     */
     public int $endPosition;
 
     public function __construct(Properties $properties, int $startPosition, int $endPosition)

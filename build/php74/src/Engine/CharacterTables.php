@@ -44,14 +44,8 @@ final class CharacterTables
      * @var array<string, self>
      */
     private static array $read = [];
-    /**
-     */
     public string $locale;
-    /**
-     */
     private string $casesBefore143;
-    /**
-     */
     private string $casesFrom1043;
     /**
      * The locale whose tables are PCRE2's own.
@@ -117,13 +111,11 @@ final class CharacterTables
 
     /**
      * @var array<string, list<array{0: int, 1: int}>>
-     *
      */
     private array $bytes;
 
     /**
      * @var array<int, true>
-     *
      */
     private array $unsettled = [];
 

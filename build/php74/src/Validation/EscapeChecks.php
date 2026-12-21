@@ -63,26 +63,12 @@ final class EscapeChecks
      * @var array<string, bool>
      */
     private static array $unicodePropCache = [];
-    /**
-     */
     private PcreTarget $target;
-    /**
-     */
     private ?string $pattern = null;
-    /**
-     */
     private ?string $source = null;
-    /**
-     */
     private int $offset = 0;
-    /**
-     */
     private bool $utf = false;
-    /**
-     */
     private bool $utfFlag = false;
-    /**
-     */
     private bool $badEscapeIsLiteral = false;
     /**
      * The most characters PCRE reads of a braced property name.
@@ -128,8 +114,6 @@ final class EscapeChecks
      */
     private const REPEAT_COUNT = '/\G\{[ \t]*+(?:\d++[ \t]*+(?:,[ \t]*+\d*+[ \t]*+)?|,[ \t]*+\d++[ \t]*+)\}/';
 
-    /**
-     */
     private PcreEngine $engine;
 
     /**

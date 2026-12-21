@@ -28,44 +28,25 @@ namespace PHPRegex\Parser\Hir;
  */
 final class Properties
 {
-    /**
-     */
     public int $minLength;
-    /**
-     */
     public ?int $maxLength;
-    /**
-     */
     public ?bool $nullable;
-    /**
-     */
     public ?CharSet $first;
-    /**
-     */
     public ?CharSet $last;
     /**
      * @var list<int>|null
-     *
      */
     public ?array $literal;
     /**
      * @var list<int>
-     *
      */
     public array $prefix;
     /**
      * @var list<int>
-     *
      */
     public array $suffix;
-    /**
-     */
     public int $captureCount;
-    /**
-     */
     public bool $regular;
-    /**
-     */
     public bool $accepts;
     /**
      * Literals longer than this are cut: a prefix a few hundred characters

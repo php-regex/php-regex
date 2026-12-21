@@ -53,6 +53,29 @@ final class JitInAFreshProcess
     }
 
     /**
+     * What preg_match() returned, asked for the matches: 1, 0, or false,
+     * as where the pattern does not compile, or where PCRE2 10.48 and 10.49
+     * give offsets PHP cannot read ("Get subpatterns list failed"), which
+     * leave no matches.
+     */
+    public static function returned(string $pattern, string $subject): int|false
+    {
+        $process = proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'display_errors=stderr', '-d', 'pcre.jit=1', '-r', self::CODE, '--', base64_encode($pattern), base64_encode($subject), '0', ''], ProcessPipes::descriptors(), $pipes);
+        Assert::assertIsResource($process);
+        [$output, $error] = ProcessPipes::drain($pipes);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($process);
+
+        $answer = json_decode($output, true);
+        Assert::assertIsArray($answer, 'No answer from the child: '.$output.$error);
+        Assert::assertTrue($answer['jit'] ?? false, 'The engine has no JIT.');
+        Assert::assertTrue(\is_int($answer['result'] ?? null) || false === ($answer['result'] ?? null), 'No result from the child: '.$output.$error);
+
+        return $answer['result'];
+    }
+
+    /**
      * Whether the child answers at all: PCRE2 10.47 to 10.49 bring it
      * down on a few patterns, before it writes anything.
      */

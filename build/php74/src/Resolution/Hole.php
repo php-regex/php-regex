@@ -24,11 +24,7 @@ namespace PHPRegex\Parser\Resolution;
  */
 final class Hole
 {
-    /**
-     */
     public bool $quoted;
-    /**
-     */
     public ?string $delimiter;
 
     /**

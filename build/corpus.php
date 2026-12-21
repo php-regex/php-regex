@@ -151,5 +151,9 @@ function corpus(): array
 		'a{2}\\{b\\}',
 		'[{]\\Q{\\E',
 		'[[:word:]]',
+		// a group named MARK and sixteen mark verbs: the eighteen types of
+		// its key are sorted by a comparator that ties, and PHP 7.4's sort
+		// does not keep the order of the items it ties
+		'(?<MARK>a)?(?:(*MARK:m0)x|(*MARK:m1)x|(*MARK:m2)x|(*MARK:m3)x|(*MARK:m4)x|(*MARK:m5)x|(*MARK:m6)x|(*MARK:m7)x|(*MARK:m8)x|(*MARK:m9)x|(*MARK:m10)x|(*MARK:m11)x|(*MARK:m12)x|(*MARK:m13)x|(*MARK:m14)x|(*MARK:m15)x)',
 	];
 }

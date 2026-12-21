@@ -48,16 +48,10 @@ use PHPRegex\Parser\Token\TokenType;
  */
 final class ClassParser
 {
-    /**
-     */
     private TokenStream $stream;
 
-    /**
-     */
     private string $pattern;
 
-    /**
-     */
     private PcreTarget $target;
 
     /**
@@ -65,11 +59,8 @@ final class ClassParser
      * "[\N]" or the "\d" of "[a-\d]", is read as its letter under
      * PCRE2_EXTRA_BAD_ESCAPE_IS_LITERAL, as PCRE2 10.32 reads it: the
      * negation of PcreFeature::BadEscapeInClassStaysRefused.
-     *
      */
     private bool $classBadEscapeReadAsLetter;
-    /**
-     */
     private ParseState $state;
 
     public function __construct(ParseState $state)

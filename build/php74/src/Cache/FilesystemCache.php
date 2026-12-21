@@ -29,8 +29,6 @@ use PHPRegex\Parser\Text\Path;
  */
 final class FilesystemCache implements ClearableCacheInterface
 {
-    /**
-     */
     private string $directory;
 
     private int $hits = 0;

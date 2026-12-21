@@ -40,7 +40,7 @@ An atom guarded by a negative lookahead, as in `(?:.(?!x))*`, does not match eve
 
 - The rule speaks only when it knows the subset holds: a token that may take a character above ASCII fits only a dot, a negated class of ASCII members or, without `u`, `\D`, `\W` and `\S` (`/^\h{1,3}[\t ]+\z/` stays silent, `\h` takes `"\xA0"`), and under `i` a negated class must hold both cases of its letters (`/^A?[^a]*\z/i` stays silent).
 - Nor does it speak of a token PCRE2 makes possessive before an atomic group, or a possessive repeat of a group, that may match nothing: dropped or fixed to a count, it gives back what PCRE2 took from the token before it, and `/[ab]{2,}a?(?:b){0,2}+a/` finds nothing in `aaa` where `/[ab]{2,}(?:b){0,2}+a/` finds it.
-- Nor does it speak in a pattern where a call runs a repeat whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in the group it calls or anywhere when the pattern calls itself whole: PCRE2 compiles such a pattern by how all of it is written, and its JIT then misses matches its interpreter finds. `/(a*a+b)c(?1)d/` finds `abcabd` in `abcabcabd` with the JIT, where `/(a+b)c(?1)d/` finds nothing, from PCRE2 10.39 to 10.49.
+- Nor does it speak in a pattern where a call runs a repeat whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in the group it calls or anywhere when the pattern calls itself whole and the target is older than PCRE2 10.50: PCRE2 compiles such a pattern by how all of it is written, and its JIT then misses matches its interpreter finds. `/(a*a+b)c(?1)d/` finds `abcabd` in `abcabcabd` with the JIT, where `/(a+b)c(?1)d/` finds nothing, from PCRE2 10.39 to 10.50.
 
 ### Case and locales
 

@@ -83,15 +83,15 @@ final class ModernizerWhereACallRunsTest extends TestCase
      * In a pattern that calls itself whole, PCRE2 10.39 to 10.49 make a
      * repeat at its end possessive with the JIT, and the pattern and its
      * modernized spelling part ways; 10.50 leaves the repeat as written
-     * (PCRE2#1034), and both find the same. The pattern is left as written
-     * on every release.
+     * (PCRE2#1034), and both find the same. The pattern is modernized for
+     * a target of 10.50, and left as written for an older one or none.
      *
-     * @param string $written what the pattern would be modernized into
+     * @param string $written what the pattern is modernized into
      * @param string $subject one the two tell apart with the JIT of 10.49
      */
     #[Test]
     #[DataProvider('providePatternsThatCallThemselvesWhole')]
-    public function test_a_pattern_that_calls_itself_whole_is_left_as_written(string $pattern, string $written, string $subject): void
+    public function test_a_pattern_that_calls_itself_whole_is_modernized_from_pcre2_10_50(string $pattern, string $written, string $subject): void
     {
         // Oracle, PCRE2 10.39 to 10.50: the interpreter finds a match of
         // each in the subject.
@@ -106,6 +106,8 @@ final class ModernizerWhereACallRunsTest extends TestCase
         }
 
         $this->assertSame($pattern, self::modernized($pattern));
+        $this->assertSame($pattern, self::modernized($pattern, new PcreTarget(80400, '10.49')));
+        $this->assertSame($written, self::modernized($pattern, new PcreTarget(80400, '10.50')));
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($written);

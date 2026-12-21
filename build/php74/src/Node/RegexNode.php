@@ -21,17 +21,9 @@ use PHPRegex\Parser\Syntax\StartOptions;
  */
 final class RegexNode extends AbstractNode
 {
-    /**
-     */
     public NodeInterface $pattern;
-    /**
-     */
     public string $flags;
-    /**
-     */
     public string $delimiter;
-    /**
-     */
     public ?string $source = null;
 
     /**

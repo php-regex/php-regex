@@ -22,11 +22,8 @@ final class ByteCharSet
 {
     /**
      * @var array<array{0: int, 1: int}>
-     *
      */
     private array $ranges = [];
-    /**
-     */
     private bool $unknown = false;
     private const ASCII_MAX = 0x7F;
 
@@ -128,7 +125,7 @@ final class ByteCharSet
 
         $merged = array_merge($this->ranges, $other->ranges);
 
-        usort($merged, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
+        \PHPRegex\Parser\StableSort::usort($merged, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
 
         $result = [];
         foreach ($merged as [$start, $end]) {

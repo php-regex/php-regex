@@ -40,8 +40,6 @@ final class ClassSetStore
 
     private const LAST_CODE_POINT = 0x10FFFF;
 
-    /**
-     */
     private string $directory;
 
     /**

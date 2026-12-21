@@ -22,7 +22,6 @@ final class LiteralHir extends Hir
 {
     /**
      * @var list<int>
-     *
      */
     public array $codePoints;
 

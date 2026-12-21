@@ -42,7 +42,7 @@ preg_match('/xay/', $input);
 
 ### Patterns with a subroutine call
 
-- In a pattern where a call runs a repeat whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in the group it calls or anywhere when the pattern calls itself whole, a group stays wherever it stands: PCRE2 makes such a repeat possessive by the brackets around it, its JIT then misses matches, and how the whole pattern is written decides which. `/(a+b)c(?1)d/` finds nothing in `abcabcabd` where `/((?:a)+b)c(?1)d/` and `/(a+(?:b))c(?1)d/` find `abcabd`, `/x(?R)a|a*/` finds the empty string in `xaa` where `/x(?R)a|(?:a)*/` finds `xaa`, and `/(?:)a?(?<q>a+b)c(?&q)d/` finds nothing in `aabcaabcabd` where `/(?:)(?:a)?(?<q>a+b)c(?&q)d/` finds `aabcabd`. `(?:a)` is still reported in `/(?:a)+b(?1)(c)/`, whose call runs no repeat.
+- In a pattern where a call runs a repeat whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in the group it calls or anywhere when the pattern calls itself whole and the target is older than PCRE2 10.50, a group stays wherever it stands: PCRE2 makes such a repeat possessive by the brackets around it, its JIT then misses matches, and how the whole pattern is written decides which. `/(a+b)c(?1)d/` finds nothing in `abcabcabd` where `/((?:a)+b)c(?1)d/` and `/(a+(?:b))c(?1)d/` find `abcabd`, `/x(?R)a|a*/` finds the empty string in `xaa` up to PCRE2 10.49 where `/x(?R)a|(?:a)*/` finds `xaa`, and `/(?:)a?(?<q>a+b)c(?&q)d/` finds nothing in `aabcaabcabd` where `/(?:)(?:a)?(?<q>a+b)c(?&q)d/` finds `aabcabd`. `(?:a)` is still reported in `/(?:a)+b(?1)(c)/`, whose call runs no repeat.
 
 ### Engine quirks the rule works around
 

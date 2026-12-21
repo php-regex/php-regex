@@ -31,8 +31,6 @@ namespace PHPRegex\Parser\Exception;
  */
 final class InternalFailureException extends \RuntimeException implements ExceptionInterface
 {
-    /**
-     */
     public int $pcreError;
 
     /**

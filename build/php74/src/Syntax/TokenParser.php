@@ -167,12 +167,8 @@ final class TokenParser
 
     private int $recursionDepth = 0;
 
-    /**
-     */
     private int $maxNestingDepth;
 
-    /**
-     */
     private PcreTarget $target;
 
     /**

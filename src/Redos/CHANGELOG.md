@@ -1085,7 +1085,10 @@ CHANGELOG
    call that returns groups, as `(?R(1))`: the JIT of those releases writes
    out of bounds on a possessive group such a call returns (advisory
    GHSA-xp6h-2mfg-88g9, fixed in 10.50). Its confirmation reports the JIT
-   off.
+   off. So does it when the running PCRE2 is 10.48 or 10.49 and the pattern
+   holds a back reference repeated possessively with a count range, as
+   `\1{2,}+`, on which the JIT of those releases may write past its memory
+   (advisory GHSA-q9x7-hgmq-fm6m, fixed in 10.50).
  * A polynomial chain whose links read different words is proven on the
    word that reads them all, one link's word after the other: each loop of
    `/^.*a.*b.*c$/` reads `"ab"`, and the attack `"aabb" x n . "\nc"` is

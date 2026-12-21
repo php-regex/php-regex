@@ -90,8 +90,6 @@ final class ClassLength
      * @var array{0: bool, 1: bool, 2: bool, 3: list<array{0: int, 1: int}>, 4: int, 5: bool, 6: bool, 7: string|null}|null
      */
     private ?array $shape = null;
-    /**
-     */
     private bool $utf;
     /**
      * The characters of "\h" and "\v", as ranges.
@@ -139,24 +137,14 @@ final class ClassLength
 
     private const CASED_UNDER_TURKISH_RULES = [0x130, 0x131];
 
-    /**
-     */
     private bool $ucp;
 
-    /**
-     */
     private bool $turkish;
 
-    /**
-     */
     private bool $asciiOptions;
 
-    /**
-     */
     private PcreTarget $target;
 
-    /**
-     */
     private ?CharacterTables $tables = null;
 
     /**
@@ -881,7 +869,7 @@ final class ClassLength
      */
     private static function mergeRanges(array $ranges): array
     {
-        usort($ranges, static fn (array $a, array $b): int => $a[0] <=> $b[0] ?: $a[1] <=> $b[1]);
+        \PHPRegex\Parser\StableSort::usort($ranges, static fn (array $a, array $b): int => $a[0] <=> $b[0] ?: $a[1] <=> $b[1]);
         $merged = [];
         $current = null;
         foreach ($ranges as [$low, $high]) {

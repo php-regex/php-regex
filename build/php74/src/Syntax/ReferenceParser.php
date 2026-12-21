@@ -47,22 +47,12 @@ use PHPRegex\Parser\Token\TokenStream;
  */
 final class ReferenceParser
 {
-    /**
-     */
     private TokenStream $stream;
 
-    /**
-     */
     private string $pattern;
 
-    /**
-     */
     private PcreTarget $target;
-    /**
-     */
     private ParseState $state;
-    /**
-     */
     private GroupNameReader $groupNames;
 
     public function __construct(ParseState $state, GroupNameReader $groupNames)

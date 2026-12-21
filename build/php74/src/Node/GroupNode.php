@@ -20,24 +20,13 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class GroupNode extends AbstractNode
 {
-    /**
-     */
     public NodeInterface $child;
-    /**
-     */
     public GroupType $type;
-    /**
-     */
     public ?string $name = null;
-    /**
-     */
     public ?string $flags = null;
-    /**
-     */
     public bool $usePythonSyntax = false;
     /**
      * @var list<string>
-     *
      */
     public array $scannedGroups = [];
 

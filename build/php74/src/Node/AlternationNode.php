@@ -22,7 +22,6 @@ final class AlternationNode extends AbstractNode
 {
     /**
      * @var list<NodeInterface>
-     *
      */
     public array $alternatives;
 

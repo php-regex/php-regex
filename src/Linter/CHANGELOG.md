@@ -63,6 +63,18 @@ CHANGELOG
    longer reports a branch whose own setting reaches the branches after
    it, as the second `(?i)a` of `/(?:(?i)a|(?-i)x|(?i)a|b)/`, which `b`
    needs to match `B`.
+ * `regex.lint.compat.jitBackrefRange`, a warning on by default, reports a
+   back reference repeated possessively with a count range of two
+   different bounds, as `/(a+)\1{2,}+b/`, when the target runs PCRE2 10.48
+   or 10.49: their JIT may leave out the room for its count and write past
+   its memory (advisory GHSA-q9x7-hgmq-fm6m, fixed in 10.50), and
+   `preg_match('/(*NO_START_OPT)(?i)(a+)\1{2,}+\x00a/u', "aaa\0a", $m)`
+   returns `false` where the pattern matches. The hint is `(*NO_JIT)`.
+ * For a target of PCRE2 10.50 or later, a pattern that calls itself whole
+   gets the rewrites any other gets: `(?:a)` is reported by
+   `regex.lint.group.redundant` in `/x(?R)a|(?:a)*/`, which finds `xaa` in
+   `xaa` as `/x(?R)a|a*/` does from 10.50 on. A target before 10.50 keeps
+   such a pattern unreported, as before.
  * The hint of `regex.lint.flag.override` names the modifier the inline
    group turns off and where it is set: for `/(?-i:numeric)/i`, the `i`
    after the closing delimiter sets the flag for the whole pattern, and

@@ -93,6 +93,9 @@ final class TurkishCasingTest extends TestCase
         yield 'a capital I, which a class of two letters may not start' => ['pattern' => '/(*TURKISH_CASING)(?![ij])I/iu'];
         yield 'a capital J, which a small j may not start' => ['pattern' => '/(*TURKISH_CASING)(?!j)J/iu'];
         yield 'a capital I, which a small i may not start, under r' => ['pattern' => '/(*TURKISH_CASING)(?r)(?!i)I/iu'];
+        yield 'the capital dotted I, which only itself may not start, under r' => ['pattern' => '/(*TURKISH_CASING)(?r)(?!\x{130})\x{130}/iu'];
+        yield 'the small dotless i, which a capital I does not start, under r' => ['pattern' => '/(*TURKISH_CASING)(?r)(?!I)\x{131}/iu'];
+        yield 'the capital dotted I, which a small i does not start, under r' => ['pattern' => '/(*TURKISH_CASING)(?r)(?!i)\x{130}/iu'];
     }
 
     /**

@@ -20,11 +20,7 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class CommentNode extends AbstractNode
 {
-    /**
-     */
     public string $comment;
-    /**
-     */
     public bool $isExtended = false;
 
     /**

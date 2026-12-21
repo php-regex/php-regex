@@ -30,7 +30,6 @@ final class PatternCompatibility
 {
     /**
      * @var list<TargetVerdict>
-     *
      */
     public array $verdicts;
 

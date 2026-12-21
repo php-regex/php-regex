@@ -20,11 +20,7 @@ namespace PHPRegex\Parser\Hir;
  */
 final class AssertionHir extends Hir
 {
-    /**
-     */
     public AssertionKind $kind;
-    /**
-     */
     public ?CharSet $wordSet = null;
 
     /**

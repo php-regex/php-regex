@@ -299,6 +299,48 @@ final class RedosConfirmationRunnerTest extends TestCase
     }
 
     /**
+     * A pattern holding "(*SKIP:NAME)" and a back reference repeated with a
+     * possessive count range is replayed without the JIT where the running
+     * PCRE2 is 10.48 or 10.49, whose JIT may leave out the room for the
+     * count and write past its memory (advisory GHSA-q9x7-hgmq-fm6m), and
+     * its confirmation says so. Oracle (the backtrack limit of the
+     * options): the interpreter gives up at the limit on fifty letters then
+     * "!", and the JIT of those releases brings PHP down on
+     * "(a+)\1{2,}+" before a byte of zero and "a", read without case.
+     */
+    #[Test]
+    public function test_a_pattern_skipping_to_a_name_that_holds_a_possessive_reference_range_is_replayed_without_the_jit_of_pcre2_10_48_and_10_49(): void
+    {
+        $pattern = '/(?:a|a)+(*SKIP:x)$(?(DEFINE)(b)\1{2,}+)/';
+
+        $running = PcreTarget::runtime();
+        $writesOutOfBounds = $running->pcreAtLeast('10.48') && !$running->pcreAtLeast('10.50');
+        if ($writesOutOfBounds && self::runsTheJit()) {
+            $this->assertFalse(JitInAFreshProcess::answers('/(*NO_START_OPT)(a+)\1{2,}+\x00a/iu', 'aaab'), 'Oracle: the JIT brings PHP down.');
+        }
+
+        $limit = (string) \ini_get('pcre.backtrack_limit');
+        \ini_set('pcre.backtrack_limit', '100000');
+
+        try {
+            $oracle = @preg_match(PcreInterpreter::pattern($pattern), str_repeat('a', 50).'!');
+            $oracleError = preg_last_error();
+        } finally {
+            \ini_set('pcre.backtrack_limit', $limit);
+        }
+        $this->assertSame([false, \PREG_BACKTRACK_LIMIT_ERROR], [$oracle, $oracleError], 'Oracle: the interpreter gives up at the limit.');
+
+        $confirmation = (new ConfirmationRunner())->confirm($pattern, new RedosAnalysis(RedosSeverity::Critical, 10));
+
+        $this->assertTrue($confirmation->confirmed);
+        $this->assertSame('backtrack_limit', $confirmation->evidence);
+        $this->assertSame($writesOutOfBounds ? '0' : '1', $confirmation->jitSetting);
+
+        // The JIT oracle needs a PCRE2 whose JIT faults, the JIT on.
+        $this->requiresJit($pattern);
+    }
+
+    /**
      * A pattern without delimiters confirms nothing: its flags read as none,
      * and each run reports the compile error PHP gives (preg_match('abc', '')
      * is false, preg_last_error() 1).

@@ -20,8 +20,6 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class BackrefNode extends AbstractNode
 {
-    /**
-     */
     public string $ref;
 
     public function __construct(

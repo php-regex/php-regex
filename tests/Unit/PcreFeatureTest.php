@@ -102,6 +102,11 @@ final class PcreFeatureTest extends TestCase
         // "/(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/" on "a"; 10.50 counts none.
         yield 'a group a call returns counted where it is set' => [PcreFeature::ReturnedGroupsCountedWhereSet, '10.49', '10.50'];
         yield 'the JIT sizing a group a call returns' => [PcreFeature::JitSizesAGroupACallReturns, '10.49', '10.50'];
+        // pcre2test 10.49 finds "" with "/x(?R)a|a*/" on "xaa"; 10.50 "xaa".
+        yield 'a repeat ending a pattern that calls itself kept as written' => [PcreFeature::RepeatEndingAPatternThatCallsItselfKeptAsWritten, '10.49', '10.50'];
+        // PHP linked to 10.49, the JIT on: "/(*NO_START_OPT)(?i)(a+)\1{2,}+\x00a/u"
+        // gives no answer on "aaa\0a"; linked to 10.50 it matches.
+        yield 'the JIT sizing a possessive reference range' => [PcreFeature::JitSizesAPossessiveReferenceRange, '10.49', '10.50'];
     }
 
     /**

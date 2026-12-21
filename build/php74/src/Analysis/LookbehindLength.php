@@ -118,8 +118,6 @@ final class LookbehindLength
      * one holds or calls.
      */
     private int $longestBranch = 0;
-    /**
-     */
     private GroupIndex $groups;
     // A safety ceiling shared by all calls on this instance, including size
     // estimation without LookbehindChecks. This counts branch wrappers too;
@@ -161,38 +159,23 @@ final class LookbehindLength
             GroupType::ScanSubstring(),
         ];
     }
-    /**
-     */
     private bool $unicode;
-    /**
-     */
     private bool $variableLength;
     /**
      * @var \Closure(GroupNode, array<int, true>): void|null
-     *
      */
     private ?\Closure $onLookaround = null;
     /**
      * @var \Closure(NodeInterface): void|null
-     *
      */
     private ?\Closure $onGroupBody = null;
     /**
      * @var \Closure(SubroutineNode|BackrefNode, list<GroupNode>): void|null
-     *
      */
     private ?\Closure $onReference = null;
-    /**
-     */
     private bool $inLookaheads = true;
-    /**
-     */
     private bool $skipsDefine = true;
-    /**
-     */
     private bool $readsNesting = true;
-    /**
-     */
     private bool $wrapsLengths = false;
 
     /**

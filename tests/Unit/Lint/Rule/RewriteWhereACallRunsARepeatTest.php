@@ -80,10 +80,10 @@ final class RewriteWhereACallRunsARepeatTest extends TestCase
      * at its end possessive with the JIT: "/x(?R)c|a[a-c]+/" and
      * "/x(?R)c|a[a-c]+(?:b)?/" write differently on "xaaca". From 10.50 the
      * repeat is left as written (PCRE2#1034), and both write the same. The
-     * rewrite is not offered on any release.
+     * rewrite is offered for a target of 10.50, and not for an older one.
      */
     #[Test]
-    public function test_a_rewrite_at_the_end_of_a_pattern_that_calls_itself_whole_is_not_reported(): void
+    public function test_a_rewrite_at_the_end_of_a_pattern_that_calls_itself_whole_is_reported_from_pcre2_10_50(): void
     {
         $pattern = '/x(?R)c|a[a-c]+(?:b)?/';
         $rewrite = '/x(?R)c|a[a-c]+/';
@@ -97,7 +97,8 @@ final class RewriteWhereACallRunsARepeatTest extends TestCase
             }
         }
 
-        $this->assertSame([], self::findings($pattern, 'regex.lint.quantifier.concatenation', []));
+        $this->assertSame([], self::findings($pattern, 'regex.lint.quantifier.concatenation', [], new PcreTarget(80400, '10.49')));
+        $this->assertCount(1, self::findings($pattern, 'regex.lint.quantifier.concatenation', [], new PcreTarget(80400, '10.50')));
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($rewrite);
@@ -189,10 +190,10 @@ final class RewriteWhereACallRunsARepeatTest extends TestCase
      *
      * @return list<array{string, string|null}>
      */
-    private static function findings(string $pattern, string $id, array $rules): array
+    private static function findings(string $pattern, string $id, array $rules, ?PcreTarget $target = null): array
     {
         $findings = [];
-        foreach ((new PatternLinter(rules: $rules))->analyze(Regex::create(['cache' => null])->parse($pattern)) as $violation) {
+        foreach ((new PatternLinter($target, $rules))->analyze(Regex::create(['cache' => null])->parse($pattern)) as $violation) {
             if ($id === $violation->id) {
                 $findings[] = [$violation->message, $violation->hint];
             }

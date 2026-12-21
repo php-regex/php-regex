@@ -46,14 +46,8 @@ use PHPRegex\Parser\Token\TokenType;
  */
 final class FirstErrorLocator
 {
-    /**
-     */
     private int $maxNestingDepth;
-    /**
-     */
     private int $maxLookbehindLength;
-    /**
-     */
     private PcreTarget $target;
     /**
      * The most tokens an opener reads past its "(" before its body: "(?P<"

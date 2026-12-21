@@ -39,7 +39,7 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * leaves out the one of the convention only, "\n" by default: the repeat
  * keeps the "\r" that "\R" needed. "/^.*\R\z/" finds no match in "a\r",
  * where "/^[^\n]*\R\z/" finds it, and "/^\R?.\z/" none in "\r", with the
- * JIT and without, from PCRE2 10.39 to 10.49; "(*NO_AUTO_POSSESS)" brings
+ * JIT and without, from PCRE2 10.39 to 10.50; "(*NO_AUTO_POSSESS)" brings
  * them back. Under "(*ANY)" the dot takes no newline of "\R", and nothing
  * is lost. "\s" takes "\r", "\n", "\v" and "\f" under every convention:
  * "/^\R+\s\z/" finds nothing in "\r\r", where "/^(?:\R)+\s\z/" finds it.

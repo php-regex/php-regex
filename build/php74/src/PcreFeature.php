@@ -395,6 +395,16 @@ final class PcreFeature implements UnitEnum
         return self::$instances['JitCompilesCutVerbsInNonAtomicAssertions'] ??= new self('JitCompilesCutVerbsInNonAtomicAssertions');
     }
 
+    public static function RepeatEndingAPatternThatCallsItselfKeptAsWritten(): self
+    {
+        return self::$instances['RepeatEndingAPatternThatCallsItselfKeptAsWritten'] ??= new self('RepeatEndingAPatternThatCallsItselfKeptAsWritten');
+    }
+
+    public static function JitSizesAPossessiveReferenceRange(): self
+    {
+        return self::$instances['JitSizesAPossessiveReferenceRange'] ??= new self('JitSizesAPossessiveReferenceRange');
+    }
+
     /**
      * @return list<self>
      */
@@ -476,6 +486,8 @@ final class PcreFeature implements UnitEnum
             self::ReturnedGroupsCountedWhereSet(),
             self::JitCompilesNonAtomicAssertions(),
             self::JitCompilesCutVerbsInNonAtomicAssertions(),
+            self::RepeatEndingAPatternThatCallsItselfKeptAsWritten(),
+            self::JitSizesAPossessiveReferenceRange(),
         ];
     }
 
@@ -557,6 +569,8 @@ final class PcreFeature implements UnitEnum
             'ReturnedGroupsCountedWhereSet' => '10.50',
             'JitCompilesNonAtomicAssertions' => '10.35',
             'JitCompilesCutVerbsInNonAtomicAssertions' => '10.45',
+            'RepeatEndingAPatternThatCallsItselfKeptAsWritten' => '10.50',
+            'JitSizesAPossessiveReferenceRange' => '10.50',
         ];
 
         return $perCase[$this->name];

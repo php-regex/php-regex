@@ -49,19 +49,11 @@ use PHPRegex\Parser\Token\TokenType;
  */
 final class QuantifierParser
 {
-    /**
-     */
     private TokenStream $stream;
 
-    /**
-     */
     private string $pattern;
 
-    /**
-     */
     private PcreTarget $target;
-    /**
-     */
     private ParseState $state;
 
     public function __construct(ParseState $state)

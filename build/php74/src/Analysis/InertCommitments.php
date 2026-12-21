@@ -31,12 +31,10 @@ final class InertCommitments
 {
     /**
      * @var array<int, true>
-     *
      */
     private array $possessives = [];
     /**
      * @var array<int, true>
-     *
      */
     private array $atomics = [];
 

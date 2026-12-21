@@ -47,10 +47,60 @@ perl -i -pe 's/bool \$changed, \?\s*$/bool \$changed, ?FormatRefusal/' \
 perl -i -pe 's/\?final \$category/?ValidationErrorCategory \$category/; s/\?final \$errorCode/?ErrorCode \$errorCode/' \
 	build/php74/Parser/Validation/ValidationResult.php
 
+# the usort() each usort() of the twin calls (rector/StableSortRector.php)
+cat > build/php74/Parser/StableSort.php <<'STABLESORT'
+<?php
+
+declare(strict_types=1);
+
+namespace PHPRegex\Parser;
+
+/**
+ * usort() as PHP 8.0 sorts: the items the comparator ties keep their order,
+ * which PHP 7.4 does not keep.
+ *
+ * @internal
+ */
+final class StableSort
+{
+    /**
+     * @template T
+     *
+     * @param array<T>            $array
+     * @param callable(T, T): int $compare
+     *
+     * @param-out list<T> $array
+     */
+    public static function usort(array &$array, callable $compare): bool
+    {
+        $items = [];
+        foreach (array_values($array) as $place => $item) {
+            $items[] = [$item, $place];
+        }
+
+        usort($items, static function (array $a, array $b) use ($compare): int {
+            return $compare($a[0], $b[0]) ?: $a[1] <=> $b[1];
+        });
+
+        $array = [];
+        foreach ($items as [$item]) {
+            $array[] = $item;
+        }
+
+        return true;
+    }
+}
+STABLESORT
+
 # WeakMap is PHP 8.0: the analyses key their per-node caches with it, and
 # SplObjectStorage gives the same array access on 7.4
 grep -rl 'WeakMap' build/php74 --include='*.php' \
 	| xargs -r -n1 perl -i -pe 's/\\WeakMap\b/\\SplObjectStorage/g' || true
+
+# @readonly docblocks lie in the twin (properties are plain now); the @ is
+# escaped so perl does not interpolate an array out of the pattern. Before
+# the style pass, which drops the docblocks this leaves empty.
+find build/php74 -name '*.php' -exec perl -i -ne 'print unless /^\s*\* \@readonly\s*$/' {} +
 
 # style the shipped tree here, not as a gate: what gets verified is what
 # gets published. The twin has its own rules (build/php-cs-fixer-twin.php):
@@ -70,9 +120,15 @@ if grep -rnE 'WeakMap|[(,] *\??PHPRegex\\' build/php74 --include='*.php'; then
 	exit 1
 fi
 
-# @readonly docblocks lie in the twin (properties are plain now); the @ is
-# escaped so perl does not interpolate an array out of the pattern
-find build/php74 -name '*.php' -exec perl -i -ne 'print unless /^\s*\* \@readonly\s*$/' {} +
+# every file compiles on the PHP that generates it: an enum case the twin
+# calls, GroupType::Capturing(), is no constant expression, and one left in
+# a parameter or property default, a static variable or a constant that is
+# not a private list compiles on no PHP at all
+if ! find build/php74 -name '*.php' -print0 \
+	| xargs -0 -n1 -P8 php -d display_errors=stderr -l > /dev/null; then
+	echo 'generate.sh: a file of the twin does not compile' >&2
+	exit 1
+fi
 
 # the twin is a package laid out like any other: code under src/, the
 # repo furniture the split carries (readme with its art, license,
@@ -83,6 +139,29 @@ for rootFile in .github .gitattributes .phpstorm.meta.php README.md ast.schema.j
 		mv "build/php74/src/$rootFile" "build/php74/$rootFile"
 	fi
 done
+
+# the changelog is the parser's, with what only the twin changes
+# (php74-changelog.md) at the head of the release it ships in
+php -r '
+	$changelog = file_get_contents("build/php74/CHANGELOG.md");
+	$entries = file_get_contents("build/php74-changelog.md");
+	if (false === $changelog || false === $entries) {
+		fwrite(STDERR, "generate.sh: cannot read the changelog or the twin entries\n");
+		exit(1);
+	}
+
+	$heading = strpos($changelog, "\n---\n\n");
+	if (false === $heading) {
+		fwrite(STDERR, "generate.sh: the changelog has no release heading for the twin entries\n");
+		exit(1);
+	}
+
+	$at = $heading + 6;
+	if (false === file_put_contents("build/php74/CHANGELOG.md", substr($changelog, 0, $at).$entries.substr($changelog, $at))) {
+		fwrite(STDERR, "generate.sh: cannot write the twin changelog\n");
+		exit(1);
+	}
+'
 
 # the split fragment's manifest goes with it; what it says that matters
 # lands in the twin's own manifest below

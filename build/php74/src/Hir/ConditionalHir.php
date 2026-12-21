@@ -26,17 +26,9 @@ use PHPRegex\Parser\Node\NodeInterface;
  */
 final class ConditionalHir extends Hir
 {
-    /**
-     */
     public NodeInterface $condition;
-    /**
-     */
     public Hir $yes;
-    /**
-     */
     public Hir $no;
-    /**
-     */
     public bool $noBranchWritten;
 
     public function __construct(

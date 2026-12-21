@@ -28,18 +28,14 @@ final class LiteralSet
     private const MAX_STRING_LENGTH = 1000; // Prevent extremely long literals
     /**
      * @var array<string>
-     *
      */
     public array $prefixes;
 
     /**
      * @var array<string>
-     *
      */
     public array $suffixes;
 
-    /**
-     */
     public bool $complete;
 
     /**

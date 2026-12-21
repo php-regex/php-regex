@@ -20,11 +20,7 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class RangeNode extends AbstractNode
 {
-    /**
-     */
     public NodeInterface $start;
-    /**
-     */
     public NodeInterface $end;
 
     public function __construct(

@@ -42,29 +42,21 @@ use PHPRegex\Parser\Token\TokenType;
  */
 final class VerbParser
 {
-    /**
-     */
     private TokenStream $stream;
 
-    /**
-     */
     private string $pattern;
 
     /**
      * The reader of the list of groups of a substring scan, made on the first.
      */
     private ?GroupListReader $groupLists = null;
-    /**
-     */
     private ParseState $state;
     /**
      * @var \Closure(): NodeInterface
-     *
      */
     private \Closure $branches;
     /**
      * @var \Closure(int, int): NodeInterface
-     *
      */
     private \Closure $readApart;
 

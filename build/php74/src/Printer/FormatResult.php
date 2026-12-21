@@ -18,14 +18,8 @@ namespace PHPRegex\Parser\Printer;
  */
 final class FormatResult
 {
-    /**
-     */
     public string $pattern;
-    /**
-     */
     private bool $changed;
-    /**
-     */
     public ?FormatRefusal $refusal = null;
 
     /**

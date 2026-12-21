@@ -20,8 +20,6 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class DefineNode extends AbstractNode
 {
-    /**
-     */
     public NodeInterface $content;
 
     public function __construct(

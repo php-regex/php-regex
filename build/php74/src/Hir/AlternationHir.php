@@ -22,7 +22,6 @@ final class AlternationHir extends Hir
 {
     /**
      * @var non-empty-list<Hir>
-     *
      */
     public array $branches;
 

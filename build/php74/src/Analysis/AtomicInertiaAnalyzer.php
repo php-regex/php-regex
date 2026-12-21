@@ -96,11 +96,7 @@ use PHPRegex\Parser\Node\SubroutineNode;
  */
 final class AtomicInertiaAnalyzer
 {
-    /**
-     */
     private bool $wholeSubject = true;
-    /**
-     */
     private bool $lineFeedNewline = true;
 
     /**

@@ -18,19 +18,12 @@ namespace PHPRegex\Parser\Engine;
  */
 final class PcreMatch
 {
-    /**
-     */
     public ?bool $matched;
     /**
      * @var array<int|string, string|array{string|null, int}|null>
-     *
      */
     public array $groups = [];
-    /**
-     */
     public ?string $error = null;
-    /**
-     */
     public int $pcreError = \PREG_NO_ERROR;
 
     /**

@@ -23,11 +23,7 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class VersionConditionNode extends AbstractNode
 {
-    /**
-     */
     public string $operator;
-    /**
-     */
     public string $version;
 
     public function __construct(

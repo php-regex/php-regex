@@ -65,6 +65,11 @@ final class RepeatInCalledGroupTest extends TestCase
             $this->assertSame([], $result->changes);
         }
 
+        // Nor for a target of PCRE2 10.50, whose JIT reads such a group as
+        // 10.49 does.
+        $optimizer = new Optimizer(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => '10.50']));
+        $this->assertSame($pattern, $optimizer->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized);
+
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($former);
     }
@@ -85,10 +90,11 @@ final class RepeatInCalledGroupTest extends TestCase
      * repeat at its end possessive with the JIT: "~x(?R)a|a*~" finds the
      * empty string in "xaa", where "~x(?R)a|(?:a)*~" finds "xaa". 10.50
      * leaves the repeat as written (PCRE2#1034), and both find "xaa". The
-     * pattern is rewritten on no release.
+     * pattern is rewritten for a target of 10.50 alone, where the options
+     * do not ask the automata, which read no call of the whole pattern.
      */
     #[Test]
-    public function test_a_repeat_at_the_end_of_a_pattern_that_calls_itself_whole_is_not_rewritten(): void
+    public function test_a_repeat_at_the_end_of_a_pattern_that_calls_itself_whole_is_rewritten_from_pcre2_10_50(): void
     {
         $pattern = '/x(?R)a|(?:a)*/';
         $former = '/x(?R)a|a*/';
@@ -103,13 +109,17 @@ final class RepeatInCalledGroupTest extends TestCase
             $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.50'), JitInAFreshProcess::matches($pattern, 'xaa') === JitInAFreshProcess::matches($former, 'xaa'));
         }
 
-        $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
+        $optimizer = new Optimizer(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => '10.49']));
         foreach ([new OptimizerOptions(), new OptimizerOptions(verifyWithAutomata: false)] as $options) {
             $result = $optimizer->optimize($pattern, $options);
 
             $this->assertSame($pattern, $result->optimized);
             $this->assertSame([], $result->changes);
         }
+
+        $optimizer = new Optimizer(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => '10.50']));
+        $this->assertSame($pattern, $optimizer->optimize($pattern)->optimized);
+        $this->assertSame($former, $optimizer->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized);
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($former);

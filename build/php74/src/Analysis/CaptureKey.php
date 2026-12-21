@@ -27,25 +27,15 @@ final class CaptureKey
 {
     /**
      * @var int|string
-     *
      */
     public $key;
-    /**
-     */
     public bool $optional;
     /**
      * @var list<CaptureGroupShape>
-     *
      */
     public array $groups;
-    /**
-     */
     public bool $unset;
-    /**
-     */
     public bool $marks;
-    /**
-     */
     public bool $alwaysSet;
 
     /**

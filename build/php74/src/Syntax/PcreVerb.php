@@ -35,29 +35,13 @@ use PHPRegex\Parser\Text\Utf8;
  */
 final class PcreVerb
 {
-    /**
-     */
     public string $name;
-    /**
-     */
     public ?GroupType $assertion = null;
-    /**
-     */
     public ?string $payload = null;
-    /**
-     */
     public ?int $matchLimit = null;
-    /**
-     */
     public int $payloadOffset = 0;
-    /**
-     */
     public bool $nonAtomic = false;
-    /**
-     */
     public bool $atomicScriptRun = false;
-    /**
-     */
     public ?string $scanSubstring = null;
     /**
      * The letters of an alphabetic name, "(*pla:" or "(*atomic:".

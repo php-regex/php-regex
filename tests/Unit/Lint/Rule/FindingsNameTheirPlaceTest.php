@@ -907,6 +907,17 @@ final class FindingsNameTheirPlaceTest extends TestCase
             'pcre' => '10.49',
         ];
 
+        yield 'back references repeated possessively with a count range' => [
+            'pattern' => '/(a+)\1{2,}+b(c)\2{1,3}+/',
+            'ruleId' => 'regex.lint.compat.jitBackrefRange',
+            'messages' => [
+                'Back reference "\1" repeated with "{2,}+" at offset 4: the JIT of PCRE2 10.49 may leave out the room for its count and write past its memory, so that preg_match() returns false, with the warning "Get subpatterns list failed", where the pattern matches, or PHP crashes (advisory GHSA-q9x7-hgmq-fm6m, fixed in PCRE2 10.50).',
+                'Back reference "\2" repeated with "{1,3}+" at offset 15: the JIT of PCRE2 10.49 may leave out the room for its count and write past its memory, so that preg_match() returns false, with the warning "Get subpatterns list failed", where the pattern matches, or PHP crashes (advisory GHSA-q9x7-hgmq-fm6m, fixed in PCRE2 10.50).',
+            ],
+            'rules' => [],
+            'pcre' => '10.49',
+        ];
+
         yield 'accepts in non-atomic assertions' => [
             'pattern' => '/(*napla:a(*ACCEPT))b(?<*c(*ACCEPT))d/',
             'ruleId' => 'regex.lint.compat.jitUnsupported',

@@ -20,14 +20,8 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class CharLiteralNode extends AbstractNode
 {
-    /**
-     */
     public string $originalRepresentation;
-    /**
-     */
     public int $codePoint;
-    /**
-     */
     public CharLiteralType $type;
 
     public function __construct(

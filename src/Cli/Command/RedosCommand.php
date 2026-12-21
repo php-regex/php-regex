@@ -120,14 +120,17 @@ final class RedosCommand extends AbstractCommand implements JsonCommandInterface
         }
 
         // The JIT of PCRE2 10.47 to 10.49 may write out of bounds on a call
-        // that returns groups: both patterns then run without it, so that
-        // they compare, and the setting shown says so.
+        // that returns groups, and that of 10.48 and 10.49 on a back
+        // reference repeated with a possessive count range: both patterns
+        // then run without it, so that they compare, and the setting shown
+        // says so.
         $runtime = PcreRuntimeInfo::fromIni();
-        $offTheJit = self::jitMayWriteOutOfBounds($pattern) || (null !== $safePattern && self::jitMayWriteOutOfBounds($safePattern));
+        $cause = self::jitOutOfBoundsCause($pattern) ?? (null === $safePattern ? null : self::jitOutOfBoundsCause($safePattern));
+        $offTheJit = null !== $cause;
         $jitSetting = $runtime->jitSetting ?? 'unknown';
         if ($offTheJit) {
             $runtime = new PcreRuntimeInfo($runtime->phpVersion, $runtime->pcreVersion, '0', $runtime->backtrackLimit, $runtime->recursionLimit);
-            $jitSetting = '0 (the interpreter: the JIT of PCRE2 '.$runtime->pcreVersion.' writes out of bounds on a call that returns groups)';
+            $jitSetting = '0 (the interpreter: the JIT of PCRE2 '.$runtime->pcreVersion.' writes out of bounds on '.$cause.')';
         }
         $engine = new PcreEngine();
         $run = static fn (string $pattern): string => $offTheJit ? $engine->prepare($pattern) : $pattern;
@@ -140,7 +143,10 @@ final class RedosCommand extends AbstractCommand implements JsonCommandInterface
             if (false !== $previous) {
                 $saved['pcre.jit'] ??= $previous;
             } elseif ($run($pattern) === $pattern || (null !== $safePattern && $run($safePattern) === $safePattern)) {
-                return $this->unusable($output, 'The JIT of PCRE2 '.$runtime->pcreVersion.' writes out of bounds on a call that returns groups, and neither "(*NO_JIT)" nor ini_set() can turn it off for this pattern.', $json);
+                // Reached only in a PHP whose ini_set() is disabled, on
+                // PCRE2 10.47 to 10.49: the tests run it as a process of
+                // its own, which coverage does not see.
+                return $this->unusable($output, 'The JIT of PCRE2 '.$runtime->pcreVersion.' writes out of bounds on '.$cause.', and neither "(*NO_JIT)" nor ini_set() can turn it off for this pattern.', $json);
             }
         }
 
@@ -212,15 +218,15 @@ final class RedosCommand extends AbstractCommand implements JsonCommandInterface
     }
 
     /**
-     * Whether the JIT of the running PCRE2 may write out of bounds on the
-     * pattern; false for one the library cannot read.
+     * What in the pattern the JIT of the running PCRE2 may write out of
+     * bounds on, or null; null for a pattern the library cannot read.
      */
-    private static function jitMayWriteOutOfBounds(string $pattern): bool
+    private static function jitOutOfBoundsCause(string $pattern): ?string
     {
         try {
-            return PcreTarget::runtime()->jitMayWriteOutOfBounds(RegexParser::create()->parse($pattern));
+            return PcreTarget::runtime()->jitOutOfBoundsCause(RegexParser::create()->parse($pattern));
         } catch (ExceptionInterface) {
-            return false;
+            return null;
         }
     }
 

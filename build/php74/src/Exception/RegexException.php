@@ -20,17 +20,9 @@ use PHPRegex\Parser\ErrorCode;
  */
 class RegexException extends \Exception implements ExceptionInterface
 {
-    /**
-     */
     public ErrorCode $errorCode;
-    /**
-     */
     public ?int $offset = null;
-    /**
-     */
     public ?string $caretSnippet = null;
-    /**
-     */
     public ?string $pattern = null;
 
     /**

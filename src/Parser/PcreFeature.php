@@ -439,6 +439,16 @@ enum PcreFeature
     case JitCompilesCutVerbsInNonAtomicAssertions;
 
     /**
+     * A repeat at the end of a pattern that calls itself whole is left as written, not made possessive: "~x(?R)a|a*~" finds "xaa", where up to 10.49 it found the empty string.
+     */
+    case RepeatEndingAPatternThatCallsItselfKeptAsWritten;
+
+    /**
+     * The JIT keeps room for the count of a back reference repeated possessively with a count range, as "\1{2,}+", where 10.48 and 10.49 may leave it out and write past their memory (advisory GHSA-q9x7-hgmq-fm6m).
+     */
+    case JitSizesAPossessiveReferenceRange;
+
+    /**
      * The PCRE2 release the behaviour arrived in, as "10.45".
      */
     public function release(): string
@@ -518,7 +528,9 @@ enum PcreFeature
             self::PossessiveReferenceRepeatedInPlace => '10.48',
             self::JitSizesAGroupACallReturns,
             self::RefusedPropertiesOfOneKindShareACharacter,
-            self::ReturnedGroupsCountedWhereSet => '10.50',
+            self::ReturnedGroupsCountedWhereSet,
+            self::RepeatEndingAPatternThatCallsItselfKeptAsWritten,
+            self::JitSizesAPossessiveReferenceRange => '10.50',
         };
     }
 }

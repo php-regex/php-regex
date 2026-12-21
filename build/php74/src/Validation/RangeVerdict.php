@@ -20,20 +20,14 @@ use PHPRegex\Parser\PcreTarget;
  */
 final class RangeVerdict
 {
-    /**
-     */
     public TargetVerdict $from;
     /**
      * @var list<TargetVerdict>
-     *
      */
     public array $later;
-    /**
-     */
     public ?PcreTarget $readsOtherwise;
     /**
      * @var array<string, string>
-     *
      */
     public array $judgedWith;
 

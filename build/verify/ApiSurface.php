@@ -20,7 +20,7 @@ final class ApiSurface
     /**
      * The classes the twin adds to stand for what PHP 8.1 has built in.
      */
-    private const TWIN_ONLY = ['PHPRegex\\Parser\\EnumCases', 'PHPRegex\\Parser\\UnitEnum', 'PHPRegex\\Parser\\BackedEnum'];
+    private const TWIN_ONLY = ['PHPRegex\\Parser\\EnumCases', 'PHPRegex\\Parser\\UnitEnum', 'PHPRegex\\Parser\\BackedEnum', 'PHPRegex\\Parser\\StableSort'];
 
     /**
      * @return array<string, mixed>
@@ -63,7 +63,11 @@ final class ApiSurface
             return ['kind' => 'enum', 'cases' => $cases, 'methods' => self::methods($class, ['cases', 'from', 'tryFrom'], array_keys($cases))];
         }
 
-        $interfaces = array_values(array_diff($class->getInterfaceNames(), ['Stringable', 'UnitEnum', 'BackedEnum']));
+        // \Stringable is read: PHP 7.4 does not add it to a class that
+        // declares __toString(), the twin declares it there. An exception
+        // has it from \Throwable from PHP 8.0 only, as every exception does.
+        $builtIn = $class->implementsInterface(\Throwable::class) ? ['Stringable', 'UnitEnum', 'BackedEnum'] : ['UnitEnum', 'BackedEnum'];
+        $interfaces = array_values(array_diff($class->getInterfaceNames(), $builtIn));
         sort($interfaces);
 
         $properties = [];

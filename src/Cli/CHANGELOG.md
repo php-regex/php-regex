@@ -271,6 +271,10 @@ CHANGELOG
    bounds on a possessive group such a call returns (advisory
    GHSA-xp6h-2mfg-88g9, fixed in 10.50). `PCRE JIT` reads `0 (the
    interpreter: ...)`, and `runtime.jit` is `false` in the JSON document.
+   It does the same when the running PCRE2 is 10.48 or 10.49 and one of
+   them holds a back reference repeated possessively with a count range,
+   as `\1{2,}+`, on which the JIT of those releases may write past its
+   memory (advisory GHSA-q9x7-hgmq-fm6m, fixed in 10.50).
  * An unknown command and a global option without its value (`regex
    analyze /a/ --php-version`) are reported on stderr, as every other usage
    error is: they were printed on stdout. The list of the commands after an

@@ -20,11 +20,7 @@ use PHPRegex\Parser\NodeVisitorInterface;
  */
 final class LiteralNode extends AbstractNode
 {
-    /**
-     */
     public string $value;
-    /**
-     */
     public bool $isRaw = false;
 
     public function __construct(

@@ -84,14 +84,8 @@ final class ConditionalFolding
      * @var list<int>
      */
     private array $openAtAssertion = [];
-    /**
-     */
     private GroupIndex $groups;
-    /**
-     */
     private ?PcreTarget $target;
-    /**
-     */
     private bool $calls;
 
     /**
