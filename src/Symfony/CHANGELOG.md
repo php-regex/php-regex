@@ -563,6 +563,13 @@ CHANGELOG
    value goes, or a boolean, is a usage error naming the option, exit code
    2, where it was ignored: `The "--format" option takes a string, array
    given.`
+ * Under `-q`, `regex:explain`, `regex:compare` and `regex:transpile` say
+   why they failed in one `Error:` line on the error output, as `regex`
+   does: the run exited 1 without a word.
+ * Under `-q`, `regex:analyze`, `regex:routes`, `regex:security`,
+   `regex:validator` and `regex:lint` say why they failed in one
+   `Error:` line on the error output (`Error: 2 issues found.`, the option
+   or setting refused), where the run exited without a word.
  * An argument given from code is read as the command line gives it too:
    a number as its digits (`'pattern' => 5`, which was refused), a single
    path of `regex:lint` as a list of one (`'paths' => 'src'`, which linted

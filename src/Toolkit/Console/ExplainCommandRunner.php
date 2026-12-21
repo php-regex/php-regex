@@ -128,7 +128,7 @@ final class ExplainCommandRunner
         $notices = $console->visuals ? '' : CommandScreen::notices($range);
 
         if (!$validation->isValid) {
-            return new CommandResult(CommandResult::FAILURE, $output.CommandScreen::invalidPattern($layout, $regex, $validation, $pattern), notices: $notices);
+            return new CommandResult(CommandResult::FAILURE, $output.CommandScreen::invalidPattern($layout, $regex, $validation, $pattern), notices: $notices, failure: PatternDisplay::message($regex, $validation->error ?? 'Invalid pattern.', $pattern));
         }
 
         $report = $range->report($pattern, $console->errorMarkup());

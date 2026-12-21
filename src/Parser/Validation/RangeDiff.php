@@ -38,6 +38,17 @@ use PHPRegex\Parser\RegexParser;
 final class RangeDiff
 {
     /**
+     * The newest PCRE2 release whose rules the library knows: a newer one
+     * is judged with them.
+     */
+    private const NEWEST_KNOWN = '10.50';
+
+    /**
+     * The release after it, the first a target is newer from.
+     */
+    private const PAST_THE_NEWEST = '10.51';
+
+    /**
      * @param RegexParser       $from  the parser of the first target of the range
      * @param list<RegexParser> $later the parsers of the later targets, in ascending order
      */
@@ -190,6 +201,39 @@ final class RangeDiff
             [] === $releases ? $last : implode(', ', $releases).' and '.$last,
             [] === $releases ? 'is' : 'are',
             $judgedWith[$last],
+        );
+    }
+
+    /**
+     * The releases of the targets newer than the library knows, for
+     * people: "PCRE2 10.51 is judged with the PCRE2 10.50 rules, the newest
+     * this library knows." Null when the library knows every one.
+     *
+     * @internal the lint's project target prints it
+     *
+     * @param list<PcreTarget> $targets
+     */
+    public static function newerNotice(array $targets): ?string
+    {
+        $newer = [];
+        foreach ($targets as $target) {
+            if ($target->pcreAtLeast(self::PAST_THE_NEWEST)) {
+                $newer[$target->pcreVersion] = self::NEWEST_KNOWN;
+            }
+        }
+
+        if ([] === $newer) {
+            return null;
+        }
+
+        $releases = array_map(strval(...), array_keys($newer));
+        $last = (string) array_pop($releases);
+
+        return \sprintf(
+            'PCRE2 %s %s judged with the PCRE2 %s rules, the newest this library knows.',
+            [] === $releases ? $last : implode(', ', $releases).' and '.$last,
+            [] === $releases ? 'is' : 'are',
+            $newer[$last],
         );
     }
 

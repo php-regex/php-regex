@@ -31,8 +31,8 @@ final class GlobalOptionsParser
         return new Options(Arguments::PassThrough, [
             Option::flag('--ansi', 'Force ANSI output'),
             Option::flag('--no-ansi', 'Disable ANSI output'),
-            Option::flag('--quiet', 'Suppress output', ['-q']),
-            Option::flag('--silent', 'Same as --quiet'),
+            Option::flag('--quiet', 'Silence the output, never the errors', ['-q']),
+            Option::flag('--silent', 'Write nothing, the errors included: the exit code says how the run went'),
             Option::flag('--no-visuals', 'Disable banner and section visuals'),
             Option::flag('--no-art')->hide(),
             Option::flag('--no-splash')->hide(),
@@ -65,6 +65,7 @@ final class GlobalOptionsParser
     {
         $parsed = self::options()->parse($args);
         $quiet = false;
+        $silent = false;
         $ansi = null;
         $help = false;
         $visuals = true;
@@ -72,7 +73,8 @@ final class GlobalOptionsParser
 
         foreach ($parsed->options as $option) {
             match ($option->name) {
-                '--quiet', '--silent' => $quiet = true,
+                '--quiet' => $quiet = true,
+                '--silent' => $quiet = $silent = true,
                 '--ansi', '--no-ansi' => $ansi = '--ansi' === $option->name,
                 '--help', '-h' => $help = true,
                 '--no-visuals', '--no-art', '--no-splash' => $visuals = false,
@@ -80,7 +82,7 @@ final class GlobalOptionsParser
             };
         }
 
-        $options = new GlobalOptions($quiet, $ansi, $help, $visuals, $values['--php-version'], $parsed->error, $values['--pcre-version'], $values['--cache-dir'], $values['--locale']);
+        $options = new GlobalOptions($quiet, $ansi, $help, $visuals, $values['--php-version'], $parsed->error, $values['--pcre-version'], $values['--cache-dir'], $values['--locale'], $silent);
 
         return new ParsedGlobalOptions($options, $parsed->arguments);
     }

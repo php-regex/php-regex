@@ -58,6 +58,40 @@ final class OutputTest extends TestCase
     }
 
     /**
+     * A quiet output writes the document and the errors; a silent one
+     * writes nothing at all, past the buffers included, and still knows a
+     * document was asked for.
+     */
+    #[Test]
+    public function test_a_silent_output_writes_nothing_where_a_quiet_one_writes_the_document_and_the_errors(): void
+    {
+        foreach ([[false, 'document', 'failure'], [true, '', '']] as [$silent, $document, $errors]) {
+            $stream = fopen('php://memory', 'w+');
+            $this->assertIsResource($stream);
+            $output = new Output(false, true, errorStream: $stream);
+            $output->setSilent($silent);
+
+            ob_start();
+            $output->write('report');
+            $output->writeDocument('document');
+            $output->writeError('failure');
+            $stdout = (string) ob_get_clean();
+
+            rewind($stream);
+            $this->assertSame($document, $stdout);
+            $this->assertSame($errors, stream_get_contents($stream));
+            $this->assertTrue($output->isQuiet());
+            $this->assertTrue($output->hasWrittenDocument());
+        }
+
+        $silent = new Output(false, false);
+        $silent->setSilent(true);
+        $silent->writeDocumentPastBuffers('document');
+        $this->assertTrue($silent->isQuiet());
+        $this->assertTrue($silent->hasWrittenDocument());
+    }
+
+    /**
      * The error stream takes colour on its own: an error line is coloured
      * by it, and a line coloured for the standard output loses its colours
      * on an error stream that takes none. Unset, it follows the standard

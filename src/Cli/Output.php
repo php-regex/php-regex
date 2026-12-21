@@ -83,6 +83,8 @@ final class Output
 
     private ?bool $errorAnsi = null;
 
+    private bool $silent = false;
+
     /**
      * @param resource|null            $errorStream where writeError() and the progress write; STDERR by default
      * @param (\Closure(): float)|null $clock       the time in seconds, microtime(true) by default
@@ -131,6 +133,19 @@ final class Output
         $this->quiet = $quiet;
     }
 
+    /**
+     * Silence everything, the documents and the errors included, as
+     * Symfony's --silent does: the exit code alone says how the run went.
+     * A silent output is quiet too.
+     */
+    public function setSilent(bool $silent): void
+    {
+        $this->silent = $silent;
+        if ($silent) {
+            $this->quiet = true;
+        }
+    }
+
     public function write(string $text): void
     {
         if (!$this->quiet) {
@@ -140,12 +155,15 @@ final class Output
 
     /**
      * Write a document a program reads, a JSON report: quiet mode silences
-     * the status lines around it, never the document itself.
+     * the status lines around it, never the document itself; --silent
+     * silences it too.
      */
     public function writeDocument(string $text): void
     {
         $this->documentWritten = true;
-        echo $text;
+        if (!$this->silent) {
+            echo $text;
+        }
     }
 
     /**
@@ -159,6 +177,9 @@ final class Output
     public function writeDocumentPastBuffers(string $text): void
     {
         $this->documentWritten = true;
+        if ($this->silent) {
+            return;
+        }
         if (\defined('STDOUT') && \is_resource(\STDOUT)) {
             \fwrite(\STDOUT, $text);
 
@@ -178,14 +199,14 @@ final class Output
 
     /**
      * Write to the error stream, which stays apart from a report on stdout.
-     * Quiet mode silences stdout only: an error still reaches the user. On
-     * an error stream that takes no colour, a text coloured for the
-     * standard output loses its colours.
+     * Quiet mode silences stdout only: an error still reaches the user;
+     * --silent silences it too. On an error stream that takes no colour, a
+     * text coloured for the standard output loses its colours.
      */
     public function writeError(string $text): void
     {
         $stream = $this->errorStream();
-        if (\is_resource($stream)) {
+        if (\is_resource($stream) && !$this->silent) {
             fwrite($stream, $this->isErrorAnsi() ? $text : self::withoutColours($text));
         }
     }

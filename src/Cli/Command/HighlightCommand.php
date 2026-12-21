@@ -20,6 +20,7 @@ use PHPRegex\Cli\Option\Arguments;
 use PHPRegex\Cli\Option\Option;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
+use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Toolkit\Console\PatternDisplay;
 use PHPRegex\Toolkit\Console\TargetRange;
 use PHPRegex\Toolkit\HighlightFormat;
@@ -65,7 +66,8 @@ final class HighlightCommand extends AbstractCommand
         }
 
         $pattern = $arguments->argument();
-        $format = $arguments->value('--format') ?? 'auto';
+        // Read in any case, as the other commands read their format.
+        $format = Ascii::lower($arguments->value('--format') ?? 'auto');
         if ('auto' === $format) {
             $format = \PHP_SAPI === 'cli' ? 'console' : 'html';
         }
@@ -75,7 +77,7 @@ final class HighlightCommand extends AbstractCommand
         }
 
         $themeName = $arguments->value('--theme') ?? 'auto';
-        $theme = HighlightTheme::tryFrom($themeName);
+        $theme = HighlightTheme::tryFrom(Ascii::lower($themeName));
         if (null === $theme) {
             return $this->usageError($output, \sprintf("Unsupported theme '%s'. Use --theme=auto, --theme=dark or --theme=light.", $themeName), self::options()->usage);
         }

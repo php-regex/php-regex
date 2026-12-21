@@ -24,6 +24,8 @@ use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Toolkit\Console\PatternDisplay;
+use PHPRegex\Toolkit\Regex;
 
 /**
  * @internal
@@ -179,6 +181,9 @@ final class RedosCommand extends AbstractCommand implements JsonCommandInterface
             $verdict = null !== $safePoints ? self::exitCodeOverRange($safePoints, $verdict) : $verdict;
         } else {
             $renderer->renderResults($vuln, $safe);
+            if (self::FAILURE === $verdict) {
+                $this->quietRefusal($output, $regex, $benchmark->refuses($run($pattern)) ? [$pattern, null === $safePattern ? '' : 'Vulnerable: '] : [(string) $safePattern, 'Safe: ']);
+            }
         }
 
         // What the range finds goes to stderr, beside the document as on
@@ -191,6 +196,19 @@ final class RedosCommand extends AbstractCommand implements JsonCommandInterface
         $verdict = $this->reportRange($output, $range, $pattern, $verdict, 'Vulnerable: ');
 
         return $this->reportRange($output, $range, $safePattern, $verdict, 'Safe: ');
+    }
+
+    /**
+     * Say on stderr, under -q, why PHP refuses the pattern the table shows
+     * refused: the validation's words, else PHP's refusal.
+     *
+     * @param array{string, string} $refused the pattern refused, and what names it
+     */
+    private function quietRefusal(Output $output, Regex $regex, array $refused): void
+    {
+        [$pattern, $about] = $refused;
+
+        self::quietError($output, $about.PatternDisplay::message($regex, $regex->validate($pattern)->error ?? 'PHP refuses the pattern.', $pattern));
     }
 
     /**

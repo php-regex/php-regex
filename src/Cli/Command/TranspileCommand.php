@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Cli\Command;
 
+use PHPRegex\Cli\GlobalOptionsParser;
 use PHPRegex\Cli\Input;
 use PHPRegex\Cli\JsonRequest;
 use PHPRegex\Cli\Option\Arguments;
@@ -55,6 +56,7 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
             Option::value('--rust-regex-version', '<x.y[.z]>', 'The release of the regex crate the pattern runs on (1.9 when left out; 1.13.2 needs nothing written around)'),
             Option::value('--format', '<format>', 'Output format (console, json)'),
             Option::flag('--json', 'Same as --format=json'),
+            ...GlobalOptionsParser::target(),
         ], "Usage: regex transpile <pattern> [--dialect=js|html|python|go|rust] [--python-version=<x.y>] [--rust-regex-version=<x.y[.z]>] [--format=console|json]\n");
     }
 

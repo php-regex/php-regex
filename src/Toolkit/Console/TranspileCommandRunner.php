@@ -129,7 +129,7 @@ final class TranspileCommandRunner
         if (!$validation->isValid) {
             return $json
                 ? new CommandResult(CommandResult::FAILURE, JsonDocument::error($validation->error ?? 'Invalid pattern.', JsonDocument::STAGE_PATTERN, ['validation' => $validation]), notices: $notices, document: true)
-                : new CommandResult(CommandResult::FAILURE, $screen.CommandScreen::invalidPattern($layout, $regex, $validation, $pattern), notices: $notices);
+                : new CommandResult(CommandResult::FAILURE, $screen.CommandScreen::invalidPattern($layout, $regex, $validation, $pattern), notices: $notices, failure: PatternDisplay::message($regex, $validation->error ?? 'Invalid pattern.', $pattern));
         }
 
         $report = $range->report($pattern, $console->errorMarkup());
@@ -147,6 +147,7 @@ final class TranspileCommandRunner
                     $screen.$layout->verdict(ConsoleBadge::Fail, 'Transpile failed: '.$message).$layout->rows(null === $e->offset ? [] : [['Offset', $layout->value((string) $e->offset)]]),
                     $report['errors'],
                     $notices.$report['notices'],
+                    failure: 'Transpile failed: '.$message,
                 );
         }
 

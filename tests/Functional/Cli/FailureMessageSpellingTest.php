@@ -101,7 +101,7 @@ final class FailureMessageSpellingTest extends TestCase
             'diagram' => ['  FAIL Diagram failed: %s', false],
             'explain' => ['      FAIL Invalid pattern: %s', false],
             'format' => ['Error: %s', true],
-            'graph' => ['Error: %s', false],
+            'graph' => ['Error: %s', true],
             'highlight' => ['Error: %s', true],
             'parse' => ['  FAIL Parse failed: %s', false],
             'transpile' => ['      FAIL Invalid pattern: %s', false],
@@ -134,7 +134,7 @@ final class FailureMessageSpellingTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideRunsOnAValidPattern')]
-    public function test_a_control_of_a_valid_pattern_reaches_no_terminal_raw(string $pattern, array $arguments, int $code, ?string $shown): void
+    public function test_a_control_of_a_valid_pattern_reaches_no_terminal_raw(string $pattern, array $arguments, int $code, ?string $shown, bool $onStderr): void
     {
         $this->assertTrue(EngineProbe::compiles($pattern), 'Oracle: PCRE2 compiles '.json_encode($pattern).'.');
 
@@ -144,24 +144,24 @@ final class FailureMessageSpellingTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]/', $stdout, bin2hex($stdout));
         $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]/', $stderr, bin2hex($stderr));
         if (null !== $shown) {
-            $this->assertStringContainsString($shown, $stdout);
+            $this->assertStringContainsString($shown, $onStderr ? $stderr : $stdout);
         }
     }
 
     /**
-     * @return iterable<string, array{pattern: string, arguments: list<string>, code: int, shown: string|null}>
+     * @return iterable<string, array{pattern: string, arguments: list<string>, code: int, shown: string|null, onStderr: bool}>
      */
     public static function provideRunsOnAValidPattern(): iterable
     {
         $atomic = "/\e(?>a)/";
-        yield 'transpile, the source' => ['pattern' => $atomic, 'arguments' => ['transpile', $atomic, '--dialect=js'], 'code' => 0, 'shown' => '/\x1B(?>a)/'];
+        yield 'transpile, the source' => ['pattern' => $atomic, 'arguments' => ['transpile', $atomic, '--dialect=js'], 'code' => 0, 'shown' => '/\x1B(?>a)/', 'onStderr' => false];
         // Python's re has no atomic group: the translation fails.
-        yield 'transpile, a construct the dialect lacks' => ['pattern' => $atomic, 'arguments' => ['transpile', $atomic, '--dialect=python'], 'code' => 1, 'shown' => null];
-        yield 'compare, the first pattern' => ['pattern' => "/\e/", 'arguments' => ['compare', "/\e/", '/b/'], 'code' => 0, 'shown' => '/\x1B/'];
-        yield 'compare, the second pattern' => ['pattern' => "/\e/", 'arguments' => ['compare', '/b/', "/\e/"], 'code' => 0, 'shown' => '/\x1B/'];
+        yield 'transpile, a construct the dialect lacks' => ['pattern' => $atomic, 'arguments' => ['transpile', $atomic, '--dialect=python'], 'code' => 1, 'shown' => null, 'onStderr' => false];
+        yield 'compare, the first pattern' => ['pattern' => "/\e/", 'arguments' => ['compare', "/\e/", '/b/'], 'code' => 0, 'shown' => '/\x1B/', 'onStderr' => false];
+        yield 'compare, the second pattern' => ['pattern' => "/\e/", 'arguments' => ['compare', '/b/', "/\e/"], 'code' => 0, 'shown' => '/\x1B/', 'onStderr' => false];
         // A backreference is no language an automaton draws, nor compares.
-        yield 'graph, a construct no automaton draws' => ['pattern' => "/(\e)\\1/", 'arguments' => ['graph', "/(\e)\\1/"], 'code' => 1, 'shown' => "Graph generation failed: Backreferences, subroutines, callouts and control verbs carry match state the automata solver cannot read as a pure language.\n"];
-        yield 'compare, a construct no automaton compares' => ['pattern' => "/(\e)\\1/", 'arguments' => ['compare', "/(\e)\\1/", '/b/'], 'code' => 1, 'shown' => "\n      FAIL Comparison not supported: Backreferences, subroutines, callouts and control verbs carry match state the automata solver cannot read as a pure language.\n"];
+        yield 'graph, a construct no automaton draws' => ['pattern' => "/(\e)\\1/", 'arguments' => ['graph', "/(\e)\\1/"], 'code' => 1, 'shown' => "Graph generation failed: Backreferences, subroutines, callouts and control verbs carry match state the automata solver cannot read as a pure language.\n", 'onStderr' => true];
+        yield 'compare, a construct no automaton compares' => ['pattern' => "/(\e)\\1/", 'arguments' => ['compare', "/(\e)\\1/", '/b/'], 'code' => 1, 'shown' => "\n      FAIL Comparison not supported: Backreferences, subroutines, callouts and control verbs carry match state the automata solver cannot read as a pure language.\n", 'onStderr' => false];
     }
 
     /**

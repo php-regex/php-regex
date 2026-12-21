@@ -14,14 +14,18 @@ declare(strict_types=1);
 namespace PHPRegex\Toolkit\Console;
 
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
+use PHPRegex\Linter\Formatter\ConsoleStyle;
+use PHPRegex\Linter\Formatter\ReportSpelling;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Toolkit\Report\SectionedReport;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * What the Symfony and the Laravel commands do alike around a command run:
@@ -186,8 +190,58 @@ final class ConsoleIo
         if ('' !== $result->notices) {
             $errors->write($result->notices, false, OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_NORMAL);
         }
+        // Under -q the report, where the failure is shown, is silenced: the
+        // error still is said, as the regex binary says it. --silent
+        // silences it too.
+        if ('' !== $result->failure && !$result->document) {
+            self::quietError($output, $result->failure);
+        }
 
         return $result->exitCode;
+    }
+
+    /**
+     * Say why a run failed under -q, in one "Error: " line on the error
+     * output: the report, where the failure is shown, is silenced, the
+     * error is not. --silent silences it too. Not quiet, nothing: the
+     * report says it.
+     */
+    public static function quietError(OutputInterface $output, string $message): void
+    {
+        if (!$output->isQuiet()) {
+            return;
+        }
+
+        $errors = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
+        $markup = self::context($output)->errorMarkup();
+        $errors->write($markup->style($markup->escape('Error: '.ReportSpelling::displayField($message)), ConsoleStyle::Error)."\n", false, OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET);
+    }
+
+    /**
+     * A command line or a setting a command refuses: the console's error
+     * block on the error output, and under -q, which silences the block,
+     * the error line.
+     */
+    public static function error(SymfonyStyle $io, OutputInterface $output, string $message): void
+    {
+        $io->getErrorStyle()->error($message);
+        self::quietError($output, $message);
+    }
+
+    /**
+     * What fails a report run, for the error line of a quiet run: "2
+     * issues found."
+     *
+     * @param int $more the issues found outside the report's sections
+     */
+    public static function issuesFound(SectionedReport $report, int $more = 0): string
+    {
+        $count = $more;
+        foreach ($report->sections as $section) {
+            $count += \count($section->issues);
+        }
+
+        return \sprintf('%d issues found.', $count);
     }
 
     /**

@@ -33,12 +33,18 @@ final class CommandResult
 
     public const INVALID = 2;
 
+    /**
+     * @param string $failure why the run failed, in one line, for a front end
+     *                        whose report is silenced (--quiet): the report
+     *                        shows it otherwise
+     */
     public function __construct(
         public readonly int $exitCode,
         public readonly string $output = '',
         public readonly string $errors = '',
         public readonly string $notices = '',
         public readonly bool $document = false,
+        public readonly string $failure = '',
     ) {}
 
     /**

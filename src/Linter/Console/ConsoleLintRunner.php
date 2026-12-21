@@ -62,7 +62,7 @@ final class ConsoleLintRunner
         $errors = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
         $format = Ascii::lower($request->format);
         if (!$this->formatters->has($format)) {
-            $errors->writeln(\sprintf("<error>Error: Invalid format '%s'. Supported formats: %s</error>", (new TagMarkup())->escape($format), implode(', ', $this->formatters->getNames())));
+            $errors->writeln(\sprintf("<error>Error: Invalid format '%s'. Supported formats: %s</error>", (new TagMarkup())->escape($format), implode(', ', $this->formatters->getNames())), OutputInterface::VERBOSITY_QUIET);
 
             return LintRunFailureException::EXIT_INVALID;
         }
@@ -180,7 +180,17 @@ final class ConsoleLintRunner
             ConsoleWriter::footer($output);
         }
 
-        return $report->stats['errors'] > 0 ? LintRunFailureException::EXIT_FAILURE : 0;
+        if (0 === $report->stats['errors']) {
+            return 0;
+        }
+
+        // Under -q the console report is silenced: what fails the run is
+        // still said, as its summary counts it.
+        if ($console && $output->isQuiet()) {
+            $errors->writeln('<error>Error: '.(new TagMarkup())->escape(LintSummary::errors($report->stats)).'.</error>', OutputInterface::VERBOSITY_QUIET);
+        }
+
+        return LintRunFailureException::EXIT_FAILURE;
     }
 
     /**
@@ -267,7 +277,7 @@ final class ConsoleLintRunner
         if (self::FORMAT_CONSOLE === $format) {
             // Escaped as every release of symfony/console prints it as
             // written, a backslash before a "<" included.
-            $errors->writeln('<error>Error: '.(new TagMarkup())->escape($failure->getMessage()).'</error>');
+            $errors->writeln('<error>Error: '.(new TagMarkup())->escape($failure->getMessage()).'</error>', OutputInterface::VERBOSITY_QUIET);
 
             return;
         }

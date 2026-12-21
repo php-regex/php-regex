@@ -15,6 +15,7 @@ namespace PHPRegex\Cli\Command;
 
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Transform\HirToNfaTransformer;
+use PHPRegex\Cli\GlobalOptionsParser;
 use PHPRegex\Cli\Graph\GraphGenerator;
 use PHPRegex\Cli\Input;
 use PHPRegex\Cli\Option\Arguments;
@@ -57,6 +58,7 @@ final class GraphCommand extends AbstractCommand
         return new Options(Arguments::LoosePattern, [
             Option::value('--format', '<format>', 'Output format (dot, graphviz, mermaid)'),
             Option::value('--output', '<file>', 'Write the diagram to a file'),
+            ...GlobalOptionsParser::target(),
         ], "Usage: regex graph <pattern> [--format=dot|graphviz|mermaid] [--output=<file>]\n");
     }
 
@@ -119,11 +121,13 @@ final class GraphCommand extends AbstractCommand
 
             return self::SUCCESS;
         } catch (LexerException|LimitException|ParserException $e) {
-            $output->write($output->error('Error: '.PatternDisplay::message($regex, $e->getMessage(), $pattern))."\n");
+            // The graph is the product: the error goes to stderr, quiet or
+            // not, and stdout, piped into a file, stays empty.
+            self::errorLine($output, PatternDisplay::message($regex, $e->getMessage(), $pattern));
 
             return self::FAILURE;
         } catch (\Throwable $e) {
-            $output->write($output->error('Graph generation failed: '.PatternDisplay::message($regex, $e->getMessage(), $pattern))."\n");
+            self::errorLine($output, 'Graph generation failed: '.PatternDisplay::message($regex, $e->getMessage(), $pattern));
 
             return self::FAILURE;
         }

@@ -193,4 +193,43 @@ final class PatternSourceContextTest extends TestCase
         $this->assertTrue($context->excludes('app/Legacy'));
         $this->assertFalse($context->excludes('app/Kept.php'));
     }
+
+    /**
+     * A walk does not enter a directory the excludes name, a base reached
+     * through a link included: the files under it are not listed at all.
+     *
+     * @param list<string> $expected the files listed, below the project
+     */
+    #[Test]
+    #[DataProvider('provideWalks')]
+    public function test_a_walk_does_not_enter_an_excluded_directory(string $exclude, bool $linkedBase, array $expected): void
+    {
+        $root = $this->makeProject(['app/templates/cache/x.html.twig' => '', 'app/templates/y.html.twig' => '', 'app/z.php' => '']);
+        $this->assertTrue(symlink($root.'/app', $root.'/link'));
+
+        $context = new PatternSourceContext([$root.'/app'], [$exclude], excludeBase: $linkedBase ? $root.'/link' : $root);
+        $files = [];
+        foreach ($context->filesUnder($root.'/app') as $file) {
+            $this->assertInstanceOf(\SplFileInfo::class, $file);
+            $files[] = substr($file->getPathname(), \strlen($root) + 1);
+        }
+        sort($files);
+
+        $this->assertSame($expected, $files);
+    }
+
+    /**
+     * @return iterable<string, array{exclude: string, linkedBase: bool, expected: list<string>}>
+     */
+    public static function provideWalks(): iterable
+    {
+        $outsideCache = ['app/templates/y.html.twig', 'app/z.php'];
+
+        yield 'a directory name' => ['exclude' => 'cache', 'linkedBase' => false, 'expected' => $outsideCache];
+        yield 'a directory name, below a base reached through a link' => ['exclude' => 'cache', 'linkedBase' => true, 'expected' => $outsideCache];
+        yield 'a path, below a base reached through a link' => ['exclude' => 'templates/cache', 'linkedBase' => true, 'expected' => $outsideCache];
+        // The files of the directory walked are listed, for the source to judge.
+        yield 'the directory walked' => ['exclude' => 'app', 'linkedBase' => false, 'expected' => ['app/z.php']];
+        yield 'nothing the walk meets' => ['exclude' => 'elsewhere', 'linkedBase' => false, 'expected' => ['app/templates/cache/x.html.twig', 'app/templates/y.html.twig', 'app/z.php']];
+    }
 }
