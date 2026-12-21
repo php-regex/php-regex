@@ -650,7 +650,9 @@ final class ClassSetProvider
      * refuses "r" before PCRE2 10.43. "r" parts what Unicode folds across
      * the ASCII boundary, and nothing else: "k" and "K" hold each other, as
      * "s" and "S" do, and the long s and the Kelvin sign hold themselves
-     * alone (PCRE2 10.43, 10.44 and 10.50 read them so). A class of
+     * alone (PCRE2 10.43, 10.44 and 10.50 read them so). Under
+     * (*TURKISH_CASING) "i" and "I" hold each other, and the capital dotted
+     * I and the small dotless i themselves alone (PCRE2 10.50). A class of
      * characters and ranges is read from its members. Any other atom is
      * read under "i": one that holds none of those characters, and none of
      * the Turkish i's under (*TURKISH_CASING), and that negates nothing,
@@ -664,8 +666,11 @@ final class ClassSetProvider
             return match ($codePoint) {
                 0x4B, 0x6B => CharSet::single(0x4B)->union(CharSet::single(0x6B)),
                 0x53, 0x73 => CharSet::single(0x53)->union(CharSet::single(0x73)),
-                0x17F, 0x212A => CharSet::single($codePoint),
-                // a Turkish i under (*TURKISH_CASING)
+                // the Turkish i's under (*TURKISH_CASING): "r" parts the
+                // pairs that cross the ASCII boundary, and "i" and "I" hold
+                // each other again
+                0x49, 0x69 => CharSet::single(0x49)->union(CharSet::single(0x69)),
+                0x17F, 0x212A, 0x130, 0x131 => CharSet::single($codePoint),
                 default => null,
             };
         }
