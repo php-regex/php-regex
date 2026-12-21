@@ -41,10 +41,9 @@ final class PatternLab
     /**
      * What a reader sees as written past ASCII: the well-formed UTF-8
      * sequences, no overlong form, no surrogate. Each lead byte range with
-     * the range its second byte takes; the bytes after it are continuation
-     * bytes, 0x80 to 0xBF.
-     *
-     * @var list<array{int, int, int, int}> first lead byte, last lead byte, lowest and highest second byte
+     * the range its second byte takes: first and last lead byte, lowest and
+     * highest second byte. The bytes after it are continuation bytes, 0x80
+     * to 0xBF.
      */
     private const UTF8_LEADS = [
         [0xC2, 0xDF, 0x80, 0xBF],
