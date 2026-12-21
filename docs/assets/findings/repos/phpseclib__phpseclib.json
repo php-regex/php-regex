@@ -1,7 +1,7 @@
 {
     "repo": "phpseclib/phpseclib",
     "github": "phpseclib/phpseclib",
-    "sha": "10af1ca8ad69bf0fab6cf1cdef7e0c8312af35d7",
+    "sha": "caa45ac47754b0e0ae5a790c3f3d4413baaa0b95",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -11,7 +11,7 @@
         {
             "id": "f-3da94cb82d",
             "file": "phpseclib/File/ASN1.php",
-            "line": 1489,
+            "line": 1495,
             "column": 34,
             "pattern": "#(?<!-)-+END.*[\\r\\n ]*.*#ms",
             "source": "preg_replace()",
@@ -41,10 +41,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpseclib/phpseclib/blob/10af1ca8ad69bf0fab6cf1cdef7e0c8312af35d7/phpseclib/File/ASN1.php#L1486-L1492",
+            "permalink": "https://github.com/phpseclib/phpseclib/blob/caa45ac47754b0e0ae5a790c3f3d4413baaa0b95/phpseclib/File/ASN1.php#L1492-L1498",
             "snippet": [
                 {
-                    "number": 1486,
+                    "number": 1492,
                     "focus": false,
                     "runs": [
                         [
@@ -54,7 +54,7 @@
                     ]
                 },
                 {
-                    "number": 1487,
+                    "number": 1493,
                     "focus": false,
                     "runs": [
                         [
@@ -64,7 +64,7 @@
                     ]
                 },
                 {
-                    "number": 1488,
+                    "number": 1494,
                     "focus": false,
                     "runs": [
                         [
@@ -74,7 +74,7 @@
                     ]
                 },
                 {
-                    "number": 1489,
+                    "number": 1495,
                     "focus": true,
                     "runs": [
                         [
@@ -164,7 +164,7 @@
                     ]
                 },
                 {
-                    "number": 1490,
+                    "number": 1496,
                     "focus": false,
                     "runs": [
                         [
@@ -174,7 +174,7 @@
                     ]
                 },
                 {
-                    "number": 1491,
+                    "number": 1497,
                     "focus": false,
                     "runs": [
                         [
@@ -184,7 +184,7 @@
                     ]
                 },
                 {
-                    "number": 1492,
+                    "number": 1498,
                     "focus": false,
                     "runs": [
                         [
@@ -216,7 +216,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpseclib/phpseclib/blob/10af1ca8ad69bf0fab6cf1cdef7e0c8312af35d7/phpseclib/Net/SFTP.php#L1044-L1050",
+            "permalink": "https://github.com/phpseclib/phpseclib/blob/caa45ac47754b0e0ae5a790c3f3d4413baaa0b95/phpseclib/Net/SFTP.php#L1044-L1050",
             "snippet": [
                 {
                     "number": 1044,
@@ -371,7 +371,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpseclib/phpseclib/blob/10af1ca8ad69bf0fab6cf1cdef7e0c8312af35d7/phpseclib/Net/SFTP.php#L1077-L1083",
+            "permalink": "https://github.com/phpseclib/phpseclib/blob/caa45ac47754b0e0ae5a790c3f3d4413baaa0b95/phpseclib/Net/SFTP.php#L1077-L1083",
             "snippet": [
                 {
                     "number": 1077,
@@ -526,7 +526,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpseclib/phpseclib/blob/10af1ca8ad69bf0fab6cf1cdef7e0c8312af35d7/phpseclib/Net/SFTP.php#L1103-L1109",
+            "permalink": "https://github.com/phpseclib/phpseclib/blob/caa45ac47754b0e0ae5a790c3f3d4413baaa0b95/phpseclib/Net/SFTP.php#L1103-L1109",
             "snippet": [
                 {
                     "number": 1103,
@@ -681,7 +681,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpseclib/phpseclib/blob/10af1ca8ad69bf0fab6cf1cdef7e0c8312af35d7/phpseclib/Net/SFTP.php#L1551-L1557",
+            "permalink": "https://github.com/phpseclib/phpseclib/blob/caa45ac47754b0e0ae5a790c3f3d4413baaa0b95/phpseclib/Net/SFTP.php#L1551-L1557",
             "snippet": [
                 {
                     "number": 1551,

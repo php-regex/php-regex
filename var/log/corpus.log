@@ -7436,7 +7436,7 @@ corpus/cakephp/cakephp/src/Utility/Text.php:637:40
        ↳ Consider tightening the first quantifier to its minimum.
 
 corpus/cakephp/cakephp/src/View/Helper/TextHelper.php:114:13
-    → #(?<!href="|">)(?<!\b[[:punct:]])(?<!http://|https://|ftp://|nntp://)www\.[^\s\n\%\ <]+[^\s<\n\%\,\.\ ](?<!\))#i
+    → #(?<!href="|">)(?<!\b[[:punct:]])(?<!http://|https://|ftp://|nntp://)www\.[^\s\n\%\ <]+[^\s<\n\%\,\.\ "'}](?<!\))#i
    WARN  Character class element "\n" at offset 77 is covered by "\s".
        ↳ Remove "\n": the class matches the same characters without it.
    WARN  Character class element "\ " at offset 81 is covered by "\s".
@@ -7446,7 +7446,7 @@ corpus/cakephp/cakephp/src/View/Helper/TextHelper.php:114:13
    WARN  Character class element "\ " at offset 99 is covered by "\s".
        ↳ Remove "\ ": the class matches the same characters without it.
 
-corpus/cakephp/cakephp/src/View/Helper/TextHelper.php:243:13
+corpus/cakephp/cakephp/src/View/Helper/TextHelper.php:249:13
     → /(?<=\s|^|\(|\>|\;)([\p{L}0-9!#$%&'*+\/=?^_`{|}~-]*(?:\.[\p{L}0-9!#$%&'*+\/=?^_`{|}~-]+)*@[\p{L}0-9-]+(?:\.[\p{L}0-9-]+)+)/ui
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    TIP 
@@ -8040,7 +8040,7 @@ corpus/composer/composer/src/Composer/Util/ProcessExecutor.php:131:56
 
 
 ### corpus/composer/packagist — Target: PHP 8.4.11, PCRE2 10.50 (composer.json config.platform.php) — exit 0
-corpus/composer/packagist/src/Controller/PackageController.php:1585:40
+corpus/composer/packagist/src/Controller/PackageController.php:1592:40
     → {\.9999999$}
    TIP 
        - {\.9999999$}
@@ -8685,6 +8685,12 @@ corpus/craftcms/cms/src/helpers/DateTimeHelper.php:292:48
    TIP 
        - /^\d\d\d\d-\d\d-\d\dT\d\d:\d\d:\d\d[\+\-]\d\d\:?\d\d$/
        + /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:?\d\d$/
+
+corpus/craftcms/cms/src/helpers/Db.php:666:81
+    → /^\*|(?<!\\)\*$/
+   WARN  An anchor holds for its own alternative only: "^\*" matches whatever follows it, and "(?<!\\)\*$" whatever
+       precedes it.
+       ↳ If the anchors are meant for every alternative, group them: "^(?:\*|(?<!\\)\*)$".
 
 corpus/craftcms/cms/src/helpers/ElementHelper.php:289:29
     → /^\/+|(?<=\/)\/+|\/+$/
@@ -11198,7 +11204,7 @@ corpus/getgrav/grav/system/src/Grav/Common/Helpers/LogViewer.php:171:42
        - /#\d*/m
        + /#\d*/
 
-corpus/getgrav/grav/system/src/Grav/Common/Helpers/Truncator.php:272:42
+corpus/getgrav/grav/system/src/Grav/Common/Helpers/Truncator.php:285:42
     → /^<\s*\/([^\s]+?)\s*>$/s
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
@@ -11358,7 +11364,7 @@ corpus/giggsey/libphonenumber-for-php/src/AsYouTypeFormatter.php:492:27
        - /\p{Nd}/ui
        + /\p{Nd}/u
 
-corpus/giggsey/libphonenumber-for-php/src/PhoneNumberMatcher.php:332:28
+corpus/giggsey/libphonenumber-for-php/src/PhoneNumberMatcher.php:358:28
     → /\p{Latin}/u
    WARN  From PHP 8.2 (PCRE2 10.40) \p{Latin} holds the characters whose script extensions name the script, not only
        those of the script, as U+30FB for \p{Katakana}, which PHP 8.2 matches and PHP 8.1 does not.
@@ -22730,7 +22736,7 @@ corpus/phpro/grumphp/src/Linter/Xml/XmlLinter.php:174:57
 
 
 ### corpus/phpseclib/phpseclib — Target: PHP 8.1, PCRE2 10.39 (composer.json require.php) — exit 0
-corpus/phpseclib/phpseclib/phpseclib/File/ASN1.php:1489:34
+corpus/phpseclib/phpseclib/phpseclib/File/ASN1.php:1495:34
     → #(?<!-)-+END.*[\r\n ]*.*#ms
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
    WARN  Concatenated quantifiers ".*" and "[\r\n ]*" at offset 13 can be optimized: one character set is a subset of
@@ -30207,13 +30213,18 @@ corpus/wp-cli/wp-cli/php/WP_CLI/SynopsisParser.php:24:47
    WARN  Character class element "\t" at offset 3 is covered by "\s".
        ↳ Remove "\t": the class matches the same characters without it.
 
-corpus/wp-cli/wp-cli/php/utils.php:1463:14
+corpus/wp-cli/wp-cli/php/class-wp-cli.php:1979:20
+    → #^@[A-Za-z0-9-_\.\-]+$#
+   WARN  Character class "[A-Za-z0-9-_\.\-]" at offset 2 holds redundant elements.
+       ↳ Redundant elements: '-' (duplicate)
+
+corpus/wp-cli/wp-cli/php/utils.php:1459:14
     → #^((docker|docker\-compose|docker\-compose\-run|ssh|vagrant):)?(([^@:]+)@)?([^:/~]+)(:([\d]*))?((/|~)(.+))?$#
    TIP 
        - #^((docker|docker\-compose|docker\-compose\-run|ssh|vagrant):)?(([^@:]+)@)?([^:/~]+)(:([\d]*))?((/|~)(.+))?$#
        + #^((docker|docker-compose|docker-compose-run|ssh|vagrant):)?(([^@:]+)@)?([^:/~]+)(:([\d]*))?(([/~])(.+))?$#
 
-corpus/wp-cli/wp-cli/php/utils.php:1550:18
+corpus/wp-cli/wp-cli/php/utils.php:1546:18
     → /(?:--[^\s=]+=(["'])((\{2})*|[^\\](?:\{2})*|(?:[^\1]+?[^\\](\{2})*))\1|--[^\s=]+=[^\s]+|--[^\s=]+|(["'])((\{2})*|[^\\](?:\{2})*|(?:[^\5]+?[^\\](\{2})*))\5|[^\s]+)/
    INFO  Quantified capturing group 3 "(\{2})" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.

@@ -1,7 +1,7 @@
 {
     "repo": "processwire/processwire",
     "github": "processwire/processwire",
-    "sha": "fbd5f44a8782a54193f5f278638a1675b093fa2a",
+    "sha": "d55d6db6dc11be2e65babcc0eabe2818878799c3",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -44,7 +44,7 @@
                 "limit": 100000
             },
             "subject": "000000000000000000000000000000000000000000000000000000000000",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Field.php#L1069-L1075",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/Field.php#L1069-L1075",
             "snippet": [
                 {
                     "number": 1069,
@@ -284,7 +284,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/FileCompiler.php#L284-L290",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/FileCompiler.php#L284-L290",
             "snippet": [
                 {
                     "number": 284,
@@ -456,7 +456,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/FileCompiler.php#L287-L293",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/FileCompiler.php#L287-L293",
             "snippet": [
                 {
                     "number": 287,
@@ -623,7 +623,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/FileCompiler.php#L615-L621",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/FileCompiler.php#L615-L621",
             "snippet": [
                 {
                     "number": 615,
@@ -732,7 +732,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L603-L609",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/Sanitizer.php#L603-L609",
             "snippet": [
                 {
                     "number": 603,
@@ -870,7 +870,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L609-L615",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/Sanitizer.php#L609-L615",
             "snippet": [
                 {
                     "number": 609,
@@ -1006,7 +1006,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L2114-L2120",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/Sanitizer.php#L2114-L2120",
             "snippet": [
                 {
                     "number": 2114,
@@ -1106,7 +1106,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L2122-L2128",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/Sanitizer.php#L2122-L2128",
             "snippet": [
                 {
                     "number": 2122,
@@ -1241,7 +1241,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L2130-L2136",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/Sanitizer.php#L2130-L2136",
             "snippet": [
                 {
                     "number": 2130,
@@ -1385,7 +1385,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L2769-L2775",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/Sanitizer.php#L2769-L2775",
             "snippet": [
                 {
                     "number": 2769,
@@ -1541,7 +1541,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L3844-L3850",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/Sanitizer.php#L3844-L3850",
             "snippet": [
                 {
                     "number": 3844,
@@ -1643,7 +1643,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L5098-L5104",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/Sanitizer.php#L5098-L5104",
             "snippet": [
                 {
                     "number": 5098,
@@ -1790,7 +1790,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Sanitizer.php#L5221-L5227",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/Sanitizer.php#L5221-L5227",
             "snippet": [
                 {
                     "number": 5221,
@@ -1937,7 +1937,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/Selector.php#L1278-L1284",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/Selector.php#L1278-L1284",
             "snippet": [
                 {
                     "number": 1278,
@@ -2088,7 +2088,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/WireDatabaseBackup.php#L1198-L1204",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/WireDatabaseBackup.php#L1198-L1204",
             "snippet": [
                 {
                     "number": 1198,
@@ -2294,7 +2294,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/WireFileTools.php#L1830-L1836",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/WireFileTools.php#L1830-L1836",
             "snippet": [
                 {
                     "number": 1830,
@@ -2541,7 +2541,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/WireShutdown.php#L355-L361",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/WireShutdown.php#L355-L361",
             "snippet": [
                 {
                     "number": 355,
@@ -2761,7 +2761,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/WireTextTools.php#L123-L129",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/WireTextTools.php#L123-L129",
             "snippet": [
                 {
                     "number": 123,
@@ -2940,7 +2940,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/core/WireTextTools.php#L334-L340",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/WireTextTools.php#L334-L340",
             "snippet": [
                 {
                     "number": 334,
@@ -3184,7 +3184,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Inputfield/InputfieldTinyMCE/InputfieldTinyMCEFormats.php#L175-L181",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Inputfield/InputfieldTinyMCE/InputfieldTinyMCEFormats.php#L175-L181",
             "snippet": [
                 {
                     "number": 175,
@@ -3350,7 +3350,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Inputfield/InputfieldTinyMCE/InputfieldTinyMCESettings.php#L464-L470",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Inputfield/InputfieldTinyMCE/InputfieldTinyMCESettings.php#L464-L470",
             "snippet": [
                 {
                     "number": 464,
@@ -3490,7 +3490,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Inputfield/InputfieldTinyMCE/InputfieldTinyMCETools.php#L168-L174",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Inputfield/InputfieldTinyMCE/InputfieldTinyMCETools.php#L168-L174",
             "snippet": [
                 {
                     "number": 168,
@@ -3670,7 +3670,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/LanguageSupport/LanguageParser.php#L154-L160",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/LanguageSupport/LanguageParser.php#L154-L160",
             "snippet": [
                 {
                     "number": 154,
@@ -3765,7 +3765,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/LanguageSupport/LanguageParser.php#L229-L235",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/LanguageSupport/LanguageParser.php#L229-L235",
             "snippet": [
                 {
                     "number": 229,
@@ -3860,7 +3860,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/LanguageSupport/LanguageParser.php#L237-L243",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/LanguageSupport/LanguageParser.php#L237-L243",
             "snippet": [
                 {
                     "number": 237,
@@ -3960,7 +3960,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Markup/MarkupHTMLPurifier/htmlpurifier/HTMLPurifier.standalone.php#L13565-L13571",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Markup/MarkupHTMLPurifier/htmlpurifier/HTMLPurifier.standalone.php#L13565-L13571",
             "snippet": [
                 {
                     "number": 13565,
@@ -4060,7 +4060,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Markup/MarkupHTMLPurifier/htmlpurifier/HTMLPurifier.standalone.php#L13614-L13620",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Markup/MarkupHTMLPurifier/htmlpurifier/HTMLPurifier.standalone.php#L13614-L13620",
             "snippet": [
                 {
                     "number": 13614,
@@ -4232,7 +4232,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Markup/MarkupHTMLPurifier/htmlpurifier/HTMLPurifier.standalone.php#L19050-L19056",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Markup/MarkupHTMLPurifier/htmlpurifier/HTMLPurifier.standalone.php#L19050-L19056",
             "snippet": [
                 {
                     "number": 19050,
@@ -4387,7 +4387,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Process/ProcessModule/ProcessModuleInstall.php#L173-L179",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Process/ProcessModule/ProcessModuleInstall.php#L173-L179",
             "snippet": [
                 {
                     "number": 173,
@@ -4623,7 +4623,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Textformatter/TextformatterMarkdownExtra/parsedown/Parsedown.php#L1467-L1473",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Textformatter/TextformatterMarkdownExtra/parsedown/Parsedown.php#L1467-L1473",
             "snippet": [
                 {
                     "number": 1467,
@@ -4799,7 +4799,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Textformatter/TextformatterMarkdownExtra/parsedown/Parsedown.php#L1475-L1481",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Textformatter/TextformatterMarkdownExtra/parsedown/Parsedown.php#L1475-L1481",
             "snippet": [
                 {
                     "number": 1475,
@@ -4983,7 +4983,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/processwire/processwire/blob/fbd5f44a8782a54193f5f278638a1675b093fa2a/wire/modules/Textformatter/TextformatterMarkdownExtra/parsedown/Parsedown.php#L1559-L1565",
+            "permalink": "https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Textformatter/TextformatterMarkdownExtra/parsedown/Parsedown.php#L1559-L1565",
             "snippet": [
                 {
                     "number": 1559,

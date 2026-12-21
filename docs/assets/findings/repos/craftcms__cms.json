@@ -1,7 +1,7 @@
 {
     "repo": "craftcms/cms",
     "github": "craftcms/cms",
-    "sha": "a41502c8391dff78913c96a8e8335a26c6cb06c0",
+    "sha": "f9486cb0ba89c291a805d427b196e1a52b1b569e",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/db/mysql/Schema.php#L287-L293",
+            "permalink": "https://github.com/craftcms/cms/blob/f9486cb0ba89c291a805d427b196e1a52b1b569e/src/db/mysql/Schema.php#L287-L293",
             "snippet": [
                 {
                     "number": 287,
@@ -262,7 +262,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/db/mysql/Schema.php#L396-L402",
+            "permalink": "https://github.com/craftcms/cms/blob/f9486cb0ba89c291a805d427b196e1a52b1b569e/src/db/mysql/Schema.php#L396-L402",
             "snippet": [
                 {
                     "number": 396,
@@ -585,7 +585,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/helpers/App.php#L329-L335",
+            "permalink": "https://github.com/craftcms/cms/blob/f9486cb0ba89c291a805d427b196e1a52b1b569e/src/helpers/App.php#L329-L335",
             "snippet": [
                 {
                     "number": 329,
@@ -716,6 +716,153 @@
             ]
         },
         {
+            "id": "f-4f94c7cf4b",
+            "file": "src/helpers/Db.php",
+            "line": 666,
+            "column": 81,
+            "pattern": "/^\\*|(?<!\\\\)\\*$/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"^\\*\" matches whatever follows it, and \"(?<!\\\\)\\*$\" whatever precedes it.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"^(?:\\*|(?<!\\\\)\\*)$\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/craftcms/cms/blob/f9486cb0ba89c291a805d427b196e1a52b1b569e/src/helpers/Db.php#L663-L669",
+            "snippet": [
+                {
+                    "number": 663,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $val = trim($val);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 664,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 665,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                // This could be a LIKE condition",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 666,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                $like = ($operator === '=' || $operator === '!=') && preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "\\*",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(?<!",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\\\\\",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\*",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $val);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 667,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                if ($like) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 668,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    // Treat % as a literal character, like _",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 669,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $val = preg_replace('/^\\*|(?<!\\\\\\)\\*$/', '%', preg_replace('/(?<!\\\\\\)%/', '\\\\\\%', $val));",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-b29de38295",
             "file": "src/helpers/ElementHelper.php",
             "line": 289,
@@ -736,7 +883,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/helpers/ElementHelper.php#L286-L292",
+            "permalink": "https://github.com/craftcms/cms/blob/f9486cb0ba89c291a805d427b196e1a52b1b569e/src/helpers/ElementHelper.php#L286-L292",
             "snippet": [
                 {
                     "number": 286,
@@ -908,7 +1055,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/helpers/FileHelper.php#L228-L234",
+            "permalink": "https://github.com/craftcms/cms/blob/f9486cb0ba89c291a805d427b196e1a52b1b569e/src/helpers/FileHelper.php#L228-L234",
             "snippet": [
                 {
                     "number": 228,
@@ -1031,7 +1178,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/helpers/Json.php#L87-L93",
+            "permalink": "https://github.com/craftcms/cms/blob/f9486cb0ba89c291a805d427b196e1a52b1b569e/src/helpers/Json.php#L87-L93",
             "snippet": [
                 {
                     "number": 87,
@@ -1229,7 +1376,7 @@
                 "limit": 100000
             },
             "subject": "<0 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\"!>",
-            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/helpers/StringHelper.php#L1012-L1018",
+            "permalink": "https://github.com/craftcms/cms/blob/f9486cb0ba89c291a805d427b196e1a52b1b569e/src/helpers/StringHelper.php#L1012-L1018",
             "snippet": [
                 {
                     "number": 1012,
@@ -1524,7 +1671,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/helpers/StringHelper.php#L1413-L1419",
+            "permalink": "https://github.com/craftcms/cms/blob/f9486cb0ba89c291a805d427b196e1a52b1b569e/src/helpers/StringHelper.php#L1413-L1419",
             "snippet": [
                 {
                     "number": 1413,
@@ -1710,7 +1857,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/helpers/StringHelper.php#L1831-L1837",
+            "permalink": "https://github.com/craftcms/cms/blob/f9486cb0ba89c291a805d427b196e1a52b1b569e/src/helpers/StringHelper.php#L1831-L1837",
             "snippet": [
                 {
                     "number": 1831,
@@ -1957,7 +2104,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/helpers/StringHelper.php#L2467-L2473",
+            "permalink": "https://github.com/craftcms/cms/blob/f9486cb0ba89c291a805d427b196e1a52b1b569e/src/helpers/StringHelper.php#L2467-L2473",
             "snippet": [
                 {
                     "number": 2467,
@@ -2081,7 +2228,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/models/ProjectConfigData.php#L170-L176",
+            "permalink": "https://github.com/craftcms/cms/blob/f9486cb0ba89c291a805d427b196e1a52b1b569e/src/models/ProjectConfigData.php#L170-L176",
             "snippet": [
                 {
                     "number": 170,
@@ -2181,7 +2328,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/models/ProjectConfigData.php#L190-L196",
+            "permalink": "https://github.com/craftcms/cms/blob/f9486cb0ba89c291a805d427b196e1a52b1b569e/src/models/ProjectConfigData.php#L190-L196",
             "snippet": [
                 {
                     "number": 190,
@@ -2291,7 +2438,7 @@
                 "limit": 100000
             },
             "subject": "EXT-0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!",
-            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/services/Composer.php#L305-L311",
+            "permalink": "https://github.com/craftcms/cms/blob/f9486cb0ba89c291a805d427b196e1a52b1b569e/src/services/Composer.php#L305-L311",
             "snippet": [
                 {
                     "number": 305,
@@ -2642,7 +2789,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/web/RedirectRule.php#L70-L76",
+            "permalink": "https://github.com/craftcms/cms/blob/f9486cb0ba89c291a805d427b196e1a52b1b569e/src/web/RedirectRule.php#L70-L76",
             "snippet": [
                 {
                     "number": 70,
@@ -2829,7 +2976,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/craftcms/cms/blob/a41502c8391dff78913c96a8e8335a26c6cb06c0/src/web/twig/variables/Cp.php#L393-L399",
+            "permalink": "https://github.com/craftcms/cms/blob/f9486cb0ba89c291a805d427b196e1a52b1b569e/src/web/twig/variables/Cp.php#L393-L399",
             "snippet": [
                 {
                     "number": 393,

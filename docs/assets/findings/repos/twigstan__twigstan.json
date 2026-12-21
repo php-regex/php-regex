@@ -1,7 +1,7 @@
 {
     "repo": "twigstan/twigstan",
     "github": "twigstan/twigstan",
-    "sha": "d17fcc6fdbe7c006f90f33f1e5d73ee27ce684b4",
+    "sha": "ff68d81e1d9b4331bb40d74fecd2c3b00796123d",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/twigstan/twigstan/blob/d17fcc6fdbe7c006f90f33f1e5d73ee27ce684b4/src/Processing/Compilation/PhpVisitor/AppendFilePathToLineCommentVisitor.php#L26-L32",
+            "permalink": "https://github.com/twigstan/twigstan/blob/ff68d81e1d9b4331bb40d74fecd2c3b00796123d/src/Processing/Compilation/PhpVisitor/AppendFilePathToLineCommentVisitor.php#L26-L32",
             "snippet": [
                 {
                     "number": 26,

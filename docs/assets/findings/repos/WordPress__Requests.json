@@ -1,7 +1,7 @@
 {
     "repo": "WordPress/Requests",
     "github": "WordPress/Requests",
-    "sha": "c730cbbab72a95e0de8932eeb821a8189cdb3b04",
+    "sha": "7a64f625afd7da922ba47e8d34644d7a2353c9ae",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/Requests/blob/c730cbbab72a95e0de8932eeb821a8189cdb3b04/src/IdnaEncoder.php#L148-L154",
+            "permalink": "https://github.com/WordPress/Requests/blob/7a64f625afd7da922ba47e8d34644d7a2353c9ae/src/IdnaEncoder.php#L148-L154",
             "snippet": [
                 {
                     "number": 148,
@@ -182,7 +182,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/Requests/blob/c730cbbab72a95e0de8932eeb821a8189cdb3b04/src/Requests.php#L764-L770",
+            "permalink": "https://github.com/WordPress/Requests/blob/7a64f625afd7da922ba47e8d34644d7a2353c9ae/src/Requests.php#L764-L770",
             "snippet": [
                 {
                     "number": 764,
@@ -344,7 +344,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/WordPress/Requests/blob/c730cbbab72a95e0de8932eeb821a8189cdb3b04/src/Requests.php#L852-L858",
+            "permalink": "https://github.com/WordPress/Requests/blob/7a64f625afd7da922ba47e8d34644d7a2353c9ae/src/Requests.php#L852-L858",
             "snippet": [
                 {
                     "number": 852,
@@ -662,7 +662,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/WordPress/Requests/blob/c730cbbab72a95e0de8932eeb821a8189cdb3b04/src/Requests.php#L860-L866",
+            "permalink": "https://github.com/WordPress/Requests/blob/7a64f625afd7da922ba47e8d34644d7a2353c9ae/src/Requests.php#L860-L866",
             "snippet": [
                 {
                     "number": 860,
