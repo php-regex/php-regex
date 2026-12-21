@@ -30,7 +30,8 @@ final class RedosInputFileStreamTest extends TestCase
 {
     /**
      * On Linux both name /proc/self/fd/0, whose link reads "pipe:[…]"
-     * behind a pipe: a name no path opens.
+     * behind a pipe: a name no path opens, and that a thread-safe PHP, as
+     * the official images of 8.6 build, also checks with is_readable().
      */
     #[Test]
     #[DataProvider('provideStandardInputPaths')]

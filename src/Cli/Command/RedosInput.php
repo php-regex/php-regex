@@ -111,7 +111,11 @@ final class RedosInput
     {
         // Whatever can be read but a directory: a pipe too, as /dev/stdin
         // or the <(...) of a shell.
-        $content = !is_dir($file) && is_readable($file) ? @file_get_contents(self::descriptor($file) ?? $file, false, null, 0, self::MAX_REPEATED_LENGTH + 1) : false;
+        // A descriptor is read as such, never checked by its path: a
+        // thread-safe PHP resolves the path to "pipe:[…]" before it checks.
+        $descriptor = self::descriptor($file);
+        $readable = null !== $descriptor || (!is_dir($file) && is_readable($file));
+        $content = $readable ? @file_get_contents($descriptor ?? $file, false, null, 0, self::MAX_REPEATED_LENGTH + 1) : false;
         if (false === $content) {
             return null;
         }
