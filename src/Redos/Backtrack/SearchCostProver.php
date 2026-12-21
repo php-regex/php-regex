@@ -1721,7 +1721,7 @@ final class SearchCostProver
                 $breakers = array_values(array_filter(
                     $found['breakers'],
                     static fn (array $breaker): bool => (!$automaton->pnfa->unicode || $retries || $character < 0x80)
-                        && self::endsBefore($automaton, $character, $found['prefix'], $found['run'], $breaker, $retries),
+                        && self::endsBefore($automaton, $character, $found['prefix'], $found['run'], $breaker),
                 ));
                 if ([] !== $breakers) {
                     return ['prefix' => [$character, ...$found['prefix']], 'run' => $found['run'], 'breakers' => $breakers, 'exact' => true];
@@ -1857,7 +1857,8 @@ final class SearchCostProver
      * ends on an empty match where the subject starts, and the retry PHP
      * makes there, which refuses it, fails on all of it: the next call
      * starts after the character. A loop of preg_match() calls makes no
-     * retry.
+     * retry, and its call takes the empty match only where nothing longer
+     * matches there: "^.*" may match empty, and takes the whole subject.
      *
      * @param list<int> $prefix  characters
      * @param list<int> $run     characters
@@ -1865,15 +1866,11 @@ final class SearchCostProver
      *
      * @throws ModelLimitException
      */
-    private static function endsBefore(ItemAutomaton $automaton, int $character, array $prefix, array $run, array $breaker, bool $retries): bool
+    private static function endsBefore(ItemAutomaton $automaton, int $character, array $prefix, array $run, array $breaker): bool
     {
         $start = $automaton->initials[0]['items'];
         if (!self::matchesEmptyBefore($automaton, $start, $character)) {
             return false;
-        }
-
-        if (!$retries) {
-            return true;
         }
 
         return self::failsOnTheRuns($automaton, self::readWord($automaton, self::attempt($automaton, $start, self::EMPTY_REFUSED_AT_START, self::EMPTY_REFUSED_AT_START), [$character, ...$prefix]), $run, $breaker);

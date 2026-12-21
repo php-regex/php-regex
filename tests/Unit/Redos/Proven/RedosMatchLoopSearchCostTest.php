@@ -150,6 +150,9 @@ final class RedosMatchLoopSearchCostTest extends TestCase
         // The first call matches the whole run behind the lookbehind, which
         // the model does not keep.
         yield 'first call that matches the run' => ['pattern' => '/(?<!a)a+|a(?:a+\d)?/'];
+        // The empty match ".*" allows is not the one it takes: greedy, it
+        // matches the whole subject, and the loop ends after one call.
+        yield 'first call that may match empty and matches the subject' => ['pattern' => '/^.*|a+$/s'];
     }
 
     /**
