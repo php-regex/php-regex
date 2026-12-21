@@ -78,6 +78,7 @@ final class UselessBackrefInConditionalTest extends TestCase
         // The "no" branch runs only while the group is unset.
         yield 'no branch of a condition on the group' => ['pattern' => '/(?:(?(1)b|\1)(a))+/', 'failing' => '/(?:(?(1)b|(?!))(a))+/'];
         yield 'no branch of a condition on the named group' => ['pattern' => '/(?:(?(<n>)b|\k<n>)(?<n>a))+/', 'failing' => '/(?:(?(<n>)b|(?!))(?<n>a))+/'];
+        yield 'no branch of a condition on the group after it' => ['pattern' => '/(?:(?(+1)b|\1)(a))+/', 'failing' => '/(?:(?(+1)b|(?!))(a))+/'];
         // No loop runs the conditional again once the group is set.
         yield 'no loop' => ['pattern' => '/(?(1)\1|(a))/', 'failing' => '/(?(1)(?!)|(a))/'];
     }

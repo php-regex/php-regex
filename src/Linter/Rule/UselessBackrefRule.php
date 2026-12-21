@@ -38,6 +38,26 @@ final class UselessBackrefRule extends AbstractLintRule
 {
     public const ID = 'regex.lint.backref.useless';
 
+    /**
+     * The root the parents below were read from.
+     */
+    private ?NodeInterface $indexedRoot = null;
+
+    /**
+     * The parent of each node under the root, read once per pattern, on the
+     * first reference to a group that always captures an empty string: the
+     * way down from the root to a group is read from it.
+     *
+     * @var \WeakMap<NodeInterface, NodeInterface>|null
+     */
+    private ?\WeakMap $parentOf = null;
+
+    public function begin(LintContext $context): void
+    {
+        $this->indexedRoot = null;
+        $this->parentOf = null;
+    }
+
     public function getRuleIds(): array
     {
         return [self::ID];
@@ -126,7 +146,7 @@ final class UselessBackrefRule extends AbstractLintRule
      */
     private function alwaysEmpty(BackrefNode $node, array $group, LintContext $context): array
     {
-        if (!self::takesPartBefore($group['node'], $context->parents())) {
+        if (!$this->takesPartBefore($group['node'], $context->parents())) {
             return [];
         }
 
@@ -197,9 +217,9 @@ final class UselessBackrefRule extends AbstractLintRule
      *
      * @param list<NodeInterface> $parents
      */
-    private static function takesPartBefore(GroupNode $group, array $parents): bool
+    private function takesPartBefore(GroupNode $group, array $parents): bool
     {
-        $path = [] === $parents ? [] : self::pathTo($parents[0], $group) ?? [];
+        $path = [] === $parents ? [] : $this->pathTo($parents[0], $group) ?? [];
         while (!\in_array($around = array_pop($path), $parents, true)) {
             $runs = match (true) {
                 $around instanceof SequenceNode, $around instanceof ScriptRunNode => true,
@@ -221,41 +241,42 @@ final class UselessBackrefRule extends AbstractLintRule
      *
      * @return list<NodeInterface>|null
      */
-    private static function pathTo(NodeInterface $root, NodeInterface $target): ?array
+    private function pathTo(NodeInterface $root, NodeInterface $target): ?array
     {
-        foreach ($root->getChildren() as $child) {
-            $path = $child === $target ? [] : self::pathTo($child, $target);
-            if (null !== $path) {
-                return [$root, ...$path];
+        if ($root !== $this->indexedRoot || null === $this->parentOf) {
+            $this->indexedRoot = $root;
+            $this->parentOf = new \WeakMap();
+            $pending = [$root];
+            while (null !== $parent = array_pop($pending)) {
+                foreach ($parent->getChildren() as $child) {
+                    $this->parentOf[$child] = $parent;
+                    $pending[] = $child;
+                }
             }
         }
 
-        return null;
+        $path = [];
+        for ($node = $target; $node !== $root; $path[] = $node) {
+            if (!isset($this->parentOf[$node])) {
+                return null;
+            }
+            $node = $this->parentOf[$node];
+        }
+
+        return array_reverse($path);
     }
 
     /**
      * Whether a condition asks whether the group is set: "(?(1)" by its
-     * number, "(?(<n>)" by its name.
+     * number, "(?(+1)" or "(?(-1)" counted from the condition, "(?(<n>)"
+     * by its name.
      *
      * @param CapturingGroupInfo $group
      */
     private static function testsTheGroup(NodeInterface $condition, array $group, LintContext $context): bool
     {
-        if (!$condition instanceof BackrefNode) {
-            return false;
-        }
-
-        $tested = '' !== $condition->ref && \strlen($condition->ref) === strspn($condition->ref, '0123456789')
-            ? [$context->groups->capturingGroups[(int) $condition->ref] ?? null]
-            : $context->groups->capturingGroupsByName[$condition->ref] ?? [];
-
-        foreach ($tested as $info) {
-            if (null !== $info && $info['node'] === $group['node']) {
-                return true;
-            }
-        }
-
-        return false;
+        return $condition instanceof BackrefNode
+            && \in_array($group['node'], $context->groups->pcre?->groupsReferencedBy($condition) ?? [], true);
     }
 
     private static function holdsABackref(NodeInterface $node): bool

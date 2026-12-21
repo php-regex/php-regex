@@ -10,7 +10,8 @@ CHANGELOG
    as a way an earlier iteration of a loop takes to set the group:
    `/^(?(1)\1|(a))+$/`, which matches `aa`, is no longer reported. Under a
    test of the group itself, a reference in the "no" branch, which runs
-   only while the group is unset, still is.
+   only while the group is unset, still is, the test written by number,
+   by name, or counted from it as `(?(+1)`.
  * `regex.lint.alternation.dotNewline` no longer reports `(.|\n)` in a
    pattern that opens with another newline convention than `\n`, as
    `(*CR)`: the dot stops at another character there, and `[\s\S]` or the
