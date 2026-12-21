@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\LanguageServer\Handler;
 
+use PHPRegex\LanguageServer\Converter\PatternSpan;
 use PHPRegex\LanguageServer\Converter\PositionConverter;
 use PHPRegex\LanguageServer\Document\DocumentManager;
 use PHPRegex\LanguageServer\Document\RegexOccurrence;
@@ -274,34 +275,48 @@ final class CodeActionHandler
             return [];
         }
 
-        $hasUnicodeIssue = [] !== $diagnostics;
-
-        if (!$hasUnicodeIssue) {
-            // Also check by running the linter
-            try {
-                $linter = new PatternLinter($this->regex->target(), $this->lintRules);
-
-                foreach ($linter->analyze($this->regex->parse($occurrence->pattern)) as $issue) {
-                    if (\in_array($issue->id, self::UNICODE_LINT_IDS, true)) {
-                        $hasUnicodeIssue = true;
-
-                        break;
-                    }
-                }
-            } catch (LexerException|LimitException|ParserException) {
-                return [];
-            }
-        }
-
         // Null when the flags already hold u: a "/u" in the body, as in
         // "#/users/\p{L}+#", is no flag. The flag goes where the literal
         // spells the byte after the closing delimiter, which the literal
         // holds even when the call adds modifiers of its own.
-        $fixed = $hasUnicodeIssue ? $this->addUnicodeFlag($occurrence->pattern) : null;
+        $fixed = $this->addUnicodeFlag($occurrence->pattern);
+        if (null === $fixed) {
+            return [];
+        }
+
+        // The issues u leaves: a shorthand an option of "a" keeps to ASCII,
+        // "(?aW)" for \w, which UCP does not lift. The flag is added after
+        // the body, so each stands at the offset it has without u.
+        $kept = $this->unicodeIssues($fixed, ['unicode.shorthandWithoutU' => true]);
+        if (null === $kept) {
+            return [];
+        }
+
+        if ([] !== $diagnostics) {
+            // The fix names the diagnostics it lifts, and only those.
+            $span = PatternSpan::of($occurrence, new PositionConverter($content));
+            $diagnostics = array_values(array_filter(
+                $diagnostics,
+                static fn (array $diagnostic): bool => !self::coversAny($diagnostic, $kept, $span),
+            ));
+            $hasUnicodeIssue = [] !== $diagnostics;
+        } else {
+            // Without a diagnostic from the client, the linter is asked.
+            $issues = $this->unicodeIssues($occurrence->pattern, $this->lintRules);
+            if (null === $issues) {
+                return [];
+            }
+            $hasUnicodeIssue = [] !== array_diff_key($issues, $kept);
+        }
+
+        if (!$hasUnicodeIssue) {
+            return [];
+        }
+
         // The first byte the two patterns differ at is the flag.
-        $at = null === $fixed ? null : strspn($occurrence->pattern ^ $fixed, "\0");
+        $at = strspn($occurrence->pattern ^ $fixed, "\0");
         $spelling = PhpStringLiteral::spellingOffsets($occurrence->literal);
-        if (null !== $at && null !== $spelling && isset($spelling[$at])) {
+        if (null !== $spelling && isset($spelling[$at])) {
             $position = PositionConverter::positionIn($content, $occurrence->byteOffset + $spelling[$at]);
             $actions[] = [
                 'title' => 'Add /u flag for Unicode support',
@@ -325,6 +340,56 @@ final class CodeActionHandler
         }
 
         return $actions;
+    }
+
+    /**
+     * The Unicode issues the linter finds in a pattern, by rule and offset;
+     * null when the parser refuses the pattern.
+     *
+     * @param array<string, bool> $rules
+     *
+     * @return array<string, array{id: string, offset: int, end: int|null}>|null
+     */
+    private function unicodeIssues(string $pattern, array $rules): ?array
+    {
+        try {
+            $issues = (new PatternLinter($this->regex->target(), $rules))->analyze($this->regex->parse($pattern));
+        } catch (LexerException|LimitException|ParserException) {
+            return null;
+        }
+
+        $found = [];
+        foreach ($issues as $issue) {
+            if (\in_array($issue->id, self::UNICODE_LINT_IDS, true)) {
+                $offset = $issue->offset ?? 0;
+                $found[$issue->id.'@'.$offset] = ['id' => $issue->id, 'offset' => $offset, 'end' => $issue->end];
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Whether the diagnostic is one of the issues: of its rule, its range
+     * holding the start of the issue's.
+     *
+     * @param array{code?: int|string|null, range?: Range}                 $diagnostic
+     * @param array<string, array{id: string, offset: int, end: int|null}> $issues
+     */
+    private static function coversAny(array $diagnostic, array $issues, PatternSpan $span): bool
+    {
+        $range = $diagnostic['range'] ?? null;
+        foreach ($issues as $issue) {
+            $start = $span->range($issue['offset'], $issue['end'])['start'];
+            $at = [$start['line'], $start['character']];
+            if (null !== $range && $issue['id'] === ($diagnostic['code'] ?? null)
+                && [$range['start']['line'], $range['start']['character']] <= $at
+                && $at < [$range['end']['line'], $range['end']['character']]) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

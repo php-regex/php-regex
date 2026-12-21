@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Lsp\Handler;
 
+use PHPRegex\LanguageServer\Converter\PatternSpan;
+use PHPRegex\LanguageServer\Converter\PositionConverter;
 use PHPRegex\LanguageServer\Document\DocumentManager;
 use PHPRegex\LanguageServer\Document\RegexFinder;
 use PHPRegex\LanguageServer\Handler\CodeActionHandler;
@@ -27,6 +29,7 @@ use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\PatternEquivalence;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -34,6 +37,8 @@ use PHPUnit\Framework\TestCase;
 
 final class CodeActionHandlerTest extends TestCase
 {
+    use PcreGates;
+
     private const URI = 'file:///a.php';
 
     private const FORMAT = 'Format pattern over lines';
@@ -902,6 +907,78 @@ final class CodeActionHandlerTest extends TestCase
     }
 
     /**
+     * An option of "a" keeps a shorthand to ASCII under UCP, which /u turns
+     * on: "(?aW)" for \w, "(?a)" for all of them. Adding u leaves that
+     * shorthand ASCII, so the quick fix is offered neither for the
+     * diagnostic the client sends for it nor where the handler lints the
+     * literal itself.
+     */
+    #[Test]
+    #[DataProvider('provideShorthandsAnOptionOfAKeepsToAscii')]
+    public function test_the_unicode_quick_fix_is_not_offered_for_a_shorthand_an_option_of_a_keeps_to_ascii(string $pattern, string $subject, int $offset): void
+    {
+        $this->requiresPcre2('10.43', 'The options of "a"');
+
+        // Oracle, PHP 8.4.29 / PCRE2 10.50: with u added, the shorthand
+        // still refuses the character past ASCII.
+        $this->assertSame(0, preg_match($pattern, $subject));
+        $this->assertSame(0, preg_match($pattern.'u', $subject));
+
+        $source = self::source($pattern, 0);
+        $diagnostic = $this->shorthandDiagnostic($source, $offset);
+
+        $this->assertNull(self::action($this->codeActionsOnLiteral($source, [$diagnostic]), 'Add /u flag for Unicode support'));
+
+        $this->handler = new CodeActionHandler(new Transport($this->output), $this->documents, Regex::create(), ['unicode.shorthandWithoutU' => true]);
+        $this->assertNull(self::action($this->codeActionsOnLiteral($source), 'Add /u flag for Unicode support'));
+        $this->assertNotNull(self::action($this->codeActionsOnLiteral(self::source('/\w/', 0)), 'Add /u flag for Unicode support'));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, offset: int}>
+     */
+    public static function provideShorthandsAnOptionOfAKeepsToAscii(): iterable
+    {
+        yield 'word under (?aW)' => ['pattern' => '/(?aW)\w/', 'subject' => 'é', 'offset' => 5];
+        yield 'word under (*UCP) and (?aW)' => ['pattern' => '/(*UCP)(?aW)\w/', 'subject' => 'é', 'offset' => 11];
+        yield 'space under (?a)' => ['pattern' => '/(?a)\s/', 'subject' => "\u{A0}", 'offset' => 4];
+        yield 'word in a scoped (?iaW:' => ['pattern' => '/(?iaW:\w)/', 'subject' => 'é', 'offset' => 6];
+    }
+
+    /**
+     * Where u lifts some of the Unicode diagnostics of a literal and not the
+     * shorthand an option of "a" keeps to ASCII, the quick fix is offered
+     * for the ones it lifts and names only those.
+     */
+    #[Test]
+    public function test_the_unicode_quick_fix_names_only_the_diagnostics_u_lifts(): void
+    {
+        $this->requiresPcre2('10.43', 'The options of "a"');
+
+        // Oracle, PHP 8.4.29 / PCRE2 10.50: with u, the first \w reads é and
+        // the one under (?aW) does not; \p{L} reads é with u only.
+        $this->assertSame(1, preg_match('/^\w(?aW:\w)$/u', 'éa'));
+        $this->assertSame(0, preg_match('/^\w(?aW:\w)$/u', 'aé'));
+        $this->assertSame(0, preg_match('/^\p{L}$/', 'é'));
+        $this->assertSame(1, preg_match('/^(?aW)\p{L}$/u', 'é'));
+
+        $source = self::source('/\w(?aW:\w)/', 0);
+        $lifted = $this->shorthandDiagnostic($source, 0);
+        $kept = $this->shorthandDiagnostic($source, 7);
+        $fix = self::action($this->codeActionsOnLiteral($source, [$lifted, $kept]), 'Add /u flag for Unicode support');
+        $this->assertNotNull($fix);
+        $this->assertSame([$lifted], $fix['diagnostics'] ?? null);
+        $this->assertSame(self::source('/\w(?aW:\w)/u', 0), self::applyEdit($source, $fix));
+
+        $source = self::source('/(?aW)\w\p{L}/', 0);
+        $kept = $this->shorthandDiagnostic($source, 5);
+        $property = $this->shorthandDiagnostic($source, 7, 'regex.lint.unicode.propertyWithoutU', 12);
+        $fix = self::action($this->codeActionsOnLiteral($source, [$kept, $property]), 'Add /u flag for Unicode support');
+        $this->assertNotNull($fix);
+        $this->assertSame([$property], $fix['diagnostics'] ?? null);
+    }
+
+    /**
      * The quick fix adds the flag and nothing else: the literal keeps its
      * quotes and every escape it spells, a NUL byte, a line break or a flag
      * included, rather than being written again from its value, which
@@ -1091,6 +1168,24 @@ final class CodeActionHandlerTest extends TestCase
         $this->assertSame([], $before);
         $this->assertSame([], $after);
         $this->assertNotNull(self::action($on, 'Add /u flag for Unicode support'));
+    }
+
+    /**
+     * The diagnostic the server publishes for the body bytes $offset to
+     * $end of the file's only literal, two bytes, a shorthand, by default.
+     *
+     * @return array{code: string, range: array{start: array{line: int, character: int}, end: array{line: int, character: int}}, message: string}
+     */
+    private function shorthandDiagnostic(string $source, int $offset, string $code = 'regex.lint.unicode.shorthandWithoutU', ?int $end = null): array
+    {
+        $this->documents->open(self::URI, $source);
+        $occurrence = $this->documents->getOccurrences(self::URI)[0];
+
+        return [
+            'code' => $code,
+            'range' => PatternSpan::of($occurrence, new PositionConverter($source))->range($offset, $end ?? $offset + 2),
+            'message' => 'Matches only ASCII',
+        ];
     }
 
     /**
