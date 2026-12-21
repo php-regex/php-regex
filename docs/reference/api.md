@@ -457,7 +457,7 @@ takes, second, what the call holding the pattern does with it, a `PatternUse` (`
 
 ### redos(string $regex, ?RedosOptions $options = null): RedosAnalysis
 
-Analyzes ReDoS risk without an analysis report. Default mode is **theoretical**: the pattern is read, never run, and the verdict is proven where the backtracking model covers the pattern, heuristic elsewhere. **Confirmed** mode replays the attack on the running PCRE (see [the ReDoS guide](../guides/redos.md)).
+Analyzes ReDoS risk without an analysis report. Default mode is **theoretical**: the verdict is read from the pattern and the attack is never replayed (the engine only checks a short witness before it is published), and the verdict is proven where the backtracking model covers the pattern, heuristic elsewhere. **Confirmed** mode replays the attack on the running PCRE (see [the ReDoS guide](../guides/redos.md)).
 
 `RedosOptions` (`PHPRegex\Redos\RedosOptions`) says how the pattern is analysed, in one object: the `mode`, the `threshold` (the severity a verdict is replayed from in confirmed mode, `RedosSeverity::High` by default; it filters nothing out of the analysis), the `confirmation` limits of the replay (a `ConfirmationOptions`) and the budget of the proof (`maxStates`, `maxSteps`, `boundedRepeatCutoff`).
 

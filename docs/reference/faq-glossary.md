@@ -17,7 +17,7 @@ Short answers to common questions plus quick definitions of core terms used thro
       "name": "Does PHPRegex execute regexes?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No — until you ask it to. PHPRegex parses and analyzes patterns statically: the default verdicts never run the regex against input. The confirmed ReDoS mode is the exception by design."
+        "text": "Not on your input, until you ask it to. PHPRegex parses and analyzes patterns statically: the default verdicts never run the regex against input; the ReDoS analysis only checks a short witness it built on the engine, under a low limit, before it publishes it. The confirmed ReDoS mode, which replays the attack, is the exception by design."
       }
     },
     {
@@ -86,7 +86,7 @@ Short answers to common questions plus quick definitions of core terms used thro
 
 #### Does PHPRegex execute regexes?
 
-**No — until you ask it to.** PHPRegex parses and analyzes patterns **statically**: the default verdicts never run the regex against input. The `confirmed` ReDoS mode is the exception by design — it replays the attack input through `preg_match()` under engine limits, to turn a theoretical verdict into a proven one.
+**Not on your input, until you ask it to.** PHPRegex parses and analyzes patterns **statically**: the default verdicts never run the regex against input; the ReDoS analysis only checks a short witness it built on the engine, under a low limit, before it publishes it. The `confirmed` ReDoS mode is the exception by design — it replays the attack input through `preg_match()` under engine limits, to turn a theoretical verdict into a proven one.
 
 ```php
 use PHPRegex\Toolkit\Regex;

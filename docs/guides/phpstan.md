@@ -289,8 +289,9 @@ Each check can also be switched on its own (see below). Every rule — when each
 fires, its message, its severity and its fix — is catalogued in
 [Lint rules](../reference/rules.md).
 
-ReDoS analysis in PHPStan is theoretical: it reads the pattern and never runs
-it inside PHPStan.
+ReDoS analysis in PHPStan is theoretical: it reads the pattern and never
+replays the attack inside PHPStan; the engine only checks a short witness, under
+a low limit, before it is reported.
 
 ## Cost
 

@@ -163,7 +163,7 @@ The severity follows from the status. `regex lint`, PHPStan and the other integr
 
 ### Confidence: proven, or replayed
 
-`Mode: THEORETICAL` means the pattern was read, never run, and `Confidence: MEDIUM` that the attack is proven but was not replayed. Confirmed mode runs the attack on your PHP:
+`Mode: THEORETICAL` means the verdict was read from the pattern and the attack was not replayed (the engine only checks a short witness before it is shown), and `Confidence: MEDIUM` that the attack is proven but was not replayed. Confirmed mode runs the attack on your PHP:
 
 ```bash
 vendor/bin/regex analyze '/^(\w+\s?)+$/' --redos-mode=confirmed
