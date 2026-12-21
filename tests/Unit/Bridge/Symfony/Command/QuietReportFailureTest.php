@@ -150,20 +150,29 @@ final class QuietReportFailureTest extends TestCase
         $this->assertSame($status, $tester->execute($arguments, ['capture_stderr_separately' => true, 'decorated' => false]));
         $this->assertNotSame('', $tester->getDisplay().$tester->getErrorOutput());
         $this->assertStringNotContainsString('Error: ', $tester->getErrorOutput().$tester->getDisplay());
+        $this->assertSame(1, substr_count($tester->getDisplay().$tester->getErrorOutput(), $error), $tester->getDisplay().$tester->getErrorOutput());
     }
 
     /**
      * The failing runs whose console says the failure in no "Error: " line
      * of its own: the lint says a format it does not know in one, quiet or
-     * not.
+     * not. The error is the failure as the report words it, where a quiet
+     * run counts it instead ("2 issues found.").
      *
      * @return iterable<string, array{command: string, arguments: array<string, mixed>, status: int, error: string}>
      */
     public static function provideRunsThatAreNotQuiet(): iterable
     {
+        $reported = [
+            'analyze, a finding that fails the run' => '1 shadowed routes detected.',
+            'routes, a shadowed route' => '1 shadowed routes detected.',
+            'security, a rule another shadows' => '1 shadowed rules detected.',
+            'validator, a constraint that fails' => '6 findings on 9 Regex constraints.',
+            'lint, an invalid pattern' => '1 invalid patterns, 0 warnings',
+        ];
         foreach (self::provideFailingRuns() as $name => $row) {
             if ('lint, a format it does not know' !== $name) {
-                yield $name => $row;
+                yield $name => ['error' => $reported[$name] ?? $row['error']] + $row;
             }
         }
     }
