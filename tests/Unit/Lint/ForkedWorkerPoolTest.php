@@ -740,6 +740,8 @@ final class ForkedWorkerPoolTest extends TestCase
         yield 'stream_socket_pair missing' => ['function' => 'stream_socket_pair'];
         yield 'stream_select missing' => ['function' => 'stream_select'];
         yield 'pcntl_signal missing' => ['function' => 'pcntl_signal'];
+        yield 'pcntl_signal_get_handler missing' => ['function' => 'pcntl_signal_get_handler'];
+        yield 'pcntl_async_signals missing' => ['function' => 'pcntl_async_signals'];
         yield 'pcntl_sigprocmask missing' => ['function' => 'pcntl_sigprocmask'];
     }
 
@@ -887,6 +889,40 @@ final class ForkedWorkerPoolTest extends TestCase
     }
 
     /**
+     * The payload may be too large for the memory the parent has left: it
+     * dies as it reads the file, whose name nothing holds any more. The
+     * file stayed in the temp directory.
+     */
+    #[Test]
+    #[RequiresFunction('pcntl_fork')]
+    public function test_a_parent_out_of_memory_on_a_payload_file_leaves_no_payload_file(): void
+    {
+        $script = \sprintf(<<<'PHP_WRAP'
+            require %s;
+            (new PHPRegex\Linter\Parallel\ForkedWorkerPool())->run(
+                [1],
+                1,
+                static function (array $chunk, Closure $done): array {
+                    ini_set('memory_limit', '-1');
+
+                    return [str_repeat('x', 48 * 1024 * 1024)];
+                },
+                null,
+                'Parallel analysis failed',
+                [],
+                static fn (int $item): string => 'file'.$item.'.php',
+            );
+            echo 'the run went on';
+            PHP_WRAP, var_export($this->autoload(), true));
+
+        $stdout = $this->runPhp($script, ['sys_temp_dir='.$this->tempDirectory, 'memory_limit=32M', 'display_errors=1']);
+
+        $this->assertStringContainsString('Allowed memory size of 33554432 bytes exhausted', $stdout);
+        $this->assertStringNotContainsString('the run went on', $stdout);
+        $this->assertSame([], $this->tempFiles(), 'A payload file was left behind.');
+    }
+
+    /**
      * @return iterable<string, array{signal: int}>
      */
     public static function provideEndingSignal(): iterable
@@ -953,6 +989,101 @@ final class ForkedWorkerPoolTest extends TestCase
         $this->assertSame('', $stdout, 'The run went on past the signal.');
         $this->assertTrue($status['signaled'], 'The parent did not die of the signal.');
         $this->assertSame($signal, $status['termsig']);
+    }
+
+    /**
+     * @return iterable<string, array{function: string, parameters: string, body: string}>
+     */
+    public static function provideMomentsOfTheParent(): iterable
+    {
+        yield 'the name of a payload file read, before the file is removed' => [
+            'function' => 'unlink',
+            'parameters' => 'string $path',
+            'body' => 'if (\str_contains($path, "regex-lint-")) { \posix_kill(\getmypid(), \SIGINT); \usleep(1); } return \unlink($path);',
+        ];
+        yield 'the last worker reaped, before the handlers are put back' => [
+            'function' => 'pcntl_waitpid',
+            'parameters' => 'int $pid, ?int &$status = null',
+            'body' => '$reaped = \pcntl_waitpid($pid, $status); if (-1 === \pcntl_waitpid(-1, $other, \WNOHANG)) { \posix_kill(\getmypid(), \SIGINT); \usleep(1); } return $reaped;',
+        ];
+    }
+
+    /**
+     * Whenever the signal reaches the parent, no payload file stays and the
+     * parent dies of it: a file whose name it has read, and not removed
+     * yet, stayed.
+     */
+    #[Test]
+    #[RequiresFunction('pcntl_fork')]
+    #[RequiresFunction('posix_kill')]
+    #[DataProvider('provideMomentsOfTheParent')]
+    public function test_a_signal_between_two_steps_of_the_parent_leaves_no_payload_file(string $function, string $parameters, string $body): void
+    {
+        [$stdout, $status] = $this->runSignalledPool(\sprintf('function %s(%s) { %s }', $function, $parameters, $body));
+
+        $this->assertSame([], $this->tempFiles(), 'A payload file was left behind.');
+        $this->assertSame('', $stdout, 'The run went on past the signal.');
+        $this->assertTrue($status['signaled'], 'The parent did not die of the signal.');
+        $this->assertSame(\SIGINT, $status['termsig']);
+    }
+
+    /**
+     * Ctrl-C and a closed terminal reach the workers too, the whole process
+     * group: a worker between the creation of its payload file and the
+     * message that names it holds the signal, as it holds SIGTERM. It died
+     * of it, and nobody knew the name of the file.
+     */
+    #[Test]
+    #[RequiresFunction('pcntl_fork')]
+    #[RequiresFunction('posix_kill')]
+    #[DataProvider('provideEndingSignal')]
+    public function test_a_signal_to_a_worker_writing_its_payload_waits_for_the_name_of_the_file(int $signal): void
+    {
+        [$stdout] = $this->runSignalledPool(\sprintf('function file_put_contents(string $path, string $data) { $written = \file_put_contents($path, $data); \posix_kill(\posix_getpid(), %d); \usleep(1); return $written; }', $signal));
+
+        $this->assertSame([], $this->tempFiles(), 'A payload file was left behind.');
+        $this->assertSame('1,2', $stdout, 'The worker died before it named its file.');
+    }
+
+    /**
+     * A handler of the host's own takes the signal in the parent alone:
+     * the workers inherit it with the rest of the process, and Ctrl-C
+     * reaches them too, which ran it once more in each of them.
+     */
+    #[Test]
+    #[RequiresFunction('pcntl_fork')]
+    #[RequiresFunction('posix_kill')]
+    public function test_a_worker_does_not_run_the_signal_handler_of_the_host(): void
+    {
+        $marker = $this->marker();
+        pcntl_signal(\SIGINT, static function () use ($marker): void {
+            file_put_contents($marker, 'the handler of the host ran');
+        });
+
+        try {
+            $error = $this->failureOf(static fn (): ?array => (new ForkedWorkerPool(chunkFactor: 1, maxChunkSize: 1))->run(
+                [1, 2],
+                2,
+                static function (array $chunk, \Closure $done): array {
+                    if ([2] === $chunk) {
+                        posix_kill(posix_getpid(), \SIGINT);
+                        pcntl_signal_dispatch();
+                    }
+
+                    return $chunk;
+                },
+                null,
+                'Parallel analysis failed',
+                [],
+                static fn (int $item): string => 'file'.$item.'.php',
+            ));
+
+            $this->assertSame('Parallel analysis failed: a worker exited unexpectedly while reading file2.php', $error->getMessage());
+            $this->assertFileDoesNotExist($marker);
+            $this->assertNothingLeftBehind();
+        } finally {
+            pcntl_signal(\SIGINT, \SIG_DFL);
+        }
     }
 
     /**
@@ -1086,6 +1217,54 @@ final class ForkedWorkerPoolTest extends TestCase
         } finally {
             pcntl_signal(\SIGHUP, \SIG_DFL);
         }
+    }
+
+    /**
+     * nohup ignores SIGHUP for the command it starts, and a shell SIGINT
+     * for one a script runs in the background: PHP names the default
+     * handler for such a signal, and still ignores it. The run goes on past
+     * it, where it took the signal for one that ends the process.
+     */
+    #[Test]
+    #[RequiresFunction('pcntl_fork')]
+    #[RequiresFunction('posix_kill')]
+    #[RequiresFunction('posix_getppid')]
+    #[DataProvider('provideEndingSignal')]
+    public function test_a_signal_ignored_before_php_started_leaves_the_run_going(int $signal): void
+    {
+        $script = \sprintf(<<<'PHP_WRAP'
+            require %s;
+            $results = (new PHPRegex\Linter\Parallel\ForkedWorkerPool(chunkFactor: 1, maxChunkSize: 1))->run(
+                [1, 2],
+                2,
+                static function (array $chunk, Closure $done): array {
+                    if ([1] === $chunk) {
+                        posix_kill(posix_getppid(), %2$d);
+                        usleep(200_000);
+                    }
+
+                    return $chunk;
+                },
+                null,
+                'Parallel analysis failed',
+                [],
+                static fn (int $item): string => 'file'.$item.'.php',
+            );
+            posix_kill(getmypid(), %2$d);
+            usleep(1);
+            echo implode(',', $results);
+            PHP_WRAP, var_export($this->autoload(), true), $signal);
+
+        $command = \sprintf("trap '' %d; exec \"$@\"", $signal);
+        $process = proc_open(['/bin/sh', '-c', $command, 'sh', \PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'auto_prepend_file=', '-d', 'sys_temp_dir='.$this->tempDirectory, '-r', $script], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        $this->assertIsResource($process);
+        $stdout = (string) stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($process);
+
+        $this->assertSame('1,2', $stdout, 'The run did not go on past the ignored signal.');
+        $this->assertSame([], $this->tempFiles(), 'A payload file was left behind.');
     }
 
     /**
@@ -1855,6 +2034,48 @@ final class ForkedWorkerPoolTest extends TestCase
     private function autoload(): string
     {
         return \dirname(__DIR__, 3).'/vendor/autoload.php';
+    }
+
+    /**
+     * Runs a pool of two workers on two items in a process of its own,
+     * where $override, a function of the namespace of the pool, stands for
+     * the one of PHP: it sends a signal at the moment the test is about.
+     * The process prints the results once the run is over.
+     *
+     * @return array{string, array{signaled: bool, termsig: int}} the standard output, and how the process ended
+     */
+    private function runSignalledPool(string $override): array
+    {
+        $script = \sprintf(<<<'PHP_WRAP'
+            namespace PHPRegex\Linter\Parallel {
+                %s
+            }
+            namespace {
+                require %s;
+                echo implode(',', (new PHPRegex\Linter\Parallel\ForkedWorkerPool(chunkFactor: 1, maxChunkSize: 1))->run(
+                    [1, 2],
+                    2,
+                    static fn (array $chunk, Closure $done): array => $chunk,
+                    null,
+                    'Parallel analysis failed',
+                    [],
+                    static fn (int $item): string => 'file'.$item.'.php',
+                ));
+            }
+            PHP_WRAP, $override, var_export($this->autoload(), true));
+
+        $process = proc_open([\PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'auto_prepend_file=', '-d', 'sys_temp_dir='.$this->tempDirectory, '-r', $script], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        $this->assertIsResource($process);
+        $stdout = (string) stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $until = microtime(true) + self::DEADLINE;
+        while (($status = proc_get_status($process))['running'] && microtime(true) < $until) {
+            usleep(10_000);
+        }
+        proc_close($process);
+
+        return [$stdout, ['signaled' => $status['signaled'], 'termsig' => $status['termsig']]];
     }
 
     /**

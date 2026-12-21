@@ -34,6 +34,9 @@ CHANGELOG
    megabytes each on a large project). So does a run stopped by `SIGINT`
    (Ctrl-C), `SIGTERM` or `SIGHUP`: it ends its workers, then dies of the
    signal, with the exit status the signal gives.
+ * A signal handler a PHP script sets before it lints with several workers
+   runs once, in that script: Ctrl-C reached the workers too, and each of
+   them ran it once more.
  * A worker that dies of a fatal error of PHP, the memory limit for one,
    stops the run as a run in one process stops on it: `Fatal error:` and
    PHP's message, with the files the worker was reading, stage `internal`

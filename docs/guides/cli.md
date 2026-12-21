@@ -2373,8 +2373,9 @@ always holds one JSON document. See
 [the error envelope](../reference/json-output.md#the-error-envelope).
 
 The other machine formats hold their document as well, so that a CI step
-reading it never gets an empty file. The error line goes to stderr, and
-stdout holds the error in the format asked for:
+reading it does not get an empty file. The error line goes to stderr, and
+stdout holds the error in the format asked for (a run ended by a signal,
+Ctrl-C or a cancelled job, prints nothing there: read its exit code):
 
 - `github`: one `::error` annotation, on the file or directory the error
   names when it names one (`::error file=missing::Path not found: missing`),
@@ -2864,8 +2865,9 @@ PHP's `memory_limit`, ends its workers on its way out and removes the
 results they handed over (`regex-lint-*` files in the temp directory). So
 does one stopped by `SIGINT` (Ctrl-C), `SIGTERM` or `SIGHUP`: it ends its
 workers first, then dies of the signal, with the exit status the signal
-gives (130, 143, 129 in a shell). A signal the process ignores, as a shell
-ignores `SIGINT` for a command it runs in the background, stays ignored.
+gives (130, 143, 129 in a shell). A signal the process ignores stays
+ignored: `nohup` ignores `SIGHUP` for the command it runs, and a shell
+script `SIGINT` for one it runs in the background.
 
 ### Unicode classes between runs
 
