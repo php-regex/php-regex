@@ -204,6 +204,37 @@ final class CodeActionHandlerTest extends TestCase
         ], array_map(static fn (string $frame): mixed => json_decode($frame, true, 512, \JSON_THROW_ON_ERROR), $frames));
     }
 
+    /**
+     * A context that names no diagnostics, or names them null, sends none:
+     * the request is answered as one without a context, the linter finding
+     * what the quick fix answers.
+     */
+    #[Test]
+    public function test_a_context_without_diagnostics_is_answered_as_none_sent(): void
+    {
+        $this->documents->open(self::URI, self::source('/\p{L}+/', 0));
+        $range = ['start' => ['line' => 2, 'character' => 12], 'end' => ['line' => 2, 'character' => 12]];
+        foreach ([6 => ['only' => ['quickfix']], 7 => ['diagnostics' => null], 8 => null] as $id => $context) {
+            $this->handler->handle(new Message(jsonrpc: '2.0', method: 'textDocument/codeAction', id: $id, params: ['textDocument' => ['uri' => self::URI], 'range' => $range, 'context' => $context]));
+        }
+
+        rewind($this->output);
+        $frames = preg_split('/Content-Length: \d+\r\n\r\n/', (string) stream_get_contents($this->output), -1, \PREG_SPLIT_NO_EMPTY);
+        $this->assertIsArray($frames);
+        $this->assertCount(3, $frames);
+        foreach ($frames as $frame) {
+            $answer = json_decode($frame, true, 512, \JSON_THROW_ON_ERROR);
+            $this->assertIsArray($answer);
+            $this->assertIsArray($answer['result'] ?? null, $frame);
+            $actions = [];
+            foreach ($answer['result'] as $action) {
+                $this->assertIsArray($action);
+                $actions[] = $action;
+            }
+            $this->assertNotNull(self::action($actions, 'Add /u flag for Unicode support'), $frame);
+        }
+    }
+
     #[Test]
     public function test_handler_can_be_instantiated(): void
     {
@@ -868,6 +899,147 @@ final class CodeActionHandlerTest extends TestCase
         yield 'a path holding "/u" in its body' => ['pattern' => '#/users/\p{L}+#', 'fixed' => '#/users/\p{L}+#u'];
         yield 'a literal that already has u' => ['pattern' => '/\p{L}+/u', 'fixed' => null];
         yield 'a literal without a Unicode issue' => ['pattern' => '/[a-z]+/', 'fixed' => null];
+    }
+
+    /**
+     * The quick fix adds the flag and nothing else: the literal keeps its
+     * quotes and every escape it spells, a NUL byte, a line break or a flag
+     * included, rather than being written again from its value, which
+     * splits a NUL into a concatenation and a "\n" into a raw line break.
+     */
+    #[Test]
+    #[DataProvider('provideLiteralsTheUnicodeFixKeeps')]
+    public function test_the_unicode_quick_fix_inserts_the_flag_alone(string $literal, string $fixed): void
+    {
+        $pattern = eval('return '.$literal.';');
+        $this->assertIsString($pattern);
+        $expected = eval('return '.$fixed.';');
+        // The fixed literal spells the pattern with u right after its
+        // closing delimiter, which the engine compiles.
+        $this->assertSame(substr_replace($pattern, 'u', (int) strrpos($pattern, '/') + 1, 0), $expected);
+        // PHP before 8.2 refuses a NUL byte written raw in a pattern; its
+        // "\0" escape is the same byte to the engine.
+        $this->assertSame(0, preg_match(\PHP_VERSION_ID >= 80200 ? $expected : str_replace("\0", '\0', $expected), ''));
+
+        $source = "<?php\n\npreg_match(".$literal.", \$s);\n";
+        $fix = self::action($this->codeActions($source, ['line' => 2, 'character' => 12], ['line' => 2, 'character' => 12]), 'Add /u flag for Unicode support');
+
+        if (\PHP_VERSION_ID < 80200 && str_contains($pattern, "\0")) {
+            // The engine refuses the pattern there: no fix is offered on it.
+            $this->assertNull($fix);
+
+            return;
+        }
+
+        $this->assertNotNull($fix);
+        $edit = self::singleEdit($fix);
+        $this->assertSame('u', $edit['newText']);
+        $this->assertSame($edit['range']['start'], $edit['range']['end'], 'An insertion: nothing of the literal is replaced.');
+        $this->assertSame("<?php\n\npreg_match(".$fixed.", \$s);\n", self::applyEdit($source, $fix));
+    }
+
+    /**
+     * @return iterable<string, array{literal: string, fixed: string}>
+     */
+    public static function provideLiteralsTheUnicodeFixKeeps(): iterable
+    {
+        yield 'a line break spelled \n' => ['literal' => '"/\p{L}\n/"', 'fixed' => '"/\p{L}\n/u"'];
+        yield 'a NUL byte spelled \0' => ['literal' => '"/\0?\p{L}/"', 'fixed' => '"/\0?\p{L}/u"'];
+        yield 'a binary string' => ['literal' => "b'/\\p{L}/'", 'fixed' => "b'/\\p{L}/u'"];
+        yield 'a flag spelled \x69' => ['literal' => '"/\p{L}/\x69"', 'fixed' => '"/\p{L}/u\x69"'];
+        yield 'an escaped quote' => ['literal' => "'/it\\'s|\\p{L}/'", 'fixed' => "'/it\\'s|\\p{L}/u'"];
+    }
+
+    /**
+     * Nette's Strings::match(..., utf8: true) adds u to the pattern its
+     * literal spells: a rewrite of what the call reads is written back
+     * without it, as the literal held it.
+     */
+    #[Test]
+    public function test_a_rewrite_leaves_out_the_modifiers_the_call_adds(): void
+    {
+        foreach (['ac', 'bc', 'cc', 'éc'] as $subject) {
+            $this->assertSame(preg_match('/(?:a|b)c/u', $subject), preg_match('/[ab]c/u', $subject));
+        }
+
+        $source = "<?php\n\nuse Nette\\Utils\\Strings;\nStrings::match(\$s, '/(?:a|b)c/i', utf8: true);\n";
+        $this->documents->open(self::URI, $source);
+        $this->assertSame('/(?:a|b)c/iu', $this->documents->getOccurrences(self::URI)[0]->pattern, 'The call reads the literal with u.');
+
+        $actions = $this->codeActions($source, ['line' => 3, 'character' => 21], ['line' => 3, 'character' => 21]);
+
+        $optimization = self::action($actions, 'Apply regex optimization');
+        $this->assertNotNull($optimization);
+        $this->assertSame("'/[ab]c/i'", self::singleEdit($optimization)['newText']);
+    }
+
+    /**
+     * One of each modifier the call adds is taken from the flags, the last
+     * written; a rewrite whose flags no longer hold one is not written.
+     */
+    #[Test]
+    #[DataProvider('provideModifiersTheCallAdds')]
+    public function test_the_modifiers_the_call_adds_are_taken_from_the_flags(string $pattern, string $added, ?string $written): void
+    {
+        $method = (new \ReflectionClass($this->handler))->getMethod('withoutAddedModifiers');
+
+        $this->assertSame($written, $method->invoke(null, $pattern, $added));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, added: string, written: string|null}>
+     */
+    public static function provideModifiersTheCallAdds(): iterable
+    {
+        yield 'none added' => ['pattern' => '/a/i', 'added' => '', 'written' => '/a/i'];
+        yield 'u added' => ['pattern' => '/[ab]c/iu', 'added' => 'u', 'written' => '/[ab]c/i'];
+        yield 'u added to a literal holding u' => ['pattern' => '/a/uxu', 'added' => 'u', 'written' => '/a/ux'];
+        yield 'a "u" in the body is no flag' => ['pattern' => '#/u#', 'added' => 'u', 'written' => null];
+        yield 'flags without it' => ['pattern' => '/a/x', 'added' => 'u', 'written' => null];
+    }
+
+    /**
+     * A literal two calls read, one adding u: a rewrite is written once,
+     * and only when both calls read the same new literal. Writing what
+     * the call with u reads would change what preg_match() matches: "é{2}"
+     * repeats the second byte of "é" without u, the whole letter with it.
+     */
+    #[Test]
+    public function test_a_literal_two_calls_read_is_rewritten_only_as_both_read_it(): void
+    {
+        $this->assertSame(1, preg_match('/^é{2}$/', "é\xA9"));
+        $this->assertSame(0, preg_match('/^é{2}$/', 'éé'));
+        $this->assertSame(1, preg_match('/^é{2}$/u', 'éé'));
+
+        $pattern = '/^(?:alpha|beta|gamma)é{2}(?:delta|epsilon|zeta)(?:eta|theta|iota)(?:kappa|lambda|mu)(?:nu|xi)$/';
+        $shared = "<?php\n\nuse Nette\\Utils\\Strings;\nconst RE = '".$pattern."';\npreg_match(RE, \$s); Strings::match(\$s, RE, utf8: true);\n";
+        $this->documents->open(self::URI, $shared);
+        $this->assertSame([$pattern, $pattern.'u'], array_map(static fn ($occurrence): string => $occurrence->pattern, $this->documents->getOccurrences(self::URI)));
+
+        $formats = self::actionsTitled($this->codeActions($shared, ['line' => 3, 'character' => 14], ['line' => 3, 'character' => 14]), self::FORMAT);
+
+        $this->assertCount(1, $formats);
+        $formatted = eval('return '.self::singleEdit($formats[0])['newText'].';');
+        $this->assertIsString($formatted);
+        $this->assertStringEndsWith('/x', $formatted);
+        $subject = "alphaé\xA9deltaetakappanu";
+        $this->assertSame(1, preg_match($pattern, $subject));
+        $this->assertSame(1, preg_match($formatted, $subject), 'preg_match() reads the layout as it read the literal.');
+
+        // A raw byte above 0x7F: the call with u refuses the literal, so
+        // it reads no rewrite, and none is written for preg_match() alone.
+        $refused = "<?php\n\nuse Nette\\Utils\\Strings;\nconst RE = \"/(?:a|b)\\xff/\";\npreg_match(RE, \$s); Strings::match(\$s, RE, utf8: true);\n";
+        $alone = "<?php\n\nuse Nette\\Utils\\Strings;\nconst RE = \"/(?:a|b)\\xff/\";\npreg_match(RE, \$s);\n";
+        $this->documents->open(self::URI, $refused);
+        $readings = array_map(static fn ($occurrence): string => $occurrence->pattern, $this->documents->getOccurrences(self::URI));
+        $this->assertCount(2, $readings);
+        $this->assertStringEndsWith("\xff/", $readings[0]);
+        $this->assertSame($readings[0].'u', $readings[1], 'The second call reads the literal with u.');
+        $this->assertSame(0, preg_match($readings[0], 'a'));
+        $this->assertFalse(@preg_match($readings[1], 'a'));
+
+        $this->assertNull(self::action($this->codeActions($refused, ['line' => 3, 'character' => 14], ['line' => 3, 'character' => 14]), 'Apply regex optimization'));
+        $this->assertNotNull(self::action($this->codeActions($alone, ['line' => 3, 'character' => 14], ['line' => 3, 'character' => 14]), 'Apply regex optimization'));
     }
 
     #[Test]

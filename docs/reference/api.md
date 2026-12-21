@@ -778,7 +778,8 @@ Notes:
 - A pattern the engine refuses throws what `validate()` refuses, as `info()` does: `/\N{U+41}/` without `u` has
   nothing to translate. `Transpiler`, called directly, reads the tree as it parses.
 - Unsupported PCRE constructs throw `TranspileException`, and so does a construct the target engine would match
-  otherwise and has no way to write: in Python a backreference inside a lookbehind or under `/iu`, a lookbehind
+  otherwise and has no way to write: in Python a backreference inside a lookbehind or under `/iu`, or to the group
+  100 or later (`re` reads `\100` as an octal escape), a lookbehind
   branch whose length in characters varies (`(?<=a{1,3})`, and `(?<=(?:ab|é))` without `u` too; a top-level
   alternation of fixed branches is split, `(?<=ab|c)`), `\w` or `\b` under `u`, and an atomic group or a
   possessive quantifier unless `pythonVersion` is 3.11 or later; in JavaScript a backreference to a group that may

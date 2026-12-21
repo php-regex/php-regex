@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Transpiler\Target\JavaScript;
 
+use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\AlternationNode;
@@ -102,6 +103,11 @@ final class CaptureSemantics
      */
     private array $names = [];
 
+    /**
+     * The groups as PCRE numbers them, which a relative reference counts.
+     */
+    private GroupIndex $index;
+
     private ?NodeInterface $divergent = null;
 
     /**
@@ -128,6 +134,7 @@ final class CaptureSemantics
         $check = new self();
         $check->unicode = $ast->isUnicode();
         $check->ungreedy = str_contains($ast->flags, 'U') || 1 === LibraryPcre::match('/\\(\\?[\\^a-zA-Z]*U/', (string) $ast->source);
+        $check->index = GroupIndex::of($ast->pattern);
         $check->number($ast->pattern);
         $check->walk($ast->pattern, []);
 
@@ -192,7 +199,7 @@ final class CaptureSemantics
         }
 
         if ($node instanceof BackrefNode) {
-            $number = $this->referenced($node->ref);
+            $number = $this->referenced($node);
             if (null === $number || true !== ($set[$number] ?? false)) {
                 $this->diverge('A backreference to a group that may not have matched cannot be carried into JavaScript: there it matches the empty string, where PCRE fails.', $node);
             }
@@ -296,7 +303,7 @@ final class CaptureSemantics
     private function referenceTo(NodeInterface $node, array $groups): ?BackrefNode
     {
         if ($node instanceof BackrefNode) {
-            $number = $this->referenced($node->ref);
+            $number = $this->referenced($node);
 
             return null !== $number && isset($groups[$number]) ? $node : null;
         }
@@ -516,7 +523,7 @@ final class CaptureSemantics
 
     private function referenceMatchesEmpty(BackrefNode $node): bool
     {
-        $number = $this->referenced($node->ref);
+        $number = $this->referenced($node);
         $group = null === $number ? null : $this->groups[$number] ?? null;
         if (null === $number || null === $group) {
             return true;
@@ -563,8 +570,17 @@ final class CaptureSemantics
      * The number of the group a reference names, or null when unresolved.
      * Relative references are refused by the printer.
      */
-    private function referenced(string $ref): ?int
+    private function referenced(BackrefNode $node): ?int
     {
+        $ref = $node->ref;
+
+        // "\g{-1}" is the group opened last before it, "\g{+1}" the next.
+        if (1 === LibraryPcre::match('/^\\\\g\{?[+-]\d+\}?$/', $ref)) {
+            $groups = $this->index->groupsReferencedBy($node);
+
+            return 1 === \count($groups) ? $this->numbers[spl_object_id($groups[0])] ?? null : null;
+        }
+
         if (1 === LibraryPcre::match('/^\\\\g?\{?(\d+)\}?$/', $ref, $matches)) {
             return (int) $matches[1];
         }

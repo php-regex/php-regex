@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package; see the
    [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The text of an answer spells a byte no UTF-8 character takes as `\xNN`,
+   as its structured document does: `regex_format` laying `/é{2}/` out at a
+   narrow width, which puts the two bytes of `é` on two lines, was answered
+   with a JSON-RPC internal error.
  * `regex_transpile` names the HTML pattern attribute `html_pattern` in its
    `dialect`, and still reads `html-pattern` and `html`.
  * `regex_transpile` takes `go` (or `golang`) and `rust` (or `rs`) for its

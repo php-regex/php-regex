@@ -13,10 +13,14 @@ declare(strict_types=1);
 
 namespace PHPRegex\LanguageServer\Handler;
 
+use PHPRegex\LanguageServer\Converter\PositionConverter;
 use PHPRegex\LanguageServer\Document\DocumentManager;
 use PHPRegex\LanguageServer\Document\RegexOccurrence;
+use PHPRegex\LanguageServer\Exception\InvalidParamsException;
 use PHPRegex\LanguageServer\Protocol\Message;
+use PHPRegex\LanguageServer\Protocol\Params;
 use PHPRegex\LanguageServer\Protocol\Transport;
+use PHPRegex\Linter\Extraction\PhpStringLiteral;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Parser\Exception\FormattingException;
 use PHPRegex\Parser\Exception\LexerException;
@@ -26,6 +30,7 @@ use PHPRegex\Parser\Exception\SemanticErrorException;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Printer\FormatResult;
 use PHPRegex\Parser\Printer\PatternFormatter;
+use PHPRegex\Parser\Text\Bytes;
 use PHPRegex\Parser\Text\Utf8;
 use PHPRegex\Toolkit\Regex;
 
@@ -72,6 +77,11 @@ final class CodeActionHandler
      */
     private const CONTINUATION_INDENT = '    ';
 
+    /**
+     * The bytes a modifier of a pattern is spelled with.
+     */
+    private const MODIFIERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
     private readonly PatternFormatter $formatter;
 
     /**
@@ -95,14 +105,23 @@ final class CodeActionHandler
         /** @var array{uri?: string} $textDocument */
         $textDocument = $params['textDocument'] ?? [];
         $uri = isset($textDocument['uri']) && \is_string($textDocument['uri']) ? $textDocument['uri'] : null;
-        /** @var Range|null $range */
-        $range = isset($params['range']) && \is_array($params['range']) ? $params['range'] : null;
-        /** @var array{diagnostics?: list<array{code?: int|string|null, range?: Range}>} $context */
-        $context = isset($params['context']) && \is_array($params['context']) ? $params['context'] : [];
 
         // A notification is never answered; a request always is, with no
-        // action when it names no document or no range.
+        // action when it names no document or no range, and Invalid params
+        // when its range or its context's diagnostics are malformed.
         if (null === $message->id) {
+            return;
+        }
+
+        /** @var array{diagnostics?: list<array{code?: int|string|null, range?: Range}>} $context checked below */
+        $context = $params['context'] ?? [];
+
+        try {
+            $range = Params::range($message, 'range');
+            Params::checkContext($message);
+        } catch (InvalidParamsException $e) {
+            $this->transport->error($message->id, Params::INVALID_PARAMS, $e->getMessage());
+
             return;
         }
 
@@ -119,14 +138,21 @@ final class CodeActionHandler
 
         $diagnostics = $this->unicodeDiagnosticsByOccurrence($occurrences, $context['diagnostics'] ?? []);
 
+        // Several calls may read one literal, each its own pattern: the
+        // readings of each literal, in the order of the source.
+        $literals = [];
         foreach ($occurrences as $i => $occurrence) {
-            foreach ($this->getUnicodeFixActions($occurrence, $uri, $diagnostics[$i] ?? []) as $action) {
-                $codeActions[] = $action;
+            $literals[$occurrence->byteOffset][$i] = $occurrence;
+        }
+
+        $content = $this->documents->getContent($uri) ?? '';
+        foreach ($literals as $readings) {
+            foreach ($readings as $i => $occurrence) {
+                foreach ($this->getUnicodeFixActions($occurrence, $uri, $content, $diagnostics[$i] ?? []) as $action) {
+                    $codeActions[] = $action;
+                }
             }
-            foreach ($this->getOptimizationActions($occurrence, $uri) as $action) {
-                $codeActions[] = $action;
-            }
-            foreach ($this->getLayoutActions($occurrence, $uri) as $action) {
+            foreach ($this->getRewriteActions($readings, $uri) as $action) {
                 $codeActions[] = $action;
             }
         }
@@ -230,13 +256,15 @@ final class CodeActionHandler
     }
 
     /**
-     * Get code actions for fixing Unicode lint issues.
+     * Get code actions for fixing Unicode lint issues: the flag inserted
+     * after the closing delimiter, the rest of the literal as it is
+     * spelled, its escapes included.
      *
      * @param list<array{code?: int|string|null, range?: Range}> $diagnostics
      *
      * @return list<CodeAction>
      */
-    private function getUnicodeFixActions(RegexOccurrence $occurrence, string $uri, array $diagnostics): array
+    private function getUnicodeFixActions(RegexOccurrence $occurrence, string $uri, string $content, array $diagnostics): array
     {
         $actions = [];
 
@@ -265,89 +293,130 @@ final class CodeActionHandler
             }
         }
 
-        if ($hasUnicodeIssue) {
-            // Null when the flags already hold u: a "/u" in the body, as in
-            // "#/users/\p{L}+#", is no flag.
-            $newPattern = $this->addUnicodeFlag($occurrence->pattern);
-
-            if (null !== $newPattern) {
-                $actions[] = [
-                    'title' => 'Add /u flag for Unicode support',
-                    'kind' => 'quickfix',
-                    'diagnostics' => $diagnostics,
-                    'isPreferred' => true,
-                    'edit' => [
-                        'changes' => [
-                            $uri => [
-                                [
-                                    'range' => [
-                                        'start' => $occurrence->start,
-                                        'end' => $occurrence->end,
-                                    ],
-                                    'newText' => $this->asPhpString($newPattern),
+        // Null when the flags already hold u: a "/u" in the body, as in
+        // "#/users/\p{L}+#", is no flag. The flag goes where the literal
+        // spells the byte after the closing delimiter, which the literal
+        // holds even when the call adds modifiers of its own.
+        $fixed = $hasUnicodeIssue ? $this->addUnicodeFlag($occurrence->pattern) : null;
+        // The first byte the two patterns differ at is the flag.
+        $at = null === $fixed ? null : strspn($occurrence->pattern ^ $fixed, "\0");
+        $spelling = PhpStringLiteral::spellingOffsets($occurrence->literal);
+        if (null !== $at && null !== $spelling && isset($spelling[$at])) {
+            $position = PositionConverter::positionIn($content, $occurrence->byteOffset + $spelling[$at]);
+            $actions[] = [
+                'title' => 'Add /u flag for Unicode support',
+                'kind' => 'quickfix',
+                'diagnostics' => $diagnostics,
+                'isPreferred' => true,
+                'edit' => [
+                    'changes' => [
+                        $uri => [
+                            [
+                                'range' => [
+                                    'start' => $position,
+                                    'end' => $position,
                                 ],
+                                'newText' => 'u',
                             ],
                         ],
                     ],
-                ];
-            }
+                ],
+            ];
         }
 
         return $actions;
     }
 
     /**
-     * Get code actions for applying optimizations.
+     * The rewrites of a literal: each offered once, and only when every
+     * call reading the literal reads the same new literal. A call that
+     * adds modifiers to the pattern ("u" for Nette's utf8: true) reads the
+     * rewrite of its pattern; the literal is written without them.
      *
-     * @return list<CodeAction>
+     * @param non-empty-array<int, RegexOccurrence> $readings the readings of one literal
+     *
+     * @return list<RewriteAction>
      */
-    private function getOptimizationActions(RegexOccurrence $occurrence, string $uri): array
+    private function getRewriteActions(array $readings, string $uri): array
     {
-        $actions = [];
+        $agreed = null;
+        foreach ($readings as $occurrence) {
+            $rewrites = [];
+            // The quoted literal the finder read always decodes, to the
+            // pattern but for what the call adds.
+            $value = PhpStringLiteral::decode($occurrence->literal) ?? $occurrence->pattern;
+            foreach ([...$this->optimization($occurrence), ...$this->layouts($occurrence, $uri)] as $title => $pattern) {
+                $written = self::withoutAddedModifiers($pattern, substr($occurrence->pattern, \strlen($value)));
+                if (null !== $written && $written !== $value) {
+                    $rewrites[$title] = $written;
+                }
+            }
 
+            $agreed = null === $agreed ? $rewrites : array_intersect_assoc($agreed, $rewrites);
+        }
+
+        $occurrence = reset($readings);
+        $actions = [];
+        foreach ($agreed as $title => $pattern) {
+            $actions[] = $this->rewriteAction($title, $occurrence, $uri, $pattern);
+        }
+
+        return $actions;
+    }
+
+    /**
+     * The pattern written without the modifiers a call adds to the one its
+     * literal spells, one of each taken from its flags; null when its flags
+     * do not hold them all.
+     */
+    private static function withoutAddedModifiers(string $pattern, string $added): ?string
+    {
+        $length = \strlen($pattern) - strspn(strrev($pattern), self::MODIFIERS);
+        $flags = substr($pattern, $length);
+        foreach (Bytes::split($added) as $modifier) {
+            $at = strrpos($flags, $modifier);
+            if (false === $at) {
+                return null;
+            }
+
+            $flags = substr_replace($flags, '', $at, 1);
+        }
+
+        return substr($pattern, 0, $length).$flags;
+    }
+
+    /**
+     * The optimized pattern, by the title of its action, when the
+     * optimizer changes it.
+     *
+     * @return array<string, string>
+     */
+    private function optimization(RegexOccurrence $occurrence): array
+    {
         try {
             // Only a rewrite the automata prove is offered, as the lint
             // checks the rewrites it suggests: the defaults prove each one.
             $result = $this->regex->optimize($occurrence->pattern);
 
-            if ($result->isChanged()) {
-                $actions[] = [
-                    'title' => 'Apply regex optimization',
-                    'kind' => 'refactor.rewrite',
-                    'edit' => [
-                        'changes' => [
-                            $uri => [
-                                [
-                                    'range' => [
-                                        'start' => $occurrence->start,
-                                        'end' => $occurrence->end,
-                                    ],
-                                    'newText' => $this->asPhpString($result->optimized),
-                                ],
-                            ],
-                        ],
-                    ],
-                ];
-            }
+            return $result->isChanged() ? ['Apply regex optimization' => $result->optimized] : [];
         } catch (LexerException|LimitException|ParserException|SemanticErrorException) {
             // A pattern that does not parse, or one PCRE refuses, has no
             // rewrite to offer.
+            return [];
         }
-
-        return $actions;
     }
 
     /**
-     * Get the code actions that lay the pattern out over lines or put it
-     * back on one line.
+     * The pattern laid out over lines and put back on one line, by the
+     * title of their actions.
      *
      * Each is offered only when it would change the literal's text: a
      * literal the format action wrote carries the extra indentation of its
      * continuation lines, so the formatter alone would call it changed.
      *
-     * @return list<CodeAction>
+     * @return array<string, string>
      */
-    private function getLayoutActions(RegexOccurrence $occurrence, string $uri): array
+    private function layouts(RegexOccurrence $occurrence, string $uri): array
     {
         try {
             $ast = $this->regex->parse($occurrence->pattern);
@@ -355,7 +424,7 @@ final class CodeActionHandler
             return [];
         }
 
-        $actions = [];
+        $layouts = [];
 
         $formatted = $this->layout(fn (RegexNode $ast): FormatResult => $this->formatter->format($ast), $ast);
         if (null !== $formatted) {
@@ -369,18 +438,15 @@ final class CodeActionHandler
                     $lines[$i] = $indent.$line;
                 }
             }
-            $formatted = implode("\n", $lines);
-            if ($formatted !== $occurrence->pattern) {
-                $actions[] = $this->rewriteAction('Format pattern over lines', $occurrence, $uri, $formatted);
-            }
+            $layouts['Format pattern over lines'] = implode("\n", $lines);
         }
 
         $compacted = $this->layout(fn (RegexNode $ast): FormatResult => $this->formatter->compact($ast), $ast);
-        if (null !== $compacted && $compacted !== $occurrence->pattern) {
-            $actions[] = $this->rewriteAction('Compact pattern to one line', $occurrence, $uri, $compacted);
+        if (null !== $compacted) {
+            $layouts['Compact pattern to one line'] = $compacted;
         }
 
-        return $actions;
+        return $layouts;
     }
 
     /**
