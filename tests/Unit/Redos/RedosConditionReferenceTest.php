@@ -80,10 +80,14 @@ final class RedosConditionReferenceTest extends TestCase
      * steps: any other error, a pattern PCRE refuses above all, fails the
      * test, and so does an attempt that does not end within the largest
      * limit searched.
+     *
+     * Every assertion waits for the limit to be restored: an assertion may
+     * run a regex of its own, which a limit of a few steps would stop.
      */
     private static function steps(string $pattern, string $subject): int
     {
         $saved = (string) ini_get('pcre.backtrack_limit');
+        $stopped = [\PREG_BACKTRACK_LIMIT_ERROR, ''];
 
         try {
             $low = 1;
@@ -97,16 +101,24 @@ final class RedosConditionReferenceTest extends TestCase
                     continue;
                 }
 
-                self::assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error(), \sprintf('Oracle: PCRE stops %s with "%s", not at the backtrack limit.', $pattern, preg_last_error_msg()));
+                if (\PREG_BACKTRACK_LIMIT_ERROR !== preg_last_error()) {
+                    $stopped = [preg_last_error(), preg_last_error_msg()];
+
+                    break;
+                }
                 $low = $middle + 1;
             }
 
             ini_set('pcre.backtrack_limit', (string) $low);
-            self::assertNotFalse(@preg_match($pattern, $subject), \sprintf('Oracle: the attempt of %s ends within %d steps, not with "%s".', $pattern, $low, preg_last_error_msg()));
-
-            return $low;
+            $ended = @preg_match($pattern, $subject);
+            $error = preg_last_error_msg();
         } finally {
             ini_set('pcre.backtrack_limit', $saved);
         }
+
+        self::assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $stopped[0], \sprintf('Oracle: PCRE stops %s with "%s", not at the backtrack limit.', $pattern, $stopped[1]));
+        self::assertNotFalse($ended, \sprintf('Oracle: the attempt of %s ends within %d steps, not with "%s".', $pattern, $low, $error));
+
+        return $low;
     }
 }

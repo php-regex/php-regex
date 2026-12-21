@@ -66,9 +66,13 @@ final class PcreSettingsGuardTest extends TestCase
         $guard->snapshot();
         $guard->restore();
         ini_set('pcre.backtrack_limit', '19');
+        $changed = $guard->restore();
+        $left = ini_get('pcre.backtrack_limit');
+        // Read with the limit back: an assertion may run a regex of its own.
+        ini_set('pcre.backtrack_limit', false === $this->saved['pcre.backtrack_limit'] ? '1000000' : $this->saved['pcre.backtrack_limit']);
 
-        $this->assertSame([], $guard->restore());
-        $this->assertSame('19', ini_get('pcre.backtrack_limit'));
+        $this->assertSame([], $changed);
+        $this->assertSame('19', $left);
     }
 
     #[Test]
@@ -153,9 +157,9 @@ final class PcreSettingsGuardTest extends TestCase
                 public function test_leaves_the_limit_lowered(): void
                 {
                     self::$found = (string) ini_get('pcre.backtrack_limit');
-                    ini_set('pcre.backtrack_limit', '19');
-
                     $this->assertTrue(true);
+
+                    ini_set('pcre.backtrack_limit', '19');
                 }
 
                 public function test_finds_the_limit_restored(): void

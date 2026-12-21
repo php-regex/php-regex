@@ -171,11 +171,15 @@ final class RedosRecursionLoopTest extends TestCase
 
         try {
             ini_set('pcre.backtrack_limit', '100000');
-            $this->assertFalse(@preg_match($pattern, str_repeat('a', 16).'!'));
-            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+            $gaveUp = @preg_match($pattern, str_repeat('a', 16).'!');
+            $error = preg_last_error();
         } finally {
             ini_set('pcre.backtrack_limit', $saved);
         }
+
+        // Read with the limit back: an assertion may run a regex of its own.
+        $this->assertFalse($gaveUp);
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $error);
 
         $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos('/(a+)+(?R)?$/')->severity);
     }

@@ -475,11 +475,15 @@ final class SampleOfLengthTest extends TestCase
         ini_set('pcre.backtrack_limit', (string) intdiv(1048576, \strlen($padded) + 1));
 
         try {
-            $this->assertFalse(@preg_match($interpreted, $padded));
-            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+            $gaveUp = @preg_match($interpreted, $padded);
+            $error = preg_last_error();
         } finally {
             ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
         }
+
+        // Read with the limit back: an assertion may run a regex of its own.
+        $this->assertFalse($gaveUp);
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $error);
 
         $this->assertSame('No sample matching /^(?:\Q'.$word.'\E)*(?<=b)$/ was found: the engine gave up checking 8 of the samples (Backtrack limit exhausted).', $refused());
 

@@ -234,14 +234,18 @@ final class FindingsReportTest extends TestCase
 
         try {
             ini_set('pcre.backtrack_limit', '100000');
-            $this->assertFalse(@preg_match($pattern, '0'.str_repeat(':00', 14).'!'), 'The replay gives up at 14 pumps.');
+            $replayed = @preg_match($pattern, '0'.str_repeat(':00', 14).'!');
             ini_set('pcre.backtrack_limit', '1000000');
-            $this->assertSame(0, @preg_match($pattern, '0'.str_repeat(':00', 56).'!'), 'PHP matches 56 pumps through.');
-            $this->assertFalse(@preg_match($pattern, '0'.str_repeat(':000', 64).'!'), 'PHP gives up on 64 pumps of ":000".');
+            $through = @preg_match($pattern, '0'.str_repeat(':00', 56).'!');
+            $longer = @preg_match($pattern, '0'.str_repeat(':000', 64).'!');
         } finally {
             ini_set('pcre.jit', $jit);
             ini_set('pcre.backtrack_limit', $limit);
         }
+        // Read with the limits back: an assertion may run a regex of its own.
+        $this->assertFalse($replayed, 'The replay gives up at 14 pumps.');
+        $this->assertSame(0, $through, 'PHP matches 56 pumps through.');
+        $this->assertFalse($longer, 'PHP gives up on 64 pumps of ":000".');
         $this->repository('acme/tool', ['src/Mix.php' => "<?php\n\npreg_match('".$pattern."', \$x);\n"], false);
         $this->lint('acme/tool');
 

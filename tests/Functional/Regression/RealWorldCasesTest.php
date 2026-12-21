@@ -153,10 +153,12 @@ final class RealWorldCasesTest extends TestCase
 
         try {
             $unoptimized = PcreInterpreter::pattern('/(*NO_START_OPT)'.substr($pattern, 1));
-            $this->assertNotFalse(@preg_match($unoptimized, str_repeat($letter, 28).'!'), $pattern);
+            $matched = @preg_match($unoptimized, str_repeat($letter, 28).'!');
         } finally {
             ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
         }
+        // Read with the limit back: an assertion may run a regex of its own.
+        $this->assertNotFalse($matched, $pattern);
 
         $messages = array_map(
             static fn (RuleViolation $issue): string => $issue->message,
