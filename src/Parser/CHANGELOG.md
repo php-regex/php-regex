@@ -12,9 +12,13 @@ CHANGELOG
    PCRE2 10.44 target on PHP 8.1 as on PHP 8.4, and the long s alone in
    `/(?i)\x{17F}/ur`. A class of characters and ranges under `r` is read
    from its members, on every engine: `/(?i)[\x{17F}]=/ur` requires `ſ=`
-   and `[^k]` takes the Kelvin sign. Any other class under `r` that holds
-   `k`, `s`, the long s or the Kelvin sign, or that negates anything, is
-   left unread.
+   and `[^k]` takes the Kelvin sign. Under `(*TURKISH_CASING)` such a class
+   holds `i` and `I` together and the capital dotted I and the small
+   dotless i alone, as PCRE2 reads them, where it was left unread:
+   `/(*TURKISH_CASING)(?r)(?![i])I/iu`, which matches nothing, is reported
+   by `regex.lint.lookaround.impossible`. Any other class under `r` that
+   holds `k`, `s`, the long s, the Kelvin sign or, under the verb, an `i` of
+   either alphabet, or that negates anything, is left unread.
  * The analyses leave unread `\p{Lu}`, `\p{Ll}` and `\p{Lt}` under `i`, with
    `r` or not, for a target on the other side of PCRE2 10.45 than the
    running engine: 10.45 reads them caselessly as every cased letter. For

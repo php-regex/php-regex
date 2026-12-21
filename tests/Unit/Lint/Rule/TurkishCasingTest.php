@@ -96,6 +96,16 @@ final class TurkishCasingTest extends TestCase
         yield 'the capital dotted I, which only itself may not start, under r' => ['pattern' => '/(*TURKISH_CASING)(?r)(?!\x{130})\x{130}/iu'];
         yield 'the small dotless i, which a capital I does not start, under r' => ['pattern' => '/(*TURKISH_CASING)(?r)(?!I)\x{131}/iu'];
         yield 'the capital dotted I, which a small i does not start, under r' => ['pattern' => '/(*TURKISH_CASING)(?r)(?!i)\x{130}/iu'];
+        yield 'a capital I, which a class of a small i may not start, under r' => ['pattern' => '/(*TURKISH_CASING)(?r)(?![i])I/iu'];
+        yield 'a capital I, which anything but a small i must start, under r' => ['pattern' => '/(*TURKISH_CASING)(?r)(?=[^i])I/iu'];
+        yield 'a capital I, which a range across the small i may not start, under r' => ['pattern' => '/(*TURKISH_CASING)(?r)(?![h-j])I/iu'];
+        yield 'a small i, which a range of capitals may not start, under r' => ['pattern' => '/(*TURKISH_CASING)(?r)(?![A-Z])i/iu'];
+        yield 'a capital I, which the dotted I beside a small i may not start, under r' => ['pattern' => '/(*TURKISH_CASING)(?r)(?![\x{130}i])I/iu'];
+        yield 'a capital I, which anything but the dotted I may not start, under r' => ['pattern' => '/(*TURKISH_CASING)(?r)(?![^\x{130}])I/iu'];
+        yield 'a capital I, which a class of the dotless i must start, under r' => ['pattern' => '/(*TURKISH_CASING)(?r)(?=[\x{131}])I/iu'];
+        yield 'the small dotless i, which a class of both i must start, under r' => ['pattern' => '/(*TURKISH_CASING)(?r)(?=[iI])\x{131}/iu'];
+        yield 'the capital dotted I, which anything but either i starts, under r' => ['pattern' => '/(*TURKISH_CASING)(?r)(?=[^iI])\x{130}/iu'];
+        yield 'a capital I, which a class of the dotless i does not start, under r' => ['pattern' => '/(*TURKISH_CASING)(?r)(?![\x{131}])I/iu'];
     }
 
     /**
