@@ -261,7 +261,7 @@ final class Modernizer extends AbstractNodeVisitor
         // it makes possessive as if "\S" shared no character with "\h" or
         // "\v": under C's tables "/^(?:\v)+\S\z/" finds "\x85\x85",
         // "/^\v+\S\z/" nothing.
-        if (self::isPlain($node) && !$child instanceof AlternationNode && !self::setsOption($child)
+        if (self::isPlain($node) && !$child instanceof AlternationNode && !FlagRewrites::setsOption($child)
             && (null === $this->pattern || !AutoPossession::groupDecides($this->pattern, $node, $this->flags) || !AutoPossession::groupDecidesBesideARepeat($this->pattern, $node, $this->flags))
             && !$this->bracketsDecideBesideLastByte && !$this->bracketsDecideBesideNonSpace) {
             return $child;
@@ -545,42 +545,12 @@ final class Modernizer extends AbstractNodeVisitor
             // Without "/u" a character is a byte: "é" is two.
             $node instanceof LiteralNode => 1 === ($this->utf ? mb_strlen($node->value, 'UTF-8') : \strlen($node->value)),
             // "(?i)" sets an option for what follows it and repeats nothing.
-            $node instanceof GroupNode => GroupType::InlineFlags !== $node->type || !self::isEmpty($node->child),
+            $node instanceof GroupNode => !FlagRewrites::setsOption($node),
             default => $node instanceof CharLiteralNode || $node instanceof CharTypeNode || $node instanceof DotNode
                 || $node instanceof CharClassNode || $node instanceof ExtendedCharClassNode || $node instanceof UnicodePropNode
                 || $node instanceof ControlCharNode || $node instanceof BackrefNode || $node instanceof SubroutineNode
                 || $node instanceof ConditionalNode || $node instanceof DefineNode || $node instanceof ScriptRunNode,
         };
-    }
-
-    /**
-     * Whether the node sets an option for what follows it in its group: a
-     * "(?i)" in it, or in a sequence or an alternative of it.
-     */
-    private static function setsOption(NodeInterface $node): bool
-    {
-        if ($node instanceof GroupNode) {
-            return GroupType::InlineFlags === $node->type && self::isEmpty($node->child);
-        }
-
-        $parts = match (true) {
-            $node instanceof SequenceNode => $node->children,
-            $node instanceof AlternationNode => $node->alternatives,
-            default => [],
-        };
-
-        foreach ($parts as $part) {
-            if (self::setsOption($part)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static function isEmpty(NodeInterface $node): bool
-    {
-        return ($node instanceof LiteralNode && '' === $node->value) || ($node instanceof SequenceNode && [] === $node->children);
     }
 
     private function codePoint(NodeInterface $node): ?int

@@ -404,12 +404,14 @@ final class Rewriter extends AbstractNodeVisitor
 
         // An alternation that leaves one alternative leaves a group that
         // changes nothing where no quantifier repeats it: "(?:a*|a*)b" is
-        // "a*b". A group written around a repeat stays as written.
+        // "a*b". A group written around a repeat stays as written, and so
+        // does one that ends the option set in it, "(?:(?i)a|(?i)a)b".
         if (
             GroupType::NonCapturing === $node->type
             && !$this->isInsideQuantifier
             && $node->child instanceof AlternationNode
             && ($optimizedChild instanceof QuantifierNode || $optimizedChild instanceof SequenceNode)
+            && !FlagRewrites::setsOption($optimizedChild)
         ) {
             $this->state->changed(self::GROUP_REMOVED);
 

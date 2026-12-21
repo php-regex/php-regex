@@ -212,11 +212,102 @@ final class DuplicateAlternativeTest extends TestCase
             'canonicalize' => false,
         ];
 
+        // The first sets the option, and the second is read under it.
+        yield 'an option at the start of both' => [
+            'pattern' => '/(?i)ab|(?i)ab/',
+            'optimized' => '/(?i)ab/',
+            'changes' => [Rewriter::DUPLICATE_ALTERNATIVE],
+        ];
+
         yield 'two classes of the same letters, merged' => [
             'pattern' => '/(?:[ab]|[ba])x/',
             'optimized' => '/[ab]x/',
             'changes' => [Rewriter::MERGED_CLASSES, Rewriter::GROUP_REMOVED],
             'canonicalize' => false,
+        ];
+    }
+
+    /**
+     * An option set in an alternative, "(?i)", holds for the alternatives
+     * after it, and in the group around it alone; "(*THEN)" goes on to the
+     * next alternative of its group, and past the group where it has one
+     * only. The rewriter reads both itself: the automata, which would refuse
+     * the whole rewrite, are off.
+     *
+     * Engine: PCRE2 10.40 to 10.50, with the JIT and with "(*NO_JIT)".
+     *
+     * @param string $naive   the pattern without the alternative or the group
+     * @param string $subject where the engine tells the two apart
+     */
+    #[Test]
+    #[DataProvider('provideAlternativesReadApart')]
+    public function test_an_alternative_read_otherwise_than_the_one_written_alike_stays(string $pattern, string $optimized, string $naive, string $subject): void
+    {
+        foreach (['', '(*NO_JIT)'] as $verb) {
+            $this->assertNotSame(
+                self::found('/'.$verb.substr($pattern, 1), $subject),
+                self::found('/'.$verb.substr($naive, 1), $subject),
+                'Oracle: '.$pattern.' and '.$naive.' read '.json_encode($subject).' apart.',
+            );
+            foreach ([$subject, ...self::SUBJECTS] as $read) {
+                $this->assertSame(
+                    self::found('/'.$verb.substr($pattern, 1), $read),
+                    self::found('/'.$verb.substr($optimized, 1), $read),
+                    'Oracle: '.$optimized.' finds what '.$pattern.' finds in '.json_encode($read).'.',
+                );
+            }
+        }
+
+        $this->assertSame($optimized, Regex::create()->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, optimized: string, naive: string, subject: string}>
+     */
+    public static function provideAlternativesReadApart(): iterable
+    {
+        yield 'an alternative past an option' => [
+            'pattern' => '/ab|b(?i)|ab/',
+            'optimized' => '/ab|b(?i)|ab/',
+            'naive' => '/ab|b(?i)/',
+            'subject' => 'AB',
+        ];
+
+        yield 'an option set after the first letter' => [
+            'pattern' => '/x(?:a(?i)|a(?i))b/',
+            'optimized' => '/x(?:a(?i)|a(?i))b/',
+            'naive' => '/x(?:a(?i))b/',
+            'subject' => 'xAb',
+        ];
+
+        // The group ends the option: "b" after it is read as written.
+        yield 'a group around an option' => [
+            'pattern' => '/(?:(?i)a|(?i)a)b/',
+            'optimized' => '/(?:(?i)a)b/',
+            'naive' => '/(?i)ab/',
+            'subject' => 'aB',
+        ];
+
+        yield 'an option set and taken back between the two' => [
+            'pattern' => '/(?i)ab|(?-i)x|(?i)ab|c/',
+            'optimized' => '/(?i)ab|(?-i)x|(?i)ab|c/',
+            'naive' => '/(?i)ab|(?-i)x|c/',
+            'subject' => 'C',
+        ];
+
+        // Both read under the option: the second goes.
+        yield 'two alternatives past an option' => [
+            'pattern' => '/ab|x(?i)|ab|ab/',
+            'optimized' => '/ab|x(?i)|ab/',
+            'naive' => '/ab|x(?i)/',
+            'subject' => 'AB',
+        ];
+
+        yield 'an alternative that goes on to the next' => [
+            'pattern' => '/b*(?:(*THEN)\b|(*THEN)\b)b/',
+            'optimized' => '/b*(?:(*THEN)\b|(*THEN)\b)b/',
+            'naive' => '/b*(*THEN)\bb/',
+            'subject' => 'bx',
         ];
     }
 

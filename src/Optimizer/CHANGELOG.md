@@ -24,6 +24,11 @@ CHANGELOG
    merged, and a member the merged class already holds is not written
    again: `(?:\d|\d)+` becomes `\d+`, no longer `[0-90-9]+`, and
    `[a]|[b]|[ab]` becomes `[ab]`.
+ * An alternative past an option an earlier one sets, `ab|b(?i)|ab`, reads
+   otherwise than the one written alike before it, and one that holds
+   `(*THEN)` goes on to the next: both stay, where the optimizer dropped
+   them with `verify_with_automata` off. So does the group that ends an
+   option, `(?:(?i)a|(?i)a)b` becoming `(?:(?i)a)b`.
  * `Optimizer::optimize()` takes, third, the flags the caller found the
    pattern does not read, as the linter's useless-flag rules judge them:
    each `i`, `m`, `s`, `x` or `D` given goes, and the pattern without them
