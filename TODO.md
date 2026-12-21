@@ -2,20 +2,6 @@
 
 ## Before the tag
 
-- **A proven ReDoS names the part its attack pumps, a spec first**: the
-  witness comes from the proof, the risky part and the hotspot offsets
-  from the heuristics, which name the first loop of the shape — or
-  nothing when they miss it (`s9e/TextFormatter`
-  `patchElementInspector.php:153`, `thephpleague/glide` `Size.php:119`).
-  The attack `"[\n]:! (" . "\n\\!" x n` on `KeepAChangelogParser.php:76`
-  pumps `\((?:[^()]|\\.)*\)`, and the report names `[^"]|\\.` at 31-39;
-  `"-" x n` on `recipe.php:508` pumps `(?:[\-–—]+|…)+`, and the report
-  names `^|\n|<p>`. The proof keeps no place in the pattern
-  (`ProofResult` holds the prefix, pump and suffix only): carry the offset
-  of the pumped loop up from the automaton, and let the heuristics speak
-  only without a proof. The ten or so generic lines under each proven
-  finding go with it.
-
 ## Found on the pull requests of 2026-12-21
 
 - **`/(?aW)\w/u` is not reported**: `ShorthandWithoutURule` stops under
@@ -44,6 +30,11 @@
   files lower it, and one that asserts before restoring it breaks under
   PHPUnit 10.5 once PHPUnit's own regex was compiled without the JIT
   (`RedosHeuristicShapesTest::steps()`, fixed in #550). Sweep the others.
+
+- **`regex analyze` prints two statuses for a proven ReDoS**: `Status: OK`,
+  then `Status: Exponential backtracking (proven)`, under `Mode:
+  THEORETICAL, Confidence: MEDIUM`, as analyze does not replay the attack.
+  Say one status, the proven one.
 
 ## Open questions
 
