@@ -20,15 +20,16 @@ use PHPRegex\Parser\Text\Bytes;
  * How PCRE2 compares two items that read one character each, where it
  * decides whether a repeat of the first gives nothing back before the
  * second (compare_opcodes() of pcre2_auto_possess.c, the same from 10.39 to
- * 10.49 for what is read here).
+ * 10.50 for what is read here, but for two refused properties of one kind).
  *
  * A character written alone is compared with the characters the other item
  * reads, and so is a class of characters below 256 with another such class
  * or with "\d", "\s", "\w". Two types of character, and two properties, are
  * looked up in tables that name a few pairs apart which share characters:
- * "\h" before "\S" (U+00A0), "\w" before "\p{Pc}" (the underscore), two
- * refused categories as "\P{L}" before "\P{N}". Any other pair shares a
- * character to PCRE2, whatever the two read.
+ * "\h" before "\S" (U+00A0), "\w" before "\p{Pc}" (the underscore), and up
+ * to 10.49 two refused categories as "\P{L}" before "\P{N}", which 10.50
+ * finds sharing a character (PcreFeature::RefusedPropertiesOfOneKindShareACharacter).
+ * Any other pair shares a character to PCRE2, whatever the two read.
  *
  * An item is named by how PCRE2 compiles it:
  *
@@ -105,8 +106,10 @@ final class PossessivePairs
     /**
      * How PCRE2 compares a repeat of $repeated with $next, the item after
      * it: one of the constants of this class.
+     *
+     * @param bool $refusedApart whether the release judged finds two refused properties of one kind apart where they differ, as PCRE2 up to 10.49 does
      */
-    public static function compare(string $repeated, string $next): int
+    public static function compare(string $repeated, string $next, bool $refusedApart = false): int
     {
         if ('u' === $repeated || 'u' === $next) {
             return self::UNREAD;
@@ -149,7 +152,7 @@ final class PossessivePairs
             return self::APART;
         }
 
-        return 'p' === $next[0] || 'P' === $next[0] ? self::properties($repeated, $next) : self::SHARED;
+        return 'p' === $next[0] || 'P' === $next[0] ? self::properties($repeated, $next, $refusedApart) : self::SHARED;
     }
 
     /**
@@ -197,17 +200,20 @@ final class PossessivePairs
 
     /**
      * Two properties (propposstab): each is "p" or "P", the letter of its
-     * kind, a colon, its value.
+     * kind, a colon, its value. Two refused ones of one kind that differ
+     * are apart up to 10.49 alone ($refusedApart).
      */
-    private static function properties(string $repeated, string $next): int
+    private static function properties(string $repeated, string $next, bool $refusedApart): int
     {
         $kinds = $repeated[1].$next[1];
         $same = $repeated[0] === $next[0];
         $equal = substr($repeated, 3) === substr($next, 3);
+        $bothRefused = $same && 'P' === $next[0];
         if (str_contains($kinds, 'O')) {
             // A script, a Bidi class or a binary property, not told apart:
-            // PCRE2 compares two scripts by their names, and nothing else.
-            return 'OO' === $kinds && !($equal && $same) ? self::UNREAD : self::SHARED;
+            // PCRE2 compares two scripts by their names, and nothing else;
+            // from 10.50 two refused ones share a character, whichever.
+            return 'OO' === $kinds && !($equal && $same) && ($refusedApart || !$bothRefused) ? self::UNREAD : self::SHARED;
         }
 
         $apart = match (true) {
@@ -216,8 +222,9 @@ final class PossessivePairs
             // Properties PCRE2 holds apart: where both are taken.
             \in_array($kinds, ['LS', 'AS', 'SL', 'SA', 'SW', 'WS'], true) => $same && 'p' === $next[0],
             // Two categories of one kind: apart where they differ and both
-            // are taken, or both refused, or where one is refused.
-            'GG' === $kinds, 'CC' === $kinds => $equal !== $same,
+            // are taken, or both refused up to 10.49, or where one is
+            // refused and they are the same.
+            'GG' === $kinds, 'CC' === $kinds => $equal !== $same && ($refusedApart || !$bothRefused),
             default => self::besideACategory($repeated, $next, $same),
         };
 

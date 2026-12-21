@@ -127,6 +127,9 @@ final class PcreMessageCodes
         'quantifier does not follow a repeatable item' => ['regex.quantifier.nothingToRepeat'],
         'number too big in {} quantifier' => ['regex.quantifier.tooBig'],
         'numbers out of order in {} quantifier' => ['regex.quantifier.invalidRange'],
+        // An assertion repeated 65535 times or more: PHP's 64 KiB of
+        // compiled code are exceeded, from 10.47 at the start of the pattern.
+        'regular expression is too large' => ['regex.pattern.tooLarge'],
 
         // Comments.
         'missing ) after (?# comment' => ['regex.comment.unclosed'],

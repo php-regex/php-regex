@@ -68,8 +68,8 @@ final class BracedEscapeOverflowTest extends TestCase
         yield 'octal past a byte before a digit that is no octal one' => ['pattern' => '/\o{4008/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 6];
         yield 'octal past a byte after leading zeros' => ['pattern' => '/\o{0000400/', 'php' => '8.4', 'release' => '10.47', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 10];
         yield 'octal past Unicode' => ['pattern' => '/\o{4000000000/u', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 13];
-        yield 'hex past a byte, no brace' => ['pattern' => '/\x{FFFF/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 7];
-        yield 'hex past a byte in a class, no brace' => ['pattern' => '/[\x{FFFF/', 'php' => '8.4', 'release' => '10.47', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 8];
+        yield 'hex past a byte, no brace' => ['pattern' => '/\x{FFFF/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 7];
+        yield 'hex past a byte in a class, no brace' => ['pattern' => '/[\x{FFFF/', 'php' => '8.4', 'release' => '10.47', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 8];
         yield 'hex past Unicode, no brace' => ['pattern' => '/\x{110000/u', 'php' => '8.4', 'release' => '10.48', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 9];
 
         // Spaces and tabs after the digits are read from PCRE2 10.43.
@@ -103,8 +103,8 @@ final class BracedEscapeOverflowTest extends TestCase
         yield 'space first in octal braces in a class, before PCRE2 10.43' => ['pattern' => '/[\o{ 41\d/u', 'php' => '8.3', 'release' => '10.42', 'code' => ErrorCode::OctalInvalidDigit, 'offset' => 4];
         yield 'space after the octal digits, before PCRE2 10.43' => ['pattern' => '/\o{400  x/u', 'php' => '8.0', 'release' => '10.35', 'code' => ErrorCode::OctalInvalidDigit, 'offset' => 6];
         yield 'space after the digits ending a range, before PCRE2 10.43' => ['pattern' => '/[a-\x{7  x/u', 'php' => '8.2', 'release' => '10.40', 'code' => ErrorCode::UnicodeInvalidDigit, 'offset' => 7];
-        yield 'hex past a byte before a space and a brace, before PCRE2 10.43' => ['pattern' => '/[\d\x{777 }/', 'php' => '8.2', 'release' => '10.40', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 9];
-        yield 'hex past a byte before its last digit, a space and a brace, before PCRE2 10.43' => ['pattern' => '/a\x{4007 }/', 'php' => '8.3', 'release' => '10.42', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 8];
+        yield 'hex past a byte before a space and a brace, before PCRE2 10.43' => ['pattern' => '/[\d\x{777 }/', 'php' => '8.2', 'release' => '10.40', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 9];
+        yield 'hex past a byte before its last digit, a space and a brace, before PCRE2 10.43' => ['pattern' => '/a\x{4007 }/', 'php' => '8.3', 'release' => '10.42', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 8];
         yield 'octal past a byte before a space and a brace, before PCRE2 10.43' => ['pattern' => '/\o{400 }/', 'php' => '8.2', 'release' => '10.40', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 6];
 
         // Closed, padded: the spaces are read only after the last digit
@@ -113,7 +113,7 @@ final class BracedEscapeOverflowTest extends TestCase
         yield 'octal past a byte before its last digit, padded and closed' => ['pattern' => '/\o{4007 }/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 7];
         yield 'hex past a byte before its last digit, padded and closed' => ['pattern' => '/\x{110000 }/', 'php' => '8.4', 'release' => '10.47', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 9];
         yield 'hex past Unicode before its last digit, padded and closed' => ['pattern' => '/\x{ 4000000000 }/u', 'php' => '8.5', 'release' => '10.49', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 14];
-        yield 'hex past a byte, padded and closed' => ['pattern' => '/\x{FFFF }/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 7];
+        yield 'hex past a byte, padded and closed' => ['pattern' => '/\x{FFFF }/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 7];
         yield 'octal past Unicode, padded and closed' => ['pattern' => '/\o{ 4000000000 }/u', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 14];
         yield 'octal past a byte on its last digit, padded and closed' => ['pattern' => '/\o{400 }/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 7];
         yield 'octal past a byte before a space ending the pattern, PCRE2 10.43' => ['pattern' => '/\o{400 /', 'php' => '8.4', 'release' => '10.43', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 7];

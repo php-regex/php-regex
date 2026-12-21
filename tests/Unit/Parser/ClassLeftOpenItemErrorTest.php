@@ -51,15 +51,15 @@ final class ClassLeftOpenItemErrorTest extends TestCase
     public static function provideRefusals(): iterable
     {
         foreach ([['8.0', '10.35'], ['8.2', '10.40'], ['8.4', '10.44'], ['8.4', '10.45'], ['8.4', '10.47'], ['8.5', '10.49']] as [$php, $release]) {
-            yield \sprintf('code point past a byte, PCRE2 %s', $release) => ['pattern' => '/[\x{100}/', 'php' => $php, 'release' => $release, 'code' => ErrorCode::OctalOutOfRange, 'offset' => 7];
+            yield \sprintf('code point past a byte, PCRE2 %s', $release) => ['pattern' => '/[\x{100}/', 'php' => $php, 'release' => $release, 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 7];
         }
 
-        yield 'code point past a byte under X, PCRE2 10.32' => ['pattern' => '/[\x{100}/X', 'php' => '7.3', 'release' => '10.32', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 7];
-        yield 'code point past a byte after a member' => ['pattern' => '/[a\x{100}/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 8];
-        yield 'code point past a byte before a member' => ['pattern' => '/[\x{100}a/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 7];
-        yield 'code point past a byte ending a range' => ['pattern' => '/[a-\x{100}/', 'php' => '8.2', 'release' => '10.40', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 9];
-        yield 'code point past a byte starting a range' => ['pattern' => '/[\x{100}-a/', 'php' => '8.4', 'release' => '10.47', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 7];
-        yield 'code point past a byte ending a range from a type, PCRE2 10.45' => ['pattern' => '/[\w-\x{100}/', 'php' => '8.4', 'release' => '10.45', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 10];
+        yield 'code point past a byte under X, PCRE2 10.32' => ['pattern' => '/[\x{100}/X', 'php' => '7.3', 'release' => '10.32', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 7];
+        yield 'code point past a byte after a member' => ['pattern' => '/[a\x{100}/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 8];
+        yield 'code point past a byte before a member' => ['pattern' => '/[\x{100}a/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 7];
+        yield 'code point past a byte ending a range' => ['pattern' => '/[a-\x{100}/', 'php' => '8.2', 'release' => '10.40', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 9];
+        yield 'code point past a byte starting a range' => ['pattern' => '/[\x{100}-a/', 'php' => '8.4', 'release' => '10.47', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 7];
+        yield 'code point past a byte ending a range from a type, PCRE2 10.45' => ['pattern' => '/[\w-\x{100}/', 'php' => '8.4', 'release' => '10.45', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 10];
         yield 'braced octal past a byte' => ['pattern' => '/[\o{400}/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 7];
         yield 'braced octal past a byte ending a range' => ['pattern' => '/[a-\o{400}/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 9];
         yield 'code point past Unicode' => ['pattern' => '/[\x{110000}/u', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 10];
@@ -71,7 +71,7 @@ final class ClassLeftOpenItemErrorTest extends TestCase
         yield 'unknown POSIX class, PCRE2 10.45' => ['pattern' => '/[[:foo:]/', 'php' => '8.4', 'release' => '10.45', 'code' => ErrorCode::PosixInvalid, 'offset' => 8];
         yield 'unknown POSIX class before a member' => ['pattern' => '/[[:foo:]a/', 'php' => '8.4', 'release' => '10.47', 'code' => ErrorCode::PosixInvalid, 'offset' => 8];
         yield 'unknown POSIX class after a member' => ['pattern' => '/[a[:foo:]/', 'php' => '8.2', 'release' => '10.40', 'code' => ErrorCode::PosixInvalid, 'offset' => 4];
-        yield 'code point past a byte after a closed class' => ['pattern' => '/[a][\x{100}/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 10];
+        yield 'code point past a byte after a closed class' => ['pattern' => '/[a][\x{100}/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 10];
         yield 'unknown negated POSIX class' => ['pattern' => '/[[:^foo:]/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::PosixInvalid, 'offset' => 4];
 
         // A "\c" PCRE refuses after the item, at the end of the pattern or
@@ -89,7 +89,7 @@ final class ClassLeftOpenItemErrorTest extends TestCase
         yield 'reversed range before a \c ending the pattern, PCRE2 10.47' => ['pattern' => '/[z-a\c/', 'php' => '8.5', 'release' => '10.49', 'code' => ErrorCode::RangeReversed, 'offset' => 4];
         yield 'reversed range before a \c ending the pattern under X, PCRE2 10.32' => ['pattern' => '/[z-a\c/X', 'php' => '7.3', 'release' => '10.32', 'code' => ErrorCode::RangeReversed, 'offset' => 3];
         yield 'reversed range before a \c and a character past ASCII' => ['pattern' => '/[z-a\cé]/', 'php' => '8.4', 'release' => '10.47', 'code' => ErrorCode::RangeReversed, 'offset' => 4];
-        yield 'code point past a byte before a \c ending the pattern' => ['pattern' => '/[\x{100}\c/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 7];
+        yield 'code point past a byte before a \c ending the pattern' => ['pattern' => '/[\x{100}\c/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 7];
         yield 'unknown POSIX class in a class closed before a \c ending the pattern' => ['pattern' => '/[[:foo:]]\c/', 'php' => '8.4', 'release' => '10.45', 'code' => ErrorCode::PosixInvalid, 'offset' => 8];
         yield 'a \c ending the pattern after a class closed' => ['pattern' => '/[a]\c/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::ControlCharInvalid, 'offset' => 5];
     }

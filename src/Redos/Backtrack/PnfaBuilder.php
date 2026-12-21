@@ -389,6 +389,14 @@ final class PnfaBuilder
      */
     private readonly bool $autoPossesses;
 
+    /**
+     * Whether the release judged, the running one where no target is named,
+     * finds two refused properties of one kind apart where they differ, as
+     * up to 10.49 (PossessivePairs::compare()); read at the first pair
+     * compared.
+     */
+    private ?bool $refusedApart = null;
+
     private readonly bool $unicode;
 
     private readonly bool $dollarEndOnly;
@@ -1206,7 +1214,7 @@ final class PnfaBuilder
      */
     private function pair(array $repeat, string $name, NodeInterface $item, int $flags): int
     {
-        $verdict = PossessivePairs::compare($repeat[0], $name);
+        $verdict = PossessivePairs::compare($repeat[0], $name, $this->refusedApart ??= !($this->target ?? PcreTarget::runtime())->supports(PcreFeature::RefusedPropertiesOfOneKindShareACharacter));
         if (PossessivePairs::SHARED === $verdict) {
             return self::PAIR_SHARED;
         }

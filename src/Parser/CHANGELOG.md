@@ -89,6 +89,15 @@ CHANGELOG
    error, for a pattern refused either way (`ErrorOffsetPastTheFault`,
    `TooLargeAtPatternStart`, ...), are internal: a minor release may merge
    or remove one.
+ * PCRE2 10.50 is a release a target may name, and two of its changes are
+   cases of `PcreFeature`: `RefusedPropertiesOfOneKindShareACharacter`
+   (`/\P{L}+\P{N}/u` finds `!!`, where up to 10.49 the repeat was made
+   possessive and found nothing) and `ReturnedGroupsCountedWhereSet` (the
+   interpreter counts a group a call returns only where it is set:
+   `/(*NO_JIT)(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/` writes `['a']` on `a`,
+   where 10.47 to 10.49 write `[0 => 'a', 1 => '', 'r' => '', 2 => '']`).
+   Judged for 10.50, the capture shape of such a call holds no
+   `writtenUnset` group.
  * `PcreFeature::AtomicGroupLeftOnceABranchMatched` (10.44): the JIT leaves
    an atomic group once a branch of it matched, and `/(?>b*+..+|)b/` finds
    nothing in `bbaa`, where the JIT of 10.39 to 10.42 entered the empty
@@ -105,6 +114,13 @@ CHANGELOG
    its bound), as the interpreter does: the search of
    `/a.*+x/s` on 2,000 then 8,000 `a` and an `x` takes 0.68 then 10.7 ms
    with the JIT of 10.33, 0.02 then 0.08 ms with that of 10.34.
+ * `PcreFeature::JitCompilesNonAtomicAssertions` (10.35) and
+   `PcreFeature::JitCompilesCutVerbsInNonAtomicAssertions` (10.45): the JIT
+   of 10.34 compiles no non-atomic assertion, and that of 10.35 to 10.44
+   none that holds `(*COMMIT)`, `(*PRUNE)`, `(*SKIP)` or a named
+   `(*THEN:NAME)`. It reports a failed allocation, and PHP warns
+   `Allocation of JIT memory failed` and turns its JIT off for every
+   pattern it compiles after that one.
  * `Analysis\GroupNumbering::getWrittenGroupCount()` counts the capturing
    groups as written, not PCRE2's capture count: `/(?|(a)|(b))/` writes two,
    PCRE2 counts one, `$maxGroupNumber`.
@@ -316,10 +332,18 @@ CHANGELOG
  * `max_nesting_depth` is 512 by default, where it was 1024: PCRE refuses
    parentheses nested past 250, which the parser reads in 251 levels, and
    some 800 levels end PHP on a C stack of 1 MB.
+ * A `\x{...}` past `\xFF` without UTF-8 mode is reported as
+   `regex.unicode.outOfRange`, as one past U+10FFFF is: `/\x{100}/` was
+   `regex.octal.outOfRange`, which stays for the octal escapes, `/\o{400}/`
+   and `/\400/`.
  * `\C` under a leading `(*UTF)` or `(*UTF8)` is refused for every PHP, as
    under the `u` flag (`regex.escape.singleByteInUtf`, at the `\C`): PHP
    8.4.29, 8.5.14 and 8.6.1 refuse it once compiled (GH-25452), and earlier
-   releases, which run it, can crash matching it.
+   releases, which run it, can crash matching it. Any error PCRE meets is
+   reported first, as PHP does: `/(*UTF)\C(/` is refused for the group left
+   open, at offset 9. In a lookbehind it is refused where the measure meets
+   it, through a call too: `/(*UTF)(?<=a+\C)/` is a lookbehind of no bound,
+   and `/(*UTF)(\C)(?<=(?1))/` is refused at the lookbehind, offset 10.
  * The build that runs, its PHP patch release included, is asked, once per
    process, two facts its release does not name: whether it carries the
    size-limit fix PCRE2 gives the distributors of 10.39 to 10.47, which

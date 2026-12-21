@@ -65,7 +65,7 @@ final class ClassEscapeStartingRangeTest extends TestCase
         yield 'from a POSIX class' => ['pattern' => '/[[:alpha:]-\p{Foo}]/', 'php' => '8.4', 'release' => '10.47', 'code' => ErrorCode::UnicodePropertyInvalid, 'offset' => 18];
         yield 'after an empty quote' => ['pattern' => '/[\w-\E\p{Foo}]/', 'php' => '8.4', 'release' => '10.45', 'code' => ErrorCode::UnicodePropertyInvalid, 'offset' => 13];
         yield 'after an empty quoted run' => ['pattern' => '/[\w-\Q\E\p]/', 'php' => '8.4', 'release' => '10.47', 'code' => ErrorCode::UnicodePropertyMalformed, 'offset' => 11];
-        yield 'code point past a byte' => ['pattern' => '/[\w-\x{100}]/', 'php' => '8.4', 'release' => '10.45', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 10];
+        yield 'code point past a byte' => ['pattern' => '/[\w-\x{100}]/', 'php' => '8.4', 'release' => '10.45', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 10];
         yield 'code point past Unicode' => ['pattern' => '/[\w-\x{110000}]/u', 'php' => '8.4', 'release' => '10.48', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 13];
         yield 'hex escape with no digits' => ['pattern' => '/[\w-\x]/', 'php' => '8.4', 'release' => '10.45', 'code' => ErrorCode::EscapeDigitsMissing, 'offset' => 6];
         yield 'non-hex character' => ['pattern' => '/[\w-\x{zz}]/', 'php' => '8.4', 'release' => '10.46', 'code' => ErrorCode::UnicodeInvalidDigit, 'offset' => 7];

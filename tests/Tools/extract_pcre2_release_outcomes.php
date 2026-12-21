@@ -13,13 +13,13 @@ declare(strict_types=1);
 
 /*
  * Writes tests/Fixtures/Pcre2/release-outcomes.json: the compilation cases
- * of every PCRE2 release's own test suite, 10.32 to 10.49, on which the
+ * of every PCRE2 release's own test suite, 10.32 to 10.50, on which the
  * releases do not all agree, with what each release does with them.
  *
  * Usage:
  *   php tests/Tools/extract_pcre2_release_outcomes.php --releases-dir=<dir> [--check] [--compare=<dir>] [<output-file>]
  *
- * <dir> holds one directory per release, pcre2-10.32 to pcre2-10.49, each
+ * <dir> holds one directory per release, pcre2-10.32 to pcre2-10.50, each
  * the release tarball extracted and built ("./configure --disable-shared
  * --enable-unicode && make pcre2test"), so that it holds pcre2test and the
  * release's testdata. Each pcre2test must report its release and the build
@@ -63,7 +63,7 @@ foreach (\is_array($arguments) ? \array_slice($arguments, 1) : [] as $argument) 
 }
 
 if (null === $releasesDir || !is_dir($releasesDir)) {
-    fwrite(\STDERR, 'Pass --releases-dir=<dir>, the directory holding pcre2-10.32 to pcre2-10.49, each built (see tests/Fixtures/Pcre2/README.md).'.\PHP_EOL);
+    fwrite(\STDERR, 'Pass --releases-dir=<dir>, the directory holding pcre2-10.32 to pcre2-10.50, each built (see tests/Fixtures/Pcre2/README.md).'.\PHP_EOL);
 
     exit(1);
 }

@@ -33,7 +33,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * What the confirmed mode makes of a search-cost witness: the step replay
  * in the interpreter. The JIT is not measured: a pattern under the JIT can
- * crash PHP (PCRE2 10.40 to 10.49), so the replay runs it through the
+ * crash PHP (PCRE2 10.40 to 10.50), so the replay runs it through the
  * engine, which never turns the JIT on.
  *
  * Oracle: PHP 8.4.26, PCRE2 10.49.
@@ -517,7 +517,7 @@ final class RedosSearchCostReplayTest extends TestCase
      * With the JIT on, confirmed mode still never runs the pattern under it:
      * the JIT runs out of its stack on /(a|b)+c/ over "a"x8000."!c" ("JIT
      * stack limit exhausted"), and some pattern and subject pairs crash PHP
-     * under it (PCRE2 10.40 to 10.49). The replay calls no preg function of
+     * under it (PCRE2 10.40 to 10.50). The replay calls no preg function of
      * its own, so every run goes through the engine and its "(*NO_JIT)".
      */
     #[Test]

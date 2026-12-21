@@ -73,7 +73,7 @@ final class LookbehindLength
      * The length of each group measured, by node, with the groups its
      * measure called.
      *
-     * @var array<int, array{length: LengthRange, calls: array<int, true>, unfixed: bool, tooLong: int|null}>
+     * @var array<int, array{length: LengthRange, calls: array<int, true>, unfixed: bool, tooLong: int|null, singleByte: bool}>
      */
     private array $measuredGroups = [];
     /**
@@ -109,6 +109,11 @@ final class LookbehindLength
      */
     private ?int $tooLong = null;
     /**
+     * Whether the measure in progress ended on a "\C" in UTF-8 mode, which
+     * PCRE refuses where it meets it: it would split a character.
+     */
+    private bool $singleByte = false;
+    /**
      * The longest branch measured to its end, of a lookbehind or of a group
      * one holds or calls.
      */
@@ -116,9 +121,6 @@ final class LookbehindLength
     /**
      */
     private GroupIndex $groups;
-    /**
-     */
-    private bool $unicode;
     // A safety ceiling shared by all calls on this instance, including size
     // estimation without LookbehindChecks. This counts branch wrappers too;
     // the validator separately enforces PCRE's exact 2,001-branch limit.
@@ -159,6 +161,9 @@ final class LookbehindLength
             GroupType::ScanSubstring(),
         ];
     }
+    /**
+     */
+    private bool $unicode;
     /**
      */
     private bool $variableLength;
@@ -272,26 +277,27 @@ final class LookbehindLength
     /**
      * The length range of one branch of a lookbehind, whether the measure
      * ended on an item of no fixed length, which the PCRE2 judged (up to
-     * 10.42) refuses whatever the range, and the length the branch reached
-     * past 65535 where the measure ended on it, null where it did not.
+     * 10.42) refuses whatever the range, the length the branch reached past
+     * 65535 where the measure ended on it, null where it did not, and
+     * whether the measure ended on a "\C" in UTF-8 mode.
      *
      * @param array<int, true> $expanding the groups being measured, by node
      *
-     * @return array{0: LengthRange, 1: bool, 2: int|null}
+     * @return array{0: LengthRange, 1: bool, 2: int|null, 3: bool}
      *
      * @phpstan-impure
      */
     public function branch(NodeInterface $branch, array $expanding = []): array
     {
-        [$unfixed, $tooLong] = [$this->unfixed, $this->tooLong];
-        [$this->unfixed, $this->tooLong] = [false, null];
+        [$unfixed, $tooLong, $singleByte] = [$this->unfixed, $this->tooLong, $this->singleByte];
+        [$this->unfixed, $this->tooLong, $this->singleByte] = [false, null, false];
 
         try {
             $length = $this->branchOf($branch, $expanding);
 
-            return [$length, $this->unfixed, $this->tooLong];
+            return [$length, $this->unfixed, $this->tooLong, $this->singleByte];
         } finally {
-            [$this->unfixed, $this->tooLong] = [$unfixed, $tooLong];
+            [$this->unfixed, $this->tooLong, $this->singleByte] = [$unfixed, $tooLong, $singleByte];
         }
     }
 
@@ -540,6 +546,14 @@ final class LookbehindLength
             return [0, null];
         }
 
+        // "\C" in UTF-8 mode would split a character: PCRE refuses it where
+        // the measure meets it, and measures nothing past it.
+        if ($node instanceof CharTypeNode && 'C' === $node->value && $this->unicode) {
+            $this->singleByte = true;
+
+            return [0, null];
+        }
+
         if ($node instanceof SubroutineNode || $node instanceof BackrefNode) {
             return $this->referencedGroupLength($node, $expanding);
         }
@@ -592,6 +606,7 @@ final class LookbehindLength
             $this->called += $measured['calls'];
             $this->unfixed = $this->unfixed || $measured['unfixed'];
             $this->tooLong ??= $measured['tooLong'];
+            $this->singleByte = $this->singleByte || $measured['singleByte'];
 
             return $measured['length'];
         }
@@ -604,7 +619,7 @@ final class LookbehindLength
         $length = $this->branchOf($group->child, $expanding + [$id => true]);
 
         if (!$this->groups->hasBranchReset() && $recursions === $this->recursions) {
-            $this->measuredGroups[$id] = ['length' => $length, 'calls' => $this->called, 'unfixed' => $this->unfixed, 'tooLong' => $this->tooLong];
+            $this->measuredGroups[$id] = ['length' => $length, 'calls' => $this->called, 'unfixed' => $this->unfixed, 'tooLong' => $this->tooLong, 'singleByte' => $this->singleByte];
         }
         $this->called += $calledAround;
 

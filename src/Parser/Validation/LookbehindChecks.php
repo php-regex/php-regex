@@ -208,7 +208,7 @@ final class LookbehindChecks
         try {
             foreach ($branches as $branch) {
                 $this->countMeasures(1);
-                [$length, $unfixed, $tooLong] = $this->length->branch($branch, $measuring);
+                [$length, $unfixed, $tooLong, $singleByte] = $this->length->branch($branch, $measuring);
                 $lengths[] = $length;
 
                 // PCRE adds each item to the branch before the repeat after
@@ -225,6 +225,15 @@ final class LookbehindChecks
                 // PCRE stops at the first branch it cannot bound, met in
                 // order: a nested lookbehind before it was judged first.
                 if (null === $length[1]) {
+                    // "\C" in UTF-8 mode, met before any item of no bound.
+                    if ($singleByte) {
+                        $this->raise(
+                            '\C is not allowed in a lookbehind in UTF-8 mode: the length of the lookbehind would not be known.',
+                            $this->errorPosition($node),
+                            ErrorCode::EscapeSingleByteInUtf,
+                        );
+                    }
+
                     // "\X" matches a whole grapheme cluster, of no bounded length.
                     if ($this->containsGraphemeCluster($branch)) {
                         $this->raise(

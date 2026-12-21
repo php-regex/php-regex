@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
@@ -70,9 +71,36 @@ final class RewriteWhereACallRunsARepeatTest extends TestCase
         yield 'an optional assertion in the part a call runs' => ['pattern' => '/(a+(?=a)?b)c(?1)d/', 'id' => 'regex.lint.quantifier.assertion', 'rules' => [], 'rewrite' => '/(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
         yield 'an optional assertion before the part a call runs' => ['pattern' => '/(?=a)?(a+b)c(?1)d/', 'id' => 'regex.lint.quantifier.assertion', 'rules' => [], 'rewrite' => '/(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
         yield 'two repeats of one character in the part a call runs' => ['pattern' => '/(a*a+b)c(?1)d/', 'id' => 'regex.lint.quantifier.concatenation', 'rules' => [], 'rewrite' => '/(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
-        yield 'two repeats at the end of a pattern that calls itself whole' => ['pattern' => '/x(?R)c|a[a-c]+(?:b)?/', 'id' => 'regex.lint.quantifier.concatenation', 'rules' => [], 'rewrite' => '/x(?R)c|a[a-c]+/', 'subject' => 'xaaca'];
         yield 'a dot or a newline in the part a call runs' => ['pattern' => '/(a++(?:.|\n))c(?1)d/', 'id' => 'regex.lint.alternation.dotNewline', 'rules' => [], 'rewrite' => '/(a++[\s\S])c(?1)d/', 'subject' => 'abcabcabd'];
         yield 'a lazy repeat before the part a call runs' => ['pattern' => '/b*?(a*b)c(?1)d/', 'id' => 'regex.lint.quantifier.uselessLazy', 'rules' => ['quantifier.uselessLazy' => true], 'rewrite' => '/b*(a*b)c(?1)d/', 'subject' => 'abcabcabd'];
+    }
+
+    /**
+     * In a pattern that calls itself whole, PCRE2 up to 10.49 makes a repeat
+     * at its end possessive with the JIT: "/x(?R)c|a[a-c]+/" and
+     * "/x(?R)c|a[a-c]+(?:b)?/" write differently on "xaaca". From 10.50 the
+     * repeat is left as written (PCRE2#1034), and both write the same. The
+     * rewrite is not offered on any release.
+     */
+    #[Test]
+    public function test_a_rewrite_at_the_end_of_a_pattern_that_calls_itself_whole_is_not_reported(): void
+    {
+        $pattern = '/x(?R)c|a[a-c]+(?:b)?/';
+        $rewrite = '/x(?R)c|a[a-c]+/';
+        $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), 'xaaca'), preg_match(PcreInterpreter::pattern($rewrite), 'xaaca')], 'Oracle, interpreter: each finds a match.');
+
+        if (self::runsTheJit()) {
+            if (PcreTarget::runtime()->pcreAtLeast('10.50')) {
+                $this->assertSame(JitInAFreshProcess::matches($pattern, 'xaaca'), JitInAFreshProcess::matches($rewrite, 'xaaca'), 'Oracle, JIT of PCRE2 10.50: the two write the same.');
+            } else {
+                $this->assertNotSame(JitInAFreshProcess::matches($pattern, 'xaaca'), JitInAFreshProcess::matches($rewrite, 'xaaca'), 'Oracle, JIT up to PCRE2 10.49: the two write the same.');
+            }
+        }
+
+        $this->assertSame([], self::findings($pattern, 'regex.lint.quantifier.concatenation', []));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($rewrite);
     }
 
     /**

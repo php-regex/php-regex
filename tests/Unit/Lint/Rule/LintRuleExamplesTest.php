@@ -54,6 +54,7 @@ final class LintRuleExamplesTest extends TestCase
         'regex.lint.charclass.suspiciousPipe' => ['/[foo|bar]/', '/foo|bar/'],
         'regex.lint.charclass.suspiciousRange' => ['/[a-Z]/', '/[a-z]/'],
         'regex.lint.compat.jitCrash' => ['/(a(?R(1)))*+b/', '/(*NO_JIT)(a(?R(1)))*+b/'],
+        'regex.lint.compat.jitUnsupported' => ['/(*napla:a(*ACCEPT))b/', '/(*NO_JIT)(*napla:a(*ACCEPT))b/'],
         'regex.lint.dotstar.nested' => ['/(?:.*)*/', '/.*/'],
         'regex.lint.escape.suspicious' => ['/\x{110000}/u', '/\x{10FFFF}/u'],
         'regex.lint.flag.override' => ['/(?-i)x/i', '/(?i)x/'],

@@ -57,6 +57,12 @@ final class SelfUpdater
      */
     public function run(Output $output, bool $force = false): void
     {
+        // A PHP that does not load the phar extension runs no phar, and
+        // could neither check nor install the one downloaded.
+        if (!class_exists(\Phar::class, false)) {
+            throw new CliException('Self-update is only supported for phar installs: this PHP does not load the phar extension.');
+        }
+
         $pharPath = $this->pharPath ?? \Phar::running(false);
         $this->validatePharPath($pharPath);
 

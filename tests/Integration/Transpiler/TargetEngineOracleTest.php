@@ -87,7 +87,7 @@ final class TargetEngineOracleTest extends TestCase
         $run = (new DifferentialRun($target, $engine, self::$corpus, self::$patterns, new TranspileOptions(pythonVersion: $pythonVersion, rustRegexVersion: $rustRegexVersion)))->run();
 
         $summary = \sprintf(
-            '%d patterns, %d transpiled, %d refused, %d warned of a repeat PCRE2 makes possessive; %d comparisons, %d differ; %d patterns unanswered by %s; %d subjects left out for a Unicode table of another version, %d for a match inside a surrogate pair, %d for a newline that ends them under a pattern warned of reading it otherwise, %d for a class PCRE2 %s compiles without some of its characters.',
+            '%d patterns, %d transpiled, %d refused, %d warned of a repeat PCRE2 makes possessive; %d comparisons, %d differ; %d patterns unanswered by %s; %d subjects left out for a Unicode table of another version (PCRE2 %s, Unicode %s; %s, Unicode %s), %d for a match inside a surrogate pair, %d for a newline that ends them under a pattern warned of reading it otherwise, %d for a class PCRE2 %s compiles without some of its characters.',
             $run->checked,
             $run->transpiled,
             $run->refused,
@@ -97,6 +97,10 @@ final class TargetEngineOracleTest extends TestCase
             $run->timedOut,
             $engine->name,
             $run->tableSkews,
+            \PCRE_VERSION,
+            $run->pcreUnicode ?? 'unknown',
+            $engine->name,
+            $run->engineUnicode ?? 'unknown',
             $run->insidePairs,
             $run->finalNewlines,
             $run->classDefects,

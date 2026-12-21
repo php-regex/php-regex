@@ -419,6 +419,26 @@ enum PcreFeature
     case JitSizesAGroupACallReturns;
 
     /**
+     * Two refused properties of one kind that differ, as "\P{L}" and "\P{N}", share a character when a repeat of the first is compared with the second: "/\P{L}+\P{N}/u" finds "!!", where up to 10.49 the repeat was made possessive and found nothing.
+     */
+    case RefusedPropertiesOfOneKindShareACharacter;
+
+    /**
+     * The interpreter counts a group a call returns only where it is set, as the JIT does: "/(*NO_JIT)(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/" writes ["a"] on "a", where 10.47 to 10.49 write [0 => "a", 1 => "", "r" => "", 2 => ""].
+     */
+    case ReturnedGroupsCountedWhereSet;
+
+    /**
+     * The JIT compiles a non-atomic assertion, which 10.34 left to the interpreter, PHP warning that the JIT failed to allocate memory.
+     */
+    case JitCompilesNonAtomicAssertions;
+
+    /**
+     * The JIT compiles "(*COMMIT)", "(*PRUNE)", "(*SKIP)" and a named "(*THEN:NAME)" inside a non-atomic assertion, and names a feature it does not support as such; 10.35 to 10.44 refused them as a failed allocation, on which PHP turns its JIT off.
+     */
+    case JitCompilesCutVerbsInNonAtomicAssertions;
+
+    /**
      * The PCRE2 release the behaviour arrived in, as "10.45".
      */
     public function release(): string
@@ -442,7 +462,8 @@ enum PcreFeature
             self::GroupHoldingItsOwnReferenceBacktracks,
             self::RepeatedAssertionKeepsItsCount,
             self::UcpFoldsPastAsciiWithoutUtf,
-            self::DefineSkippedInLookbehind => '10.35',
+            self::DefineSkippedInLookbehind,
+            self::JitCompilesNonAtomicAssertions => '10.35',
             self::LargeOpenCountIsText,
             self::OverflowingBackslashNumberIsOctal => '10.37',
             self::LoosePropertyNames => '10.40',
@@ -476,7 +497,8 @@ enum PcreFeature
             self::CaselessReferenceHoldsItsCaseRules,
             self::CaselessCasePropertiesMatchCasedLetters,
             self::AssertedFirstCharacterCheckedAgainstRequired,
-            self::UnicodeSixteenTables => '10.45',
+            self::UnicodeSixteenTables,
+            self::JitCompilesCutVerbsInNonAtomicAssertions => '10.45',
             self::VersionConditionWholeNumbers,
             self::CallsReturnCaptureGroups,
             self::GroupListErrors,
@@ -494,7 +516,9 @@ enum PcreFeature
             self::ExtendedClassBesideLookbehindCompiles,
             self::TooLargeAtGroupEndReportedAtPatternEnd,
             self::PossessiveReferenceRepeatedInPlace => '10.48',
-            self::JitSizesAGroupACallReturns => '10.50',
+            self::JitSizesAGroupACallReturns,
+            self::RefusedPropertiesOfOneKindShareACharacter,
+            self::ReturnedGroupsCountedWhereSet => '10.50',
         };
     }
 }
