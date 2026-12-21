@@ -449,8 +449,14 @@ CHANGELOG
    an attempt's start, no `^`, `\A`, `\b`, `\B` nor lookbehind, runs that
    loop from the offset as from the start: `/(?:a+\d)?/`, whose loop from
    offset 1 was proven safe, is reported with the cost of the loop from
-   the start, its witness led by a character the offset is past.
-   `callsFromTheStart()` takes the offset the loop starts at.
+   the start, its witness led by a character the offset is past. What a
+   lookaround's body reads at each call from the offset is read with each
+   body in place, its witness standing on the replay alone:
+   `/\G(?!\A)(?!a+b)a/`, which fails at once from the start and was proven
+   safe from offset 1 (1.1 then 16 ms on 2,000 then 8,000 `a` after a `!`,
+   with `pcre.jit=0`), goes unread in theoretical mode and is reported in
+   confirmed mode. `callsFromTheStart()` takes the offset the loop starts
+   at.
  * A call past the first is read exactly where the first call matches a
    word of one character to eight, every way it may succeed ending after
    that word: the next call starts there, and the witness leads with the

@@ -694,6 +694,36 @@ final class SearchCostProver
                 }
             }
 
+            // The body of a lookaround runs at each call of that loop too:
+            // read in place, after every kind of character, as the loop
+            // from the start reads it, "(?!a+b)" in "\G(?!\A)(?!a+b)a"
+            // reads the rest of the run at each call from offset 1, where
+            // the loop from the start fails at once. That is not the way
+            // the engine goes: the witness stands on its replay alone.
+            if ($fromOffset && $everyMatch && null === $found && [] !== $pnfa->marks) {
+                $pnfa = (new PnfaBuilder($regex, $budget, self::MAX_MATCH_WORDS, $target, true, true))->build()[0];
+                $reading = new ItemAutomaton($pnfa, $budget, $pnfa->looksBehindStart ? self::CONTEXTS : [ItemAutomaton::CONTEXT_START]);
+                $readingStarts = self::starts($reading, $first, $unicode);
+                foreach (self::leadsAfter($reading, true) as [$lead, $characters]) {
+                    $retry = null === $refused ? null : $this->retryWitness($reading, $budget, $required, $lineStart ? $lineEnds : null, $afterReturn, $jumps, $pnfa->readsFinalNewline, $refused, $readingStarts, true, $tied, $capped, $lead);
+                    $witness = $retry ?? $this->shortMatches($reading, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $readingStarts, !$tied, $capped, false, $lead);
+                    if (null !== $witness) {
+                        $found = ['prefix' => [array_key_first($characters), ...$witness['prefix']], 'run' => $witness['run'], 'breakers' => $witness['breakers'], 'exact' => false];
+                        $cause = null === $retry ? SearchCostCause::ShortMatch : SearchCostCause::EmptyMatchRetry;
+                        $exact = false;
+
+                        break;
+                    }
+                }
+
+                // The replay counts what the body's repeats read too.
+                foreach ($pnfa->sets as $state => $set) {
+                    if (Pnfa::CHAR === $pnfa->kinds[$state]) {
+                        $sets[$pnfa->offsets[$state] ?? 0] ??= $set;
+                    }
+                }
+            }
+
             // The loop of a lazy Strings::matchAll() is not read so: behind a
             // lookaround, where it finds no witness, its search goes unread.
             $capped = $capped || ($matchLoop && null === $found && [] !== $pnfa->marks);

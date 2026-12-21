@@ -750,6 +750,9 @@ final class RedosEveryMatchLaterCallsTest extends TestCase
         yield 'a retry past a negative lookbehind of the start' => ['pattern' => '/\G(?<!^)(?:a+\d)?/', 'cause' => SearchCostCause::EmptyMatchRetry, 'run' => 'a', 'exact' => false];
         yield 'short matches past a negative subject start' => ['pattern' => '/\G(?!\A)a(?:a+\d)?/', 'cause' => SearchCostCause::ShortMatch, 'run' => 'a', 'exact' => false];
         yield 'short matches after a run read' => ['pattern' => '/\G(?!\A)a+b|\Ga/', 'cause' => SearchCostCause::ShortMatch, 'run' => 'a', 'exact' => false];
+        // The body of the lookahead reads the rest of the run at each call:
+        // 1.1 then 16 ms.
+        yield 'a lookahead body read at each call past a negative subject start' => ['pattern' => '/\G(?!\A)(?!a+b)a/', 'cause' => SearchCostCause::ShortMatch, 'run' => 'a', 'exact' => false];
     }
 
     /**
