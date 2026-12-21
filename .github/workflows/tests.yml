@@ -156,7 +156,7 @@ jobs:
     # promised on it yet. The cell runs with the others and never gates them:
     # a red here is a signal to read, never a broken build — an upstream
     # snapshot that stopped installing, a bridge dependency not admitting the
-    # branch yet, or the known PCRE2 JIT crash (releases 10.40 through 10.49
+    # branch yet, or the known PCRE2 JIT crash (releases 10.40 through 10.50
     # and main; 8.7-dev bundles 10.44). The documented workaround for that
     # last one is the pcre.jit=0 ini, to be set the day the crash actually
     # fires — not before, or the signal goes dark. No static analysis: the

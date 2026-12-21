@@ -354,8 +354,26 @@ final class EscapeChecks
     }
 
     /**
-     * A type: "\C" in UTF mode, and in a class one that matches no single
-     * character.
+     * "\C" outside a class under "(*UTF)" or "(*UTF8)" without the "u" flag,
+     * which PCRE compiles: PHP 8.4.29, 8.5.14 and 8.6.1 refuse it once the
+     * pattern compiled (GH-25452), after any error PCRE meets, and earlier
+     * releases, which run it, can crash matching it. Refused for every PHP,
+     * at the "\C", as under the "u" flag, once nothing else is wrong. In a
+     * lookbehind PCRE refuses it where it measures it, if the measure
+     * reaches it.
+     */
+    public function singleByteUnderUtfVerb(CharTypeNode $node, bool $inClass): ?SemanticErrorException
+    {
+        if ('C' !== $node->value || !$this->utf || $this->utfFlag || $inClass) {
+            return null;
+        }
+
+        return new SemanticErrorException('\C is not allowed in Unicode mode: it matches a single byte.', ErrorCode::EscapeSingleByteInUtf(), $node->getEndPosition() + $this->offset, $this->pattern, null, null, 'Use "." or drop the "(*UTF)" that turns UTF-8 mode on.');
+    }
+
+    /**
+     * A type: "\C" under the "u" flag, and in a class one that matches no
+     * single character.
      *
      * @param bool     $inClass      whether the type stands in a class
      * @param int|null $lookbehindAt where PCRE reports the innermost
@@ -376,28 +394,6 @@ final class EscapeChecks
                 null === $lookbehindAt || PhpVersionGates::neverBackslashCUnderUtf($this->target->phpVersionId) ? $node->getEndPosition() : $lookbehindAt,
                 ErrorCode::EscapeSingleByteInUtf(),
                 'Use "." or drop the "u" flag.',
-            );
-        }
-
-        // "(*UTF)" or "(*UTF8)" without the "u" flag: PCRE refuses "\C" in a
-        // lookbehind, where it measures it. Elsewhere PHP 8.4.29, 8.5.14 and
-        // 8.6.1 refuse it once compiled (GH-25452), and earlier releases,
-        // which run it, can crash matching it: refused for every PHP, at the
-        // "\C", as under the "u" flag.
-        if ('C' === $node->value && $this->utf) {
-            if (null !== $lookbehindAt) {
-                $this->raise(
-                    '\C is not allowed in a lookbehind in UTF-8 mode: the length of the lookbehind would not be known.',
-                    $lookbehindAt,
-                    ErrorCode::EscapeSingleByteInUtf(),
-                );
-            }
-
-            $this->raise(
-                '\C is not allowed in Unicode mode: it matches a single byte.',
-                $node->getEndPosition(),
-                ErrorCode::EscapeSingleByteInUtf(),
-                'Use "." or drop the "(*UTF)" that turns UTF-8 mode on.',
             );
         }
 
@@ -937,7 +933,7 @@ final class EscapeChecks
             $this->raise(
                 \sprintf('Invalid code point "%s": without the "u" flag, a character is at most \xFF.', $node->originalRepresentation),
                 $node->startPosition + $overflow,
-                ErrorCode::OctalOutOfRange(),
+                ErrorCode::UnicodeOutOfRange(),
                 'Add the "u" flag, or use a code point up to \xFF.',
             );
         }
@@ -1358,7 +1354,7 @@ final class EscapeChecks
             $this->raise(
                 \sprintf('Code point too large in %s.', $escape),
                 $overflow,
-                '\o{}' === $escape || ('\x{}' === $escape && !$this->utf) ? ErrorCode::OctalOutOfRange() : ErrorCode::UnicodeOutOfRange(),
+                '\o{}' === $escape ? ErrorCode::OctalOutOfRange() : ErrorCode::UnicodeOutOfRange(),
             );
         }
 

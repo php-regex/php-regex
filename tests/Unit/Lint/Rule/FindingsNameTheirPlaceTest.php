@@ -907,6 +907,17 @@ final class FindingsNameTheirPlaceTest extends TestCase
             'pcre' => '10.49',
         ];
 
+        yield 'accepts in non-atomic assertions' => [
+            'pattern' => '/(*napla:a(*ACCEPT))b(?<*c(*ACCEPT))d/',
+            'ruleId' => 'regex.lint.compat.jitUnsupported',
+            'messages' => [
+                'Non-atomic lookahead "(*napla:a(*ACCEPT))" holds "(*ACCEPT)" at offset 9: the JIT of PCRE2 10.45 does not compile it, so PHP warns "JIT compilation failed: feature is not supported by the JIT compiler" each time it compiles the pattern, and runs it without the JIT.',
+                'Non-atomic lookbehind "(?<*c(*ACCEPT))" holds "(*ACCEPT)" at offset 25: the JIT of PCRE2 10.45 does not compile it, so PHP warns "JIT compilation failed: feature is not supported by the JIT compiler" each time it compiles the pattern, and runs it without the JIT.',
+            ],
+            'rules' => [],
+            'pcre' => '10.45',
+        ];
+
         yield 'quantified lookaheads checked once' => [
             'pattern' => '/(?=a){2}b(?=a){2}c/',
             'ruleId' => 'regex.lint.quantifier.assertion',

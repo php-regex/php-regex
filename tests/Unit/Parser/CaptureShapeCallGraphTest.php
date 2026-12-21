@@ -23,6 +23,7 @@ use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
@@ -294,6 +295,56 @@ final class CaptureShapeCallGraphTest extends TestCase
         $this->assertContains($interpreted, [[0 => ['a', 0], 1 => ['', -1], 'r' => ['', -1], 2 => ['', -1]], [['a', 0]]]);
 
         $this->assertSame("array{0: array{'a'|'ax', int<0, max>}, 1?: array{''|'x', int<-1, max>}, r?: array{''|'a', int<-1, max>}, 2?: array{''|'a', int<-1, max>}}", self::analyze($pattern)->matchShape(\PREG_OFFSET_CAPTURE));
+    }
+
+    /**
+     * From PCRE2 10.50 the interpreter counts a group a call returns only
+     * where it is set (PCRE2#1048), as the JIT does: judged for 10.50, the
+     * group is never written unset, and its key holds what the group read.
+     * Judged for 10.49, or for no release, the shape still admits ''.
+     *
+     * @param array<int|string, string> $counted what the interpreter of PCRE2 10.47 to 10.49 writes
+     * @param array<int|string, string> $trimmed what the JIT writes, and the interpreter from 10.50
+     */
+    #[Test]
+    #[DataProvider('provideReturnedGroupsCountedWhereSet')]
+    public function test_a_group_a_call_returns_is_written_unset_only_where_the_target_counts_it(string $pattern, string $subject, array $counted, array $trimmed, string $counting, string $setOnly): void
+    {
+        $this->requiresCompile($pattern);
+        $countsWhereSet = PcreTarget::runtime()->supports(PcreFeature::ReturnedGroupsCountedWhereSet);
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $subject, $interpreted));
+        $this->assertSame($countsWhereSet ? $trimmed : $counted, $interpreted, 'Oracle: the interpreter of the running PCRE2.');
+        $this->assertSame(1, preg_match($pattern, $subject, $written));
+        $this->assertContains($written, [$counted, $trimmed]);
+
+        $this->assertSame($counting, (new CaptureShapeAnalyzer(new PcreTarget(80400, '10.49')))->analyze(RegexParser::create()->parse($pattern))->matchShape());
+        $this->assertSame($counting, self::analyze($pattern)->matchShape());
+        $this->assertSame($setOnly, (new CaptureShapeAnalyzer(new PcreTarget(80400, '10.50')))->analyze(RegexParser::create()->parse($pattern))->matchShape());
+    }
+
+    /**
+     * @return \Iterator<string, array{pattern: string, subject: string, counted: array<int|string, string>, trimmed: array<int|string, string>, counting: string, setOnly: string}>
+     */
+    public static function provideReturnedGroupsCountedWhereSet(): \Iterator
+    {
+        yield 'the group the call runs' => [
+            'pattern' => '/(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/', 'subject' => 'a',
+            'counted' => [0 => 'a', 1 => '', 'r' => '', 2 => ''], 'trimmed' => ['a'],
+            'counting' => "array{0: 'a'|'ax', 1?: ''|'x', r?: ''|'a', 2?: ''|'a'}",
+            'setOnly' => "array{0: 'a'|'ax', 1?: ''|'x', r?: 'a', 2?: 'a'}",
+        ];
+        yield 'a group inside the group the call runs' => [
+            'pattern' => '/^(?&r(2))(?(DEFINE)(?<r>(x)?(a)))/', 'subject' => 'a',
+            'counted' => [0 => 'a', 'r' => '', 1 => '', 2 => ''], 'trimmed' => ['a'],
+            'counting' => "array{0: 'a'|'xa', r?: '', 1?: '', 2?: ''|'x'}",
+            'setOnly' => "array{0: 'a'|'xa', r?: '', 1?: '', 2?: 'x'}",
+        ];
+        yield 'a group set before the call' => [
+            'pattern' => '/^(b)(?&r(3))(?(DEFINE)(?<r>(x)?(a)))/', 'subject' => 'ba',
+            'counted' => [0 => 'ba', 1 => 'b', 'r' => '', 2 => '', 3 => ''], 'trimmed' => ['ba', 'b'],
+            'counting' => "array{0: 'ba'|'bxa', 1: 'b', r?: '', 2?: '', 3?: ''|'x'}",
+            'setOnly' => "array{0: 'ba'|'bxa', 1: 'b', r?: '', 2?: '', 3?: 'x'}",
+        ];
     }
 
     /**

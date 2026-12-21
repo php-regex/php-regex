@@ -29,6 +29,7 @@ use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 
 /**
@@ -60,7 +61,7 @@ final class CaptureShapeAnalyzer
      * Rises in any release that changes an answer: a fact, or either string
      * CaptureShape writes, the matchShape() one or the matchAllShape() one.
      */
-    public const ANALYSIS_VERSION = '23';
+    public const ANALYSIS_VERSION = '24';
 
     private const MAX_CASES = 16;
 
@@ -181,7 +182,8 @@ final class CaptureShapeAnalyzer
 
     /**
      * The groups a call that may run returns, "(?&r(2))", by number: the
-     * interpreter of PCRE2 10.47 to 10.49 may count them unset.
+     * interpreter of PCRE2 10.47 to 10.49 may count them unset. Left empty
+     * for a target of 10.50 or later.
      *
      * @var array<int, true>
      */
@@ -668,11 +670,11 @@ final class CaptureShapeAnalyzer
      */
     private static function union(array $nodes, NodeInterface $at): ?NodeInterface
     {
-        $matchSubject608 = \count($nodes);
+        $matchSubject610 = \count($nodes);
         switch (true) {
-            case 0 === $matchSubject608:
+            case 0 === $matchSubject610:
                 return null;
-            case 1 === $matchSubject608:
+            case 1 === $matchSubject610:
                 return $nodes[0];
             default:
                 return new AlternationNode($nodes, $at->getStartPosition(), $at->getEndPosition());
@@ -1481,19 +1483,21 @@ final class CaptureShapeAnalyzer
      * The interpreter of PCRE2 10.47 to 10.49 counts a group the call
      * returns once the call set a later group, the returned one set or not:
      * PHP then writes it unset where no later group is set (PCRE2#1048).
+     * From 10.50 it counts the group only where it is set, as the JIT does:
+     * judged for such a release, the group is never written unset.
      *
      * @return array<int, true>
      */
     private function walkReturned(SubroutineNode $node, bool $never): array
     {
         $returned = $this->groups->groupsReturnedBy($node);
-        if (!$never) {
+        if (!$never && true !== (($nullsafeVariable1 = $this->target) ? $nullsafeVariable1->supports(PcreFeature::ReturnedGroupsCountedWhereSet()) : null)) {
             foreach ($returned as ['number' => $number]) {
                 $this->returned[$number] = true;
             }
         }
 
-        if (true === (($nullsafeVariable1 = $this->target) ? $nullsafeVariable1->keepsCallCaptures() : null)) {
+        if (true === (($nullsafeVariable2 = $this->target) ? $nullsafeVariable2->keepsCallCaptures() : null)) {
             foreach ($this->groups->groupsCalledBy($node) as $called) {
                 foreach (self::capturingGroupsIn($called->child) as $group) {
                     $number = $this->groups->numberOf($group);

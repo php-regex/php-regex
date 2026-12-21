@@ -92,6 +92,11 @@ What this library does about it:
   [`regex.lint.compat.jitCrash`](../reference/rules/pattern-the-jit-crashes-on.md),
   when the project's target runs PCRE2 10.47 to 10.49: it reads the pattern,
   and needs no engine of those releases.
+- A pattern the JIT does not compile, such as `(*ACCEPT)` in a non-atomic
+  assertion, is a warning,
+  [`regex.lint.compat.jitUnsupported`](../reference/rules/pattern-the-jit-does-not-compile.md):
+  PHP warns at each compile and runs the interpreter, and on PCRE2 10.44 and
+  earlier it turns its JIT off for the patterns compiled after it.
 
 To keep your own code off it: drop the possessive quantifier, or the
 argument that names the group around the call; or lead the pattern with
@@ -379,7 +384,7 @@ from the running engine are checked against each of them.
 
 Whether a Unicode property or script name exists is read from the names of
 the release judged, not from the running engine: the library holds the names
-each PCRE2 release from 10.40 to 10.49 lists, read from the sources of each
+each PCRE2 release from 10.40 to 10.50 lists, read from the sources of each
 release, and reads a name as that release does (case, spaces, `\t` to `\r`,
 hyphens and underscores dropped, `bc:`, `sc:` and `scx:` with their long
 names, `sc:` and `scx:` taking a script only), so PHP 8.1 judging for PHP
@@ -614,6 +619,10 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `TooLargeAtGroupEndReportedAtPatternEnd` | 10.48 | A pattern found too large only where a group or the pattern ends is reported at the end of the pattern again. *(internal)* |
 | `PossessiveReferenceRepeatedInPlace` | 10.48 | A possessive count on a back reference compiles to a possessive repeat, where it wrapped the reference in an atomic group. |
 | `JitSizesAGroupACallReturns` | 10.50 | The JIT sizes the frame of a possessive capturing group a call inside it returns, where 10.47 to 10.49 write past it (advisory GHSA-xp6h-2mfg-88g9). |
+| `RefusedPropertiesOfOneKindShareACharacter` | 10.50 | Two refused properties of one kind that differ, as "\P{L}" and "\P{N}", share a character when a repeat of the first is compared with the second: "/\P{L}+\P{N}/u" finds "!!", where up to 10.49 the repeat was made possessive and found nothing. |
+| `ReturnedGroupsCountedWhereSet` | 10.50 | The interpreter counts a group a call returns only where it is set, as the JIT does: "/(*NO_JIT)(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/" writes ["a"] on "a", where 10.47 to 10.49 write [0 => "a", 1 => "", "r" => "", 2 => ""]. |
+| `JitCompilesNonAtomicAssertions` | 10.35 | The JIT compiles a non-atomic assertion, which 10.34 left to the interpreter, PHP warning that the JIT failed to allocate memory. |
+| `JitCompilesCutVerbsInNonAtomicAssertions` | 10.45 | The JIT compiles "(*COMMIT)", "(*PRUNE)", "(*SKIP)" and a named "(*THEN:NAME)" inside a non-atomic assertion, and names a feature it does not support as such; 10.35 to 10.44 refused them as a failed allocation, on which PHP turns its JIT off. |
 
 ## A known JIT crash
 
@@ -633,7 +642,7 @@ valid. The interpreter answers <q>no match</q> without trouble.
 | where | result |
 |---|---|
 | pcre2test 10.40, 10.42, 10.45, 10.47, 10.49 and the development branch of 2026-09-29, built with `--enable-jit` | crash (every release tried) |
-| PHP 8.2 and 8.5 with PCRE2 10.42, PHP 8.4 with PCRE2 10.49 (arm64), PHP 8.4 with its bundled 10.44 (x86_64) | segmentation fault |
+| PHP 8.2 and 8.5 with PCRE2 10.42, PHP 8.4 with PCRE2 10.49 and 10.50 (arm64), PHP 8.4 with its bundled 10.44 (x86_64) | segmentation fault |
 | any of them with `pcre.jit=0`, or `(*NO_JIT)` leading the pattern | no match, no crash |
 
 What this library does about it:

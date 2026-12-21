@@ -85,6 +85,7 @@ final class LintRuleRegistry
         $this->register(new InvisibleCharacterRule());
         $this->register(new RedundantLookaroundRule());
         $this->register(new JitCrashRule());
+        $this->register(new JitUnsupportedRule());
     }
 
     /**

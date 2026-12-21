@@ -23,6 +23,7 @@ use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\NodeFinder;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\TestUtils\PcreMessageCodes;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -203,6 +204,47 @@ final class LookbehindLengthTest extends TestCase
     }
 
     /**
+     * "\C" in UTF-8 mode ends the measure where it stands, which PCRE
+     * refuses there; an item of no bound before it ends the measure first.
+     */
+    #[Test]
+    #[DataProvider('provideBackslashCInUtfMode')]
+    public function test_backslash_c_in_utf_mode_ends_the_measure_where_it_stands(string $pattern, bool $endsOnIt): void
+    {
+        $this->assertFalse(@preg_match($pattern, 'x'), $pattern);
+        $warning = PcreMessageCodes::read((string) PcreMessageCodes::warningOf($pattern));
+        $this->assertSame($endsOnIt, str_starts_with($warning['message'], '\C is not allowed in a lookbehind'), $pattern);
+
+        [$regex, $lookbehind] = $this->lookbehind($pattern);
+        [$length, , , $singleByte] = (new LookbehindLength(GroupIndex::of($regex->pattern), true, true))->branch($lookbehind->child);
+
+        $this->assertNull($length[1], $pattern);
+        $this->assertSame($endsOnIt, $singleByte, $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, endsOnIt: bool}>
+     */
+    public static function provideBackslashCInUtfMode(): iterable
+    {
+        yield 'between two letters' => ['pattern' => '/(*UTF)(?<=a\Cb)x/', 'endsOnIt' => true];
+        yield 'after a repeat of no bound' => ['pattern' => '/(*UTF)(?<=a+\C)x/', 'endsOnIt' => false];
+    }
+
+    /**
+     * Without UTF-8 mode "\C" is one byte long.
+     */
+    #[Test]
+    public function test_backslash_c_without_utf_mode_is_one_byte_long(): void
+    {
+        $pattern = '/(?<=a\Cb)x/';
+        $this->assertSame(1, preg_match($pattern, 'aZbx'));
+        [$regex, $lookbehind] = $this->lookbehind($pattern);
+
+        $this->assertSame([[3, 3], false, null, false], (new LookbehindLength(GroupIndex::of($regex->pattern), false, true))->branch($lookbehind->child));
+    }
+
+    /**
      * One measure walks 10,000 branches at most, whatever calls they hold;
      * past them a branch has no bound. A pattern PCRE compiles has at most
      * 2,001 branches measured for its lookbehinds, so never reaches it.
@@ -221,8 +263,8 @@ final class LookbehindLengthTest extends TestCase
             $measured[] = $measure->branch($lookbehind->child);
         }
 
-        $this->assertSame(array_fill(0, 10000, [[2, 2], false, null]), $measured);
-        $this->assertSame([[0, null], false, null], $measure->branch($lookbehind->child));
+        $this->assertSame(array_fill(0, 10000, [[2, 2], false, null, false]), $measured);
+        $this->assertSame([[0, null], false, null, false], $measure->branch($lookbehind->child));
         $this->assertSame(2, $measure->longestBranch());
     }
 

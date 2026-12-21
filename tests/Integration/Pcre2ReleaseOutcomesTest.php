@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The library judged for each PCRE2 release from 10.32 to 10.49 agrees with
+ * The library judged for each PCRE2 release from 10.32 to 10.50 agrees with
  * what that release does with every case of the releases' own test suites
  * on which they do not all agree: the verdict, the offset of a refusal, and
  * its code, which must be one the error PCRE2 reports allows. Each release

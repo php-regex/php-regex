@@ -140,7 +140,7 @@ final class McpCommandTest extends TestCase
 
         rewind($errors);
         $this->assertSame(2, $exitCode);
-        $this->assertSame("The MCP server is not installed: run composer require php-regex/regex-mcp, or run the regex.phar, which carries it.\n", (string) stream_get_contents($errors));
+        $this->assertSame("The MCP server is not installed: run composer require --dev php-regex/regex-mcp, or run the regex.phar, which carries it.\n", (string) stream_get_contents($errors));
     }
 
     #[Test]

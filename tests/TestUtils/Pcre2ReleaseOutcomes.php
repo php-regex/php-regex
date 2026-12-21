@@ -21,7 +21,7 @@ use PHPRegex\Tests\Support\ProcessPipes;
  *
  * The cases are those of the suite files that apply to PHP (testinput1 to 10,
  * 14 to 22, 26 and 27, where a release has them), read by the extractor of
- * the pinned suite, for every release from 10.32 to 10.49; a case several
+ * the pinned suite, for every release from 10.32 to 10.50; a case several
  * suites hold is one case, named after the newest release that holds it.
  * Each case is compiled by a pcre2test of every release, under PHP's compile
  * context: every PHP flag as its pcre2test modifier ("u" setting UTF and
@@ -54,6 +54,7 @@ final class Pcre2ReleaseOutcomes
     public const RELEASES = [
         '10.32', '10.33', '10.34', '10.35', '10.36', '10.37', '10.38', '10.39', '10.40',
         '10.41', '10.42', '10.43', '10.44', '10.45', '10.46', '10.47', '10.48', '10.49',
+        '10.50',
     ];
 
     /**
@@ -152,6 +153,12 @@ final class Pcre2ReleaseOutcomes
     public static function applies(array $case, string $release, bool $php7): bool
     {
         if (str_contains($case['flags'], 'r') && ($php7 || self::number($release) < 10043)) {
+            return false;
+        }
+
+        // PHP refuses "\C" under "u" itself (GH-21134), which pcre2test
+        // compiles, and the library refuses it for every PHP.
+        if (str_contains($case['flags'], 'u') && 1 === preg_match('/(?<!\\\\)(?:\\\\\\\\)*\\\\C/', $case['pattern'])) {
             return false;
         }
 
@@ -259,7 +266,7 @@ final class Pcre2ReleaseOutcomes
 
     /**
      * Builds the fixture from the releases built under $releasesDir, one
-     * directory per release, "pcre2-10.32" to "pcre2-10.49", each holding
+     * directory per release, "pcre2-10.32" to "pcre2-10.50", each holding
      * its pcre2test and its testdata.
      *
      * @throws \RuntimeException when a binary is not its release, or gives no

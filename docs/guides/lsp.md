@@ -931,6 +931,7 @@ analyzed for a limit is published as a Warning carrying the limit's code,
 | `regex.lint.lookaround.edgeQuantifier` | Information | `(?=a{2,6})` asserts what `(?=a{2})` asserts (perf, off by default) |
 | `regex.lint.lookaround.redundant` | Information | `(?=a(?=b))` asserts what `(?=ab)` asserts (style, off by default) |
 | `regex.lint.compat.jitCrash` | Error | `(a(?R(1)))*+b`, which the JIT of PCRE2 10.47 to 10.49 crashes on, when the target runs one of them |
+| `regex.lint.compat.jitUnsupported` | Warning | `(*napla:a(*ACCEPT))b`, which the JIT does not compile, so PHP warns at each compile |
 | `regex.lint.quantifier.lazyToClass` | Information | `".*?"` where `"[^"\n]*"` reads the run at once (perf, off by default) |
 | `regex.lint.redos` | Error when confirmed at high severity or above, else Warning | The verdict of the [ReDoS analysis](#redos-analysis), when it is on |
 | `regex.lint.redos.search` | Warning | The quadratic cost of an unanchored search, or of the loop of a call that looks for every match, when the analysis is on |

@@ -57,10 +57,10 @@ final class ClassItemBeforeRangeErrorTest extends TestCase
         yield 'unknown POSIX class before a range to a type' => ['pattern' => '/[[:foo:]a-\h]/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::PosixInvalid, 'offset' => 3];
         yield 'unknown POSIX class before a range to a type, PCRE2 10.47' => ['pattern' => '/[[:foo:]a-\h]/', 'php' => '8.4', 'release' => '10.47', 'code' => ErrorCode::PosixInvalid, 'offset' => 8];
         yield 'unknown POSIX class before a range from a POSIX class' => ['pattern' => '/[[:foo:][:alpha:]-a]/', 'php' => '8.2', 'release' => '10.40', 'code' => ErrorCode::PosixInvalid, 'offset' => 3];
-        yield 'code point past a byte before a range to a POSIX class' => ['pattern' => '/[\x{100}z-[:foo:]]/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 7];
-        yield 'code point past a byte before a range to a POSIX class, PCRE2 10.45' => ['pattern' => '/[\x{100}z-[:foo:]]/', 'php' => '8.4', 'release' => '10.45', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 7];
-        yield 'code point past a byte before a range from a type' => ['pattern' => '/[\x{100}\d-a]/', 'php' => '8.4', 'release' => '10.47', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 7];
-        yield 'code point past a byte before a range from a POSIX class' => ['pattern' => '/[\x{100}[:alpha:]-a]/', 'php' => '8.0', 'release' => '10.35', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 7];
+        yield 'code point past a byte before a range to a POSIX class' => ['pattern' => '/[\x{100}z-[:foo:]]/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 7];
+        yield 'code point past a byte before a range to a POSIX class, PCRE2 10.45' => ['pattern' => '/[\x{100}z-[:foo:]]/', 'php' => '8.4', 'release' => '10.45', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 7];
+        yield 'code point past a byte before a range from a type' => ['pattern' => '/[\x{100}\d-a]/', 'php' => '8.4', 'release' => '10.47', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 7];
+        yield 'code point past a byte before a range from a POSIX class' => ['pattern' => '/[\x{100}[:alpha:]-a]/', 'php' => '8.0', 'release' => '10.35', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 7];
         yield 'braced octal past a byte before a property with no name' => ['pattern' => '/[\o{400}\p-\w]/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 7];
         yield 'braced octal past a byte before an unknown property' => ['pattern' => '/[\o{400}\p{Foo}-\N]/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 7];
         yield 'surrogate before a range from a type' => ['pattern' => '/[\x{d800}\w-a]/u', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::UnicodeSurrogate, 'offset' => 8];
@@ -92,7 +92,7 @@ final class ClassItemBeforeRangeErrorTest extends TestCase
         yield 'unknown POSIX class after an empty quote' => ['pattern' => '/[\Q\E[:foo:]\d-z]/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::PosixInvalid, 'offset' => 7];
         yield 'unknown POSIX class after an empty quote, PCRE2 10.45' => ['pattern' => '/[\Q\E[:foo:]\d-z]/', 'php' => '8.4', 'release' => '10.45', 'code' => ErrorCode::PosixInvalid, 'offset' => 12];
         yield 'unknown POSIX class after an empty quote, PCRE2 10.32' => ['pattern' => '/[\Q\E[:foo:]\d-z]/X', 'php' => '7.3', 'release' => '10.32', 'code' => ErrorCode::PosixInvalid, 'offset' => 7];
-        yield 'code point past a byte after a quoted run' => ['pattern' => '/[\Qa\E\x{100}\w-[:alpha:]]/', 'php' => '8.4', 'release' => '10.47', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 12];
+        yield 'code point past a byte after a quoted run' => ['pattern' => '/[\Qa\E\x{100}\w-[:alpha:]]/', 'php' => '8.4', 'release' => '10.47', 'code' => ErrorCode::UnicodeOutOfRange, 'offset' => 12];
         yield 'braced octal past a byte after an empty quote, class left open' => ['pattern' => '/[\Q\E\o{400}a-\d/', 'php' => '8.4', 'release' => '10.44', 'code' => ErrorCode::OctalOutOfRange, 'offset' => 11];
 
         // The class left open.

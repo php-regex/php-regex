@@ -75,7 +75,8 @@ preg_match('/\xC3\xA9/', $text); // matches "é"
 ## What PHPRegex reports
 
 - `regex.unicode.outOfRange` for `/\x{110000}/`: "Invalid Unicode codepoint "\x{110000}" (out of range)." The library gives the offset and no hint.
-- `regex.octal.outOfRange` for `/\x{100}/`: "Invalid code point "\x{100}": without the "u" flag, a character is at most \xFF." The hint follows: "Add the "u" flag, or use a code point up to \xFF."
+- `regex.unicode.outOfRange` for `/\x{100}/` too: "Invalid code point "\x{100}": without the "u" flag, a character is at most \xFF." The hint follows: "Add the "u" flag, or use a code point up to \xFF."
+- `regex.octal.outOfRange` for an octal escape: "Invalid octal codepoint "\o{400}"." for `/\o{400}/`, "Invalid legacy octal codepoint "\400" (out of range)." for `/\400/`.
 
 [Open `/\x{110000}/` in the playground](/#pattern=%2F%5Cx%7B110000%7D%2F&subject=A): the Diagnostics tab shows the code, its message, and what PHP says.
 

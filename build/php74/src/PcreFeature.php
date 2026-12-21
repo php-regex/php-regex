@@ -375,6 +375,26 @@ final class PcreFeature implements UnitEnum
         return self::$instances['JitSizesAGroupACallReturns'] ??= new self('JitSizesAGroupACallReturns');
     }
 
+    public static function RefusedPropertiesOfOneKindShareACharacter(): self
+    {
+        return self::$instances['RefusedPropertiesOfOneKindShareACharacter'] ??= new self('RefusedPropertiesOfOneKindShareACharacter');
+    }
+
+    public static function ReturnedGroupsCountedWhereSet(): self
+    {
+        return self::$instances['ReturnedGroupsCountedWhereSet'] ??= new self('ReturnedGroupsCountedWhereSet');
+    }
+
+    public static function JitCompilesNonAtomicAssertions(): self
+    {
+        return self::$instances['JitCompilesNonAtomicAssertions'] ??= new self('JitCompilesNonAtomicAssertions');
+    }
+
+    public static function JitCompilesCutVerbsInNonAtomicAssertions(): self
+    {
+        return self::$instances['JitCompilesCutVerbsInNonAtomicAssertions'] ??= new self('JitCompilesCutVerbsInNonAtomicAssertions');
+    }
+
     /**
      * @return list<self>
      */
@@ -452,6 +472,10 @@ final class PcreFeature implements UnitEnum
             self::TooLargeAtGroupEndReportedAtPatternEnd(),
             self::PossessiveReferenceRepeatedInPlace(),
             self::JitSizesAGroupACallReturns(),
+            self::RefusedPropertiesOfOneKindShareACharacter(),
+            self::ReturnedGroupsCountedWhereSet(),
+            self::JitCompilesNonAtomicAssertions(),
+            self::JitCompilesCutVerbsInNonAtomicAssertions(),
         ];
     }
 
@@ -529,6 +553,10 @@ final class PcreFeature implements UnitEnum
             'TooLargeAtGroupEndReportedAtPatternEnd' => '10.48',
             'PossessiveReferenceRepeatedInPlace' => '10.48',
             'JitSizesAGroupACallReturns' => '10.50',
+            'RefusedPropertiesOfOneKindShareACharacter' => '10.50',
+            'ReturnedGroupsCountedWhereSet' => '10.50',
+            'JitCompilesNonAtomicAssertions' => '10.35',
+            'JitCompilesCutVerbsInNonAtomicAssertions' => '10.45',
         ];
 
         return $perCase[$this->name];

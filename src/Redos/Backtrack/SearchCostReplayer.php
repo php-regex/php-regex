@@ -50,7 +50,7 @@ use PHPRegex\Redos\ConfirmationOptions;
  * bounded repeat it reads as unbounded.
  *
  * The JIT is not measured: under it some pattern and subject pairs crash PHP
- * (PCRE2 10.40 to 10.49), so every run goes through the engine, which turns
+ * (PCRE2 10.40 to 10.50), so every run goes through the engine, which turns
  * it off.
  *
  * @internal

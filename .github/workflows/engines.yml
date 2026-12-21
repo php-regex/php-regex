@@ -271,7 +271,7 @@ jobs:
 
   pcre2-release-outcomes:
     # The release outcomes fixture records what every PCRE2 release from
-    # 10.32 to 10.49 does with the cases of every release's own suite, where
+    # 10.32 to 10.50 does with the cases of every release's own suite, where
     # they do not all agree. Rebuild each release from its tarball and build
     # the fixture again: it must be the committed one, byte for byte.
     # Every Monday and on a run by hand, not on a pull request, as above.
@@ -296,14 +296,14 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/pcre2-releases
-          key: pcre2test-10.32-to-10.49-v1
+          key: pcre2test-10.32-to-10.50-v1
 
-      - name: Build pcre2test 10.32 to 10.49
+      - name: Build pcre2test 10.32 to 10.50
         if: steps.pcre2-cache.outputs.cache-hit != 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/pcre2-releases"
           pids=()
-          for minor in $(seq 32 49); do
+          for minor in $(seq 32 50); do
             (
               version="10.$minor"
               cd "$RUNNER_TEMP/pcre2-releases"

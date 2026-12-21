@@ -105,7 +105,7 @@ final class LanguageSolverDocblockTest extends TestCase
     }
 
     /**
-     * The engine behind that sentence, PCRE2 10.49 under Latin-1, where the
+     * The engine behind that sentence, PCRE2 10.49 and 10.50 under Latin-1, where the
      * byte 0xFF is a word character, with the JIT and without it: spliced
      * bare after a lazy repeat of that byte, "(?:a?)" and "a?" part ways;
      * spliced as a group, capturing, named or not, they find the same.
@@ -113,7 +113,9 @@ final class LanguageSolverDocblockTest extends TestCase
     #[Test]
     public function test_patterns_that_read_alike_part_ways_spliced_bare_and_agree_spliced_as_a_group(): void
     {
-        $this->requiresPcre2Release('10.49', 'A lazy repeat of the byte 0xFF before a group');
+        if (!str_starts_with(\PCRE_VERSION, '10.50 ')) {
+            $this->requiresPcre2Release('10.49', 'A lazy repeat of the byte 0xFF before a group');
+        }
         $this->requiresLocale(self::LATIN1, '/\xFF+?(?:a?)\w/');
 
         $found = new \ArrayObject();

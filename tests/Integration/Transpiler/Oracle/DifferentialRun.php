@@ -27,6 +27,7 @@ use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Parser\Syntax\PropertyNameTables;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPRegex\Transpiler\TranspileOptions;
@@ -62,6 +63,22 @@ use PHPRegex\Transpiler\TranspileOptions;
  */
 final class DifferentialRun
 {
+    /**
+     * The characters whose properties change from one Unicode version to
+     * another on the atoms the corpus writes, for each pair of versions
+     * the run was measured on: PCRE's tables, then the engine's. Where the
+     * two read otherwise a character this list does not name for their
+     * pair, or tables of one version read anything otherwise, it is a
+     * divergence. U+0301 takes more scripts from Unicode 16, Cyrillic, Greek,
+     * Latin and Osage among them; six characters take Newa in Unicode 17
+     * (PCRE2 10.48), U+0951 Nandinagari too.
+     */
+    private const TABLE_CHANGES = [
+        '14.0.0 16.0.0' => ["\u{301}"],
+        '14.0.0 17.0.0' => ["\u{301}"],
+        '17.0.0 16.0.0' => ["\u{951}", "\u{952}", "\u{1CD5}", "\u{1CD7}", "\u{1CD8}", "\u{1CEB}"],
+    ];
+
     public int $checked = 0;
 
     public int $transpiled = 0;
@@ -94,6 +111,18 @@ final class DifferentialRun
      * versions.
      */
     public int $tableSkews = 0;
+
+    /**
+     * The Unicode version of the running PCRE2's tables, null for a
+     * release the library does not map.
+     */
+    public readonly ?string $pcreUnicode;
+
+    /**
+     * The Unicode version of the engine's tables, null where it does not
+     * say.
+     */
+    public readonly ?string $engineUnicode;
 
     /**
      * Comparisons left out because the running PCRE2 compiles a class of
@@ -147,6 +176,8 @@ final class DifferentialRun
         private readonly ?TranspileOptions $options = null,
     ) {
         $this->pcre = new PcreEngine();
+        $this->pcreUnicode = PropertyNameTables::RELEASES[explode(' ', \PCRE_VERSION)[0]] ?? null;
+        $this->engineUnicode = $engine->unicodeVersion();
     }
 
     public function run(): self
@@ -285,6 +316,22 @@ final class DifferentialRun
     }
 
     /**
+     * The characters an atom is read otherwise on that no change recorded
+     * between the two versions explains: every one where the versions are
+     * the same, or either is unknown.
+     *
+     * @param array<array-key, true> $differing
+     *
+     * @return list<string>
+     */
+    public static function unexplained(array $differing, ?string $pcreUnicode, ?string $engineUnicode): array
+    {
+        $explained = null === $pcreUnicode || null === $engineUnicode ? [] : (self::TABLE_CHANGES[$pcreUnicode.' '.$engineUnicode] ?? []);
+
+        return array_values(array_diff(array_map(strval(...), array_keys($differing)), $explained));
+    }
+
+    /**
      * The atoms of the pattern whose characters come from a Unicode table:
      * its properties and, under u, "\w" and "\d". Python writes none of
      * the properties, and "\w" under u is refused there.
@@ -312,9 +359,10 @@ final class DifferentialRun
      * matches: where their Unicode tables are of different versions, a
      * character's script or category may differ ("\p{Greek}" takes U+0301
      * from Unicode 16), which is no fault of the transpiler, and the
-     * subjects holding it are left out for the patterns using the atom. An
-     * atom read otherwise on more than a few characters is a wrong
-     * transpilation, and a divergence.
+     * subjects holding it are left out for the patterns using the atom.
+     * Such a character is one the versions' pair names (see
+     * TABLE_CHANGES); any other an atom is read otherwise on is a wrong
+     * transpilation, or a change no run has measured, and a divergence.
      */
     private function probeTables(Regex $regex): void
     {
@@ -359,8 +407,18 @@ final class DifferentialRun
                 }
             }
 
-            if (\count($differing) > max(3, intdiv(\count($list), 100))) {
-                $this->divergences[] = \sprintf('%s is read otherwise by %s on %d of the %d characters probed, as %s', $atom, $this->engine->name, \count($differing), \count($list), implode(' ', \array_slice(array_map(strval(...), array_keys($differing)), 0, 10)));
+            $unexplained = self::unexplained($differing, $this->pcreUnicode, $this->engineUnicode);
+            if ([] !== $unexplained) {
+                $this->divergences[] = \sprintf(
+                    '%s is read otherwise by %s on %d of the %d characters probed, which no change from Unicode %s to %s recorded explains: %s',
+                    $atom,
+                    $this->engine->name,
+                    \count($unexplained),
+                    \count($list),
+                    $this->pcreUnicode ?? '(unknown)',
+                    $this->engineUnicode ?? '(unknown)',
+                    implode(' ', array_map(static fn (string $character): string => \sprintf('U+%04X', mb_ord($character)), \array_slice($unexplained, 0, 10))),
+                );
             }
 
             $this->tableSkew[$atom] = $differing;

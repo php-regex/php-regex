@@ -11,6 +11,12 @@ CHANGELOG
    quote became `\\"` and `dot` refused the file; the Mermaid form keeps a
    quote and a colon, where they became `'` and a space, and writes `;`, `#`
    and `%` as `#59;`, `#35;` and `#37;`, where a `;` ended the transition.
+ * `regex self-update` on a PHP that does not load the phar extension
+   refuses as it does outside the phar, before it downloads anything,
+   where it stopped on an unknown `Phar` class.
+ * `regex mcp` without `php-regex/regex-mcp` installed says to install it
+   with `composer require --dev`, as `regex lsp` does for the language
+   server and as the package's README does.
  * `regex compare --determinizer` names the indexed construction
    `subset_indexed`, as `DeterminizationAlgorithm` does, and still reads
    `subset-indexed`.

@@ -71,14 +71,53 @@ final class ModernizerWhereACallRunsTest extends TestCase
         yield 'a repeat written as a group' => ['pattern' => '/((?:a)+b)c(?1)d/', 'written' => '/(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
         yield 'a group after a repeat' => ['pattern' => '/(a+(?:b))c(?1)d/', 'written' => '/(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
         yield 'a repeat called by name' => ['pattern' => '/(?<n>(?:a)+b)c(?&n)d/', 'written' => '/(?<n>a+b)c(?&n)d/', 'subject' => 'abcabcabd'];
-        yield 'a repeat written as a group in a pattern that calls itself whole' => ['pattern' => '/x(?R)a|(?:a)*/', 'written' => '/x(?R)a|a*/', 'subject' => 'xaa'];
-        yield 'an empty group in a pattern that calls itself whole' => ['pattern' => '/c(?R)b|(?:b)+?(?:(?:))/U', 'written' => '/c(?R)b|b+?/U', 'subject' => 'cbb'];
         yield 'a class of the ten digits repeated' => ['pattern' => '/([0-9]+b)c(?1)d/', 'written' => '/(\d+b)c(?1)d/', 'subject' => '1bc1bc1bd'];
         // Outside the part the call runs, how the pattern is written decides
         // what the JIT finds there as well.
         yield 'a group repeated no time before the part a call runs' => ['pattern' => '/(?:x){0}(a+b)c(?1)d/', 'written' => '/x{0}(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
         yield 'a group after a lazy class, before the part a call runs' => ['pattern' => '/[a]+?(?:b)?(a*b)c(?1)d/m', 'written' => '/[a]+?b?(a*b)c(?1)d/m', 'subject' => 'aabcaabcaabd'];
         yield 'a repeat written as a group before the part a call runs' => ['pattern' => '/a?(?:a)+a+(a*b)c(?1)d/', 'written' => '/a?a+a+(a*b)c(?1)d/', 'subject' => 'abaabcaabcabd'];
+    }
+
+    /**
+     * In a pattern that calls itself whole, PCRE2 10.39 to 10.49 make a
+     * repeat at its end possessive with the JIT, and the pattern and its
+     * modernized spelling part ways; 10.50 leaves the repeat as written
+     * (PCRE2#1034), and both find the same. The pattern is left as written
+     * on every release.
+     *
+     * @param string $written what the pattern would be modernized into
+     * @param string $subject one the two tell apart with the JIT of 10.49
+     */
+    #[Test]
+    #[DataProvider('providePatternsThatCallThemselvesWhole')]
+    public function test_a_pattern_that_calls_itself_whole_is_left_as_written(string $pattern, string $written, string $subject): void
+    {
+        // Oracle, PCRE2 10.39 to 10.50: the interpreter finds a match of
+        // each in the subject.
+        $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($written), $subject)], \sprintf('Oracle, interpreter: %s or %s finds nothing in "%s".', $pattern, $written, $subject));
+
+        // Oracle, PCRE2 10.39 to 10.49: the two write apart with the JIT;
+        // 10.50: alike. A PHP of its own runs the JIT whatever the suite
+        // compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subject), \sprintf('Oracle, JIT: %s finds nothing in "%s".', $pattern, $subject));
+            $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.50'), JitInAFreshProcess::matches($pattern, $subject) === JitInAFreshProcess::matches($written, $subject), \sprintf('Oracle, JIT: %s and %s on "%s".', $pattern, $written, $subject));
+        }
+
+        $this->assertSame($pattern, self::modernized($pattern));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($written);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, written: string, subject: string}>
+     */
+    public static function providePatternsThatCallThemselvesWhole(): iterable
+    {
+        yield 'a repeat written as a group in a pattern that calls itself whole' => ['pattern' => '/x(?R)a|(?:a)*/', 'written' => '/x(?R)a|a*/', 'subject' => 'xaa'];
+        yield 'an empty group in a pattern that calls itself whole' => ['pattern' => '/c(?R)b|(?:b)+?(?:(?:))/U', 'written' => '/c(?R)b|b+?/U', 'subject' => 'cbb'];
     }
 
     /**

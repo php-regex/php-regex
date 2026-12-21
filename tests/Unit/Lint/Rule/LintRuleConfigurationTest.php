@@ -112,6 +112,7 @@ final class LintRuleConfigurationTest extends TestCase
         yield 'literal.invisible' => ['key' => 'literal.invisible', 'default' => true];
         yield 'lookaround.redundant' => ['key' => 'lookaround.redundant', 'default' => false];
         yield 'compat.jitCrash' => ['key' => 'compat.jitCrash', 'default' => true];
+        yield 'compat.jitUnsupported' => ['key' => 'compat.jitUnsupported', 'default' => true];
     }
 
     /**

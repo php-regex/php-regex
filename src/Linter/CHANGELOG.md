@@ -1249,6 +1249,15 @@ CHANGELOG
    in 10.50), and `{2,}+`, the shape of the fix's regression test: a
    bounded repeat, an atomic group and a pattern that starts with
    `(*NO_JIT)` are left alone.
+ * `regex.lint.compat.jitUnsupported`, a warning on by default, reports a
+   pattern the JIT of the target's PCRE2 does not compile, on which PHP
+   warns at each compile and runs the interpreter: `(*ACCEPT)` in a
+   non-atomic assertion or a substring scan, as `/(*napla:a(*ACCEPT))b/`,
+   on every release. On 10.35 to 10.44 it also reports `(*COMMIT)`,
+   `(*PRUNE)`, `(*SKIP)` and a named `(*THEN:NAME)` there, which make PHP
+   turn its JIT off for the patterns it compiles next, and on 10.34 any
+   non-atomic assertion. A pattern that starts with `(*NO_JIT)` is left
+   alone.
  * The error line of the console lint run prints a backslash before a `<`
    or a `>` as written, `Path not found: a\<b`, with every release of
    `symfony/console`: before 6.4.44, 7.4.17 and 8.1.5 the backslash was
