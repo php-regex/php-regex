@@ -924,6 +924,13 @@ final class CodeActionHandlerTest extends TestCase
         $source = "<?php\n\npreg_match(".$literal.", \$s);\n";
         $fix = self::action($this->codeActions($source, ['line' => 2, 'character' => 12], ['line' => 2, 'character' => 12]), 'Add /u flag for Unicode support');
 
+        if (\PHP_VERSION_ID < 80200 && str_contains($pattern, "\0")) {
+            // The engine refuses the pattern there: no fix is offered on it.
+            $this->assertNull($fix);
+
+            return;
+        }
+
         $this->assertNotNull($fix);
         $edit = self::singleEdit($fix);
         $this->assertSame('u', $edit['newText']);
