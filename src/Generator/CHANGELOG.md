@@ -178,7 +178,8 @@ CHANGELOG
    the search may end before it: a pattern with `(*COMMIT)` or `(*SKIP)`, or
    the `A` modifier, is searched at every start, where only the start of the
    sample was tried, and `/(?:\b\w+(*SKIP)z)?\Bb/` gave `ab`, which nothing
-   matches.
+   matches. Only a verb the pattern runs counts: one a comment or a quoted
+   run spells, as `(?#(*COMMIT)`, does not.
  * The draws refused, given again with text around them, end the search
    once the strings tried held 524,288 bytes, past the first two draws', as
    the draws do: `/^[a-z]++c/` asked for 20,000 bytes or more tries 45

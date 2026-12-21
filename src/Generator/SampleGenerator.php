@@ -3437,7 +3437,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         // "\G" holds at that offset, where preg_match() holds it at the
         // start of the subject: a pattern that may read it is searched.
         // So is one whose search may end before the offset.
-        $match = null === $start || null === $share || !self::searchTries($pattern, $start) ? null : $this->engine->match($pattern.'A', $subject, $flags, $start);
+        $match = null === $start || null === $share || !$this->searchTries($pattern, $start) ? null : $this->engine->match($pattern.'A', $subject, $flags, $start);
         if (null === $match?->matched && self::START_PAST_END === $match?->error) {
             // The match stands, its start moved past its end by "\K": the
             // call given no $matches answers 1 there.
@@ -3469,9 +3469,10 @@ final class SampleGenerator extends AbstractNodeVisitor
      * preg_match(); nor, past the first byte, where the "A" modifier tries
      * the first start alone, or where a start before the offset may end
      * the search, failing past "(*COMMIT)", or move it past the offset,
-     * failing past "(*SKIP)".
+     * failing past "(*SKIP)". The verbs are those the pattern read runs;
+     * of a pattern it did not read, those its text spells.
      */
-    private static function searchTries(string $pattern, int $start): bool
+    private function searchTries(string $pattern, int $start): bool
     {
         if (str_contains($pattern, '\G')) {
             return false;
@@ -3484,7 +3485,11 @@ final class SampleGenerator extends AbstractNodeVisitor
         // the pattern checked is written again, with no space among them.
         $modifiers = substr($pattern, \strlen(rtrim($pattern, 'a..zA..Z')));
 
-        return !str_contains($modifiers, 'A') && !str_contains($pattern, '(*COMMIT') && !str_contains($pattern, '(*SKIP');
+        $verbs = null !== $this->pattern && $pattern === $this->pattern->checked
+            ? $this->pattern->mayEndTheSearch()
+            : str_contains($pattern, '(*COMMIT') || str_contains($pattern, '(*SKIP');
+
+        return !str_contains($modifiers, 'A') && !$verbs;
     }
 
     /**

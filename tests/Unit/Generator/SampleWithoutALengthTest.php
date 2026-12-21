@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Generator;
 
 use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Generator\PreparedPattern;
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\Engine\PcreMatch;
 use PHPRegex\Parser\ErrorCode;
@@ -309,6 +310,39 @@ final class SampleWithoutALengthTest extends TestCase
 
         $this->assertInstanceOf(PcreMatch::class, $match);
         $this->assertTrue($match->matched, (string) $match->error);
+    }
+
+    /**
+     * Only a verb the pattern runs may end the search before the sample:
+     * one a comment or a quoted run spells is text, and the start of the
+     * sample is still asked about under the caller's limits. The search at
+     * every start under a share of 3 steps a start, for 300,002 bytes,
+     * gives up on it.
+     */
+    #[Test]
+    #[DataProvider('provideVerbsSpelledAsText')]
+    public function test_a_verb_spelled_as_text_leaves_the_check_where_the_sample_starts(string $pattern): void
+    {
+        $subject = 'ac'.str_repeat('a', 300000);
+        $this->assertSame(1, preg_match($pattern, $subject));
+
+        $generator = new SampleGenerator(seed: 1);
+        $prepared = (new \ReflectionMethod(SampleGenerator::class, 'prepared'))->invoke($generator, $pattern);
+        $this->assertInstanceOf(PreparedPattern::class, $prepared);
+        $this->assertNotNull($prepared->checked);
+        $match = (new \ReflectionMethod(SampleGenerator::class, 'checked'))->invoke($generator, $prepared->checked, $subject, 0, 1);
+
+        $this->assertInstanceOf(PcreMatch::class, $match);
+        $this->assertTrue($match->matched, (string) $match->error);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideVerbsSpelledAsText(): iterable
+    {
+        yield 'a commit in a comment' => ['pattern' => '/(?!^)(?#(*COMMIT)c(?>[ab]{1000}){300}/'];
+        yield 'a skip in a quoted run' => ['pattern' => '/(?!^)(?:\Q(*SKIP)\E)?c(?>[ab]{1000}){300}/'];
     }
 
     /**
