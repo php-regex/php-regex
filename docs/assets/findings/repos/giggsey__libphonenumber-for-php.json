@@ -1,7 +1,7 @@
 {
     "repo": "giggsey/libphonenumber-for-php",
     "github": "giggsey/libphonenumber-for-php",
-    "sha": "cc97c3ce3aae85696d3d7b21638b95b4774a8ba3",
+    "sha": "656d778c295d086af87171ef2055712ece453852",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/giggsey/libphonenumber-for-php/blob/cc97c3ce3aae85696d3d7b21638b95b4774a8ba3/src/AsYouTypeFormatter.php#L489-L495",
+            "permalink": "https://github.com/giggsey/libphonenumber-for-php/blob/656d778c295d086af87171ef2055712ece453852/src/AsYouTypeFormatter.php#L489-L495",
             "snippet": [
                 {
                     "number": 489,
@@ -111,7 +111,7 @@
         {
             "id": "f-1f5cfbf903",
             "file": "src/PhoneNumberMatcher.php",
-            "line": 332,
+            "line": 358,
             "column": 28,
             "pattern": "/\\p{Latin}/u",
             "source": "preg_match()",
@@ -129,10 +129,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/giggsey/libphonenumber-for-php/blob/cc97c3ce3aae85696d3d7b21638b95b4774a8ba3/src/PhoneNumberMatcher.php#L329-L335",
+            "permalink": "https://github.com/giggsey/libphonenumber-for-php/blob/656d778c295d086af87171ef2055712ece453852/src/PhoneNumberMatcher.php#L355-L361",
             "snippet": [
                 {
-                    "number": 329,
+                    "number": 355,
                     "focus": false,
                     "runs": [
                         [
@@ -142,7 +142,7 @@
                     ]
                 },
                 {
-                    "number": 330,
+                    "number": 356,
                     "focus": false,
                     "runs": [
                         [
@@ -152,7 +152,7 @@
                     ]
                 },
                 {
-                    "number": 331,
+                    "number": 357,
                     "focus": false,
                     "runs": [
                         [
@@ -162,7 +162,7 @@
                     ]
                 },
                 {
-                    "number": 332,
+                    "number": 358,
                     "focus": true,
                     "runs": [
                         [
@@ -200,7 +200,7 @@
                     ]
                 },
                 {
-                    "number": 333,
+                    "number": 359,
                     "focus": false,
                     "runs": [
                         [
@@ -210,7 +210,7 @@
                     ]
                 },
                 {
-                    "number": 334,
+                    "number": 360,
                     "focus": false,
                     "runs": [
                         [
@@ -220,7 +220,7 @@
                     ]
                 },
                 {
-                    "number": 335,
+                    "number": 361,
                     "focus": false,
                     "runs": [
                         [

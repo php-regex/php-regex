@@ -1,7 +1,7 @@
 {
     "repo": "OskarStark/doctor-rst",
     "github": "OskarStark/doctor-rst",
-    "sha": "04fb04e4910b7bb3f023568f4a5511da1d6f2516",
+    "sha": "33aa2e5d4c0d51a8689b9792f45dfe58e17780e3",
     "target": {
         "php": "8.5",
         "pcre": "10.44",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/OskarStark/doctor-rst/blob/04fb04e4910b7bb3f023568f4a5511da1d6f2516/src/Helper/PhpHelper.php#L32-L38",
+            "permalink": "https://github.com/OskarStark/doctor-rst/blob/33aa2e5d4c0d51a8689b9792f45dfe58e17780e3/src/Helper/PhpHelper.php#L32-L38",
             "snippet": [
                 {
                     "number": 32,

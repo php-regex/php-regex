@@ -238,7 +238,7 @@
         ]
     },
     "regex.lint.anchor.alternationPrecedence": {
-        "findings": 87,
+        "findings": 88,
         "projects": 47,
         "docs": "/reference/rules/anchor-precedence-in-alternation/",
         "examples": [
@@ -399,7 +399,7 @@
         ]
     },
     "regex.lint.charclass.redundant": {
-        "findings": 277,
+        "findings": 278,
         "projects": 58,
         "docs": "/reference/rules/redundant-character-class-elements/",
         "examples": [
@@ -533,7 +533,7 @@
                 "repo": "giggsey/libphonenumber-for-php",
                 "id": "f-1f5cfbf903",
                 "file": "src/PhoneNumberMatcher.php",
-                "line": 332,
+                "line": 358,
                 "pattern": "/\\p{Latin}/u"
             }
         ]

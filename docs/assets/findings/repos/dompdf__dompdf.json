@@ -1,7 +1,7 @@
 {
     "repo": "dompdf/dompdf",
     "github": "dompdf/dompdf",
-    "sha": "f50f7d41741cacff6b6c78824122f27951380dcf",
+    "sha": "91237fabf3d4d1e9b264b91c1d685f0b3d109a0d",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -41,7 +41,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Style.php#L1101-L1107",
+            "permalink": "https://github.com/dompdf/dompdf/blob/91237fabf3d4d1e9b264b91c1d685f0b3d109a0d/src/Css/Style.php#L1101-L1107",
             "snippet": [
                 {
                     "number": 1101,
@@ -136,7 +136,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Style.php#L2565-L2571",
+            "permalink": "https://github.com/dompdf/dompdf/blob/91237fabf3d4d1e9b264b91c1d685f0b3d109a0d/src/Css/Style.php#L2565-L2571",
             "snippet": [
                 {
                     "number": 2565,
@@ -283,7 +283,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Style.php#L3951-L3957",
+            "permalink": "https://github.com/dompdf/dompdf/blob/91237fabf3d4d1e9b264b91c1d685f0b3d109a0d/src/Css/Style.php#L3951-L3957",
             "snippet": [
                 {
                     "number": 3951,
@@ -407,7 +407,7 @@
                 "limit": 100000
             },
             "subject": "A AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA!",
-            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Style.php#L4036-L4042",
+            "permalink": "https://github.com/dompdf/dompdf/blob/91237fabf3d4d1e9b264b91c1d685f0b3d109a0d/src/Css/Style.php#L4036-L4042",
             "snippet": [
                 {
                     "number": 4036,
@@ -502,7 +502,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Style.php#L4042-L4048",
+            "permalink": "https://github.com/dompdf/dompdf/blob/91237fabf3d4d1e9b264b91c1d685f0b3d109a0d/src/Css/Style.php#L4042-L4048",
             "snippet": [
                 {
                     "number": 4042,
@@ -602,7 +602,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Stylesheet.php#L1118-L1124",
+            "permalink": "https://github.com/dompdf/dompdf/blob/91237fabf3d4d1e9b264b91c1d685f0b3d109a0d/src/Css/Stylesheet.php#L1118-L1124",
             "snippet": [
                 {
                     "number": 1118,
@@ -742,7 +742,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Stylesheet.php#L1306-L1312",
+            "permalink": "https://github.com/dompdf/dompdf/blob/91237fabf3d4d1e9b264b91c1d685f0b3d109a0d/src/Css/Stylesheet.php#L1306-L1312",
             "snippet": [
                 {
                     "number": 1306,
@@ -882,7 +882,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Stylesheet.php#L1362-L1368",
+            "permalink": "https://github.com/dompdf/dompdf/blob/91237fabf3d4d1e9b264b91c1d685f0b3d109a0d/src/Css/Stylesheet.php#L1362-L1368",
             "snippet": [
                 {
                     "number": 1362,
@@ -982,7 +982,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Stylesheet.php#L1581-L1587",
+            "permalink": "https://github.com/dompdf/dompdf/blob/91237fabf3d4d1e9b264b91c1d685f0b3d109a0d/src/Css/Stylesheet.php#L1581-L1587",
             "snippet": [
                 {
                     "number": 1581,
@@ -1082,7 +1082,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Dompdf.php#L468-L474",
+            "permalink": "https://github.com/dompdf/dompdf/blob/91237fabf3d4d1e9b264b91c1d685f0b3d109a0d/src/Dompdf.php#L468-L474",
             "snippet": [
                 {
                     "number": 468,
@@ -1182,7 +1182,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Dompdf.php#L469-L475",
+            "permalink": "https://github.com/dompdf/dompdf/blob/91237fabf3d4d1e9b264b91c1d685f0b3d109a0d/src/Dompdf.php#L469-L475",
             "snippet": [
                 {
                     "number": 469,
@@ -1282,7 +1282,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Dompdf.php#L470-L476",
+            "permalink": "https://github.com/dompdf/dompdf/blob/91237fabf3d4d1e9b264b91c1d685f0b3d109a0d/src/Dompdf.php#L470-L476",
             "snippet": [
                 {
                     "number": 470,
@@ -1377,7 +1377,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Dompdf.php#L647-L653",
+            "permalink": "https://github.com/dompdf/dompdf/blob/91237fabf3d4d1e9b264b91c1d685f0b3d109a0d/src/Dompdf.php#L647-L653",
             "snippet": [
                 {
                     "number": 647,
@@ -1500,7 +1500,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/FontMetrics.php#L191-L197",
+            "permalink": "https://github.com/dompdf/dompdf/blob/91237fabf3d4d1e9b264b91c1d685f0b3d109a0d/src/FontMetrics.php#L191-L197",
             "snippet": [
                 {
                     "number": 191,
@@ -1631,7 +1631,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Helpers.php#L317-L323",
+            "permalink": "https://github.com/dompdf/dompdf/blob/91237fabf3d4d1e9b264b91c1d685f0b3d109a0d/src/Helpers.php#L317-L323",
             "snippet": [
                 {
                     "number": 317,

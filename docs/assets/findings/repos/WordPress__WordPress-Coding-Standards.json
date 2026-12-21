@@ -1,7 +1,7 @@
 {
     "repo": "WordPress/WordPress-Coding-Standards",
     "github": "WordPress/WordPress-Coding-Standards",
-    "sha": "a36a4b4d41523198424277ccbca2aafe69bab897",
+    "sha": "6ece984aa26d0c0fadd9feaa064c4418bed6f9c3",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/WordPress-Coding-Standards/blob/a36a4b4d41523198424277ccbca2aafe69bab897/WordPress/Sniffs/DB/PreparedSQLPlaceholdersSniff.php#L346-L352",
+            "permalink": "https://github.com/WordPress/WordPress-Coding-Standards/blob/6ece984aa26d0c0fadd9feaa064c4418bed6f9c3/WordPress/Sniffs/DB/PreparedSQLPlaceholdersSniff.php#L346-L352",
             "snippet": [
                 {
                     "number": 346,
@@ -134,7 +134,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/WordPress-Coding-Standards/blob/a36a4b4d41523198424277ccbca2aafe69bab897/WordPress/Sniffs/DB/PreparedSQLPlaceholdersSniff.php#L450-L456",
+            "permalink": "https://github.com/WordPress/WordPress-Coding-Standards/blob/6ece984aa26d0c0fadd9feaa064c4418bed6f9c3/WordPress/Sniffs/DB/PreparedSQLPlaceholdersSniff.php#L450-L456",
             "snippet": [
                 {
                     "number": 450,
@@ -234,7 +234,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/WordPress-Coding-Standards/blob/a36a4b4d41523198424277ccbca2aafe69bab897/WordPress/Sniffs/WP/I18nSniff.php#L44-L50",
+            "permalink": "https://github.com/WordPress/WordPress-Coding-Standards/blob/6ece984aa26d0c0fadd9feaa064c4418bed6f9c3/WordPress/Sniffs/WP/I18nSniff.php#L44-L50",
             "snippet": [
                 {
                     "number": 44,
@@ -334,7 +334,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/WordPress-Coding-Standards/blob/a36a4b4d41523198424277ccbca2aafe69bab897/WordPress/Sniffs/WP/I18nSniff.php#L68-L74",
+            "permalink": "https://github.com/WordPress/WordPress-Coding-Standards/blob/6ece984aa26d0c0fadd9feaa064c4418bed6f9c3/WordPress/Sniffs/WP/I18nSniff.php#L68-L74",
             "snippet": [
                 {
                     "number": 68,

@@ -1,7 +1,7 @@
 {
     "repo": "phpbb/phpbb",
     "github": "phpbb/phpbb",
-    "sha": "80cf84cbe6b61edad0a78696b748b3e61b0c795e",
+    "sha": "98bfd75a749cc671e87a476a678bce876d699c57",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/develop/create_variable_overview.php#L176-L182",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/develop/create_variable_overview.php#L176-L182",
             "snippet": [
                 {
                     "number": 176,
@@ -206,7 +206,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/develop/create_variable_overview.php#L177-L183",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/develop/create_variable_overview.php#L177-L183",
             "snippet": [
                 {
                     "number": 177,
@@ -378,7 +378,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/develop/create_variable_overview.php#L183-L189",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/develop/create_variable_overview.php#L183-L189",
             "snippet": [
                 {
                     "number": 183,
@@ -553,7 +553,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/develop/create_variable_overview.php#L190-L196",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/develop/create_variable_overview.php#L190-L196",
             "snippet": [
                 {
                     "number": 190,
@@ -788,7 +788,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/develop/create_variable_overview.php#L191-L197",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/develop/create_variable_overview.php#L191-L197",
             "snippet": [
                 {
                     "number": 191,
@@ -1028,7 +1028,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/develop/create_variable_overview.php#L198-L204",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/develop/create_variable_overview.php#L198-L204",
             "snippet": [
                 {
                     "number": 198,
@@ -1200,7 +1200,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/develop/create_variable_overview.php#L199-L205",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/develop/create_variable_overview.php#L199-L205",
             "snippet": [
                 {
                     "number": 199,
@@ -1367,7 +1367,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/develop/create_variable_overview.php#L463-L469",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/develop/create_variable_overview.php#L463-L469",
             "snippet": [
                 {
                     "number": 463,
@@ -1506,7 +1506,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/develop/create_variable_overview.php#L479-L485",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/develop/create_variable_overview.php#L479-L485",
             "snippet": [
                 {
                     "number": 479,
@@ -1664,7 +1664,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/includes/acp/acp_attachments.php#L1607-L1613",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/includes/acp/acp_attachments.php#L1607-L1613",
             "snippet": [
                 {
                     "number": 1607,
@@ -1832,7 +1832,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/includes/acp/acp_attachments.php#L1611-L1617",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/includes/acp/acp_attachments.php#L1611-L1617",
             "snippet": [
                 {
                     "number": 1611,
@@ -2013,7 +2013,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/includes/bbcode.php#L480-L486",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/includes/bbcode.php#L480-L486",
             "snippet": [
                 {
                     "number": 480,
@@ -2161,7 +2161,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/includes/functions.php#L2899-L2905",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/includes/functions.php#L2899-L2905",
             "snippet": [
                 {
                     "number": 2899,
@@ -2341,7 +2341,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/includes/functions.php#L2921-L2927",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/includes/functions.php#L2921-L2927",
             "snippet": [
                 {
                     "number": 2921,
@@ -2501,7 +2501,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/includes/functions_user.php#L1035-L1041",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/includes/functions_user.php#L1035-L1041",
             "snippet": [
                 {
                     "number": 1035,
@@ -2665,7 +2665,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/includes/message_parser.php#L434-L440",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/includes/message_parser.php#L434-L440",
             "snippet": [
                 {
                     "number": 434,
@@ -2805,7 +2805,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/includes/message_parser.php#L779-L785",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/includes/message_parser.php#L779-L785",
             "snippet": [
                 {
                     "number": 779,
@@ -2976,7 +2976,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/includes/message_parser.php#L808-L814",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/includes/message_parser.php#L808-L814",
             "snippet": [
                 {
                     "number": 808,
@@ -3124,7 +3124,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/includes/message_parser.php#L1095-L1101",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/includes/message_parser.php#L1095-L1101",
             "snippet": [
                 {
                     "number": 1095,
@@ -3308,7 +3308,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/includes/message_parser.php#L1888-L1894",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/includes/message_parser.php#L1888-L1894",
             "snippet": [
                 {
                     "number": 1888,
@@ -3500,7 +3500,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/includes/utf/utf_tools.php#L201-L207",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/includes/utf/utf_tools.php#L201-L207",
             "snippet": [
                 {
                     "number": 201,
@@ -3655,7 +3655,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/ban/type/email.php#L40-L46",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/ban/type/email.php#L40-L46",
             "snippet": [
                 {
                     "number": 40,
@@ -3900,7 +3900,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/cache/driver/base.php#L96-L102",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/cache/driver/base.php#L96-L102",
             "snippet": [
                 {
                     "number": 96,
@@ -4049,7 +4049,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/cache/driver/file.php#L310-L316",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/cache/driver/file.php#L310-L316",
             "snippet": [
                 {
                     "number": 310,
@@ -4198,7 +4198,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/cache/driver/memory.php#L217-L223",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/cache/driver/memory.php#L217-L223",
             "snippet": [
                 {
                     "number": 217,
@@ -4340,7 +4340,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/composer/io/html_output_formatter.php#L50-L56",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/composer/io/html_output_formatter.php#L50-L56",
             "snippet": [
                 {
                     "number": 50,
@@ -4588,7 +4588,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/db/driver/driver.php#L1190-L1196",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/db/driver/driver.php#L1190-L1196",
             "snippet": [
                 {
                     "number": 1190,
@@ -4776,7 +4776,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/db/driver/driver.php#L1276-L1282",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/db/driver/driver.php#L1276-L1282",
             "snippet": [
                 {
                     "number": 1276,
@@ -4955,7 +4955,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/db/driver/mssqlnative.php#L207-L213",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/db/driver/mssqlnative.php#L207-L213",
             "snippet": [
                 {
                     "number": 207,
@@ -5114,7 +5114,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/db/driver/mssqlnative.php#L212-L218",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/db/driver/mssqlnative.php#L212-L218",
             "snippet": [
                 {
                     "number": 212,
@@ -5261,7 +5261,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/db/driver/oracle.php#L158-L164",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/db/driver/oracle.php#L158-L164",
             "snippet": [
                 {
                     "number": 158,
@@ -5750,7 +5750,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/db/driver/oracle.php#L351-L357",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/db/driver/oracle.php#L351-L357",
             "snippet": [
                 {
                     "number": 351,
@@ -6193,7 +6193,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/db/driver/oracle.php#L357-L363",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/db/driver/oracle.php#L357-L363",
             "snippet": [
                 {
                     "number": 357,
@@ -6435,7 +6435,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/db/driver/oracle.php#L383-L389",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/db/driver/oracle.php#L383-L389",
             "snippet": [
                 {
                     "number": 383,
@@ -6932,7 +6932,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/db/driver/oracle.php#L391-L397",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/db/driver/oracle.php#L391-L397",
             "snippet": [
                 {
                     "number": 391,
@@ -7398,7 +7398,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/db/driver/oracle.php#L399-L405",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/db/driver/oracle.php#L399-L405",
             "snippet": [
                 {
                     "number": 399,
@@ -7830,7 +7830,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/db/driver/oracle.php#L580-L586",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/db/driver/oracle.php#L580-L586",
             "snippet": [
                 {
                     "number": 580,
@@ -8038,7 +8038,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/db/driver/postgres.php#L345-L351",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/db/driver/postgres.php#L345-L351",
             "snippet": [
                 {
                     "number": 345,
@@ -8247,7 +8247,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/feed/helper.php#L149-L155",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/feed/helper.php#L149-L155",
             "snippet": [
                 {
                     "number": 149,
@@ -8403,7 +8403,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/feed/helper.php#L157-L163",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/feed/helper.php#L157-L163",
             "snippet": [
                 {
                     "number": 157,
@@ -8579,7 +8579,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/files/upload.php#L263-L269",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/files/upload.php#L263-L269",
             "snippet": [
                 {
                     "number": 263,
@@ -8702,7 +8702,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/install/helper/database.php#L220-L226",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/install/helper/database.php#L220-L226",
             "snippet": [
                 {
                     "number": 220,
@@ -8854,7 +8854,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/install/helper/iohandler/ajax_iohandler.php#L193-L199",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/install/helper/iohandler/ajax_iohandler.php#L193-L199",
             "snippet": [
                 {
                     "number": 193,
@@ -9026,7 +9026,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/install/module/install_database/task/add_default_data.php#L92-L98",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/install/module/install_database/task/add_default_data.php#L92-L98",
             "snippet": [
                 {
                     "number": 92,
@@ -9198,7 +9198,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/install/module/install_database/task/add_default_data.php#L135-L141",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/install/module/install_database/task/add_default_data.php#L135-L141",
             "snippet": [
                 {
                     "number": 135,
@@ -9390,7 +9390,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/install/module/install_database/task/add_default_data.php#L139-L145",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/install/module/install_database/task/add_default_data.php#L139-L145",
             "snippet": [
                 {
                     "number": 139,
@@ -9537,7 +9537,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/search/backend/fulltext_mysql.php#L221-L227",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/search/backend/fulltext_mysql.php#L221-L227",
             "snippet": [
                 {
                     "number": 221,
@@ -9784,7 +9784,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/search/backend/fulltext_mysql.php#L1128-L1134",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/search/backend/fulltext_mysql.php#L1128-L1134",
             "snippet": [
                 {
                     "number": 1128,
@@ -10031,7 +10031,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/search/backend/fulltext_postgres.php#L184-L190",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/search/backend/fulltext_postgres.php#L184-L190",
             "snippet": [
                 {
                     "number": 184,
@@ -10278,7 +10278,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/search/backend/fulltext_postgres.php#L1063-L1069",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/search/backend/fulltext_postgres.php#L1063-L1069",
             "snippet": [
                 {
                     "number": 1063,
@@ -10586,7 +10586,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/80cf84cbe6b61edad0a78696b748b3e61b0c795e/phpBB/phpbb/search/backend/fulltext_sphinx.php#L762-L768",
+            "permalink": "https://github.com/phpbb/phpbb/blob/98bfd75a749cc671e87a476a678bce876d699c57/phpBB/phpbb/search/backend/fulltext_sphinx.php#L762-L768",
             "snippet": [
                 {
                     "number": 762,

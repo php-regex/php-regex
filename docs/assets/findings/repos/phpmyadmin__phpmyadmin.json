@@ -1,7 +1,7 @@
 {
     "repo": "phpmyadmin/phpmyadmin",
     "github": "phpmyadmin/phpmyadmin",
-    "sha": "d65e47a25d2f0d50946384fd577c1c5cb77774e0",
+    "sha": "418a9fea940cf9788c613609db57c452c2ba82cb",
     "target": {
         "php": "8.3.99",
         "pcre": "10.42",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpmyadmin/phpmyadmin/blob/d65e47a25d2f0d50946384fd577c1c5cb77774e0/src/Bookmarks/Bookmark.php#L133-L139",
+            "permalink": "https://github.com/phpmyadmin/phpmyadmin/blob/418a9fea940cf9788c613609db57c452c2ba82cb/src/Bookmarks/Bookmark.php#L133-L139",
             "snippet": [
                 {
                     "number": 133,
@@ -217,7 +217,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpmyadmin/phpmyadmin/blob/d65e47a25d2f0d50946384fd577c1c5cb77774e0/src/Html/Generator.php#L786-L792",
+            "permalink": "https://github.com/phpmyadmin/phpmyadmin/blob/418a9fea940cf9788c613609db57c452c2ba82cb/src/Html/Generator.php#L786-L792",
             "snippet": [
                 {
                     "number": 786,
@@ -385,7 +385,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpmyadmin/phpmyadmin/blob/d65e47a25d2f0d50946384fd577c1c5cb77774e0/src/Plugins/Auth/AuthenticationHttp.php#L68-L74",
+            "permalink": "https://github.com/phpmyadmin/phpmyadmin/blob/418a9fea940cf9788c613609db57c452c2ba82cb/src/Plugins/Auth/AuthenticationHttp.php#L68-L74",
             "snippet": [
                 {
                     "number": 68,
@@ -523,7 +523,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpmyadmin/phpmyadmin/blob/d65e47a25d2f0d50946384fd577c1c5cb77774e0/src/Server/Status/Monitor.php#L329-L335",
+            "permalink": "https://github.com/phpmyadmin/phpmyadmin/blob/418a9fea940cf9788c613609db57c452c2ba82cb/src/Server/Status/Monitor.php#L329-L335",
             "snippet": [
                 {
                     "number": 329,
@@ -706,7 +706,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpmyadmin/phpmyadmin/blob/d65e47a25d2f0d50946384fd577c1c5cb77774e0/src/Table/Table.php#L509-L515",
+            "permalink": "https://github.com/phpmyadmin/phpmyadmin/blob/418a9fea940cf9788c613609db57c452c2ba82cb/src/Table/Table.php#L509-L515",
             "snippet": [
                 {
                     "number": 509,
@@ -861,7 +861,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpmyadmin/phpmyadmin/blob/d65e47a25d2f0d50946384fd577c1c5cb77774e0/src/Table/Table.php#L511-L517",
+            "permalink": "https://github.com/phpmyadmin/phpmyadmin/blob/418a9fea940cf9788c613609db57c452c2ba82cb/src/Table/Table.php#L511-L517",
             "snippet": [
                 {
                     "number": 511,
@@ -1021,7 +1021,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpmyadmin/phpmyadmin/blob/d65e47a25d2f0d50946384fd577c1c5cb77774e0/src/Table/Table.php#L577-L583",
+            "permalink": "https://github.com/phpmyadmin/phpmyadmin/blob/418a9fea940cf9788c613609db57c452c2ba82cb/src/Table/Table.php#L577-L583",
             "snippet": [
                 {
                     "number": 577,
