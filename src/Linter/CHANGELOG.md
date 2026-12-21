@@ -22,6 +22,11 @@ CHANGELOG
    `(*UTF)` alone, where they match ASCII only, now is. A shorthand the
    options of `a` keep to ASCII there, `\w` under `(?aW)` or `(?a)`, is
    still reported.
+ * The hint of `regex.lint.unicode.shorthandWithoutU` names the option of
+   `a` that keeps the shorthand to ASCII, where one does, and the option
+   to write instead: `/(*UCP)(?iaW)\w/` gets `Change "(?iaW)" to "(?i)"`,
+   where it got `Add /u flag`, which leaves `\w` ASCII. `/u` is asked for
+   too where the pattern needs it as well, as `/(?aW)\w/` does.
  * The finding of `regex.lint.literal.multipleSpaces` ends where the run
    of spaces ends, its quantifier included, as the span its tip writes
    again: in `/a    b/`, from offset 1 to 5, no longer to 2.
