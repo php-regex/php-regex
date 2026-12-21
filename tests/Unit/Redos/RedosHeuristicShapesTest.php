@@ -341,8 +341,9 @@ final class RedosHeuristicShapesTest extends TestCase
      * one iteration is passed once the loop has matched, and the engine
      * never goes back into the loop: the first failure after it lands on
      * the verb and ends the attempt, or the whole match. The steps do not
-     * grow with the letters (start optimizations off, in the interpreter and the JIT),
-     * and the loop is no longer critical, as each is without the verb: an
+     * grow with the letters (start optimizations off, in the interpreter
+     * and the JIT), and the loop is no longer critical, as each is without
+     * the verb: an
      * alternation of one letter is safe, a run inside the loop keeps the
      * medium every unbounded run outside the model gets.
      *

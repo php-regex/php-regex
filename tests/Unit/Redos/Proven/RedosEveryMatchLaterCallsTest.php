@@ -815,7 +815,7 @@ final class RedosEveryMatchLaterCallsTest extends TestCase
         $this->assertGreaterThan(3 * $steps[256], $steps[1024], 'Oracle: the retry of '.$pattern.' at the offset reads the rest of the run.');
 
         $analyzer = new RedosAnalyzer();
-        $this->assertNotNull($analyzer->analyze($pattern)->everyMatchSearchCost, $pattern.': the loop from the start has the same cost.');
+        $this->assertInstanceOf(RedosSearchCost::class, $analyzer->analyze($pattern)->everyMatchSearchCost, $pattern.': the loop from the start has the same cost.');
 
         $theoretical = $analyzer->analyzeFromOffset($pattern, null, true);
         $cost = $theoretical->everyMatchSearchCost;
