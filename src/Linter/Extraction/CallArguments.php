@@ -363,6 +363,28 @@ final class CallArguments
     }
 
     /**
+     * Whether a call may start its search past the subject's start: its
+     * offset argument, by position or by name, is anything but the literal
+     * zero or a negative literal, or a spread may hold it. A negative
+     * offset counts from the end: the search reads that many bytes at most.
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     * @param array{int, string}                         $parameter its position and its name
+     * @param array<int, int>                            $closers
+     */
+    public static function startsPastTheStart(array $tokens, int $startIndex, int $totalTokens, array $parameter, array $closers): bool
+    {
+        $value = self::given($tokens, $startIndex, $totalTokens, $parameter, $closers);
+        if (!\is_array($value)) {
+            return null === $value;
+        }
+
+        $offset = self::integer($tokens, $value[0], $value[1]);
+
+        return null === $offset || $offset > 0;
+    }
+
+    /**
      * The argument of a parameter, by position or by name: where its value
      * starts and where it ends; false when the call leaves it out, null when
      * a spread may hold it.
@@ -377,16 +399,16 @@ final class CallArguments
     {
         $position = 0;
         $value = false;
+        $spread = false;
         $argumentStart = $startIndex;
         for ($i = $startIndex; $i < $totalTokens; $i++) {
             $token = $tokens[$i];
             if (')' === $token || ',' === $token) {
                 $argument = self::readArgument($tokens, $argumentStart, $i);
+                // Only names follow a spread: one may still pass the argument.
                 if (null !== $argument && $argument['spread']) {
-                    return null;
-                }
-
-                if (null !== $argument && (null === $argument['name'] ? $position++ === $parameter[0] : $parameter[1] === $argument['name'])) {
+                    $spread = true;
+                } elseif (null !== $argument && (null === $argument['name'] ? $position++ === $parameter[0] : $parameter[1] === $argument['name'])) {
                     $value = [$argument['valueStart'], $i];
                 }
 
@@ -400,7 +422,7 @@ final class CallArguments
             }
         }
 
-        return $value;
+        return false === $value && $spread ? null : $value;
     }
 
     /**

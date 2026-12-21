@@ -471,10 +471,15 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
                 }
             }
 
-            // An offset other than the literal zero starts the search of
-            // preg_match() past the subject's start.
-            if (null !== $function->offsetArgument && self::given($args, $function->offsetArgument) instanceof Expr && 0 !== self::integer($args, $function->offsetArgument)) {
-                $function = $function->givenAnOffset();
+            // An offset other than the literal zero or a negative literal,
+            // which counts from the end, or one a spread may hold, starts
+            // the search of preg_match() past the subject's start.
+            if (null !== $function->offsetArgument) {
+                $offset = self::given($args, $function->offsetArgument);
+                $literal = $offset instanceof Expr ? self::integerOf($offset) : null;
+                if (null === $offset || ($offset instanceof Expr && (null === $literal || $literal > 0))) {
+                    $function = $function->givenAnOffset();
+                }
             }
 
             // filter_var() compiles the option only under FILTER_VALIDATE_REGEXP.
@@ -639,17 +644,17 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
     {
         $position = 0;
         $value = false;
+        $spread = false;
         foreach ($args as $arg) {
+            // Only names follow a spread: one may still pass the argument.
             if ($arg->unpack) {
-                return null;
-            }
-
-            if (null === $arg->name ? $position++ === $parameter[0] : $parameter[1] === $arg->name->toString()) {
+                $spread = true;
+            } elseif (null === $arg->name ? $position++ === $parameter[0] : $parameter[1] === $arg->name->toString()) {
                 $value = $arg->value;
             }
         }
 
-        return $value;
+        return false === $value && $spread ? null : $value;
     }
 
     /**

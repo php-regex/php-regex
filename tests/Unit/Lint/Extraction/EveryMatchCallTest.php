@@ -157,6 +157,36 @@ final class EveryMatchCallTest extends TestCase
     }
 
     /**
+     * A negative offset counts from the end of the subject: the search
+     * reads the last bytes alone, as many as the offset says whatever the
+     * subject holds, and is no search from past the start. The oracle: an
+     * "a" two bytes from the end is found from -3, not from -2.
+     */
+    #[Test]
+    #[DataProvider('provideNegativeOffsetCalls')]
+    public function test_extraction_reads_a_negative_offset_as_no_search_from_past_the_start(string $call, ?string $everyMatch): void
+    {
+        $subject = str_repeat('a', 1000).'xy';
+        $this->assertSame([0, 1], [preg_match('/a/', $subject, $matches, 0, -2), preg_match('/a/', $subject, $matches, 0, -3)], 'Oracle: the search reads the last bytes alone.');
+
+        $code = "<?php\n\$s = 'x';\n".$call."\n";
+        $this->assertSame([['/p/', $everyMatch]], $this->readWith(new TokenBasedExtractionStrategy([], PatternFunctionRegistry::native()), $code), 'The token strategy, on '.$call);
+        if (class_exists(ParserFactory::class)) {
+            $this->assertSame([['/p/', $everyMatch]], $this->readWith(new PhpParserExtractionStrategy([], PatternFunctionRegistry::native()), $code), 'The parser strategy, on '.$call);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{call: string, everyMatch: string|null}>
+     */
+    public static function provideNegativeOffsetCalls(): iterable
+    {
+        yield 'a negative offset' => ['call' => "preg_match('/p/', \$s, \$m, 0, -1);", 'everyMatch' => null];
+        yield 'a named negative offset' => ['call' => "preg_match('/p/', \$s, offset: -5);", 'everyMatch' => null];
+        yield 'preg_match_all with a negative offset' => ['call' => "preg_match_all('/p/', \$s, \$m, 0, -1);", 'everyMatch' => 'preg_match_all'];
+    }
+
+    /**
      * preg_match() given an offset other than zero searches from past the
      * subject's start, where "^" fails: the occurrence names that search,
      * an offset the call does not spell out included, and preg_match_all()
@@ -194,6 +224,11 @@ final class EveryMatchCallTest extends TestCase
         yield 'preg_match_all with an offset' => ['call' => "preg_match_all('/p/', \$s, \$m, 0, 3);", 'offset' => 3, 'everyMatch' => PregFunctions::OFFSET_LOOP];
         yield 'preg_match_all with an offset in a variable' => ['call' => "preg_match_all('/p/', \$s, \$m, 0, \$offset);", 'offset' => null, 'everyMatch' => PregFunctions::OFFSET_LOOP];
         yield 'preg_match_all with a named offset' => ['call' => "preg_match_all('/p/', \$s, offset: 1);", 'offset' => 1, 'everyMatch' => PregFunctions::OFFSET_LOOP];
+        yield 'a named offset after a spread' => ['call' => "preg_match('/p/', \$s, ...\$rest, offset: 1);", 'offset' => 1, 'everyMatch' => PregFunctions::OFFSET_CALL];
+        yield 'a named offset of zero after a spread' => ['call' => "preg_match('/p/', ...\$rest, offset: 0);", 'offset' => 0, 'everyMatch' => null];
+        yield 'a spread that may hold the offset' => ['call' => "preg_match('/p/', \$s, ...\$rest);", 'offset' => null, 'everyMatch' => PregFunctions::OFFSET_CALL];
+        yield 'preg_match_all with a spread that may hold the offset' => ['call' => "preg_match_all('/p/', \$s, ...\$rest);", 'offset' => null, 'everyMatch' => PregFunctions::OFFSET_LOOP];
+        yield 'preg_match_all with a named offset after a spread' => ['call' => "preg_match_all('/p/', \$s, ...\$rest, offset: 2);", 'offset' => 2, 'everyMatch' => PregFunctions::OFFSET_LOOP];
     }
 
     /**

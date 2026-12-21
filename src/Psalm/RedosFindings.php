@@ -171,10 +171,11 @@ final class RedosFindings
      */
     private static function everyMatch(string $function, array $arguments, NodeTypeProvider $nodeTypes): ?string
     {
-        // An offset whose type is unknown may be anything.
+        // An offset whose type is unknown may be anything. A negative one
+        // counts from the end, and reads that many bytes at most.
         $offset = null !== PregFunctions::offset($function) && isset($arguments['offset']) ? $arguments['offset'] : null;
         $type = null === $offset ? null : $nodeTypes->getType($offset);
-        $given = null !== $offset && (null === $type || [] !== array_filter($type->getAtomicTypes(), static fn (Atomic $atomic): bool => !$atomic instanceof TLiteralInt || 0 !== $atomic->value));
+        $given = null !== $offset && (null === $type || [] !== array_filter($type->getAtomicTypes(), static fn (Atomic $atomic): bool => !$atomic instanceof TLiteralInt || $atomic->value > 0));
 
         if ($given) {
             return 'preg_match' === $function ? PregFunctions::OFFSET_CALL : PregFunctions::OFFSET_LOOP;

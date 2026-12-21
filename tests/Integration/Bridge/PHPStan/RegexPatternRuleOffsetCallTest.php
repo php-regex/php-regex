@@ -51,7 +51,7 @@ final class RegexPatternRuleOffsetCallTest extends RuleTestCase
 
         $errors = $this->errorsWithIdentifier(RegexPatternRule::IDENTIFIER_REDOS_SEARCH);
         $this->assertSame(
-            [[20, 'Quadratic search (ReDoS): /^\s*|\s+$/'], [23, 'Quadratic search (ReDoS): /^\s*|\s+$/'], [27, 'Quadratic search (ReDoS): /\G\B(?:a+\d)?/']],
+            [[20, 'Quadratic search (ReDoS): /^\s*|\s+$/'], [23, 'Quadratic search (ReDoS): /^\s*|\s+$/'], [27, 'Quadratic search (ReDoS): /\G\B(?:a+\d)?/'], [29, 'Quadratic search (ReDoS): /^\s*|\s+$/'], [30, 'Quadratic search (ReDoS): /^\s*|\s+$/']],
             array_map(static fn (Error $error): array => [$error->getLine(), $error->getMessage()], $errors),
         );
         $tip = (string) $errors[0]->getTip();

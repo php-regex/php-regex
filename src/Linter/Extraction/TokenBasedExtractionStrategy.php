@@ -867,13 +867,11 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
             }
         }
 
-        // An offset other than the literal zero starts the search of
-        // preg_match() past the subject's start.
-        if (null !== $patternFunction->offsetArgument) {
-            $offset = CallArguments::find($tokens, $startIndex, $totalTokens, $patternFunction->offsetArgument[0], [$patternFunction->offsetArgument[1]], $closers);
-            if (null !== $offset && 0 !== CallArguments::integer($tokens, $offset[0], $offset[1])) {
-                $patternFunction = $patternFunction->givenAnOffset();
-            }
+        // An offset other than the literal zero or a negative literal, or
+        // one a spread may hold, starts the search of preg_match() past the
+        // subject's start.
+        if (null !== $patternFunction->offsetArgument && CallArguments::startsPastTheStart($tokens, $startIndex, $totalTokens, $patternFunction->offsetArgument, $closers)) {
+            $patternFunction = $patternFunction->givenAnOffset();
         }
 
         // filter_var() compiles the option only under FILTER_VALIDATE_REGEXP.

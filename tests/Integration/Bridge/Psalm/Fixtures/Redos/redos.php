@@ -51,4 +51,5 @@ function offsets(string $input, int $offset): void
     preg_match('/^\s*|\s+$/', $input, $matches, 0, $offset); // the search from the offset reads the run
     preg_match('/^\s*|\s+$/', $input, $matches, 0, 0); // the search starts at the subject's start
     preg_match_all('/\G\B(?:a+\d)?/', $input, $matches, 0, $offset); // the loop from the offset retries
+    preg_match('/^\s*|\s+$/', $input, $matches, 0, -1); // the search reads the last byte alone
 }
