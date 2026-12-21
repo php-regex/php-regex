@@ -296,6 +296,46 @@ final class NearMissTest extends TestCase
     }
 
     /**
+     * A "^" that an option set before it in the pattern turns multiline
+     * matches after a newline, at other starts than the first: the edit
+     * is searched there too, and no string the search matches is given.
+     * Oracle: the engine matches "\na" from its second start alone.
+     */
+    #[Test]
+    public function test_a_caret_an_earlier_option_makes_multiline_is_searched_at_the_other_starts(): void
+    {
+        $pattern = '/^a(?m)|^[^\n]/';
+        $this->assertSame(1, preg_match($pattern, "\na"), 'Oracle: the search matches.');
+        $this->assertSame(0, preg_match($pattern.'A', "\na"), 'Oracle: the first start does not.');
+
+        for ($seed = 1; $seed <= 4; $seed++) {
+            try {
+                $nearMiss = (new SampleGenerator(seed: $seed))->generateNearMiss($pattern, 2, 2);
+            } catch (SampleGenerationException $e) {
+                // No near miss is no wrong one: the strings tried all match.
+                $this->assertStringContainsString('it matches every string holding 2 bytes that was tried', $e->getMessage());
+
+                continue;
+            }
+
+            $this->assertSame(0, preg_match($pattern, $nearMiss), \sprintf('Seed %d drew %s.', $seed, json_encode($nearMiss)));
+        }
+    }
+
+    /**
+     * An edit that leaves no byte has no other start to search: from the
+     * offset past its end, the engine answers an error, not a refusal.
+     */
+    #[Test]
+    public function test_an_edit_that_leaves_no_byte_is_a_near_miss(): void
+    {
+        $this->assertSame(0, preg_match('/a/', ''), 'Oracle: the empty string is refused.');
+        $this->assertFalse(@preg_match('/a/', '', offset: 1), 'Oracle: a search past the end is an error.');
+
+        $this->assertSame('', (new SampleGenerator(seed: 1))->generateNearMiss('/a/', 0, 0));
+    }
+
+    /**
      * Where no length is asked, the other starts of an edit are searched
      * as preg_match() searches them: "\G" holds at the first alone, the
      * "A" modifier tries it alone, a verb may end the search or move it
@@ -307,6 +347,9 @@ final class NearMissTest extends TestCase
     #[DataProvider('provideSearchesPastTheFirstStart')]
     public function test_the_other_starts_of_an_edit_are_searched_as_the_engine_searches_them(string $pattern): void
     {
+        // PHP 8.5 refuses "\K" in a lookaround.
+        $this->requiresCompile($pattern);
+
         for ($seed = 1; $seed <= 4; $seed++) {
             $nearMiss = (new SampleGenerator(seed: $seed))->generateNearMiss($pattern);
 
@@ -336,6 +379,7 @@ final class NearMissTest extends TestCase
     {
         yield 'a million bytes after "^"' => ['pattern' => '/^(?:a{1000}){1000}$/', 'length' => 1000000];
         yield 'a million bytes after "\A"' => ['pattern' => '/\A(?:a{1000}){1000}/', 'length' => 1000000];
+        yield 'a million bytes after "^" in a group' => ['pattern' => '/(?:^(?:a{1000}){1000}$)/', 'length' => 1000000];
         yield 'the longest shortest match the engine keeps' => ['pattern' => '/a{65535}/', 'length' => 65535];
     }
 

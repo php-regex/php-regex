@@ -3526,7 +3526,8 @@ final class SampleGenerator extends AbstractNodeVisitor
      * string past the draws a sample is owed, under a share of
      * MAX_CHECK_STEPS each.
      *
-     * A pattern the "A" modifier, "^" or "\A" anchors has no other start;
+     * A pattern the "A" modifier, "^" or "\A" anchors, in a group or not,
+     * has no other start;
      * one that may read "\G", or holds a verb that moves or ends the
      * search past a start, is searched from its first start.
      *
@@ -3545,7 +3546,9 @@ final class SampleGenerator extends AbstractNodeVisitor
             // The match stands, its start moved past its end by "\K".
             return new PcreMatch(true);
         }
-        if (false !== $first->matched || str_contains($pattern->tree->flags, 'A') || self::anchored($pattern->tree)) {
+        // An empty string has no other start: the engine refuses an offset
+        // past the end.
+        if (false !== $first->matched || '' === $text || str_contains($pattern->tree->flags, 'A') || $pattern->startsAnchored()) {
             return $first;
         }
 
@@ -3572,23 +3575,6 @@ final class SampleGenerator extends AbstractNodeVisitor
         $rest = $this->engine->match($checked, $text, 0, $next, $limits);
 
         return null === $rest->matched && self::START_PAST_END === $rest->error ? new PcreMatch(true) : $rest;
-    }
-
-    /**
-     * Whether every branch of a pattern starts with "^", outside "m", or
-     * with "\A": the engine tries its first start alone.
-     */
-    private static function anchored(RegexNode $tree): bool
-    {
-        $multiline = str_contains($tree->flags, 'm');
-        foreach ($tree->pattern instanceof AlternationNode ? $tree->pattern->alternatives : [$tree->pattern] as $branch) {
-            $first = $branch instanceof SequenceNode ? ($branch->children[0] ?? null) : $branch;
-            if (!($first instanceof AnchorNode && '^' === $first->value && !$multiline) && !($first instanceof AssertionNode && 'A' === $first->value)) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /**
