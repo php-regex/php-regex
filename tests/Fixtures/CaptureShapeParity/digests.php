@@ -18,7 +18,7 @@ declare(strict_types=1);
  * @return array{version: string, digests: array<string, string>}
  */
 return [
-    'version' => '23',
+    'version' => '24',
     'digests' => [
         '/(a)(z)?/' => 'fceffee5528c62d919aa50fe9f9a0e4f57b34252',
         '/(?:(?=y)|(x))(^|a)/' => '65089d05ccd465fd14b858f02e6fce96f0154939',
