@@ -99,7 +99,7 @@ final class OptionsTest extends TestCase
         yield 'patterns, an unknown option' => ['arguments' => Arguments::Patterns, 'args' => ['/a/', '--x'], 'expected' => self::parsed([], ['/a/'], 'Unknown option: --x')];
         yield 'patterns after the end' => ['arguments' => Arguments::Patterns, 'args' => ['--', '--x', '--'], 'expected' => self::parsed([], ['--x', '--'])];
         yield 'paths' => ['arguments' => Arguments::Paths, 'args' => ['src', '', 'tests'], 'expected' => self::parsed([], ['src', '', 'tests'])];
-        yield 'paths, no end of the options' => ['arguments' => Arguments::Paths, 'args' => ['src', '--'], 'expected' => self::parsed([], ['src'], 'Unknown option: --')];
+        yield 'paths after the end' => ['arguments' => Arguments::Paths, 'args' => ['src', '--', '-x', '--'], 'expected' => self::parsed([], ['src', '-x', '--'])];
         yield 'paths, an unknown short option' => ['arguments' => Arguments::Paths, 'args' => ['-x'], 'expected' => self::parsed([], [], 'Unknown option: -x')];
         yield 'none' => ['arguments' => Arguments::None, 'args' => [], 'expected' => self::parsed([], [])];
         yield 'none, an argument' => ['arguments' => Arguments::None, 'args' => ['x', '--y'], 'expected' => self::parsed([], [], 'Unexpected argument: x')];
@@ -184,7 +184,7 @@ final class OptionsTest extends TestCase
         $this->assertFalse($declaration->parse([])->argumentIsLiteral());
         $this->assertFalse($declaration->parse(['--'])->argumentIsLiteral());
         $this->assertFalse(self::declaration(Arguments::Patterns)->parse(['/a/', '--', '-'])->argumentIsLiteral(), 'The first argument stood before the end.');
-        $this->assertFalse(self::declaration(Arguments::Paths)->parse(['--', 'src'])->argumentIsLiteral(), 'No end of the options for paths.');
+        $this->assertTrue(self::declaration(Arguments::Paths)->parse(['--', '-src'])->argumentIsLiteral(), 'The end of the options holds for paths too.');
     }
 
     #[Test]

@@ -30,7 +30,6 @@ use PHPRegex\Linter\Extraction\ValueExpr;
 use PHPRegex\Linter\Parallel\ForkedWorkerPool;
 use PHPRegex\Linter\Source\PatternSourceContext;
 use PHPRegex\Parser\Text\Ascii;
-use PHPRegex\Parser\Text\Path;
 
 /**
  * Extracts regex patterns from PHP source files using configured extractor.
@@ -445,17 +444,12 @@ final class PatternExtractor
                 continue;
             }
 
-            $iterator = new \RecursiveIteratorIterator(
-                new \RecursiveDirectoryIterator(Path::fromHost($path), \RecursiveDirectoryIterator::SKIP_DOTS | \FilesystemIterator::UNIX_PATHS),
-            );
-
             // A directory is read in the order of its paths' names, whatever
             // the filesystem's: a pattern several files read through a
             // constant is reported for the first of them.
             $found = [];
 
-            /** @var \SplFileInfo $file */
-            foreach ($iterator as $file) {
+            foreach ($excludes->filesUnder($path) as $file) {
                 if (!$file->isFile() || 'php' !== $file->getExtension()) {
                     continue;
                 }

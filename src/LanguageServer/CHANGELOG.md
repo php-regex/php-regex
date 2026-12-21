@@ -16,6 +16,21 @@ CHANGELOG
    error of a pattern, and the file a constant is written in, are escaped
    with backslashes, a line break of theirs made a hard break: a link, an
    HTML tag or a backtick they quote is drawn as written.
+ * A hover, completion or code action request whose position, range or
+   context diagnostics the protocol does not allow is answered `-32602`
+   Invalid params, naming the field: `{"line": "1"}` was answered
+   `-32603` with PHP's own message, the server's file paths included.
+ * A position whose character is past the end of its line stands at that
+   line's end, before its line break, as the protocol reads it, where it
+   stood at the start of the next line: a completion there completed what
+   the next line held.
+ * The "Add /u flag" quick fix inserts the flag and leaves the rest of the
+   literal as it is spelled: `"/\0?\p{L}/"` is no longer written back as a
+   concatenation, nor a `\n` as a raw line break.
+ * A rewrite of a literal a call adds modifiers to, as Nette's `utf8: true`
+   adds `u`, is written without them; a literal two calls read is rewritten
+   once, and only when both read the same new literal, where formatting
+   one with `utf8: true` wrote `u` into the pattern `preg_match()` reads.
  * The declarations of a package Composer links from a path repository
    are read where Composer autoloads them, as `regex lint` reads them: the
    paths of the `autoload` of its `composer.json`, not its `autoload-dev`,

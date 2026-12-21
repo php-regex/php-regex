@@ -16,6 +16,7 @@ namespace PHPRegex\Symfony\Command;
 use PHPRegex\Symfony\Analyzer\AnalysisContext;
 use PHPRegex\Symfony\Analyzer\RoutesAnalyzer;
 use PHPRegex\Symfony\Routing\RouteConflictAnalyzer;
+use PHPRegex\Toolkit\Console\ConsoleIo;
 use PHPRegex\Toolkit\Report\ConsoleReportFormatter;
 use PHPRegex\Toolkit\Report\SectionedReport;
 use PHPRegex\Toolkit\Routing\RouteConflictSuggestionBuilder;
@@ -76,10 +77,14 @@ final class RoutesCommand extends Command
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (null !== $refused = ConsoleIo::input($input, $this, $output)) {
+            return $refused;
+        }
+
         $io = new SymfonyStyle($input, $output);
 
         if (null === $this->router) {
-            $io->error('Router service is not available. Install Symfony Routing or enable the router service.');
+            ConsoleIo::error($io, $output, 'Router service is not available. Install Symfony Routing or enable the router service.');
 
             return Command::INVALID;
         }
@@ -94,7 +99,12 @@ final class RoutesCommand extends Command
         $report = new SectionedReport($this->routes->analyze($context));
 
         $this->formatter->render($report, $io, true, $context->debug);
+        if (!$report->hasAnyIssues()) {
+            return Command::SUCCESS;
+        }
 
-        return $report->hasAnyIssues() ? Command::FAILURE : Command::SUCCESS;
+        ConsoleIo::quietError($output, ConsoleIo::issuesFound($report));
+
+        return Command::FAILURE;
     }
 }

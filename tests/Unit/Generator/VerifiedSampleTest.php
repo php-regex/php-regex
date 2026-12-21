@@ -79,6 +79,60 @@ final class VerifiedSampleTest extends TestCase
         yield 'a class written with every delimiter' => ['pattern' => '/[^\/~#%@;a-zA-Z0-9]/'];
     }
 
+    /**
+     * A negated class draws the first usual character it holds, "b" for
+     * "[^a]", which the word boundary after it refuses at every draw: the
+     * draws are made again wider, the class giving any of the printable
+     * characters it holds. A class the first draws fit still gives its
+     * first character.
+     */
+    #[Test]
+    #[DataProvider('provideClassesEveryFirstDrawRefuses')]
+    public function test_a_class_whose_first_character_is_refused_gives_another(string $pattern, string $matched, string $refused): void
+    {
+        $this->assertSame(1, preg_match($pattern, $matched));
+        $this->assertSame(0, preg_match($pattern, $refused));
+
+        for ($seed = 1; $seed <= 8; $seed++) {
+            $sample = (new SampleGenerator(seed: $seed))->generate($pattern);
+
+            $this->assertSame(1, preg_match($pattern, $sample), \sprintf('Seed %d gave %s.', $seed, json_encode($sample)));
+            $this->assertSame('b', (new SampleGenerator(seed: $seed))->generate('/^[^a]$/'));
+        }
+
+        foreach ((new SampleGenerator(seed: 1))->generateDistinct($pattern, 3) as $sample) {
+            $this->assertSame(1, preg_match($pattern, $sample), json_encode($sample) ?: '');
+        }
+    }
+
+    /**
+     * Draws the bytes of their strings ended are not made again wider: the
+     * failure says how many were tried. Oracle: the possessive repeat
+     * takes the "c", so nothing matches.
+     */
+    #[Test]
+    public function test_draws_their_bytes_ended_are_not_made_again_wider(): void
+    {
+        $pattern = '/^[a-z]++c/';
+        $this->assertSame(0, preg_match($pattern, str_repeat('a', 1999).'c'));
+
+        try {
+            (new SampleGenerator(seed: 1))->generate($pattern, 2000);
+            self::fail('A sample the possessive repeat refuses was drawn.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertMatchesRegularExpression('/ The search ended once \d+ strings were tried, \d+ bytes in all\.$/', $exception->getMessage());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, matched: string, refused: string}>
+     */
+    public static function provideClassesEveryFirstDrawRefuses(): iterable
+    {
+        yield 'a boundary at the end' => ['pattern' => '/^[^a]\B$/', 'matched' => '!', 'refused' => 'b'];
+        yield 'a boundary at the end, under u' => ['pattern' => '/^[^a]\B$/u', 'matched' => '!', 'refused' => 'b'];
+    }
+
     #[Test]
     public function test_a_pattern_nothing_matches_has_no_sample(): void
     {

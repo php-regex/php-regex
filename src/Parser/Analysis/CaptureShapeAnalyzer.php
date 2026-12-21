@@ -60,7 +60,7 @@ final class CaptureShapeAnalyzer
      * Rises in any release that changes an answer: a fact, or either string
      * CaptureShape writes, the matchShape() one or the matchAllShape() one.
      */
-    public const ANALYSIS_VERSION = '22';
+    public const ANALYSIS_VERSION = '23';
 
     private const MAX_CASES = 16;
 
@@ -295,7 +295,9 @@ final class CaptureShapeAnalyzer
         }
         $this->selection = null;
 
-        return new CaptureShape($merged->whole, $merged->groups, $merged->marks, $cases, subject: $merged->subject);
+        // the merged view keeps the whole a scan reads: preg_match_all()
+        // writes it under PREG_PATTERN_ORDER, and a scan's row past the budget
+        return new CaptureShape($merged->whole, $merged->groups, $merged->marks, $cases, $merged->scanWhole, $merged->subject);
     }
 
     /**

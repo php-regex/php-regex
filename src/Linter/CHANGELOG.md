@@ -17,6 +17,47 @@ CHANGELOG
    loop from there, `PregFunctions::OFFSET_LOOP`: the cost of its loop from
    the start is reported for it where there is one, and otherwise the cost
    of the loop from the offset, as for `/\G\B(?:a+\d)?/`.
+ * The console lint of the Symfony and Laravel bridges says why a quiet run
+   failed, as `regex lint -q` does (`Error: 1 invalid patterns.`), and
+   keeps under `-q` the error line of a run it stops or of a format it
+   does not know.
+ * `regex.lint.backref.useless` reads the other branch of a conditional
+   as a way an earlier iteration of a loop takes to set the group:
+   `/^(?(1)\1|(a))+$/`, which matches `aa`, is no longer reported. Under a
+   test of the group itself, a reference in the "no" branch, which runs
+   only while the group is unset, still is, the test written by number,
+   by name, or counted from it as `(?(+1)`.
+ * `regex.lint.alternation.dotNewline` no longer reports `(.|\n)` in a
+   pattern that opens with another newline convention than `\n`, as
+   `(*CR)`: the dot stops at another character there, and `[\s\S]` or the
+   `s` flag would match it.
+ * `regex.lint.unicode.shorthandWithoutU` reads UCP rather than UTF: a
+   pattern that opens with `(*UCP)`, where `\w` and `\s` match a byte
+   past ASCII, is no longer reported for them, and one that opens with
+   `(*UTF)` alone, where they match ASCII only, now is. A shorthand the
+   options of `a` keep to ASCII there, `\w` under `(?aW)` or `(?a)`, is
+   still reported.
+ * The hint of `regex.lint.unicode.shorthandWithoutU` names the option of
+   `a` that keeps the shorthand to ASCII, where one does, and the option
+   to write instead: `/(*UCP)(?iaW)\w/` gets `Change "(?iaW)" to "(?i)"`,
+   where it got `Add /u flag`, which leaves `\w` ASCII. `/u` is asked for
+   too where the pattern needs it as well, as `/(?aW)\w/` does.
+ * The finding of `regex.lint.literal.multipleSpaces` ends where the run
+   of spaces ends, its quantifier included, as the span its tip writes
+   again: in `/a    b/`, from offset 1 to 5, no longer to 2.
+ * The tip of `regex.lint.quantifier.lazyToClass` writes a control
+   character in its class as an escape, never raw: `".*?\t` gets
+   `"[^\t\n]*\t`, `".*?\e` gets `"[^\x1B\n]*\e`.
+ * `regex.lint.backref.useless` reports a reference to a group that
+   always captures an empty string only where the group has always taken
+   part when the reference runs: a reference to a group that did not take
+   part fails, and `/(\b)?a\1/`, which does not match `ba` where
+   `/(\b)?a/` does, is no longer reported.
+ * `regex.lint.alternation.duplicateDisjunction` reads the settings at the
+   head of a branch into its flags, so `/(?:(?i)a|a)/` is reported, and no
+   longer reports a branch whose own setting reaches the branches after
+   it, as the second `(?i)a` of `/(?:(?i)a|(?-i)x|(?i)a|b)/`, which `b`
+   needs to match `B`.
  * The hint of `regex.lint.flag.override` names the modifier the inline
    group turns off and where it is set: for `/(?-i:numeric)/i`, the `i`
    after the closing delimiter sets the flag for the whole pattern, and
@@ -607,6 +648,28 @@ CHANGELOG
    directory below a linted path only. A directory name is still matched
    anywhere under the linted paths, and any exclude still replaces the
    default `vendor`.
+ * A directory the lint excludes is not entered: one it cannot read, as a
+   cache a container wrote as another user, stopped `regex lint` with
+   `Failed to collect patterns` and exit code 1 even under
+   `--exclude=var/cache`. The Twig templates and Laravel's validation
+   rules are walked the same way.
+ * A PCRE2 release newer than the library knows, `--pcre-version=10.51` or
+   the release of the running PHP, is said in a note, `PCRE2 10.51 is judged
+   with the PCRE2 10.50 rules, the newest this library knows.`, as an older
+   one is: it was judged with the newest rules without a word.
+ * `regex.json` and `regex.dist.json` saved with a UTF-8 byte order mark are
+   refused by name, as Composer refuses one in `composer.json`: `Config file
+   starts with a UTF-8 byte order mark; save it without one: ...`, exit code
+   2, stage `config`, where the run said `Invalid JSON in ...: Syntax
+   error`. One that is a directory is named as one, `Config file is a
+   directory, not a file: ...`, where it was reported as invalid JSON.
+ * A directory the lint walks and cannot read, or cannot search, stops the
+   run in the library's words, `Failed to collect patterns: The directory
+   "./var/cache" cannot be read.`, exit code 1 and stage `collect`: the
+   message was PHP's own, `RecursiveDirectoryIterator::__construct(...)`,
+   and a directory without the search permission was passed over without a
+   word. The walks of the Twig templates and of Laravel's validation rules
+   stop the same way.
  * A file named as a path to lint is read whatever its suffix: `regex lint
    bin/console` and `regex lint Legacy.PHP` found no pattern and passed. A
    directory is still walked for its `.php` files.
@@ -1185,3 +1248,7 @@ CHANGELOG
    in 10.50), and `{2,}+`, the shape of the fix's regression test: a
    bounded repeat, an atomic group and a pattern that starts with
    `(*NO_JIT)` are left alone.
+ * The error line of the console lint run prints a backslash before a `<`
+   or a `>` as written, `Path not found: a\<b`, with every release of
+   `symfony/console`: before 6.4.44, 7.4.17 and 8.1.5 the backslash was
+   dropped.

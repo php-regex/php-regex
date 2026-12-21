@@ -104,6 +104,9 @@ CHANGELOG
    never above it, or the path of a file or a directory, behind `./` or
    absolute. A directory of the same name above the application, `vendor/`
    for Testbench's skeleton, left every rule out.
+ * `regex:lint` does not enter an excluded directory for the validation
+   rules: one it could not read, as a cache a container wrote as another
+   user, stopped the scan.
  * `regex:lint` reads a double-quoted validation rule as PHP decodes it, its
    `\u{…}`, `\x`, octal and `\$` escapes included:
    `"regex:/^[\u{0600}-\u{06FF}]+$/u"` was linted with its `\u`, which PCRE
@@ -242,3 +245,37 @@ CHANGELOG
    was refused). A list where one value goes, or a boolean, is a usage
    error naming the option, exit code 2, where it was ignored: `The
    "--format" option takes a string, array given.`
+ * Under `-q`, `regex:explain`, `regex:compare` and `regex:transpile` say
+   why they failed in one `Error:` line on the error output, as `regex`
+   does: the run exited 1 without a word.
+ * Under `-q`, `regex:routes` and `regex:lint` say why they failed in one
+   `Error:` line on the error output (`Error: 2 issues found.`, the option
+   or setting refused), where the run exited without a word.
+ * A `max_pattern_length` or a `max_lookbehind_length` the parser refuses
+   stops the `regex:*` commands with exit code 2 and the setting named,
+   `Invalid config/php-regex.php: "max_pattern_length" must be a positive
+   integer.`, where `regex:routes` resolved the `Regex` service as artisan
+   started and every artisan command stopped on its exception.
+ * `regex:lint --jobs`, `-j`, `--min-savings` or `--exclude` written
+   without a value is a usage error that exits with 2, as `regex lint` and
+   Symfony's `regex:lint` refuse it, where the run took the default.
+ * `regex:lint -vj`, a `-j` that ends a bundle of short flags without a
+   value, is refused as a bare `--jobs` is, from `symfony/console` 7.1 on,
+   where it ran with the automatic count of workers.
+ * A `cache.store` the application cannot give stops the `regex:*`
+   commands with exit code 2 and the setting named, `Invalid
+   config/php-regex.php: "cache.store" names a cache store the application
+   cannot give: Cache store [redis2] is not defined.`, where they stopped on
+   the cache manager's exception.
+ * `regex:routes --show-constraints` prints a constraint, and the error
+   under it, as written, as the Symfony reports print a pattern: a console
+   tag in it stays text, and a backslash before a `<` or at its end stays a
+   backslash.
+ * An argument given from code is read as the command line gives it too:
+   a number as its digits (`'pattern' => 5`, which was refused); a path of
+   `regex:lint` that is no string or number is a usage error naming the
+   argument, where it was left out. A flag given
+   from code takes `true` or `false`; any other value is a usage
+   error, `The "--validate" option takes a boolean, int given.`, where `1`
+   or `'false'` set it. The flags of artisan, `--verbose` among them, are
+   Symfony's to read.

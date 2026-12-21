@@ -56,6 +56,41 @@ final class ErrorStreamTest extends TestCase
         yield 'an unknown transpile dialect' => [['transpile', '/a/', '--dialect=perl'], 'perl'];
         yield 'an unknown lint rule' => [['lint', '--disable-rule=quantifer.nested'], 'Unknown lint rule "quantifer.nested" in --disable-rule.'];
         yield 'an unknown lint rule, with the usage naming the rule options' => [['lint', '--enable-rule=nope.nope'], '[--enable-rule <id>] [--disable-rule <id>]'];
+        yield 'a target option without its value' => [['analyze', '/a/', '--php-version'], 'Error: Missing value for --php-version.'];
+        yield 'a cache directory option without its value' => [['validate', '/a/', '--cache-dir'], 'Error: Missing value for --cache-dir.'];
+    }
+
+    /**
+     * An unknown command is an error as an unknown option is: the line
+     * naming it goes to stderr, the list of the commands after it to
+     * stdout, as `regex help bogus` writes them.
+     *
+     * @param list<string> $arguments
+     */
+    #[Test]
+    #[DataProvider('provideUnknownCommands')]
+    public function test_an_unknown_command_is_named_on_stderr(array $arguments, string $message): void
+    {
+        $command = [\PHP_BINARY, \dirname(__DIR__, 3).'/src/Cli/bin/regex', '--no-ansi', '--no-visuals', ...$arguments];
+        $process = proc_open($command, ProcessPipes::descriptors(), $pipes);
+        $this->assertIsResource($process);
+        [$stdout, $stderr] = ProcessPipes::drain($pipes);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+
+        $this->assertSame(2, proc_close($process), $stdout.$stderr);
+        $this->assertStringContainsString($message, $stderr);
+        $this->assertStringNotContainsString('Unknown command', $stdout);
+        $this->assertStringContainsString('Commands:', $stdout);
+    }
+
+    /**
+     * @return iterable<string, array{arguments: list<string>, message: string}>
+     */
+    public static function provideUnknownCommands(): iterable
+    {
+        yield 'an unknown command' => ['arguments' => ['frobnicate', '/a/'], 'message' => 'Unknown command: frobnicate'];
+        yield 'a mistyped command' => ['arguments' => ['anlyze', '/a/'], 'message' => 'Unknown command: anlyze. Did you mean "analyze"?'];
     }
 
     /**

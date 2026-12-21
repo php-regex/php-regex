@@ -121,6 +121,15 @@ directory.
 
 A key missing from your file takes the package default, inside each section
 too: a file published by an older release keeps working after an upgrade.
+A parser or cache setting the package cannot use, a `max_pattern_length`
+below 1 or a `cache.store` your application does not define, stops each
+`regex:*` command with exit code 2 and the key named, stage `config` in the
+JSON envelope; the other artisan commands never read it. An unknown
+`redos.threshold` stops `regex:lint` only (see below):
+
+```
+Invalid config/php-regex.php: "cache.store" names a cache store the application cannot give: Cache store [redis2] is not defined.
+```
 
 The `automata` settings are the defaults of `regex:compare`; its
 `--minimizer` and `--determinizer` options override them.
@@ -407,6 +416,9 @@ command does not list them one by one:
 Each command exits with 0 when it found nothing wrong, 1 when the patterns or
 the files it judged have a problem, and 2 when an option or the configuration
 cannot be used (see [the CLI guide](cli.md#exit-codes)).
+Under `--quiet` the report is silenced and the reason the run failed is not:
+one `Error:` line, such as `Error: 1 invalid patterns.` or
+`Error: 2 issues found.`
 
 `regex:compare --method` takes the methods of `regex compare` and Symfony's
 `regex:compare`, with the same default: `intersection` (do the two patterns
@@ -427,20 +439,29 @@ the count follows the CPUs (and the container's memory limit). A `--jobs`
 that is not a whole number of 1 or more is refused with exit code 2, as
 `regex lint` and Symfony's `regex:lint` refuse it, and so is a
 `--min-savings` that is not a whole number of 0 or more (`The --min-savings
-value must be a non-negative integer.`). So is a path that does not
+value must be a non-negative integer.`), or either of them, or an
+`--exclude`, written without a value (`Missing value for --exclude.`). So is
+a path that does not
 exist: `Path not found: app/Legacy`, stage `usage` in the JSON envelope for a
 path given on the command line, `config` for one of `php-regex.paths`, which
 the message names.
+A `-j` that ends a bundle of short flags without a value, `-vj`, is
+refused as a bare `--jobs` from `symfony/console` 7.1 on; with an older
+console it reads as no `--jobs`.
 
 The commands take the options of the same command in the CLI and in the
 Symfony bundle, under the same names and short forms (`-j` for `--jobs`, `-d`
-for `--dialect`). An option given from code, through `Artisan::call()`, is
-read as the command line gives it: a number as its digits (`'--jobs' => 4`),
-a single value of an option that takes several as a list of one; a list
-where one value goes, or a boolean, is refused with exit code 2 and a
-message naming the option (`The "--format" option takes a string, array
-given.`). An error line takes the colours of the error output it is
-written to, not those of the standard output. What stays Laravel's own:
+for `--dialect`). An option or an argument given from code, through
+`Artisan::call()`, is read as the command line gives it: a number as its
+digits (`'--jobs' => 4`, `'pattern' => 5`), a single value where several
+go as a list of one (`'paths' => 'app'`), a flag as `true` or `false`. A
+list where one value goes, a boolean for an option that takes a value, or
+anything but a boolean for a flag, is refused with exit code 2 and a
+message naming the option or the argument (`The "--format" option takes a
+string, array given.`, `The "--validate" option takes a boolean, int
+given.`); the flags of artisan, `--verbose` among them, are read as
+Symfony reads them. An error line takes the colours of the error output it
+is written to, not those of the standard output. What stays Laravel's own:
 `regex:routes` also lists and validates route constraints, and there is no
 `regex:security` or `regex:analyze`, which read Symfony's router and
 `security.yaml`.

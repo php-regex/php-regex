@@ -128,3 +128,13 @@ CHANGELOG
    to 7.22, where PHP holds `['x', 'x']`. A throw in a `catch` reaches the
    `finally` of its `try`; past a `try` whose `catch` is empty, `$matches`
    holds the same.
+ * The callback of `preg_replace_callback()`, each match of
+   `preg_match_all()` under `PREG_SET_ORDER`, and `$matches` of a
+   `preg_match()` call from an offset other than a constant 0, a negative or
+   unknown one included, read past a zero-width first branch (`^`, `\A`,
+   `\b`): it is sure to win the match from the start of the subject alone. The
+   callback of `/^|1?$/` was typed `list{''}`, where it receives `['1']` on
+   `1`; `preg_match('/^|a/', 'xa', $m, 0, 1)` was typed `list{''}`, where
+   PHP writes `['a']`, and Psalm reported `'a' === $m[0]` as never true; so
+   was `$m[0]` of `preg_match_all('/^|(b)/', $s, $m)`. They are
+   `list{''|'1'}`, `list{''|'a'}` and `list<''|'b'>`.

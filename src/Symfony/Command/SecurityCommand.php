@@ -102,13 +102,13 @@ final class SecurityCommand extends Command
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        if (null !== $refused = ConsoleIo::options($input, $this->getDefinition(), $output)) {
+        if (null !== $refused = ConsoleIo::input($input, $this, $output)) {
             return $refused;
         }
 
         $io = new SymfonyStyle($input, $output);
 
-        $threshold = $this->resolveThreshold($input, $io);
+        $threshold = $this->resolveThreshold($input, $output, $io);
         if (null === $threshold) {
             return Command::INVALID;
         }
@@ -129,24 +129,29 @@ final class SecurityCommand extends Command
         try {
             $config = $this->security->read($context);
         } catch (SecurityConfigException $e) {
-            $io->error($e->getMessage());
+            ConsoleIo::error($io, $output, $e->getMessage());
 
             return Command::INVALID;
         }
 
         if (null === $config) {
-            $io->error('No security configuration found: configure the SecurityBundle, or name a security file with --config.');
+            ConsoleIo::error($io, $output, 'No security configuration found: configure the SecurityBundle, or name a security file with --config.');
 
             return Command::INVALID;
         }
 
         $report = new SectionedReport($this->security->sections($config, $context));
         $this->formatter->render($report, $io, true, $context->debug);
+        if (!$report->hasAnyIssues()) {
+            return Command::SUCCESS;
+        }
 
-        return $report->hasAnyIssues() ? Command::FAILURE : Command::SUCCESS;
+        ConsoleIo::quietError($output, ConsoleIo::issuesFound($report));
+
+        return Command::FAILURE;
     }
 
-    private function resolveThreshold(InputInterface $input, SymfonyStyle $io): ?RedosSeverity
+    private function resolveThreshold(InputInterface $input, OutputInterface $output, SymfonyStyle $io): ?RedosSeverity
     {
         $thresholdValue = $input->getOption('redos-threshold');
         $threshold = \is_string($thresholdValue) ? trim($thresholdValue, " \t\n\r\0\x0B") : '';
@@ -154,7 +159,7 @@ final class SecurityCommand extends Command
         try {
             return RedosSeverity::fromConfig('' === $threshold ? $this->defaultRedosThreshold : $threshold);
         } catch (InvalidRegexOptionException $e) {
-            $io->error('Invalid value for --redos-threshold: '.$e->getMessage());
+            ConsoleIo::error($io, $output, 'Invalid value for --redos-threshold: '.$e->getMessage());
 
             return null;
         }

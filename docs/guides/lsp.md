@@ -687,11 +687,30 @@ request that names no document, no position or no range is answered with
 nothing (`null`, or `[]` for code actions). The same method sent as a
 notification, without an `id`, is never answered.
 
+One whose position or range is not one the protocol writes, a `line` or a
+`character` that is no non-negative integer above all, or a code action
+whose `context.diagnostics` is not a list of diagnostics, each with a code
+that is an integer or a string and a range when it has one, is answered
+`-32602` Invalid params. The message names the field, as
+`Invalid params: "position.line" must be a non-negative integer.`, and
+the session goes on. A `character` past the end of its line stands at the
+line's end, before its line break, as the protocol reads it.
+
 A pattern may hold bytes that are no UTF-8, as `"/^\xff\xd8\xff/"` does;
 the protocol speaks JSON, which holds UTF-8 only. The hover and the
 diagnostics spell such a byte `\xFF`, and a code action writes the pattern
 between double quotes with the same escape. The quick fix that adds `u` is
 not offered for such a pattern: PCRE refuses it under `u`.
+
+The quick fix that adds `u` inserts the flag after the closing delimiter
+and leaves the rest of the literal as it is spelled, quotes and escapes
+included. The rewrites (the optimization, the layout over lines, the
+compaction) write the whole literal. A call that adds modifiers to the
+pattern its literal spells, as Nette's `Strings::match(..., utf8: true)`
+adds `u`, is offered the rewrite of the pattern it reads, written back
+without them. A literal several calls read, a constant passed to
+`preg_match()` and to `Strings::match(..., utf8: true)`, is offered a
+rewrite once, and only when every call reads the same new literal.
 
 ### Server Capabilities
 

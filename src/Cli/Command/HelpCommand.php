@@ -317,7 +317,7 @@ final class HelpCommand extends AbstractCommand
                 ],
             ),
             'transpile' => self::commandHelp(
-                description: 'Transpile PCRE regex to other dialects',
+                description: 'Transpile a regex pattern to another dialect (js, html, python, go, rust)',
                 declaration: TranspileCommand::options(),
                 notes: [],
                 examples: [

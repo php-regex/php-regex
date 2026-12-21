@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Artisan;
 use Orchestra\Testbench\Attributes\WithConfig;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\Console\Input\ArgvInput;
 
 /**
  * The Artisan commands exit with 2 when the command line or the
@@ -92,6 +93,65 @@ final class UsageErrorExitCodeTest extends LaravelTestCase
         $document = json_decode(Artisan::output(), true, flags: \JSON_THROW_ON_ERROR);
         $this->assertIsArray($document);
         $this->assertStringContainsString('The --jobs value must be a positive integer.', json_encode($document, \JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * A -j given after other short flags, in one bundle, keeps the value
+     * the console read for it: a 0 is refused, never read as no --jobs.
+     */
+    #[Test]
+    public function test_a_jobs_in_a_short_option_bundle_keeps_its_value(): void
+    {
+        $this->assertSame(2, Artisan::call('regex:lint app --no-routes --no-validators -vj0'));
+        $this->assertStringContainsString('The --jobs value must be a positive integer.', Artisan::output());
+    }
+
+    /**
+     * A -j ending a bundle of short flags without its value, "-vj", is
+     * refused as a bare --jobs is where the console gives its raw tokens,
+     * symfony/console 7.1 on; before, it reads as no --jobs, and the run
+     * takes the automatic count of workers.
+     */
+    #[Test]
+    public function test_a_bare_jobs_ending_a_short_option_bundle_is_refused(): void
+    {
+        $this->assertSame(2, Artisan::call('regex:lint app --no-routes --no-validators -vj'));
+
+        if (method_exists(ArgvInput::class, 'getRawTokens')) {
+            $this->assertStringContainsString('The --jobs value must be a positive integer.', Artisan::output());
+        } else {
+            // The run goes on to the paths, and "app" is no directory here.
+            $this->assertStringContainsString('Path not found: app', Artisan::output());
+        }
+    }
+
+    /**
+     * A --jobs or a --min-savings written on the command line without its
+     * value is no number either, and an --exclude no path: refused as
+     * `regex lint` and Symfony's regex:lint refuse it, never read as the
+     * default.
+     */
+    #[Test]
+    #[DataProvider('provideBareOptions')]
+    public function test_a_number_option_written_without_its_value_is_refused(string $option, string $message): void
+    {
+        $this->assertSame(2, Artisan::call('regex:lint app --no-routes --no-validators '.$option));
+        $this->assertStringContainsString($message, Artisan::output());
+
+        $this->assertSame(2, Artisan::call('regex:lint app --no-routes --no-validators --format=json '.$option));
+        $this->assertSame(['error' => $message, 'stage' => 'usage'], json_decode(Artisan::output(), true, flags: \JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @return iterable<string, array{option: string, message: string}>
+     */
+    public static function provideBareOptions(): iterable
+    {
+        yield '--jobs' => ['option' => '--jobs', 'message' => 'The --jobs value must be a positive integer.'];
+        yield '-j' => ['option' => '-j', 'message' => 'The --jobs value must be a positive integer.'];
+        yield '--min-savings' => ['option' => '--min-savings', 'message' => 'The --min-savings value must be a non-negative integer.'];
+        // Never an empty list, which would lint the default excludes too.
+        yield '--exclude' => ['option' => '--exclude', 'message' => 'Missing value for --exclude.'];
     }
 
     #[Test]

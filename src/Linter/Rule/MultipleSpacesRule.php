@@ -107,7 +107,7 @@ final class MultipleSpacesRule extends AbstractLintRule
             ' is hard to count.',
             \sprintf('Write " %s" instead.', $repeat),
             LintSeverity::Style,
-            end: $run[0]->getEndPosition(),
+            end: $last->getEndPosition(),
         )];
     }
 

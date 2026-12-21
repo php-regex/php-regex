@@ -19,6 +19,7 @@ use PHPRegex\Linter\Source\PatternSourceContext;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\TemporaryProject;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresOperatingSystem;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -189,5 +190,31 @@ final class ValidationRuleScanningTest extends TestCase
         yield 'a file behind ./, from the working directory' => ['exclude' => './app/Legacy/OldRequest.php', 'fromProject' => false, 'expected' => $kept];
         yield 'a directory by its absolute path' => ['exclude' => '{root}/app/Legacy', 'fromProject' => false, 'expected' => $kept];
         yield 'a directory above the project' => ['exclude' => '{above}', 'fromProject' => true, 'expected' => ['app/Http/Requests/StoreRequest.php', 'app/Legacy/OldRequest.php']];
+    }
+
+    /**
+     * An excluded directory is not entered, so one that cannot be read
+     * leaves the rest of the scan as it is.
+     */
+    #[Test]
+    #[RequiresOperatingSystem('Linux|Darwin')] // chmod 0o000 keeps a directory readable on Windows
+    public function test_an_excluded_directory_that_cannot_be_read_is_not_entered(): void
+    {
+        $root = $this->enterProject([
+            'app/Http/Requests/StoreRequest.php' => "<?php\n\$rules = ['a' => 'regex:/^a$/'];\n",
+            'app/Legacy/OldRequest.php' => "<?php\n\$rules = ['a' => 'regex:/^b$/'];\n",
+        ]);
+        $this->assertTrue(chmod($root.'/app/Legacy', 0o000));
+
+        try {
+            $occurrences = (new ValidationRulePatternSource())->extract(new PatternSourceContext([$root.'/app'], ['Legacy'], excludeBase: $root));
+        } finally {
+            chmod($root.'/app/Legacy', 0o700);
+        }
+
+        $this->assertSame(
+            [$root.'/app/Http/Requests/StoreRequest.php'],
+            array_map(static fn (PatternOccurrence $occurrence): string => $occurrence->file, $occurrences),
+        );
     }
 }

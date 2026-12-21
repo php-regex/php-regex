@@ -103,7 +103,9 @@ final class PositionConverter
 
         $lineStart = $this->lineOffsets[$line];
 
-        return $lineStart + $this->byteLengthOfUtf16Units($this->getLineContent($line), $character);
+        // Measured without its line break: a character past the line's end
+        // stops before it, never on the next line.
+        return $lineStart + $this->byteLengthOfUtf16Units(rtrim($this->getLineContent($line), "\r\n"), $character);
     }
 
     /**

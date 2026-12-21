@@ -18,6 +18,8 @@ use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Scalar\String_;
 use PHPRegex\Linter\AnalysisService;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
+use PHPRegex\Linter\Extraction\InteropPresets;
+use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Linter\PatternUse;
 use PHPRegex\Linter\Rule\RuleCatalog;
@@ -279,6 +281,26 @@ final class PatternChecker
         }
 
         return $errors;
+    }
+
+    /**
+     * The calls the rules read, "extraction.interop" naming the presets.
+     *
+     * @param ConfigArray $config
+     *
+     * @throws InvalidRegexOptionException when "extraction.interop" names a preset that does not exist
+     */
+    public static function functionRegistry(array $config): PatternFunctionRegistry
+    {
+        $interop = $config['extraction']['interop'] ?? null;
+        $presets = \is_array($interop) ? array_values(array_filter($interop, \is_string(...))) : InteropPresets::DEFAULT_PRESETS;
+        foreach ($presets as $preset) {
+            if (!InteropPresets::exists($preset)) {
+                throw new InvalidRegexOptionException(InteropPresets::unknownError($preset, 'phpRegex.extraction.interop'));
+            }
+        }
+
+        return PatternFunctionRegistry::native()->withPresets($presets);
     }
 
     /**

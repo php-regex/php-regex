@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Cli\Command;
 
+use PHPRegex\Cli\GlobalOptionsParser;
 use PHPRegex\Cli\Input;
 use PHPRegex\Cli\JsonRequest;
 use PHPRegex\Cli\Option\Arguments;
@@ -52,6 +53,7 @@ final class ExplainCommand extends AbstractCommand implements JsonCommandInterfa
         return new Options(Arguments::LoosePattern, [
             Option::value('--format', '<format>', 'Output format (console, html, json)'),
             Option::flag('--json', 'Same as --format=json'),
+            ...GlobalOptionsParser::target(),
         ], "Usage: regex explain <pattern> [--format=console|html|json]\n");
     }
 

@@ -30,6 +30,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\HttpKernel\KernelInterface;
@@ -122,13 +123,13 @@ final class AnalyzeCommand extends Command
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        if (null !== $refused = ConsoleIo::options($input, $this->getDefinition(), $output)) {
+        if (null !== $refused = ConsoleIo::input($input, $this, $output)) {
             return $refused;
         }
 
         $io = new SymfonyStyle($input, $output);
 
-        $format = $this->resolveFormat($input, $io);
+        $format = $this->resolveFormat($input, $output, $io);
         if (null === $format) {
             return Command::INVALID;
         }
@@ -191,7 +192,8 @@ final class AnalyzeCommand extends Command
             $analyzerCount = \count($analyzers);
             $message = \sprintf('Analyzing %d analyzer%s...', $analyzerCount, 1 === $analyzerCount ? '' : 's');
 
-            if ($output->isDecorated()) {
+            // The bar is drawn on the error output: that output decides it.
+            if (($output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output)->isDecorated()) {
                 $io->writeln('<fg=gray>'.$message.'</>');
                 $progressBar = $io->createProgressBar($analyzerCount);
                 $progressBar->setFormat(' %current%/%max% [%bar%] %percent:3s%% %message%');
@@ -245,10 +247,19 @@ final class AnalyzeCommand extends Command
             }
         }
 
-        return $this->shouldFail($report, $failOn) ? Command::FAILURE : Command::SUCCESS;
+        if (!$this->shouldFail($report, $failOn)) {
+            return Command::SUCCESS;
+        }
+
+        // Under -q the report is silenced: what fails the run is still said.
+        if (!$json) {
+            ConsoleIo::quietError($output, 'The report holds issues --fail-on names: '.implode(', ', $failOn).'.');
+        }
+
+        return Command::FAILURE;
     }
 
-    private function resolveFormat(InputInterface $input, SymfonyStyle $io): ?string
+    private function resolveFormat(InputInterface $input, OutputInterface $output, SymfonyStyle $io): ?string
     {
         $formatValue = $input->getOption('format');
         $format = is_string($formatValue) ? strtolower(trim($formatValue, " \t\n\r\0\x0B")) : '';
@@ -258,7 +269,7 @@ final class AnalyzeCommand extends Command
         }
 
         if (!\in_array($format, [self::FORMAT_CONSOLE, self::FORMAT_JSON], true)) {
-            $io->error('The --format value must be one of: console, json.');
+            ConsoleIo::error($io, $output, 'The --format value must be one of: console, json.');
 
             return null;
         }
@@ -275,7 +286,7 @@ final class AnalyzeCommand extends Command
         if ($json) {
             ConsoleWriter::document($output, JsonDocument::error($message, $stage));
         } else {
-            $io->error($message);
+            ConsoleIo::error($io, $output, $message);
         }
 
         return Command::INVALID;

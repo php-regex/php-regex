@@ -89,7 +89,8 @@ final class ApplicationTest extends TestCase
 
         $this->assertSame(2, $exitCode);
         $this->assertSame(1, $help->runs);
-        $this->assertStringContainsString('Unknown command', $buffer);
+        $this->assertStringContainsString('Unknown command', OutputFactory::errors($output));
+        $this->assertStringNotContainsString('Unknown command', $buffer);
     }
 
     #[Test]
@@ -105,7 +106,7 @@ final class ApplicationTest extends TestCase
 
         $this->assertSame(2, $exitCode);
         $this->assertSame(1, $help->runs);
-        $this->assertStringContainsString('Unknown command: anlyze. Did you mean "analyze"?', $buffer);
+        $this->assertStringContainsString('Unknown command: anlyze. Did you mean "analyze"?', OutputFactory::errors($output));
     }
 
     #[Test]
@@ -137,7 +138,8 @@ final class ApplicationTest extends TestCase
         $exitCode = $this->runApp($app, ['regex', '--php-version', '--help'], $buffer);
 
         $this->assertSame(2, $exitCode);
-        $this->assertStringContainsString('Missing value for --php-version', $buffer);
+        $this->assertStringContainsString('Missing value for --php-version', OutputFactory::errors($output));
+        $this->assertSame('', $buffer);
         $this->assertSame(0, $help->runs);
     }
 

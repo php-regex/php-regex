@@ -25,6 +25,7 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
 use PHPRegex\Linter\Extraction\PatternAttributeScanner;
+use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPStan\Analyser\Scope;
@@ -44,7 +45,9 @@ use PHPStan\Type\TypeCombinator;
  * static or instance method, or a constructor: the patterns the engine
  * running PHPStan refuses (PHPStan core reads only preg_*() calls), those
  * the targeted PHP and PCRE2 refuse, and, as RegexPatternRule does, lint,
- * ReDoS risks and optimizations on demand.
+ * ReDoS risks and optimizations on demand. A call RegexPatternRule reads
+ * with the modifier its own arguments give the pattern, as Nette's
+ * utf8: true appends "u", is left to it.
  *
  * @phpstan-import-type ConfigArray from RegexPatternRule
  *
@@ -61,13 +64,20 @@ final class RegexPatternArgumentRule implements Rule
     private readonly PatternChecker $checker;
 
     /**
+     * The calls RegexPatternRule reads, to leave it those whose own
+     * arguments modify their pattern.
+     */
+    private readonly PatternFunctionRegistry $registry;
+
+    /**
      * @internal built by extension.neon; configure through `phpRegex`
      *
      * @param ConfigArray                        $config          the "phpRegex" parameter, as RegexPatternRule reads it
      * @param PhpVersion|null                    $phpVersion      the PHP version PHPStan analyses the project for
      * @param int|array{min: int, max: int}|null $phpVersionRange PHPStan's "phpVersion" parameter
      *
-     * @throws InvalidRegexOptionException when "phpVersion", "pcreVersion" or "checks.redos.threshold" cannot be read
+     * @throws InvalidRegexOptionException when "phpVersion", "pcreVersion" or "checks.redos.threshold" cannot be read,
+     *                                     or "extraction.interop" names a preset that does not exist
      * @throws UnsupportedTargetException  when the PHP to judge for ships PCRE1, as regex lint refuses it
      */
     public function __construct(
@@ -77,6 +87,7 @@ final class RegexPatternArgumentRule implements Rule
         int|array|null $phpVersionRange = null,
     ) {
         $this->checker = new PatternChecker($config, $phpVersion, $phpVersionRange, $reflectionProvider);
+        $this->registry = PatternChecker::functionRegistry($config);
     }
 
     public function getNodeType(): string
@@ -89,7 +100,7 @@ final class RegexPatternArgumentRule implements Rule
      */
     public function processNode(Node $node, Scope $scope): array
     {
-        if (!$node instanceof CallLike || $node->isFirstClassCallable()) {
+        if (!$node instanceof CallLike || $node->isFirstClassCallable() || $this->readWithModifier($node, $scope)) {
             return [];
         }
 
@@ -112,6 +123,20 @@ final class RegexPatternArgumentRule implements Rule
         }
 
         return $errors;
+    }
+
+    /**
+     * Whether RegexPatternRule reads the call with the modifier its own
+     * arguments give the pattern, as Nette's utf8: true appends "u": the
+     * pattern read here without it would be judged as no call runs it.
+     */
+    private function readWithModifier(CallLike $node, Scope $scope): bool
+    {
+        if (!$node instanceof StaticCall || !$node->class instanceof Name || !$node->name instanceof Identifier) {
+            return false;
+        }
+
+        return null !== $this->registry->lookupMethod($scope->resolveName($node->class), $node->name->toString())?->utf8Argument;
     }
 
     /**

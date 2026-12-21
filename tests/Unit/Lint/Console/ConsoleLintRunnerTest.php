@@ -31,6 +31,7 @@ use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\ArgumentCarriers;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Tests\Support\Newlines;
@@ -152,15 +153,35 @@ final class ConsoleLintRunnerTest extends TestCase
     }
 
     /**
-     * Under --quiet the console writes nothing, the steps and the report
-     * included; the exit code still says what was found.
+     * Under --quiet the console writes neither the steps nor the report;
+     * what fails the run is still said, in one error line counting it as
+     * the summary does, and the exit code says it too.
      */
     #[Test]
-    public function test_quiet_console_writes_nothing(): void
+    public function test_quiet_console_says_only_why_it_failed(): void
     {
+        // Oracle: PCRE refuses the class left open.
+        $this->assertFalse(EngineProbe::compiles('/[a-z/'));
+
         $status = $this->lint(self::request(['/[a-z/']), OutputInterface::VERBOSITY_QUIET);
 
         $this->assertSame(1, $status);
+        $this->assertSame('', $this->standard());
+        $this->assertSame("Error: 1 invalid patterns.\n", $this->error());
+    }
+
+    /**
+     * A quiet run that finds nothing to fail on writes nothing at all.
+     */
+    #[Test]
+    public function test_quiet_console_writes_nothing_on_a_clean_run(): void
+    {
+        // Oracle: PCRE compiles the class.
+        $this->assertSame(1, preg_match('/[a-z]/', 'a'));
+
+        $status = $this->lint(self::request(['/[a-z]/']), OutputInterface::VERBOSITY_QUIET);
+
+        $this->assertSame(0, $status);
         $this->assertSame('', $this->standard());
         $this->assertSame('', $this->error());
     }
@@ -468,6 +489,8 @@ final class ConsoleLintRunnerTest extends TestCase
         yield 'a --min-savings with a sign' => ['request' => ['minSavings' => '+5'], 'message' => 'The --min-savings value must be a non-negative integer.', 'stage' => 'usage', 'exitCode' => 2];
         yield 'a --min-savings past the integer range' => ['request' => ['minSavings' => '99999999999999999999'], 'message' => 'The --min-savings value must be a non-negative integer.', 'stage' => 'usage', 'exitCode' => 2];
         yield 'a path given that does not exist' => ['request' => ['paths' => ['missing'], 'setup' => self::failingSetup(new UnsupportedTargetException('No target.'))], 'message' => 'Path not found: missing', 'stage' => 'usage', 'exitCode' => 2];
+        // Printed as written whatever the release of symfony/console.
+        yield 'a path with a backslash before a tag character' => ['request' => ['paths' => ['a\<b\>']], 'message' => 'Path not found: a\<b\>', 'stage' => 'usage', 'exitCode' => 2];
         yield 'a configured path that does not exist' => ['request' => ['paths' => ['missing'], 'pathsSetting' => 'php_regex.paths'], 'message' => 'Path not found: missing (from php_regex.paths)', 'stage' => 'config', 'exitCode' => 2];
         yield 'a target the run cannot judge for' => ['request' => ['setup' => self::failingSetup(new UnsupportedTargetException('No target.'))], 'message' => 'No target.', 'stage' => 'target', 'exitCode' => 2];
         yield 'a setting the run cannot read' => ['request' => ['setup' => self::failingSetup(new InvalidRegexOptionException('"locale" is no locale.'))], 'message' => 'Invalid option: "locale" is no locale.', 'stage' => 'config', 'exitCode' => 2];

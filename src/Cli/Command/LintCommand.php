@@ -388,7 +388,17 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
 
         // The baseline written knows every error the run found: the run
         // did what it was asked.
-        return $report->stats['errors'] > 0 && null === $arguments->generateBaseline ? self::FAILURE : self::SUCCESS;
+        if ($report->stats['errors'] <= 0 || null !== $arguments->generateBaseline) {
+            return self::SUCCESS;
+        }
+
+        // Under -q the console report is silenced: what fails the run is
+        // still said, as its summary counts it.
+        if ($formatter instanceof ConsoleFormatter) {
+            self::quietError($output, LintSummary::errors($report->stats).'.');
+        }
+
+        return self::FAILURE;
     }
 
     /**

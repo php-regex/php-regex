@@ -96,6 +96,13 @@ Failed asserting that '2026-10-17' matches the pattern '/(\\d{4})-(\\d{2})/'.
 +[1 => '2026', 2 => '10']
 ```
 
+A byte the reader cannot see is written as an escape, so `"x\0z"` never
+reads as `"x z"`: `\0`, `\t`, `\n` and `\r`, and `\xHH` for another ASCII
+control character, DEL and a byte that is not valid UTF-8. Valid UTF-8 is written as
+it is, and a backslash of the value is doubled: `'a\\nb'` is the four
+characters, `'a\nb'` holds a newline. The line a parse error points into
+is written the same way, its caret kept under the character it points at.
+
 ### Offsets are bytes
 
 Offsets are byte offsets everywhere, `PREG_OFFSET_CAPTURE` semantics, under

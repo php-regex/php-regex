@@ -159,6 +159,9 @@ final class AnalyzeCommand extends AbstractCommand implements JsonCommandInterfa
             }
 
             $this->renderConsoleOutput($output, $style, $highlightedPattern, $validation, $analysis, $explain);
+            if (self::FAILURE === $exitCode) {
+                self::quietError($output, $validation->isValid ? $this->redosFailure($analysis) : PatternDisplay::message($regex, $validation->error ?? 'Invalid pattern.', $pattern));
+            }
 
             return $exitCode;
         } catch (LexerException|LimitException|ParserException $e) {
@@ -373,6 +376,7 @@ final class AnalyzeCommand extends AbstractCommand implements JsonCommandInterfa
         }
 
         $output->write('  '.$output->badge('FAIL', Output::WHITE, Output::BG_RED).' '.$output->error('Analyze failed: '.$shown)."\n");
+        self::quietError($output, $shown);
 
         return self::FAILURE;
     }

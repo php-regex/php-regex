@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Generator;
 
 use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Generator\PreparedPattern;
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\Engine\PcreMatch;
 use PHPRegex\Parser\ErrorCode;
@@ -250,6 +251,44 @@ final class SampleWithoutALengthTest extends TestCase
     }
 
     /**
+     * A search that passes "(*COMMIT)" at one start and fails ends there,
+     * one that passes "(*SKIP)" goes on from where it stood, and the "A"
+     * modifier tries the first start alone: the start a sample with text
+     * before it has may never be tried. A pattern that holds either is
+     * searched from the start, as preg_match() searches it: each sample
+     * given is one the engine matches.
+     */
+    #[Test]
+    #[DataProvider('provideSearchesEndedBeforeTheSample')]
+    public function test_a_pattern_that_may_end_the_search_before_the_sample_is_checked_from_the_start(string $pattern, string $refused): void
+    {
+        $this->assertSame(1, preg_match($pattern.'A', $refused, $groups, 0, 1));
+        $this->assertSame(0, preg_match($pattern, $refused));
+
+        for ($seed = 1; $seed <= 8; $seed++) {
+            try {
+                $drawn = (new SampleGenerator(seed: $seed))->generate($pattern);
+            } catch (SampleGenerationException $exception) {
+                $this->assertStringStartsWith('No sample matching '.$pattern, $exception->getMessage());
+
+                continue;
+            }
+
+            $this->assertSame(1, preg_match($pattern, $drawn), \sprintf('Seed %d drew %s.', $seed, json_encode($drawn)));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, refused: string}>
+     */
+    public static function provideSearchesEndedBeforeTheSample(): iterable
+    {
+        yield 'a commit met at the first start' => ['pattern' => '/(?:\b(*COMMIT)\Z)*\w/', 'refused' => 'aZ'];
+        yield 'a skip past the start of the sample' => ['pattern' => '/(?:\b\w+(*SKIP)z)?\Bb/', 'refused' => 'ab'];
+        yield 'the anchored modifier' => ['pattern' => '/(?!^)b/A', 'refused' => 'ab'];
+    }
+
+    /**
      * A match that starts where the sample does is found under the
      * caller's limits, where "\K" moves its start past its end too: PHP
      * fails the call given $matches there, and the match stands. The
@@ -271,6 +310,39 @@ final class SampleWithoutALengthTest extends TestCase
 
         $this->assertInstanceOf(PcreMatch::class, $match);
         $this->assertTrue($match->matched, (string) $match->error);
+    }
+
+    /**
+     * Only a verb the pattern runs may end the search before the sample:
+     * one a comment or a quoted run spells is text, and the start of the
+     * sample is still asked about under the caller's limits. The search at
+     * every start under a share of 3 steps a start, for 300,002 bytes,
+     * gives up on it.
+     */
+    #[Test]
+    #[DataProvider('provideVerbsSpelledAsText')]
+    public function test_a_verb_spelled_as_text_leaves_the_check_where_the_sample_starts(string $pattern): void
+    {
+        $subject = 'ac'.str_repeat('a', 300000);
+        $this->assertSame(1, preg_match($pattern, $subject));
+
+        $generator = new SampleGenerator(seed: 1);
+        $prepared = (new \ReflectionMethod(SampleGenerator::class, 'prepared'))->invoke($generator, $pattern);
+        $this->assertInstanceOf(PreparedPattern::class, $prepared);
+        $this->assertNotNull($prepared->checked);
+        $match = (new \ReflectionMethod(SampleGenerator::class, 'checked'))->invoke($generator, $prepared->checked, $subject, 0, 1);
+
+        $this->assertInstanceOf(PcreMatch::class, $match);
+        $this->assertTrue($match->matched, (string) $match->error);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideVerbsSpelledAsText(): iterable
+    {
+        yield 'a commit in a comment' => ['pattern' => '/(?!^)(?#(*COMMIT)c(?>[ab]{1000}){300}/'];
+        yield 'a skip in a quoted run' => ['pattern' => '/(?!^)(?:\Q(*SKIP)\E)?c(?>[ab]{1000}){300}/'];
     }
 
     /**

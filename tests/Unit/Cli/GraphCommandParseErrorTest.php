@@ -17,6 +17,7 @@ use PHPRegex\Cli\Command\GraphCommand;
 use PHPRegex\Cli\GlobalOptions;
 use PHPRegex\Cli\Input;
 use PHPRegex\Cli\Output;
+use PHPRegex\Tests\TestUtils\OutputFactory;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -46,9 +47,12 @@ final class GraphCommandParseErrorTest extends TestCase
             $exitCode = $command->run($input, $output);
         });
 
+        $errors = OutputFactory::errors($output);
         $this->assertSame(1, $exitCode);
-        $this->assertStringContainsString('Error: Expected ) at end of input', $buffer);
-        $this->assertStringNotContainsString('Graph generation failed', $buffer);
+        // The graph is the product: stdout, piped into a file, stays empty.
+        $this->assertSame('', $buffer);
+        $this->assertStringContainsString('Error: Expected ) at end of input', $errors);
+        $this->assertStringNotContainsString('Graph generation failed', $errors);
     }
 
     /**

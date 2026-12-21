@@ -93,6 +93,49 @@ final class MatchesTypeTest extends TestCase
         $this->assertListWhereWritten($setOrder ? self::listValue($built) : $built, $written, 'preg_match_all '.$pattern, $flags);
     }
 
+    /**
+     * What one match of a scan writes, and what preg_match() writes from an
+     * offset: the callback of preg_replace_callback() and a call from
+     * another offset than 0 reach the branches an empty "^" hides from a
+     * match at the start of the subject.
+     *
+     * @param 0|256|512|768 $flags
+     * @param list<string>  $subjects
+     */
+    #[Test]
+    #[DataProvider('provideScanTypes')]
+    public function test_scan_type_holds_what_a_scan_and_a_match_from_any_offset_write(string $pattern, int $flags, string $expected, array $subjects): void
+    {
+        $built = MatchesType::ofScan(self::shape($pattern), $flags);
+
+        $this->assertExactly($expected, $built);
+        $written = [];
+        foreach ($subjects as $subject) {
+            $received = [];
+            $this->assertNotNull(preg_replace_callback($pattern, static function (array $matches) use (&$received): string {
+                $received[] = $matches;
+
+                return '';
+            }, $subject, -1, $count, $flags));
+            // From every offset the subject holds, the negative ones counting from its end.
+            foreach (range(-\strlen($subject), \strlen($subject)) as $offset) {
+                if (1 === preg_match($pattern, $subject, $matches, $flags, $offset)) {
+                    $received[] = $matches;
+                }
+            }
+
+            foreach ($received as $matches) {
+                $this->assertHolds($built, $matches, \sprintf('%s on %s with flags %d', $pattern, json_encode($subject), $flags));
+                $written[] = $matches;
+            }
+        }
+
+        // The row reaches what the type of a match from the start leaves out.
+        $fromTheStart = MatchesType::ofMatch(self::shape($pattern), $flags);
+        $this->assertNotSame([], array_filter($written, static fn (array $matches): bool => !PsalmTypes::isContainedBy(PsalmTypes::ofValue($matches), $fromTheStart)), \sprintf('%s: every array written is a %s already.', $pattern, $fromTheStart->getId()));
+        $this->assertListWhereWritten($built, $written, $pattern, $flags);
+    }
+
     #[Test]
     public function test_match_type_of_a_split_pattern_merges_its_cases_key_by_key(): void
     {
@@ -338,6 +381,20 @@ final class MatchesTypeTest extends TestCase
         yield 'seventeen values' => ['pattern' => '/(a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q)/', 'flags' => 0, 'expected' => 'list{non-falsy-string, non-falsy-string}', 'subjects' => ['a', 'q']];
         // preg_match("/a(*MARK:x\ty)/", 'a', $m) -> ['a', 'MARK' => "x\ty"]: a name no issue can print legibly reads non-empty-string
         yield 'mark name with a control character' => ['pattern' => "/a(*MARK:x\ty)/", 'flags' => 0, 'expected' => "array{0: 'a', MARK?: non-empty-string}", 'subjects' => ['a']];
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, flags: 0|256|512|768, expected: string, subjects: list<string>}>
+     */
+    public static function provideScanTypes(): iterable
+    {
+        // preg_replace_callback('/^|1?$/', $f, '1') calls $f with [''], ['1'], [''] (PHP 8.4.29)
+        yield 'empty first branch, no group' => ['pattern' => '/^|1?$/', 'flags' => 0, 'expected' => "list{''|'1'}", 'subjects' => ['1']];
+        // preg_match('/^|a/', 'xa', $m, 0, 1) -> ['a']; with PREG_OFFSET_CAPTURE -> [['a', 1]]
+        yield 'empty first branch, offsets' => ['pattern' => '/^|a/', 'flags' => \PREG_OFFSET_CAPTURE, 'expected' => "list{list{''|'a', int<0, max>}}", 'subjects' => ['xa']];
+        // preg_replace_callback('/(?:^|ab)(?:(c)|d)?/', $f, 'xab') calls $f with [''], ['ab']: no case the pattern splits into holds 'ab' from the start
+        yield 'empty first branch in a split pattern' => ['pattern' => '/(?:^|ab)(?:(c)|d)?/', 'flags' => 0, 'expected' => "list{0: ''|'ab'|'abc'|'abd'|'c'|'d', 1?: 'c'}", 'subjects' => ['xab', 'xabc']];
+        yield 'empty first branch in a split pattern, null' => ['pattern' => '/(?:^|ab)(?:(c)|d)?/', 'flags' => \PREG_UNMATCHED_AS_NULL, 'expected' => "list{''|'ab'|'abc'|'abd'|'c'|'d', 'c'|null}", 'subjects' => ['xab', 'xabc']];
     }
 
     /**

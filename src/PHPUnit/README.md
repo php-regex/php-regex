@@ -21,7 +21,7 @@ PHPRegex PHPUnit
 
 PHPUnit assertions backed by the PHPRegex parser: assert what a pattern captures with exact capture semantics, assert the running engine compiles it, and assert a proven-linear ReDoS verdict — with group names validated against the pattern itself, so a typo'd name is a failure that names the real groups, never a silent pass.
 
-Requires PHP 8.1+ and PHPUnit 9.6 or later — 10, 11, 12 and 13 (10 runs on PHP 8.1, 11 on 8.2, 12 on 8.3, 13 on 8.4).
+Requires PHP 8.1+, ext-mbstring and PHPUnit 9.6 or later — 10, 11, 12 and 13 (10 runs on PHP 8.1, 11 on 8.2, 12 on 8.3, 13 on 8.4).
 
 Documentation: [php-regex.com](https://php-regex.com) — the [PHPUnit guide](https://php-regex.com/guides/phpunit/) walks the assertions end to end.
 
@@ -101,6 +101,8 @@ Failed asserting that '2026-10-17' matches the pattern '/(\\d{4})-(\\d{2})/'.
 -[1 => '2026', 2 => '01']
 +[1 => '2026', 2 => '10']
 ```
+
+A byte the reader cannot see is written as an escape, so `"x\0z"` never reads as `"x z"`: `\0`, `\t`, `\n` and `\r`, and `\xHH` for another ASCII control character, DEL and a byte that is not valid UTF-8. Valid UTF-8 is written as it is, and a backslash of the value is doubled: `'a\\nb'` is the four characters, `'a\nb'` holds a newline. The line a parse error points into is written the same way, its caret kept under the character it points at.
 
 The output above is pinned to PHPUnit 11; the wording of the surrounding frame moves with the PHPUnit release, the diff lines do not.
 

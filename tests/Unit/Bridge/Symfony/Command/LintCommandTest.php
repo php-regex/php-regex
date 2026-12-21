@@ -33,9 +33,13 @@ use PHPRegex\Tests\Support\ArgumentCarriers;
 use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Tests\Support\LintFunctionOverrides;
 use PHPRegex\Toolkit\Regex;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresFunction;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Input\StringInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Routing\Route;
@@ -287,6 +291,74 @@ final class LintCommandTest extends TestCase
 
         $this->assertSame(2, $status);
         $this->assertStringContainsString('positive integer', (string) $tester->getDisplay(true));
+    }
+
+    /**
+     * A -j given after other short flags, in one bundle, keeps the value
+     * the console read for it: a 0 is refused, never read as no --jobs.
+     */
+    #[Test]
+    public function test_execute_reads_a_jobs_in_a_short_option_bundle(): void
+    {
+        $command = $this->createCommand();
+        $command->setApplication(new Application());
+        $output = new BufferedOutput();
+
+        $this->assertSame(2, $command->run(new StringInput('. -vj0'), $output));
+        $this->assertStringContainsString('The --jobs value must be a positive integer.', $output->fetch());
+    }
+
+    /**
+     * A -j ending a bundle of short flags without its value, "-vj", is
+     * refused as a bare --jobs is where the console gives its raw tokens,
+     * symfony/console 7.1 on; before, it reads as no --jobs, and the run
+     * takes the automatic count of workers.
+     */
+    #[Test]
+    public function test_execute_refuses_a_bare_jobs_ending_a_short_option_bundle(): void
+    {
+        $command = $this->createCommand();
+        $command->setApplication(new Application());
+        $output = new BufferedOutput();
+        $status = $command->run(new StringInput('. -vj'), $output);
+
+        if (method_exists(StringInput::class, 'getRawTokens')) {
+            $this->assertSame(2, $status);
+            $this->assertStringContainsString('The --jobs value must be a positive integer.', $output->fetch());
+        } else {
+            $this->assertSame(0, $status);
+            $this->assertStringNotContainsString('--jobs', $output->fetch());
+        }
+    }
+
+    /**
+     * An option that takes a value, written on the command line without it,
+     * is refused as `regex lint` and Laravel's regex:lint refuse it: a
+     * --format names no format, a --jobs or a --min-savings no number, an
+     * --exclude no path.
+     */
+    #[Test]
+    #[DataProvider('provideBareOptions')]
+    public function test_execute_refuses_an_option_written_without_its_value(string $option, string $message): void
+    {
+        $output = new BufferedOutput();
+        $status = $this->createCommand()->run(new StringInput('. '.$option), $output);
+
+        $this->assertSame(2, $status);
+        $this->assertStringContainsString($message, $output->fetch());
+    }
+
+    /**
+     * @return iterable<string, array{option: string, message: string}>
+     */
+    public static function provideBareOptions(): iterable
+    {
+        yield '--format' => ['option' => '--format', 'message' => "Error: Invalid format ''. Supported formats: "];
+        yield '--jobs' => ['option' => '--jobs', 'message' => 'The --jobs value must be a positive integer.'];
+        yield '-j' => ['option' => '-j', 'message' => 'The --jobs value must be a positive integer.'];
+        yield '--min-savings' => ['option' => '--min-savings', 'message' => 'The --min-savings value must be a non-negative integer.'];
+        // Never an empty list, which would lint the default excludes too.
+        yield '--exclude' => ['option' => '--exclude', 'message' => 'Missing value for --exclude.'];
     }
 
     /**
