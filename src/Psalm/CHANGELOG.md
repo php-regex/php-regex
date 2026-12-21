@@ -128,6 +128,15 @@ CHANGELOG
    to 7.22, where PHP holds `['x', 'x']`. A throw in a `catch` reaches the
    `finally` of its `try`; past a `try` whose `catch` is empty, `$matches`
    holds the same.
+ * A closure that takes `$matches` by reference leaves the scope it is
+   written in with what a call of its body left where the closure returned
+   or threw, the shape beside `[]`: Psalm 7.34 and earlier give that scope
+   what the body ends with, and after
+   `(function () use ($s, &$m) { if (preg_match('/(x)/', $s, $m)) { throw …; } })()`
+   in a `try`, the `catch` typed `$m` as `array<never, never>|null` (`null`
+   on 7.29), where PHP holds `['x', 'x']`; on Psalm 6, a closure that returned where the call
+   matched left `[]`. A closure that neither returns nor throws leaves what
+   its body ends with.
  * The callback of `preg_replace_callback()`, each match of
    `preg_match_all()` under `PREG_SET_ORDER`, and `$matches` of a
    `preg_match()` call from an offset other than a constant 0, a negative or
