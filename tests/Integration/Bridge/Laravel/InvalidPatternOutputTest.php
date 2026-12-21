@@ -17,6 +17,7 @@ use PHPRegex\Tests\Support\EngineProbe;
 use Illuminate\Support\Facades\Artisan;
 use PHPRegex\Laravel\PHPRegexServiceProvider;
 use PHPRegex\Tests\Support\Newlines;
+use PHPRegex\Tests\Support\ResetsShellVerbosity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -26,6 +27,8 @@ use PHPUnit\Framework\Attributes\Test;
  */
 final class InvalidPatternOutputTest extends LaravelTestCase
 {
+    use ResetsShellVerbosity;
+
     /**
      * @param array<string, string> $options
      */

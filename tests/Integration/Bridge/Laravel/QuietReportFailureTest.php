@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Route;
 use Orchestra\Testbench\Attributes\WithConfig;
 use PHPRegex\Laravel\PHPRegexServiceProvider;
 use PHPRegex\Tests\Support\Newlines;
+use PHPRegex\Tests\Support\ResetsShellVerbosity;
 use PHPRegex\Tests\Support\TemporaryProject;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -31,6 +32,7 @@ use PHPUnit\Framework\Attributes\Test;
 #[WithConfig('filesystems.disks.local.serve', false)]
 final class QuietReportFailureTest extends LaravelTestCase
 {
+    use ResetsShellVerbosity;
     use TemporaryProject;
 
     #[Test]
