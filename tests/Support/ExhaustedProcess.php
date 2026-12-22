@@ -42,13 +42,17 @@ final class ExhaustedProcess
             return true;
         }
 
-        return self::$writes ??= '' !== self::printed();
+        return self::$writes ??= 'reached' === self::probe();
     }
 
-    private static function printed(): string
+    /**
+     * What a process of PHP alone, without the library, prints at its
+     * shutdown once out of memory: "reached" where it arrives.
+     */
+    public static function probe(): string
     {
         $process = proc_open(
-            [\PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'auto_prepend_file=', \dirname(__DIR__).'/Fixtures/Cli/json_fatal_run.php', 'exhaust'],
+            [\PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'auto_prepend_file=', \dirname(__DIR__).'/Fixtures/Cli/exhausted_shutdown.php'],
             [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $pipes,
         );
