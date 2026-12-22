@@ -72,7 +72,7 @@ final class FilesystemCache implements ClearableCacheInterface
     #[\Override]
     public function load(string $key): ?RegexNode
     {
-        $data = $this->isTrusted() && is_file($key) ? @file_get_contents($key) : false;
+        $data = $this->isTrusted() && false === strpos($key, "\0") && is_file($key) ? @file_get_contents($key) : false;
         $ast = false === $data ? null : AstSerializer::unserialize($data);
 
         null === $ast ? $this->misses++ : $this->hits++;
@@ -83,7 +83,7 @@ final class FilesystemCache implements ClearableCacheInterface
     #[\Override]
     public function clear(): void
     {
-        if (!is_dir($this->directory) || !$this->isTrusted()) {
+        if (!self::isDirectory($this->directory) || !$this->isTrusted()) {
             return;
         }
 
@@ -123,7 +123,7 @@ final class FilesystemCache implements ClearableCacheInterface
      */
     private function isTrusted(): bool
     {
-        if (Path::onWindows() || !is_dir($this->directory)) {
+        if (Path::onWindows() || !self::isDirectory($this->directory)) {
             return true;
         }
 
@@ -143,6 +143,15 @@ final class FilesystemCache implements ClearableCacheInterface
         if (false !== strpos($directory, "\0") || (!is_dir($directory) && !@mkdir($directory, 0700, true) && !is_dir($directory))) {
             throw new CacheException(\sprintf('Unable to create the cache directory "%s".', $directory));
         }
+    }
+
+    /**
+     * A path holding a NUL byte names no directory: is_dir() says so before
+     * PHP 8.6, and throws a ValueError from it on, as is_file() does.
+     */
+    private static function isDirectory(string $path): bool
+    {
+        return false === strpos($path, "\0") && is_dir($path);
     }
 
     /**

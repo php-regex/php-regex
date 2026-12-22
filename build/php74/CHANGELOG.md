@@ -32,7 +32,8 @@ CHANGELOG
    `Error` or a `TypeError`. Trees stored before are read as misses once.
  * `FilesystemCache` under a directory holding a NUL byte is a cache it
    cannot write to, a miss and a write that does not happen, where the
-   parse failed with a `ValueError`.
+   parse failed with a `ValueError`; on PHP 8.6 too, where `is_dir()` and
+   `is_file()` throw on it as well.
  * The `cache` option refuses a path holding a NUL byte with
    `InvalidRegexOptionException`, where it is read.
  * The class-set store reads a file without its final newline, cut short,

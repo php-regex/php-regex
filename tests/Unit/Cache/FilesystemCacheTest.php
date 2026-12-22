@@ -216,6 +216,8 @@ namespace PHPRegex\Tests\Unit\Cache {
             $key = $cache->generateKey('/nul/');
 
             $this->assertNull($cache->load($key));
+            $cache->clear();
+            $this->assertSame(['hits' => 0, 'misses' => 1], $cache->getStats());
             $this->assertSame('/', Regex::create(['cache' => $cache])->parse('/nul/')->delimiter);
             // Named as the option, the path is refused where it is read.
             try {

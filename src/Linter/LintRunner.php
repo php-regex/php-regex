@@ -47,7 +47,8 @@ final class LintRunner
     public static function checkPaths(array $paths, ?string $setting = null): void
     {
         foreach ($paths as $path) {
-            if ('' === $path || file_exists($path)) {
+            // From PHP 8.6, file_exists() throws on a path holding a NUL byte.
+            if ('' === $path || (!str_contains($path, "\0") && file_exists($path))) {
                 continue;
             }
 

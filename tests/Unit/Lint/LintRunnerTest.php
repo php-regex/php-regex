@@ -79,6 +79,19 @@ final class LintRunnerTest extends TestCase
         $this->assertSame(2, $failure->exitCode);
     }
 
+    /**
+     * A path holding a NUL byte, which JSON writes as "\u0000", names no
+     * file: file_exists() says so before PHP 8.6, and throws from it on.
+     */
+    #[Test]
+    public function test_a_path_holding_a_nul_byte_is_a_missing_path(): void
+    {
+        $failure = $this->failureOf(static fn () => LintRunner::checkPaths([__DIR__, __DIR__."\0"], 'php_regex.paths'));
+
+        $this->assertSame('Path not found: '.__DIR__."\0 (from php_regex.paths)", $failure->getMessage());
+        $this->assertSame('config', $failure->stage);
+    }
+
     #[Test]
     public function test_resolve_gives_what_the_settings_resolve_to(): void
     {

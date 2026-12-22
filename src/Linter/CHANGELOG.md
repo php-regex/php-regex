@@ -47,6 +47,8 @@ CHANGELOG
    checkstyle report (`<file name="missing">`, `.` when it names none,
    where it was `php-regex`) and in the GitHub annotation
    (`::error file=missing::...`), in `regex:lint` of Symfony and Laravel.
+ * A path of `regex.json` holding a NUL byte is a path not found on PHP
+   8.6 too, where the run died of an uncaught `ValueError`.
  * The console lint of the Symfony and Laravel bridges says why a quiet run
    failed, as `regex lint -q` does (`Error: 1 invalid patterns.`), and
    keeps under `-q` the error line of a run it stops or of a format it
