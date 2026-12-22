@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Extraction;
 
 use PHPRegex\Tests\Support\ExtractsAcrossFiles;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -36,6 +37,7 @@ use PHPUnit\Framework\TestCase;
 final class InheritedClassConstantTest extends TestCase
 {
     use ExtractsAcrossFiles;
+    use PcreGates;
 
     /**
      * @return iterable<string, array{code: string, read: list<string>, given: list<string>}>
@@ -244,6 +246,10 @@ final class InheritedClassConstantTest extends TestCase
     #[DataProvider('provideParentsOfAnotherFile')]
     public function test_a_class_reads_the_constant_a_parent_of_another_file_declares(string $parents, bool $library, array $read, array $given): void
     {
+        if (1 === preg_match('/^trait \w+\s*+\{\s*+const /m', $parents)) {
+            $this->requiresPhp('8.2', 'A constant declared by a trait', 'refuses one');
+        }
+
         $child = "final class Child extends Base\n{\n    public function run(string \$s): int\n    {\n        return preg_match(self::RE, \$s) + preg_match(parent::RE, \$s);\n    }\n}\n";
         $run = "try {\n    (new Child())->run('x');\n} catch (\\Error \$e) {\n}\n";
 

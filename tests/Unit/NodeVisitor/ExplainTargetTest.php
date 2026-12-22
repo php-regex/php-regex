@@ -154,7 +154,9 @@ final class ExplainTargetTest extends TestCase
         $this->assertSame($folds, 1 === preg_match('/^\p{Lt}$/iu', 'a'));
         $this->assertSame($folds, 0 === preg_match('/^\P{Lu}$/i', 'a'));
         $this->assertSame(0, preg_match('/^\p{Lu}$/i', '1'));
-        $this->assertSame(0, preg_match('/^\p{Lower}$/iu', 'A'));
+        if (PcreTarget::runtime()->pcreAtLeast('10.40')) { // the first release to know the binary properties
+            $this->assertSame(0, preg_match('/^\p{Lower}$/iu', 'A'));
+        }
         $this->assertSame(1, preg_match('/^\p{Lu}$/', 'A'));
         $this->assertSame(0, preg_match('/^\p{Lu}$/', 'a'));
 
