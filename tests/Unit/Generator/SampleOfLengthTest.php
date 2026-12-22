@@ -396,17 +396,24 @@ final class SampleOfLengthTest extends TestCase
     #[Test]
     public function test_a_long_repeat_is_drawn_in_time_that_follows_its_length(): void
     {
+        $pattern = '/^\x{1F600}*$/u';
+        // Oracle, PHP 8.4.29 / PCRE2 10.50: the pattern matches a run of
+        // that character, and nothing else.
+        $this->assertSame(1, preg_match($pattern, "\u{1F600}\u{1F600}"));
+        $this->assertSame(0, preg_match($pattern, "\u{1F600}a"));
+
         $generator = new SampleGenerator(seed: 1);
         $sample = '';
         $seconds = CpuClock::leastInTurn([
-            'short' => static function () use ($generator): void {
-                $generator->generate('/^\x{1F600}*$/u', 3750, 3750);
+            'short' => static function () use ($generator, $pattern): void {
+                $generator->generate($pattern, 3750, 3750);
             },
-            'long' => static function () use ($generator, &$sample): void {
-                $sample = $generator->generate('/^\x{1F600}*$/u', 240000, 240000);
+            'long' => static function () use ($generator, $pattern, &$sample): void {
+                $sample = $generator->generate($pattern, 240000, 240000);
             },
         ]);
 
+        $this->assertSame(1, preg_match($pattern, $sample));
         $this->assertSame(240000, mb_strlen($sample, 'UTF-8'));
         $this->assertLessThan(256 * $seconds['short'], $seconds['long'], \sprintf('%.4f s for 3,750 turns, %.4f s for 240,000', $seconds['short'], $seconds['long']));
     }

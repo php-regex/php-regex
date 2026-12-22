@@ -27,6 +27,7 @@ use PHPRegex\Redos\RedosConfidence;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSeverity;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\TestUtils\OutputFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -43,19 +44,23 @@ use PHPUnit\Framework\TestCase;
 final class AnalyzeOneStatusTest extends TestCase
 {
     /**
-     * @param list<string> $arguments
+     * @param non-empty-list<string> $arguments
      */
     #[Test]
     #[DataProvider('provideReports')]
     public function test_the_report_holds_one_status(string $command, array $arguments, string $status): void
     {
+        // Oracle, PHP 8.4.29 / PCRE2 10.50: PCRE refuses the pattern of the
+        // rows the analysis stops on, and compiles the others.
+        $this->assertSame('not analyzed (analysis error)' !== $status, EngineProbe::compiles($arguments[0]));
+
         $buffer = $this->runCommand($command, $arguments);
 
         $this->assertSame([$status], self::rows($buffer, 'Status'), $buffer);
     }
 
     /**
-     * @return iterable<string, array{command: string, arguments: list<string>, status: string}>
+     * @return iterable<string, array{command: string, arguments: non-empty-list<string>, status: string}>
      */
     public static function provideReports(): iterable
     {
@@ -111,6 +116,8 @@ final class AnalyzeOneStatusTest extends TestCase
     #[Test]
     public function test_analyze_says_once_why_a_pattern_is_invalid(): void
     {
+        $this->assertFalse(EngineProbe::compiles('/(?<=a+)b/'));
+
         $buffer = $this->runCommand('analyze', ['/(?<=a+)b/']);
 
         $this->assertSame(1, substr_count($buffer, 'Lookbehind is unbounded.'), $buffer);
@@ -121,13 +128,17 @@ final class AnalyzeOneStatusTest extends TestCase
      * level of confidence is that of a verdict. An analysis that failed has
      * an unknown severity.
      *
-     * @param list<string> $arguments
-     * @param list<string> $severity
+     * @param non-empty-list<string> $arguments
+     * @param list<string>           $severity
      */
     #[Test]
     #[DataProvider('provideReportsWithoutAVerdict')]
     public function test_a_pattern_not_analyzed_is_neither_safe_nor_given_a_confidence(string $command, array $arguments, array $severity): void
     {
+        // Oracle, PHP 8.4.29 / PCRE2 10.50: PCRE refuses the pattern whose
+        // severity is unknown, and compiles the others.
+        $this->assertSame([] === $severity, EngineProbe::compiles($arguments[0]));
+
         $buffer = $this->runCommand($command, $arguments);
 
         $this->assertSame($severity, self::rows($buffer, 'Severity'), $buffer);
@@ -136,7 +147,7 @@ final class AnalyzeOneStatusTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{command: string, arguments: list<string>, severity: list<string>}>
+     * @return iterable<string, array{command: string, arguments: non-empty-list<string>, severity: list<string>}>
      */
     public static function provideReportsWithoutAVerdict(): iterable
     {
