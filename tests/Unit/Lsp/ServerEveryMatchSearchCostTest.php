@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Lsp;
 
 use PHPRegex\LanguageServer\Protocol\Transport;
 use PHPRegex\LanguageServer\Server;
+use PHPRegex\Linter\Extraction\PregFunctions;
 use PHPRegex\Linter\RedosVerdict;
 use PHPRegex\Parser\Text\Path;
 use PHPRegex\Redos\RedosSearchCost;
@@ -22,6 +23,7 @@ use PHPRegex\Redos\SearchCostCause;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\TestUtils\FileUri;
+use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -124,6 +126,11 @@ final class ServerEveryMatchSearchCostTest extends TestCase
         // The loop a lazy matchAll() runs itself pays another cost, which
         // the server does not price.
         yield 'nette/utils lazy matchAll' => ['code' => "Nette\\Utils\\Strings::matchAll(\$s, '/(?:a+\\d)?/', lazy: true);", 'messages' => []];
+        // The search of preg_match() from an offset adds nothing to it.
+        yield 'preg_match given an offset' => ['code' => "preg_match('/(?:a+\\d)?/', \$s, \$m, 0, \$offset);", 'messages' => []];
+        // preg_match_all() given an offset runs the loop the cost of which
+        // stands for it.
+        yield 'preg_match_all given an offset' => ['code' => "preg_match_all('/(?:a+\\d)?/', \$s, \$m, 0, \$offset);", 'messages' => [RedosVerdict::everyMatchMessage('preg_match_all', self::retried())]];
         yield 'a literal a lazy matchAll and preg_split read' => ['code' => "function f(\$s) {\n\$p = '/(?:a+\\d)?/';\nNette\\Utils\\Strings::matchAll(\$s, \$p, lazy: true);\npreg_split(\$p, \$s);\n}", 'messages' => [RedosVerdict::everyMatchMessage('preg_split', self::retried())]];
         yield 'a callback through Laravel\'s Str' => ['code' => "Illuminate\\Support\\Str::replaceMatches('/(?:a+\\d)?/', static fn (array \$m): string => '', \$s);", 'messages' => [RedosVerdict::everyMatchMessage('preg_replace_callback', self::retried())]];
     }
@@ -150,6 +157,52 @@ final class ServerEveryMatchSearchCostTest extends TestCase
         $this->assertSame(2, $published[0]['severity'], 'A warning.');
 
         $this->assertNotContains(self::SEARCH, array_column($this->diagnostics("preg_match('/a*b|a/', \$s);"), 'code'));
+    }
+
+    /**
+     * preg_match() given an offset past the subject's start searches from
+     * there, and preg_match_all() runs its loop from there: published as
+     * `regex lint` reports them, the attack naming the offset, and not at
+     * a call given the offset 0.
+     */
+    #[Test]
+    public function test_the_search_cost_from_an_offset_is_published_where_the_call_is_given_one(): void
+    {
+        $search = PcreInterpreter::pattern('/^\s*|\s+$/');
+        $spaces = '!'.str_repeat(' ', 1000).'!';
+        $this->assertSame([1, 0], [preg_match($search, $spaces), preg_match($search, $spaces, $matches, 0, 1)], 'Oracle: only the search from the start matches.');
+        $attempt = PcreAttemptSteps::pinned('/^\s*|\s+$/');
+        $this->assertGreaterThanOrEqual(250, PcreAttemptSteps::steps($attempt, $spaces, 251) - PcreAttemptSteps::steps($attempt, $spaces, 501), 'Oracle: an attempt past the start does not read the rest of the run.');
+        $loop = PcreInterpreter::pattern('/\G\B(?:a+\d)?/');
+        $run = 'b'.str_repeat('a', 1000);
+        $this->assertSame([0, 1000], [preg_match_all($loop, $run), preg_match_all($loop, $run, $matches, 0, 1)], 'Oracle: only the loop from the offset goes on.');
+
+        foreach ([
+            "preg_match('/^\\s*|\\s+\$/', \$s, \$m, 0, \$offset);" => [PregFunctions::OFFSET_CALL, 'Attack: "!" . " " x n . "!", from offset 1.'],
+            "preg_match_all('/\\G\\B(?:a+\\d)?/', \$s, \$m, 0, \$offset);" => [PregFunctions::OFFSET_LOOP, 'Attack: "0" . "a" x n, from offset 1.'],
+        ] as $code => [$call, $attack]) {
+            $published = array_values(array_filter($this->diagnostics($code), static fn (array $diagnostic): bool => self::SEARCH === $diagnostic['code']));
+            $this->assertCount(1, $published, $code);
+            $lines = explode("\n", \is_string($published[0]['message']) ? $published[0]['message'] : '');
+            $this->assertStringStartsWith(PregFunctions::OFFSET_CALL === $call ? 'Quadratic search from an offset:' : 'Quadratic search after an empty match:', $lines[0], $code);
+            $this->assertContains($attack, $lines, $code);
+            $this->assertSame(2, $published[0]['severity'], 'A warning.');
+        }
+
+        $this->assertNotContains(self::SEARCH, array_column($this->diagnostics("preg_match('/^\\s*|\\s+\$/', \$s, \$m, 0, 0);"), 'code'));
+    }
+
+    /**
+     * A pattern the Regex the server was started with ignores has no
+     * search cost from an offset either, as it has no verdict.
+     */
+    #[Test]
+    public function test_the_search_cost_from_an_offset_is_not_published_for_a_pattern_the_regex_ignores(): void
+    {
+        $code = "preg_match('/^\\s*|\\s+\$/', \$s, \$m, 0, \$offset);";
+        $this->assertContains(self::SEARCH, array_column($this->diagnostics($code, Regex::create()), 'code'));
+
+        $this->assertNotContains(self::SEARCH, array_column($this->diagnostics($code, Regex::create(['redos_ignored_patterns' => ['/^\\s*|\\s+$/']])), 'code'));
     }
 
     /**
@@ -195,7 +248,7 @@ final class ServerEveryMatchSearchCostTest extends TestCase
     /**
      * @return list<array<mixed>>
      */
-    private function diagnostics(string $code): array
+    private function diagnostics(string $code, ?Regex $regex = null): array
     {
         ftruncate($this->output, 0);
         rewind($this->output);
@@ -216,7 +269,7 @@ final class ServerEveryMatchSearchCostTest extends TestCase
         }
         rewind($this->input);
 
-        (new Server(null, $this->input, transport: new Transport($this->output)))->run();
+        (new Server($regex, $this->input, transport: new Transport($this->output)))->run();
 
         rewind($this->output);
         $published = [];

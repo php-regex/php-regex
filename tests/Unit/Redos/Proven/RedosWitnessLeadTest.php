@@ -149,14 +149,16 @@ final class RedosWitnessLeadTest extends TestCase
     }
 
     /**
-     * Where the engine pays the cost on none of the witnesses tried, the
-     * verdict of the pattern's own search keeps the witness the model
-     * built. Here the claim holds on another subject: the "x" PCRE2
-     * requires is read by the loop, unless "b" then "c" stop the loop
-     * before it.
+     * Where the engine pays the cost on none of the witnesses the model
+     * built, the verdict of the pattern's own search is published on one
+     * it pays it on. Here the "x" PCRE2 requires, missing from the model's
+     * witness, is read by the loop where it stands after the "!" of the
+     * lookbehind: 2,052 then 524,292 steps on 4 then 8 "aa" (the
+     * interpreter, without auto-possession), where "b" then "c" also stop
+     * the loop before it.
      */
     #[Test]
-    public function test_a_verdict_of_the_search_the_engine_pays_on_no_witness_tried_keeps_its_witness(): void
+    public function test_a_verdict_of_the_search_is_published_on_a_witness_the_engine_pays_on(): void
     {
         $pattern = '/(?<=!)(?:[^b]|b(?!c)|a){0,}(?=x)x+.?$/';
         $counted = PcreAttemptSteps::counted($pattern);
@@ -167,6 +169,8 @@ final class RedosWitnessLeadTest extends TestCase
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $this->assertSame([RedosProof::Proven, RedosComplexity::Exponential], [$analysis->proof, $analysis->complexity], $pattern.' is "'.$analysis->headline().'".');
-        $this->assertSame('"!" . "aa" x n', $analysis->witness?->render(), $pattern);
+        $this->assertSame('"!x" . "aa" x n', $analysis->witness?->render(), $pattern);
+        $published = [PcreAttemptSteps::steps($counted, '!x'.str_repeat('aa', 4)), PcreAttemptSteps::steps($counted, '!x'.str_repeat('aa', 8))];
+        $this->assertGreaterThanOrEqual(128 * $published[0], $published[1], \sprintf('Oracle: %s takes %d then %d steps on "!x" and 4 then 8 "aa".', $pattern, $published[0], $published[1]));
     }
 }

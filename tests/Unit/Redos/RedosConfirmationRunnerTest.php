@@ -122,6 +122,50 @@ final class RedosConfirmationRunnerTest extends TestCase
     }
 
     /**
+     * A loop whose set starts at a control character is run on a printable
+     * byte it reads, not on an "a" it leaves out: "\s" starts at the tab,
+     * "\W" at NUL, and both read the space. A reference after the loop puts
+     * the pattern out of the model. A set of control characters alone,
+     * "\R" and "\n", is run on its lowest byte, the newline. Oracle (JIT
+     * off, the backtrack limit of the options): fifty "a" then "!" are
+     * rejected without an error; fifty bytes of the set then a byte outside
+     * it give up at the limit.
+     *
+     * @return iterable<string, array{pattern: string, run: string, end: string}>
+     */
+    public static function provideLoopsOverSetsStartingWithAControl(): iterable
+    {
+        yield 'nested runs of white space before a reference' => ['pattern' => '/^(\s+)+\1$/', 'run' => ' ', 'end' => '!'];
+        yield 'nested runs of non-word characters before a reference' => ['pattern' => '/^(\W+)+\1a/', 'run' => ' ', 'end' => '0a'];
+        yield 'a loop over line breaks alone' => ['pattern' => '/^(?:\R|\n)*x/', 'run' => "\n", 'end' => '!x'];
+    }
+
+    #[Test]
+    #[DataProvider('provideLoopsOverSetsStartingWithAControl')]
+    public function test_a_run_repeats_a_byte_the_loop_reads(string $pattern, string $run, string $end): void
+    {
+        $limit = (string) \ini_get('pcre.backtrack_limit');
+        \ini_set('pcre.backtrack_limit', '100000');
+
+        try {
+            $onLetters = @preg_match(PcreInterpreter::pattern($pattern), str_repeat('a', 50).'!');
+            $onLettersError = preg_last_error();
+            $onTheSet = @preg_match(PcreInterpreter::pattern($pattern), str_repeat($run, 50).$end);
+            $onTheSetError = preg_last_error();
+        } finally {
+            \ini_set('pcre.backtrack_limit', $limit);
+        }
+        $this->assertSame([0, \PREG_NO_ERROR], [$onLetters, $onLettersError], 'Oracle: rejected at once on letters.');
+        $this->assertSame([false, \PREG_BACKTRACK_LIMIT_ERROR], [$onTheSet, $onTheSetError], 'Oracle: gives up on the set.');
+
+        $analysis = Regex::create(['cache' => null])->redos($pattern, new RedosOptions(RedosMode::Confirmed));
+
+        $this->assertSame(RedosProof::Heuristic, $analysis->proof);
+        $this->assertTrue($analysis->isConfirmed(), $pattern.' is not confirmed.');
+        $this->assertSame('backtrack_limit', $analysis->confirmation?->evidence);
+    }
+
+    /**
      * A run never holds more bytes than the length asked for: the character
      * every match requires is added only where a letter and the character
      * that fails the match still fit before it, and one byte holds the

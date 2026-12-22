@@ -45,7 +45,9 @@ jobs:
     # used.
     name: Tests (PHP ${{ matrix.php }}, ${{ matrix.dependency }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    # PHP 8.1 runs the suite under PHPUnit 10.5, about twice as slowly as
+    # the other cells: at its dependency floor it took 41 minutes.
+    timeout-minutes: ${{ matrix.php == '8.1' && 55 || 40 }}
     strategy:
       fail-fast: false
       # Eight of the eighteen cells at once: the organization runs sixty

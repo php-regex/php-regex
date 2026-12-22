@@ -2639,6 +2639,10 @@ final class AmbiguityFinder
      *                                                              whether it goes
      *                                                              back into a loop
      *                                                              of the pattern,
+     *                                                              and into no
+     *                                                              bounded repeat
+     *                                                              read as
+     *                                                              unbounded,
      *                                                              whether it
      *                                                              crosses a
      *                                                              lookaround, and
@@ -2657,6 +2661,13 @@ final class AmbiguityFinder
         $fallback = $target - 1;
         $found = null;
         $parents = [$origin => null];
+        // Whether the way to each pair goes back into a bounded repeat read
+        // as unbounded: past its bound, the engine takes no more copies,
+        // whatever loop inside it, or beside it, the other path goes round.
+        // A loop of the pattern around the cycle starts the count again at
+        // each of its rounds: the cycle whose outermost loop is one goes
+        // round without end.
+        $bounded = [$origin => false];
         $queue = [[$state, $state, 0, 0, $automaton->isApproximated($state), false, null]];
 
         for ($head = 0; $head < \count($queue); $head++) {
@@ -2681,11 +2692,12 @@ final class AmbiguityFinder
                     }
 
                     $parents[$next] = [$key, $label];
+                    $bounded[$next] = $bounded[$key] || 0 !== ($edge & ItemAutomaton::EDGE_ABSTRACTED);
                     $crossing = $crosses || $automaton->isApproximated($nextLeft) || $automaton->isApproximated($nextRight);
                     $looking = $lookaround || 0 !== ($edge & ItemAutomaton::EDGE_LOOKAROUND);
                     $outermost = self::outermost(self::outermost($outer, $automaton->outerLoops[$left][$leftIndex] ?? null), $automaton->outerLoops[$right][$rightIndex] ?? null);
                     if ($next === $target) {
-                        return [$this->labels($parents, $target), $crossing, true, $looking, $outermost];
+                        return [$this->labels($parents, $target), $crossing, !$bounded[$next] || (null !== $outermost && !isset($automaton->pnfa->abstractedLoops[$outermost])), $looking, $outermost];
                     }
 
                     if ($next === $fallback) {
@@ -2724,7 +2736,12 @@ final class AmbiguityFinder
                 // the pumps are tried from the highest.
                 $witness = null;
                 $witnessed = 0;
-                foreach ($lookaround ? [] : $this->pumpsByDegree($this->pumps($labels), $end, $degree) as $pumpDegree => $pumps) {
+                $byDegree = $lookaround ? [] : $this->pumpsByDegree($this->pumps($labels), $end, $degree);
+                if ([] !== $byDegree && array_key_first($byDegree) < $degree) {
+                    $byDegree = $this->withChainedPumps($byDegree, $state, $end, $to, $links, $longest, $degree);
+                }
+
+                foreach ($byDegree as $pumpDegree => $pumps) {
                     if (null !== $best && ($pumpDegree < $bestDegree || ($pumpDegree === $bestDegree && ($inexact || !$best['approximated'])))) {
                         break;
                     }
@@ -2866,6 +2883,83 @@ final class AmbiguityFinder
         krsort($byDegree);
 
         return $byDegree;
+    }
+
+    /**
+     * The pumps of a link, with the words that also read the links after
+     * it: each pump followed by a word of each link along the longest
+     * chain. In "^.*a.*b.*c$" the first link reads "a" and the second "b":
+     * neither word drives the three loops, "ab" does, and the engine pays
+     * n^3 on "ab" x n . "\nc". Of the words of each link, the first that
+     * keeps the link's state looping on the whole and leading on it to the
+     * second state is taken; the whole joins the pumps by the degree its
+     * chain reaches.
+     *
+     * @param array<int, list<list<int>>>                                                       $byDegree the link's own pumps, by degree
+     * @param array<int, array<int, array{int, list<string>, bool, bool, bool, int, int|null}>> $links
+     * @param array<int, int>                                                                   $longest
+     *
+     * @return array<int, list<list<int>>>
+     */
+    private function withChainedPumps(array $byDegree, int $state, int $end, int $component, array $links, array $longest, int $degree): array
+    {
+        foreach ($byDegree as $pumps) {
+            foreach ($pumps as $pump) {
+                $word = $pump;
+                $current = $component;
+                // Down the longest chain, one component shorter at each link.
+                while (null !== ($next = self::nextOnChain($links[$current] ?? [], $longest, $longest[$current] ?? 0))) {
+                    $joined = null;
+                    foreach ($this->pumps($links[$current][$next][1]) as $linkPump) {
+                        $read = $this->read([$state => true], [...$word, ...$linkPump]);
+                        if (isset($read[$state], $read[$end])) {
+                            $joined = [...$word, ...$linkPump];
+
+                            break;
+                        }
+                    }
+
+                    if (null === $joined) {
+                        break;
+                    }
+
+                    $word = $joined;
+                    $current = $next;
+                    // The chains met are the word's own.
+                    $chains = [];
+                    $byDegree[min($degree, 2 + $this->chainOn($word, $end, $chains))][] = $word;
+                }
+            }
+        }
+
+        krsort($byDegree);
+
+        return $byDegree;
+    }
+
+    /**
+     * The component a link leads to whose chain is one shorter than the
+     * one it leaves: the next on a longest chain, or null at its end.
+     *
+     * @param array<int, array{int, list<string>, bool, bool, bool, int, int|null}> $targets
+     * @param array<int, int>                                                       $longest
+     */
+    private static function nextOnChain(array $targets, array $longest, int $length): ?int
+    {
+        if ($length < 1) {
+            return null;
+        }
+
+        $next = null;
+        foreach ($targets as $to => $_) {
+            if (($longest[$to] ?? -1) === $length - 1) {
+                $next = $to;
+
+                break;
+            }
+        }
+
+        return $next;
     }
 
     /**

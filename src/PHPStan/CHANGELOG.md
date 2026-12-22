@@ -6,6 +6,13 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.redos.search` is reported at `preg_match()` given an offset
+   whose type may hold anything but `0` or a negative integer, or one a
+   spread may hold, where the search from that offset
+   reads the rest of the run from each attempt: `/^\s*|\s+$/` in
+   `while (preg_match($p, $s, $m, PREG_OFFSET_CAPTURE, $offset))`, and at
+   `preg_match_all()` given such an offset, where its loop from there reads
+   the run: `/\G\B(?:a+\d)?/`.
  * The tip of a proven `regex.lint.redos` error holds one advice on the loop
    the attack pumps, after the attack, where it listed the generic lines of
    the heuristics; the link to atomic groups follows any advice naming one.

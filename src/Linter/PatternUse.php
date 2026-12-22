@@ -61,7 +61,7 @@ enum PatternUse: string
         return match ($everyMatch) {
             'preg_replace', 'preg_replace_callback', 'preg_replace_callback_array', 'preg_filter' => self::Replace,
             'preg_split' => self::Split,
-            'preg_match_all', PregFunctions::MATCH_LOOP, null => self::Match,
+            'preg_match_all', PregFunctions::MATCH_LOOP, PregFunctions::OFFSET_CALL, PregFunctions::OFFSET_LOOP, null => self::Match,
             default => self::Unknown,
         };
     }

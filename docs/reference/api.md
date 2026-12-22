@@ -457,7 +457,7 @@ takes, second, what the call holding the pattern does with it, a `PatternUse` (`
 
 ### redos(string $regex, ?RedosOptions $options = null): RedosAnalysis
 
-Analyzes ReDoS risk without an analysis report. Default mode is **theoretical**: the pattern is read, never run, and the verdict is proven where the backtracking model covers the pattern, heuristic elsewhere. **Confirmed** mode replays the attack on the running PCRE (see [the ReDoS guide](../guides/redos.md)).
+Analyzes ReDoS risk without an analysis report. Default mode is **theoretical**: the verdict is read from the pattern and the attack is never replayed (the engine only checks a short witness before it is published), and the verdict is proven where the backtracking model covers the pattern, heuristic elsewhere. **Confirmed** mode replays the attack on the running PCRE (see [the ReDoS guide](../guides/redos.md)).
 
 `RedosOptions` (`PHPRegex\Redos\RedosOptions`) says how the pattern is analysed, in one object: the `mode`, the `threshold` (the severity a verdict is replayed from in confirmed mode, `RedosSeverity::High` by default; it filters nothing out of the analysis), the `confirmation` limits of the replay (a `ConfirmationOptions`) and the budget of the proof (`maxStates`, `maxSteps`, `boundedRepeatCutoff`).
 
@@ -1088,6 +1088,12 @@ engine searches long at every start is refused in about the time its first
 two draws take, where nine checks of one such draw with text around it
 took eighteen seconds.
 
+Repeats drawn inside repeats multiply their turns, so a draw counts them:
+past 65,536 turns, a repeat whose count is drawn takes its fewest, and one
+whose count the pattern sets takes that count. Sixteen `+` nested give a
+sample of some 40,000 bytes, where a draw went on for seconds before it
+passed the longest sample.
+
 ```php
 use PHPRegex\Toolkit\Regex;
 
@@ -1203,6 +1209,23 @@ the length asked for, where a character is changed, and the edits given to
 the engine 67,108,864, after which the message says how many strings were
 tried. A pattern the running PHP does not compile has no near
 miss either: the code is `regex.pcre.runtime`.
+
+An edit is searched where it starts, under your limits, then at its other
+starts. The engine does not count the characters one step reads, as
+those of `a{100}`, and a search that reads the string again from each
+start costs the square of its length: the bytes the other starts may
+read, the most a match reads for each start the engine tries, are
+counted, 1,073,741,824 for one near miss, and an edit past them is given
+up on. The message says the search of the other starts of that many
+strings would read more than 1,073,741,824 bytes, and names the engine's
+own limit only for the strings the engine gave up on; the two count
+together toward the sixteen that end the search. Where no length is
+asked, the other starts are searched, as a sample past its first two
+draws is, under a share of 1,048,576 backtracking steps. A pattern `^` or
+`\A` anchors has no other start:
+`/^(?:a{1000}){1000}$/` has its near miss of a million bytes, where
+`/(?:a{1000}){1000}/`, whose edits took minutes, is refused in under a
+second.
 
 ```php
 use PHPRegex\Toolkit\Regex;

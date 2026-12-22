@@ -174,6 +174,24 @@ CHANGELOG
    is refused at, given with text around it to the engine and searched long
    at every start, is refused as one the engine gave up on:
    `/^(?:a{16})*(?<=b)$/` asked for 320,000 bytes or more.
+ * Repeats drawn inside repeats stop drawing their turns past 65,536 turns
+   in one draw, and take their fewest: sixteen `+` nested gave no sample,
+   after up to eleven seconds of a draw that passed the longest sample, and
+   eighty `*` nested reached a million repeats that added nothing in twenty
+   seconds. Both give a sample in a fraction of a second; a count the
+   pattern sets is still taken.
+ * A near miss searches each edit where it starts, under the caller's
+   limits, then at its other starts, and counts the bytes those other
+   starts may read: past 1,073,741,824 for one near miss, an edit is given
+   up on, and the message says the search of the other starts of that many
+   strings would read more than that, naming the engine's own limit only
+   where the engine gave up. Asked for no length, the other starts are
+   searched under a share of 1,048,576 backtracking steps, as a sample past
+   its first two draws is: `/(a{1,300})\1{1,300}$/` took 78 seconds, and
+   `/(?:a{1000}){1000}/` 162, where both are now refused in under a second;
+   asked for 300,000 bytes, `/(?:a{300}){1000}/` is refused in 0.5 s where
+   it took 29. A pattern `^` or `\A` anchors is searched where
+   it starts alone, and keeps its long near misses.
  * A sample given with text before it is one `preg_match()` matches where
    the search may end before it: a pattern with `(*COMMIT)` or `(*SKIP)`, or
    the `A` modifier, is searched at every start, where only the start of the

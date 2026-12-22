@@ -20,6 +20,7 @@ use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Redos\Finding;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Redos\RedosProfiler;
@@ -333,6 +334,339 @@ final class RedosHeuristicShapesTest extends TestCase
         }
 
         $this->assertSame(RedosSeverity::Safe, Regex::create(['cache' => null])->redos($pattern)->severity);
+    }
+
+    /**
+     * A verb that cuts backtracking right after a loop that needs at most
+     * one iteration is passed once the loop has matched, and the engine
+     * never goes back into the loop: the first failure after it lands on
+     * the verb and ends the attempt, or the whole match. The steps do not
+     * grow with the letters (start optimizations off, in the interpreter
+     * and the JIT), and the loop is no longer critical, as each is without
+     * the verb: an
+     * alternation of one letter is safe, a run inside the loop keeps the
+     * medium every unbounded run outside the model gets.
+     *
+     * @return iterable<string, array{pattern: string, severity: RedosSeverity}>
+     */
+    public static function provideLoopsBeforeAVerbThatCuts(): iterable
+    {
+        yield 'ambiguous alternation before (*COMMIT)' => ['pattern' => '/^(?:a|a)*(*COMMIT):/', 'severity' => RedosSeverity::Safe];
+        yield 'word runs before (*COMMIT)' => ['pattern' => '/^(?:\w+\s?)+(*COMMIT):/', 'severity' => RedosSeverity::Medium];
+        yield 'word runs before (*PRUNE)' => ['pattern' => '/^(?:\w+\s?)+(*PRUNE):/', 'severity' => RedosSeverity::Medium];
+        yield 'word runs before (*SKIP), unanchored' => ['pattern' => '/(?:\w+\s?)+(*SKIP):/', 'severity' => RedosSeverity::Medium];
+        yield 'word runs before a skip to a mark set before them' => ['pattern' => '/^(*MARK:n)(?:\w+\s?)+(*SKIP:n):/', 'severity' => RedosSeverity::Medium];
+        yield 'word runs before (*SKIP)(*FAIL), as an alternative' => ['pattern' => '/(?:\w+\s?)+(*SKIP)(*FAIL)|:/', 'severity' => RedosSeverity::Medium];
+    }
+
+    #[Test]
+    #[DataProvider('provideLoopsBeforeAVerbThatCuts')]
+    public function test_a_verb_that_cuts_backtracking_right_after_a_loop_keeps_it_from_critical(string $pattern, RedosSeverity $severity): void
+    {
+        $without = (string) preg_replace('/\(\*(?:COMMIT|PRUNE|SKIP(?::n)?)\)/', '', $pattern);
+        // Oracle in the interpreter, which every build has.
+        $unoptimized = PcreInterpreter::pattern($pattern[0].'(*NO_START_OPT)'.substr($pattern, 1));
+        $short = self::steps($unoptimized, str_repeat('a', 8).'!:');
+        $long = self::steps($unoptimized, str_repeat('a', 16).'!:');
+        $this->assertLessThan(2 * $short, $long, 'Oracle: the interpreter ends the attempt at once.');
+
+        $unoptimized = PcreInterpreter::pattern($without[0].'(*NO_START_OPT)'.substr($without, 1));
+        $short = self::steps($unoptimized, str_repeat('a', 8).'!:');
+        $long = self::steps($unoptimized, str_repeat('a', 12).'!:');
+        $this->assertGreaterThan(8 * $short, $long, 'Oracle: without the verb the interpreter goes exponential.');
+
+        if (true === \constant('PCRE_JIT_SUPPORT')) {
+            $unoptimized = $pattern[0].'(*NO_START_OPT)'.substr($pattern, 1);
+            $short = self::steps($unoptimized, str_repeat('a', 8).'!:', true);
+            $long = self::steps($unoptimized, str_repeat('a', 16).'!:', true);
+            $this->assertLessThan(2 * $short, $long, 'Oracle: the engine ends the attempt at once.');
+
+            $unoptimized = $without[0].'(*NO_START_OPT)'.substr($without, 1);
+            $short = self::steps($unoptimized, str_repeat('a', 8).'!:', true);
+            $long = self::steps($unoptimized, str_repeat('a', 12).'!:', true);
+            $this->assertGreaterThan(8 * $short, $long, 'Oracle: without the verb the engine goes exponential.');
+        }
+
+        $this->assertSame($severity, Regex::create(['cache' => null])->redos($pattern)->severity);
+        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos($without)->severity);
+    }
+
+    /**
+     * A lookahead whose whole body is a group capturing a run, followed at
+     * once by a reference to that group, reads the run as an atomic group
+     * does: the lookahead keeps the first way through its body, and the
+     * reference reads exactly what it captured. The steps do not grow with
+     * the letters (10 -> 10 -> 10 on 8 -> 12 -> 16, start optimizations
+     * off, without the JIT), where the same loop around the captured run
+     * alone goes exponential (641 -> 10 241 -> 163 841), and the loop is
+     * not critical.
+     *
+     * @return iterable<string, array{pattern: string, without: string, tail: string}>
+     */
+    public static function provideAtomicGroupsWrittenAsALookaheadAndAReference(): iterable
+    {
+        yield 'a numbered reference' => ['pattern' => '/^(?:(?=(a+))\1)*b/', 'without' => '/^(?:(a+))*b/', 'tail' => '!b'];
+        yield 'a named reference' => ['pattern' => '/^(?:(?=(?<r>a+))\k<r>)*b/', 'without' => '/^(?:(?<r>a+))*b/', 'tail' => '!b'];
+        yield 'a relative reference' => ['pattern' => '/^(?:(?=(a+))\g{-1})*b/', 'without' => '/^(?:(a+))*b/', 'tail' => '!b'];
+        yield 'word runs before an optional space' => ['pattern' => '/^(?:(?=(\w+))\1\s?)*$/', 'without' => '/^(?:(\w+)\s?)*$/', 'tail' => '!'];
+    }
+
+    #[Test]
+    #[DataProvider('provideAtomicGroupsWrittenAsALookaheadAndAReference')]
+    public function test_a_lookahead_capture_read_back_by_a_reference_is_read_as_an_atomic_group(string $pattern, string $without, string $tail): void
+    {
+        $unoptimized = PcreInterpreter::pattern($pattern[0].'(*NO_START_OPT)'.substr($pattern, 1));
+        $short = self::steps($unoptimized, str_repeat('a', 8).$tail);
+        $long = self::steps($unoptimized, str_repeat('a', 16).$tail);
+        $this->assertSame($short, $long, 'Oracle: the engine reads the run once.');
+
+        $unoptimized = PcreInterpreter::pattern($without[0].'(*NO_START_OPT)'.substr($without, 1));
+        $short = self::steps($unoptimized, str_repeat('a', 8).$tail);
+        $long = self::steps($unoptimized, str_repeat('a', 12).$tail);
+        $this->assertGreaterThan(8 * $short, $long, 'Oracle: without the lookahead the engine goes exponential.');
+
+        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos($without)->severity);
+        $this->assertLessThan(RedosSeverity::High->rank(), Regex::create(['cache' => null])->redos($pattern)->severity->rank());
+    }
+
+    /**
+     * A finding whose span runs over several items, as adjacent loops do,
+     * shows them as written, a lookahead capture and its reference included,
+     * never the atomic group the analysis reads in their place.
+     *
+     * @return iterable<string, array{pattern: string, span: string}>
+     */
+    public static function provideSpansOverALookaheadCapture(): iterable
+    {
+        yield 'a loop around the capture before a run' => ['pattern' => '/^(?:(?=(a+))\1)*a+$/', 'span' => '(?:(?=(a+))\1)*a+'];
+        yield 'a capture between two runs' => ['pattern' => '/^a+(?=(a*))\1a+$/', 'span' => 'a+(?=(a*))\1a+'];
+        yield 'two captures between two runs' => ['pattern' => '/^a+(?=(a*))\1(?=(a*))\2a+$/', 'span' => 'a+(?=(a*))\1(?=(a*))\2a+'];
+    }
+
+    #[Test]
+    #[DataProvider('provideSpansOverALookaheadCapture')]
+    public function test_a_finding_over_a_lookahead_capture_shows_it_as_written(string $pattern, string $span): void
+    {
+        // Oracle: the span as written is a pattern of its own the engine
+        // compiles.
+        $this->assertNotFalse(@preg_match('/'.$span.'/', ''), 'Oracle: '.$span.' compiles.');
+
+        $analysis = Regex::create(['cache' => null])->redos($pattern);
+        $body = substr($pattern, 1, (int) strrpos($pattern, '/') - 1);
+        $this->assertContains($span, array_map(static fn (Finding $finding): string => $finding->pattern, $analysis->findings));
+        $this->assertSame($span, $analysis->vulnerablePart);
+        foreach ($analysis->hotspots as $hotspot) {
+            $this->assertSame(substr($body, $hotspot->start, $hotspot->end - $hotspot->start), $hotspot->pattern, $pattern);
+        }
+    }
+
+    /**
+     * A count whose copies read the same input in two ways tries each way
+     * at every start the search gives it, and PHP's backtrack limit counts
+     * the steps of one start only: it never stops the search. Each copy
+     * doubles the steps of an attempt (2 048 -> 4 096 at 10 -> 11 copies
+     * without the JIT, 2^(n+2)-3 with it), and over a subject of 100 bytes
+     * the JIT's search passes the 1 000 000 steps of the default limit from
+     * 12 copies on (89 starts of 16 381 steps), not at 11 (90 of 8 189).
+     * A pattern whose every attempt starts at the start of the subject or
+     * of a line pays one attempt per start it allows: five lines of 16
+     * letters fit in 100 bytes, as do five runs of 16 after an "x".
+     *
+     * @return iterable<string, array{pattern: string, bound: int, starts: int, severity: RedosSeverity}>
+     */
+    public static function provideCountsTheSearchTriesAtEveryStart(): iterable
+    {
+        yield 'sixteen copies at every start' => ['pattern' => '/(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 85, 'severity' => RedosSeverity::Medium];
+        yield 'twelve copies at every start' => ['pattern' => '/(?:a|a){0,12}b/', 'bound' => 12, 'starts' => 89, 'severity' => RedosSeverity::Medium];
+        yield 'eleven copies at every start' => ['pattern' => '/(?:a|a){0,11}b/', 'bound' => 11, 'starts' => 103, 'severity' => RedosSeverity::Safe];
+        yield 'sixteen copies at the start of each line' => ['pattern' => '/^(?:a|a){0,16}b/m', 'bound' => 16, 'starts' => 5, 'severity' => RedosSeverity::Medium];
+        yield 'sixteen copies at the start of each line, set by an option' => ['pattern' => '/(?m)^(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 5, 'severity' => RedosSeverity::Medium];
+        yield 'sixteen copies after a letter' => ['pattern' => '/x(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 5, 'severity' => RedosSeverity::Medium];
+        yield 'sixteen copies anchored at the start' => ['pattern' => '/^(?:a|a){1,16}$/', 'bound' => 16, 'starts' => 1, 'severity' => RedosSeverity::Safe];
+        yield 'sixteen copies anchored by \A' => ['pattern' => '/\A(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 1, 'severity' => RedosSeverity::Safe];
+        yield 'sixteen copies anchored by \G' => ['pattern' => '/\G(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 1, 'severity' => RedosSeverity::Safe];
+        yield 'sixteen copies after an anchor in a group' => ['pattern' => '/(?:^x)(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 1, 'severity' => RedosSeverity::Safe];
+        yield 'sixteen copies after an anchor under an option' => ['pattern' => '/(?i:^)(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 1, 'severity' => RedosSeverity::Safe];
+        yield 'an anchor in one branch only' => ['pattern' => '/^y|(?:a|a){0,16}b/', 'bound' => 16, 'starts' => 85, 'severity' => RedosSeverity::Medium];
+        // A caret inside a group that turns m off holds at the subject's
+        // start alone, whatever the modifiers outside it say.
+        yield 'sixteen copies after a caret a group turns m off for' => ['pattern' => '/(?-m:^(?:a|a){0,16}b)/m', 'bound' => 16, 'starts' => 1, 'severity' => RedosSeverity::Safe];
+        yield 'sixteen copies after a caret a group resets the options for' => ['pattern' => '/(?^:^(?:a|a){0,16}b)/m', 'bound' => 16, 'starts' => 1, 'severity' => RedosSeverity::Safe];
+        yield 'sixteen copies after a caret m is turned on again for' => ['pattern' => '/(?-m:(?m)^(?:a|a){0,16}b)/m', 'bound' => 16, 'starts' => 5, 'severity' => RedosSeverity::Medium];
+        yield 'sixteen copies after a caret an earlier branch turns m on for' => ['pattern' => '/(?-m:y(?m)|^(?:a|a){0,16}b)/', 'bound' => 16, 'starts' => 5, 'severity' => RedosSeverity::Medium];
+    }
+
+    #[Test]
+    #[DataProvider('provideCountsTheSearchTriesAtEveryStart')]
+    public function test_a_count_read_two_ways_at_every_start_of_the_search_is_medium(string $pattern, int $bound, int $starts, RedosSeverity $severity): void
+    {
+        $attempt = str_repeat('a', $bound).'!b';
+        $prefix = str_contains($pattern, 'x') ? 'x' : '';
+        $shorter = (string) preg_replace('/\{(\d+),'.$bound.'\}/', '{$1,'.($bound - 1).'}', $pattern);
+        $short = self::steps(PcreInterpreter::pattern($shorter), $prefix.substr($attempt, 1));
+        $long = self::steps(PcreInterpreter::pattern($pattern), $prefix.$attempt);
+        $this->assertGreaterThan(1.9 * $short, $long, 'Oracle: each copy doubles the steps of an attempt.');
+        $this->assertSame(1 === $starts ? 0 : 1, preg_match(PcreInterpreter::pattern($pattern), "!\n".$prefix.'ab'), 'Oracle: '.$pattern.(1 === $starts ? ' starts at the subject\'s start alone.' : ' starts past it.'));
+
+        if (true === \constant('PCRE_JIT_SUPPORT')) {
+            $search = $starts * self::steps($pattern, $prefix.$attempt, true);
+            if (RedosSeverity::Medium === $severity) {
+                $this->assertGreaterThan(1_000_000, $search, 'Oracle: the search over 100 bytes passes the default backtrack limit.');
+            } else {
+                $this->assertLessThan(1_000_000, $search, 'Oracle: the search stays under the default backtrack limit.');
+            }
+        }
+
+        $analysis = Regex::create(['cache' => null])->redos($pattern);
+        $this->assertSame($severity, $analysis->severity);
+        if (RedosSeverity::Medium === $severity) {
+            $this->assertStringContainsString('at every start of the search', $analysis->findings[0]->message);
+        }
+    }
+
+    /**
+     * A reference that does not follow the lookahead at once, or reads
+     * another group, is no atomic group: here "(a*)" splits the run the
+     * lookahead looked at, and "\2" reads what it took (104 -> 416 -> 1 664
+     * steps on 8 -> 12 -> 16 letters).
+     */
+    #[Test]
+    public function test_a_reference_to_another_group_after_a_lookahead_capture_stays_critical(): void
+    {
+        $pattern = '/^(?:(?=(a+))(a*)\2)*b/';
+        $unoptimized = PcreInterpreter::pattern('/(*NO_START_OPT)'.substr($pattern, 1));
+        $short = self::steps($unoptimized, str_repeat('a', 8).'!b');
+        $long = self::steps($unoptimized, str_repeat('a', 16).'!b');
+        $this->assertGreaterThan(8 * $short, $long, 'Oracle: the engine goes exponential.');
+
+        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos($pattern)->severity);
+    }
+
+    /**
+     * A loop with nothing after it that can fail ends the match on its first
+     * way through: the engine never goes back into it, as into a loop that
+     * ends an atomic group. What follows may only be items that always
+     * match, a repeat that may take no copy or a branch that matches empty.
+     * PCRE takes 27 -> 51 steps on 8 -> 16 pumps and a "!" (start
+     * optimizations off, without the JIT) where a "$" or a "\d+" after the
+     * loop sends it exponential, more than eight times the steps from 4 to
+     * 8 pumps (305 833 steps at 8 pumps).
+     *
+     * @return iterable<string, array{pattern: string, failing: string, pump: string}>
+     */
+    public static function provideLoopsNothingAfterCanFail(): iterable
+    {
+        yield 'a loop ending the pattern' => ['pattern' => '/^(?:\s*(?:fwd?|fw)\s*:\s*)+/i', 'failing' => '/^(?:\s*(?:fwd?|fw)\s*:\s*)+$/i', 'pump' => 'fw: '];
+        yield 'a loop in a group ending the pattern' => ['pattern' => '/^(\s*<!--.*?-->\s*)+/s', 'failing' => '/^(\s*<!--.*?-->\s*)+$/s', 'pump' => '<!-- -->'];
+        yield 'a loop before a repeat that may take no copy' => ['pattern' => '/^(?:\s*(?:fwd?|fw)\s*:\s*)+\d*/i', 'failing' => '/^(?:\s*(?:fwd?|fw)\s*:\s*)+\d+/i', 'pump' => 'fw: '];
+        yield 'a loop before a branch that matches empty' => ['pattern' => '/^(?:\s*(?:fwd?|fw)\s*:\s*)+(?:(?:x|y)|)/i', 'failing' => '/^(?:\s*(?:fwd?|fw)\s*:\s*)+(?:(?:x|y)|z)/i', 'pump' => 'fw: '];
+        yield 'a loop before a comment, an option setting and runs that may read nothing' => ['pattern' => '/^(?:\s*(?:fwd?|fw)\s*:\s*)+(?#end)(?i)(?:\d*\s?)/i', 'failing' => '/^(?:\s*(?:fwd?|fw)\s*:\s*)+(?#end)(?i)(?:\d*$)/i', 'pump' => 'fw: '];
+        yield 'a loop ending a branch of the pattern' => ['pattern' => '/x|^(?:\s*(?:fwd?|fw)\s*:\s*)+/i', 'failing' => '/x|^(?:\s*(?:fwd?|fw)\s*:\s*)+$/i', 'pump' => 'fw: '];
+    }
+
+    #[Test]
+    #[DataProvider('provideLoopsNothingAfterCanFail')]
+    public function test_a_loop_nothing_after_can_fail_is_not_critical(string $pattern, string $failing, string $pump): void
+    {
+        $steps = [];
+        foreach ([[$pattern, 8, 16], [$failing, 4, 8]] as [$written, $fewer, $more]) {
+            $unoptimized = PcreInterpreter::pattern($written[0].'(*NO_START_OPT)(*NO_AUTO_POSSESS)'.substr($written, 1));
+            $steps[] = [self::steps($unoptimized, str_repeat($pump, $fewer).'!'), self::steps($unoptimized, str_repeat($pump, $more).'!')];
+        }
+
+        $this->assertLessThan(2 * $steps[0][0], $steps[0][1], 'Oracle: the engine reads the run once.');
+        $this->assertGreaterThan(8 * $steps[1][0], $steps[1][1], 'Oracle: with something after the loop that fails, the engine goes exponential.');
+
+        $this->assertLessThan(RedosSeverity::High->rank(), Regex::create(['cache' => null])->redos($pattern)->severity->rank());
+        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos($failing)->severity);
+    }
+
+    /**
+     * A recursion into the whole pattern runs its end inside the call, and
+     * what follows the call may fail there: "a(?R)b" sends the loop that
+     * ends the other branch exponential (305 837 steps on "a", 8 pumps and
+     * a "!"), and it stays critical. PCRE2 10.42 and older read that call
+     * in 19, 25 and 31 steps for 4, 6 and 8 pumps: the analysis reads the
+     * engine of PCRE2 10.44 and later, and the oracle checks each where it
+     * was measured.
+     */
+    #[Test]
+    public function test_a_loop_ending_a_pattern_that_recurses_into_itself_stays_critical(): void
+    {
+        $pattern = '/(?:a(?R)b|(?:\s*(?:fwd?|fw)\s*:\s*)+)/i';
+        $unoptimized = PcreInterpreter::pattern('/(*NO_START_OPT)(*NO_AUTO_POSSESS)'.substr($pattern, 1));
+        $short = self::steps($unoptimized, 'a'.str_repeat('fw: ', 4).'!');
+        $long = self::steps($unoptimized, 'a'.str_repeat('fw: ', 6).'!');
+        if (PcreTarget::runtime()->pcreAtLeast('10.44')) {
+            $this->assertGreaterThan(8 * $short, $long, 'Oracle: the engine goes exponential inside the call.');
+        } elseif (!PcreTarget::runtime()->pcreAtLeast('10.43')) {
+            $this->assertLessThan(2 * $short, $long, 'Oracle: PCRE2 10.42 and older read the call in a few steps.');
+        }
+
+        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos($pattern)->severity);
+    }
+
+    /**
+     * A verb in the capture acts otherwise in a lookahead than in an atomic
+     * group: "(*ACCEPT)" ends the lookahead alone, and the reference then
+     * reads the run, where in an atomic group it ends the whole match. The
+     * capture is read as written, and the loop stays critical.
+     */
+    #[Test]
+    public function test_a_lookahead_capture_holding_a_verb_is_not_read_as_an_atomic_group(): void
+    {
+        $this->assertSame(1, preg_match('/^(?=(a+(*ACCEPT)))\1b/', 'aab', $lookahead));
+        $this->assertSame(1, preg_match('/^(?>(a+(*ACCEPT)))b/', 'aab', $atomic));
+        $this->assertSame(['aab', 'aa'], [$lookahead[0], $atomic[0]], 'Oracle: the lookahead reads on past the verb, the atomic group ends the match.');
+
+        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos('/^(?:(?=(a+(*ACCEPT)))\1)*b/')->severity);
+    }
+
+    /**
+     * A verb that cuts nothing right after a loop leaves it as it is: a
+     * mark, a skip to a name no mark sets, a verb in a lookahead, one past
+     * an assertion that may fail first, and one after a loop that needs
+     * thirty iterations, which the engine looks for in every way to split
+     * the run before it gets to the verb. The engine goes exponential
+     * (start optimizations off, the JIT counting): 765 -> 12 285 -> 196 605
+     * steps on 8 -> 12 -> 16 letters for the thirty iterations. The
+     * interpreter goes exponential too (129 -> 2 049 -> 32 769), but for
+     * the skip to a name no mark sets: it ends that attempt at the skip,
+     * 5 steps whatever the letters, from PCRE2 10.39 to 10.50.
+     *
+     * @return iterable<string, array{pattern: string, interpreterGrows: bool}>
+     */
+    public static function provideLoopsBeforeAVerbThatCutsNothing(): iterable
+    {
+        yield 'mark' => ['pattern' => '/^(?:\w+\s?)+(*MARK:n):/', 'interpreterGrows' => true];
+        yield 'skip to a name no mark sets' => ['pattern' => '/^(?:\w+\s?)+(*SKIP:n):/', 'interpreterGrows' => false];
+        yield 'commit in a lookahead' => ['pattern' => '/^(?:\w+\s?)+(?=(*COMMIT)):/', 'interpreterGrows' => true];
+        yield 'commit past an assertion that may fail' => ['pattern' => '/^(?:\w+\s?)+(?<!a)(*COMMIT):/', 'interpreterGrows' => true];
+        yield 'commit after a loop needing thirty iterations' => ['pattern' => '/^(?:\w+\s?){30,}(*COMMIT):/', 'interpreterGrows' => true];
+    }
+
+    #[Test]
+    #[DataProvider('provideLoopsBeforeAVerbThatCutsNothing')]
+    public function test_a_verb_that_cuts_nothing_after_a_loop_leaves_it_critical(string $pattern, bool $interpreterGrows): void
+    {
+        // Oracle in the interpreter, which every build has.
+        $interpreted = PcreInterpreter::pattern($pattern[0].'(*NO_START_OPT)'.substr($pattern, 1));
+        $short = self::steps($interpreted, str_repeat('a', 8).'!:');
+        $long = self::steps($interpreted, str_repeat('a', 12).'!:');
+        if ($interpreterGrows) {
+            $this->assertGreaterThan(8 * $short, $long, 'Oracle: the interpreter goes exponential.');
+        } else {
+            $this->assertSame($short, $long, 'Oracle: the interpreter ends the attempt at the skip.');
+        }
+
+        if (true === \constant('PCRE_JIT_SUPPORT')) {
+            $unoptimized = $pattern[0].'(*NO_START_OPT)'.substr($pattern, 1);
+            $short = self::steps($unoptimized, str_repeat('a', 8).'!:', true);
+            $long = self::steps($unoptimized, str_repeat('a', 12).'!:', true);
+            $this->assertGreaterThan(8 * $short, $long, 'Oracle: the engine goes exponential.');
+        }
+
+        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos($pattern)->severity);
     }
 
     /**
@@ -1389,11 +1723,16 @@ final class RedosHeuristicShapesTest extends TestCase
      * as one that needs more steps: any other error, a pattern PCRE
      * refuses above all, fails the test, and so does an attempt that does
      * not end within the largest limit searched.
+     *
+     * Every assertion waits for the limit to be restored: PHPUnit 10.5
+     * runs regexes of its own as an assertion passes, and under a limit
+     * of a few steps those fail where the JIT does not run them.
      */
     private static function steps(string $pattern, string $subject, bool $jit = false): int
     {
         $saved = (string) ini_get('pcre.backtrack_limit');
         $savedJit = $jit ? ini_set('pcre.jit', '1') : false;
+        $stopped = [\PREG_BACKTRACK_LIMIT_ERROR, ''];
 
         try {
             $low = 1;
@@ -1407,19 +1746,27 @@ final class RedosHeuristicShapesTest extends TestCase
                     continue;
                 }
 
-                self::assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error(), \sprintf('Oracle: PCRE stops %s with "%s", not at the backtrack limit.', $pattern, preg_last_error_msg()));
+                if (\PREG_BACKTRACK_LIMIT_ERROR !== preg_last_error()) {
+                    $stopped = [preg_last_error(), preg_last_error_msg()];
+
+                    break;
+                }
                 $low = $middle + 1;
             }
 
             ini_set('pcre.backtrack_limit', (string) $low);
-            self::assertNotFalse(@preg_match($pattern, $subject), \sprintf('Oracle: the attempt of %s ends within %d steps, not with "%s".', $pattern, $low, preg_last_error_msg()));
-
-            return $low;
+            $ended = @preg_match($pattern, $subject);
+            $error = preg_last_error_msg();
         } finally {
             ini_set('pcre.backtrack_limit', $saved);
             if (false !== $savedJit) {
                 ini_set('pcre.jit', $savedJit);
             }
         }
+
+        self::assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $stopped[0], \sprintf('Oracle: PCRE stops %s with "%s", not at the backtrack limit.', $pattern, $stopped[1]));
+        self::assertNotFalse($ended, \sprintf('Oracle: the attempt of %s ends within %d steps, not with "%s".', $pattern, $low, $error));
+
+        return $low;
     }
 }

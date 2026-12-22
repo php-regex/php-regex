@@ -105,11 +105,10 @@ trait RegexAssertions
      *
      * It fails on a witness of a quadratic search of every match, and on a
      * search of every match the analysis did not read: not on every
-     * pattern those functions search in quadratic time. The analysis reads
-     * no call that starts past the place where an assertion holds, nothing
-     * a lookaround's body reads at each call, and no retry that reads the
-     * run before it matches short: "^\s*|\s+$", "\G(?!a+b)a" and "a+b|a??"
-     * pass.
+     * pattern those functions search in quadratic time. The analysis does
+     * not read the short matches of a run that goes round several cycles of
+     * a loop in turn: "[ab](?:aaa|bbb|abab|baba|[ab]+c)?" passes, and is
+     * quadratic through preg_match_all() on a run of "aab".
      *
      * The failure's first line carries the same stable prefixes:
      * "proven unsafe:" for a witness of a quadratic search of every match

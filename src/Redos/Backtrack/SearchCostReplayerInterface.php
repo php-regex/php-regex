@@ -69,6 +69,23 @@ interface SearchCostReplayerInterface
     public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): ?bool;
 
     /**
+     * Whether the loop of the functions that look for every match,
+     * followed from the subject's start, makes a call at or before the
+     * run's start that searches the whole run without a match before the
+     * breaker, its attempts inside the run each reading what is left of
+     * it; null when the limits of the options leave the replay unable to
+     * finish its count.
+     *
+     * Given an offset, the one call of preg_match() from there searches
+     * the whole run without a match before the breaker.
+     *
+     * @param bool     $retries whether the loop is PHP's own, which retries after an empty match, or
+     *                          one of preg_match() calls, which goes one byte on
+     * @param int|null $offset  the offset preg_match() is given, in place of the loop
+     */
+    public function replaysLaterCall(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true, ?int $offset = null): ?bool;
+
+    /**
      * The two calls of the loop of every match, followed from the subject's
      * start, that the replays of that loop pin: the first it makes a quarter
      * through the run or past it, and the first it makes a quarter of the
@@ -76,12 +93,14 @@ interface SearchCostReplayerInterface
      * three quarters of the run at most; every match before the second ends
      * within a short match of where its call started. False when the loop
      * makes no such calls, null when the limits of the options leave the
-     * replay unable to follow it.
+     * replay unable to follow it. Given an offset, the loop starts there, as
+     * preg_match_all() given it does.
      *
      * @param bool $retries whether the loop is PHP's own, which retries after an empty match, or
      *                      one of preg_match() calls, which goes one byte on
+     * @param int  $offset  where the loop starts
      *
      * @return array{int, int}|false|null
      */
-    public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): array|false|null;
+    public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true, int $offset = 0): array|false|null;
 }

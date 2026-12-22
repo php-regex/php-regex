@@ -23,6 +23,10 @@ CHANGELOG
    keeps one line per construct and sends the terminal no escape sequence.
  * `ConsoleHighlighter` spells a control character, a hidden character or an
    invalid byte of a token as an escape before colouring it.
+ * `MermaidRenderer` spells a control character, a line break or a hidden
+   character (U+202E and the other bidirectional controls) of a label as an
+   escape, as the HTML explanation does, and writes `#` and `%` as the entity
+   codes `#35;` and `#37;`: a `%%` of the pattern no longer empties its label.
  * The Mermaid source of a control escape `\cX`, a script run `(*sr:…)` and a
    version condition `(?(VERSION…))` is a whole drawing: each has its node,
    where the edge went nowhere.

@@ -30,8 +30,8 @@ final class InputGenerator
         $set = $analyzer->firstChars($node);
         $repeat = $this->repeatForSeverity($severity);
 
-        $baseChar = $this->pickPrintable($set) ?? 'a';
-        $suffixChar = $this->pickPrintable($set->complement()) ?? '!';
+        $baseChar = $this->pick($set, 'a');
+        $suffixChar = $this->pick($set->complement(), '!');
 
         return str_repeat($baseChar, $repeat).$suffixChar;
     }
@@ -48,18 +48,36 @@ final class InputGenerator
         };
     }
 
-    private function pickPrintable(ByteCharSet $set): ?string
+    /**
+     * A printable ASCII byte of the set: its lowest byte when printable,
+     * else the preferred byte when the set holds it, else its lowest
+     * printable byte; when it holds none, its lowest byte if that is an
+     * ASCII control, else the preferred byte. "\s" starts at the tab and
+     * "\W" at NUL: both give the space; "\R" gives the newline. A byte
+     * above ASCII alone may be no character under u.
+     */
+    private function pick(ByteCharSet $set, string $preferred): string
     {
-        $char = $set->sampleChar();
-        if (null === $char) {
-            return null;
+        if ($set->isUnknown()) {
+            return $preferred;
         }
 
-        $code = \ord($char);
-        if ($code < 32 || $code > 126) {
-            return null;
+        $printable = null;
+        $holdsPreferred = false;
+        $control = null;
+        foreach ($set->ranges() as $index => [$low, $high]) {
+            $control ??= $low < 32 ? \chr($low) : null;
+            if (0 === $index && $low >= 32 && $low <= 126) {
+                return \chr($low);
+            }
+
+            $holdsPreferred = $holdsPreferred || (\ord($preferred) >= $low && \ord($preferred) <= $high);
+            $code = max($low, 32);
+            if (null === $printable && $code <= min($high, 126)) {
+                $printable = \chr($code);
+            }
         }
 
-        return $char;
+        return $holdsPreferred ? $preferred : ($printable ?? $control ?? $preferred);
     }
 }

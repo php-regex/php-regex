@@ -15,6 +15,7 @@ namespace PHPRegex\LanguageServer\Handler;
 
 use PHPRegex\Explain\TextExplainer;
 use PHPRegex\LanguageServer\Converter\DiagnosticConverter;
+use PHPRegex\LanguageServer\Converter\Markdown;
 use PHPRegex\LanguageServer\Converter\PatternSpan;
 use PHPRegex\LanguageServer\Converter\PositionConverter;
 use PHPRegex\LanguageServer\Document\DocumentManager;
@@ -50,6 +51,7 @@ use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Validation\ValidationResult;
 use PHPRegex\Redos\RedosAnalysis;
+use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
@@ -114,6 +116,14 @@ final class TextDocumentHandler
      * @var array<string, array{?Refusal, ?string}>
      */
     private array $laterFindings = [];
+
+    /**
+     * The search a pattern runs from an offset past the subject's start,
+     * by the floor, whether the call is preg_match_all() and the pattern.
+     *
+     * @var array<string, RedosAnalysis>
+     */
+    private array $offsetAnalyses = [];
 
     /**
      * The parsers of the versions of the range after the floor, sharing
@@ -319,7 +329,9 @@ final class TextDocumentHandler
             $explainer = new TextExplainer($this->regex->target());
             $explanation = $ast->accept($explainer);
 
-            $markdown = "**Regex Pattern**\n\n```\n{$occurrence->pattern}\n```\n\n".(null === $occurrence->writtenElsewhere ? '' : "{$occurrence->writtenElsewhere}\n\n")."**Explanation**\n\n{$explanation}";
+            // The pattern and its explanation are text of the file, shown
+            // as written: a link or a fence they hold is not markdown.
+            $markdown = "**Regex Pattern**\n\n".Markdown::fence($occurrence->pattern)."\n\n".(null === $occurrence->writtenElsewhere ? '' : Markdown::text($occurrence->writtenElsewhere)."\n\n")."**Explanation**\n\n".Markdown::fence($explanation, 'text');
 
             // The answer is JSON, which holds UTF-8 only: a byte of the
             // pattern no UTF-8 character takes is spelled \xHH.
@@ -337,14 +349,14 @@ final class TextDocumentHandler
             $this->transport->success($message->id, [
                 'contents' => [
                     'kind' => 'markdown',
-                    'value' => JsonDocument::spellInvalidBytes("**Not analyzed**\n\n{$e->getMessage()}"),
+                    'value' => JsonDocument::spellInvalidBytes("**Not analyzed**\n\n".Markdown::text($e->getMessage())),
                 ],
             ]);
         } catch (LexerException|ParserException $e) {
             $this->transport->success($message->id, [
                 'contents' => [
                     'kind' => 'markdown',
-                    'value' => JsonDocument::spellInvalidBytes("**Regex Error**\n\n{$e->getMessage()}"),
+                    'value' => JsonDocument::spellInvalidBytes("**Regex Error**\n\n".Markdown::text($e->getMessage())),
                 ],
             ]);
         }
@@ -570,7 +582,7 @@ final class TextDocumentHandler
         }
 
         if (null !== $redos) {
-            array_push($diagnostics, ...$this->redosDiagnostics($redos, $span, $occurrence->everyMatchCalls()));
+            array_push($diagnostics, ...$this->redosDiagnostics($redos, $span, $occurrence->everyMatchCalls(), $occurrence->pattern, $regex));
         }
 
         return $diagnostics;
@@ -751,7 +763,7 @@ final class TextDocumentHandler
      *
      * @return list<Diagnostic>
      */
-    private function redosDiagnostics(RedosAnalysis $redos, PatternSpan $span, array $everyMatch): array
+    private function redosDiagnostics(RedosAnalysis $redos, PatternSpan $span, array $everyMatch, string $pattern, Regex $regex): array
     {
         $diagnostics = [];
 
@@ -789,10 +801,11 @@ final class TextDocumentHandler
 
         // One for each such call of the literal. A call that runs the loop
         // itself, through preg_match(), pays another cost, which this one
-        // does not stand for: `regex lint` prices it.
+        // does not stand for: `regex lint` prices it. preg_match_all()
+        // given an offset runs its loop: this cost stands for it.
         $everyMatchCost = $redos->everyMatchSearchCost;
         if (null !== $everyMatchCost) {
-            foreach (array_diff($everyMatch, [PregFunctions::MATCH_LOOP]) as $function) {
+            foreach (array_unique(array_map(static fn (string $loop): string => PregFunctions::OFFSET_LOOP === $loop ? 'preg_match_all' : $loop, array_diff($everyMatch, [PregFunctions::MATCH_LOOP, PregFunctions::OFFSET_CALL]))) as $function) {
                 $diagnostics[] = $this->diagnosticConverter->fromRedos(
                     RedosVerdict::SEARCH_ISSUE_ID,
                     RedosVerdict::everyMatchMessage($function, $everyMatchCost),
@@ -803,6 +816,45 @@ final class TextDocumentHandler
             }
         }
 
+        // preg_match() given an offset searches from past the subject's
+        // start, and preg_match_all() runs its loop from there, where no
+        // cost of its loop from the start stands for it. A pattern the
+        // Regex ignores has no analysis, and no cost from an offset either.
+        $ignored = RedosProof::NotAnalyzed === $redos->proof && null === $redos->error;
+        foreach ([PregFunctions::OFFSET_CALL, PregFunctions::OFFSET_LOOP] as $call) {
+            if ($ignored || !\in_array($call, $everyMatch, true) || (PregFunctions::OFFSET_LOOP === $call && null !== $everyMatchCost)) {
+                continue;
+            }
+
+            $fromOffset = $this->offsetAnalysis($pattern, $regex, PregFunctions::OFFSET_LOOP === $call);
+            $offsetCost = $fromOffset->everyMatchSearchCost;
+            if (null !== $offsetCost) {
+                $diagnostics[] = $this->diagnosticConverter->fromRedos(
+                    RedosVerdict::SEARCH_ISSUE_ID,
+                    RedosVerdict::everyMatchMessage($call, $offsetCost),
+                    RedosVerdict::everyMatchEvidence($offsetCost, $fromOffset->pcreVersion, $call),
+                    false,
+                    $span,
+                );
+            }
+        }
+
         return $diagnostics;
+    }
+
+    /**
+     * The analysis of the search a pattern runs from an offset past the
+     * subject's start, for the floor: worked out once, then kept.
+     */
+    private function offsetAnalysis(string $pattern, Regex $regex, bool $everyMatch): RedosAnalysis
+    {
+        $key = spl_object_id($regex)."\0".($everyMatch ? 'loop' : 'call')."\0".$pattern;
+        if (!isset($this->offsetAnalyses[$key])) {
+            $this->offsetAnalyses[$key] = (new RedosAnalyzer($regex->parser()))->analyzeFromOffset($pattern, new RedosOptions($this->redosMode, $this->redosThreshold), $everyMatch);
+            // The latest kept, as for the analyses.
+            $this->offsetAnalyses = \array_slice($this->offsetAnalyses, -self::MAX_KEPT_ANALYSES, null, true);
+        }
+
+        return $this->offsetAnalyses[$key];
     }
 }

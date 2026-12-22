@@ -92,6 +92,11 @@ to a group that captured nothing, is counted apart, 1,048,576 of them over the d
 built: more than 1048576 repeats added nothing to it.") where it went through 6,553,500 repeats of
 nothing; `/a{65535}b{65535}/` builds its 131,070 bytes as before.
 
+Repeats drawn inside repeats multiply their turns, so a draw counts them: past 65,536 turns, a repeat
+whose count is drawn takes its fewest, and one whose count the pattern sets takes that count. Sixteen
+`+` nested give a sample of some 40,000 bytes where a draw went on for seconds before it passed the
+longest sample, and eighty `*` nested no longer reach a million repeats that added nothing.
+
 A sample of a length: `$minLength` and `$maxLength` bound what it holds, counted as the pattern counts it, in
 characters under `u` and in bytes otherwise. The length is the sample's, the subject the engine is given: the
 match, and the text an assertion reads around it. The pattern decides what its matches hold: no other text is
@@ -207,6 +212,16 @@ the strings tried, sixteen of which end the search. Long strings end it sooner: 
 hold 524,288 bytes in all, beside the shortest and the longest the pattern has and one of the length asked for,
 where a character is changed, and the edits given to the engine 67,108,864; the message then says how many strings
 were tried.
+
+An edit is searched where it starts, under your limits, then at its other starts. A search that reads the string
+again from each start costs the square of its length, and the engine does not count the characters one step reads,
+as those of `a{100}`: the bytes the other starts may read, the most a match reads for each start the engine tries,
+are counted, 1,073,741,824 for one near miss, and an edit past them is given up on; the message says the search
+of the other starts of that many strings would read more than 1,073,741,824 bytes, and names the engine's own limit
+only where the engine gave up. Where no length is asked, the other starts are searched, as a sample past its first
+two draws is, under a share of 1,048,576 backtracking steps. A pattern `^` or `\A` anchors has no other start:
+`/^(?:a{1000}){1000}$/` has its near miss of a million bytes, where `/(?:a{1000}){1000}/`, whose edits took
+minutes, is refused in under a second.
 
 `generateNearMisses()` gives as many as asked for, no two alike, the first being the one `generateNearMiss()`
 draws. A list that stalls draws wider, as a list of samples does: once eight draws in a row bring nothing new, or

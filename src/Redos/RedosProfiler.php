@@ -17,6 +17,7 @@ use PHPRegex\Parser\AbstractNodeVisitor;
 use PHPRegex\Parser\Analysis\ByteCharSet;
 use PHPRegex\Parser\Analysis\CharSetAnalyzer;
 use PHPRegex\Parser\Analysis\LengthRangeCalculator;
+use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
@@ -50,6 +51,7 @@ use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\Syntax\InlineFlags;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
@@ -66,6 +68,16 @@ final class RedosProfiler extends AbstractNodeVisitor
      * analysed as a loop.
      */
     private const UNROLLED_COUNT = 16;
+
+    /**
+     * The fewest copies of a count read in two ways whose search costs more
+     * than PHP lets one attempt cost: each copy doubles the steps of an
+     * attempt, 16,381 with the JIT at 12 copies, and a search over 100
+     * bytes runs about 89 such attempts, past the 1,000,000 steps of the
+     * default backtrack limit, which counts the steps of one attempt only.
+     * At 11 copies it runs 90 of 8,189.
+     */
+    private const SEARCHED_COUNT = 12;
 
     /**
      * The items that may match empty a loop is read past in full, on either
@@ -126,6 +138,14 @@ final class RedosProfiler extends AbstractNodeVisitor
      */
     private bool $endsAtomicBody = false;
 
+    /**
+     * Whether the item visited ends the pattern, outside any repeat: past
+     * it, the items that always match never fail either. Inside a repeat
+     * an item ends one iteration only, and the runs of a body keep the
+     * reading every run gets.
+     */
+    private bool $endsPattern = false;
+
     private ?NodeInterface $previousNode = null;
 
     /**
@@ -180,6 +200,48 @@ final class RedosProfiler extends AbstractNodeVisitor
      * @var array<int|string, GroupNode>
      */
     private array $calledGroups = [];
+
+    /**
+     * The number of each capturing group, by object id, and how many
+     * groups bear each name: a reference reads the group its number or its
+     * one name points to.
+     *
+     * @var array<int, int>
+     */
+    private array $groupNumbers = [];
+
+    /**
+     * @var array<string, int>
+     */
+    private array $groupsNamed = [];
+
+    /**
+     * The nodes as written, by the object id of the node read in their
+     * place: a lookahead capturing a run followed by a reference to it is
+     * read as the atomic group it amounts to, and each node around it is
+     * rebuilt for that reading.
+     *
+     * @var array<int, NodeInterface>
+     */
+    private array $writtenAs = [];
+
+    /**
+     * The nodes every attempt reaches only past an anchor at the start of
+     * the subject, by object id: the search runs them once, not at every
+     * offset.
+     *
+     * @var array<int, true>
+     */
+    private array $anchored = [];
+
+    /**
+     * The loop each count is read as when its copies are put to the test,
+     * by the object id of the count, kept for the whole reading: the
+     * reading keeps what it found by the object id of the nodes it reads.
+     *
+     * @var array<int, QuantifierNode>
+     */
+    private array $countsAsLoops = [];
 
     /**
      * The groups opened before each call, by object id: a relative call
@@ -311,6 +373,7 @@ final class RedosProfiler extends AbstractNodeVisitor
         $this->vulnerabilities = [];
         $this->hotspots = [];
         $this->endsAtomicBody = false;
+        $this->endsPattern = false;
         $this->previousNode = null;
         $this->nextNode = null;
         $this->siblings = [];
@@ -321,14 +384,27 @@ final class RedosProfiler extends AbstractNodeVisitor
         $this->culpritSeverity = RedosSeverity::Safe;
         $this->calledGroups = [];
         $this->groupsBeforeCall = [];
+        $this->groupNumbers = [];
+        $this->groupsNamed = [];
+        $this->writtenAs = [];
+        $this->anchored = [];
+        $this->countsAsLoops = [];
         $this->reads = [];
         $this->readsOneWayAlone = [];
         $this->indexGroups($node->pattern, 0);
+        $pattern = $this->withAtomicCaptures($node->pattern);
+        if ($pattern !== $node->pattern) {
+            $this->calledGroups = [];
+            $this->groupsBeforeCall = [];
+            $this->indexGroups($pattern, 0);
+        }
+
+        $this->markAnchored($pattern, str_contains($node->flags, 'A'), str_contains($node->flags, 'm') || self::setsMultiline($pattern));
         $this->callsReadThrough = [];
         $this->groupsReadThrough = [];
-        $this->pattern = $node->pattern;
+        $this->pattern = $pattern;
         $this->skipsPastTheirMark = null;
-        $this->setsInForce = self::holdsOptionSetting($node->pattern) ? $this->charSetAnalyzer->inForce($node->pattern) : null;
+        $this->setsInForce = self::holdsOptionSetting($pattern) ? $this->charSetAnalyzer->inForce($pattern) : null;
 
         // A recursion the attempt tries first, before it reads a character,
         // enters the pattern again where it started, and PCRE2 stops the
@@ -347,7 +423,16 @@ final class RedosProfiler extends AbstractNodeVisitor
             return RedosSeverity::Low;
         }
 
-        return $node->pattern->accept($this);
+        // The end of the pattern ends the match: nothing after what ends it
+        // can fail, and the engine never goes back into it, as into what
+        // ends an atomic group. A recursion into the whole pattern runs its
+        // end inside the call, where what follows the call may fail; a
+        // reference, a condition or a call reads what the heuristics do not
+        // model, and keeps the verdict of a loop the engine may retry.
+        $this->endsAtomicBody = !self::readsUnmodelled($pattern);
+        $this->endsPattern = $this->endsAtomicBody;
+
+        return $pattern->accept($this);
     }
 
     #[\Override]
@@ -360,7 +445,20 @@ final class RedosProfiler extends AbstractNodeVisitor
             return $this->holdsCapturingGroup($node->node) ? $this->readOnItsOwn($node->node) : RedosSeverity::Safe;
         }
 
+        if ($this->readsTwoWaysAtEveryStart($node)) {
+            $this->addVulnerability(
+                RedosSeverity::Medium,
+                'A count whose copies read the same input in two ways tries each way at every start of the search: each copy doubles the steps of an attempt, and the backtrack limit counts the steps of one attempt only, so from 12 copies a search over 100 bytes takes more steps than the default limit allows one attempt. Anchor the pattern at the start, or make the copies read the input one way.',
+                $node,
+                'Anchor the pattern with ^ or \A, or make the repeated part possessive or atomic (?>...).',
+                RedosConfidence::Medium,
+                'Medium false-positive risk; the cost grows with the number of places the search starts from.',
+            );
+        }
+
         $wasAtomic = $this->endsAtomicBody;
+        $endsPattern = $this->endsPattern;
+        $this->endsPattern = false;
         $depths = [$this->unboundedQuantifierDepth, $this->totalQuantifierDepth];
         // An item that may match empty keeps the loop apart only with the
         // ones past it: each, to the first that always reads a character,
@@ -375,9 +473,16 @@ final class RedosProfiler extends AbstractNodeVisitor
         $iterationsSeparated = $boundarySeparated
             || (true === $beforeTheEnd && null !== $this->iterationHead && $this->apartFrom([...$after, $this->iterationHead], $node->node, true) && $this->separatesIterations($this->iterationHead));
 
-        $controlVerbShield = $this->hasTrailingBacktrackingControl($node->node);
         $isPossessive = QuantifierType::Possessive === $node->type;
         [$qMin, $qMax] = $this->quantifierBounds($node);
+        // A verb that cuts backtracking, ending the body or right after a
+        // loop that needs at most one iteration, is passed once the loop
+        // has matched: going back onto it ends the attempt, and the loop is
+        // never tried again. A count the loop may not reach yet sends the
+        // engine back into its iterations before it gets to the verb.
+        $next = $this->siblings[$this->position + 1] ?? null;
+        $controlVerbShield = $this->hasTrailingBacktrackingControl($node->node)
+            || ($qMin <= 1 && $next instanceof PcreVerbNode && $this->cutsBacktracking($next));
 
         // A possessive loop is an atomic group around the loop, and nothing
         // goes back past the (*COMMIT), (*PRUNE) or (*SKIP) that ends a body:
@@ -398,6 +503,7 @@ final class RedosProfiler extends AbstractNodeVisitor
             $this->endsAtomicBody = true;
             $result = $node->node->accept($this);
             $this->endsAtomicBody = $wasAtomic;
+            $this->endsPattern = $endsPattern;
             [$this->unboundedQuantifierDepth, $this->totalQuantifierDepth] = $depths;
 
             return $this->reduceSeverity($result, RedosSeverity::Low);
@@ -576,6 +682,7 @@ final class RedosProfiler extends AbstractNodeVisitor
         }
 
         $this->endsAtomicBody = $wasAtomic;
+        $this->endsPattern = $endsPattern;
         [$this->unboundedQuantifierDepth, $this->totalQuantifierDepth] = $depths;
         if ($splitsInput) {
             $this->repeatingLoopDepth--;
@@ -675,14 +782,16 @@ final class RedosProfiler extends AbstractNodeVisitor
         $previous = $this->previousNode;
         $next = $this->nextNode;
         $endsAtomicBody = $this->endsAtomicBody;
+        $endsPattern = $this->endsPattern;
         $head = $this->iterationHead;
         $last = null;
         $children = $node->children;
         $total = \count($children);
 
         // In a sequence that ends an atomic body, its last item ends it in
-        // turn, past the verbs that cut backtracking: they never fail.
-        $tail = $endsAtomicBody ? $this->tailIndex($children) : null;
+        // turn, past the verbs that cut backtracking: they never fail. At
+        // the end of the pattern, past the items that always match too.
+        $tail = $endsAtomicBody ? $this->tailIndex($children, $endsPattern) : null;
 
         // An item that reads nothing, an option setting above all, keeps
         // no two items apart: the ones before and after it meet, and a loop
@@ -728,6 +837,7 @@ final class RedosProfiler extends AbstractNodeVisitor
             $this->position = $index;
             $this->iterationHead = $index >= $lastSolid ? $head : null;
             $this->endsAtomicBody = $index === $tail;
+            $this->endsPattern = $endsPattern && $index === $tail;
             $max = $this->maxSeverity($max, $child->accept($this));
             if ($reads[$index]) {
                 $last = $child;
@@ -740,6 +850,7 @@ final class RedosProfiler extends AbstractNodeVisitor
         $this->nextNode = $next;
         $this->iterationHead = $head;
         $this->endsAtomicBody = $endsAtomicBody;
+        $this->endsPattern = $endsPattern;
 
         return $max;
     }
@@ -950,6 +1061,25 @@ final class RedosProfiler extends AbstractNodeVisitor
     }
 
     /**
+     * Whether the node holds a reference, a condition or a call: a
+     * recursion into the whole pattern among them.
+     */
+    private static function readsUnmodelled(NodeInterface $node): bool
+    {
+        if ($node instanceof BackrefNode || $node instanceof ConditionalNode || $node instanceof SubroutineNode) {
+            return true;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            if (self::readsUnmodelled($child)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Numbers the capturing groups from $count, in the order written, and
      * returns how many are open after the node: the branches of a branch
      * reset each count from where it opens, and the most of them stands
@@ -975,8 +1105,10 @@ final class RedosProfiler extends AbstractNodeVisitor
         if ($node instanceof GroupNode && \in_array($node->type, [GroupType::Capturing, GroupType::Named], true)) {
             $count++;
             $this->calledGroups[$count] ??= $node;
+            $this->groupNumbers[spl_object_id($node)] = $count;
             if (null !== $node->name) {
                 $this->calledGroups[$node->name] ??= $node;
+                $this->groupsNamed[$node->name] = ($this->groupsNamed[$node->name] ?? 0) + 1;
             }
         }
 
@@ -985,6 +1117,233 @@ final class RedosProfiler extends AbstractNodeVisitor
         }
 
         return $count;
+    }
+
+    /**
+     * The node with each lookahead whose whole body is a capturing group,
+     * followed at once by a reference to that group, read as an atomic
+     * group around the capture: the lookahead keeps the first way through
+     * its body, and the reference reads exactly the text it captured, so
+     * "(?=(a+))\1" reads what "(?>(a+))" reads, and the engine never goes
+     * back into the run. The node itself when it holds none; each node
+     * rebuilt keeps the one written for what the findings show. Only
+     * sequences, alternations, groups and repeats are read into.
+     */
+    private function withAtomicCaptures(NodeInterface $node): NodeInterface
+    {
+        $rebuilt = match (true) {
+            $node instanceof SequenceNode => $this->sequenceWithAtomicCaptures($node),
+            $node instanceof AlternationNode => $this->rebuiltIfChanged($node->alternatives, static fn (array $alternatives): AlternationNode => new AlternationNode($alternatives, $node->getStartPosition(), $node->getEndPosition())),
+            $node instanceof GroupNode => $this->rebuiltIfChanged([$node->child], static fn (array $child): GroupNode => new GroupNode($child[0], $node->type, $node->name, $node->flags, $node->getStartPosition(), $node->getEndPosition(), $node->usePythonSyntax, $node->scannedGroups)),
+            $node instanceof QuantifierNode => $this->rebuiltIfChanged([$node->node], static fn (array $body): QuantifierNode => new QuantifierNode($body[0], $node->quantifier, $node->type, $node->getStartPosition(), $node->getEndPosition())),
+            default => null,
+        };
+        if (null === $rebuilt) {
+            return $node;
+        }
+
+        $this->writtenAs[spl_object_id($rebuilt)] = $this->writtenAs[spl_object_id($node)] ?? $node;
+
+        return $rebuilt;
+    }
+
+    private function sequenceWithAtomicCaptures(SequenceNode $node): ?SequenceNode
+    {
+        $children = [];
+        $changed = false;
+        $count = \count($node->children);
+        for ($index = 0; $index < $count; $index++) {
+            $child = $node->children[$index];
+            $capture = $this->capturedAhead($child, $node->children[$index + 1] ?? null);
+            if (null !== $capture) {
+                $reference = $node->children[++$index];
+                $atomic = new GroupNode($this->withAtomicCaptures($capture), GroupType::Atomic, null, null, $child->getStartPosition(), $reference->getEndPosition());
+                $this->writtenAs[spl_object_id($atomic)] = new SequenceNode([$child, $reference], $child->getStartPosition(), $reference->getEndPosition());
+                $children[] = $atomic;
+                $changed = true;
+
+                continue;
+            }
+
+            $read = $this->withAtomicCaptures($child);
+            $children[] = $read;
+            $changed = $changed || $read !== $child;
+        }
+
+        return $changed ? new SequenceNode($children, $node->getStartPosition(), $node->getEndPosition()) : null;
+    }
+
+    /**
+     * @template T of NodeInterface
+     *
+     * @param list<NodeInterface>              $children
+     * @param \Closure(list<NodeInterface>): T $build
+     *
+     * @return T|null
+     */
+    private function rebuiltIfChanged(array $children, \Closure $build): ?NodeInterface
+    {
+        $read = array_map($this->withAtomicCaptures(...), $children);
+
+        return $read === $children ? null : $build($read);
+    }
+
+    /**
+     * The capturing group that is the whole body of the lookahead, when the
+     * reference after it reads that group: by its number, by the group
+     * just before it when the capture holds no other, or by a name no other
+     * group bears. A capture holding a verb is left as written.
+     */
+    private function capturedAhead(NodeInterface $lookahead, ?NodeInterface $reference): ?GroupNode
+    {
+        if (!$lookahead instanceof GroupNode || GroupType::LookaheadPositive !== $lookahead->type || '*' === $lookahead->flags || !$reference instanceof BackrefNode) {
+            return null;
+        }
+
+        $capture = $lookahead->child;
+        if (!$capture instanceof GroupNode || !$this->isCapturingGroup($capture) || self::holdsVerb($capture->child)) {
+            return null;
+        }
+
+        // Every reference the parser builds is spelled one of these ways;
+        // one spelled otherwise reads no group, number 0.
+        LibraryPcre::match('/^\\\\(?:g?\{?(?<number>\d+)\}?|g\{?(?<relative>-\d+)\}?|k<(?<angled>\w+)>|k\{(?<braced>\w+)\}|k\'(?<quoted>\w+)\'|g\{(?<named>\w+)\})$/', $reference->ref, $parts, \PREG_UNMATCHED_AS_NULL);
+        $name = $parts['angled'] ?? $parts['braced'] ?? $parts['quoted'] ?? $parts['named'] ?? null;
+        $relative = $parts['relative'] ?? null;
+        $reads = match (true) {
+            null !== $name => $name === $capture->name && 1 === ($this->groupsNamed[$name] ?? 0),
+            null !== $relative => '-1' === $relative && !$this->holdsCapturingGroup($capture->child),
+            default => (int) ($parts['number'] ?? 0) === ($this->groupNumbers[spl_object_id($capture)] ?? null),
+        };
+
+        return $reads ? $capture : null;
+    }
+
+    /**
+     * Whether the count, outside any loop, tries its copies in two ways at
+     * every start of the search: it repeats its body from SEARCHED_COUNT
+     * to UNROLLED_COUNT times, as many as it may, the search reaches it from
+     * any offset, and its body, read as a loop, reads the same input in
+     * several ways, as "(?:a|a)" does. A count the search reaches only past
+     * an anchor at the start runs once, and keeps its verdict.
+     */
+    private function readsTwoWaysAtEveryStart(QuantifierNode $node): bool
+    {
+        [$min, $max] = $this->quantifierBounds($node);
+        if (null === $max || $min === $max || $max < self::SEARCHED_COUNT || $max > self::UNROLLED_COUNT
+            || 0 !== $this->unboundedQuantifierDepth || isset($this->anchored[spl_object_id($node)])
+            || QuantifierType::Possessive === $node->type || ($node->node instanceof GroupNode && GroupType::Atomic === $node->node->type)) {
+            return false;
+        }
+
+        // The body read as a loop, aside: what that reading finds is put
+        // back as it was.
+        $loop = $this->countsAsLoops[spl_object_id($node)] ??= new QuantifierNode($node->node, '{'.$min.',}', $node->type, $node->getStartPosition(), $node->getEndPosition());
+        $saved = [$this->vulnerabilities, $this->hotspots, $this->culpritNode, $this->culpritSeverity, $this->backrefLoopDetected, $this->callsReadThrough];
+        $loop->accept($this);
+        $found = \array_slice($this->vulnerabilities, \count($saved[0]));
+        $twoWays = $this->backrefLoopDetected && !$saved[4];
+        [$this->vulnerabilities, $this->hotspots, $this->culpritNode, $this->culpritSeverity, $this->backrefLoopDetected, $this->callsReadThrough] = $saved;
+
+        foreach ($found as $finding) {
+            $twoWays = $twoWays || $finding->severity->rank() >= RedosSeverity::High->rank();
+        }
+
+        return $twoWays;
+    }
+
+    /**
+     * Marks the nodes every attempt reaches only past an anchor at the
+     * start of the subject: "\A", "\G", or "^" when no "m" lets it match
+     * after a newline, met on every way to them; returns whether every way
+     * through the node meets one.
+     */
+    private function markAnchored(NodeInterface $node, bool $anchored, bool $lines): bool
+    {
+        if ($anchored) {
+            $this->anchored[spl_object_id($node)] = true;
+        }
+
+        if ($node instanceof AssertionNode) {
+            return \in_array($node->value, ['A', 'G'], true);
+        }
+
+        if ($node instanceof AnchorNode) {
+            return '^' === $node->value && !$lines;
+        }
+
+        if ($node instanceof SequenceNode) {
+            $passed = false;
+            foreach ($node->children as $child) {
+                $passed = $this->markAnchored($child, $anchored || $passed, $lines) || $passed;
+            }
+
+            return $passed;
+        }
+
+        if ($node instanceof AlternationNode) {
+            $every = true;
+            foreach ($node->alternatives as $alternative) {
+                $every = $this->markAnchored($alternative, $anchored, $lines) && $every;
+            }
+
+            return $every;
+        }
+
+        if ($node instanceof GroupNode && \in_array($node->type, [GroupType::Capturing, GroupType::NonCapturing, GroupType::Named, GroupType::Atomic, GroupType::InlineFlags], true)) {
+            // A group that turns m off, "(?-m:...)" or "(?^:...)", holds "^"
+            // to the subject's start inside it, whatever the modifiers
+            // outside say, unless an option setting inside turns m on
+            // again: "(?m)" in a branch holds in the branches after it too.
+            $options = GroupType::InlineFlags === $node->type && null !== $node->flags ? InlineFlags::read(InlineFlags::withoutAsciiOptions($node->flags), InlineFlags::LETTERS.'r') : null;
+            $inside = match (true) {
+                null === $options => $lines,
+                $options->turnsOn('m') => true,
+                $options->turnsOff('m') => self::setsMultiline($node->child),
+                default => $lines,
+            };
+
+            return $this->markAnchored($node->child, $anchored, $inside);
+        }
+
+        foreach ($node->getChildren() as $child) {
+            $this->markAnchored($child, $anchored, $lines);
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether an option setting in the pattern turns "m" on.
+     */
+    private static function setsMultiline(NodeInterface $node): bool
+    {
+        if ($node instanceof GroupNode && null !== $node->flags && str_contains(explode('-', $node->flags)[0], 'm')) {
+            return true;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            if (self::setsMultiline($child)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function holdsVerb(NodeInterface $node): bool
+    {
+        if ($node instanceof PcreVerbNode) {
+            return true;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            if (self::holdsVerb($child)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -1172,18 +1531,62 @@ final class RedosProfiler extends AbstractNodeVisitor
 
     /**
      * The index of the last item of a sequence, past the verbs that cut
-     * backtracking.
+     * backtracking and, at the end of the pattern, the items that always
+     * match: none of them fails, so the engine never goes back past them.
      *
      * @param list<NodeInterface> $children
      */
-    private function tailIndex(array $children): int
+    private function tailIndex(array $children, bool $endsPattern): int
     {
         $index = \count($children) - 1;
-        while ($index > 0 && $this->isBacktrackingControl($children[$index])) {
+        while ($index > 0 && ($this->isBacktrackingControl($children[$index]) || ($endsPattern && self::alwaysMatches($children[$index])))) {
             $index--;
         }
 
         return $index;
+    }
+
+    /**
+     * Whether the item matches wherever it stands, whatever follows: a
+     * repeat that may take no copy, an option setting, a comment, a branch
+     * that matches empty, or a group or a sequence of such items.
+     */
+    private static function alwaysMatches(NodeInterface $node): bool
+    {
+        if ($node instanceof QuantifierNode) {
+            return 0 === $node->bounds?->min;
+        }
+
+        if ($node instanceof LiteralNode) {
+            return '' === $node->value;
+        }
+
+        if ($node instanceof GroupNode) {
+            return \in_array($node->type, [GroupType::Capturing, GroupType::NonCapturing, GroupType::Named, GroupType::Atomic, GroupType::InlineFlags], true)
+                && self::alwaysMatches($node->child);
+        }
+
+        if ($node instanceof SequenceNode) {
+            foreach ($node->children as $child) {
+                if (!self::alwaysMatches($child)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        if ($node instanceof AlternationNode) {
+            foreach ($node->alternatives as $alternative) {
+                if (self::alwaysMatches($alternative)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return $node instanceof CommentNode;
     }
 
     private function isBacktrackingControl(NodeInterface $node): bool
@@ -1458,6 +1861,7 @@ final class RedosProfiler extends AbstractNodeVisitor
         ?string $falsePositiveRisk = null,
         ?string $triggerOverride = null,
     ): void {
+        $triggerNode = $this->written($triggerNode);
         $pattern = $this->compileNode($triggerNode);
         $trigger = $triggerOverride ?? $this->describeTrigger($triggerNode);
 
@@ -1483,6 +1887,23 @@ final class RedosProfiler extends AbstractNodeVisitor
             $this->culpritSeverity = $severity;
             $this->culpritNode = $triggerNode;
         }
+    }
+
+    /**
+     * The node as written: the one read in its place, or a span a finding
+     * builds over items of a sequence, adjacent loops and those between
+     * them, with each item read in place of one written restored.
+     */
+    private function written(NodeInterface $node): NodeInterface
+    {
+        $written = $this->writtenAs[spl_object_id($node)] ?? null;
+        if (null !== $written || !$node instanceof SequenceNode) {
+            return $written ?? $node;
+        }
+
+        $children = array_map(fn (NodeInterface $child): NodeInterface => $this->writtenAs[spl_object_id($child)] ?? $child, $node->children);
+
+        return $children === $node->children ? $node : new SequenceNode($children, $node->getStartPosition(), $node->getEndPosition());
     }
 
     private function compileNode(NodeInterface $node): string

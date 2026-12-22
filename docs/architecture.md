@@ -184,7 +184,7 @@ Diagnostics codes and explanations are documented in [docs/reference/diagnostics
 
 ## ReDoS Analysis (Static)
 
-ReDoS analysis uses the AST and never executes the regex (unless confirmed mode is asked for). `RedosAnalyzer` does two things with the tree:
+ReDoS analysis uses the AST and never replays the attack (unless confirmed mode is asked for): the engine only answers bounded questions on short witnesses before one is published. `RedosAnalyzer` does two things with the tree:
 
 1. It builds a prioritized NFA of PCRE's backtracking (`Redos\Backtrack`): ε-transitions ordered as PCRE tries them, character sets exact (computed from the running PCRE2 under `/u` and `/i`), atomic groups, possessive quantifiers and lookaround bodies as separate sub-automata. Ambiguity in that automaton proves the complexity class of one match attempt, linear, polynomial of degree k or exponential, and yields the witness `prefix . pump x n . suffix`. The work is bounded by `RedosOptions`, in states and steps.
 2. Without a proof, it runs `RedosProfiler`, the structural heuristics, with a `CharSetAnalyzer`. They decide when the pattern holds a construct outside the model (backreferences, conditionals, recursion, verbs, callouts) or the model runs out of budget, and they provide the findings, hotspots and recommendations of that result.

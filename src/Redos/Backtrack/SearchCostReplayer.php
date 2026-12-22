@@ -106,15 +106,7 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
             return false;
         }
 
-        $counted = self::counted($interpreted);
-        $quarter = intdiv(self::WORDS, 4);
-        $far = self::steps($counted.'A', $subject, \strlen($prefix) + $quarter * \strlen($run), $options);
-        $near = self::steps($counted.'A', $subject, \strlen($prefix) + 2 * $quarter * \strlen($run), $options);
-        if (null === $far || null === $near) {
-            return null;
-        }
-
-        return $far - $near >= $quarter;
+        return self::readsTheRestOfTheRun($interpreted, $subject, \strlen($prefix), \strlen($run), $options);
     }
 
     /**
@@ -207,6 +199,70 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
     }
 
     /**
+     * Whether the engine, without its JIT, runs the loop of every match
+     * from the subject's start to a call at or before the run's start that
+     * finds no match before the breaker, and whether the attempt pinned a
+     * quarter through the run takes one more step at least per run word
+     * than the one half-way: the search of that call reads the rest of the
+     * run at each of its attempts. A call starts where the last match
+     * ended; after an empty match PHP's loop retries there, refusing it,
+     * and goes one character on when the retry finds nothing, a loop of
+     * preg_match() calls one byte on. A match that reads into the run ends
+     * the replay: the call after it starts inside the run. Null when the
+     * engine cannot count. A pattern holding "\K" does not replay: the
+     * match reported may start before the attempt that made it. Given an
+     * offset, the replay is the one call preg_match() makes from there.
+     */
+    #[\Override]
+    public function replaysLaterCall(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true, ?int $offset = null): ?bool
+    {
+        $options ??= new ConfirmationOptions();
+        $given = null !== $offset;
+        $interpreted = self::interpreted($pattern);
+        if (null === $interpreted || str_contains($pattern, '\K')) {
+            return false;
+        }
+
+        $subject = $prefix.str_repeat($run, self::WORDS).$breaker;
+        $breakerAt = \strlen($subject) - \strlen($breaker);
+        $retry = self::retry($interpreted);
+        $unicode = str_contains(NoJit::split($interpreted)[3] ?? '', 'u');
+        $offset ??= 0;
+        $call = $interpreted;
+        while ($offset <= \strlen($prefix)) {
+            $search = self::counts($call, $subject, $offset, self::MAX_STEPS, $options, \PREG_OFFSET_CAPTURE);
+            if (null === $search->matched) {
+                return null;
+            }
+
+            $found = $search->matched ? $search->groups[0] ?? null : null;
+            if (!\is_array($found) || $found[1] >= $breakerAt) {
+                // A retry that finds nothing moves the loop one character
+                // on; a call of its own has searched the whole run.
+                if ($call === $retry) {
+                    $offset += self::unitAt($subject, $offset, $unicode);
+                    $call = $interpreted;
+
+                    continue;
+                }
+
+                return self::readsTheRestOfTheRun($interpreted, $subject, \strlen($prefix), \strlen($run), $options);
+            }
+
+            // The call given an offset ends on its match.
+            if ($given) {
+                return false;
+            }
+
+            $text = (string) $found[0];
+            $offset = $found[1] + \strlen($text) + ('' === $text && !$retries ? 1 : 0);
+            $call = '' === $text && $retries ? $retry : $interpreted;
+        }
+
+        return false;
+    }
+
+    /**
      * The two calls of the loop of every match, followed from the subject's
      * start, that the replays of that loop pin: the first it makes a quarter
      * through the run or past it, then the first it makes a quarter of the
@@ -223,7 +279,7 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
      * over the one half-way through.
      */
     #[\Override]
-    public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): array|false|null
+    public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true, int $offset = 0): array|false|null
     {
         $interpreted = self::interpreted($pattern);
         if (null === $interpreted) {
@@ -237,7 +293,26 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
             \strlen($run),
             $options ?? new ConfirmationOptions(),
             $retries,
+            $offset,
         );
+    }
+
+    /**
+     * Whether the attempt pinned a quarter through the run takes one more
+     * step at least per run word than the one pinned half-way; null when
+     * the engine cannot count.
+     *
+     * @param int $prefix the bytes before the run
+     * @param int $length the bytes of a run word
+     */
+    private static function readsTheRestOfTheRun(string $interpreted, string $subject, int $prefix, int $length, ConfirmationOptions $options): ?bool
+    {
+        $counted = self::counted($interpreted);
+        $quarter = intdiv(self::WORDS, 4);
+        $far = self::steps($counted.'A', $subject, $prefix + $quarter * $length, $options);
+        $near = self::steps($counted.'A', $subject, $prefix + 2 * $quarter * $length, $options);
+
+        return null === $far || null === $near ? null : $far - $near >= $quarter;
     }
 
     /**
@@ -258,6 +333,7 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
         $counted = self::counted($interpreted).'A';
         $pinned = $interpreted.'A';
         $retry = self::retry($interpreted);
+        $countedRetry = self::retry(self::counted($interpreted));
         $bound = self::MAX_MATCH_WORDS * \strlen($run);
         $steps = [];
         foreach ($pins as $start) {
@@ -269,8 +345,25 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
             // As PHP runs it, the attempt may match otherwise, or not
             // finish under the limits: it does not replay then.
             $match = self::matchFrom($pinned, $subject, $start, $options);
-            if (!\is_array($match) || ($retries && $match[0] === $start) || $match[0] > $start + $bound) {
+            if (!\is_array($match) || $match[0] > $start + $bound) {
                 return false;
+            }
+
+            // After an empty match where the call starts, PHP retries there,
+            // refusing it: the call ends on the retry's match, and pays its
+            // steps too.
+            if ($retries && $match[0] === $start) {
+                $match = self::matchFrom($retry, $subject, $start, $options);
+                $again = self::steps($countedRetry, $subject, $start, $options);
+                if (null === $match || null === $again) {
+                    return null;
+                }
+
+                if (false === $match || $match[0] > $start + $bound) {
+                    return false;
+                }
+
+                $step += $again;
             }
 
             // The loop retries after a match "\K" leaves empty; one the
@@ -348,17 +441,18 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
      * @param int  $prefix  the bytes before the run
      * @param int  $length  the bytes of a run word
      * @param bool $retries whether the loop is PHP's own
+     * @param int  $from    where the loop starts: the offset preg_match_all() is given
      *
      * @return array{int, int}|false|null
      */
-    private static function loopCalls(string $interpreted, string $subject, int $prefix, int $length, ConfirmationOptions $options, bool $retries): array|false|null
+    private static function loopCalls(string $interpreted, string $subject, int $prefix, int $length, ConfirmationOptions $options, bool $retries, int $from = 0): array|false|null
     {
         $quarter = intdiv(self::WORDS, 4) * $length;
         $bound = self::MAX_MATCH_WORDS * $length;
         $retry = self::retry($interpreted);
         $unicode = str_contains(NoJit::split($interpreted)[3] ?? '', 'u');
         $first = null;
-        $offset = 0;
+        $offset = $from;
         $call = $interpreted;
         while ($offset <= $prefix + 3 * $quarter) {
             if ($offset >= $prefix + $quarter) {

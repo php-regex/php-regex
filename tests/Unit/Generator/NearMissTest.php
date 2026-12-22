@@ -170,6 +170,258 @@ final class NearMissTest extends TestCase
     }
 
     /**
+     * Where no length is asked, an edit is searched as a sample past its
+     * first two draws is: at its first start under the caller's limits,
+     * then at every other start under a share of 1,048,576 backtracking
+     * steps. A search that reads the string again from each start costs
+     * the square of its length, and the edits of a sample of a few
+     * thousand bytes took seconds each, those of a million bytes minutes.
+     * Oracle: the interpreter refuses a run of "a" with another character
+     * after it, and gives up on it within the share of a start.
+     */
+    #[Test]
+    public function test_an_edit_is_searched_under_a_share_of_the_steps_where_no_length_is_asked(): void
+    {
+        $pattern = '/(a{1,100})\1{1,100}$/';
+        $run = str_repeat('a', 3000).'!';
+        $this->assertSame(0, preg_match('/(*NO_JIT)(a{1,100})\1{1,100}$/', $run));
+        $this->assertFalse(@preg_match('/(*NO_JIT)(*LIMIT_MATCH=349)(a{1,100})\1{1,100}$/', $run));
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+
+        try {
+            (new SampleGenerator(seed: 1))->generateNearMiss($pattern);
+            $this->fail('A near miss was given.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame('No near miss of /(a{1,100})\1{1,100}$/ was found: the engine gave up checking 16 of the strings that were tried (Backtrack limit exhausted).', $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateNoNearMiss, $exception->errorCode);
+        }
+    }
+
+    /**
+     * The engine does not count the characters one step reads: each start
+     * of an edit of a sample of a hundred thousand "a" reads up to 65,535
+     * of them within two steps. Where no length is asked, the bytes the
+     * other starts of the edits may read are counted, and an edit past a
+     * gigabyte of them is given up on. Oracle: the interpreter refuses
+     * the run past its first start within two steps of each start.
+     */
+    #[Test]
+    public function test_an_edit_whose_other_starts_may_read_too_much_is_given_up_on(): void
+    {
+        $this->assertSame(0, @preg_match('/(*NO_JIT)(*LIMIT_MATCH=2)(?:a{100}){1000}/', str_repeat('a', 99999), $matches, 0, 1));
+        $this->assertSame(\PREG_NO_ERROR, preg_last_error());
+
+        try {
+            (new SampleGenerator(seed: 1))->generateNearMiss('/(?:a{100}){1000}/');
+            $this->fail('A near miss was given.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame('No near miss of /(?:a{100}){1000}/ was found: the search of the other starts of 16 of the strings that were tried would read more than 1073741824 bytes.', $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateNoNearMiss, $exception->errorCode);
+        }
+    }
+
+    /**
+     * A backtrack limit set lower than the share of each string leaves the
+     * other starts under the caller's limits, and their bytes are counted
+     * all the same: the limit does not bound them, as the engine counts
+     * none of the characters "a{100}" reads. Oracle: under a backtrack
+     * limit of 2, the interpreter matches the sample of a hundred thousand
+     * "a", and refuses one fewer from its 34,000th byte without an error,
+     * each of the 465 starts it tries there reading some 65,000 of them.
+     */
+    #[Test]
+    public function test_an_edit_whose_other_starts_may_read_too_much_is_given_up_on_under_a_low_backtrack_limit(): void
+    {
+        $limit = \ini_get('pcre.backtrack_limit');
+        ini_set('pcre.backtrack_limit', '2');
+
+        try {
+            $sample = preg_match('/(*NO_JIT)(?:a{100}){1000}/', str_repeat('a', 100000));
+            $edit = preg_match('/(*NO_JIT)(?:a{100}){1000}/', str_repeat('a', 99999), $matches, 0, 34000);
+            $error = preg_last_error();
+            $exception = null;
+
+            try {
+                $given = \strlen((new SampleGenerator(seed: 1))->generateNearMiss('/(?:a{100}){1000}/'));
+            } catch (SampleGenerationException $caught) {
+                $exception = $caught;
+                $given = null;
+            }
+        } finally {
+            ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
+        }
+
+        $this->assertSame([1, 0, \PREG_NO_ERROR], [$sample, $edit, $error]);
+        $this->assertNull($given, 'A near miss of that many bytes was given.');
+        $this->assertInstanceOf(SampleGenerationException::class, $exception);
+        $this->assertSame('No near miss of /(?:a{100}){1000}/ was found: the search of the other starts of 16 of the strings that were tried would read more than 1073741824 bytes.', $exception->getMessage());
+        $this->assertSame(ErrorCode::GenerateNoNearMiss, $exception->errorCode);
+    }
+
+    /**
+     * A near miss asked for a length counts the same bytes: an edit of
+     * a hundred thousand "a" refused where it starts is searched again from
+     * each of the 34,466 starts that leave a match room, each reading up
+     * to a hundred thousand bytes, past the gigabyte one near miss may
+     * read. Oracle: the interpreter refuses the edit where it starts, and
+     * the run it was made from matches.
+     */
+    #[Test]
+    public function test_an_edit_of_a_length_asked_whose_other_starts_may_read_too_much_is_given_up_on(): void
+    {
+        $pattern = '/(?:a{100}){1000}/';
+        $edit = substr_replace(str_repeat('a', 100000), '!', 50000, 1);
+        $this->assertSame(0, preg_match('/(*NO_JIT)(?:a{100}){1000}/A', $edit));
+        $this->assertSame(1, preg_match('/(*NO_JIT)(?:a{100}){1000}/A', str_repeat('a', 100000)));
+
+        try {
+            (new SampleGenerator(seed: 1))->generateNearMiss($pattern, 100000, 100000);
+            $this->fail('A near miss was given.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame('No near miss of /(?:a{100}){1000}/ was found: the search of the other starts of 16 of the strings holding 100000 bytes that were tried would read more than 1073741824 bytes.', $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateNoNearMiss, $exception->errorCode);
+        }
+    }
+
+    /**
+     * The edits the search stopped at are told apart from those the
+     * engine gave up on, and from those it matches: only a "!" put first
+     * is refused where it starts, and the third pattern gives up there on
+     * it after a few edits, its repeat in a repeat failing on every way
+     * through the run. Oracle: the interpreter, at the first start.
+     */
+    #[Test]
+    public function test_the_edits_the_search_stopped_at_are_told_beside_the_others(): void
+    {
+        $run = str_repeat('a', 99999);
+        $this->assertSame([0, 1], [preg_match('/(*NO_JIT)(?:a{100}){1000}|^[^!]/A', '!'.$run), preg_match('/(*NO_JIT)(?:a{100}){1000}|^[^!]/A', ' '.$run)]);
+        $this->assertFalse(@preg_match('/(*NO_JIT)(?:a{100}){1000}|^a+[^a]|^!(?:a+)+b/A', '!'.$run));
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+
+        $said = [];
+        foreach (['/(?:a{100}){1000}|^[^!]/', '/(?:a{100}){1000}|^a+[^a]|^!(?:a+)+b/'] as $pattern) {
+            try {
+                (new SampleGenerator(seed: 1))->generateNearMiss($pattern, 100000, 100000);
+                $this->fail('A near miss of '.$pattern.' was given.');
+            } catch (SampleGenerationException $exception) {
+                $said[] = $exception->getMessage();
+            }
+        }
+
+        $this->assertSame([
+            'No near miss of /(?:a{100}){1000}|^[^!]/ was found: the search of the other starts of 10 of the strings holding 100000 bytes that were tried would read more than 1073741824 bytes, and the engine matches the others.',
+            'No near miss of /(?:a{100}){1000}|^a+[^a]|^!(?:a+)+b/ was found: the engine gave up checking 1 of the strings holding 100000 bytes that were tried (Backtrack limit exhausted), the search of the other starts of 15 others would read more than 1073741824 bytes.',
+        ], $said);
+    }
+
+    /**
+     * A long near miss is still found where the other starts read little:
+     * a pattern "^" or "\A" anchors has none, and the engine tries no start
+     * that leaves fewer bytes than a match holds, up to 65,535. Oracle:
+     * the interpreter refuses the near miss, and matches a run of "a" of
+     * the length of the sample.
+     */
+    #[Test]
+    #[DataProvider('provideLongPatternsWithFewOtherStarts')]
+    public function test_a_long_near_miss_is_found_where_the_other_starts_read_little(string $pattern, int $length): void
+    {
+        $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($pattern, 1), str_repeat('a', $length)));
+
+        $nearMiss = (new SampleGenerator(seed: 1))->generateNearMiss($pattern);
+
+        $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($pattern, 1), $nearMiss));
+        $this->assertLessThanOrEqual(1, abs(\strlen($nearMiss) - $length));
+    }
+
+    /**
+     * A "^" that an option set before it in the pattern turns multiline
+     * matches after a newline, at other starts than the first: the edit
+     * is searched there too, and no string the search matches is given.
+     * Oracle: the engine matches "\na" from its second start alone.
+     */
+    #[Test]
+    public function test_a_caret_an_earlier_option_makes_multiline_is_searched_at_the_other_starts(): void
+    {
+        $pattern = '/^a(?m)|^[^\n]/';
+        $this->assertSame(1, preg_match($pattern, "\na"), 'Oracle: the search matches.');
+        $this->assertSame(0, preg_match($pattern.'A', "\na"), 'Oracle: the first start does not.');
+
+        for ($seed = 1; $seed <= 4; $seed++) {
+            try {
+                $nearMiss = (new SampleGenerator(seed: $seed))->generateNearMiss($pattern, 2, 2);
+            } catch (SampleGenerationException $e) {
+                // No near miss is no wrong one: the strings tried all match.
+                $this->assertStringContainsString('it matches every string holding 2 bytes that was tried', $e->getMessage());
+
+                continue;
+            }
+
+            $this->assertSame(0, preg_match($pattern, $nearMiss), \sprintf('Seed %d drew %s.', $seed, json_encode($nearMiss)));
+        }
+    }
+
+    /**
+     * An edit that leaves no byte has no other start to search: from the
+     * offset past its end, the engine answers an error, not a refusal.
+     */
+    #[Test]
+    public function test_an_edit_that_leaves_no_byte_is_a_near_miss(): void
+    {
+        $this->assertSame(0, preg_match('/a/', ''), 'Oracle: the empty string is refused.');
+        $this->assertFalse(@preg_match('/a/', '', offset: 1), 'Oracle: a search past the end is an error.');
+
+        $this->assertSame('', (new SampleGenerator(seed: 1))->generateNearMiss('/a/', 0, 0));
+    }
+
+    /**
+     * Where no length is asked, the other starts of an edit are searched
+     * as preg_match() searches them: "\G" holds at the first alone, the
+     * "A" modifier tries it alone, a verb may end the search or move it
+     * past a start, "\K" may move a match past its end, and under "u" the
+     * next start is the next character. Oracle: the interpreter refuses
+     * the near miss, searched from its first start.
+     */
+    #[Test]
+    #[DataProvider('provideSearchesPastTheFirstStart')]
+    public function test_the_other_starts_of_an_edit_are_searched_as_the_engine_searches_them(string $pattern): void
+    {
+        // PHP 8.5 refuses "\K" in a lookaround.
+        $this->requiresCompile($pattern);
+
+        for ($seed = 1; $seed <= 4; $seed++) {
+            $nearMiss = (new SampleGenerator(seed: $seed))->generateNearMiss($pattern);
+
+            $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($pattern, 1), $nearMiss), \sprintf('Seed %d drew %s.', $seed, json_encode($nearMiss)));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideSearchesPastTheFirstStart(): iterable
+    {
+        yield '"\G"' => ['pattern' => '/\Ga+b/'];
+        yield 'the "A" modifier' => ['pattern' => '/a+b/A'];
+        yield '"(*COMMIT)"' => ['pattern' => '/a(*COMMIT)b|xc/'];
+        yield '"(*SKIP)"' => ['pattern' => '/aa(*SKIP)b|ac/'];
+        yield '"\K" in a lookahead' => ['pattern' => '/x(?=ab\K)/'];
+        yield 'a lookahead' => ['pattern' => '/a(?=bc)/'];
+        yield 'a character of two bytes under "u"' => ['pattern' => '/é+x/u'];
+        yield '"(*ACCEPT)"' => ['pattern' => '/a(*ACCEPT)bcd/'];
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, length: int}>
+     */
+    public static function provideLongPatternsWithFewOtherStarts(): iterable
+    {
+        yield 'a million bytes after "^"' => ['pattern' => '/^(?:a{1000}){1000}$/', 'length' => 1000000];
+        yield 'a million bytes after "\A"' => ['pattern' => '/\A(?:a{1000}){1000}/', 'length' => 1000000];
+        yield 'a million bytes after "^" in a group' => ['pattern' => '/(?:^(?:a{1000}){1000}$)/', 'length' => 1000000];
+        yield 'the longest shortest match the engine keeps' => ['pattern' => '/a{65535}/', 'length' => 65535];
+    }
+
+    /**
      * The strings the engine gave up on are counted beside the ones it
      * matches, when they are fewer than end the search: the message says
      * both. Oracle: the engine matches a run of "a", gives up on the run

@@ -29,12 +29,15 @@ use PHPRegex\Redos\Backtrack\WitnessRenderer;
  * run: "^\s+" in "/^\s+|\s+$/" would.
  *
  * The cost of the functions that look for every match,
- * RedosAnalysis::$everyMatchSearchCost, comes two ways, which $cause names:
- * after an empty match inside the run, PHP's retry at the same offset reads
- * to the end of the run, or the attempt that ends each short match reads
- * to the end of the run before it settles on it, as "a(?:a+\d)?" and
- * "a*b|a" do. The loop then starts a call where each match ends, inside the
- * run.
+ * RedosAnalysis::$everyMatchSearchCost, comes three ways, which $cause
+ * names: after an empty match inside the run, PHP's retry at the same
+ * offset reads to the end of the run, or the attempt that ends each short
+ * match reads to the end of the run before it settles on it, as
+ * "a(?:a+\d)?" and "a*b|a" do; the loop then starts a call where each
+ * match ends, inside the run. Or a call past the first, which starts where
+ * "^" or "\A" no longer holds, searches the run as preg_match() would, as
+ * "\s+$" does in "^\s*|\s+$": its prefix starts with the character that
+ * call starts after.
  *
  * The parts hold raw bytes; toArray() gives them as PHP double-quoted
  * literals, like RedosWitness.

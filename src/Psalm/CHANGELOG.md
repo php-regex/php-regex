@@ -8,6 +8,10 @@ CHANGELOG
    `preg_match_all()` from the pattern and reports invalid patterns as
    `InvalidRegexPattern`; see the
    [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `RegexRedosSearch` is reported at `preg_match()` and `preg_match_all()`
+   given an offset whose type may hold anything but `0` or a negative
+   integer, as the PHPStan extension reports it: `/^\s*|\s+$/` searched from the offset, and
+   `/\G\B(?:a+\d)?/` in the loop from there.
  * `<redos>true</redos>` reports the ReDoS findings of the PHPStan
    extension at the `preg_*` calls, from the same analysis and in its words,
    from `<redosThreshold>` on, `high` by default: `RegexRedos` for one

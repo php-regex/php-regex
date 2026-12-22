@@ -15,6 +15,7 @@ namespace PHPRegex\Generator;
 
 use PHPRegex\Parser\Analysis\GroupNumberingCollector;
 use PHPRegex\Parser\Analysis\LengthRangeCalculator;
+use PHPRegex\Parser\Analysis\PatternInfoAnalyzer;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
@@ -129,6 +130,11 @@ final class PreparedPattern
      * Whether the pattern runs "(*COMMIT)" or "(*SKIP)"; null until asked.
      */
     private ?bool $endsTheSearch = null;
+
+    /**
+     * Whether every attempt is tied to the start of the search; null until asked.
+     */
+    private ?bool $startsAnchored = null;
 
     /**
      * @param RegexNode       $tree     the pattern, as the parser read it
@@ -312,6 +318,17 @@ final class PreparedPattern
     public function mayEndTheSearch(): bool
     {
         return $this->endsTheSearch ??= self::runsAVerbThatEndsTheSearch($this->tree->pattern);
+    }
+
+    /**
+     * Whether every attempt of the pattern is tied to where the search
+     * starts, as the core's analysis proves it: through the groups around
+     * the anchor, and with the options set before it, as the "(?m)" that
+     * makes the "^" of the next branch match after a newline.
+     */
+    public function startsAnchored(): bool
+    {
+        return $this->startsAnchored ??= (new PatternInfoAnalyzer($this->target))->analyze($this->tree)->anchoredStart;
     }
 
     /**

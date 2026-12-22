@@ -6,6 +6,16 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.redos.search` is published at `preg_match()` and
+   `preg_match_all()` given an offset other than `0`, as `regex lint`
+   reports them: the search from that offset, `/^\s*|\s+$/`, and the loop
+   from there, `/\G\B(?:a+\d)?/`, each analysed once per pattern.
+ * The hover shows the pattern and its explanation in code fences longer
+   than any run of backticks they hold: a line of backticks in an `x`
+   pattern closed the fence, and a link in a comment was drawn as one. The
+   error of a pattern, and the file a constant is written in, are escaped
+   with backslashes, a line break of theirs made a hard break: a link, an
+   HTML tag or a backtick they quote is drawn as written.
  * A hover, completion or code action request whose position, range or
    context diagnostics the protocol does not allow is answered `-32602`
    Invalid params, naming the field: `{"line": "1"}` was answered

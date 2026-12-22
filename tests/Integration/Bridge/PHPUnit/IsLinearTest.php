@@ -119,6 +119,30 @@ final class IsLinearTest extends TestCase
     }
 
     /**
+     * The first call of "^\s*|\s+$" ends on the empty match "^\s*" makes
+     * at the subject's start; each call after it starts where "^" fails,
+     * and "\s+$" reads the rest of the run from each offset: the search of
+     * preg_match() stops at that first match, that of every match does
+     * not.
+     */
+    #[Test]
+    public function test_is_linear_for_every_match_fails_a_later_call_that_searches_the_run(): void
+    {
+        $subject = 'x'.str_repeat(' ', 1000).'x';
+        $this->assertSame(1, preg_match('/^\s*|\s+$/', $subject, $matches, \PREG_OFFSET_CAPTURE));
+        $this->assertSame(['', 0], $matches[0], 'Oracle: the first match is empty, at the subject\'s start.');
+        $attempt = PcreAttemptSteps::pinned('/^\s*|\s+$/');
+        $this->assertGreaterThanOrEqual(250, PcreAttemptSteps::steps($attempt, $subject, 251) - PcreAttemptSteps::steps($attempt, $subject, 501), 'Oracle: an attempt of a later call does not read the rest of the run.');
+
+        self::assertPatternIsLinear('/^\s*|\s+$/');
+        $failure = $this->failingMessage(static function (): void {
+            self::assertPatternIsLinearForEveryMatch('/^\s*|\s+$/');
+        });
+
+        $this->assertStringStartsWith('proven unsafe: quadratic search of every match.', $failure);
+    }
+
+    /**
      * "(?! +)" reads the rest of a run of spaces at each offset before it
      * fails, and the search starts an attempt at each until the "!": the
      * analysis proves one attempt linear and does not read that search.

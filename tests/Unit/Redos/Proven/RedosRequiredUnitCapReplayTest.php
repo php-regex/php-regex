@@ -16,6 +16,8 @@ namespace PHPRegex\Tests\Unit\Redos\Proven;
 use PHPRegex\Redos\Backtrack\WitnessReplayer;
 use PHPRegex\Redos\Confirmation;
 use PHPRegex\Redos\ConfirmationOptions;
+use PHPRegex\Redos\ConfirmationRunner;
+use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosMode;
@@ -31,7 +33,9 @@ use PHPUnit\Framework\TestCase;
  * PCRE2 looks for the code unit a match requires before it tries an
  * anchored pattern only on a subject shorter than 5,000 code units: a
  * witness without that unit is rejected at once below, and backtracks
- * past it. The replay goes past it too.
+ * past it. The replay of such a witness goes past it too. The analysis
+ * publishes a witness that holds the unit, which the engine backtracks on
+ * whatever its length.
  *
  * Engine: PHP 8.4.26 / PCRE2 10.49, the interpreter ("(*NO_JIT)"),
  * pcre.backtrack_limit 100000 (the confirmation's default).
@@ -58,13 +62,19 @@ final class RedosRequiredUnitCapReplayTest extends TestCase
     #[Test]
     public function test_engine_fact_the_witness_backtracks_only_past_the_anchored_cap(): void
     {
-        $witness = (new RedosAnalyzer())->analyze(self::PATTERN)->witness;
-        $this->assertInstanceOf(RedosWitness::class, $witness);
-
         // "<IFRAME" . "\"\"\"\"" x n . "!<iframe": 4,999 bytes at n = 1,246,
         // no ">" in it: rejected before any backtracking; 5,003 at 1,247.
+        $witness = self::withoutTheUnit();
         $this->assertSame(0, @preg_match(PcreInterpreter::pattern(self::PATTERN), $witness->build(1246)));
         $this->assertFalse(@preg_match(PcreInterpreter::pattern(self::PATTERN), $witness->build(1247)));
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+
+        // The witness the analysis publishes holds the ">": the engine
+        // backtracks on it below the cap.
+        $published = (new RedosAnalyzer())->analyze(self::PATTERN)->witness;
+        $this->assertInstanceOf(RedosWitness::class, $published);
+        $this->assertStringContainsString('>', $published->prefix.$published->pump.$published->suffix);
+        $this->assertFalse(@preg_match(PcreInterpreter::pattern(self::PATTERN), $published->build(32)));
         $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
     }
 
@@ -78,7 +88,10 @@ final class RedosRequiredUnitCapReplayTest extends TestCase
         $this->assertTrue($analysis->replayed);
         $this->assertInstanceOf(Confirmation::class, $analysis->confirmation);
         $this->assertTrue($analysis->confirmation->confirmed);
-        $this->assertGreaterThanOrEqual(5000, $analysis->confirmation->samples[\count($analysis->confirmation->samples) - 1]->inputLength);
+
+        $replayed = (new ConfirmationRunner())->confirm(self::PATTERN, new RedosAnalysis(RedosSeverity::Critical, 100, mode: RedosMode::Confirmed, complexity: RedosComplexity::Exponential, proof: RedosProof::Proven, witness: self::withoutTheUnit()), new ConfirmationOptions());
+        $this->assertTrue($replayed->confirmed);
+        $this->assertGreaterThanOrEqual(5000, $replayed->samples[\count($replayed->samples) - 1]->inputLength);
     }
 
     /**
@@ -137,5 +150,13 @@ final class RedosRequiredUnitCapReplayTest extends TestCase
 
         $this->assertTrue($confirmation->confirmed);
         $this->assertSame(Confirmation::WITHOUT_MATCHES, $confirmation->note);
+    }
+
+    /**
+     * The witness without the ">" PCRE2 requires.
+     */
+    private static function withoutTheUnit(): RedosWitness
+    {
+        return new RedosWitness('<IFRAME', '""""', '!<iframe', false);
     }
 }

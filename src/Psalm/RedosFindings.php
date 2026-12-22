@@ -26,6 +26,7 @@ use Psalm\CodeLocation;
 use Psalm\IssueBuffer;
 use Psalm\NodeTypeProvider;
 use Psalm\StatementsSource;
+use Psalm\Type\Atomic;
 use Psalm\Type\Atomic\TKeyedArray;
 use Psalm\Type\Atomic\TLiteralInt;
 use Psalm\Type\Atomic\TLiteralString;
@@ -162,12 +163,24 @@ final class RedosFindings
      * The function whose loop over every match the call runs, which PHP
      * retries after an empty match; null for one that stops at the first
      * match, or whose limit, as its type says, bounds how many matches it
-     * makes.
+     * makes. preg_match() and preg_match_all() given an offset that may be
+     * anything but 0 search from past the subject's start:
+     * PregFunctions::OFFSET_CALL and OFFSET_LOOP.
      *
      * @param array<string, Expr> $arguments
      */
     private static function everyMatch(string $function, array $arguments, NodeTypeProvider $nodeTypes): ?string
     {
+        // An offset whose type is unknown may be anything. A negative one
+        // counts from the end, and reads that many bytes at most.
+        $offset = null !== PregFunctions::offset($function) && isset($arguments['offset']) ? $arguments['offset'] : null;
+        $type = null === $offset ? null : $nodeTypes->getType($offset);
+        $given = null !== $offset && (null === $type || [] !== array_filter($type->getAtomicTypes(), static fn (Atomic $atomic): bool => !$atomic instanceof TLiteralInt || $atomic->value > 0));
+
+        if ($given) {
+            return 'preg_match' === $function ? PregFunctions::OFFSET_CALL : PregFunctions::OFFSET_LOOP;
+        }
+
         if (!\in_array($function, PregFunctions::EVERY_MATCH, true)) {
             return null;
         }

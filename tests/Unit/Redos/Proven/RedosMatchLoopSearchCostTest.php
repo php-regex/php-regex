@@ -150,6 +150,9 @@ final class RedosMatchLoopSearchCostTest extends TestCase
         // The first call matches the whole run behind the lookbehind, which
         // the model does not keep.
         yield 'first call that matches the run' => ['pattern' => '/(?<!a)a+|a(?:a+\d)?/'];
+        // The empty match ".*" allows is not the one it takes: greedy, it
+        // matches the whole subject, and the loop ends after one call.
+        yield 'first call that may match empty and matches the subject' => ['pattern' => '/^.*|a+$/s'];
     }
 
     /**
@@ -264,8 +267,9 @@ final class RedosMatchLoopSearchCostTest extends TestCase
      * preg_match_all() makes there reads the rest of the run. The cost of
      * the functions that look for every match is not the cost of this
      * loop, and the reverse: after the empty match of "(?:a+\d)?|a", which
-     * the attempt finds once it has read the run, PHP's retry ends on the
-     * "a", and that loop is not read.
+     * the attempt finds once it has read the run, PHP's retry reads the run
+     * again before it ends on the "a": a cost of short matches for the
+     * functions that look for every match too.
      */
     #[Test]
     public function test_match_loop_makes_no_retry_after_an_empty_match(): void
@@ -283,7 +287,14 @@ final class RedosMatchLoopSearchCostTest extends TestCase
         $this->assertNull($analyzer->analyzeMatchLoop($lazy)->everyMatchSearchCost, $lazy.' through the loop');
 
         $branch = '/(?:a+\d)?|a/';
-        $this->assertNull($analyzer->analyze($branch)->everyMatchSearchCost, $branch.' through the functions that look for every match');
+        $attempt = PcreAttemptSteps::pinned($branch);
+        // The retry is the attempt with its empty match refused at its start.
+        $retry = PcreAttemptSteps::pinned('/(?:a+\d)|a/');
+        $this->assertGreaterThanOrEqual(self::QUARTER, PcreAttemptSteps::steps($attempt, $subject, self::QUARTER) - PcreAttemptSteps::steps($attempt, $subject, 2 * self::QUARTER), 'Oracle: the attempt of '.$branch.' reads the run.');
+        $this->assertGreaterThanOrEqual(self::QUARTER, PcreAttemptSteps::steps($retry, $subject, self::QUARTER) - PcreAttemptSteps::steps($retry, $subject, 2 * self::QUARTER), 'Oracle: the retry of '.$branch.' reads the run again.');
+        preg_match_all($branch, 'aa!', $matches, \PREG_OFFSET_CAPTURE);
+        $this->assertSame([['', 0], ['a', 0]], \array_slice($matches[0], 0, 2), 'Oracle: PHP retries after the empty match and ends on the "a".');
+        $this->assertSame(SearchCostCause::ShortMatch, $analyzer->analyze($branch)->everyMatchSearchCost?->cause, $branch.' through the functions that look for every match');
         $this->assertSame(SearchCostCause::ShortMatch, $analyzer->analyzeMatchLoop($branch)->everyMatchSearchCost?->cause, $branch.' through the loop');
     }
 

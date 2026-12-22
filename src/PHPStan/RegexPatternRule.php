@@ -560,8 +560,9 @@ final class RegexPatternRule implements Rule
                 continue;
             }
 
+            // Only names follow a spread: one may still pass the argument.
             if ($arg->unpack) {
-                return null;
+                continue;
             }
 
             if ($position === $index) {
@@ -570,6 +571,40 @@ final class RegexPatternRule implements Rule
         }
 
         return null;
+    }
+
+    /**
+     * Whether the call spreads arguments: a spread may hold one it does
+     * not name.
+     *
+     * @param array<Arg> $args
+     */
+    private static function spreads(array $args): bool
+    {
+        foreach ($args as $arg) {
+            if ($arg->unpack) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether an offset of the type may start the search past the
+     * subject's start: any value but zero or a negative integer, which
+     * counts from the end and reads that many bytes at most.
+     */
+    private static function startsPastTheStart(Type $offset): bool
+    {
+        $values = $offset->getConstantScalarValues();
+        foreach ($values as $value) {
+            if (!\is_int($value) || $value > 0) {
+                return true;
+            }
+        }
+
+        return [] === $values;
     }
 
     /**
@@ -627,6 +662,16 @@ final class RegexPatternRule implements Rule
             $replacement = self::argument($args, ...$function->callbackArgument);
             if (null !== $replacement && (new ObjectType(\Closure::class))->isSuperTypeOf($scope->getType($replacement))->yes()) {
                 $function = $function->replacingThroughCallback();
+            }
+        }
+
+        // An offset that may be anything but zero or a negative integer,
+        // or one a spread may hold, starts the search of preg_match() past
+        // the subject's start.
+        if (null !== $function->offsetArgument) {
+            $offset = self::argument($args, ...$function->offsetArgument);
+            if (null === $offset ? self::spreads($args) : self::startsPastTheStart($scope->getType($offset))) {
+                $function = $function->givenAnOffset();
             }
         }
 

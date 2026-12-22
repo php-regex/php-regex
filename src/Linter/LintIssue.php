@@ -217,7 +217,8 @@ final class LintIssue
         // So does the search of the calls that look for every match.
         $everyMatchCost = $this->analysis->everyMatchSearchCost;
         if (RedosVerdict::SEARCH_ISSUE_ID === $this->issueId && null !== $everyMatchCost) {
-            return new Diagnostic(DiagnosticType::Security, $this->severity, $this->message, $this->issueId, implode("\n", RedosVerdict::everyMatchEvidence($everyMatchCost, $this->analysis->pcreVersion)));
+            // Its evidence names the call it was found for when given.
+            return new Diagnostic(DiagnosticType::Security, $this->severity, $this->message, $this->issueId, implode("\n", [] !== $this->hints ? $this->hints : RedosVerdict::everyMatchEvidence($everyMatchCost, $this->analysis->pcreVersion)));
         }
 
         // The attack, already escaped, its replay, then what each finding

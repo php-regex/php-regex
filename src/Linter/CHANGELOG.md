@@ -6,6 +6,22 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `preg_match()` given an offset other than the literal `0` or a negative
+   literal, which counts from the end, or one a spread may hold, names the
+   search it runs, `PregFunctions::OFFSET_CALL`, in both extraction
+   strategies: its search starts past the subject's start, where `^` fails,
+   and `regex.lint.redos.search` reports one that reads the rest of the run
+   from each attempt, as `/^\s*|\s+$/` does in
+   `while (preg_match($p, $s, $m, PREG_OFFSET_CAPTURE, $offset))`, with a
+   message starting `Quadratic search from an offset` and an attack that
+   names the offset. `preg_match_all()` given such an offset names its
+   loop from there, `PregFunctions::OFFSET_LOOP`: the cost of its loop from
+   the start is reported for it where there is one, and otherwise the cost
+   of the loop from the offset, as for `/\G\B(?:a+\d)?/`. The literal is
+   read under its signs and parentheses with the tokenizer as with the PHP
+   parser: `-(0)` starts at the subject's start and `-(1)` reads its last
+   byte, where the tokenizer took both for an offset it could not read, and
+   a limit of `+(1)` bounds `preg_replace()`.
  * The console lint of the Symfony and Laravel bridges says why a quiet run
    failed, as `regex lint -q` does (`Error: 1 invalid patterns.`), and
    keeps under `-q` the error line of a run it stops or of a format it

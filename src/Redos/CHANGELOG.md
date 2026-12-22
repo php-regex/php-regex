@@ -411,6 +411,62 @@ CHANGELOG
    run. The linter and the PHPStan extension ask for it at the calls that
    run such a loop; `RedosAnalyzer::analyze()` keeps the cost of the
    functions that look for every match.
+ * The search of every match reads three shapes it proved safe though
+   quadratic, each measured with `pcre.jit=0`. A call past the first, which
+   starts where `^` without `m` and `\A` fail, `^` under `m` holds after a
+   newline alone and `\b` at the edge of a word, is read as a search of its
+   own, its witness led by the character it starts after:
+   `/^\s*|\s+$/` through `preg_replace()` (1,320 ms on 16,000 spaces between
+   two `x`), `/^\s*|\s*$/`, `/a*\A/`, `/\s*^/m` and `/b*\b/` are reported
+   with `$cause` `UnanchoredSearch` and the message `Quadratic search past
+   the first match`. The retry after an empty match that reads the run,
+   then matches short, is read as short matches: `/a+b|a??/` (127 ms
+   through `preg_match_all()` on 16,000 `a`), `/|a+b|a/` and
+   `/a+b|(?:)|aa/`; confirmed mode replays that retry too. What a
+   lookaround's body reads at each call is read, with each body in place,
+   where the search of every match gives no witness otherwise: such a
+   witness stands on the replay alone, so `/\G(?!a+b)a/` (63 ms),
+   `/(?=a+)a/A` and `/|(?!a*b)/` are reported in confirmed mode and no
+   longer proven safe in theoretical mode. Linear patterns pay for it:
+   `/(?! +)[^x]/A`, whose lookahead ends each call on a run of spaces, is
+   no longer proven safe either. `/(?:a+\d)?|a/` is now reported for the
+   functions that look for every match, as for a lazy
+   `Strings::matchAll()`.
+ * `RedosAnalyzer::analyzeFromOffset()` (internal) reads the search of
+   `preg_match()` given an offset past the subject's start, as a loop that
+   walks the subject through that argument runs it: the search from there,
+   after one character of each kind, whatever the search from the start
+   finds. Its cost is `$everyMatchSearchCost`, `$cause` `UnanchoredSearch`,
+   the witness led by that character: `/^\s*|\s+$/` from offset 1 takes 21
+   then 332 ms on 2,000 then 8,000 spaces with `pcre.jit=0`, `/a*\A/`,
+   `/b*\b/` and `/\s*^/m` as much. `SearchCostReplayer::replaysLaterCall()`
+   takes the offset to replay that one call. With `$everyMatch`, it reads
+   the loop of `preg_match_all()` given such an offset: its first call so,
+   then the retry after an empty match and the short matches from there,
+   as `findEveryMatch()` reads them from the start; `/\G\B(?:a+\d)?/`,
+   which ends at once from the start, takes 35 ms on 8,000 `a` after a `b`
+   from offset 1, with `pcre.jit=0`. A pattern that reads nothing before
+   an attempt's start, no `^`, `\A`, `\b`, `\B` nor lookbehind, runs that
+   loop from the offset as from the start: `/(?:a+\d)?/`, whose loop from
+   offset 1 was proven safe, is reported with the cost of the loop from
+   the start, its witness led by a character the offset is past. What a
+   lookaround's body reads at each call from the offset is read with each
+   body in place, its witness standing on the replay alone:
+   `/\G(?!\A)(?!a+b)a/`, which fails at once from the start and was proven
+   safe from offset 1 (1.1 then 16 ms on 2,000 then 8,000 `a` after a `!`,
+   with `pcre.jit=0`), goes unread in theoretical mode and is reported in
+   confirmed mode. `callsFromTheStart()` takes the offset the loop starts
+   at.
+ * A call past the first is read exactly where the first call matches a
+   word of one character to eight, every way it may succeed ending after
+   that word: the next call starts there, and the witness leads with the
+   word. `/^.|\s+$/s`, which went unread in theoretical mode, is reported
+   through `preg_match_all()` (21 then 334 ms on `"!"`, 2,000 then 8,000
+   spaces and `"!"`, with `pcre.jit=0`), and so are `/^..|\s+$/s`,
+   `/\A.|\s+$/s` and `/^.|\s+$/su`. Where the first call may end on
+   matches of more than one length, as with `/^.{2,3}|\s+$/s`, or where the
+   pattern holds `\K`, after which that match may be empty, the search of
+   every match still goes unread, never proven safe.
  * The search cost lets the attempts after the run match: the search tries
    those the breaker starts, and the one at the subject's end, once every
    attempt of the run has read to its end and failed. `/\s*$/` (131, 521
@@ -1033,3 +1089,76 @@ CHANGELOG
    holds a back reference repeated possessively with a count range, as
    `\1{2,}+`, on which the JIT of those releases may write past its memory
    (advisory GHSA-q9x7-hgmq-fm6m, fixed in 10.50).
+ * A polynomial chain whose links read different words is proven on the
+   word that reads them all, one link's word after the other: each loop of
+   `/^.*a.*b.*c$/` reads `"ab"`, and the attack `"aabb" x n . "\nc"` is
+   cubic (3.9 then 30 ms on 50 then 100 pumps without the JIT). Such a
+   chain had no witness for its degree, and the heuristics called it
+   medium: `/^.*?a.*?b.*?c$/` and `/^\d*1\d*2\d*3/` are now polynomial of
+   degree 3 (proven), `/^.*a.*b.*c.*d$/` of degree 4, all high. A chain no
+   one word drives, as `/^[!]*[!a]*a*b$/`, keeps the heuristics' verdict.
+ * The confirmed replay of a heuristic verdict runs its culprit on a
+   printable byte the culprit reads: one of a set whose lowest byte is a
+   control character, `\s` or `\W`, was run on `"a"`, which such a set
+   leaves out, and `/^(\s+)+\1$/` was never confirmed. Both sets now give
+   the space; the run still ends with a printable byte outside the set.
+   A set of control characters alone, as `\R`, gives its lowest byte, so
+   `/^(?:\R|\n)*x/` is confirmed on newlines.
+ * The heuristics read a verb that cuts backtracking right after a loop
+   that needs at most one iteration, `(*COMMIT)`, `(*PRUNE)`, `(*SKIP)` or
+   a `(*SKIP:NAME)` that finds its mark, as one ending its body: the engine
+   passes it once the loop has matched and never goes back into the loop.
+   `/^(?:a|a)*(*COMMIT):/` was critical and is safe, the run of
+   `/(?:\w+\s?)+(*SKIP)(*FAIL)|:/` medium, as any run outside the model;
+   the steps do not grow with the run. A loop that needs more iterations,
+   `{30,}`, stays critical.
+ * The heuristics rate medium a count of 12 to 16 copies that read the
+   same input in two ways, outside any loop, where the search may start at
+   more than one offset: PHP's backtrack limit counts the steps of one
+   attempt, each copy doubles them, and the search runs one attempt at
+   each offset. `/(?:a|a){0,16}b/` was safe and takes 860 ms on 100 bytes
+   without the JIT; `/(?:a|a){0,12}b/` passes the 1,000,000 steps of the
+   default limit over 100 bytes with the JIT, `/(?:a|a){0,11}b/` does not
+   and stays safe. A count every attempt reaches only past `\A`, `\G`, or
+   `^` without `m`, as in `/^(?:a|a){1,16}$/`, keeps its verdict; so does
+   one past a `^` inside a group that turns `m` off, as in
+   `/(?-m:^(?:a|a){0,16}b)/m`.
+ * The heuristics read a lookahead whose whole body is a capturing group,
+   followed at once by a reference to that group, as the atomic group it
+   emulates: `/^(?:(?=(a+))\1)*b/` was critical and is safe, the engine
+   taking 10 steps whatever the run. A reference to another group stays
+   as it was. The findings show the lookahead and its reference as
+   written, a span over adjacent loops too: `/^(?:(?=(a+))\1)*a+$/` names
+   `(?:(?=(a+))\1)*a+`.
+ * The heuristics leave alone a loop with nothing after it that can fail,
+   one that ends the pattern or is followed only by items that always
+   match, as they leave one that ends an atomic group: once it has
+   matched, the engine never goes back into it.
+   `/^(\s*<!--.*?-->\s*)+/s`, `/^(?:\s*(?:fwd?|fw)\s*:\s*)+\d*/i` and
+   `/^packages:((\n\s+.+)+)/m` were critical; the engine takes 27, 39 then
+   51 steps on 8, 12 then 16 pumps of the second and a `!`. A `$` after the
+   loop keeps it critical, and a pattern that holds a reference, a
+   condition or a call is read as before.
+ * The witness published with a proven verdict of the pattern's own search
+   is one the engine pays the cost on, asked of the interpreter as PHP runs
+   the search: where the one the model built is not, its other suffixes are
+   tried, then the code unit PCRE2 requires at each place of the prefix,
+   of one copy of the pump and of the suffix, then the pumps a copy of a
+   bounded repeat may hold. `/(\.[^{]+)\s*\{\s*([^}]+)\s*}/m` is published
+   on `".}!{" . " " x n` (837 then 45,829 steps on 16 then 64 spaces),
+   where `".!{" . " " x n` was, which PCRE2 rejects at once without the
+   `}`; `#<img[^>]+src[^=]*=\"\/([^>]*?[^>]*)>#sim` on
+   `"<IMG!SRC>=\"/" . "!SRC=\"/" x n . "!src"`. Where the engine pays the
+   cost on none, the model's witness is published as before.
+ * A pump whose outermost loop is a bounded repeat read as unbounded,
+   whatever loop inside it or beside it the other path goes round, is
+   proven only where PHP's PCRE2 gives up at its default limits, on the
+   witness, on the pump with one of its characters written 2, 8 or 32
+   times, or on a part of the pump inside one copy; the witness it gives
+   up on is published. `/^(-?[a-z]+){1,7}\.json$/i` is exponential on
+   `"-" . "A" x 32` pumped then `"!n"`, which PHP gives up on from 36
+   bytes, where `"-AA" x n . "!.json"` was never reproduced, and
+   `/^-?(\d+\.?\d*|\.\d+)(:-?(\d+\.?\d*|\.\d+)){0,15}\z/` on
+   `"0" . ":000" x n . "!"`. `/^(?:0*[0-9]?[0-9]\.){1,3}x/` was proven
+   exponential and is left to the heuristics: each copy ends at a dot, and
+   the engine takes 78 steps on 16 or 64 `000.` and `!x`.

@@ -1582,6 +1582,8 @@ The Mermaid form pastes straight into GitHub issues and pull requests:
 vendor/bin/regex graph '/\d{3}-\d{4}/' --format=mermaid
 ```
 
+Each edge is labelled with the characters it reads, as `dot` and Mermaid read them back: a quote and a backslash are escaped in the Dot form, and the Mermaid form writes `:`, `;`, `#` and `%` as the entity codes `#58;`, `#59;`, `#35;` and `#37;`.
+
 ---
 
 ### 9. Redos (Measure the Cost)

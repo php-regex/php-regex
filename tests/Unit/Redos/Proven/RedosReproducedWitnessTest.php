@@ -1,0 +1,262 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Redos\Proven;
+
+use PHPRegex\Parser\Engine\CharacterTables;
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Redos\Backtrack\BacktrackProver;
+use PHPRegex\Redos\Backtrack\ProofResult;
+use PHPRegex\Redos\Exception\ModelLimitException;
+use PHPRegex\Redos\RedosAnalyzer;
+use PHPRegex\Redos\RedosComplexity;
+use PHPRegex\Redos\RedosOptions;
+use PHPRegex\Redos\RedosProof;
+use PHPRegex\Redos\RedosSeverity;
+use PHPRegex\Redos\RedosWitness;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
+use PHPRegex\Tests\Support\PcreInterpreter;
+use PHPRegex\Toolkit\Regex;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The witness the analysis publishes is the attack a user pastes: run as
+ * PHP runs it, with the start-up optimizations of the engine, it must cost
+ * what the verdict says. PCRE2 rejects at once a subject without the code
+ * unit every match requires, so the witness holds it where the attempt
+ * still fails: in the run a loop before the pump reads, or in a copy of
+ * the pump. A pump that goes round a bounded repeat read as unbounded
+ * stops at its bound: the witness pumps inside one copy, or widens each
+ * copy, until the engine gives up at PHP's default limits.
+ */
+final class RedosReproducedWitnessTest extends TestCase
+{
+    private const GIVEN = 'xx_XX.WITNESS';
+
+    private const DEFAULT_LIMIT = '1000000';
+
+    private const MAX_PUMPS = 64;
+
+    /**
+     * Engine (PHP 8.4.29, PCRE2 10.50, the interpreter, PHP's default
+     * limits): "/^-?(\d+\.?\d*|\.\d+)(:-?(\d+\.?\d*|\.\d+)){0,15}\z/" gives
+     * up on "000", fifteen ":000" and a "!", where its copies of ":00"
+     * read two ways each and never reach the limit; "/^(-?[a-z]+){1,7}\.json$/i"
+     * on 32 "A" and "!n", where "-AA" ends each copy at its hyphen; the
+     * third pattern on 40 spaces between its copies.
+     */
+    #[Test]
+    #[DataProvider('provideCountsTheEngineGivesUpOn')]
+    public function test_an_exponential_witness_gives_up_at_the_default_limits(string $pattern, string $attack): void
+    {
+        $interpreted = PcreInterpreter::pattern($pattern);
+        $this->assertTrue(self::givesUpOn($interpreted, $attack), \sprintf('Oracle: %s gives up on %s.', $pattern, json_encode($attack)));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Exponential], [$analysis->proof, $analysis->complexity], $pattern.' is "'.$analysis->headline().'".');
+        $witness = $analysis->witness;
+        $this->assertInstanceOf(RedosWitness::class, $witness);
+        $this->assertNotNull(self::givesUpAt($interpreted, $witness->prefix, $witness->pump, $witness->suffix), \sprintf('%s does not give up on its witness %s.', $pattern, $witness->render()));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, attack: string}>
+     */
+    public static function provideCountsTheEngineGivesUpOn(): iterable
+    {
+        yield 'copies that read two digits two ways' => ['pattern' => '/^-?(\d+\.?\d*|\.\d+)(:-?(\d+\.?\d*|\.\d+)){0,15}\z/', 'attack' => '000'.str_repeat(':000', 15).'!'];
+        yield 'copies split at an optional hyphen' => ['pattern' => '/^(-?[a-z]+){1,7}\.json$/i', 'attack' => str_repeat('A', 32).'!n'];
+        $spaces = str_repeat(' ', 40);
+        yield 'spaces between three copies' => ['pattern' => '/^([a-z0-9\-*\s]+)((?:\s*\{[!\w\-,\s\*]+\}\s*|\s*\[[!\w\-,\s\*]+\]\s*|\s*\([!\w\-,\s\*]+\)\s*){0,3})(?:;\s*|$)/i', 'attack' => 'a'.$spaces.'{a}'.$spaces.'{a}'.$spaces.'{a}'.$spaces.'!'];
+    }
+
+    /**
+     * Engine (PHP 8.4.29, PCRE2 10.50, the interpreter, steps counted
+     * without auto-possession, start-up optimizations on): the first
+     * pattern takes 852 then 45,892 steps on ".}{", 16 then 64 spaces and
+     * a "!"; the second 178 then 2,218 on '<img src>="/', the spaces and a
+     * "!". Without a "}", or a ">", PCRE2 rejects the subject at once.
+     */
+    #[Test]
+    #[DataProvider('provideRunsBeforeTheRequiredCodeUnit')]
+    public function test_a_polynomial_witness_holds_the_code_unit_pcre_requires(string $pattern, string $lead, string $pump, string $after): void
+    {
+        $counted = PcreAttemptSteps::counted($pattern);
+        $fewer = PcreAttemptSteps::steps($counted, $lead.str_repeat($pump, 16).$after);
+        $more = PcreAttemptSteps::steps($counted, $lead.str_repeat($pump, 64).$after);
+        $this->assertGreaterThan(8 * $fewer, $more, \sprintf('Oracle: %s grows on %s and pumps of %s.', $pattern, json_encode($lead), json_encode($pump)));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Polynomial], [$analysis->proof, $analysis->complexity], $pattern.' is "'.$analysis->headline().'".');
+        $witness = $analysis->witness;
+        $this->assertInstanceOf(RedosWitness::class, $witness);
+        $fewer = PcreAttemptSteps::steps($counted, $witness->prefix.str_repeat($witness->pump, 16).$witness->suffix);
+        $more = PcreAttemptSteps::steps($counted, $witness->prefix.str_repeat($witness->pump, 64).$witness->suffix);
+        $this->assertGreaterThan(8 * $fewer, $more, \sprintf('%s takes %d then %d steps on its witness %s.', $pattern, $fewer, $more, $witness->render()));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, lead: string, pump: string, after: string}>
+     */
+    public static function provideRunsBeforeTheRequiredCodeUnit(): iterable
+    {
+        yield 'a brace the first run reads' => ['pattern' => '/(\.[^{]+)\s*\{\s*([^}]+)\s*}/m', 'lead' => '.}{', 'pump' => ' ', 'after' => '!'];
+        yield 'an angle bracket a run between two literals reads' => ['pattern' => '#<img[^>]+src[^=]*=\"\/([^>]*?[^>]*)>#sim', 'lead' => '<img src>="/', 'pump' => ' ', 'after' => '!'];
+    }
+
+    /**
+     * A count whose copies each end at a dot reads its input in a bounded
+     * number of ways, however long the run of digits a copy holds: the
+     * pump the model finds, through the count read as unbounded, takes 78
+     * steps on 16 copies and on 64 (the interpreter, without
+     * auto-possession), and the engine never gives up. It is no
+     * exponential proof.
+     */
+    #[Test]
+    #[DataProvider('provideCountsWhoseCopiesEndApart')]
+    public function test_a_count_whose_copies_end_apart_is_not_proven_exponential(string $pattern, string $pump, string $after): void
+    {
+        $counted = PcreAttemptSteps::counted($pattern);
+        $this->assertSame(PcreAttemptSteps::steps($counted, str_repeat($pump, 16).$after), PcreAttemptSteps::steps($counted, str_repeat($pump, 64).$after), 'Oracle: the steps do not grow with the copies.');
+        $this->assertNull(self::givesUpAt(PcreInterpreter::pattern($pattern), '', $pump, $after), 'Oracle: the engine never gives up.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertNotSame(RedosComplexity::Exponential, $analysis->complexity, $pattern.' is "'.$analysis->headline().'".');
+        $this->assertNotSame(RedosSeverity::Critical, $analysis->severity);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, pump: string, after: string}>
+     */
+    public static function provideCountsWhoseCopiesEndApart(): iterable
+    {
+        yield 'digits ending at a dot' => ['pattern' => '/^(?:0*[0-9]?[0-9]\.){1,3}x/', 'pump' => '000.', 'after' => '!x'];
+        yield 'an address of four numbers' => ['pattern' => '/^(?:(?:0*25[0-5]|0*2[0-4][0-9]|0*1[0-9][0-9]|0*[0-9]?[0-9])\.){3}(?:0*25[0-5]|0*2[0-4][0-9]|0*1[0-9][0-9]|0*[0-9]?[0-9])$|^(?:(?:0*25[0-5]|0*2[0-4][0-9]|0*1[0-9][0-9]|0*[0-9]?[0-9])\.){1,3}\*$/', 'pump' => '000.', 'after' => '!*'];
+    }
+
+    /**
+     * A witness no failing subject can give the code unit PCRE2 requires,
+     * as any ";" lets "[^;]+;" match, is published as the model built it,
+     * however many repairs there are to try.
+     */
+    #[Test]
+    #[DataProvider('provideWitnessesNoSubjectRepairs')]
+    public function test_a_witness_no_subject_can_repair_is_published_as_the_model_built_it(string $pattern, string $lead, string $expected): void
+    {
+        $interpreted = PcreInterpreter::pattern($pattern);
+        $this->assertSame(0, @preg_match($interpreted, $lead.str_repeat(' ', 64)), 'PCRE2 rejects the witness without the ";".');
+        $this->assertSame(1, @preg_match($interpreted, $lead.str_repeat(' ', 64).';'), 'A ";" lets the pattern match.');
+        $this->assertSame(1, @preg_match($interpreted, $lead.str_repeat(' ', 32).';'.str_repeat(' ', 32).'!'), 'Wherever it stands in the run.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+
+        $this->assertSame(RedosProof::Proven, $analysis->proof);
+        $this->assertSame(RedosComplexity::Polynomial, $analysis->complexity);
+        $this->assertInstanceOf(RedosWitness::class, $analysis->witness);
+        $this->assertSame($expected, $analysis->witness->render());
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, lead: string, expected: string}>
+     */
+    public static function provideWitnessesNoSubjectRepairs(): iterable
+    {
+        yield 'a short prefix' => ['pattern' => '/^color\s*:\s*[^;]+;/', 'lead' => 'color:', 'expected' => '"color:" . " " x n'];
+        $word = str_repeat('abcdefghij', 7);
+        yield 'a prefix with more places than repairs tried' => ['pattern' => '/^'.$word.'\s*:\s*[^;]+;/', 'lead' => $word.':', 'expected' => '"'.$word.':" . " " x n'];
+    }
+
+    /**
+     * Without the pattern, the engine is asked nothing: the witness of the
+     * model is kept, and a pump through a bounded repeat read as unbounded
+     * is not proven.
+     */
+    #[Test]
+    public function test_a_tree_proven_without_its_pattern_asks_the_engine_nothing(): void
+    {
+        $repaired = '/(\.[^{]+)\s*\{\s*([^}]+)\s*}/m';
+        $counted = PcreAttemptSteps::counted($repaired);
+        $this->assertSame(1, PcreAttemptSteps::steps($counted, '.!{'.str_repeat(' ', 64)), 'PCRE2 rejects the model\'s witness at once.');
+        $bounded = '/^(?:a|a){1,40}$/';
+        $this->assertTrue(self::givesUpOn($bounded, str_repeat('a', 40).'!'), 'PHP gives up on the bounded repeat.');
+
+        $options = new RedosOptions();
+        $prover = new BacktrackProver($options->maxStates, $options->maxSteps, $options->boundedRepeatCutoff);
+        $parser = RegexParser::create(['cache' => null]);
+
+        $result = $prover->prove($parser->parse($repaired))->result;
+        $this->assertInstanceOf(ProofResult::class, $result);
+        $this->assertSame(['.!{', ' '], [$result->prefix, $result->pump]);
+
+        $outcome = $prover->prove($parser->parse($bounded));
+        $this->assertNull($outcome->result);
+        $this->assertInstanceOf(ModelLimitException::class, $outcome->limit);
+    }
+
+    /**
+     * Under tables of a locale the machine cannot set, the engine cannot
+     * be asked under them: the witness of the model is published.
+     */
+    #[Test]
+    public function test_a_witness_under_tables_the_machine_cannot_set_is_published_unasked(): void
+    {
+        $this->assertFalse(@setlocale(\LC_CTYPE, self::GIVEN), 'The machine cannot set the locale.');
+        $table = '';
+        for ($byte = 0; $byte < 256; $byte++) {
+            $table .= \chr(Ascii::isAlpha(\chr($byte)) ? $byte ^ 0x20 : $byte);
+        }
+        CharacterTables::useTables(self::GIVEN, $table);
+
+        $analysis = Regex::create(['cache' => null, 'locale' => self::GIVEN])->redos('/(?:j|J)+$/iu');
+
+        $this->assertSame(RedosSeverity::Critical, $analysis->severity, $analysis->headline());
+        $this->assertSame(RedosProof::Proven, $analysis->proof);
+        $this->assertInstanceOf(RedosWitness::class, $analysis->witness);
+        $this->assertSame('"JJ" x n . "!"', $analysis->witness->render());
+    }
+
+    /**
+     * The first count of pumps up to 64 on which preg_match() gives up at
+     * PHP's default backtrack limit; null when none does. The ini value is
+     * restored whatever happens.
+     */
+    private static function givesUpAt(string $pattern, string $prefix, string $pump, string $suffix): ?int
+    {
+        for ($pumps = 1; $pumps <= self::MAX_PUMPS; $pumps++) {
+            if (self::givesUpOn($pattern, $prefix.str_repeat($pump, $pumps).$suffix)) {
+                return $pumps;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether preg_match() gives up on the subject at PHP's default
+     * backtrack limit. The ini value is restored whatever happens.
+     */
+    private static function givesUpOn(string $pattern, string $subject): bool
+    {
+        $previous = ini_get('pcre.backtrack_limit');
+        ini_set('pcre.backtrack_limit', self::DEFAULT_LIMIT);
+
+        try {
+            return false === @preg_match($pattern, $subject) && \PREG_BACKTRACK_LIMIT_ERROR === preg_last_error();
+        } finally {
+            ini_set('pcre.backtrack_limit', false === $previous ? self::DEFAULT_LIMIT : $previous);
+        }
+    }
+}
