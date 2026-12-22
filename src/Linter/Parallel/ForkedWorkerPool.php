@@ -154,9 +154,12 @@ final class ForkedWorkerPool
     private array $trapped = [];
 
     /**
-     * The first ending signal the run received, which ends it.
+     * The first ending signal the run received, which ends it, with what
+     * PHP knows of it.
+     *
+     * @var array{int, array<string, int|float>|null}|null
      */
-    private ?int $endedBy = null;
+    private ?array $endedBy = null;
 
     /**
      * Whether this process has ignored a signal since before PHP started,
@@ -306,7 +309,7 @@ final class ForkedWorkerPool
             self::$running = null;
             // Read last: the signal may come as late as the lines above.
             if (null !== $this->endedBy) {
-                self::endOn($this->endedBy, $handlers[$this->endedBy] ?? \SIG_DFL);
+                self::endOn($this->endedBy, $handlers[$this->endedBy[0]] ?? \SIG_DFL);
             }
         }
 
@@ -737,10 +740,19 @@ final class ForkedWorkerPool
         $handlers = array_diff_key($handlers, array_flip(self::ignoredSignals(array_keys($handlers, \SIG_DFL, true))));
         $this->trapped = ['async' => pcntl_async_signals(true), 'handlers' => $handlers];
         foreach (array_keys($handlers) as $signal) {
-            pcntl_signal($signal, function (int $signal): void {
-                $this->endedBy ??= $signal;
-            });
+            pcntl_signal($signal, $this->endBy(...));
         }
+    }
+
+    /**
+     * Notes the first ending signal of the run: the handler of each of
+     * them while it lasts.
+     *
+     * @param array<string, int|float>|null $info
+     */
+    private function endBy(int $signal, ?array $info): void
+    {
+        $this->endedBy ??= [$signal, $info];
     }
 
     /**
@@ -811,14 +823,17 @@ final class ForkedWorkerPool
     /**
      * The handler the process had takes the signal that ended the run: the
      * default one ends the process with it, as it would have, and the exit
-     * status says which.
+     * status says which. A handler of the host's is called as PHP calls it.
+     *
+     * @param array{int, array<string, int|float>|null} $endedBy the signal, and what PHP knows of it
      *
      * @throws LintException the handler of the host returned, or PHP has no posix to send the signal with
      */
-    private static function endOn(int $signal, callable|int $handler): never
+    private static function endOn(array $endedBy, callable|int $handler): never
     {
+        [$signal, $info] = $endedBy;
         if (\is_callable($handler)) {
-            $handler($signal);
+            $handler($signal, $info);
         } elseif (function_exists('posix_kill') && function_exists('posix_getpid')) {
             // Ends the process: a test reaches it in a process of its own.
             pcntl_signal($signal, \SIG_DFL);

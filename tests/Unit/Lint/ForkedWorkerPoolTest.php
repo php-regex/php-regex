@@ -1183,36 +1183,30 @@ final class ForkedWorkerPoolTest extends TestCase
     public function test_a_signal_the_host_handles_ends_the_workers_then_reaches_its_handler(): void
     {
         $received = [];
-        $handler = static function (int $signal) use (&$received): void {
+        $this->assertTheHostHandlesTheEnd(static function (int $signal) use (&$received): void {
             $received[] = $signal;
-        };
-        pcntl_signal(\SIGTERM, $handler);
+        });
 
-        try {
-            $error = $this->failureOf(static fn (): ?array => (new ForkedWorkerPool(chunkFactor: 1, maxChunkSize: 1))->run(
-                [1, 2],
-                2,
-                static function (array $chunk, \Closure $done): array {
-                    if ([1] === $chunk) {
-                        posix_kill(posix_getppid(), \SIGTERM);
-                        sleep(30);
-                    }
+        $this->assertSame([\SIGTERM], $received);
+    }
 
-                    return $chunk;
-                },
-                null,
-                'Parallel analysis failed',
-                [],
-                static fn (int $item): string => 'file'.$item.'.php',
-            ));
+    /**
+     * PHP gives a handler what it knows of the signal beside its number: a
+     * handler that asks for it gets it too when the run hands the signal
+     * over, where it was called with the number alone and threw.
+     */
+    #[Test]
+    #[RequiresFunction('pcntl_fork')]
+    #[RequiresFunction('posix_kill')]
+    #[RequiresFunction('posix_getppid')]
+    public function test_the_handler_of_the_host_gets_what_php_knows_of_the_signal(): void
+    {
+        $received = [];
+        $this->assertTheHostHandlesTheEnd(static function (int $signal, array $info) use (&$received): void {
+            $received[] = [$signal, $info['signo'] ?? null];
+        });
 
-            $this->assertSame('The run was stopped by signal 15.', $error->getMessage());
-            $this->assertSame([\SIGTERM], $received);
-            $this->assertSame($handler, pcntl_signal_get_handler(\SIGTERM), 'The handler of the host was not put back.');
-            $this->assertNothingLeftBehind();
-        } finally {
-            pcntl_signal(\SIGTERM, \SIG_DFL);
-        }
+        $this->assertSame([[\SIGTERM, \SIGTERM]], $received);
     }
 
     /**
@@ -1927,6 +1921,40 @@ final class ForkedWorkerPoolTest extends TestCase
         }
 
         $this->fail('The run did not fail.');
+    }
+
+    /**
+     * A SIGTERM sent in the middle of a run ends the workers, reaches the
+     * handler of the host, which is put back, and stops the run.
+     */
+    private function assertTheHostHandlesTheEnd(\Closure $handler): void
+    {
+        pcntl_signal(\SIGTERM, $handler);
+
+        try {
+            $error = $this->failureOf(static fn (): ?array => (new ForkedWorkerPool(chunkFactor: 1, maxChunkSize: 1))->run(
+                [1, 2],
+                2,
+                static function (array $chunk, \Closure $done): array {
+                    if ([1] === $chunk) {
+                        posix_kill(posix_getppid(), \SIGTERM);
+                        sleep(30);
+                    }
+
+                    return $chunk;
+                },
+                null,
+                'Parallel analysis failed',
+                [],
+                static fn (int $item): string => 'file'.$item.'.php',
+            ));
+
+            $this->assertSame('The run was stopped by signal 15.', $error->getMessage());
+            $this->assertSame($handler, pcntl_signal_get_handler(\SIGTERM), 'The handler of the host was not put back.');
+            $this->assertNothingLeftBehind();
+        } finally {
+            pcntl_signal(\SIGTERM, \SIG_DFL);
+        }
     }
 
     /**

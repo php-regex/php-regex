@@ -36,8 +36,9 @@ CHANGELOG
    signal, with the exit status the signal gives, or fails where PHP has no
    `posix` extension.
  * A signal handler a PHP script sets before it lints with several workers
-   runs once, in that script: Ctrl-C reached the workers too, and each of
-   them ran it once more.
+   runs once, in that script, and gets what PHP knows of the signal beside
+   its number: Ctrl-C reached the workers too, and each of them ran it once
+   more.
  * A worker that dies of a fatal error of PHP, the memory limit for one,
    stops the run as a run in one process stops on it: `Fatal error:` and
    PHP's message, with the files the worker was reading, stage `internal`
