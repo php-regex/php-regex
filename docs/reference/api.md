@@ -1090,7 +1090,10 @@ step reads. Two costs are so counted apart, whatever length is asked:
   tried for one sample, and past 1,073,741,824 a string is checked where
   the sample starts alone; the refusal then says for how many.
   `/a++c(*F)/` asked for 100,000 bytes or more is refused in a second,
-  where it took 107;
+  where it took 107. The first two draws are counted with the others, so a
+  long sample that matches from a later start alone is refused:
+  `/(?:a++a|(?<=a)a{40000})/` matches 40,001 `a` from the second, and has
+  no sample of that length;
 - the interpreter starts an attempt again at each `(*SKIP:NAME)` whose mark
   it does not find: `/(?:\w|\w){10}(*SKIP:n)c(*F)/` is refused in 0.2 s,
   where it took 20, and with twelve choices in little more than a second.

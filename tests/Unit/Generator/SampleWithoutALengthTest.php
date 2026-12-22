@@ -424,6 +424,26 @@ final class SampleWithoutALengthTest extends TestCase
     }
 
     /**
+     * The first two draws are counted with the others: a sample that
+     * matches away from its start alone is given while the starts may be
+     * searched, and refused past them with the reason. Searching the two at
+     * every start took 20 s to refuse 200,000 bytes of "a++c(*FAIL)", four
+     * times more for twice as many.
+     */
+    #[Test]
+    public function test_a_long_sample_that_matches_past_its_start_is_refused_with_the_reason(): void
+    {
+        $this->assertSame(1, preg_match('/(?:a++a|(?<=a)a{30000})/', str_repeat('a', 30001)));
+        $this->assertSame(1, preg_match('/(?:a++a|(?<=a)a{40000})/', str_repeat('a', 40001)));
+
+        $this->assertSame(30001, \strlen((new SampleGenerator(seed: 1))->generate('/(?:a++a|(?<=a)a{30000})/', 30001, 30001)));
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageIsOrContains('of the strings tried were not searched, as they may read more than 1073741824 bytes.');
+        (new SampleGenerator(seed: 1))->generate('/(?:a++a|(?<=a)a{40000})/', 40001, 40001);
+    }
+
+    /**
      * A string whose other starts are not searched is still given with
      * text around it: the run of 40,000 letters matches where a character
      * follows it, which the first draw has not.
