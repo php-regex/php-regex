@@ -230,7 +230,7 @@ Regex matches
 ```
 
 **What to notice:**
-- `Parse` and `Valid` say whether PHP accepts the pattern, and nothing about its risk
+- `Parse` says whether the library reads the pattern, `Valid` whether PHP accepts it: `/(?<=a+)b/` is `Parse : OK` and `Valid : no`, as PCRE refuses a lookbehind without a longest length. Neither says anything about its risk
 - `Status` is the verdict: `(proven)` when the backtracking model decided, `(heuristic)` when structural rules did
 - `Confidence` says what the verdict rests on: the attack is proven on the model, and PCRE has not run it yet
 - `Attack` is the input that triggers it, as PHP: `str_repeat("a", $n) . "!"`
