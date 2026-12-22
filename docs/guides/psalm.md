@@ -242,7 +242,8 @@ alone past the loop: it is `[]` beside the shape,
 key of which may be missing, `list{0?: 'a'|'ab', 1?: 'a', 2?: 'b'}` for
 `/(a)(b)?/`, as Psalm writes `[]` beside a list one key of which is
 optional already, and on some releases up to 7.28 beside any shape; or
-Psalm's `array<array-key, string>`, which holds both. Inside the body, the
+Psalm's `array<array-key, string>`, which holds both, as Psalm 7.48 and
+later keep past a loop that no `try` holds. Inside the body, the
 condition held, and `$matches` is the shape on Psalm 7.9, 7.10, and 7.30
 and later; it keeps Psalm's type on the other releases. Psalm 7.22 and
 earlier hold a variable first written in the condition of a `while` or a
@@ -294,10 +295,10 @@ wherever it writes the condition of a call. Where the plugin types
 `list{0: 'a'|'ab', 1: 'a', 2?: 'b'}` for `/(a)(b)?/`. Where it types
 nothing, as after `1 === preg_match(…)` or `preg_match(…) == true`, and for
 a shape of more keys than `maxShapedArraySize`, `$matches` keeps the stub's
-`array<array-key, string>`. Psalm 7.39 still types it from the groups in two
-places the plugin does not reach: past `while (1 === preg_match(…))`, where
-its list stands although the call that ended the loop left `[]`, and past a
-condition of two compared calls (below).
+`array<array-key, string>`. Psalm still types it from the groups in two
+places the plugin does not reach: past `while (1 === preg_match(…))` from
+7.39 to 7.47, where its list stands although the call that ended the loop
+left `[]`, and past a condition of two compared calls (below).
 
 Psalm 7.23 to 7.29 drop the false branch of such a condition once the if
 is behind: after `if (preg_match('/(a)(b)?/', $s, $m)) { … }`, `$m` is the
