@@ -217,7 +217,7 @@ final class EngineClaims
         foreach (self::PROVIDERS as [$class, $providers, $floor]) {
             foreach ($providers as $provider) {
                 /** @var iterable<string, array<string, mixed>> $rows */
-                $rows = $class::$provider();
+                $rows = (new \ReflectionMethod($class, $provider))->invoke(null);
                 foreach ($rows as $name => $row) {
                     $pattern = $row['pattern'] ?? null;
                     if (!\is_string($pattern)) {
