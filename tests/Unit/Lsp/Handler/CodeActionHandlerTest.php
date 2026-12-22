@@ -28,6 +28,7 @@ use PHPRegex\Parser\Node\CharLiteralType;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PatternEquivalence;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
@@ -943,6 +944,40 @@ final class CodeActionHandlerTest extends TestCase
         yield 'word under (*UCP) and (?aW)' => ['pattern' => '/(*UCP)(?aW)\w/', 'subject' => 'é', 'offset' => 11];
         yield 'space under (?a)' => ['pattern' => '/(?a)\s/', 'subject' => "\u{A0}", 'offset' => 4];
         yield 'word in a scoped (?iaW:' => ['pattern' => '/(?iaW:\w)/', 'subject' => 'é', 'offset' => 6];
+    }
+
+    /**
+     * The diagnostics are told apart in time that follows their number:
+     * eight times the shorthands under "(?aW)" take about eight times as
+     * long, where placing every issue again for each diagnostic took
+     * sixty-four. The limit stands between the two.
+     */
+    #[Test]
+    public function test_the_diagnostics_u_leaves_are_told_apart_in_time_linear_in_their_number(): void
+    {
+        $this->requiresPcre2('10.43', 'The options of "a"');
+
+        // Oracle, PHP 8.4.29 / PCRE2 10.50: with u, \w under (?aW) still
+        // refuses é.
+        $this->assertSame(0, preg_match('/(?aW)\w/u', 'é'));
+
+        $requests = [];
+        foreach (['short' => 250, 'long' => 2000] as $name => $count) {
+            $source = self::source('/(?aW)'.str_repeat('\w-', $count).'/', 0);
+            $this->documents->open(self::URI, $source);
+            $span = PatternSpan::of($this->documents->getOccurrences(self::URI)[0], new PositionConverter($source));
+            $diagnostics = [];
+            for ($i = 0; $i < $count; $i++) {
+                $diagnostics[] = ['code' => 'regex.lint.unicode.shorthandWithoutU', 'range' => $span->range(5 + 3 * $i, 7 + 3 * $i), 'message' => 'Matches only ASCII'];
+            }
+            $requests[$name] = function () use ($source, $diagnostics): void {
+                $this->assertNull(self::action($this->codeActionsOnLiteral($source, $diagnostics), 'Add /u flag for Unicode support'));
+            };
+        }
+
+        $seconds = CpuClock::leastInTurn($requests);
+
+        $this->assertLessThan(24 * $seconds['short'], $seconds['long'], \sprintf('%.1f ms for 250 diagnostics, %.1f ms for 2,000.', 1e3 * $seconds['short'], 1e3 * $seconds['long']));
     }
 
     /**

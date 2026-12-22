@@ -294,10 +294,10 @@ final class CodeActionHandler
 
         if ([] !== $diagnostics) {
             // The fix names the diagnostics it lifts, and only those.
-            $span = PatternSpan::of($occurrence, new PositionConverter($content));
+            $starts = self::startsByRule($kept, PatternSpan::of($occurrence, new PositionConverter($content)));
             $diagnostics = array_values(array_filter(
                 $diagnostics,
-                static fn (array $diagnostic): bool => !self::coversAny($diagnostic, $kept, $span),
+                static fn (array $diagnostic): bool => !self::holdsAny($diagnostic, $starts),
             ));
             $hasUnicodeIssue = [] !== $diagnostics;
         } else {
@@ -370,26 +370,58 @@ final class CodeActionHandler
     }
 
     /**
-     * Whether the diagnostic is one of the issues: of its rule, its range
-     * holding the start of the issue's.
+     * Where the issues start in the document, line and character, by rule
+     * and in order: each is placed once, whatever the number of diagnostics
+     * read against them.
      *
-     * @param array{code?: int|string|null, range?: Range}                 $diagnostic
      * @param array<string, array{id: string, offset: int, end: int|null}> $issues
+     *
+     * @return array<string, list<array{int, int}>>
      */
-    private static function coversAny(array $diagnostic, array $issues, PatternSpan $span): bool
+    private static function startsByRule(array $issues, PatternSpan $span): array
     {
-        $range = $diagnostic['range'] ?? null;
+        $starts = [];
         foreach ($issues as $issue) {
             $start = $span->range($issue['offset'], $issue['end'])['start'];
-            $at = [$start['line'], $start['character']];
-            if (null !== $range && $issue['id'] === ($diagnostic['code'] ?? null)
-                && [$range['start']['line'], $range['start']['character']] <= $at
-                && $at < [$range['end']['line'], $range['end']['character']]) {
-                return true;
+            $starts[$issue['id']][] = [$start['line'], $start['character']];
+        }
+
+        foreach ($starts as &$ofTheRule) {
+            sort($ofTheRule);
+        }
+
+        return $starts;
+    }
+
+    /**
+     * Whether the diagnostic is one of the issues: of its rule, its range
+     * holding the start of the issue's. The first start the range does not
+     * leave behind tells, found by a binary search.
+     *
+     * @param array{code?: int|string|null, range?: Range} $diagnostic
+     * @param array<string, list<array{int, int}>>         $starts
+     */
+    private static function holdsAny(array $diagnostic, array $starts): bool
+    {
+        $range = $diagnostic['range'] ?? null;
+        $ofTheRule = $starts[$diagnostic['code'] ?? ''] ?? [];
+        if (null === $range) {
+            return false;
+        }
+
+        $from = [$range['start']['line'], $range['start']['character']];
+        $low = 0;
+        $high = \count($ofTheRule);
+        while ($low < $high) {
+            $middle = intdiv($low + $high, 2);
+            if ($ofTheRule[$middle] < $from) {
+                $low = $middle + 1;
+            } else {
+                $high = $middle;
             }
         }
 
-        return false;
+        return isset($ofTheRule[$low]) && $ofTheRule[$low] < [$range['end']['line'], $range['end']['character']];
     }
 
     /**
