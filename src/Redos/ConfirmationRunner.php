@@ -27,6 +27,7 @@ use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Redos\Backtrack\LastCodeUnit;
 use PHPRegex\Redos\Backtrack\WitnessReplayer;
@@ -34,10 +35,14 @@ use PHPRegex\Redos\Backtrack\WitnessReplayer;
 /**
  * Runs the pattern on inputs growing in length, through the engine: without
  * the JIT, a pattern holding "(*SKIP:NAME)" aside, which runs under the JIT
- * unless it holds a call returning groups on PCRE2 10.47 to 10.49, or a back
- * reference repeated with a possessive count range on 10.48 and 10.49, whose
- * JIT may write out of bounds there, under the limits of the options, the ini
- * left as it was found.
+ * unless it opens with "(*NO_JIT)", or holds a call returning groups on PCRE2
+ * 10.47 to 10.49, or a back reference repeated with a possessive count range
+ * on 10.48 and 10.49, whose JIT may write out of bounds there, under the
+ * limits of the options, the ini left as it was found.
+ *
+ * A skip to a name no mark sets is ignored, as the PCRE2 manual says, by the
+ * JIT, which PHP uses by default; the interpreter ends an anchored attempt
+ * there instead, so that its answer says nothing of the cost under the JIT.
  *
  * An exponential verdict with a witness is replayed, in the call of
  * preg_match() the witness names (RedosWitness::$call): the witness is built
@@ -65,6 +70,15 @@ final class ConfirmationRunner implements ConfirmationRunnerInterface
      * reports: it runs under the JIT.
      */
     private const SKIP_TO_A_NAME_JIT_SETTING = '1';
+
+    /**
+     * The most steps the run of a pattern holding "(*SKIP:NAME)" is given
+     * without the JIT. The interpreter starts an attempt again for each
+     * skip it meets whose mark it does not find, and the backtrack limit
+     * counts each start alone: an attempt may take the square of it, half
+     * a second for 10,000 steps, 40 for 100,000.
+     */
+    private const RESTARTED_BACKTRACK_LIMIT = 10_000;
 
     /**
      * @param string|null $locale the LC_CTYPE the pattern runs under, as RedosAnalyzer runs it under its
@@ -102,8 +116,6 @@ final class ConfirmationRunner implements ConfirmationRunnerInterface
             return $skipped;
         }
 
-        $limits = new PcreLimits($options->backtrackLimit, $options->recursionLimit);
-
         if (null !== $analysis->witness && RedosComplexity::Exponential === $analysis->complexity) {
             return $this->replay($regex, $analysis->witness, $options);
         }
@@ -112,12 +124,18 @@ final class ConfirmationRunner implements ConfirmationRunnerInterface
         $lengths = $this->buildLengths($baseLength, $options);
         $tree = self::tree($regex);
         $required = null === $tree ? null : self::requiredCharacter($tree);
-        // The JIT of PCRE2 10.47 to 10.49 may write out of bounds on a call
+        // A pattern that opens with "(*NO_JIT)" never runs under the JIT.
+        // That of PCRE2 10.47 to 10.49 may write out of bounds on a call
         // that returns groups, and that of 10.48 and 10.49 on a back
         // reference repeated with a possessive count range: the pattern
         // runs without it there.
-        $underTheJit = null !== $tree && self::skipsToAName($tree->pattern) && !PcreTarget::runtime()->jitMayWriteOutOfBounds($tree);
+        $skipsToAName = null !== $tree && self::skipsToAName($tree->pattern);
+        $underTheJit = $skipsToAName
+            && !\in_array('NO_JIT', StartOptions::items($tree->source ?? ''), true)
+            && !PcreTarget::runtime()->jitMayWriteOutOfBounds($tree);
         $engine = $underTheJit ? PcreEngine::withJit() : $this->engine;
+        $backtrackLimit = $skipsToAName && !$underTheJit ? min($options->backtrackLimit, self::RESTARTED_BACKTRACK_LIMIT) : $options->backtrackLimit;
+        $limits = new PcreLimits($backtrackLimit, $options->recursionLimit);
 
         $samples = [];
         $confirmed = false;
@@ -182,7 +200,7 @@ final class ConfirmationRunner implements ConfirmationRunnerInterface
             $confirmed,
             $samples,
             $underTheJit ? self::SKIP_TO_A_NAME_JIT_SETTING : self::JIT_SETTING,
-            $options->backtrackLimit,
+            $backtrackLimit,
             $options->recursionLimit,
             $options->iterations,
             $options->timeoutMs,

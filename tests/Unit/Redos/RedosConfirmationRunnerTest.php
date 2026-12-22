@@ -257,12 +257,54 @@ final class RedosConfirmationRunnerTest extends TestCase
     }
 
     /**
+     * A pattern that opens with "(*NO_JIT)" never runs under the JIT, its
+     * "(*SKIP:NAME)" included: it is replayed without it, and its
+     * confirmation says so. Oracle: the interpreter ends an anchored
+     * attempt at a skip to a name no mark sets, in a few steps on fifty
+     * letters as on eight, where the JIT, which ignores that skip, gives up
+     * at the limit. Unanchored, the interpreter gives up too: it starts the
+     * attempt again for each such skip it meets, each start counted alone,
+     * so that a limit of 100,000 steps lets one take 40 seconds. The run is
+     * given 10,000 at most, which the confirmation reports.
+     */
+    #[Test]
+    #[DataProvider('provideSkipsToANameWithTheJitTurnedOff')]
+    public function test_a_pattern_that_turns_the_jit_off_and_skips_to_a_name_is_replayed_without_it(string $pattern, bool $givesUp): void
+    {
+        $limit = (string) \ini_get('pcre.backtrack_limit');
+        \ini_set('pcre.backtrack_limit', '10000');
+
+        try {
+            $oracle = @preg_match($pattern, str_repeat('a', 50).'!');
+            $oracleError = preg_last_error();
+        } finally {
+            \ini_set('pcre.backtrack_limit', $limit);
+        }
+        $this->assertSame($givesUp ? [false, \PREG_BACKTRACK_LIMIT_ERROR] : [0, \PREG_NO_ERROR], [$oracle, $oracleError], 'Oracle: the interpreter.');
+
+        $confirmation = (new ConfirmationRunner())->confirm($pattern, new RedosAnalysis(RedosSeverity::Critical, 10));
+
+        $this->assertSame([$givesUp, '0', 10000], [$confirmation->confirmed, $confirmation->jitSetting, $confirmation->backtrackLimit]);
+        $this->assertSame($givesUp ? 'backtrack_limit' : null, $confirmation->evidence);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, givesUp: bool}>
+     */
+    public static function provideSkipsToANameWithTheJitTurnedOff(): iterable
+    {
+        yield 'anchored' => ['pattern' => '/(*NO_JIT)^(?:a|a)+(*SKIP:x)$/', 'givesUp' => false];
+        yield 'anchored, after another option' => ['pattern' => '/(*UTF)(*NO_JIT)^(?:a|a)+(*SKIP:x)$/', 'givesUp' => false];
+        yield 'unanchored' => ['pattern' => '/(*NO_JIT)(?:a|a)+(*SKIP:x)$/', 'givesUp' => true];
+    }
+
+    /**
      * A pattern holding "(*SKIP:NAME)" and a call that returns groups is
      * replayed without the JIT where the running PCRE2 is 10.47 to 10.49,
      * whose JIT writes out of bounds on a possessive group such a call
      * returns (advisory GHSA-xp6h-2mfg-88g9), and its confirmation says
-     * so. Oracle (the backtrack limit of the options): the interpreter
-     * gives up at the limit on fifty letters then "!", and the JIT brings
+     * so. Oracle (10,000 steps, the most of a run without the JIT): the
+     * interpreter gives up at the limit on fifty letters then "!", and the JIT brings
      * PHP down on "(a(?R(1)))*+b".
      */
     #[Test]
@@ -278,7 +320,7 @@ final class RedosConfirmationRunnerTest extends TestCase
         }
 
         $limit = (string) \ini_get('pcre.backtrack_limit');
-        \ini_set('pcre.backtrack_limit', '100000');
+        \ini_set('pcre.backtrack_limit', '10000');
 
         try {
             $oracle = @preg_match(PcreInterpreter::pattern($pattern), str_repeat('a', 50).'!');
@@ -303,9 +345,9 @@ final class RedosConfirmationRunnerTest extends TestCase
      * possessive count range is replayed without the JIT where the running
      * PCRE2 is 10.48 or 10.49, whose JIT may leave out the room for the
      * count and write past its memory (advisory GHSA-q9x7-hgmq-fm6m), and
-     * its confirmation says so. Oracle (the backtrack limit of the
-     * options): the interpreter gives up at the limit on fifty letters then
-     * "!", and the JIT of those releases brings PHP down on
+     * its confirmation says so. Oracle (10,000 steps, the most of a run
+     * without the JIT): the interpreter gives up at the limit on fifty
+     * letters then "!", and the JIT of those releases brings PHP down on
      * "(a+)\1{2,}+" before a byte of zero and "a", read without case.
      */
     #[Test]
@@ -320,7 +362,7 @@ final class RedosConfirmationRunnerTest extends TestCase
         }
 
         $limit = (string) \ini_get('pcre.backtrack_limit');
-        \ini_set('pcre.backtrack_limit', '100000');
+        \ini_set('pcre.backtrack_limit', '10000');
 
         try {
             $oracle = @preg_match(PcreInterpreter::pattern($pattern), str_repeat('a', 50).'!');

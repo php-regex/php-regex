@@ -1302,3 +1302,8 @@ CHANGELOG
    or a `>` as written, `Path not found: a\<b`, with every release of
    `symfony/console`: before 6.4.44, 7.4.17 and 8.1.5 the backslash was
    dropped.
+ * In confirmed mode, the message of a heuristic ReDoS verdict replayed
+   under the JIT says so, `confirmed, evidence: backtrack_limit, JIT on`:
+   a pattern holding `(*SKIP:NAME)` is, even under `pcre.jit=0`, and
+   `/^(?:\w+\s?)+(*SKIP:n):/`, which exhausts the limit there, takes five
+   steps without it. The message named the limit alone.

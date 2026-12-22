@@ -119,6 +119,10 @@ final class RedosVerdictTest extends TestCase
             'analysis' => self::sampled('backtrack_limit'),
             'message' => 'Potential backtracking (heuristic). Severity: HIGH, confidence: HIGH, confirmed, evidence: backtrack_limit.',
         ];
+        yield 'confirmed by sampling under the JIT, whatever pcre.jit says' => [
+            'analysis' => self::sampled('backtrack_limit', '1'),
+            'message' => 'Potential backtracking (heuristic). Severity: HIGH, confidence: HIGH, confirmed, evidence: backtrack_limit, JIT on.',
+        ];
         yield 'confirmed by sampling, without evidence' => [
             'analysis' => self::sampled(null),
             'message' => 'Potential backtracking (heuristic). Severity: HIGH, confidence: HIGH, confirmed.',
@@ -254,14 +258,14 @@ final class RedosVerdictTest extends TestCase
         );
     }
 
-    private static function sampled(?string $evidence): RedosAnalysis
+    private static function sampled(?string $evidence, string $jitSetting = '0'): RedosAnalysis
     {
         return new RedosAnalysis(
             RedosSeverity::High,
             8,
             confidence: RedosConfidence::High,
             mode: RedosMode::Confirmed,
-            confirmation: new Confirmation(true, [], '0', 100_000, 10_000, 1, 50.0, evidence: $evidence),
+            confirmation: new Confirmation(true, [], $jitSetting, 100_000, 10_000, 1, 50.0, evidence: $evidence),
         );
     }
 }

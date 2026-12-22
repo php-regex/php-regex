@@ -1542,7 +1542,7 @@ is: `"<prefix>" . str_repeat("<run>", $n) . "<breaker>"` builds the attack.
 |---|---|---|
 | `confirmed` | bool | Whether a replay made PCRE fail |
 | `samples` | list of objects | Each subject tried |
-| `jit_setting` | bool \| null | The `pcre.jit` setting the replay ran under: the setting, not JIT availability; `false`, as the replay runs without JIT, but `true` for a heuristic verdict on a pattern holding `(*SKIP:NAME)`, which is replayed under the JIT |
+| `jit_setting` | bool \| null | The `pcre.jit` setting the replay ran under: the setting, not JIT availability; `false`, as the replay runs without JIT, but `true` for a heuristic verdict on a pattern holding `(*SKIP:NAME)`, which is replayed under the JIT whatever `pcre.jit` says, unless it opens with `(*NO_JIT)` or holds what the JIT of PCRE2 10.47 to 10.49 writes out of bounds on |
 | `backtrack_limit` | int \| null | The backtrack limit the replay ran under |
 | `recursion_limit` | int \| null | The recursion limit the replay ran under |
 | `iterations` | int | The runs per subject |
