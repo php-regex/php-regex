@@ -558,7 +558,7 @@ Add to your Emacs config:
 
 ### Sublime Text (with LSP package)
 
-1. Install the [LSP](https://packagecontrol.io/packages/LSP) package
+1. Install the [LSP](https://lsp.sublimetext.io/) package from Package Control
 
 2. Add to **Preferences → Package Settings → LSP → Settings**:
 
