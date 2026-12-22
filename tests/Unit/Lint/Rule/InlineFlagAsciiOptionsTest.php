@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\InlineFlagsRule;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -149,6 +150,36 @@ final class InlineFlagAsciiOptionsTest extends TestCase
 
         $this->assertSame([], $apart);
         $this->assertGreaterThan(300, $reported);
+    }
+
+    /**
+     * A group is read in time linear in the options it writes: sixteen
+     * times the letters take about sixteen times as long, where copying
+     * the options read so far for each letter took 256. The limit stands
+     * between the two, a factor of four from each.
+     */
+    #[Test]
+    public function test_a_long_group_is_read_in_time_linear_in_its_options(): void
+    {
+        $short = '/(?'.str_repeat('i', 2000).')a/';
+        $long = '/(?'.str_repeat('i', 32000).')a/';
+        // Oracle, PHP 8.4.29 / PCRE2 10.50: an option may be written again.
+        $this->assertSame(1, preg_match($short, 'A'));
+        $this->assertSame(1, preg_match($long, 'A'));
+
+        $linter = new PatternLinter();
+        $regex = Regex::create(['cache' => null]);
+        [$short, $long] = [$regex->parse($short), $regex->parse($long)];
+        $seconds = CpuClock::leastInTurn([
+            'short' => static function () use ($linter, $short): void {
+                $linter->analyze($short);
+            },
+            'long' => static function () use ($linter, $long): void {
+                $linter->analyze($long);
+            },
+        ]);
+
+        $this->assertLessThan(64 * $seconds['short'], $seconds['long'], \sprintf('%.1f ms for 2,000 options, %.1f ms for 32,000.', 1e3 * $seconds['short'], 1e3 * $seconds['long']));
     }
 
     /**

@@ -95,7 +95,7 @@ final class InlineFlagsRule extends AbstractLintRule
             }
 
             $parts = AsciiOptions::parts($flag);
-            $setHere = [...$setHere, ...$parts];
+            $setHere += array_flip($parts);
             if ('xx' === $flag ? $extendedMore : [] === array_diff($parts, $inForce) && ('x' !== $flag || !$extendedMore)) {
                 $issues[] = RuleViolation::at(
                     self::ID_REDUNDANT,
@@ -111,7 +111,7 @@ final class InlineFlagsRule extends AbstractLintRule
             $parts = AsciiOptions::parts($flag);
             // "(?a-aW)" takes off a part its own "a" sets: neither is
             // redundant.
-            if ('a' === $flag[0] && [] !== array_intersect($parts, $setHere)) {
+            if ('a' === $flag[0] && [] !== array_intersect_key(array_flip($parts), $setHere)) {
                 continue;
             }
 
