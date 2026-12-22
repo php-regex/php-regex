@@ -59,7 +59,7 @@ final class ErrorStreamDecorationTest extends LaravelTestCase
     /**
      * regex:lint and regex:routes write their errors through the error
      * output's own styles, the "Error: " line of a quiet run too: they take
-     * its colours.
+     * its colours. Some end the line as the system does, "\r\n" on Windows.
      *
      * @param array<string, mixed> $parameters
      */
@@ -72,14 +72,14 @@ final class ErrorStreamDecorationTest extends LaravelTestCase
             $output->setVerbosity($verbosity);
             $output->getErrorOutput()->setVerbosity($verbosity);
             $this->assertSame(2, Artisan::call($command, $parameters, $output));
-            $this->assertSame($line."\n", $output->errors());
+            $this->assertSame($line."\n", str_replace(\PHP_EOL, "\n", $output->errors()));
 
             $output = new SplitConsoleOutput(decorated: false, errorsDecorated: true);
             $output->setVerbosity($verbosity);
             $output->getErrorOutput()->setVerbosity($verbosity);
             $this->assertSame(2, Artisan::call($command, $parameters, $output));
             $this->assertStringContainsString("\e[", $output->errors());
-            $this->assertSame($line."\n", preg_replace('/\e\[[0-9;]*m/', '', $output->errors()));
+            $this->assertSame($line."\n", preg_replace(['/\e\[[0-9;]*m/', '/\R/'], ['', "\n"], $output->errors()));
         }
     }
 
