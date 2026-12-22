@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\LintSeverity;
+use PHPRegex\Linter\Rule\Support\AsciiOptions;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\GroupNode;
@@ -33,17 +34,6 @@ use PHPRegex\Parser\Text\Ascii;
 final class ShorthandWithoutURule extends AbstractLintRule
 {
     public const ID = 'regex.lint.unicode.shorthandWithoutU';
-
-    /**
-     * The letters an option of "a" names: "(?aD)" for \d, "(?aS)" for \s,
-     * "(?aW)" for \w, "(?aP)" and "(?aT)" for the POSIX classes.
-     */
-    private const LETTERS = ['D', 'S', 'W', 'P', 'T'];
-
-    /**
-     * The letters of the shorthands, which a bare "(?a)" keeps to ASCII.
-     */
-    private const SHORTHANDS = ['D', 'S', 'W'];
 
     /**
      * Whether the pattern opens with "(*UCP)", read once per pattern.
@@ -155,9 +145,9 @@ final class ShorthandWithoutURule extends AbstractLintRule
 
     /**
      * The option of "a" that keeps the shorthand to ASCII where it stands,
-     * and the group that sets it: the letter of its type, for "(?aW)" and
-     * the like, or "a" for a bare "(?a)", which keeps all of them; null
-     * where none does. The pattern is walked once, at its first shorthand.
+     * and the group that sets it: "aW" for "\w", or "a" for a bare "(?a)",
+     * which keeps all of them; null where none does. The pattern is walked
+     * once, at its first shorthand.
      *
      * @return array{string, GroupNode}|null
      */
@@ -177,13 +167,13 @@ final class ShorthandWithoutURule extends AbstractLintRule
      * for its content, a standalone one for what follows it in its sequence
      * and in the later branches.
      *
-     * @param array<string, array{string, GroupNode}>          $inForce the option in force for each of "D", "S" and "W"
+     * @param array<string, array{string, GroupNode}>          $inForce the option in force for each part, "aD" for "\d"
      * @param \WeakMap<CharTypeNode, array{string, GroupNode}> $keepers
      */
     private static function readKeepers(NodeInterface $node, array $inForce, \WeakMap $keepers): void
     {
         if ($node instanceof CharTypeNode) {
-            $keeper = $inForce[Ascii::upper($node->value)] ?? null;
+            $keeper = $inForce['a'.Ascii::upper($node->value)] ?? null;
             if (null !== $keeper) {
                 $keepers[$node] = $keeper;
             }
@@ -236,16 +226,18 @@ final class ShorthandWithoutURule extends AbstractLintRule
      */
     private static function setBy(GroupNode $group, array $inForce): array
     {
-        $parts = explode('-', (string) $group->flags, 2);
-        foreach (self::optionsOfA($parts[0]) as $key) {
-            foreach ('a' === $key ? self::SHORTHANDS : [$key] as $type) {
-                $inForce[$type] = [$key, $group];
+        // The other letters, "i" among them, are no option a shorthand asks
+        // for.
+        [$set, $unset] = explode('-', (string) $group->flags, 2) + [1 => ''];
+        foreach (AsciiOptions::split($set) as $option) {
+            foreach (AsciiOptions::parts($option) as $part) {
+                $inForce[$part] = [$option, $group];
             }
         }
 
-        foreach (self::optionsOfA($parts[1] ?? '') as $key) {
-            foreach ('a' === $key ? self::SHORTHANDS : [$key] as $type) {
-                unset($inForce[$type]);
+        foreach (AsciiOptions::split($unset) as $option) {
+            foreach (AsciiOptions::parts($option) as $part) {
+                unset($inForce[$part]);
             }
         }
 
@@ -253,44 +245,14 @@ final class ShorthandWithoutURule extends AbstractLintRule
     }
 
     /**
-     * The options of "a" among the letters, in order: "W" for "aW", "a" for
-     * a bare one.
-     *
-     * @return list<string>
+     * The options written without the one given: "iaW" without "aW" is "i",
+     * "aDaW" without "aW" is "aD", "ai" without "a" is "i".
      */
-    private static function optionsOfA(string $letters): array
-    {
-        $options = [];
-        for ($at = 0, $length = \strlen($letters); $at < $length; $at++) {
-            if ('a' === $letters[$at]) {
-                $letter = $letters[$at + 1] ?? '';
-                $options[] = \in_array($letter, self::LETTERS, true) ? $letter : 'a';
-            }
-        }
-
-        return $options;
-    }
-
-    /**
-     * The options written without the one of the key: "iaW" without W is
-     * "i", "aDaW" without W is "aD", "ai" without a is "i".
-     */
-    private static function without(string $flags, string $key): string
+    private static function without(string $flags, string $option): string
     {
         $parts = explode('-', $flags, 2);
-        $set = $parts[0];
-        $unset = $parts[1] ?? null;
-        $kept = '';
-        for ($at = 0, $length = \strlen($set); $at < $length; $at++) {
-            $letter = 'a' === $set[$at] ? ($set[$at + 1] ?? '') : '';
-            if (\in_array($letter, self::LETTERS, true)) {
-                $kept .= $letter === $key ? '' : 'a'.$letter;
-                $at++;
-            } elseif ('a' !== $set[$at] || 'a' !== $key) {
-                $kept .= $set[$at];
-            }
-        }
+        $parts[0] = implode('', array_diff(AsciiOptions::split($parts[0]), [$option]));
 
-        return null === $unset ? $kept : $kept.'-'.$unset;
+        return implode('-', $parts);
     }
 }

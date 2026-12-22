@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -28,6 +29,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class DuplicateDisjunctionInlineFlagsTest extends TestCase
 {
+    use PcreGates;
+
     private const ID = 'regex.lint.alternation.duplicateDisjunction';
 
     private const SUBJECTS = ['', 'a', 'A', 'b', 'B', 'x', 'X'];
@@ -72,6 +75,37 @@ final class DuplicateDisjunctionInlineFlagsTest extends TestCase
     {
         yield 'the second branch alone reads caselessly' => ['pattern' => '/^(?:a|(?i)a)$/', 'without' => '/^(?:a)$/', 'subject' => 'A'];
         yield 'the setting of the repeated branch reaches a later one' => ['pattern' => '/^(?:(?i)a|(?-i)x|(?i)a|b)$/', 'without' => '/^(?:(?i)a|(?-i)x|b)$/', 'subject' => 'B'];
+    }
+
+    /**
+     * The options of "a" a branch reads with are those of each group before
+     * it: a branch whose "\d" takes the digits past ASCII is no duplicate
+     * of one whose "\d" does not, however the options were set.
+     */
+    #[Test]
+    #[DataProvider('provideBranchesUnderTheOptionsOfA')]
+    public function test_a_branch_is_read_with_each_option_of_a_before_it(string $pattern, string $without, int $matches, bool $reported): void
+    {
+        $this->requiresPcre2('10.43', 'The options of "a"');
+
+        // Oracle, PHP 8.4.29 / PCRE2 10.50: whether the pattern reads the
+        // Arabic digit as it does without the branch.
+        $this->assertSame($matches, preg_match($pattern, "\u{663}"));
+        $this->assertSame($reported, preg_match($without, "\u{663}") === $matches);
+        $this->assertSame(1, preg_match($without, '5'));
+
+        $this->assertSame($reported, \in_array(self::ID, $this->issueIds($pattern), true));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, matches: int, reported: bool}>
+     */
+    public static function provideBranchesUnderTheOptionsOfA(): iterable
+    {
+        yield '(?-aD) after an option of (?a) taken off' => ['pattern' => '/^(?a)(?-aS)(?:\d|(?-aD)\d)$/u', 'without' => '/^(?a)(?-aS)(?:\d)$/u', 'matches' => 1, 'reported' => false];
+        yield '(?-aD) after (?a)' => ['pattern' => '/^(?a)(?:\d|(?-aD)\d)$/u', 'without' => '/^(?a)(?:\d)$/u', 'matches' => 1, 'reported' => false];
+        yield '(?aD) after (?a)' => ['pattern' => '/^(?a)(?:\d|(?aD)\d)$/u', 'without' => '/^(?a)(?:\d)$/u', 'matches' => 0, 'reported' => true];
+        yield '(?a) after each of its parts' => ['pattern' => '/^(?aPaWaSaD)(?:\d|(?a)\d)$/u', 'without' => '/^(?aPaWaSaD)(?:\d)$/u', 'matches' => 0, 'reported' => true];
     }
 
     /**

@@ -17,6 +17,15 @@ CHANGELOG
    them: `/(?a)(?aW)\d/u` and `/(?a-aW)\d/u` keep `\d` to ASCII, and were
    not reported. They are read once for the whole pattern, where a pattern
    of 2,000 `\w` under `(?a)` took 4 seconds.
+ * Every rule reads an option of `a` by what it sets, as PCRE2 does: `(?a)`
+   sets those of `\d`, `\s`, `\w` and the POSIX classes, and `(?aW)` or
+   `(?-aW)` after it changes the one of `\w` alone.
+   `regex.lint.overlap.charset` no longer reports
+   `/(?a)(?aW)(?:\d|\x{663})+x/u`, whose `\d` stays ASCII, and
+   `regex.lint.alternation.duplicateDisjunction` no longer reports
+   `/(?a)(?-aS)(?:\d|(?-aD)\d)/u`, whose second branch alone matches an
+   Arabic digit; it now reports `/(?a)(?:\d|(?aD)\d)/u`, whose branches
+   read the same.
  * `preg_match()` given an offset other than the literal `0` or a negative
    literal, which counts from the end, or one a spread may hold, names the
    search it runs, `PregFunctions::OFFSET_CALL`, in both extraction
