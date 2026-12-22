@@ -84,8 +84,8 @@
         ]
     },
     "regex.lint.alternation.dotNewline": {
-        "findings": 13,
-        "projects": 7,
+        "findings": 12,
+        "projects": 6,
         "docs": "/reference/rules/dot-or-newline-alternation/",
         "examples": [
             {
@@ -117,11 +117,11 @@
                 "pattern": "/### Sample\\n\\n(```(.|\\n)*```)/"
             },
             {
-                "repo": "nextcloud/server",
-                "id": "f-84c09be516",
-                "file": "lib/private/Preview/MarkDown.php",
-                "line": 51,
-                "pattern": "/\\!?\\[((.|\\n)*)\\]\\((.*)\\)/mU"
+                "repo": "tempestphp/highlight",
+                "id": "f-13725f83f7",
+                "file": "src/Languages/Base/Injections/AdditionInjection.php",
+                "line": 25,
+                "pattern": "/(\\{\\+)((.|\\n)*?)(\\+})/"
             }
         ]
     },
@@ -173,18 +173,18 @@
                 "pattern": "!^(\\d+)(k|m|g|)$!i"
             },
             {
-                "repo": "Automattic/jetpack",
-                "id": "f-dbbb6bb8d5",
-                "file": "projects/packages/google-analytics/src/class-ga-manager.php",
-                "line": 27,
-                "pattern": "/^(|UA-\\d+-\\d+|G-[A-Z0-9]+)$/i"
-            },
-            {
                 "repo": "freescout-help-desk/freescout",
                 "id": "f-aaf95acee5",
                 "file": "overrides/symfony/console/Application.php",
                 "line": 563,
                 "pattern": "{([^:]+|)}"
+            },
+            {
+                "repo": "Automattic/jetpack",
+                "id": "f-dbbb6bb8d5",
+                "file": "projects/packages/google-analytics/src/class-ga-manager.php",
+                "line": 27,
+                "pattern": "/^(|UA-\\d+-\\d+|G-[A-Z0-9]+)$/i"
             },
             {
                 "repo": "pimcore/pimcore",
@@ -376,6 +376,13 @@
                 "pattern": "!^/([-_.\\w]+(?:/v[-_.\\w]+)?)(/.*)$!"
             },
             {
+                "repo": "freescout-help-desk/freescout",
+                "id": "f-49855989e3",
+                "file": "overrides/filp/whoops/src/Whoops/Util/TemplateHelper.php",
+                "line": 90,
+                "pattern": "@([A-z]+?://([-\\w\\.]+[-\\w])+(:\\d+)?(/([\\w/_\\.#-]*(\\?\\S+)?[^\\.\\s])?)?)@"
+            },
+            {
                 "repo": "WordPress/wordpress-develop",
                 "id": "f-d6c9cd38e9",
                 "file": "src/wp-includes/interactivity-api/class-wp-interactivity-api.php",
@@ -388,19 +395,12 @@
                 "file": "projects/packages/jetpack-mu-wpcom/src/features/custom-css/csstidy/class.csstidy-ctype.php",
                 "line": 37,
                 "pattern": "/[^\\s\\x0D\n\t\\x0C]/"
-            },
-            {
-                "repo": "freescout-help-desk/freescout",
-                "id": "f-49855989e3",
-                "file": "overrides/filp/whoops/src/Whoops/Util/TemplateHelper.php",
-                "line": 90,
-                "pattern": "@([A-z]+?://([-\\w\\.]+[-\\w])+(:\\d+)?(/([\\w/_\\.#-]*(\\?\\S+)?[^\\.\\s])?)?)@"
             }
         ]
     },
     "regex.lint.charclass.redundant": {
-        "findings": 278,
-        "projects": 58,
+        "findings": 276,
+        "projects": 57,
         "docs": "/reference/rules/redundant-character-class-elements/",
         "examples": [
             {
@@ -469,8 +469,8 @@
         ]
     },
     "regex.lint.charclass.suspiciousRange": {
-        "findings": 105,
-        "projects": 22,
+        "findings": 104,
+        "projects": 21,
         "docs": "/reference/rules/suspicious-ascii-ranges/",
         "examples": [
             {
@@ -479,6 +479,13 @@
                 "file": "public/lib/evalmath/evalmath.class.php",
                 "line": 210,
                 "pattern": "/[^\\%\\w\\s+*^\\/()\\.,-<>=]/"
+            },
+            {
+                "repo": "freescout-help-desk/freescout",
+                "id": "f-49855989e3",
+                "file": "overrides/filp/whoops/src/Whoops/Util/TemplateHelper.php",
+                "line": 90,
+                "pattern": "@([A-z]+?://([-\\w\\.]+[-\\w])+(:\\d+)?(/([\\w/_\\.#-]*(\\?\\S+)?[^\\.\\s])?)?)@"
             },
             {
                 "repo": "WordPress/wordpress-develop",
@@ -493,13 +500,6 @@
                 "file": "projects/packages/forms/src/contact-form/class-contact-form-field.php",
                 "line": 339,
                 "pattern": "/[^a-zA-Z0-9.-_:]/"
-            },
-            {
-                "repo": "freescout-help-desk/freescout",
-                "id": "f-49855989e3",
-                "file": "overrides/filp/whoops/src/Whoops/Util/TemplateHelper.php",
-                "line": 90,
-                "pattern": "@([A-z]+?://([-\\w\\.]+[-\\w])+(:\\d+)?(/([\\w/_\\.#-]*(\\?\\S+)?[^\\.\\s])?)?)@"
             },
             {
                 "repo": "magento/magento2",
@@ -650,8 +650,8 @@
         ]
     },
     "regex.lint.flag.useless.i": {
-        "findings": 541,
-        "projects": 86,
+        "findings": 540,
+        "projects": 85,
         "docs": "/reference/rules/useless-flag-i-caseless/",
         "examples": [
             {
@@ -669,6 +669,13 @@
                 "pattern": "/^(\\d+)\\.(\\d+).*/i"
             },
             {
+                "repo": "freescout-help-desk/freescout",
+                "id": "f-55515c0dfd",
+                "file": "app/Console/Commands/FetchEmails.php",
+                "line": 1085,
+                "pattern": "/^[[:alpha:]]{1,3}\\s*:(.*)/i"
+            },
+            {
                 "repo": "WordPress/wordpress-develop",
                 "id": "f-8c59e524cd",
                 "file": "src/wp-includes/ID3/module.audio-video.quicktime.php",
@@ -681,19 +688,12 @@
                 "file": "projects/packages/agents-manager/src/class-agents-manager.php",
                 "line": 438,
                 "pattern": "/([-_].*)$/i"
-            },
-            {
-                "repo": "drupal/drupal",
-                "id": "f-ab6bf6f306",
-                "file": "core/lib/Drupal/Core/Validation/Plugin/Validation/Constraint/PrimitiveTypeConstraintValidator.php",
-                "line": 49,
-                "pattern": "/^[+-]?((\\d+(\\.\\d*)?)|(\\.\\d+))$/i"
             }
         ]
     },
     "regex.lint.flag.useless.m": {
-        "findings": 469,
-        "projects": 80,
+        "findings": 464,
+        "projects": 78,
         "docs": "/reference/rules/useless-flag-m-multiline/",
         "examples": [
             {
@@ -711,6 +711,13 @@
                 "pattern": "!type\\s*=\\s*['\"]?\\s*(?:\\w*/)?(?:ecma|java)!im"
             },
             {
+                "repo": "freescout-help-desk/freescout",
+                "id": "f-1e26e7f2f9",
+                "file": "app/Http/Controllers/ConversationsController.php",
+                "line": 430,
+                "pattern": "/From:[^<\n]+<([^<\n]+)>/m"
+            },
+            {
                 "repo": "WordPress/wordpress-develop",
                 "id": "f-1026174fb9",
                 "file": "src/wp-admin/includes/upgrade.php",
@@ -723,19 +730,12 @@
                 "file": "projects/packages/forms/src/contact-form/class-contact-form-plugin.php",
                 "line": 4097,
                 "pattern": "/.*Array\\s\\( (.*)\\)/msx"
-            },
-            {
-                "repo": "freescout-help-desk/freescout",
-                "id": "f-1e26e7f2f9",
-                "file": "app/Http/Controllers/ConversationsController.php",
-                "line": 430,
-                "pattern": "/From:[^<\n]+<([^<\n]+)>/m"
             }
         ]
     },
     "regex.lint.flag.useless.s": {
-        "findings": 680,
-        "projects": 88,
+        "findings": 674,
+        "projects": 85,
         "docs": "/reference/rules/useless-flag-s-dotall/",
         "examples": [
             {
@@ -744,6 +744,13 @@
                 "file": "public/admin/phpinfo.php",
                 "line": 25,
                 "pattern": "/<\\/body><\\/html>/is"
+            },
+            {
+                "repo": "freescout-help-desk/freescout",
+                "id": "f-21dc8c8a8f",
+                "file": "app/Console/Commands/FetchEmails.php",
+                "line": 1156,
+                "pattern": "/^[\\s]*@fwd/su"
             },
             {
                 "repo": "WordPress/wordpress-develop",
@@ -765,13 +772,6 @@
                 "file": "core/modules/locale/src/LocaleJs.php",
                 "line": 455,
                 "pattern": "~(?<!\\\\)['\"]\\s*\\+\\s*['\"]~s"
-            },
-            {
-                "repo": "freescout-help-desk/freescout",
-                "id": "f-21dc8c8a8f",
-                "file": "app/Console/Commands/FetchEmails.php",
-                "line": 1156,
-                "pattern": "/^[\\s]*@fwd/su"
             }
         ]
     },
@@ -881,8 +881,8 @@
         ]
     },
     "regex.lint.group.redundant": {
-        "findings": 161,
-        "projects": 36,
+        "findings": 159,
+        "projects": 35,
         "docs": "/reference/rules/redundant-non-capturing-group/",
         "examples": [
             {
@@ -962,18 +962,18 @@
                 "pattern": "/(\\{?\"([^\"\\\\]|\\\\.)*\"|[^,{}]+)+([,}]+)/"
             },
             {
-                "repo": "Automattic/jetpack",
-                "id": "f-2b5b67d4db",
-                "file": "projects/packages/changelogger/lib/KeepAChangelogParser.php",
-                "line": 76,
-                "pattern": "/^\\[([^]]+)\\]: *(\\S+(?: +(?:\"(?:[^\"]|\\\\.)*\"|'(?:[^']|\\\\.)*'|\\((?:[^()]|\\\\.)*\\)))?)\\s*\\Z/m"
-            },
-            {
                 "repo": "freescout-help-desk/freescout",
                 "id": "f-7a259bf246",
                 "file": "app/Misc/Helper.php",
                 "line": 2160,
                 "pattern": "/<!--(.|\\s)*?-->/"
+            },
+            {
+                "repo": "Automattic/jetpack",
+                "id": "f-2b5b67d4db",
+                "file": "projects/packages/changelogger/lib/KeepAChangelogParser.php",
+                "line": 76,
+                "pattern": "/^\\[([^]]+)\\]: *(\\S+(?: +(?:\"(?:[^\"]|\\\\.)*\"|'(?:[^']|\\\\.)*'|\\((?:[^()]|\\\\.)*\\)))?)\\s*\\Z/m"
             },
             {
                 "repo": "PrestaShop/PrestaShop",
@@ -999,8 +999,8 @@
         ]
     },
     "regex.lint.quantifier.concatenation": {
-        "findings": 255,
-        "projects": 77,
+        "findings": 254,
+        "projects": 76,
         "docs": "/reference/rules/optimal-quantifier-concatenation/",
         "examples": [
             {
@@ -1125,8 +1125,8 @@
         ]
     },
     "regex.lint.quantifier.nested": {
-        "findings": 603,
-        "projects": 95,
+        "findings": 600,
+        "projects": 94,
         "docs": "/reference/rules/nested-quantifiers-redos-risk/",
         "examples": [
             {
@@ -1151,18 +1151,18 @@
                 "pattern": "#^[a-z0-9]([_.-]?[a-z0-9]+)*/[a-z0-9](([_.]|-{1,2})?[a-z0-9]+)*$#"
             },
             {
+                "repo": "freescout-help-desk/freescout",
+                "id": "f-598a8f3843",
+                "file": "overrides/barryvdh/laravel-translation-manager/src/Manager.php",
+                "line": 412,
+                "pattern": "/(^[a-zA-Z0-9_-]+([.][^\\x01)\\ ]+)+$)/siU"
+            },
+            {
                 "repo": "WordPress/wordpress-develop",
                 "id": "f-4061339c3f",
                 "file": "src/wp-includes/ID3/module.tag.id3v2.php",
                 "line": 2083,
                 "pattern": "#^([^\\x00]+)*\\x00(.)([^\\x00]+)*\\x00(.+)$#s"
-            },
-            {
-                "repo": "Automattic/jetpack",
-                "id": "f-9abf2b8b56",
-                "file": "projects/plugins/jetpack/_inc/lib/markdown/gfm.php",
-                "line": 250,
-                "pattern": "#(?<!<)(?:https?|ftp)://([^\\s<>\"'\\[\\]()]+|\\[(?1)*+\\]|\\((?1)*+\\))+(?<![_*.?])#i"
             }
         ]
     },
@@ -1181,8 +1181,8 @@
         ]
     },
     "regex.lint.quantifier.useless": {
-        "findings": 122,
-        "projects": 41,
+        "findings": 121,
+        "projects": 40,
         "docs": "/reference/rules/useless-quantifier/",
         "examples": [
             {
@@ -1191,6 +1191,13 @@
                 "file": "public/grade/report/singleview/classes/local/screen/screen.php",
                 "line": 302,
                 "pattern": "/^old[oe]{1}/"
+            },
+            {
+                "repo": "freescout-help-desk/freescout",
+                "id": "f-2b8c048982",
+                "file": "overrides/league/flysystem/src/Util.php",
+                "line": 347,
+                "pattern": "#^[a-zA-Z]{1}:[^\\\\/]#"
             },
             {
                 "repo": "WordPress/wordpress-develop",
@@ -1205,13 +1212,6 @@
                 "file": "projects/packages/image-cdn/src/class-image-cdn.php",
                 "line": 694,
                 "pattern": "#^http(s)?://i[\\d]{1}.wp.com#"
-            },
-            {
-                "repo": "freescout-help-desk/freescout",
-                "id": "f-2b8c048982",
-                "file": "overrides/league/flysystem/src/Util.php",
-                "line": 347,
-                "pattern": "#^[a-zA-Z]{1}:[^\\\\/]#"
             },
             {
                 "repo": "magento/magento2",
@@ -1237,7 +1237,7 @@
         ]
     },
     "regex.lint.redos": {
-        "findings": 139,
+        "findings": 142,
         "projects": 70,
         "docs": "/reference/rules/catastrophic-backtracking/",
         "examples": [
@@ -1263,18 +1263,18 @@
                 "pattern": "#^[a-z0-9]([_.-]?[a-z0-9]+)*/[a-z0-9](([_.]|-{1,2})?[a-z0-9]+)*$#"
             },
             {
+                "repo": "freescout-help-desk/freescout",
+                "id": "f-7a259bf246",
+                "file": "app/Misc/Helper.php",
+                "line": 2160,
+                "pattern": "/<!--(.|\\s)*?-->/"
+            },
+            {
                 "repo": "WordPress/wordpress-develop",
                 "id": "f-4061339c3f",
                 "file": "src/wp-includes/ID3/module.tag.id3v2.php",
                 "line": 2083,
                 "pattern": "#^([^\\x00]+)*\\x00(.)([^\\x00]+)*\\x00(.+)$#s"
-            },
-            {
-                "repo": "Automattic/jetpack",
-                "id": "f-2b5b67d4db",
-                "file": "projects/packages/changelogger/lib/KeepAChangelogParser.php",
-                "line": 76,
-                "pattern": "/^\\[([^]]+)\\]: *(\\S+(?: +(?:\"(?:[^\"]|\\\\.)*\"|'(?:[^']|\\\\.)*'|\\((?:[^()]|\\\\.)*\\)))?)\\s*\\Z/m"
             }
         ]
     },
@@ -1321,8 +1321,8 @@
         ]
     },
     "regex.lint.unicode.propertyWithoutU": {
-        "findings": 18,
-        "projects": 5,
+        "findings": 17,
+        "projects": 4,
         "docs": "/reference/rules/unicode-property-without-u/",
         "examples": [
             {
@@ -1343,15 +1343,8 @@
                 "repo": "grokability/snipe-it",
                 "id": "f-5a91670690",
                 "file": "app/Providers/ValidationServiceProvider.php",
-                "line": 454,
+                "line": 465,
                 "pattern": "/\\p{Z}|\\p{S}|\\p{P}/"
-            },
-            {
-                "repo": "invoiceninja/invoiceninja",
-                "id": "f-44d7153cab",
-                "file": "app/Utils/Ninja.php",
-                "line": 274,
-                "pattern": "/((?![[:graph:]])(?!\\s)(?!\\p{L}))./"
             },
             {
                 "repo": "phpbb/phpbb",
@@ -1359,6 +1352,13 @@
                 "file": "phpBB/phpbb/search/backend/fulltext_sphinx.php",
                 "line": 765,
                 "pattern": "#((?:\\p{L}|\\p{N})+)-((?:\\p{L}|\\p{N})+)(?:-((?:\\p{L}|\\p{N})+))?(?:-((?:\\p{L}|\\p{N})+))?#i"
+            },
+            {
+                "repo": "nelmio/alice",
+                "id": "f-fde52a4884",
+                "file": "src/FixtureBuilder/ExpressionLanguage/Lexer/ReferenceEscaperLexer.php",
+                "line": 45,
+                "pattern": "/(\\p{L})@/"
             }
         ]
     },

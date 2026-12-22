@@ -1,7 +1,7 @@
 {
     "repo": "voku/simple_html_dom",
     "github": "voku/simple_html_dom",
-    "sha": "55882b3b39a6d71239f260d2d839b41dab490109",
+    "sha": "3d74410be31fb673112a215bf54de76de584e241",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -9,288 +9,9 @@
     },
     "findings": [
         {
-            "id": "f-c4668d23e2",
-            "file": "src/voku/helper/Html5DomParser.php",
-            "line": 228,
-            "column": 13,
-            "pattern": "/<[A-Za-z][A-Za-z0-9:-]*(?:\"[^\"]*\"|'[^']*'|[^>\"'])*>/s",
-            "source": "preg_replace_callback()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.s",
-                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in \"(?:\"[^\"]*\"|'[^']*'|[^>\"'])\" at offset 23 can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/<[A-Za-z][A-Za-z0-9:-]*(?:\"[^\"]*\"|'[^']*'|[^>\"'])*>/",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/voku/simple_html_dom/blob/55882b3b39a6d71239f260d2d839b41dab490109/src/voku/helper/Html5DomParser.php#L225-L231",
-            "snippet": [
-                {
-                    "number": 225,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        }",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 226,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 227,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $restored = \\preg_replace_callback(",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 228,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "            ",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "A",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "Za",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "][",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "A",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "Za",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9:-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\"",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\"",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\"",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\'",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\'",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\'",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">\"\\'",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "s",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ",",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 229,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            function (array $matches): string {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 230,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $tag = $matches[0];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 231,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-f4e0b39d99",
             "file": "src/voku/helper/HtmlDomParser.php",
-            "line": 1084,
+            "line": 1350,
             "column": 13,
             "pattern": "/<[A-Za-z][A-Za-z0-9:-]*(?:\"[^\"]*\"|'[^']*'|[^>\"'])*>/",
             "source": "preg_replace_callback()",
@@ -308,10 +29,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/simple_html_dom/blob/55882b3b39a6d71239f260d2d839b41dab490109/src/voku/helper/HtmlDomParser.php#L1081-L1087",
+            "permalink": "https://github.com/voku/simple_html_dom/blob/3d74410be31fb673112a215bf54de76de584e241/src/voku/helper/HtmlDomParser.php#L1347-L1353",
             "snippet": [
                 {
-                    "number": 1081,
+                    "number": 1347,
                     "focus": false,
                     "runs": [
                         [
@@ -321,7 +42,7 @@
                     ]
                 },
                 {
-                    "number": 1082,
+                    "number": 1348,
                     "focus": false,
                     "runs": [
                         [
@@ -331,7 +52,7 @@
                     ]
                 },
                 {
-                    "number": 1083,
+                    "number": 1349,
                     "focus": false,
                     "runs": [
                         [
@@ -341,7 +62,7 @@
                     ]
                 },
                 {
-                    "number": 1084,
+                    "number": 1350,
                     "focus": true,
                     "runs": [
                         [
@@ -519,7 +240,7 @@
                     ]
                 },
                 {
-                    "number": 1085,
+                    "number": 1351,
                     "focus": false,
                     "runs": [
                         [
@@ -529,7 +250,7 @@
                     ]
                 },
                 {
-                    "number": 1086,
+                    "number": 1352,
                     "focus": false,
                     "runs": [
                         [
@@ -539,7 +260,7 @@
                     ]
                 },
                 {
-                    "number": 1087,
+                    "number": 1353,
                     "focus": false,
                     "runs": [
                         [
@@ -553,7 +274,7 @@
         {
             "id": "f-b1e08a1140",
             "file": "src/voku/helper/HtmlDomParser.php",
-            "line": 1919,
+            "line": 2198,
             "column": 17,
             "pattern": "/(?<start>[^<]*)?(?<broken>(?:<\\/\\w+(?:\\s+\\w+=\\\"[^\"]+\\\")*+[^<]+>)+)(?<end>.*)/u",
             "source": "preg_replace_callback()",
@@ -571,10 +292,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/simple_html_dom/blob/55882b3b39a6d71239f260d2d839b41dab490109/src/voku/helper/HtmlDomParser.php#L1916-L1922",
+            "permalink": "https://github.com/voku/simple_html_dom/blob/3d74410be31fb673112a215bf54de76de584e241/src/voku/helper/HtmlDomParser.php#L2195-L2201",
             "snippet": [
                 {
-                    "number": 1916,
+                    "number": 2195,
                     "focus": false,
                     "runs": [
                         [
@@ -584,7 +305,7 @@
                     ]
                 },
                 {
-                    "number": 1917,
+                    "number": 2196,
                     "focus": false,
                     "runs": [
                         [
@@ -594,7 +315,7 @@
                     ]
                 },
                 {
-                    "number": 1918,
+                    "number": 2197,
                     "focus": false,
                     "runs": [
                         [
@@ -604,7 +325,7 @@
                     ]
                 },
                 {
-                    "number": 1919,
+                    "number": 2198,
                     "focus": true,
                     "runs": [
                         [
@@ -802,7 +523,7 @@
                     ]
                 },
                 {
-                    "number": 1920,
+                    "number": 2199,
                     "focus": false,
                     "runs": [
                         [
@@ -812,7 +533,7 @@
                     ]
                 },
                 {
-                    "number": 1921,
+                    "number": 2200,
                     "focus": false,
                     "runs": [
                         [
@@ -822,7 +543,7 @@
                     ]
                 },
                 {
-                    "number": 1922,
+                    "number": 2201,
                     "focus": false,
                     "runs": [
                         [
@@ -854,7 +575,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/simple_html_dom/blob/55882b3b39a6d71239f260d2d839b41dab490109/src/voku/helper/XmlDomParser.php#L650-L656",
+            "permalink": "https://github.com/voku/simple_html_dom/blob/3d74410be31fb673112a215bf54de76de584e241/src/voku/helper/XmlDomParser.php#L650-L656",
             "snippet": [
                 {
                     "number": 650,

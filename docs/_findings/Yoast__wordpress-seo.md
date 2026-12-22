@@ -11,7 +11,7 @@ findings_warn: 6
 findings_php: "7.4"
 findings_pcre: "10.33"
 findings_committed: 2026-12-21
-findings_rank: 232
+findings_rank: 230
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "`^http(?:s)?://(?:www\\.)?(?:twitter|x)\\.com/(?P<handle>[A-Za-z0-9_]{1,25})/?$`"

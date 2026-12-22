@@ -1946,13 +1946,21 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"0\" . \":00\" x n . \"!\" Replayed on PCRE2 10.50: preg_match fails from length 44 (backtrack_limit 100000, JIT off). The risky part is: (:-?(\\d+\\.?\\d*|\\.\\d+)){0,15} Hotspot offsets: 20-48 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
+                    "hint": "Attack: \"0\" . \":000\" x n . \"!\" Replayed on PCRE2 10.50: preg_match fails from length 42 (backtrack_limit 100000, JIT off). The risky part is: (:-?(\\d+\\.?\\d*|\\.\\d+)){0,15} Hotspot offsets: 20-48 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 }
             ],
             "rewrite": null,
-            "witness": null,
-            "subject": "",
+            "witness": {
+                "prefix": "0",
+                "pump": ":000",
+                "suffix": "!",
+                "n": 40,
+                "length": 42,
+                "pcre": "10.50",
+                "limit": 100000
+            },
+            "subject": "0:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000:000!",
             "permalink": "https://github.com/pimcore/pimcore/blob/3416dce6aeb13d2dd2ba8d780ed037b54444c2ea/lib/Video/Adapter/Ffmpeg.php#L25-L31",
             "snippet": [
                 {
