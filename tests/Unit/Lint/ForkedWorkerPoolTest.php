@@ -923,13 +923,16 @@ final class ForkedWorkerPoolTest extends TestCase
     }
 
     /**
+     * The signals by their POSIX number: the rows are read on a PHP without
+     * pcntl too, where the constants do not exist.
+     *
      * @return iterable<string, array{signal: int}>
      */
     public static function provideEndingSignal(): iterable
     {
-        yield 'SIGTERM' => ['signal' => \SIGTERM];
-        yield 'SIGINT' => ['signal' => \SIGINT];
-        yield 'SIGHUP' => ['signal' => \SIGHUP];
+        yield 'SIGTERM' => ['signal' => 15];
+        yield 'SIGINT' => ['signal' => 2];
+        yield 'SIGHUP' => ['signal' => 1];
     }
 
     /**

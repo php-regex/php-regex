@@ -64,8 +64,14 @@ final class WorkerResultMemoryTest extends TestCase
     #[DataProvider('provideWorkerResults')]
     public function test_a_worker_result_read_back_takes_about_the_memory_of_the_original(\Closure $make): void
     {
+        // A first run loads the classes, and what earlier tests left is
+        // collected before the measure: collected during it, it made the
+        // original look smaller than nothing.
+        $make();
+        gc_collect_cycles();
         $before = memory_get_usage();
         $original = $make();
+        gc_collect_cycles();
         $built = memory_get_usage() - $before;
 
         $serialized = serialize($original);
@@ -74,6 +80,7 @@ final class WorkerResultMemoryTest extends TestCase
         $read = memory_get_usage() - $before;
 
         $this->assertEquals($original, $copy, 'The copy holds what the original holds.');
+        $this->assertGreaterThan(0, $built, 'The original takes memory.');
         $this->assertLessThan(1.5 * $built, $read, \sprintf('The copy takes %d bytes, the original %d.', $read, $built));
     }
 }
