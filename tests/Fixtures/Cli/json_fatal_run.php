@@ -55,11 +55,12 @@ register_shutdown_function(static function () use ($tracePath): void {
             null === $error ? 'none' : (string) $error['type'],
             null === $error ? '' : $error['message'],
         ));
-        exit($code);
     }
 
     if (null !== $code) {
-        exit($code);
+        register_shutdown_function(static function () use ($code): void {
+            exit($code);
+        });
     }
 });
 

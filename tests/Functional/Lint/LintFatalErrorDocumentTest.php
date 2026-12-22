@@ -17,6 +17,7 @@ use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\RunsRegexCli;
 use PHPRegex\Tests\Support\TemporaryProject;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresFunction;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -91,5 +92,35 @@ final class LintFatalErrorDocumentTest extends TestCase
         $error = $errors->item(0);
         $this->assertInstanceOf(\DOMElement::class, $error);
         $this->assertMatchesRegularExpression(self::MESSAGE, $error->getAttribute('message'));
+    }
+
+    /**
+     * The binary says why it stops at its shutdown, then exits with 1: the
+     * exit ended the shutdown there, before the run with workers ended its
+     * own, and the results it was reading stayed in the temp directory.
+     */
+    #[Test]
+    #[RequiresFunction('pcntl_fork')]
+    public function test_a_run_with_workers_that_dies_says_so_and_leaves_no_payload_file(): void
+    {
+        $this->enterProject([
+            'src/a.php' => "<?php\npreg_match('/a/', \$s);\n",
+            'src/b.php' => "<?php\npreg_match('/b/', \$s);\n",
+            'temp/.gitkeep' => '',
+        ]);
+        $temp = getcwd().'/temp';
+
+        [$exitCode, $stdout, $stderr] = $this->runRegexProcess(
+            ['lint', 'src', '--jobs=2', '--format=json'],
+            ['auto_prepend_file='.\dirname(__DIR__, 2).'/Fixtures/Cli/fatal_payload_read.php', 'sys_temp_dir='.$temp],
+        );
+
+        $this->assertSame(1, $exitCode, $stdout.$stderr);
+        $document = json_decode($stdout, true);
+        $this->assertIsArray($document, $stdout.$stderr);
+        $this->assertSame('internal', $document['stage'] ?? null);
+        $this->assertIsString($document['error'] ?? null);
+        $this->assertStringStartsWith('Fatal error: Cannot redeclare ', $document['error']);
+        $this->assertSame([], glob($temp.'/regex-lint-*'), 'A payload file was left behind.');
     }
 }
