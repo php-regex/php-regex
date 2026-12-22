@@ -26,6 +26,14 @@ CHANGELOG
    `/(?a)(?-aS)(?:\d|(?-aD)\d)/u`, whose second branch alone matches an
    Arabic digit; it now reports `/(?a)(?:\d|(?aD)\d)/u`, whose branches
    read the same.
+ * `regex.lint.flag.redundant` reports an option of `a` only where it
+   changes nothing, and names it as it is written: `(?aW)` in
+   `/(?aD)(?aW)\d\w/u`, which keeps `\w` to ASCII, is no longer reported,
+   nor is `(?a-aW)`, which frees `\w` alone; `(?aW)` after `(?a)` still is,
+   as `aW`, where the finding named `a`, and so is a second `(?aW)`, once,
+   where it got a finding for `a` and one for `W`.
+   `regex.lint.flag.override` no longer reads `(?-aD)` as the `D` modifier
+   turned off, nor `(?-aS)` as the `S` one.
  * `preg_match()` given an offset other than the literal `0` or a negative
    literal, which counts from the end, or one a spread may hold, names the
    search it runs, `PregFunctions::OFFSET_CALL`, in both extraction
