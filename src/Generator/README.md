@@ -161,7 +161,7 @@ it holds: `[^a]` gives `b` first, which `/^[^a]\B$/` refuses at every draw. The 
 the first two draws, and the draws given with text around them, are also given a number of steps: the engine is
 asked first whether a match starts where the sample does, under the steps that would read 134,217,728 bytes, or
 once for each sample under your limits, then at every start under a share of 1,048,576 backtracking steps spread
-over the starts of the string, 134,217,728 where a most is asked, past which it gives up on it. A pattern whose
+over the starts of the string, past which it gives up on it. A pattern whose
 search may end before that start, failing past `(*COMMIT)`, moving past it after `(*SKIP)`, or tried at the first
 start alone under the `A` modifier, is searched at every start, as `preg_match()` searches it. The bytes the other
 starts of a long string read again are counted too, up to 1,073,741,824 for one sample: past them a string is

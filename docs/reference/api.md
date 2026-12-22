@@ -1076,12 +1076,11 @@ it, is also given a number of steps. Where the sample starts, it may take
 as many as would read 134,217,728 bytes, each step reading the whole
 string, and one string of each sample may take more, under your limits;
 refused there, it is searched at every start, each under a share of
-1,048,576 backtracking steps, or of 134,217,728 where a most is asked. A
-pattern whose search may end before that start, failing past `(*COMMIT)`,
-moving past it after `(*SKIP)`, or tried at the first start alone under
-the `A` modifier, is searched at every start, as `preg_match()` searches
-it. A string it needs more on is one it gave up on, and is not given again
-with text around it.
+1,048,576 backtracking steps. A pattern whose search may end before that
+start, failing past `(*COMMIT)`, moving past it after `(*SKIP)`, or tried
+at the first start alone under the `A` modifier, is searched at every
+start, as `preg_match()` searches it. A string it needs more on is one it
+gave up on, and is not given again with text around it.
 
 The backtrack limit counts the steps of each start alone, not the bytes a
 step reads. Two costs are so counted apart, whatever length is asked:
@@ -1096,11 +1095,12 @@ step reads. Two costs are so counted apart, whatever length is asked:
   it does not find: `/(?:\w|\w){10}(*SKIP:n)c(*F)/` is refused in 0.2 s,
   where it took 20, and with twelve choices in little more than a second.
 
-What no count bounds is one check under your limits, which costs what
-`preg_match()` itself does on that string. It is nearly always
-milliseconds; `/^(?:\w|\w){1000}\w{60000}+(?=b)c/`, whose million steps
-each read 60,000 letters, takes 16 s, and 2 s under a
-`pcre.backtrack_limit` of 100,000.
+What no count bounds is a check of the first two draws, under your
+limits, which costs what `preg_match()` itself does on that string. It is
+nearly always milliseconds. It is not for a pattern whose every step reads
+a long run again: `/a+[a-z]*+xz/` takes 0.8 s on 2,000 `a` and `xz`, and eight
+times more on twice as many. A lower `pcre.backtrack_limit` shortens it
+only where one start takes that many steps.
 
 Repeats drawn inside repeats multiply their turns, so a draw counts them:
 past 65,536 turns, a repeat whose count is drawn takes its fewest, and one

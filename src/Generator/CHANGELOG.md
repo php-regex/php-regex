@@ -181,9 +181,14 @@ CHANGELOG
    `/a++c(*F)/` asked for 100,000 bytes or more is refused in a second,
    where it took 107. A string past the first two draws is given, where it
    starts, the steps that would read 134,217,728 bytes, and one of them the
-   caller's limits, whatever length is asked:
+   caller's limits. All of this holds under a most too, where every string
+   was checked under the caller's limits: `/a+[a-z]*+xz/` asked for 1,500
+   bytes took 11 s, and takes 0.6, and
    `/^(?:\w|\w){1000}\w{60000}+(?=b)c/` asked for 2 to 61,500 bytes took
-   77 s, and takes 16, one check under the default limit.
+   77 s, and takes 16, one check under the default limit. Asked for
+   hundreds of bytes or more, a few seeds give another sample than before,
+   or are refused, where the engine needs more steps than these to match a
+   string, or matches it away from the start of its sample.
  * A pattern that skips to a mark it does not set, and matches nothing, is
    refused in about a second at most: the engine starts an attempt again at
    each such `(*SKIP:NAME)`, counting each start alone, and

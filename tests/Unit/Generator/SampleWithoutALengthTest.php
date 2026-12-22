@@ -470,37 +470,64 @@ final class SampleWithoutALengthTest extends TestCase
 
     /**
      * Asked for a most, the strings past those a sample is owed are given
-     * as many steps where they start: each of the million steps the doubled
-     * choices take here reads 1,000 letters again, and the draws the engine
-     * gave up on were each checked for a million steps, five times what the
-     * same refusal costs with no length.
+     * as many steps as with no length, where they start and at the other
+     * starts. Each of the million steps the doubled choices of the first
+     * pattern take reads 1,000 letters again, and each draw the engine gave
+     * up on was checked for a million steps, five times what the same
+     * refusal costs with no most. Each start of the second takes a step for
+     * each letter "a+" gives back, and "[a-z]*+" reads the rest again: the
+     * engine never gives up, and each of thirty-two draws was searched whole.
+     *
+     * @param array{0: int|false, 1: int} $answer
      */
     #[Test]
-    public function test_the_steps_that_read_a_long_run_each_are_counted_under_a_most_too(): void
+    #[DataProvider('provideStepsThatReadALongRunEach')]
+    public function test_a_refusal_under_a_most_costs_what_one_with_no_most_costs(string $pattern, int $minLength, int $maxLength, string $subject, array $answer): void
     {
-        $pattern = '/^(?:\w|\w){1000}\w{1000}+(?=b)c/';
-        $this->assertSame([false, \PREG_BACKTRACK_LIMIT_ERROR], self::interpreted($pattern, str_repeat('a', 2000).'c', 1_000_000));
+        $this->assertSame($answer, self::interpreted($pattern, $subject, 1_000_000));
 
         $generator = new SampleGenerator(seed: 1);
-        $refusal = static function (int $minLength, ?int $maxLength) use ($generator, $pattern): string {
+        $refusal = static function (?int $maxLength) use ($generator, $pattern, $minLength): string {
             try {
                 return 'A sample was given: '.$generator->generate($pattern, $minLength, $maxLength);
             } catch (SampleGenerationException $exception) {
                 return $exception->getMessage();
             }
         };
-        $this->assertSame($refusal(0, null), $refusal(2, 2500));
+        $this->assertStringContainsString(': the engine gave up checking ', $refusal(null));
+        $this->assertSame($refusal(null), $refusal($maxLength));
 
         $seconds = CpuClock::leastInTurn([
-            'most' => static function () use ($refusal): void {
-                $refusal(2, 2500);
+            'most' => static function () use ($refusal, $maxLength): void {
+                $refusal($maxLength);
             },
             'none' => static function () use ($refusal): void {
-                $refusal(0, null);
+                $refusal(null);
             },
         ]);
 
         $this->assertLessThan(2.5 * $seconds['none'], $seconds['most']);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, minLength: int, maxLength: int, subject: string, answer: array{0: int|false, 1: int}}>
+     */
+    public static function provideStepsThatReadALongRunEach(): iterable
+    {
+        yield 'at the start of the sample' => [
+            'pattern' => '/^(?:\w|\w){1000}\w{1000}+(?=b)c/',
+            'minLength' => 2,
+            'maxLength' => 2500,
+            'subject' => str_repeat('a', 2000).'c',
+            'answer' => [false, \PREG_BACKTRACK_LIMIT_ERROR],
+        ];
+        yield 'at every start' => [
+            'pattern' => '/a+[a-z]*+xz/',
+            'minLength' => 1200,
+            'maxLength' => 1200,
+            'subject' => str_repeat('a', 1198).'xz',
+            'answer' => [0, \PREG_NO_ERROR],
+        ];
     }
 
     /**

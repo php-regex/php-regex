@@ -254,9 +254,9 @@ final class SampleGenerator extends AbstractNodeVisitor
     private const MAX_IDLE_BYTES = 524288;
 
     /**
-     * How many steps the engine may take to check one string, where no
-     * most is asked for, past the draws a sample is owed: each later
-     * draw, and each draw with text around it. They are shared between
+     * How many steps the engine may take to check one string past the
+     * draws a sample is owed, whatever length is asked: each later draw,
+     * and each draw with text around it. They are shared between
      * the starts of the string, each of the n + 1 starts of n bytes taking
      * as many as this over n + 1, and never more than the backtrack limit
      * lets one. About what that limit lets one start take by default: the
@@ -298,8 +298,7 @@ final class SampleGenerator extends AbstractNodeVisitor
      * million steps, each of which may read a run of 60,000 letters again,
      * as "[a-z]{60000}+" does. One string of each sample may take more,
      * under the caller's limits: a long match takes the engine a few steps
-     * for each byte. Where a most is asked for, the starts of a string
-     * share the same steps, each taking as many as these over n + 1.
+     * for each byte.
      */
     private const MAX_START_BYTES = 134217728;
 
@@ -2345,15 +2344,11 @@ final class SampleGenerator extends AbstractNodeVisitor
         // way is to be asked: that pair is owed too, the bytes of the
         // first saying nothing against it. The draws past those owed, and
         // the draws given with text around them, are each checked under a
-        // share of the backtrack limit: of MAX_CHECK_STEPS where no most is
-        // asked, and where one is, of the steps that may read
-        // MAX_START_BYTES, more than the limit for a string of a hundred
-        // bytes. The bytes the starts of a string may read are counted,
-        // whatever is asked.
-        $later = null === $bounds || null === $bounds[1] ? self::MAX_CHECK_STEPS : self::MAX_START_BYTES;
+        // share of the backtrack limit, and the bytes the starts of a string
+        // may read are counted, whatever length is asked.
         $owed = self::MIN_DRAWS;
         for ($attempt = 0; $attempt < self::MAX_DRAWS && (($attempt < $owed && (0 === $this->gaveUp || $this->waysDiffer)) || !$this->spent()); $attempt++) {
-            $steps = $attempt < $owed && (0 === $this->gaveUp || $this->waysDiffer) ? null : $later;
+            $steps = $attempt < $owed && (0 === $this->gaveUp || $this->waysDiffer) ? null : self::MAX_CHECK_STEPS;
             $way = $attempt % 2;
             $shifted = 1 === intdiv($attempt, 2) % 2;
             if (null !== $bounds) {
@@ -2444,7 +2439,7 @@ final class SampleGenerator extends AbstractNodeVisitor
                     // in the second layout. One that does not hold the
                     // length is not the answer: the engine is not asked.
                     $start = 1 === $layout ? 0 : \strlen($padding);
-                    if ((null === $bounds || $this->fits($padded, $bounds)) && true === $this->checked($checked, $padded, 0, $start, $later)->matched) {
+                    if ((null === $bounds || $this->fits($padded, $bounds)) && true === $this->checked($checked, $padded, 0, $start)->matched) {
                         return $padded;
                     }
                 }
