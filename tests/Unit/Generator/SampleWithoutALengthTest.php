@@ -20,6 +20,7 @@ use PHPRegex\Parser\Engine\PcreMatch;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -43,16 +44,16 @@ final class SampleWithoutALengthTest extends TestCase
      * reference in the group it names and a condition, which the engine
      * searches long: at the seed of the first row, a draw of 480,944
      * bytes took two seconds to refuse, and as long again for each of the
-     * nine times it was given with text around it, 18.7 s in all; at the
-     * seed of the second, one of 2,310 bytes took a second and a half.
-     * Asked for two to eight characters, either is refused in a few
-     * hundredths of a second.
+     * nine times it was given with text around it, 18.7 s in all, before
+     * its starts past the first were counted; at the seed of the second,
+     * one of 2,310 bytes took a second and a half. Asked for two to eight
+     * characters, either is refused in a few hundredths of a second.
      */
     private const SLOW_TO_REFUSE = '/(?>[a-zA-Z]{1,40}((?=a-{2}?a_{1,40}?)+\s\Za|\g1{1,40}?|(?(1)aa++\ba|[^a]{3,5}\B)*+\g1(?<!a|bc)){2,}?)/ixuU';
 
     #[Test]
     #[DataProvider('provideSeedsOfASlowRefusal')]
-    public function test_a_refusal_without_a_length_costs_what_one_under_a_most_costs(int $seed): void
+    public function test_a_refusal_without_a_length_costs_what_one_under_a_most_costs(int $seed, string $why): void
     {
         // The engine reads the pattern, and refuses a short subject of the
         // letters it starts with without an error.
@@ -69,7 +70,7 @@ final class SampleWithoutALengthTest extends TestCase
             }
         };
 
-        $this->assertMatchesRegularExpression('/^'.preg_quote(ErrorCode::GenerateNoMatch->value.' No sample matching '.self::SLOW_TO_REFUSE.' was found: the engine gave up checking ', '/').'[1-8] of the samples \(Backtrack limit exhausted\)\.$/', $refusal(0, null));
+        $this->assertMatchesRegularExpression('/^'.preg_quote(ErrorCode::GenerateNoMatch->value.' No sample matching '.self::SLOW_TO_REFUSE.' was found: ', '/').$why.'$/', $refusal(0, null));
 
         $seconds = CpuClock::leastInTurn([
             'most' => static function () use ($refusal): void {
@@ -84,12 +85,18 @@ final class SampleWithoutALengthTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{seed: int}>
+     * @return iterable<string, array{seed: int, why: string}>
      */
     public static function provideSeedsOfASlowRefusal(): iterable
     {
-        yield 'a long draw' => ['seed' => 3];
-        yield 'a short draw the engine searches long' => ['seed' => 15];
+        yield 'a long draw' => [
+            'seed' => 3,
+            'why' => 'the pattern may match nothing, or its assertions ask for more than the samples give\. The other starts of [1-9] of the strings tried were not searched, as they may read more than 1073741824 bytes\.',
+        ];
+        yield 'a short draw the engine searches long' => [
+            'seed' => 15,
+            'why' => 'the engine gave up checking [1-8] of the samples \(Backtrack limit exhausted\)\.',
+        ];
     }
 
     /**
@@ -379,5 +386,211 @@ final class SampleWithoutALengthTest extends TestCase
         }
 
         $this->assertSame(1, preg_match($pattern, str_repeat('a', 300)));
+    }
+
+    /**
+     * The engine counts the steps a start takes, not the characters each
+     * step reads: every start of a run of 40,000 letters reads the rest of
+     * the run in two or three steps, under any share, and one search of
+     * such a string reads 800 million characters. The bytes the starts of
+     * the strings tried may read are counted over the search for one
+     * sample, and a string past them is checked where the sample starts
+     * alone: the message says how many were not searched further.
+     */
+    #[Test]
+    #[DataProvider('provideLengthsReadAgainFromEveryStart')]
+    public function test_the_starts_that_read_a_long_string_again_are_counted(int $minLength, ?int $maxLength, string $asked): void
+    {
+        $pattern = '/a++c(*FAIL)/';
+        $subject = str_repeat('a', 2000).'c';
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), $subject));
+        $this->assertSame(\PREG_NO_ERROR, preg_last_error());
+
+        try {
+            $drawn = (new SampleGenerator(seed: 1))->generate($pattern, $minLength, $maxLength);
+            self::fail(\sprintf('A sample of %d bytes was given for a pattern nothing matches.', \strlen($drawn)));
+        } catch (SampleGenerationException $exception) {
+            $this->assertMatchesRegularExpression('/^'.preg_quote('No sample matching '.$pattern.' and holding '.$asked.' was found: ', '/').'.* The search ended once (\d+) strings were tried, \d+ bytes in all\. The other starts of \1 of the strings tried were not searched, as they may read more than 1073741824 bytes\.$/', $exception->getMessage());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{minLength: int, maxLength: int|null, asked: string}>
+     */
+    public static function provideLengthsReadAgainFromEveryStart(): iterable
+    {
+        yield 'a fewest and no most' => ['minLength' => 40000, 'maxLength' => null, 'asked' => '40000 bytes or more'];
+        yield 'a length' => ['minLength' => 40000, 'maxLength' => 40000, 'asked' => '40000 bytes'];
+    }
+
+    /**
+     * A string whose other starts are not searched is still given with
+     * text around it: the run of 40,000 letters matches where a character
+     * follows it, which the first draw has not.
+     */
+    #[Test]
+    public function test_a_long_string_searched_where_it_starts_alone_is_still_given_with_text_around_it(): void
+    {
+        $pattern = '/a++(?!$)/';
+        $this->assertSame(0, preg_match($pattern, str_repeat('a', 40000)));
+
+        $drawn = (new SampleGenerator(seed: 1))->generate($pattern, 40000);
+
+        $this->assertSame(1, preg_match($pattern, $drawn));
+        $this->assertGreaterThanOrEqual(40000, \strlen($drawn));
+    }
+
+    /**
+     * One start may cost as much: each of the 65,000 steps the doubled
+     * choices of this pattern take reads 6,000 letters again. A string past
+     * the draws a sample is owed is checked where it starts under a limit
+     * counted in the bytes its steps may read, 134,217,728, and once for
+     * one sample under the caller's limits where it needs more: the first
+     * such string is matched, the second given up on.
+     */
+    #[Test]
+    public function test_the_steps_that_read_a_long_run_each_are_counted_for_the_later_strings(): void
+    {
+        $pattern = '/^(?:(?:[ab]|[ab]){16}[ab]{5000,}+d|[ab]{6000,}+c)/';
+        $subject = str_repeat('a', 6016).'c';
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $subject));
+        $this->assertSame([false, \PREG_BACKTRACK_LIMIT_ERROR], self::interpreted($pattern, $subject, intdiv(134217728, \strlen($subject) + 1)));
+
+        $generator = new SampleGenerator(seed: 1);
+        $checked = new \ReflectionMethod(SampleGenerator::class, 'checked');
+        $answers = [];
+        foreach ([1, 2] as $string) {
+            $match = $checked->invoke($generator, $pattern, $subject, 0, 0);
+            $this->assertInstanceOf(PcreMatch::class, $match);
+            $answers[$string] = [$match->matched, $match->pcreError];
+        }
+
+        $this->assertSame([1 => [true, \PREG_NO_ERROR], 2 => [null, \PREG_BACKTRACK_LIMIT_ERROR]], $answers);
+    }
+
+    /**
+     * Asked for a most, the strings past those a sample is owed are given
+     * as many steps where they start: each of the million steps the doubled
+     * choices take here reads 1,000 letters again, and the draws the engine
+     * gave up on were each checked for a million steps, five times what the
+     * same refusal costs with no length.
+     */
+    #[Test]
+    public function test_the_steps_that_read_a_long_run_each_are_counted_under_a_most_too(): void
+    {
+        $pattern = '/^(?:\w|\w){1000}\w{1000}+(?=b)c/';
+        $this->assertSame([false, \PREG_BACKTRACK_LIMIT_ERROR], self::interpreted($pattern, str_repeat('a', 2000).'c', 1_000_000));
+
+        $generator = new SampleGenerator(seed: 1);
+        $refusal = static function (int $minLength, ?int $maxLength) use ($generator, $pattern): string {
+            try {
+                return 'A sample was given: '.$generator->generate($pattern, $minLength, $maxLength);
+            } catch (SampleGenerationException $exception) {
+                return $exception->getMessage();
+            }
+        };
+        $this->assertSame($refusal(0, null), $refusal(2, 2500));
+
+        $seconds = CpuClock::leastInTurn([
+            'most' => static function () use ($refusal): void {
+                $refusal(2, 2500);
+            },
+            'none' => static function () use ($refusal): void {
+                $refusal(0, null);
+            },
+        ]);
+
+        $this->assertLessThan(2.5 * $seconds['none'], $seconds['most']);
+    }
+
+    /**
+     * The interpreter starts an attempt again for each "(*SKIP:NAME)" it
+     * meets whose mark it does not find, and counts the steps of each start
+     * alone: ten choices of two branches start it again 1,024 times, up to
+     * a thousand steps each, and no limit stops it. A refusal took 20 s.
+     * Past the first eight searches of such a pattern, each is given the
+     * steps whose square, for every start of the string, stays under
+     * 1,048,576. Oracle: the interpreter gives up under that limit, and
+     * answers under the default one.
+     */
+    #[Test]
+    #[DataProvider('provideLengthsOfADrawStartedAgain')]
+    public function test_the_attempts_a_skip_to_a_name_starts_again_are_counted(int $minLength, ?int $maxLength, string $asked): void
+    {
+        $pattern = '/(?:\w|\w){10}(*SKIP:n)c(*FAIL)/';
+        $subject = 'abcdefghijc';
+        $this->assertSame([0, \PREG_NO_ERROR], self::interpreted($pattern, $subject, 1_000_000));
+        $this->assertSame([false, \PREG_BACKTRACK_LIMIT_ERROR], self::interpreted($pattern, $subject, (int) sqrt(intdiv(1048576, \strlen($subject) + 1))));
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageMatches('/^'.preg_quote('No sample matching '.$pattern.$asked.' was found: the engine gave up checking ', '/').'[1-8] of the samples \(Backtrack limit exhausted\)\.$/');
+
+        (new SampleGenerator(seed: 1))->generate($pattern, $minLength, $maxLength);
+    }
+
+    /**
+     * @return iterable<string, array{minLength: int, maxLength: int|null, asked: string}>
+     */
+    public static function provideLengthsOfADrawStartedAgain(): iterable
+    {
+        yield 'no length' => ['minLength' => 0, 'maxLength' => null, 'asked' => ''];
+        yield 'a most' => ['minLength' => 2, 'maxLength' => 40, 'asked' => ''];
+    }
+
+    /**
+     * A long sample of such a pattern takes more steps than that limit: it
+     * is checked first where it starts, under the caller's limits, where a
+     * skip starts nothing again.
+     */
+    #[Test]
+    public function test_a_long_sample_of_a_pattern_that_skips_to_a_name_is_given(): void
+    {
+        $pattern = '/(?:ab|cd){1000}(*SKIP:n)e/';
+        $subject = str_repeat('ab', 1000).'e';
+        $this->assertSame([1, \PREG_NO_ERROR], self::interpreted($pattern, $subject, 1_000_000));
+        $this->assertSame([false, \PREG_BACKTRACK_LIMIT_ERROR], self::interpreted($pattern, $subject, (int) sqrt(intdiv(1048576, \strlen($subject) + 1))));
+
+        $this->assertSame(1, preg_match($pattern, (new SampleGenerator(seed: 1))->generate($pattern)));
+        $this->assertSame(1, preg_match($pattern, (new SampleGenerator(seed: 1))->generate($pattern, 2, 2001)));
+    }
+
+    /**
+     * A long sample may match only where the skip is ignored, once the
+     * attempt is started again: the sample ends with "ac" here, after 150
+     * pairs, and the steps each start shares for one string are too few to
+     * read them. The first searches of such a pattern are given more.
+     * Oracle: the first start alone, where a skip starts nothing again,
+     * does not match.
+     */
+    #[Test]
+    public function test_a_long_sample_that_matches_past_an_ignored_skip_is_given(): void
+    {
+        $pattern = '/(?:ab|cd){150}(?:a(*SKIP:n)b(*FAIL)|ac)/';
+        $subject = str_repeat('ab', 150).'ac';
+        $this->assertSame([1, \PREG_NO_ERROR], self::interpreted($pattern, $subject, 1_000_000));
+        $this->assertSame([0, \PREG_NO_ERROR], self::interpreted($pattern.'A', $subject, 1_000_000));
+        $this->assertSame([false, \PREG_BACKTRACK_LIMIT_ERROR], self::interpreted($pattern, $subject, (int) sqrt(intdiv(1048576, \strlen($subject) + 1))));
+
+        foreach (range(1, 10) as $seed) {
+            $this->assertStringEndsWith('ac', (new SampleGenerator(seed: $seed))->generate($pattern), 'Seed '.$seed);
+        }
+    }
+
+    /**
+     * What the interpreter answers under a backtrack limit, put back
+     * before anything is asserted.
+     *
+     * @return array{0: int|false, 1: int}
+     */
+    private static function interpreted(string $pattern, string $subject, int $backtrackLimit): array
+    {
+        $limit = \ini_get('pcre.backtrack_limit');
+        ini_set('pcre.backtrack_limit', (string) $backtrackLimit);
+
+        try {
+            return [@preg_match(PcreInterpreter::pattern($pattern), $subject), preg_last_error()];
+        } finally {
+            ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
+        }
     }
 }
