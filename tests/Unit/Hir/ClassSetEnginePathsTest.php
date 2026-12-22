@@ -277,7 +277,9 @@ final class ClassSetEnginePathsTest extends TestCase
                 $matched = array_values(array_filter($asked, static fn (int $codePoint): bool => 1 === preg_match('/^'.$written.'$/u', mb_chr($codePoint, 'UTF-8'))));
                 foreach (['i', 'ir'] as $modifiers) {
                     $label = \sprintf('%s under %s on PCRE2 %s', json_encode($atom), $modifiers, $target->pcreVersion);
-                    if ($runningReads === $target->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters) && ('i' === $modifiers || PcreTarget::runtime()->supports(PcreFeature::CaselessRestrictModifier))) {
+                    // PCRE2 before 10.40 refuses a name spelled loosely.
+                    $readsName = !str_starts_with($atom, '\p{ ') || PcreTarget::runtime()->supports(PcreFeature::LoosePropertyNames);
+                    if ($readsName && ('i' === $modifiers || PcreTarget::runtime()->supports(PcreFeature::CaselessRestrictModifier)) && $runningReads === $target->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters)) {
                         $this->assertSame($matched, array_values(array_filter($asked, static fn (int $codePoint): bool => 1 === preg_match('/^(?'.$modifiers.')'.$atom.'$/u', mb_chr($codePoint, 'UTF-8')))), 'Oracle: '.$label);
                     }
 
@@ -285,6 +287,12 @@ final class ClassSetEnginePathsTest extends TestCase
                     if ('ir' === $modifiers && !$knownUnderRestrict) {
                         $this->assertNull($set, $label);
 
+                        continue;
+                    }
+
+                    // The set is read from the running engine: it is not
+                    // known where that engine refuses the name.
+                    if (null === $set && !$readsName) {
                         continue;
                     }
 

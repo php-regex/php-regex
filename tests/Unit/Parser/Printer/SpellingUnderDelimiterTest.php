@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Parser\Printer;
 use PHPRegex\Parser\Printer\PatternFormatter;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -28,12 +29,16 @@ use PHPUnit\Framework\TestCase;
  */
 final class SpellingUnderDelimiterTest extends TestCase
 {
+    use PcreGates;
+
     private const SUBJECTS = ['', 'a', 'aa', 'ab', 'ac', 'bc', 'aab', 'abc', 'cab'];
 
     #[Test]
     #[DataProvider('provideSpellings')]
     public function test_every_printer_writes_a_spelling_the_delimiter_does_not_end(string $pattern, string $library, string $normalized): void
     {
+        $this->requiresPhpReading($pattern);
+
         // Oracle: the pattern compiles under its delimiter, the library's
         // usual spelling does not.
         $this->assertNotFalse(@preg_match($pattern, ''), $pattern);

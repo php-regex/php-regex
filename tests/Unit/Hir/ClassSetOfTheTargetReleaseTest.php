@@ -64,8 +64,10 @@ final class ClassSetOfTheTargetReleaseTest extends TestCase
     {
         $target = new PcreTarget(\PHP_VERSION_ID, $pcre);
         // Oracle: the running engine, where it reads the class as the
-        // row's release does.
-        if (PcreTarget::runtime()->supports($feature) === $target->supports($feature)) {
+        // row's release does; PCRE2 before 10.40 refuses a name spelled
+        // loosely.
+        $runtime = PcreTarget::runtime();
+        if ($runtime->supports($feature) === $target->supports($feature) && ($runtime->supports(PcreFeature::LoosePropertyNames) || !str_contains($pattern, '\p{ '))) {
             $this->assertSame($matched, self::taken($asked, static fn (int $codePoint): bool => 1 === preg_match($pattern, mb_chr($codePoint, 'UTF-8'))), 'Oracle: '.$pattern);
         }
 
