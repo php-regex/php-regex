@@ -55,7 +55,10 @@ CHANGELOG
    `[:lower:]` in `/(*UCP)(?aW)[[:lower:]\w]/`, which alone matches `é`, nor
    `A` in `/[[:^lower:]A]/i`. It reports what it did where the element adds
    no character, but in a class that the target's PCRE2, before 10.45,
-   misreads, as `/[[:print:]\s\n]/u` up to 10.42.
+   misreads, as `/[[:print:]\s\n]/u` up to 10.42. Its hint says to escape
+   the sign the removal would turn into syntax: without `0-9`,
+   `/[+0-9-.\d]/` became `/[+-.\d]/`, which matches a comma, and
+   `/[\d0-9-.]/` became `/[\d-.]/`, which PCRE2 refuses.
  * `regex.lint.charclass.redundant` no longer reports `/[ii]/iu` for a
    target whose locale gives `i` no capital, as glibc's `tr_TR.UTF-8`: the
    class matches `I` there and `/[i]/iu` does not.

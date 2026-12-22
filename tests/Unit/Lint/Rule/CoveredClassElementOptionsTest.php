@@ -187,6 +187,74 @@ final class CoveredClassElementOptionsTest extends TestCase
     }
 
     /**
+     * Without the element, a bare "-" after it joins what stands before to
+     * what follows, and a bare "^" after the first one negates the class:
+     * the hint says to escape it.
+     *
+     * @param string $removed the pattern without the element alone
+     * @param string $escaped the pattern as the hint leaves it
+     */
+    #[Test]
+    #[DataProvider('provideElementsBeforeASign')]
+    public function test_the_hint_says_to_escape_the_sign_a_removal_would_turn_into_syntax(string $pattern, string $removed, string $escaped, string $hint): void
+    {
+        $matched = self::matched($pattern);
+        $this->assertNotSame($matched, self::matched($removed), 'Oracle: without the element alone, the class reads otherwise.');
+        $this->assertSame($matched, self::matched($escaped), 'Oracle: with the sign escaped, it reads the same.');
+
+        $this->assertSame([$hint], array_column(self::violations($pattern), 'hint'));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, removed: string, escaped: string, hint: string}>
+     */
+    public static function provideElementsBeforeASign(): iterable
+    {
+        yield 'a hyphen after a shorthand, which PCRE2 refuses' => ['pattern' => '/[\d0-9-.]/', 'removed' => '/[\d-.]/', 'escaped' => '/[\d\-.]/', 'hint' => 'Remove "0-9" and escape the "-" after it: the class matches the same characters.'];
+        yield 'a hyphen after a character, a range' => ['pattern' => '/[+0-9-.\d]/', 'removed' => '/[+-.\d]/', 'escaped' => '/[+\-.\d]/', 'hint' => 'Remove "0-9" and escape the "-" after it: the class matches the same characters.'];
+        yield 'a range that starts at a hyphen' => ['pattern' => '/[\d0-9--.]/', 'removed' => '/[\d--.]/', 'escaped' => '/[\d\--.]/', 'hint' => 'Remove "0-9" and escape the "-" after it: the class matches the same characters.'];
+        yield 'a caret after the first element' => ['pattern' => '/[a^[:lower:]]/', 'removed' => '/[^[:lower:]]/', 'escaped' => '/[\^[:lower:]]/', 'hint' => 'Remove "a" and escape the "^" after it: the class matches the same characters.'];
+    }
+
+    #[Test]
+    public function test_the_caret_the_class_starts_with_once_two_elements_go_is_escaped(): void
+    {
+        $this->assertNotSame(self::matched('/[a0-9^\w]/'), self::matched('/[^\w]/'), 'Oracle: without both, the class is negated.');
+        $this->assertSame(self::matched('/[a0-9^\w]/'), self::matched('/[\^\w]/'), 'Oracle: with the caret escaped, it reads the same.');
+
+        $this->assertSame([
+            'Remove "a": the class matches the same characters without it.',
+            'Remove "0-9" and escape the "^" after it: the class matches the same characters.',
+        ], array_column(self::violations('/[a0-9^\w]/'), 'hint'));
+    }
+
+    /**
+     * Where the sign stays a character of its own, the element alone goes.
+     */
+    #[Test]
+    #[DataProvider('provideElementsBeforeASignThatStays')]
+    public function test_the_hint_leaves_a_sign_that_stays_a_character_alone(string $pattern, string $removed, string $hint): void
+    {
+        $this->assertSame(self::matched($pattern), self::matched($removed), 'Oracle: without the element, the class reads the same.');
+
+        $this->assertSame([$hint], array_column(self::violations($pattern), 'hint'));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, removed: string, hint: string}>
+     */
+    public static function provideElementsBeforeASignThatStays(): iterable
+    {
+        yield 'a hyphen that ends the class' => ['pattern' => '/[\d0-9-]/', 'removed' => '/[\d-]/', 'hint' => 'Remove "0-9": the class matches the same characters without it.'];
+        yield 'a hyphen the class then starts with' => ['pattern' => '/[0-9-.\d]/', 'removed' => '/[-.\d]/', 'hint' => 'Remove "0-9": the class matches the same characters without it.'];
+        yield 'a hyphen a negated class then starts with' => ['pattern' => '/[^0-9-.\d]/', 'removed' => '/[^-.\d]/', 'hint' => 'Remove "0-9": the class matches the same characters without it.'];
+        yield 'an escaped hyphen' => ['pattern' => '/[\d0-9\-.]/', 'removed' => '/[\d\-.]/', 'hint' => 'Remove "0-9": the class matches the same characters without it.'];
+        yield 'a caret after another element' => ['pattern' => '/[\da^[:lower:]]/', 'removed' => '/[\d^[:lower:]]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];
+        yield 'a caret in a negated class' => ['pattern' => '/[^a^[:lower:]]/', 'removed' => '/[^^[:lower:]]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];
+        yield 'an escaped caret' => ['pattern' => '/[a\^[:lower:]]/', 'removed' => '/[\^[:lower:]]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];
+    }
+
+    /**
      * Every pair of members, under each option: without the element a
      * finding names, the class matches the same characters.
      */
@@ -261,7 +329,7 @@ final class CoveredClassElementOptionsTest extends TestCase
 
         $matched = [];
         foreach (['', '(*NO_JIT)'] as $engine) {
-            $matched[] = false === preg_match_all('/'.$engine.substr($pattern, 1), $text, $characters) ? false : $characters[0];
+            $matched[] = false === @preg_match_all('/'.$engine.substr($pattern, 1), $text, $characters) ? false : $characters[0];
         }
 
         return $matched;

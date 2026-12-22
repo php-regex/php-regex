@@ -109,7 +109,7 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
             }
         }
 
-        return [] === $picked ? [] : $this->violations($entries, $picked, $context);
+        return [] === $picked ? [] : $this->violations($node, $entries, $picked, $context);
     }
 
     /**
@@ -123,7 +123,7 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
      *
      * @return list<RuleViolation>
      */
-    private function violations(array $entries, array $picked, LintContext $context): array
+    private function violations(CharClassNode $class, array $entries, array $picked, LintContext $context): array
     {
         $sets = new ClassMemberSets($context);
         if (!$sets->areReadApart(array_column($entries, 'node'))) {
@@ -169,8 +169,21 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
 
         $violations = [];
         ksort($removed);
+        // Whether each element so far goes, so that the next one kept
+        // starts the class.
+        $startsTheClass = !$class->isNegated;
         foreach ($removed as $index => $set) {
-            $violations[] = $this->violation($entries[$index]['node'], $set, $kept, $context);
+            $startsTheClass = $startsTheClass && \count($violations) === $index;
+            $next = isset($entries[$index + 1]) && !isset($removed[$index + 1]) ? SourceQuote::of($entries[$index + 1]['node'], $context) : '';
+            $sign = match (true) {
+                // A bare hyphen joins what stands before it to what
+                // follows, "[+0-9-.\d]" becoming "[+-.\d]".
+                str_starts_with($next, '-') && $index > 0 && ('-' !== $next || isset($entries[$index + 2])) => '-',
+                // A bare caret negates the class it starts.
+                str_starts_with($next, '^') && $startsTheClass => '^',
+                default => null,
+            };
+            $violations[] = $this->violation($entries[$index]['node'], $set, $kept, $sign, $context);
         }
 
         return $violations;
@@ -178,8 +191,9 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
 
     /**
      * @param list<array{node: NodeInterface, set: CharSet}> $kept the other elements the class keeps
+     * @param string|null                                    $sign the sign after the element that turns into syntax without it
      */
-    private function violation(NodeInterface $element, CharSet $set, array $kept, LintContext $context): RuleViolation
+    private function violation(NodeInterface $element, CharSet $set, array $kept, ?string $sign, LintContext $context): RuleViolation
     {
         $quote = SourceQuote::of($element, $context);
         $covering = [];
@@ -218,7 +232,9 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
             \sprintf('Character class element "%s"', $quote),
             $element->getStartPosition(),
             \sprintf(' is covered by %s.', $list),
-            \sprintf('Remove "%s": the class matches the same characters without it.', $quote),
+            null === $sign
+                ? \sprintf('Remove "%s": the class matches the same characters without it.', $quote)
+                : \sprintf('Remove "%s" and escape the "%s" after it: the class matches the same characters.', $quote, $sign),
             end: $element->getEndPosition(),
         );
     }
