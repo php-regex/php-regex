@@ -1031,6 +1031,25 @@ final class ForkedWorkerPoolTest extends TestCase
     }
 
     /**
+     * A PHP without posix cannot send itself the signal: the run ends its
+     * workers and throws, and the caller decides how the process ends.
+     */
+    #[Test]
+    #[RequiresFunction('pcntl_fork')]
+    #[RequiresFunction('posix_kill')]
+    public function test_a_signal_on_a_php_without_posix_stops_the_run_with_an_exception(): void
+    {
+        [$stdout, $status] = $this->runSignalledPool(<<<'PHP_WRAP'
+            function function_exists(string $function): bool { return !\str_starts_with($function, 'posix_') && \function_exists($function); }
+            function unlink(string $path): bool { if (\str_contains($path, 'regex-lint-')) { \posix_kill(\getmypid(), \SIGINT); \usleep(1); } return \unlink($path); }
+            PHP_WRAP);
+
+        $this->assertSame([], $this->tempFiles(), 'A payload file was left behind.');
+        $this->assertSame('The run was stopped by signal 2.', $stdout);
+        $this->assertFalse($status['signaled'], 'The library ended the process.');
+    }
+
+    /**
      * Ctrl-C and a closed terminal reach the workers too, the whole process
      * group: a worker between the creation of its payload file and the
      * message that names it holds the signal, as it holds SIGTERM. It died
@@ -2043,7 +2062,8 @@ final class ForkedWorkerPoolTest extends TestCase
      * Runs a pool of two workers on two items in a process of its own,
      * where $override, a function of the namespace of the pool, stands for
      * the one of PHP: it sends a signal at the moment the test is about.
-     * The process prints the results once the run is over.
+     * The process prints the results once the run is over, or the message
+     * of the exception that stopped it.
      *
      * @return array{string, array{signaled: bool, termsig: int}} the standard output, and how the process ended
      */
@@ -2055,15 +2075,19 @@ final class ForkedWorkerPoolTest extends TestCase
             }
             namespace {
                 require %s;
-                echo implode(',', (new PHPRegex\Linter\Parallel\ForkedWorkerPool(chunkFactor: 1, maxChunkSize: 1))->run(
-                    [1, 2],
-                    2,
-                    static fn (array $chunk, Closure $done): array => $chunk,
-                    null,
-                    'Parallel analysis failed',
-                    [],
-                    static fn (int $item): string => 'file'.$item.'.php',
-                ));
+                try {
+                    echo implode(',', (new PHPRegex\Linter\Parallel\ForkedWorkerPool(chunkFactor: 1, maxChunkSize: 1))->run(
+                        [1, 2],
+                        2,
+                        static fn (array $chunk, Closure $done): array => $chunk,
+                        null,
+                        'Parallel analysis failed',
+                        [],
+                        static fn (int $item): string => 'file'.$item.'.php',
+                    ));
+                } catch (PHPRegex\Linter\Exception\LintException $exception) {
+                    echo $exception->getMessage();
+                }
             }
             PHP_WRAP, $override, var_export($this->autoload(), true));
 

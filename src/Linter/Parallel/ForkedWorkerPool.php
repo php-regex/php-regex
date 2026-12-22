@@ -16,6 +16,7 @@ namespace PHPRegex\Linter\Parallel;
 use PHPRegex\Linter\Exception\LintException;
 use PHPRegex\Linter\LintProgress;
 use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Text\Ascii;
 
 /**
  * Shares the linter's work out between long-lived forked workers.
@@ -809,20 +810,22 @@ final class ForkedWorkerPool
 
     /**
      * The handler the process had takes the signal that ended the run: the
-     * default one ends the process with it, as it would have.
+     * default one ends the process with it, as it would have, and the exit
+     * status says which.
      *
-     * @throws LintException the handler of the host returned
+     * @throws LintException the handler of the host returned, or PHP has no posix to send the signal with
      */
     private static function endOn(int $signal, callable|int $handler): never
     {
         if (\is_callable($handler)) {
             $handler($signal);
-
-            throw new LintException(\sprintf('The run was stopped by signal %d.', $signal));
+        } elseif (function_exists('posix_kill') && function_exists('posix_getpid')) {
+            // Ends the process: a test reaches it in a process of its own.
+            pcntl_signal($signal, \SIG_DFL);
+            posix_kill(posix_getpid(), $signal);
         }
 
-        // Ends the process: a test reaches it in a process of its own.
-        self::dieOf($signal);
+        throw new LintException(\sprintf('The run was stopped by signal %d.', $signal));
     }
 
     /**
@@ -843,22 +846,6 @@ final class ForkedWorkerPool
         }
 
         pcntl_sigprocmask(\SIG_SETMASK, array_diff($mask, [\SIGTERM]));
-    }
-
-    /**
-     * Ends the process of the signal, as the default handler ends it: the
-     * exit status says which.
-     */
-    private static function dieOf(int $signal): never
-    {
-        // Unreachable from a test in the test process, which these lines
-        // end: a test runs them in a process of its own.
-        pcntl_signal($signal, \SIG_DFL);
-        if (function_exists('posix_kill') && function_exists('posix_getpid')) {
-            posix_kill(posix_getpid(), $signal);
-        }
-
-        exit(128 + $signal);
     }
 
     private function close(int $worker): void
@@ -956,7 +943,7 @@ final class ForkedWorkerPool
 
         // A worker writes nothing on the standard output, its parent's
         // report: an error PHP displays goes to the error output.
-        $display = \function_exists('ini_get') ? strtolower((string) ini_get('display_errors')) : '';
+        $display = \function_exists('ini_get') ? Ascii::lower((string) ini_get('display_errors')) : '';
         if (!\in_array($display, ['', '0', 'off', 'stderr'], true) && \function_exists('ini_set')) {
             @ini_set('display_errors', 'stderr');
         }

@@ -33,7 +33,8 @@ CHANGELOG
    their results in the temp directory (`regex-lint-*` files, several
    megabytes each on a large project). So does a run stopped by `SIGINT`
    (Ctrl-C), `SIGTERM` or `SIGHUP`: it ends its workers, then dies of the
-   signal, with the exit status the signal gives.
+   signal, with the exit status the signal gives, or fails where PHP has no
+   `posix` extension.
  * A signal handler a PHP script sets before it lints with several workers
    runs once, in that script: Ctrl-C reached the workers too, and each of
    them ran it once more.

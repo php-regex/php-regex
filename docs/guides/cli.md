@@ -2865,7 +2865,8 @@ PHP's `memory_limit`, ends its workers on its way out and removes the
 results they handed over (`regex-lint-*` files in the temp directory). So
 does one stopped by `SIGINT` (Ctrl-C), `SIGTERM` or `SIGHUP`: it ends its
 workers first, then dies of the signal, with the exit status the signal
-gives (130, 143, 129 in a shell). A signal the process ignores stays
+gives (130, 143, 129 in a shell); on a PHP without the `posix` extension it
+fails with exit code 1 and names the signal. A signal the process ignores stays
 ignored: `nohup` ignores `SIGHUP` for the command it runs, and a shell
 script `SIGINT` for one it runs in the background.
 
