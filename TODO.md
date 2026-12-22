@@ -9,6 +9,12 @@
 - **The language server offers "Add /u flag" where an option of `a`
   restricts the shorthand**: `/u` alone does not lift it
   (`CodeActionHandler`, found on #545).
+- **`regex.lint.flag.redundant` misreads the options of `a`**: it calls
+  `(?aW)` redundant in `/(?aD)(?aW)\d\w/u`, though `1é` matches without it
+  and not with it, and `-aW` in `(?a-aW)`. `regex.lint.overlap.charset`
+  reads `/(?a)(?aW)(?:\d|\x{663})+x/u` as overlapping, where `\d` keeps to
+  ASCII. `NodePredicates::applyInlineFlags()` holds `a` and its letters
+  apart (PCRE2 10.50).
 - **A class under `(*TURKISH_CASING)` and `r` is left unread**
   (`ClassSetProvider::membersUnderRestrict()`): `/(*TURKISH_CASING)(?r)(?![i])I/iu`
   and `(?=[^i])I`, which match nothing, are not reported impossible. Under
