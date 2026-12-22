@@ -14,9 +14,11 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\CharClassSets;
+use PHPRegex\Linter\Rule\Support\ClassMemberSets;
 use PHPRegex\Linter\Rule\Support\CodePoints;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Analysis\ByteCharSet;
+use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\NodeInterface;
@@ -25,8 +27,8 @@ use PHPRegex\Parser\Node\RangeNode;
 
 /**
  * Detects character-class elements whose matches are fully covered by the
- * other elements of the same class, each named with the elements that
- * cover it.
+ * other elements of the same class, as PCRE reads them under the options
+ * in force there, each named with the elements that cover it.
  *
  * A character written twice, a range that holds another and two ranges
  * that overlap are left to the redundant-elements rule, which names the
@@ -88,33 +90,80 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
         $heldByCharacters = [];
         foreach ($entries as $entry) {
             if (null !== $entry['set']) {
-                self::hold($held, $entry['set'], 1);
+                self::hold($held, $entry['set']->ranges(), 1);
                 if (null !== $entry['codePoints']) {
-                    self::hold($heldByCharacters, $entry['set'], 1);
+                    self::hold($heldByCharacters, $entry['set']->ranges(), 1);
                 }
             }
+        }
+
+        // The ASCII sets pick the elements the others seem to cover, at no
+        // cost: most classes hold none.
+        $picked = [];
+        foreach ([...$characters, ...$others] as $index) {
+            $set = $entries[$index]['set'];
+            if (null !== $set && self::isReadWhole($entries[$index]['node'], $unicodeMode)
+                && self::isHeldTwice($held, $set->ranges()) && !self::isLeftToTheRedundantRule($index, $entries, $heldByCharacters)
+            ) {
+                $picked[] = $index;
+            }
+        }
+
+        return [] === $picked ? [] : $this->violations($entries, $picked, $context);
+    }
+
+    /**
+     * The findings among the picked elements: those the others cover as
+     * PCRE reads them under the options in force. Under i and u "a" matches
+     * "A", which "[:lower:]" leaves out, and "(?aW)" keeps "\w" to ASCII
+     * beside a "[:lower:]" that is not.
+     *
+     * @param array<int, array{node: NodeInterface, set: ByteCharSet|null, codePoints: array{int, int}|null}> $entries
+     * @param non-empty-list<int>                                                                             $picked  characters and ranges first
+     *
+     * @return list<RuleViolation>
+     */
+    private function violations(array $entries, array $picked, LintContext $context): array
+    {
+        $sets = new ClassMemberSets($context);
+        if (!$sets->areReadApart(array_column($entries, 'node'))) {
+            return [];
+        }
+
+        $matched = [];
+        foreach ($picked as $index) {
+            $set = $sets->of($entries[$index]['node'], $entries[$index]['codePoints']);
+            if (null !== $set) {
+                $matched[$index] = $set;
+            }
+        }
+
+        // The other elements matter at the characters of these alone.
+        $asked = CharSet::fromRanges(array_merge([], ...array_map(static fn (CharSet $set): array => $set->ranges, array_values($matched))));
+        $among = [];
+        $held = [];
+        foreach ($entries as $index => $entry) {
+            $among[$index] = $matched[$index] ?? (null === $entry['codePoints']
+                ? $sets->of($entry['node'], null)?->intersect($asked)
+                : $sets->ofWrittenAmong($entry['codePoints'], $asked));
+            self::hold($held, $among[$index]->ranges ?? [], 1);
         }
 
         // Of a range and a shorthand that match alike, the range goes. Each
         // element goes when the ones still there cover it, so the class
         // without all of them matches the same.
         $removed = [];
-        foreach ([...$characters, ...$others] as $index) {
-            $set = $entries[$index]['set'];
-            if (null === $set || !self::isReadWhole($entries[$index]['node'], $unicodeMode)) {
-                continue;
-            }
-
-            if (self::isHeldTwice($held, $set) && !self::isLeftToTheRedundantRule($index, $entries, $heldByCharacters)) {
+        foreach ($matched as $index => $set) {
+            if (self::isHeldTwice($held, $set->ranges)) {
                 $removed[$index] = $set;
-                self::hold($held, $set, -1);
+                self::hold($held, $set->ranges, -1);
             }
         }
 
         $kept = [];
-        foreach ($entries as $j => $entry) {
-            if (!isset($removed[$j]) && null !== $entry['set']) {
-                $kept[] = ['node' => $entry['node'], 'set' => $entry['set']];
+        foreach ($entries as $index => $entry) {
+            if (!isset($removed[$index]) && null !== $among[$index]) {
+                $kept[] = ['node' => $entry['node'], 'set' => $among[$index]];
             }
         }
 
@@ -128,20 +177,21 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
     }
 
     /**
-     * @param list<array{node: NodeInterface, set: ByteCharSet}> $kept the other elements the class keeps
+     * @param list<array{node: NodeInterface, set: CharSet}> $kept the other elements the class keeps
      */
-    private function violation(NodeInterface $element, ByteCharSet $set, array $kept, LintContext $context): RuleViolation
+    private function violation(NodeInterface $element, CharSet $set, array $kept, LintContext $context): RuleViolation
     {
         $quote = SourceQuote::of($element, $context);
         $covering = [];
         foreach ($kept as $other) {
-            if (CharClassSets::isSubset($set, $other['set'])) {
+            $shared = $set->intersect($other['set']);
+            if ($shared->ranges === $set->ranges) {
                 $covering = [SourceQuote::of($other['node'], $context)];
 
                 break;
             }
 
-            if ($set->intersects($other['set'])) {
+            if (!$shared->isEmpty()) {
                 $covering[] = SourceQuote::of($other['node'], $context);
             }
         }
@@ -189,7 +239,7 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
             return false;
         }
 
-        if (self::isHeldTwice($heldByCharacters, $set)) {
+        if (self::isHeldTwice($heldByCharacters, $set->ranges())) {
             return true;
         }
 
@@ -216,11 +266,9 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
     }
 
     /**
-     * Whether the set the rule reads for the element is all it matches, so
-     * that the others covering that set cover the element: the sets hold
-     * ASCII only, and leave out what a negated shorthand or POSIX class
-     * matches past it, and under u what Unicode adds to "\s" and to every
-     * POSIX class but "[:xdigit:]".
+     * Whether the rule reads the element from its ASCII set: not a negated
+     * shorthand or POSIX class, which matches past ASCII, nor under u a
+     * shorthand or a POSIX class but "[:xdigit:]", which Unicode widens.
      */
     private static function isReadWhole(NodeInterface $element, bool $unicodeMode): bool
     {
@@ -236,29 +284,31 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
     }
 
     /**
-     * Adds $count to the number of elements holding each byte of the set.
+     * Adds $count to the number of elements holding each character of a set.
      *
-     * @param array<int, int> $held
+     * @param array<int, int>        $held
+     * @param array<array{int, int}> $ranges the set's
      */
-    private static function hold(array &$held, ByteCharSet $set, int $count): void
+    private static function hold(array &$held, array $ranges, int $count): void
     {
-        foreach ($set->ranges() as [$first, $last]) {
-            for ($byte = $first; $byte <= $last; $byte++) {
-                $held[$byte] = ($held[$byte] ?? 0) + $count;
+        foreach ($ranges as [$first, $last]) {
+            for ($character = $first; $character <= $last; $character++) {
+                $held[$character] = ($held[$character] ?? 0) + $count;
             }
         }
     }
 
     /**
-     * Whether two elements or more hold each byte of the set.
+     * Whether two elements or more hold each character of a set.
      *
-     * @param array<int, int> $held
+     * @param array<int, int>        $held
+     * @param array<array{int, int}> $ranges the set's
      */
-    private static function isHeldTwice(array $held, ByteCharSet $set): bool
+    private static function isHeldTwice(array $held, array $ranges): bool
     {
-        foreach ($set->ranges() as [$first, $last]) {
-            for ($byte = $first; $byte <= $last; $byte++) {
-                if (($held[$byte] ?? 0) < 2) {
+        foreach ($ranges as [$first, $last]) {
+            for ($character = $first; $character <= $last; $character++) {
+                if (($held[$character] ?? 0) < 2) {
                     return false;
                 }
             }

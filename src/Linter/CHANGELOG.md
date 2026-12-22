@@ -47,6 +47,15 @@ CHANGELOG
    letter and every option of `a`, in `(?i-i:...)` too. In
    `/(?x)(?xx-x)a b/`, where `-x` has an `x` to turn off, `xx` alone is
    reported. A letter written twice in a group gets one finding, not two.
+ * `regex.lint.charclass.duplicateChars` compares the elements of a class as
+   PCRE2 reads them there, under `i`, `u`, `(*UCP)`, `r`, the options of `a`
+   and the target's locale, where it read their ASCII whatever the options:
+   it no longer reports `a` in `/[[:lower:]a]/iu`, which alone matches `A`,
+   `k` in `/(?a)[k[:alpha:]]/iu`, which alone matches the Kelvin sign,
+   `[:lower:]` in `/(*UCP)(?aW)[[:lower:]\w]/`, which alone matches `é`, nor
+   `A` in `/[[:^lower:]A]/i`. It reports what it did where the element adds
+   no character, but in a class that the target's PCRE2, before 10.45,
+   misreads, as `/[[:print:]\s\n]/u` up to 10.42.
  * `preg_match()` given an offset other than the literal `0` or a negative
    literal, which counts from the end, or one a spread may hold, names the
    search it runs, `PregFunctions::OFFSET_CALL`, in both extraction

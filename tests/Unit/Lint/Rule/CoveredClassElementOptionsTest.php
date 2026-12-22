@@ -1,0 +1,296 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Lint\Rule;
+
+use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\Rule\DuplicateCharClassElementsRule;
+use PHPRegex\Linter\Rule\RedundantCharClassRule;
+use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Toolkit\Regex;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * An element of a class is covered by the others under the options in force
+ * there: "i" gives "a" the "A" that [:lower:] leaves out under u, and the
+ * options of "a" keep a shorthand or a POSIX class to ASCII. What a finding
+ * says to remove adds no character to what the class matches.
+ */
+final class CoveredClassElementOptionsTest extends TestCase
+{
+    use PcreGates;
+
+    /**
+     * Every kind of member the two rules read, and those that may cover
+     * one.
+     */
+    private const MEMBERS = [
+        'a', 'K', 's', '_', '5', '\t', '\xE9', 'a-z', 'A-F', '0-9', 'A-z', '\x00-\x7f',
+        '\d', '\D', '\s', '\S', '\w', '\W', '\h',
+        '[:lower:]', '[:upper:]', '[:alpha:]', '[:digit:]', '[:xdigit:]', '[:space:]', '[:word:]', '[:^lower:]', '[:^alpha:]',
+        '\p{L}', '\p{Lu}', '\P{Lu}',
+    ];
+
+    /**
+     * @param string $without the pattern without the element the ASCII of the others covers
+     * @param string $subject what the element alone matches
+     */
+    #[Test]
+    #[DataProvider('provideElementsThatAddACharacter')]
+    public function test_an_element_that_adds_a_character_under_the_options_is_not_covered(string $pattern, string $without, string $subject, bool $later = false): void
+    {
+        if ($later) {
+            $this->requiresPcre2('10.43', 'What the row reads');
+        }
+
+        $this->assertSame([1, 1], self::engines($pattern, $subject), 'Oracle: the class matches the subject.');
+        $this->assertSame([0, 0], self::engines($without, $subject), 'Oracle: it does not without the element.');
+
+        $this->assertSame([], array_column(self::violations($pattern), 'message'));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, subject: string, later?: bool}>
+     */
+    public static function provideElementsThatAddACharacter(): iterable
+    {
+        yield 'a small letter beside [:lower:], under i and u' => ['pattern' => '/[[:lower:]a]/iu', 'without' => '/[[:lower:]]/iu', 'subject' => 'A'];
+        yield 'a capital beside [:upper:], under i and u' => ['pattern' => '/[A[:upper:]]/iu', 'without' => '/[[:upper:]]/iu', 'subject' => 'a'];
+        yield 'a range beside [:lower:], under i and u' => ['pattern' => '/[[:lower:]a-f]/iu', 'without' => '/[[:lower:]]/iu', 'subject' => 'F'];
+        yield 'a small letter beside [:lower:], under i and UCP' => ['pattern' => '/(*UCP)[[:lower:]a]/i', 'without' => '/(*UCP)[[:lower:]]/i', 'subject' => 'A'];
+        yield 'a capital beside [:^lower:], under i' => ['pattern' => '/[[:^lower:]A]/i', 'without' => '/[[:^lower:]]/i', 'subject' => 'A'];
+        yield 'a small letter beside [:^upper:], under i' => ['pattern' => '/[[:^upper:]a]/i', 'without' => '/[[:^upper:]]/i', 'subject' => 'a'];
+        yield 'an inline i' => ['pattern' => '/(?i)[[:^lower:]A]/', 'without' => '/(?i)[[:^lower:]]/', 'subject' => 'a'];
+        yield 'k beside [:alpha:] kept to ASCII, under i and u' => ['pattern' => '/(?a)[k[:alpha:]]/iu', 'without' => '/(?a)[[:alpha:]]/iu', 'subject' => "\u{212A}", 'later' => true];
+        yield 'a range beside [:alpha:] kept to ASCII, under i and u' => ['pattern' => '/(?aP)[a-z[:alpha:]]/iu', 'without' => '/(?aP)[[:alpha:]]/iu', 'subject' => "\u{17F}", 'later' => true];
+        // From PCRE2 10.43, [:xdigit:] takes the wide digits under u.
+        yield '[:xdigit:] beside the ASCII range, under u' => ['pattern' => '/[[:xdigit:]\x00-\x7f]/u', 'without' => '/[\x00-\x7f]/u', 'subject' => "\u{FF11}", 'later' => true];
+        yield '[:lower:] beside \w kept to ASCII, under UCP' => ['pattern' => '/(*UCP)(?aW)[[:lower:]\w]/', 'without' => '/(*UCP)(?aW)[\w]/', 'subject' => "\xE9", 'later' => true];
+    }
+
+    /**
+     * The same options, where they leave the element covered.
+     *
+     * @param string $without the pattern without the element
+     */
+    #[Test]
+    #[DataProvider('provideElementsStillCovered')]
+    public function test_an_element_the_others_cover_under_the_options_is_reported(string $pattern, string $without, string $message, bool $later = false): void
+    {
+        if ($later) {
+            $this->requiresPcre2('10.43', 'What the row reads');
+        }
+
+        $this->assertSame(self::matched($without), self::matched($pattern), 'Oracle: the element adds no character.');
+
+        $this->assertSame([$message], array_column(self::violations($pattern), 'message'));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, message: string, later?: bool}>
+     */
+    public static function provideElementsStillCovered(): iterable
+    {
+        yield 'a letter beside [:alpha:], under i and u' => ['pattern' => '/[[:alpha:]a]/iu', 'without' => '/[[:alpha:]]/iu', 'message' => 'Character class element "a" at offset 10 is covered by "[:alpha:]".'];
+        yield 'k beside [:alpha:], under i and u' => ['pattern' => '/[[:alpha:]k]/iu', 'without' => '/[[:alpha:]]/iu', 'message' => 'Character class element "k" at offset 10 is covered by "[:alpha:]".'];
+        yield 'a small letter beside [:lower:], under i' => ['pattern' => '/[[:lower:]a]/i', 'without' => '/[[:lower:]]/i', 'message' => 'Character class element "a" at offset 10 is covered by "[:lower:]".'];
+        yield 'a small letter beside [:lower:], under u' => ['pattern' => '/[[:lower:]a]/u', 'without' => '/[[:lower:]]/u', 'message' => 'Character class element "a" at offset 10 is covered by "[:lower:]".'];
+        yield 'a small letter beside [:lower:], i off again' => ['pattern' => '/(?-i:[[:lower:]a])/iu', 'without' => '/(?-i:[[:lower:]])/iu', 'message' => 'Character class element "a" at offset 15 is covered by "[:lower:]".'];
+        yield 'a range two elements cover together, under i and u' => ['pattern' => '/[A-z[:alpha:][:^alpha:]]/iu', 'without' => '/[[:alpha:][:^alpha:]]/iu', 'message' => 'Character class element "A-z" at offset 1 is covered by "[:alpha:]" and "[:^alpha:]".'];
+        yield 'a small and a capital letter beside \w, under i' => ['pattern' => '/[a\w]/i', 'without' => '/[\w]/i', 'message' => 'Character class element "a" at offset 1 is covered by "\w".'];
+        yield 'a hexadecimal letter beside [:xdigit:], under i and u' => ['pattern' => '/[[:xdigit:]a]/iu', 'without' => '/[[:xdigit:]]/iu', 'message' => 'Character class element "a" at offset 11 is covered by "[:xdigit:]".'];
+        yield 'k beside [:alpha:], r keeping it to ASCII too' => ['pattern' => '/(?aPr)[k[:alpha:]]/iu', 'without' => '/(?aPr)[[:alpha:]]/iu', 'message' => 'Character class element "k" at offset 7 is covered by "[:alpha:]".', 'later' => true];
+        yield 'a letter beside [:alpha:] kept to ASCII' => ['pattern' => '/(?a)[a[:alpha:]]/iu', 'without' => '/(?a)[[:alpha:]]/iu', 'message' => 'Character class element "a" at offset 5 is covered by "[:alpha:]".', 'later' => true];
+        yield '[:lower:] beside \w, under UCP' => ['pattern' => '/(*UCP)[[:lower:]\w]/', 'without' => '/(*UCP)[\w]/', 'message' => 'Character class element "[:lower:]" at offset 7 is covered by "\w".'];
+        // [:word:] goes, not the \w that matches more.
+        yield '[:word:] kept to ASCII beside \w, under UCP' => ['pattern' => '/(*UCP)(?aP)[\w[:word:]]/', 'without' => '/(*UCP)(?aP)[\w]/', 'message' => 'Character class element "[:word:]" at offset 14 is covered by "\w".', 'later' => true];
+        yield 'k beside [:alpha:], under r, i and u' => ['pattern' => '/(?r)[k[:alpha:]]/iu', 'without' => '/(?r)[[:alpha:]]/iu', 'message' => 'Character class element "k" at offset 5 is covered by "[:alpha:]".', 'later' => true];
+        yield '[:lower:] beside \w, both kept to ASCII' => ['pattern' => '/(*UCP)(?a)[[:lower:]\w]/', 'without' => '/(*UCP)(?a)[\w]/', 'message' => 'Character class element "[:lower:]" at offset 11 is covered by "\w".', 'later' => true];
+    }
+
+    /**
+     * Before PCRE2 10.45, a negated shorthand or POSIX class kept to ASCII
+     * under UTF loses the characters past U+00FF beside another member:
+     * nothing is said of such a class for a target of one of those releases.
+     */
+    #[Test]
+    #[DataProvider('provideClassesAnOlderReleaseMisreads')]
+    public function test_a_class_an_older_release_misreads_is_not_reported_for_it(string $pattern, string $without, bool $options): void
+    {
+        if ($options) {
+            $this->requiresPcre2('10.43', 'What the row reads');
+        }
+
+        // Oracle, on whichever side of 10.45 the running engine stands: the
+        // class without the element takes the euro sign, and the class with
+        // it does not before 10.45.
+        $late = PcreTarget::runtime()->pcreAtLeast('10.45');
+        $this->assertSame([[$late ? 1 : 0, $late ? 1 : 0], [1, 1]], [self::engines($pattern, "\u{20AC}"), self::engines($without, "\u{20AC}")]);
+
+        $this->assertFalse(self::isReportedFor('10.44', $pattern));
+        $this->assertTrue(self::isReportedFor('10.50', $pattern));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, options: bool}>
+     */
+    public static function provideClassesAnOlderReleaseMisreads(): iterable
+    {
+        yield 'a shorthand an option keeps to ASCII' => ['pattern' => '/(?aS)[\Ss]/iu', 'without' => '/(?aS)[\S]/iu', 'options' => true];
+        yield 'a POSIX class an option keeps to ASCII' => ['pattern' => '/(?aP)[[:^space:]s]/iu', 'without' => '/(?aP)[[:^space:]]/iu', 'options' => true];
+        yield 'a digit class an option keeps to ASCII' => ['pattern' => '/(?aP)[[:^digit:]s]/iu', 'without' => '/(?aP)[[:^digit:]]/iu', 'options' => true];
+        yield 'POSIX classes under UTF alone' => ['pattern' => '/(*UTF)[ \W[:word:][:^lower:][:xdigit:]]/', 'without' => '/(*UTF)[ \W[:word:][:^lower:]]/', 'options' => false];
+    }
+
+    /**
+     * Before PCRE2 10.43, the JIT does not read [:print:] and [:graph:] as
+     * the interpreter does beside another class, and an element the others
+     * cover may be all that makes it match.
+     */
+    #[Test]
+    #[DataProvider('provideClassesAnOlderJitMisreads')]
+    public function test_a_class_an_older_jit_misreads_is_not_reported_for_it(string $pattern, string $without, string $subject): void
+    {
+        // Oracle, on whichever side of 10.43 the running engine stands: the
+        // class takes the character with the element, and the JIT does not
+        // take it without before 10.43.
+        $jit = PcreTarget::runtime()->pcreAtLeast('10.43') || !self::runsTheJit();
+        $this->assertSame([[1, 1], [$jit ? 1 : 0, 1]], [self::engines($pattern, $subject), self::engines($without, $subject)]);
+
+        $this->assertFalse(self::isReportedFor('10.42', $pattern));
+        $this->assertTrue(self::isReportedFor('10.50', $pattern));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, subject: string}>
+     */
+    public static function provideClassesAnOlderJitMisreads(): iterable
+    {
+        yield 'a line feed beside [:print:] and \s' => ['pattern' => '/[[:print:]\s\n]/u', 'without' => '/[[:print:]\s]/u', 'subject' => "\n"];
+        yield 'a tab beside [:graph:] and [:space:], under UCP' => ['pattern' => '/(*UCP)[\t[:graph:][:space:]]/', 'without' => '/(*UCP)[[:graph:][:space:]]/', 'subject' => "\t"];
+        yield 'an underscore beside [:^print:] and [:word:]' => ['pattern' => '/[[:^print:][:word:]_]/u', 'without' => '/[[:^print:][:word:]]/u', 'subject' => '_'];
+    }
+
+    /**
+     * Every pair of members, under each option: without the element a
+     * finding names, the class matches the same characters.
+     */
+    #[Test]
+    #[DataProvider('provideOptions')]
+    public function test_what_a_finding_names_adds_no_character(string $before, string $modifiers, int $atLeast, bool $later = false): void
+    {
+        if ($later) {
+            $this->requiresPcre2('10.43', 'What the row reads');
+        }
+
+        $apart = [];
+        $reported = 0;
+        foreach (self::MEMBERS as $first) {
+            foreach (self::MEMBERS as $second) {
+                $pattern = '/'.$before.'['.$first.$second.']/'.$modifiers;
+                foreach (self::violations($pattern) as $violation) {
+                    $reported++;
+                    if (DuplicateCharClassElementsRule::ID === $violation->id) {
+                        // The element at the offset the finding gives.
+                        $left = \strlen($before) + 1 === $violation->offset ? $second : $first;
+                    } else {
+                        // Of the two, the one the other repeats or holds.
+                        $left = self::matched('/'.$before.'['.$first.']/'.$modifiers) === self::matched($pattern) ? $first : $second;
+                    }
+
+                    if (self::matched('/'.$before.'['.$left.']/'.$modifiers) !== self::matched($pattern)) {
+                        $apart[] = $pattern.' against ['.$left.']: '.$violation->message;
+                    }
+                }
+            }
+        }
+
+        $this->assertSame([], $apart);
+        $this->assertGreaterThan($atLeast, $reported);
+    }
+
+    /**
+     * @return iterable<string, array{before: string, modifiers: string, atLeast: int, later?: bool}>
+     */
+    public static function provideOptions(): iterable
+    {
+        yield 'no option' => ['before' => '', 'modifiers' => '', 'atLeast' => 100];
+        yield 'i' => ['before' => '', 'modifiers' => 'i', 'atLeast' => 100];
+        yield 'u' => ['before' => '', 'modifiers' => 'u', 'atLeast' => 40];
+        yield 'i and u' => ['before' => '', 'modifiers' => 'iu', 'atLeast' => 30];
+        yield 'UCP' => ['before' => '(*UCP)', 'modifiers' => '', 'atLeast' => 100];
+        yield 'UCP and i' => ['before' => '(*UCP)', 'modifiers' => 'i', 'atLeast' => 80];
+        yield 'UTF and i' => ['before' => '(*UTF)', 'modifiers' => 'i', 'atLeast' => 40];
+        yield 'r, i and u' => ['before' => '(?r)', 'modifiers' => 'iu', 'atLeast' => 20, 'later' => true];
+        yield 'every option of "a", i and u' => ['before' => '(?a)', 'modifiers' => 'iu', 'atLeast' => 20, 'later' => true];
+        yield 'aP, i and u' => ['before' => '(?aP)', 'modifiers' => 'iu', 'atLeast' => 20, 'later' => true];
+        yield 'aS and u' => ['before' => '(?aS)', 'modifiers' => 'u', 'atLeast' => 20, 'later' => true];
+        yield 'aW and UCP' => ['before' => '(*UCP)(?aW)', 'modifiers' => '', 'atLeast' => 60, 'later' => true];
+        yield 'aW without UCP' => ['before' => '(?aW)', 'modifiers' => '', 'atLeast' => 100, 'later' => true];
+    }
+
+    /**
+     * What a pattern reads in a text of every character the members tell
+     * apart: the bytes without UTF, ASCII and the characters that fold with
+     * it, a letter, a digit, a space and a sign past it, with UTF.
+     *
+     * @return array{list<string>|false, list<string>|false} on the JIT and on the interpreter
+     */
+    private static function matched(string $pattern): array
+    {
+        $unicode = str_contains($pattern, '(*UTF)') || str_contains(substr($pattern, (int) strrpos($pattern, '/')), 'u');
+        $text = implode('', array_map(\chr(...), range(0, $unicode ? 0x7F : 0xFF)));
+        if ($unicode) {
+            $text .= "\u{E9}\u{C9}\u{17F}\u{212A}\u{661}\u{A0}\u{2028}\u{1C5}\u{20AC}\u{FF11}\u{FF21}\u{FF41}";
+        }
+
+        $matched = [];
+        foreach (['', '(*NO_JIT)'] as $engine) {
+            $matched[] = false === preg_match_all('/'.$engine.substr($pattern, 1), $text, $characters) ? false : $characters[0];
+        }
+
+        return $matched;
+    }
+
+    /**
+     * @return array{int|false, int|false} on the JIT and on the interpreter
+     */
+    private static function engines(string $pattern, string $subject): array
+    {
+        return [preg_match($pattern, $subject), preg_match('/(*NO_JIT)'.substr($pattern, 1), $subject)];
+    }
+
+    private static function isReportedFor(string $pcre, string $pattern): bool
+    {
+        $parser = RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => $pcre, 'runtime_pcre_validation' => false]);
+        $violations = (new PatternLinter(new PcreTarget(80400, $pcre, 'C')))->analyze($parser->parse($pattern));
+
+        return \in_array(DuplicateCharClassElementsRule::ID, array_column($violations, 'id'), true);
+    }
+
+    /**
+     * @return list<RuleViolation>
+     */
+    private static function violations(string $pattern): array
+    {
+        return array_values(array_filter(
+            (new PatternLinter())->analyze(Regex::create(['cache' => null])->parse($pattern)),
+            static fn (RuleViolation $violation): bool => \in_array($violation->id, [DuplicateCharClassElementsRule::ID, RedundantCharClassRule::ID], true),
+        ));
+    }
+}
