@@ -56,6 +56,9 @@ CHANGELOG
    `A` in `/[[:^lower:]A]/i`. It reports what it did where the element adds
    no character, but in a class that the target's PCRE2, before 10.45,
    misreads, as `/[[:print:]\s\n]/u` up to 10.42.
+ * `regex.lint.charclass.redundant` no longer reports `/[ii]/iu` for a
+   target whose locale gives `i` no capital, as glibc's `tr_TR.UTF-8`: the
+   class matches `I` there and `/[i]/iu` does not.
  * `preg_match()` given an offset other than the literal `0` or a negative
    literal, which counts from the end, or one a spread may hold, names the
    search it runs, `PregFunctions::OFFSET_CALL`, in both extraction

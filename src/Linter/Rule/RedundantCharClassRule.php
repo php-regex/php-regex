@@ -149,7 +149,7 @@ final class RedundantCharClassRule extends AbstractLintRule
             }
         }
 
-        if ($redundant) {
+        if ($redundant && !self::isOneLetterReadOtherwiseAlone($parts, $context)) {
             return [RuleViolation::at(
                 self::ID,
                 \sprintf('Character class "%s"', SourceQuote::of($node, $context)),
@@ -161,6 +161,35 @@ final class RedundantCharClassRule extends AbstractLintRule
         }
 
         return [];
+    }
+
+    /**
+     * Whether the class holds one letter only, repeated, that it reads
+     * otherwise once: under u and i a class of several members takes
+     * Unicode's cases and a letter alone those of the locale's tables, so
+     * that "[ii]" matches "I" under glibc's tr_TR.UTF-8 and "[i]" does not.
+     *
+     * @param list<NodeInterface> $parts
+     */
+    private static function isOneLetterReadOtherwiseAlone(array $parts, LintContext $context): bool
+    {
+        if (null === $context->lettersOfOneCase() || !str_contains($context->activeFlags(), 'i')) {
+            return false;
+        }
+
+        $letters = [];
+        foreach ($parts as $part) {
+            foreach ($part instanceof RangeNode ? [$part->start, $part->end] : [$part] as $character) {
+                $alone = $context->letterWrittenAlone($character);
+                if (null === $alone) {
+                    return false;
+                }
+
+                $letters[$alone[0]] = true;
+            }
+        }
+
+        return 1 === \count($letters);
     }
 
     /**
