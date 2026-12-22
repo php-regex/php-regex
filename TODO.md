@@ -15,6 +15,11 @@
   reads `/(?a)(?aW)(?:\d|\x{663})+x/u` as overlapping, where `\d` keeps to
   ASCII. `NodePredicates::applyInlineFlags()` holds `a` and its letters
   apart (PCRE2 10.50).
+- **Two rules advise a removal that changes the match**:
+  `regex.lint.flag.redundant` calls `-i` redundant in `/(?i-i)a/`, though
+  `(?i)a` matches `A`, and `regex.lint.charclass.duplicateChars` calls `a`
+  covered in `/[[:lower:]a]/iu`, though `A` no longer matches without it:
+  the rule reads no flag (PCRE2 10.50).
 - **A class under `(*TURKISH_CASING)` and `r` is left unread**
   (`ClassSetProvider::membersUnderRestrict()`): `/(*TURKISH_CASING)(?r)(?![i])I/iu`
   and `(?=[^i])I`, which match nothing, are not reported impossible. Under
