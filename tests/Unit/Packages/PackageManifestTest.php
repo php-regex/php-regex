@@ -270,6 +270,9 @@ final class PackageManifestTest extends TestCase
             // reads a later alternative of such a repeat as its start is
             // never called removable.
             'Automata\Transform\ZeroRepeatReading',
+            // An element whose removal would leave a "[." that a ".]" closes
+            // is said to go with a backslash, where the parser refuses one.
+            'Parser\Syntax\PosixItem',
             // The lint skips the patterns of its ReDoS ignore list as the
             // analyzer does.
             'Redos\IgnoreList',

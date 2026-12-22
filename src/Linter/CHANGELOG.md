@@ -58,7 +58,8 @@ CHANGELOG
    misreads, as `/[[:print:]\s\n]/u` up to 10.42. Its hint says to escape
    the sign the removal would turn into syntax: without `0-9`,
    `/[+0-9-.\d]/` became `/[+-.\d]/`, which matches a comma, and
-   `/[\d0-9-.]/` became `/[\d-.]/`, which PCRE2 refuses.
+   `/[\d0-9-.]/` became `/[\d-.]/`, which PCRE2 refuses, as it does
+   `/[.\w.]/`, which `/[a.\w.]/` became without `a`.
  * `regex.lint.charclass.redundant` no longer reports `/[ii]/iu` for a
    target whose locale gives `i` no capital, as glibc's `tr_TR.UTF-8`: the
    class matches `I` there and `/[i]/iu` does not.

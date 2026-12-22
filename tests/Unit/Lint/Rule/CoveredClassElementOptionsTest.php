@@ -202,7 +202,7 @@ final class CoveredClassElementOptionsTest extends TestCase
         $this->assertNotSame($matched, self::matched($removed), 'Oracle: without the element alone, the class reads otherwise.');
         $this->assertSame($matched, self::matched($escaped), 'Oracle: with the sign escaped, it reads the same.');
 
-        $this->assertSame([$hint], array_column(self::violations($pattern), 'hint'));
+        $this->assertSame([$hint], self::coveredHints($pattern));
     }
 
     /**
@@ -216,6 +216,77 @@ final class CoveredClassElementOptionsTest extends TestCase
         yield 'a caret after the first element' => ['pattern' => '/[a^[:lower:]]/', 'removed' => '/[^[:lower:]]/', 'escaped' => '/[\^[:lower:]]/', 'hint' => 'Remove "a" and escape the "^" after it: the class matches the same characters.'];
     }
 
+    /**
+     * PCRE reads "[.", "[=" and "[:" that a ".]", "=]" or ":]" closes as a
+     * POSIX item, which it refuses or takes for a named class.
+     */
+    #[Test]
+    #[DataProvider('provideElementsAPosixItemIsLeftWithout')]
+    public function test_the_hint_says_to_escape_the_sign_a_removal_would_open_a_posix_item_with(string $pattern, string $removed, string $escaped, string $hint): void
+    {
+        $matched = self::matched($pattern);
+        $this->assertNotSame($matched, self::matched($removed), 'Oracle: without the element alone, the class reads otherwise.');
+        $this->assertSame($matched, self::matched($escaped), 'Oracle: with the sign escaped, it reads the same.');
+
+        $this->assertSame([$hint], self::coveredHints($pattern));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, removed: string, escaped: string, hint: string}>
+     */
+    public static function provideElementsAPosixItemIsLeftWithout(): iterable
+    {
+        yield 'a dot the class then starts with' => ['pattern' => '/[a.\w.]/', 'removed' => '/[.\w.]/', 'escaped' => '/[\.\w.]/', 'hint' => 'Remove "a" and escape the "." at offset 2: the class matches the same characters.'];
+        yield 'an equals sign' => ['pattern' => '/[0-9=\d=]/', 'removed' => '/[=\d=]/', 'escaped' => '/[\=\d=]/', 'hint' => 'Remove "0-9" and escape the "=" at offset 4: the class matches the same characters.'];
+        yield 'a colon' => ['pattern' => '/[a:\w:]/', 'removed' => '/[:\w:]/', 'escaped' => '/[\:\w:]/', 'hint' => 'Remove "a" and escape the ":" at offset 2: the class matches the same characters.'];
+        yield 'a dot the class then ends with' => ['pattern' => '/[.\w.a]/', 'removed' => '/[.\w.]/', 'escaped' => '/[\.\w.]/', 'hint' => 'Remove "a" and escape the "." at offset 1: the class matches the same characters.'];
+        yield 'an escaped dot the class then ends with' => ['pattern' => '/[.\w\.a]/', 'removed' => '/[.\w\.]/', 'escaped' => '/[\.\w\.]/', 'hint' => 'Remove "a" and escape the "." at offset 1: the class matches the same characters.'];
+        yield 'a bracket in the class' => ['pattern' => '/[\w[a.,.]/', 'removed' => '/[\w[.,.]/', 'escaped' => '/[\w\[.,.]/', 'hint' => 'Remove "a" and escape the "[" at offset 3: the class matches the same characters.'];
+        yield 'a POSIX class after the colon that then ends the class' => ['pattern' => '/[:\w:[:digit:]]/', 'removed' => '/[:\w:]/', 'escaped' => '/[\:\w:]/', 'hint' => 'Remove "[:digit:]" and escape the ":" at offset 1: the class matches the same characters.'];
+        yield 'a bracket in a class that starts with the sign too' => ['pattern' => '/[.-9[..\d]/', 'removed' => '/[.-9[..]/', 'escaped' => '/[.-9\[..]/', 'hint' => 'Remove "\d" and escape the "[" at offset 4: the class matches the same characters.'];
+        yield 'a bracket in a negated class' => ['pattern' => '/[^\w[a.,.]/', 'removed' => '/[^\w[.,.]/', 'escaped' => '/[^\w\[.,.]/', 'hint' => 'Remove "a" and escape the "[" at offset 4: the class matches the same characters.'];
+    }
+
+    /**
+     * Each finding names one element, and the hints are followed one after
+     * the other.
+     */
+    #[Test]
+    public function test_the_sign_a_posix_item_opens_with_once_two_elements_go_is_escaped(): void
+    {
+        $this->assertNotSame(self::matched('/[a0-9.\w.]/'), self::matched('/[.\w.]/'), 'Oracle: without both, PCRE2 refuses the class.');
+        $this->assertSame(self::matched('/[a0-9.\w.]/'), self::matched('/[\.\w.]/'), 'Oracle: with the dot escaped, it reads the same.');
+
+        $this->assertSame([
+            'Remove "a": the class matches the same characters without it.',
+            'Remove "0-9" and escape the "." at offset 5: the class matches the same characters.',
+        ], self::coveredHints('/[a0-9.\w.]/'));
+    }
+
+    /**
+     * Of an element written twice, the finding is on the first: the sign
+     * after that one is the one to escape.
+     */
+    #[Test]
+    #[DataProvider('provideElementsWrittenTwiceBeforeASign')]
+    public function test_the_hint_of_an_element_written_twice_says_which_goes_with_the_sign(string $pattern, string $removed, string $escaped, string $hint): void
+    {
+        $matched = self::matched($pattern);
+        $this->assertNotSame($matched, self::matched($removed), 'Oracle: without the first alone, the class reads otherwise.');
+        $this->assertSame($matched, self::matched($escaped), 'Oracle: with the sign escaped, it reads the same.');
+
+        $this->assertSame([$hint], self::coveredHints($pattern));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, removed: string, escaped: string, hint: string}>
+     */
+    public static function provideElementsWrittenTwiceBeforeASign(): iterable
+    {
+        yield 'a caret' => ['pattern' => '/[\w^\w]/', 'removed' => '/[^\w]/', 'escaped' => '/[\^\w]/', 'hint' => 'Remove the first and escape the "^" after it: the class matches the same characters.'];
+        yield 'a dot' => ['pattern' => '/[\w.\w.]/', 'removed' => '/[.\w.]/', 'escaped' => '/[\.\w.]/', 'hint' => 'Remove the first and escape the "." at offset 3: the class matches the same characters.'];
+    }
+
     #[Test]
     public function test_the_caret_the_class_starts_with_once_two_elements_go_is_escaped(): void
     {
@@ -225,7 +296,7 @@ final class CoveredClassElementOptionsTest extends TestCase
         $this->assertSame([
             'Remove "a": the class matches the same characters without it.',
             'Remove "0-9" and escape the "^" after it: the class matches the same characters.',
-        ], array_column(self::violations('/[a0-9^\w]/'), 'hint'));
+        ], self::coveredHints('/[a0-9^\w]/'));
     }
 
     /**
@@ -237,7 +308,7 @@ final class CoveredClassElementOptionsTest extends TestCase
     {
         $this->assertSame(self::matched($pattern), self::matched($removed), 'Oracle: without the element, the class reads the same.');
 
-        $this->assertSame([$hint], array_column(self::violations($pattern), 'hint'));
+        $this->assertSame([$hint], self::coveredHints($pattern));
     }
 
     /**
@@ -251,6 +322,13 @@ final class CoveredClassElementOptionsTest extends TestCase
         yield 'an escaped hyphen' => ['pattern' => '/[\d0-9\-.]/', 'removed' => '/[\d\-.]/', 'hint' => 'Remove "0-9": the class matches the same characters without it.'];
         yield 'a caret after another element' => ['pattern' => '/[\da^[:lower:]]/', 'removed' => '/[\d^[:lower:]]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];
         yield 'a caret in a negated class' => ['pattern' => '/[^a^[:lower:]]/', 'removed' => '/[^^[:lower:]]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];
+        yield 'a dot no other closes' => ['pattern' => '/[a.\w]/', 'removed' => '/[.\w]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];
+        yield 'two dots in a negated class' => ['pattern' => '/[^a.\w.]/', 'removed' => '/[^.\w.]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];
+        yield 'two colons a POSIX class follows' => ['pattern' => '/[b::[:lower:]]/', 'removed' => '/[::[:lower:]]/', 'hint' => 'Remove "b": the class matches the same characters without it.'];
+        yield 'a quoted bracket' => ['pattern' => '/[\w\Q[a.,.\E.]/', 'removed' => '/[\w\Q[.,.\E.]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];
+        yield 'a control character written with a bracket' => ['pattern' => '/[\w\c[a.,.]/', 'removed' => '/[\w\c[.,.]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];
+        yield 'an escaped dot' => ['pattern' => '/[a\.\w.]/', 'removed' => '/[\.\w.]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];
+        yield 'a dot and an equals sign' => ['pattern' => '/[a.\w=]/', 'removed' => '/[.\w=]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];
         yield 'an escaped caret' => ['pattern' => '/[a\^[:lower:]]/', 'removed' => '/[\^[:lower:]]/', 'hint' => 'Remove "a": the class matches the same characters without it.'];
     }
 
@@ -349,6 +427,20 @@ final class CoveredClassElementOptionsTest extends TestCase
         $violations = (new PatternLinter(new PcreTarget(80400, $pcre, 'C')))->analyze($parser->parse($pattern));
 
         return \in_array(DuplicateCharClassElementsRule::ID, array_column($violations, 'id'), true);
+    }
+
+    /**
+     * The hints of the covered-elements rule: the redundant-elements one
+     * names a dot or a sign the class writes twice.
+     *
+     * @return list<string|null>
+     */
+    private static function coveredHints(string $pattern): array
+    {
+        return array_values(array_map(
+            static fn (RuleViolation $violation): ?string => $violation->hint,
+            array_filter(self::violations($pattern), static fn (RuleViolation $violation): bool => DuplicateCharClassElementsRule::ID === $violation->id),
+        ));
     }
 
     /**
