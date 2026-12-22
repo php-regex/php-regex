@@ -29,7 +29,6 @@ use PHPRegex\Linter\RedosVerdict;
 use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\Printer\DisplayEscaper;
-use PHPRegex\Parser\Syntax\Delimiters;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Redos\Heatmap;
 use PHPRegex\Redos\RedosAnalysis;
@@ -192,7 +191,10 @@ final class DebugCommand extends AbstractCommand implements JsonCommandInterface
             // spelled; the caret counts what is shown.
             $spell = PatternDisplay::spelling($regex, $pattern);
             $heatmapBody = $heatmap->highlight($patternInfo->pattern, $hotspots, $output->isAnsi(), $spell);
-            $heatmapPattern = $spell($patternInfo->delimiter).$heatmapBody.$spell(Delimiters::closing($patternInfo->delimiter).$patternInfo->flags);
+            // What follows the body: the closing delimiter, the other bracket
+            // of a pair, and the modifiers.
+            $end = substr((string) $patternInfo, \strlen($patternInfo->delimiter.$patternInfo->pattern));
+            $heatmapPattern = $spell($patternInfo->delimiter).$heatmapBody.$spell($end);
             $showSyntaxPattern = $output->isAnsi() && $style->visualsEnabled();
             $highlightedPattern = $showSyntaxPattern ? PatternDisplay::of($regex, $pattern, true) : $pattern;
 
