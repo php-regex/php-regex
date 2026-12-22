@@ -43,6 +43,12 @@
   THEORETICAL, Confidence: MEDIUM`, as analyze does not replay the attack.
   Say one status, the proven one.
 - **`/^(?:\w+\s?)+(*SKIP:n):/` is critical for the JIT only.** The interpreter ends the anchored attempt at a skip no mark named (5 steps on 8 and on 12 letters, PCRE2 10.39 to 10.50), while the JIT grows; unanchored, both grow. The verdict follows the JIT, which PHP uses by default; a build without the JIT, or `pcre.jit=0`, reads it as a false critical. Kept as is in #550; decide whether the verdict should depend on the JIT.
+- **On Psalm 7.48, `$matches` is `array<array-key, string>` past a loop its
+  call does not decide alone**, as `while (preg_match('/(x)/', $s, $m) && $i < 2)`,
+  where 7.30 to 7.47 give `array<never, never>|list{'x', 'x'}`: Psalm now
+  keeps what the condition wrote, and `LoopConditions::leave()` adds the two
+  sides to it. Right, but wider: leave out the type Psalm kept where the
+  call always ran last and no `break`, `goto` or throw leaves the loop.
 
 ## Open questions
 
