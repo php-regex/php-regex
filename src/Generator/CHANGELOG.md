@@ -12,7 +12,8 @@ CHANGELOG
    `/^[[:xdigit:]]+$/u` no longer gives the fullwidth `\u{FF10}` for PCRE2
    10.42 on a later engine, nor `\p{Lu}` under `i` a small letter for
    10.44. A class the library cannot read for the target, as `[[:^word:]x]`
-   under `u`, throws `SampleGenerationException` (`GenerateNoMatch`).
+   under `u`, or one in the lookaround a condition asks, as in
+   `/(?(?=\w)a|b)/u`, throws `SampleGenerationException` (`GenerateNoMatch`).
  * `SampleGenerator` takes its seed when it is built, and the parser first:
    `setSeed()` and `resetSeed()` are gone, and the constructor is
    `(?RegexParser $parser = null, int $maxRepetition = 3, ?int $seed = null)`,

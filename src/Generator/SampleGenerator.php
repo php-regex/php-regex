@@ -1632,9 +1632,20 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         $asWritten = $theirWay === $regex || null !== $this->engine->compile($regex) ? null : $regex;
+        $compiles = null === $this->engine->compile($checked);
+
+        try {
+            $drawn = $bothWays === $regex ? $ast : $parser->parse($bothWays);
+        } catch (LimitException) {
+            $drawn = null;
+        }
+
+        if (null === $drawn || (!$compiles && null !== $asWritten)) {
+            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads a class of it otherwise than PCRE2 %s, and the pattern is too long once written with the characters of that release.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
+        }
 
         // Only a pattern this PHP cannot compile gets a sample nothing checks.
-        return $this->pattern = new PreparedPattern($bothWays === $regex ? $ast : $parser->parse($bothWays), $regex, $checked, null === $this->engine->compile($checked), $target, $asWritten);
+        return $this->pattern = new PreparedPattern($drawn, $regex, $checked, $compiles, $target, $asWritten);
     }
 
     /**

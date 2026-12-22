@@ -17,8 +17,11 @@ use PHPRegex\Parser\Hir\AssertionHir;
 use PHPRegex\Parser\Hir\AssertionKind;
 use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassHir;
+use PHPRegex\Parser\Hir\ClassSetProvider;
+use PHPRegex\Parser\Hir\ConditionalHir;
 use PHPRegex\Parser\Hir\Hir;
 use PHPRegex\Parser\Hir\HirTranslator;
+use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
@@ -31,7 +34,8 @@ use PHPRegex\Parser\PcreTarget;
  * the non-spacing marks, and "\p{Lu}" under i the small letters from
  * 10.45 alone. A word boundary whose word characters differ is written as
  * the lookarounds that read them. A sample is drawn from the characters
- * both releases put in each class: the pattern is written that way too.
+ * both releases put in each class: the pattern is written that way too,
+ * its word boundaries as they are, which the check of a sample reads.
  *
  * @internal
  */
@@ -43,9 +47,26 @@ final class ClassesOfTheTarget
      */
     private const CHANGES = [
         [PcreFeature::CaselessCasePropertiesMatchCasedLetters, ['\\p', '\\P']],
-        [PcreFeature::UcpWordTakesMarksAndConnectors, ['\\w', '\\W', '\\b', '\\B', 'word:]', '\\p', '\\P']],
+        [PcreFeature::UcpWordTakesMarksAndConnectors, ['\\w', '\\W', '\\b', '\\B', 'word:]', '[:<:]]', '[:>:]]', '\\p', '\\P']],
         [PcreFeature::UcpHexDigitTakesFullwidthForms, ['xdigit:]']],
         [PcreFeature::UcpFoldsPastAsciiWithoutUtf, ['(*UCP)']],
+    ];
+
+    /**
+     * The delimiters a pattern written again may take, none of them a
+     * character put in it, where "(?-i:" or "(?<=" would end a pattern
+     * under "-", "<" or "=".
+     */
+    private const DELIMITERS = "\x01\x02\x03\x04\x05\x06\x07\x08";
+
+    /**
+     * The properties the classes a release changed are made of: the word
+     * characters under UCP before PCRE2 10.43 and from it, each without the
+     * underscore as "[^\W_]" holds them, and the cased letters.
+     */
+    private const PROPERTIES = [
+        '\\p{L}\\p{N}_', '\\p{L}\\p{N}', '\\p{L}\\p{N}\\p{Mn}\\p{Pc}', '\\p{L}\\p{N}\\p{Mn}',
+        '\\p{L&}', '\\p{Lu}', '\\p{Ll}', '\\p{Lt}',
     ];
 
     private function __construct() {}
@@ -54,7 +75,8 @@ final class ClassesOfTheTarget
      * The pattern as the running engine reads it the target's way, then
      * with each class holding what both releases put in it: as written
      * where every class reads alike. Null where a class reads otherwise
-     * and the characters the target puts in it are not known.
+     * and the characters the target puts in it are not known, or where the
+     * lookaround a condition asks holds it, which is not written again.
      *
      * @return array{string, string}|null
      */
@@ -65,13 +87,25 @@ final class ClassesOfTheTarget
             return [$regex, $regex];
         }
 
-        $read = self::read($tree, $target);
-        $asRunning = self::read($tree, new PcreTarget($target->phpVersionId, $engine->pcreVersion, $target->locale));
+        $engine = new PcreTarget($target->phpVersionId, $engine->pcreVersion, $target->locale);
+        $conditions = [];
+        $read = self::read($tree, $target, $conditions);
+        $asRunning = self::read($tree, $engine, $conditions);
+        foreach ($conditions as $condition) {
+            if (!self::readAlike($condition, $tree, $target, $engine)) {
+                return null;
+            }
+        }
+
         $theirWay = [];
         $bothWays = [];
+        $edges = [];
+        $unicode = $tree->isUnicode();
         foreach ($asRunning as $at => [$boundary, $running]) {
+            [$start, $end] = array_map(intval(...), explode(':', $at));
             $theirs = $read[$at][1] ?? null;
-            if ($theirs?->key() === $running?->key()) {
+            // The "\w" of a "[[:<:]]" is written with its boundary.
+            if (isset($edges[$start - 2]) || $theirs?->key() === $running?->key()) {
                 continue;
             }
 
@@ -79,28 +113,49 @@ final class ClassesOfTheTarget
                 return null;
             }
 
-            [$start, $end] = array_map(intval(...), explode(':', $at));
-            $theirWay[$start] = [$end, self::text($boundary, $theirs)];
-            // A word boundary is read the target's way: whether a sample
-            // holds it, the running engine says too.
-            $bothWays[$start] = [$end, self::text($boundary, null === $boundary && null !== $running ? $theirs->intersect($running) : $theirs)];
+            $characters = self::characters($theirs, $unicode);
+            if (null === $boundary) {
+                $theirWay[$start] = [$end, $characters];
+                $bothWays[$start] = [$end, null === $running ? $characters : self::characters($theirs->intersect($running), $unicode)];
+            } elseif ($start === $end) {
+                // "[[:<:]]" and "[[:>:]]" are read as "\b(?=\w)" and
+                // "\b(?<=\w)", the boundary no byte long, where they start
+                // or one byte in: a quantifier repeats the lookaround.
+                $edge = '[[' === substr($tree->source ?? '', $start, 2) ? $start : $start - 1;
+                $edges[$edge] = true;
+                $theirWay[$edge] = [$edge + 7, self::boundary($boundary, $characters).('<' === ($tree->source[$edge + 3] ?? '') ? '(?=' : '(?<=').$characters.')'];
+            } else {
+                $theirWay[$start] = [$end, self::boundary($boundary, $characters)];
+            }
         }
 
-        return [self::spliced($regex, $theirWay), self::spliced($regex, $bothWays)];
+        return [self::spliced($regex, $tree, $theirWay), self::spliced($regex, $tree, $bothWays)];
     }
 
     /**
+     * The pattern with the texts in its body, under a delimiter none of
+     * them holds; as written where there is none to put in.
+     *
      * @param array<int, array{int, string}> $texts the text to put in, by where it starts, with where it ends
      */
-    private static function spliced(string $regex, array $texts): string
+    private static function spliced(string $regex, RegexNode $tree, array $texts): string
     {
-        krsort($texts);
-        foreach ($texts as $start => [$end, $text]) {
-            // The positions are those of the pattern, after its delimiter.
-            $regex = substr_replace($regex, $text, $start + 1, $end - $start);
+        if ([] === $texts) {
+            return $regex;
         }
 
-        return $regex;
+        // The whitespace PHP skips holds no delimiter: the first one found
+        // opens the body, whose positions these are.
+        $body = $tree->source ?? '';
+        $modifiers = substr($regex, (int) strpos($regex, $tree->delimiter) + \strlen($body) + 2);
+        krsort($texts);
+        foreach ($texts as $start => [$end, $text]) {
+            $body = substr_replace($body, $text, $start, $end - $start);
+        }
+
+        $delimiter = substr(self::DELIMITERS, strspn(self::DELIMITERS, $body), 1);
+
+        return $delimiter.$body.$delimiter.$modifiers;
     }
 
     private static function mayReadOtherwise(string $regex, PcreTarget $target, PcreTarget $engine): bool
@@ -121,18 +176,47 @@ final class ClassesOfTheTarget
     }
 
     /**
+     * Whether the two releases read the lookaround a condition asks alike,
+     * with i in force and without: the options where it stands are those
+     * set before it.
+     */
+    private static function readAlike(GroupNode $condition, RegexNode $tree, PcreTarget $target, PcreTarget $engine): bool
+    {
+        foreach ([str_replace('i', '', $tree->flags), $tree->flags.'i'] as $flags) {
+            $alone = new RegexNode($condition, $flags, $tree->delimiter, $tree->startPosition, $tree->endPosition, $tree->source);
+            $nested = [];
+            $running = self::read($alone, $engine, $nested);
+            foreach (self::read($alone, $target, $nested) as $at => [, $theirs]) {
+                if ($theirs?->key() !== ($running[$at][1] ?? null)?->key()) {
+                    return false;
+                }
+            }
+
+            foreach ($nested as $inner) {
+                if (!self::readAlike($inner, $tree, $target, $engine)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * The classes and the word boundaries of the pattern, by where they
      * stand, each with its set: null where it is not known.
      *
+     * @param array<int, GroupNode> $conditions the lookarounds its conditions ask, by where they stand
+     *
      * @return array<string, array{AssertionKind|null, CharSet|null}>
      */
-    private static function read(RegexNode $tree, PcreTarget $target): array
+    private static function read(RegexNode $tree, PcreTarget $target, array &$conditions): array
     {
         $translator = new HirTranslator($target);
         $found = [];
-        self::collect($translator->translate($tree), $found);
+        self::collect($translator->translate($tree), $found, $conditions);
         foreach ($translator->defined() as $defined) {
-            self::collect($defined, $found);
+            self::collect($defined, $found, $conditions);
         }
 
         return $found;
@@ -140,48 +224,73 @@ final class ClassesOfTheTarget
 
     /**
      * @param array<string, array{AssertionKind|null, CharSet|null}> $found
+     * @param array<int, GroupNode>                                  $conditions
      */
-    private static function collect(Hir $hir, array &$found): void
+    private static function collect(Hir $hir, array &$found, array &$conditions): void
     {
         $at = $hir->startPosition.':'.$hir->endPosition;
         if ($hir instanceof ClassHir) {
             $found[$at] = [null, $hir->set];
         } elseif ($hir instanceof AssertionHir && (AssertionKind::WordBoundary === $hir->kind || AssertionKind::NotWordBoundary === $hir->kind)) {
             $found[$at] = [$hir->kind, $hir->wordSet];
+        } elseif ($hir instanceof ConditionalHir && $hir->condition instanceof GroupNode) {
+            $conditions[$hir->condition->getStartPosition()] = $hir->condition;
         }
 
         foreach ($hir->children() as $child) {
-            self::collect($child, $found);
+            self::collect($child, $found, $conditions);
         }
     }
 
     /**
-     * The set written as a class of code points, case-sensitive, or the
-     * word boundary written as lookarounds on such a class.
+     * The word boundary written as lookarounds on the word characters.
      */
-    private static function text(?AssertionKind $boundary, CharSet $set): string
+    private static function boundary(AssertionKind $boundary, string $word): string
     {
-        $class = '(?-i:'.self::class($set).')';
-
-        return match ($boundary) {
-            null => $class,
-            AssertionKind::WordBoundary => '(?:(?<='.$class.')(?!'.$class.')|(?<!'.$class.')(?='.$class.'))',
-            default => '(?:(?<='.$class.')(?='.$class.')|(?<!'.$class.')(?!'.$class.'))',
-        };
+        return AssertionKind::WordBoundary === $boundary
+            ? '(?:(?<='.$word.')(?!'.$word.')|(?<!'.$word.')(?='.$word.'))'
+            : '(?:(?<='.$word.')(?='.$word.')|(?<!'.$word.')(?!'.$word.'))';
     }
 
-    private static function class(CharSet $set): string
+    /**
+     * The set written as a class, case-sensitive, that every release reads
+     * alike: its code points, or the properties it holds whole and the code
+     * points beside them where that is shorter. The letters alone are some
+     * 700 ranges, and PCRE2 refuses a pattern past 64K code units. No space
+     * is written: "x" and "xx" read the class alike.
+     */
+    private static function characters(CharSet $set, bool $unicode): string
     {
         if ($set->isEmpty()) {
-            return '(?!)';
+            return '(?-i:(?!))';
         }
 
-        $members = '';
+        $class = '['.self::codePoints($set).']';
+        if ($unicode) {
+            $rest = CharSet::universe(true)->subtract($set);
+            foreach (self::PROPERTIES as $properties) {
+                $held = ClassSetProvider::query('['.$properties.']', true, '');
+                foreach (['[' => $set, '[^' => $rest] as $opening => $members) {
+                    if (null === $held || !$held->subtract($members)->isEmpty()) {
+                        continue;
+                    }
+
+                    $shorter = $opening.$properties.self::codePoints($members->subtract($held)).']';
+                    $class = \strlen($shorter) < \strlen($class) ? $shorter : $class;
+                }
+            }
+        }
+
+        return '(?-i:'.$class.')';
+    }
+
+    private static function codePoints(CharSet $set): string
+    {
+        $written = '';
         foreach ($set->ranges as [$from, $to]) {
-            $members .= $from === $to ? \sprintf('\\x{%X}', $from) : \sprintf('\\x{%X}-\\x{%X}', $from, $to);
+            $written .= $from === $to ? \sprintf('\\x{%X}', $from) : \sprintf('\\x{%X}-\\x{%X}', $from, $to);
         }
 
-        // No space is written: "x" and "xx" read the class alike.
-        return '['.$members.']';
+        return $written;
     }
 }

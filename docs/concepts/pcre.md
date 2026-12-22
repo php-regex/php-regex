@@ -129,7 +129,8 @@ So do the samples and near misses of `generate()`: each is drawn from the
 characters the target and the running engine both put in such a class, and
 checked against both, so `/^[[:xdigit:]]+$/u` never gives `\u{FF10}` for
 10.42. A class the library cannot read for the target, as `[[:^word:]x]` under
-`u` for 10.42 on a later engine, gives no sample.
+`u` for 10.42 on a later engine, or one in the lookaround a condition asks, as
+in `/(?(?=\w)a|b)/u`, gives no sample.
 
 The characters of a property are asked of the running engine as it spells
 what the target means. Running on PHP 8.1 for a later target, `\p{sc=Grek}`,

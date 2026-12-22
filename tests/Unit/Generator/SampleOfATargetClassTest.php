@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Generator;
 
+use PHPRegex\Generator\ClassesOfTheTarget;
 use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\PcreFeature;
@@ -74,7 +75,22 @@ final class SampleOfATargetClassTest extends TestCase
         yield 'a word boundary after word characters, on 10.43' => ['pattern' => '/^\w+\b/u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.43', 'alike' => '/^[\p{L}\p{N}\p{Mn}\p{Pc}]+(?![\p{L}\p{N}\p{Mn}\p{Pc}])/u'];
         yield 'no word boundary after a letter, on 10.42' => ['pattern' => '/^a\B./u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.42', 'alike' => '/^a[\p{L}\p{N}_]/u'];
         yield 'no word boundary after a letter, on 10.43' => ['pattern' => '/^a\B./u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.43', 'alike' => '/^a[\p{L}\p{N}\p{Mn}\p{Pc}]/u'];
-        yield 'word characters but letters, digits and the underscore, on 10.43' => ['pattern' => '/^a[^\W\p{L}\p{N}_]+$/u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.43', 'alike' => '/^a(?:(?!_)[\p{Mn}\p{Pc}])+$/u'];
+        yield 'the start of a word, on 10.42' => ['pattern' => '/^[[:<:]]\w+/u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.42', 'alike' => '/^[\p{L}\p{N}_]+/u'];
+        yield 'the start of a word, on 10.43' => ['pattern' => '/^[[:<:]]\w+/u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.43', 'alike' => '/^[\p{L}\p{N}\p{Mn}\p{Pc}]+/u'];
+        yield 'the start of a word alone, on 10.42' => ['pattern' => '/^[[:<:]]./u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.42', 'alike' => '/^[\p{L}\p{N}_]/u'];
+        yield 'the end of a word, on 10.42' => ['pattern' => '/^.+[[:>:]]/u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.42', 'alike' => '/^.*[\p{L}\p{N}_](?![\p{L}\p{N}_])/u'];
+        yield 'the end of a word, on 10.43' => ['pattern' => '/^.+[[:>:]]/u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.43', 'alike' => '/^.*[\p{L}\p{N}\p{Mn}\p{Pc}](?![\p{L}\p{N}\p{Mn}\p{Pc}])/u'];
+        yield 'a repeated start of a word, on 10.42' => ['pattern' => '/^[[:<:]]*\w+/u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.42', 'alike' => '/^[\p{L}\p{N}_]+/u'];
+        yield 'a word boundary in a lookbehind, on 10.42' => ['pattern' => '/(?<=\bfoo)\d+/u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.42', 'alike' => '/(?<=(?<![\p{L}\p{N}_])foo)\d+/u'];
+        yield 'a word boundary in a lookbehind, on 10.43' => ['pattern' => '/(?<=\bfoo)\d+/u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.43', 'alike' => '/(?<=(?<![\p{L}\p{N}\p{Mn}\p{Pc}])foo)\d+/u'];
+        yield 'after the whitespace PHP skips, on 10.42' => ['pattern' => "\n  /^[[:xdigit:]]+$/u", 'feature' => PcreFeature::UcpHexDigitTakesFullwidthForms, 'pcre' => '10.42', 'alike' => '/^[0-9A-Fa-f]+$/u'];
+        // What is written for the target holds none of these delimiters.
+        yield 'under "-", on 10.42' => ['pattern' => '-^\w+\b-u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.42', 'alike' => '/^[\p{L}\p{N}_]+(?![\p{L}\p{N}_])/u'];
+        yield 'under "!", on 10.42' => ['pattern' => '!^\w+\b!u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.42', 'alike' => '/^[\p{L}\p{N}_]+(?![\p{L}\p{N}_])/u'];
+        yield 'under "=", on 10.42' => ['pattern' => '=^\w+\b=u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.42', 'alike' => '/^[\p{L}\p{N}_]+(?![\p{L}\p{N}_])/u'];
+        yield 'under "<>", on 10.42' => ['pattern' => '<^\w+\b>u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.42', 'alike' => '/^[\p{L}\p{N}_]+(?![\p{L}\p{N}_])/u'];
+        yield 'under "()", on 10.42' => ['pattern' => '(^\w+\b)u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.42', 'alike' => '/^[\p{L}\p{N}_]+(?![\p{L}\p{N}_])/u'];
+        yield 'under ":", on 10.42' => ['pattern' => ':^\w+\b:u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.42', 'alike' => '/^[\p{L}\p{N}_]+(?![\p{L}\p{N}_])/u'];
         yield 'POSIX hex digits in a DEFINE, on 10.42' => ['pattern' => '/^(?(DEFINE)(?<h>[[:xdigit:]]))(?&h)+$/u', 'feature' => PcreFeature::UcpHexDigitTakesFullwidthForms, 'pcre' => '10.42', 'alike' => '/^[0-9A-Fa-f]+$/u'];
         yield 'capitals under i, on 10.44' => ['pattern' => '/^\p{Lu}+$/iu', 'feature' => PcreFeature::CaselessCasePropertiesMatchCasedLetters, 'pcre' => '10.44', 'alike' => '/^\p{Lu}+$/u'];
         yield 'capitals under i, on 10.45' => ['pattern' => '/^\p{Lu}+$/iu', 'feature' => PcreFeature::CaselessCasePropertiesMatchCasedLetters, 'pcre' => '10.45', 'alike' => '/^\p{L&}+$/u'];
@@ -112,13 +128,14 @@ final class SampleOfATargetClassTest extends TestCase
     /**
      * A class the target reads otherwise, whose characters the library
      * cannot tell for that release, gives no sample: a negated POSIX class
-     * beside another member. Where the running engine reads it as the
-     * release does, it gives one.
+     * beside another member, and one in the lookaround a condition asks,
+     * which the library does not write again. Where the running engine
+     * reads it as the release does, it gives one.
      */
     #[Test]
-    public function test_a_class_the_target_reads_otherwise_and_the_library_cannot_read_gives_no_sample(): void
+    #[DataProvider('provideClassesTheLibraryCannotRead')]
+    public function test_a_class_the_target_reads_otherwise_and_the_library_cannot_read_gives_no_sample(string $pattern): void
     {
-        $pattern = '/^[[:^word:]x]$/u';
         $regex = Regex::create(['cache' => null, 'pcre_version' => '10.42']);
         $alike = PcreTarget::runtime()->supports(PcreFeature::UcpWordTakesMarksAndConnectors) === $regex->target()->supports(PcreFeature::UcpWordTakesMarksAndConnectors);
 
@@ -127,13 +144,66 @@ final class SampleOfATargetClassTest extends TestCase
         } catch (SampleGenerationException $e) {
             $this->assertFalse($alike, 'Only an engine that reads the class otherwise gives no sample.');
             $this->assertSame(ErrorCode::GenerateNoMatch, $e->errorCode);
-            $this->assertSame('No sample matching /^[[:^word:]x]$/u can be drawn: PCRE2 '.PcreTarget::runtime()->pcreVersion.', which runs, reads a class of it otherwise than PCRE2 10.42, whose characters for that release are not known.', $e->getMessage());
+            $this->assertSame('No sample matching '.$pattern.' can be drawn: PCRE2 '.PcreTarget::runtime()->pcreVersion.', which runs, reads a class of it otherwise than PCRE2 10.42, whose characters for that release are not known.', $e->getMessage());
 
             return;
         }
 
         $this->assertTrue($alike);
         $this->assertSame(1, preg_match($pattern, $sample), json_encode($sample, \JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideClassesTheLibraryCannotRead(): iterable
+    {
+        yield 'a negated POSIX class beside another member' => ['pattern' => '/^[[:^word:]x]$/u'];
+        // PCRE2 10.42 reads no word character at U+0301: "!" alone matches.
+        yield 'a word character a condition asks' => ['pattern' => '/^(?(?=\w)\x{301}|!)$/u'];
+        yield 'a word boundary a condition asks' => ['pattern' => '/^(?(?!\b)\x{301}|a)/u'];
+    }
+
+    /**
+     * A condition every release reads alike is no reason to refuse.
+     */
+    #[Test]
+    public function test_a_condition_the_target_reads_as_the_running_engine_does_gives_a_sample(): void
+    {
+        foreach (['/^(?(?=\p{L})a\w|!)$/u', '/^(a)?(?(1)\w|!)$/u', '/^(?(?=[[:alpha:]])a[[:xdigit:]]|!)$/u'] as $pattern) {
+            $sample = Regex::create(['cache' => null, 'pcre_version' => '10.42'])->generate($pattern);
+
+            $this->assertSame(1, preg_match($pattern, $sample), $pattern.': '.json_encode($sample, \JSON_THROW_ON_ERROR));
+        }
+    }
+
+    /**
+     * From PCRE2 10.43 the word characters that are no letter, digit nor
+     * underscore are the marks and the connectors, and before it there are
+     * none: an engine older than that target has no character both match.
+     */
+    #[Test]
+    public function test_a_class_with_no_member_on_the_running_engine_gives_no_sample(): void
+    {
+        $pattern = '/^a[^\W\p{L}\p{N}_]+$/u';
+        $marks = PcreTarget::runtime()->supports(PcreFeature::UcpWordTakesMarksAndConnectors);
+        $this->assertSame($marks ? 1 : 0, preg_match($pattern, "a\u{301}"), 'Oracle: the running engine reads U+0301 as a word character from 10.43.');
+
+        try {
+            $samples = Regex::create(['cache' => null, 'pcre_version' => '10.43'])->generateDistinct($pattern, 24);
+        } catch (SampleGenerationException $e) {
+            $this->assertFalse($marks, 'Only an engine that reads no such character gives no sample.');
+            $this->assertSame(ErrorCode::GenerateNoMatch, $e->errorCode);
+
+            return;
+        }
+
+        $this->assertTrue($marks);
+        $this->assertCount(24, $samples);
+        foreach ($samples as $sample) {
+            $this->assertSame(1, preg_match($pattern, $sample), json_encode($sample, \JSON_THROW_ON_ERROR));
+            $this->assertSame(1, preg_match('/^a(?:(?!_)[\p{Mn}\p{Pc}])+$/u', $sample), json_encode($sample, \JSON_THROW_ON_ERROR));
+        }
     }
 
     /**
@@ -185,6 +255,94 @@ final class SampleOfATargetClassTest extends TestCase
         }
 
         $this->assertFalse($marks);
+        $this->assertSame(1, preg_match($pattern, $sample), json_encode($sample, \JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * Each of two atoms side by side is read for the target: "\w\W"
+     * matches "a" and U+0301 where the mark is no word character, before
+     * 10.43.
+     */
+    #[Test]
+    public function test_atoms_side_by_side_are_each_read_for_the_target(): void
+    {
+        foreach (['/^\w\W$/u' => '/^[\p{L}\p{N}_][^\p{L}\p{N}_]$/u', '/^\B\W\w$/u' => '/^[^\p{L}\p{N}_][\p{L}\p{N}_]$/u'] as $pattern => $alike) {
+            $regex = Regex::create(['cache' => null, 'pcre_version' => '10.42']);
+            foreach ([...$regex->generateDistinct($pattern, 24), "a\u{301}", "\u{301}a"] as $subject) {
+                if (!PcreTarget::runtime()->supports(PcreFeature::UcpWordTakesMarksAndConnectors)) {
+                    $this->assertSame(preg_match($pattern, $subject), preg_match($alike, $subject), 'Oracle: '.$pattern);
+                }
+            }
+
+            $written = ClassesOfTheTarget::written($regex->parse($pattern), $pattern, $regex->target());
+            $this->assertNotNull($written, $pattern);
+            foreach (["a\u{301}", "\u{301}a", "\u{203F}!", '!a', 'a!', 'ab', '!!'] as $subject) {
+                $this->assertSame(preg_match($alike, $subject), preg_match($written[0], $subject), $pattern.' for the target on '.json_encode($subject, \JSON_THROW_ON_ERROR));
+                $this->assertSame(1 === preg_match($alike, $subject) && 1 === preg_match($pattern, $subject), 1 === preg_match($written[1], $subject) && 1 === preg_match($pattern, $subject), $pattern.' for both on '.json_encode($subject, \JSON_THROW_ON_ERROR));
+            }
+        }
+    }
+
+    /**
+     * What is written for the target stays short: the letters of "\w" take
+     * some 700 ranges, and each "\b" is written with them four times, where
+     * PCRE2 refuses a pattern past 64K code units and the parser one past
+     * 100,000 bytes.
+     */
+    #[Test]
+    #[DataProvider('provideOrdinaryPatterns')]
+    public function test_a_pattern_with_several_word_boundaries_and_classes_is_checked(string $pattern): void
+    {
+        $regex = Regex::create(['cache' => null, 'pcre_version' => '10.42']);
+
+        $sample = $regex->generate($pattern);
+        $this->assertSame(1, preg_match($pattern, $sample), json_encode($sample, \JSON_THROW_ON_ERROR));
+        $nearMiss = $regex->generateNearMiss($pattern);
+        $this->assertSame(0, preg_match($pattern, $nearMiss), json_encode($nearMiss, \JSON_THROW_ON_ERROR));
+
+        $written = ClassesOfTheTarget::written($regex->parse($pattern), $pattern, $regex->target());
+        $this->assertNotNull($written);
+        foreach ($written as $text) {
+            $this->assertLessThan(5000, \strlen($text));
+            $this->assertSame(1, preg_match($text, $sample));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideOrdinaryPatterns(): iterable
+    {
+        yield 'words between boundaries' => ['pattern' => '/\bfoo\b \bbar\b \bbaz\b/u'];
+        yield 'many words' => ['pattern' => '/^\w+'.str_repeat(' \w+', 15).'$/u'];
+        yield 'word characters beside others' => ['pattern' => '/^[\w.-]+@(?:[\w-]+\.)+[\w-]+[^\w.]\W[\W_][^\W_]$/u'];
+        yield 'starts and ends of words' => ['pattern' => '/[[:<:]]\w+[[:>:]]\W\B\W[[:<:]]\w+[[:>:]]/u'];
+    }
+
+    /**
+     * Classes no short text writes, together past what the parser reads,
+     * give no sample: a sample nothing checks for the target would be a
+     * guess.
+     */
+    #[Test]
+    public function test_a_pattern_too_long_once_written_for_the_target_gives_no_sample(): void
+    {
+        $pattern = '/^'.str_repeat('[\p{Lu}\p{Lo}]', 40).'$/iu';
+        $regex = Regex::create(['cache' => null, 'pcre_version' => '10.44']);
+        $this->assertNotFalse(@preg_match($pattern, ''), 'Oracle: the pattern itself is read.');
+        $alike = PcreTarget::runtime()->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters) === $regex->target()->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters);
+
+        try {
+            $sample = $regex->generate($pattern);
+        } catch (SampleGenerationException $e) {
+            $this->assertFalse($alike, 'Only an engine that reads the class otherwise gives no sample.');
+            $this->assertSame(ErrorCode::GenerateNoMatch, $e->errorCode);
+            $this->assertSame('No sample matching '.$pattern.' can be drawn: PCRE2 '.PcreTarget::runtime()->pcreVersion.', which runs, reads a class of it otherwise than PCRE2 10.44, and the pattern is too long once written with the characters of that release.', $e->getMessage());
+
+            return;
+        }
+
+        $this->assertTrue($alike);
         $this->assertSame(1, preg_match($pattern, $sample), json_encode($sample, \JSON_THROW_ON_ERROR));
     }
 

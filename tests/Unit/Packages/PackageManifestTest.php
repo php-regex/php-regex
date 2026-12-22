@@ -176,8 +176,8 @@ final class PackageManifestTest extends TestCase
         // what one holds.
         'Generator' => [
             'Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Engine\LibraryPcre', 'Parser\Cache\StaticCaches', 'Parser\Hir\ClassSetProvider',
-            'Parser\Hir\AssertionHir', 'Parser\Hir\AssertionKind', 'Parser\Hir\CharSet', 'Parser\Hir\ClassHir', 'Parser\Hir\Hir',
-            'Parser\Hir\HirTranslator',
+            'Parser\Hir\AssertionHir', 'Parser\Hir\AssertionKind', 'Parser\Hir\CharSet', 'Parser\Hir\ClassHir', 'Parser\Hir\ConditionalHir',
+            'Parser\Hir\Hir', 'Parser\Hir\HirTranslator',
         ],
         // A kill string escapes the delimiters the mutant is written in.
         'Infection' => ['Parser\Syntax\Delimiters'],
