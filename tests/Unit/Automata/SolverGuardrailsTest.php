@@ -226,17 +226,23 @@ final class SolverGuardrailsTest extends TestCase
 
     /**
      * Oracle: "\C" matches one code unit, which can split a UTF-8
-     * character, and PHP refuses to compile it under UTF
-     * (preg_match('/a\C/u', 'a') is false); without it "\C" is any byte
+     * character: under UTF PHP refuses to compile it from 8.4.25, with
+     * "u", as a PCRE2 built without it does, and any other matches the
+     * first byte of "é"; without UTF "\C" is any byte
      * (preg_match('/a\C/', "a\xFF") is 1). A tree read without
      * validation, as the graph command reads one, reaches the solver: the
      * refusal names "\C", not the backreferences.
+     *
+     * Engine: "/a\C/u" is refused on PHP 8.4.28, 1 on PHP 8.1 to 8.3;
+     * "/(*UTF)a\C/" is 1 on all four, refused on PHP 8.4.29 with the PCRE2
+     * 10.50 of macOS.
      */
     #[Test]
     #[DataProvider('provideCodeUnitsUnderUtf')]
     public function test_a_code_unit_under_utf_is_refused_by_name(string $pattern): void
     {
-        $this->assertFalse(@\preg_match($pattern, 'a'));
+        $answer = @\preg_match($pattern, "a\u{E9}", $match);
+        $this->assertSame(false === $answer ? [false, null] : [1, "a\xC3"], [$answer, $match[0] ?? null], 'Refused, or the character is split.');
         $this->assertSame(1, \preg_match('/a\C/', "a\xFF"));
         $this->assertGreaterThan(0, \count($this->nfaOf('/a\C/')->states), 'Without UTF, "\C" is any byte, which the solver reads.');
 
