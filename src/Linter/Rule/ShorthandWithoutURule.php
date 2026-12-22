@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\LintSeverity;
-use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\GroupNode;
@@ -23,7 +22,6 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
-use PHPRegex\Parser\Text\Bytes;
 
 /**
  * Detects \w, \d, \s shorthands that match only ASCII without the /u flag.
@@ -43,13 +41,27 @@ final class ShorthandWithoutURule extends AbstractLintRule
     private const LETTERS = ['D', 'S', 'W', 'P', 'T'];
 
     /**
+     * The letters of the shorthands, which a bare "(?a)" keeps to ASCII.
+     */
+    private const SHORTHANDS = ['D', 'S', 'W'];
+
+    /**
      * Whether the pattern opens with "(*UCP)", read once per pattern.
      */
     private bool $ucp = false;
 
+    /**
+     * The option of "a" that keeps each shorthand of the pattern to ASCII,
+     * and the group that sets it, once a shorthand asked for them.
+     *
+     * @var \WeakMap<CharTypeNode, array{string, GroupNode}>|null
+     */
+    private ?\WeakMap $keepers = null;
+
     public function begin(LintContext $context): void
     {
         $this->ucp = \in_array('UCP', StartOptions::items($context->pattern->source), true);
+        $this->keepers = null;
     }
 
     public function getRuleIds(): array
@@ -72,8 +84,7 @@ final class ShorthandWithoutURule extends AbstractLintRule
             return [];
         }
 
-        $key = $this->keepsToAscii($node, $context);
-        $option = null === $key ? null : self::optionSetting($node, $key, $context);
+        [$key, $option] = $this->keepsToAscii($node, $context) ?? [null, null];
         // Under UCP, which the u modifier and "(*UCP)" turn on, the option
         // alone keeps the shorthand to ASCII, but for "\d" without UTF,
         // which UCP leaves ASCII: there /u is what is missing.
@@ -143,114 +154,121 @@ final class ShorthandWithoutURule extends AbstractLintRule
     }
 
     /**
-     * The option of "a" that keeps the shorthand to ASCII where it stands:
-     * the letter of its type, for "(?aW)" and the like, or "a" for a bare
-     * "(?a)", which keeps all of them; null where none does.
-     */
-    private function keepsToAscii(CharTypeNode $node, LintContext $context): ?string
-    {
-        // No modifier is "a": without it in force, no option of "a" stands
-        // here. Otherwise read from the root with no modifier: a D or an S
-        // found there is the one of "(?aD)" or "(?aS)", never /D or /S.
-        if (!str_contains($context->activeFlags(), 'a')) {
-            return null;
-        }
-        $root = $context->parents()[0] ?? $node;
-        $inline = FlagScope::flagsAt($node, $root, '') ?? '';
-        if (!str_contains($inline, 'a')) {
-            return null;
-        }
-
-        $type = Ascii::upper($node->value);
-        $letters = array_intersect(self::LETTERS, Bytes::split($inline));
-        if ([] === $letters) {
-            return 'a';
-        }
-
-        return \in_array($type, $letters, true) ? $type : null;
-    }
-
-    /**
-     * The option group whose "a" option, of the key keepsToAscii() gives,
-     * is the last one set before the shorthand, read as FlagScope reads
-     * the flags: a scoped group for its content, a standalone one for what
-     * follows it in its sequence and in the later branches.
-     */
-    private static function optionSetting(CharTypeNode $node, string $key, LintContext $context): ?GroupNode
-    {
-        return self::settersAt($node, $context->parents()[0] ?? $node, [])[$key] ?? null;
-    }
-
-    /**
-     * @param array<string, GroupNode> $setters
+     * The option of "a" that keeps the shorthand to ASCII where it stands,
+     * and the group that sets it: the letter of its type, for "(?aW)" and
+     * the like, or "a" for a bare "(?a)", which keeps all of them; null
+     * where none does. The pattern is walked once, at its first shorthand.
      *
-     * @return array<string, GroupNode>|null null when $target is not inside $node
+     * @return array{string, GroupNode}|null
      */
-    private static function settersAt(NodeInterface $target, NodeInterface $node, array $setters): ?array
+    private function keepsToAscii(CharTypeNode $node, LintContext $context): ?array
     {
-        if ($node === $target) {
-            return $setters;
+        if (null === $this->keepers) {
+            $this->keepers = new \WeakMap();
+            self::readKeepers($context->parents()[0] ?? $node, [], $this->keepers);
+        }
+
+        return $this->keepers[$node] ?? null;
+    }
+
+    /**
+     * Writes the option that keeps each shorthand under the node to ASCII,
+     * read as FlagScope reads the flags: a scoped group sets its options
+     * for its content, a standalone one for what follows it in its sequence
+     * and in the later branches.
+     *
+     * @param array<string, array{string, GroupNode}>          $inForce the option in force for each of "D", "S" and "W"
+     * @param \WeakMap<CharTypeNode, array{string, GroupNode}> $keepers
+     */
+    private static function readKeepers(NodeInterface $node, array $inForce, \WeakMap $keepers): void
+    {
+        if ($node instanceof CharTypeNode) {
+            $keeper = $inForce[Ascii::upper($node->value)] ?? null;
+            if (null !== $keeper) {
+                $keepers[$node] = $keeper;
+            }
+
+            return;
         }
 
         if ($node instanceof GroupNode) {
-            $scoped = GroupType::InlineFlags === $node->type && null !== $node->flags && !NodePredicates::isStandaloneInlineFlags($node);
+            $scoped = GroupType::InlineFlags === $node->type && !NodePredicates::isStandaloneInlineFlags($node);
+            self::readKeepers($node->child, $scoped ? self::setBy($node, $inForce) : $inForce, $keepers);
 
-            return self::settersAt($target, $node->child, $scoped ? self::setBy($node, $setters) : $setters);
+            return;
         }
 
         foreach ($node->getChildren() as $child) {
-            $found = self::settersAt($target, $child, $setters);
-            if (null !== $found) {
-                return $found;
-            }
-
-            $setters = self::settersAfter($child, $setters);
+            self::readKeepers($child, $inForce, $keepers);
+            $inForce = self::inForceAfter($child, $inForce);
         }
-
-        return null;
     }
 
     /**
-     * @param array<string, GroupNode> $setters
+     * @param array<string, array{string, GroupNode}> $inForce
      *
-     * @return array<string, GroupNode>
+     * @return array<string, array{string, GroupNode}>
      */
-    private static function settersAfter(NodeInterface $node, array $setters): array
+    private static function inForceAfter(NodeInterface $node, array $inForce): array
     {
         if ($node instanceof GroupNode && NodePredicates::isStandaloneInlineFlags($node)) {
-            return self::setBy($node, $setters);
+            return self::setBy($node, $inForce);
         }
 
         if ($node instanceof SequenceNode) {
             foreach ($node->children as $child) {
-                $setters = self::settersAfter($child, $setters);
+                $inForce = self::inForceAfter($child, $inForce);
             }
         }
 
-        return $setters;
+        return $inForce;
     }
 
     /**
-     * The setters once the group's options are set: "aW" for the W key, a
-     * bare "a" for the a key.
+     * The options in force once the group's are set, then taken off: "aW"
+     * is that of "\w", a bare "a" that of each shorthand, so that "(?a-aW)"
+     * keeps "\d" and "\s" to ASCII and frees "\w". "(?^)", which resets the
+     * other options, leaves them in force.
      *
-     * @param array<string, GroupNode> $setters
+     * @param array<string, array{string, GroupNode}> $inForce
      *
-     * @return array<string, GroupNode>
+     * @return array<string, array{string, GroupNode}>
      */
-    private static function setBy(GroupNode $group, array $setters): array
+    private static function setBy(GroupNode $group, array $inForce): array
     {
-        $set = explode('-', ltrim((string) $group->flags, '^'), 2)[0];
-        for ($at = 0, $length = \strlen($set); $at < $length; $at++) {
-            if ('a' !== $set[$at]) {
-                continue;
+        $parts = explode('-', (string) $group->flags, 2);
+        foreach (self::optionsOfA($parts[0]) as $key) {
+            foreach ('a' === $key ? self::SHORTHANDS : [$key] as $type) {
+                $inForce[$type] = [$key, $group];
             }
-
-            $letter = $set[$at + 1] ?? '';
-            $setters[\in_array($letter, self::LETTERS, true) ? $letter : 'a'] = $group;
         }
 
-        return $setters;
+        foreach (self::optionsOfA($parts[1] ?? '') as $key) {
+            foreach ('a' === $key ? self::SHORTHANDS : [$key] as $type) {
+                unset($inForce[$type]);
+            }
+        }
+
+        return $inForce;
+    }
+
+    /**
+     * The options of "a" among the letters, in order: "W" for "aW", "a" for
+     * a bare one.
+     *
+     * @return list<string>
+     */
+    private static function optionsOfA(string $letters): array
+    {
+        $options = [];
+        for ($at = 0, $length = \strlen($letters); $at < $length; $at++) {
+            if ('a' === $letters[$at]) {
+                $letter = $letters[$at + 1] ?? '';
+                $options[] = \in_array($letter, self::LETTERS, true) ? $letter : 'a';
+            }
+        }
+
+        return $options;
     }
 
     /**

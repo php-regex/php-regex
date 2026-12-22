@@ -13,7 +13,10 @@ CHANGELOG
    `Shorthand "\w" at offset 5 matches only ASCII under "(?aW)".`, where
    `/(*UCP)(?aW)\w/` got `matches only ASCII without /u flag.`; its hint
    names the option to change, `Remove "(?aW)"`, and does not ask for
-   `/u` again.
+   `/u` again. Several options of `a` are read together, as PCRE2 reads
+   them: `/(?a)(?aW)\d/u` and `/(?a-aW)\d/u` keep `\d` to ASCII, and were
+   not reported. They are read once for the whole pattern, where a pattern
+   of 2,000 `\w` under `(?a)` took 4 seconds.
  * `preg_match()` given an offset other than the literal `0` or a negative
    literal, which counts from the end, or one a spread may hold, names the
    search it runs, `PregFunctions::OFFSET_CALL`, in both extraction

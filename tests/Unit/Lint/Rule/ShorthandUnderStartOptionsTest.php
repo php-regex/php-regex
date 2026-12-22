@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -127,6 +128,17 @@ final class ShorthandUnderStartOptionsTest extends TestCase
         yield 'word under (?aT) with the u modifier' => ['pattern' => '/(?aT)\w/u', 'subject' => 'é', 'matches' => 1, 'reported' => false];
         yield 'word after (?aW) is turned off with the u modifier' => ['pattern' => '/(?aW)(?-aW)\w/u', 'subject' => 'é', 'matches' => 1, 'reported' => false];
         yield 'word after the group (?aW) is scoped to with the u modifier' => ['pattern' => '/(?aW:x)\w/u', 'subject' => 'xé', 'matches' => 1, 'reported' => false];
+        // "(?a)" sets the option of each shorthand: one of them set again
+        // or taken off, or "(?^)", which resets the other options, leaves
+        // the rest in force.
+        yield 'digit under (?a) then (?aW)' => ['pattern' => '/(?a)(?aW)\d/u', 'subject' => "\u{663}", 'matches' => 0, 'reported' => true];
+        yield 'word under (?a) then (?aD), under (*UCP)' => ['pattern' => '/(*UCP)(?a)(?aD)\w/', 'subject' => "\xE9", 'matches' => 0, 'reported' => true];
+        yield 'digit under (?a) without (?aW)' => ['pattern' => '/(?a)(?-aW)\d/u', 'subject' => "\u{663}", 'matches' => 0, 'reported' => true];
+        yield 'space under (?a-aW)' => ['pattern' => '/(?a-aW)\s/u', 'subject' => "\u{A0}", 'matches' => 0, 'reported' => true];
+        yield 'word under (?a-aW)' => ['pattern' => '/(?a-aW)\w/u', 'subject' => 'é', 'matches' => 1, 'reported' => false];
+        yield 'word under (?aW) then (?-a)' => ['pattern' => '/(?aW)(?-a)\w/u', 'subject' => 'é', 'matches' => 1, 'reported' => false];
+        yield 'word under (?aW) then (?^)' => ['pattern' => '/(?aW)(?^)\w/u', 'subject' => 'é', 'matches' => 0, 'reported' => true];
+        yield 'word after a group that takes (?aW) off' => ['pattern' => '/(?aW)(?-aW:x)\w/u', 'subject' => 'xé', 'matches' => 0, 'reported' => true];
     }
 
     /**
@@ -173,6 +185,42 @@ final class ShorthandUnderStartOptionsTest extends TestCase
         yield 'word under (?aW) with the u modifier' => ['pattern' => '/(?aW)\w/u', 'subject' => 'é', 'hint' => 'Remove "(?aW)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/\w/u'];
         yield 'word under (?iaW) with the u modifier' => ['pattern' => '/(?iaW)\w/u', 'subject' => 'é', 'hint' => 'Change "(?iaW)" to "(?i)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?i)\w/u'];
         yield 'digit under (?aD) with the u modifier' => ['pattern' => '/(?aD)\d/u', 'subject' => "\u{663}", 'hint' => 'Remove "(?aD)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/\d/u'];
+    }
+
+    /**
+     * Among several options of "a", the hint names the one that keeps the
+     * shorthand to ASCII: "(?a)" for "\d" after "(?a)(?aW)", not the last
+     * one written.
+     */
+    #[Test]
+    #[DataProvider('provideTheOptionInForceAmongSeveral')]
+    public function test_the_hint_names_the_option_in_force_among_several(string $pattern, string $subject, string $hint, string $rewritten): void
+    {
+        $this->requiresPcre2('10.43', 'The options of "a"');
+
+        // Oracle, PHP 8.4.29 / PCRE2 10.50: the shorthand refuses the
+        // character, and the rewrite the hint gives matches it.
+        $this->assertSame(0, preg_match($pattern, $subject));
+        $this->assertSame(1, preg_match($rewritten, $subject));
+
+        $linter = new PatternLinter(rules: ['unicode.shorthandWithoutU' => true]);
+        $hints = [];
+        foreach ($linter->analyze(Regex::create(['cache' => null])->parse($pattern)) as $issue) {
+            if (self::ID === $issue->id) {
+                $hints[] = $issue->hint;
+            }
+        }
+
+        $this->assertSame([$hint], $hints);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, hint: string, rewritten: string}>
+     */
+    public static function provideTheOptionInForceAmongSeveral(): iterable
+    {
+        yield 'digit under (?a) then (?aW)' => ['pattern' => '/(?a)(?aW)\d/u', 'subject' => "\u{663}", 'hint' => 'Remove "(?a)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?aW)\d/u'];
+        yield 'space under (?a-aW)' => ['pattern' => '/(?a-aW)\s/u', 'subject' => "\u{A0}", 'hint' => 'Change "(?a-aW)" to "(?-aW)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?-aW)\s/u'];
     }
 
     /**
@@ -223,6 +271,35 @@ final class ShorthandUnderStartOptionsTest extends TestCase
 
         $this->assertCount(1, $issues);
         $this->assertSame('Add /u flag for Unicode support, or use \p{L} for letters.', $issues[0]->hint);
+    }
+
+    /**
+     * The options of "a" are read once for the whole pattern: sixteen times
+     * the shorthands take about sixteen times as long, where walking the
+     * pattern again for each of them took 256 (1.0 s for 1,000 "\w" under
+     * "(?a)", 4.1 s for 2,000). The limit stands between the two, a factor
+     * of four from each.
+     */
+    #[Test]
+    public function test_the_options_of_a_are_read_in_time_linear_in_the_shorthands(): void
+    {
+        $this->requiresPcre2('10.43', 'The options of "a"');
+
+        $linter = new PatternLinter(rules: ['unicode.shorthandWithoutU' => true]);
+        $short = Regex::create(['cache' => null])->parse('/(?a)'.str_repeat('\w-', 250).'/u');
+        $long = Regex::create(['cache' => null])->parse('/(?a)'.str_repeat('\w-', 4000).'/u');
+        $issues = [];
+        $seconds = CpuClock::leastInTurn([
+            'short' => static function () use ($linter, $short): void {
+                $linter->analyze($short);
+            },
+            'long' => static function () use ($linter, $long, &$issues): void {
+                $issues = $linter->analyze($long);
+            },
+        ]);
+
+        $this->assertCount(4000, $issues);
+        $this->assertLessThan(64 * $seconds['short'], $seconds['long'], \sprintf('%.1f ms for 250 shorthands, %.1f ms for 4,000.', 1e3 * $seconds['short'], 1e3 * $seconds['long']));
     }
 
     /**
