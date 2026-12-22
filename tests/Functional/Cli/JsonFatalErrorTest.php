@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Functional\Cli;
 
 use PHPRegex\Tests\Support\JsonContract;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\ProcessPipes;
 use PHPRegex\Tests\Support\RunsRegexCli;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
@@ -27,6 +28,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class JsonFatalErrorTest extends TestCase
 {
+    use PcreGates;
+
     use RunsRegexCli;
 
     private string $displayErrors = '';
@@ -98,18 +101,14 @@ final class JsonFatalErrorTest extends TestCase
     #[Test]
     public function test_memory_exhaustion_in_json_mode_prints_the_internal_envelope(): void
     {
+        $this->requiresShutdownOfAnExhaustedProcess('The error envelope');
+
         [$exitCode, $stdout, $stderr] = $this->runFatalRun('exhaust');
 
         $this->assertSame(1, $exitCode, $stdout.$stderr);
         // The streams first, with the trace of the shutdown folded into
         // the standard error: the reason a document is missing shows
         // here, before the contract of the document is judged.
-        if ('' === $stdout && \PHP_VERSION_ID < 80200) {
-            // Some 8.1 builds lose the whole shutdown after an
-            // exhaustion: no envelope, no trace of one, the exit code
-            // alone left. The official builds print both.
-            $this->markTestSkipped('The 8.1 build running this loses the shutdown of an exhausted process: the exit code alone arrives.');
-        }
         $this->assertStringEndsWith("\n", $stdout, $stdout.$stderr);
         $document = JsonContract::decodeDocument($stdout);
         $this->assertSame(['error', 'stage'], array_keys($document), $stdout);
@@ -127,6 +126,8 @@ final class JsonFatalErrorTest extends TestCase
     #[Test]
     public function test_memory_exhaustion_in_console_mode_says_so_on_stderr_and_exits_with_1(): void
     {
+        $this->requiresShutdownOfAnExhaustedProcess('The error line');
+
         [$exitCode, $stdout, $stderr] = $this->runFatalRun('console');
 
         $this->assertSame(1, $exitCode, $stdout.$stderr);

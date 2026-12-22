@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Functional\Lint;
 
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\RunsRegexCli;
 use PHPRegex\Tests\Support\TemporaryProject;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -27,6 +28,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class LintFatalErrorDocumentTest extends TestCase
 {
+    use PcreGates;
+
     use RunsRegexCli;
     use TemporaryProject;
 
@@ -47,6 +50,8 @@ final class LintFatalErrorDocumentTest extends TestCase
     #[DataProvider('provideFormats')]
     public function test_a_run_out_of_memory_writes_the_failure_document_of_its_format(string $format, bool $configured): void
     {
+        $this->requiresShutdownOfAnExhaustedProcess('The failure document');
+
         // Patterns enough that the run cannot hold them all in 48 MB, in
         // files small enough to be read one by one.
         $file = "<?php\n";

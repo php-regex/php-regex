@@ -18,6 +18,7 @@ use PHPRegex\Linter\LintProgress;
 use PHPRegex\Linter\Parallel\ForkedWorkerPool;
 use PHPRegex\Tests\Support\Deadline;
 use PHPRegex\Tests\Support\LintFunctionOverrides;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresFunction;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
@@ -35,6 +36,8 @@ use PHPUnit\Framework\TestCase;
 #[RequiresPhpExtension('pcntl')]
 final class ForkedWorkerPoolTest extends TestCase
 {
+    use PcreGates;
+
     /**
      * Seconds a run is given before it is taken for a hang. It is no
      * budget: forking the process that runs the whole suite takes seconds
@@ -857,6 +860,10 @@ final class ForkedWorkerPoolTest extends TestCase
     #[DataProvider('provideParentDeath')]
     public function test_a_parent_that_dies_reading_a_payload_leaves_no_payload_file(string $death): void
     {
+        if (str_contains($death, 'memory_limit')) {
+            $this->requiresShutdownOfAnExhaustedProcess('The end of the run');
+        }
+
         $script = \sprintf(<<<'PHP_WRAP'
             require %s;
             final class DiesOnRead
@@ -897,6 +904,8 @@ final class ForkedWorkerPoolTest extends TestCase
     #[RequiresFunction('pcntl_fork')]
     public function test_a_parent_out_of_memory_on_a_payload_file_leaves_no_payload_file(): void
     {
+        $this->requiresShutdownOfAnExhaustedProcess('The end of the run');
+
         $script = \sprintf(<<<'PHP_WRAP'
             require %s;
             (new PHPRegex\Linter\Parallel\ForkedWorkerPool())->run(
@@ -1118,6 +1127,8 @@ final class ForkedWorkerPoolTest extends TestCase
     #[RequiresFunction('pcntl_fork')]
     public function test_a_worker_out_of_memory_fails_the_run_with_the_fatal_error(): void
     {
+        $this->requiresShutdownOfAnExhaustedProcess('The fatal error of a worker');
+
         $script = \sprintf(<<<'PHP_WRAP'
             require %s;
             try {

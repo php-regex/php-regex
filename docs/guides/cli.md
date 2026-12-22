@@ -2386,7 +2386,8 @@ Ctrl-C or a cancelled job, prints nothing there: read its exit code):
 - `junit`: one failing test case, the error as its message.
 
 The exit code is the run's. The console format prints the error on stderr
-only.
+only. Some installs of PHP 8.1 write nothing once a process has run out of
+memory: the report is then empty, and the exit code, 1, alone tells.
 
 ### IDE Integration
 
