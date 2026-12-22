@@ -134,9 +134,9 @@ CHANGELOG
    what the body ends with, and after
    `(function () use ($s, &$m) { if (preg_match('/(x)/', $s, $m)) { throw …; } })()`
    in a `try`, the `catch` typed `$m` as `array<never, never>|null` (`null`
-   on 7.29), where PHP holds `['x', 'x']`; on Psalm 6, a closure that returned where the call
-   matched left `[]`. A closure that neither returns nor throws leaves what
-   its body ends with.
+   on 7.29), where PHP holds `['x', 'x']`; on Psalm 6, a closure that
+   returned where the call matched left `[]`. A closure that neither
+   returns nor throws leaves what its body ends with.
  * The callback of `preg_replace_callback()`, each match of
    `preg_match_all()` under `PREG_SET_ORDER`, and `$matches` of a
    `preg_match()` call from an offset other than a constant 0, a negative or
