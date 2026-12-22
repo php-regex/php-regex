@@ -170,8 +170,11 @@ final class Modernizer extends AbstractNodeVisitor
         // finds "a" in "ba", where "/(?:x|.*){0}a/" finds nothing. Such a
         // pattern is left as written. So is one under a ")" delimiter: its
         // only groups are word edges written "[[:<:]]" or "[[:>:]]", which
-        // spelled "\b(?=\w)" would end the pattern.
+        // spelled "\b(?=\w)" would end the pattern. So is one with word edges
+        // under "=" or "?", which "\b(*pla:\w)" spells from PCRE2 10.33.
         if (')' === $node->delimiter
+            || (\in_array($node->delimiter, ['=', '?'], true) && true !== $this->target?->supports(PcreFeature::AlphabeticAssertionNames)
+                && (str_contains($node->source ?? '', '[[:<:]]') || str_contains($node->source ?? '', '[[:>:]]')))
             || [] !== AutoPossession::repeatingPartsACallRuns($node->pattern, $this->target)
             || ZeroRepeatReading::movesTheStart($node->pattern)
             || ($this->atomicGroupEnteredAgain && AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($node->pattern))) {

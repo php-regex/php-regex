@@ -373,4 +373,6 @@ CHANGELOG
  * `Modernizer` keeps `\1` as written under a `}` delimiter, where `\g{1}`
    would end the pattern, and leaves a pattern under a `)` delimiter as
    written: its word edges, `[[:<:]]` and `[[:>:]]`, would end it spelled
-   `\b(?=\w)` and `\b(?<=\w)`.
+   `\b(?=\w)` and `\b(?<=\w)`. Under `=` and `?` they become
+   `\b(*pla:\w)` and `\b(*plb:\w)` for a target that reads these names,
+   PCRE2 10.33 or later, and stay for any other target or none.

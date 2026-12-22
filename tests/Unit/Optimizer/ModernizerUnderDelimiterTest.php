@@ -23,7 +23,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * The modern spelling the Modernizer would write, "\g{1}" for "\1" or
  * "\b(?=\w)" for "[[:<:]]", is left out where the delimiter would end the
- * pattern inside it: the item stays as written.
+ * pattern inside it: the item stays as written, or takes a name without it
+ * where the target reads one.
  */
 final class ModernizerUnderDelimiterTest extends TestCase
 {
@@ -57,6 +58,26 @@ final class ModernizerUnderDelimiterTest extends TestCase
     }
 
     /**
+     * "(*pla:" and "(*plb:" hold neither "=" nor "?", and PCRE2 reads them
+     * from 10.33: a target before it, or none, keeps the word edge.
+     */
+    #[Test]
+    public function test_a_word_edge_is_named_under_its_delimiter_from_the_release_that_reads_the_name(): void
+    {
+        foreach (['=[[:<:]]a=' => '=\b(*pla:\w)a=', '?a[[:>:]]?' => '?a\b(*plb:\w)?', '=[[:<:]]*a=' => '=\b(*pla:\w)*a='] as $pattern => $named) {
+            foreach (['10.32' => $pattern, '10.33' => $named] as $release => $expected) {
+                $parser = RegexParser::create(['cache' => null, 'pcre_version' => $release, 'runtime_pcre_validation' => false]);
+                $this->assertSame($expected, $parser->parse($pattern)->accept(new Modernizer($parser->target()))->accept(PatternPrinter::normalized()), $release);
+            }
+
+            foreach (self::SUBJECTS as $subject) {
+                $this->assertSame(preg_match_all($pattern, $subject, $before, \PREG_OFFSET_CAPTURE), preg_match_all($named, $subject, $after, \PREG_OFFSET_CAPTURE), $subject);
+                $this->assertSame($before, $after, $subject);
+            }
+        }
+    }
+
+    /**
      * @return iterable<string, array{pattern: string, modern: string, expected: string}>
      */
     public static function provideItemsKeptAsWritten(): iterable
@@ -64,5 +85,7 @@ final class ModernizerUnderDelimiterTest extends TestCase
         yield 'a reference under "}"' => ['pattern' => '}(a)\1}', 'modern' => '}(a)\g{1}}', 'expected' => '}(a)\1}'];
         yield 'a start of word under ")"' => ['pattern' => ')[[:<:]]a)', 'modern' => ')\b(?=\w)a)', 'expected' => ')[[:<:]]a)'];
         yield 'an end of word under ")"' => ['pattern' => ')a[[:>:]])', 'modern' => ')a\b(?<=\w))', 'expected' => ')a[[:>:]])'];
+        yield 'a start of word under "="' => ['pattern' => '=[[:<:]]a=', 'modern' => '=\b(?=\w)a=', 'expected' => '=[[:<:]]a='];
+        yield 'an end of word under "?"' => ['pattern' => '?a[[:>:]]?', 'modern' => '?a\b(?<=\w)?', 'expected' => '?a[[:>:]]?'];
     }
 }
