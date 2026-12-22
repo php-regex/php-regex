@@ -221,6 +221,26 @@ final class ShorthandUnderStartOptionsTest extends TestCase
     {
         yield 'digit under (?a) then (?aW)' => ['pattern' => '/(?a)(?aW)\d/u', 'subject' => "\u{663}", 'hint' => 'Remove "(?a)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?aW)\d/u'];
         yield 'space under (?a-aW)' => ['pattern' => '/(?a-aW)\s/u', 'subject' => "\u{A0}", 'hint' => 'Change "(?a-aW)" to "(?-aW)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?-aW)\s/u'];
+        // An option set twice in one group is dropped with "a", which sets it too.
+        yield 'word under (?aaW)' => ['pattern' => '/(?aaW)\w/u', 'subject' => 'é', 'hint' => 'Remove "(?aaW)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/\w/u'];
+        // Where an earlier group keeps the shorthand to ASCII as well,
+        // dropping the last option leaves it there: the group takes the
+        // option off instead, and what else it sets stays.
+        yield 'word under (?a) then (?aW)' => ['pattern' => '/(?a)(?aW)\w/u', 'subject' => 'é', 'hint' => 'Change "(?aW)" to "(?-aW)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?a)(?-aW)\w/u'];
+        yield 'word under (?aW) twice' => ['pattern' => '/(?aW)(?aW)\w/u', 'subject' => 'é', 'hint' => 'Change "(?aW)" to "(?-aW)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?aW)(?-aW)\w/u'];
+        yield 'word under (?aW) then (?a)' => ['pattern' => '/(?aW)(?a)\w/u', 'subject' => 'é', 'hint' => 'Change "(?a)" to "(?a-aW)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?aW)(?a-aW)\w/u'];
+        yield 'word under (?a) then (?iaW-s)' => ['pattern' => '/(?a)(?iaW-s)\w/u', 'subject' => 'é', 'hint' => 'Change "(?iaW-s)" to "(?i-saW)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?a)(?i-saW)\w/u'];
+        yield 'word under (?a) then a scoped (?aW:' => ['pattern' => '/(?a)(?aW:\w)/u', 'subject' => 'é', 'hint' => 'Change "(?aW:" to "(?-aW:" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?a)(?-aW:\w)/u'];
+        yield 'word under a scoped (?aW: then (?aW)' => ['pattern' => '/(?aW:(?aW)\w)/u', 'subject' => 'é', 'hint' => 'Change "(?aW)" to "(?-aW)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?aW:(?-aW)\w)/u'];
+        yield 'word in the branch after (?aW), under (?aW)' => ['pattern' => '/(?aW)x|(?aW)\w/u', 'subject' => 'é', 'hint' => 'Change "(?aW)" to "(?-aW)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?aW)x|(?-aW)\w/u'];
+        yield 'word under (?a) then (?aW), without UCP' => ['pattern' => '/(?a)(?aW)\w/', 'subject' => 'é', 'hint' => 'Change "(?aW)" to "(?-aW)" and add /u flag for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?a)(?-aW)\w/u'];
+        // An option taken off in between is inherited no more.
+        yield 'word under (?a), (?-aW) and (?aW)' => ['pattern' => '/(?a)(?-aW)(?aW)\w/u', 'subject' => 'é', 'hint' => 'Remove "(?aW)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?a)(?-aW)\w/u'];
+        // PCRE2 takes no hyphen after "^": the option is taken off after
+        // the group.
+        yield 'word under (?a) then (?^aW)' => ['pattern' => '/(?a)(?^aW)\w/u', 'subject' => 'é', 'hint' => 'Add "(?-aW)" after "(?^aW)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?a)(?^aW)(?-aW)\w/u'];
+        yield 'word under (?a) then a scoped (?^aW:' => ['pattern' => '/(?a)(?^aW:\w)/u', 'subject' => 'é', 'hint' => 'Add "(?-aW)" after "(?^aW:" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?a)(?^aW:(?-aW)\w)/u'];
+        yield 'word under (?^aW) alone' => ['pattern' => '/(?^aW)\w/u', 'subject' => 'é', 'hint' => 'Change "(?^aW)" to "(?^)" for Unicode support, or use \p{L} for letters.', 'rewritten' => '/(?^)\w/u'];
     }
 
     /**
@@ -261,6 +281,41 @@ final class ShorthandUnderStartOptionsTest extends TestCase
         yield 'word under (?aW) without UCP' => ['pattern' => '/(?aW)\w/', 'subject' => 'é', 'message' => 'Shorthand "\w" at offset 5 matches only ASCII without /u flag.'];
         yield 'digit under (*UCP) and (?aD) without UTF' => ['pattern' => '/(*UCP)(?aD)\d/', 'subject' => "\u{663}", 'message' => 'Shorthand "\d" at offset 11 matches only ASCII without /u flag.'];
         yield 'word without an option' => ['pattern' => '/\w/', 'subject' => "\xE9", 'message' => 'Shorthand "\w" at offset 0 matches only ASCII without /u flag.'];
+    }
+
+    /**
+     * A negated shorthand matches what is past ASCII where the plain one
+     * refuses it: the finding says it leaves out ASCII only, not that it
+     * matches ASCII only.
+     */
+    #[Test]
+    #[DataProvider('provideNegatedShorthands')]
+    public function test_the_finding_on_a_negated_shorthand_says_it_leaves_out_ascii_only(string $pattern, string $subject, string $message): void
+    {
+        $this->requiresPcre2('10.43', 'The options of "a"');
+
+        // Oracle, PHP 8.4.29 / PCRE2 10.50: the negated shorthand matches
+        // the character past ASCII, a word character, a digit or a space.
+        $this->assertSame(1, preg_match($pattern, $subject));
+
+        $linter = new PatternLinter(rules: ['unicode.shorthandWithoutU' => true]);
+        $messages = [];
+        foreach ($linter->analyze(Regex::create(['cache' => null])->parse($pattern)) as $issue) {
+            $messages[] = $issue->message;
+        }
+
+        $this->assertSame([$message], $messages);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, message: string}>
+     */
+    public static function provideNegatedShorthands(): iterable
+    {
+        yield 'no word character under (?aW) with the u modifier' => ['pattern' => '/(?aW)\W/u', 'subject' => 'é', 'message' => 'Shorthand "\W" at offset 5 excludes only ASCII under "(?aW)".'];
+        yield 'no digit under (?aD) with the u modifier' => ['pattern' => '/(?aD)\D/u', 'subject' => "\u{663}", 'message' => 'Shorthand "\D" at offset 5 excludes only ASCII under "(?aD)".'];
+        yield 'no space under (?a) with the u modifier' => ['pattern' => '/(?a)\S/u', 'subject' => "\u{A0}", 'message' => 'Shorthand "\S" at offset 4 excludes only ASCII under "(?a)".'];
+        yield 'no word character without an option' => ['pattern' => '/\W/', 'subject' => "\xE9", 'message' => 'Shorthand "\W" at offset 0 excludes only ASCII without /u flag.'];
     }
 
     #[Test]

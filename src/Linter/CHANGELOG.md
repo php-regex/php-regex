@@ -16,7 +16,14 @@ CHANGELOG
    `/u` again. Several options of `a` are read together, as PCRE2 reads
    them: `/(?a)(?aW)\d/u` and `/(?a-aW)\d/u` keep `\d` to ASCII, and were
    not reported. They are read once for the whole pattern, where a pattern
-   of 2,000 `\w` under `(?a)` took 4 seconds.
+   of 2,000 `\w` under `(?a)` took 4 seconds. Where an earlier group keeps
+   the shorthand to ASCII as well, as in `/(?a)(?aW)\w/u`, the hint takes
+   the option off, `Change "(?aW)" to "(?-aW)"`: removing `(?aW)` alone
+   leaves `\w` to ASCII.
+ * `regex.lint.unicode.shorthandWithoutU` says of `\W`, `\D` and `\S` that
+   they exclude only ASCII, `Shorthand "\W" at offset 0 excludes only ASCII
+   without /u flag.`, where it said they match only ASCII: `/\W/` matches
+   `é`.
  * Every rule reads an option of `a` by what it sets, as PCRE2 does: `(?a)`
    sets those of `\d`, `\s`, `\w` and the POSIX classes, and `(?aW)` or
    `(?-aW)` after it changes the one of `\w` alone.
