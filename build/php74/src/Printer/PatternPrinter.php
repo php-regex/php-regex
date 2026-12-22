@@ -932,8 +932,8 @@ final class PatternPrinter extends AbstractNodeVisitor
         }
 
         // A name "\k" brackets with the delimiter, "\k<n>" under ">", is
-        // bracketed otherwise.
-        if ($this->symbolHoldsTheDelimiter($compiled) && 1 === LibraryPcre::match('/^\\\\k[<\'{](\w++)[>\'}]$/', $compiled, $matches)) {
+        // bracketed otherwise. Under UTF the name may hold letters past ASCII.
+        if ($this->symbolHoldsTheDelimiter($compiled) && 1 === LibraryPcre::match('/^\\\\k[<\'{]([^<>\'{}]++)[>\'}]$/', $compiled, $matches)) {
             foreach (['\k{'.$matches[1].'}', '\k<'.$matches[1].'>', "\\k'".$matches[1]."'"] as $spelling) {
                 if (!$this->symbolHoldsTheDelimiter($spelling)) {
                     return $spelling;

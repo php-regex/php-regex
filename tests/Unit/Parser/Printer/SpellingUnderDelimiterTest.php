@@ -68,6 +68,7 @@ final class SpellingUnderDelimiterTest extends TestCase
         yield 'a call by name under ">"' => ['pattern' => ">(?'n'a)\\g'n'>", 'library' => '>(?<n>a)\g<n>>', 'normalized' => ">(?'n'a)\\g'n'>"];
         yield 'a call by number under ">"' => ['pattern' => ">(a)\\g'1'>", 'library' => '>(a)\g<1>>', 'normalized' => ">(a)\\g'1'>"];
         yield 'a reference by name under ">"' => ['pattern' => ">(?'n'a)(?P=n)>", 'library' => '>(?<n>a)\k<n>>', 'normalized' => ">(?'n'a)\\k{n}>"];
+        yield 'a reference by a name past ASCII under ">"' => ['pattern' => ">(?'é'a)(?P=é)>u", 'library' => '>(?<é>a)\k<é>>u', 'normalized' => ">(?'é'a)\\k{é}>u"];
         yield 'a quoted reference under ">"' => ['pattern' => ">(?'n'a)\\k'n'>", 'library' => ">(?<n>a)\\k'n'>", 'normalized' => ">(?'n'a)\\k'n'>"];
         yield 'a script run under "_"' => ['pattern' => '_(*sr:Latin)a_', 'library' => '_(*script_run:Latin)a_', 'normalized' => '_(*sr:Latin)a_'];
         yield 'an atomic script run under "_"' => ['pattern' => '_(*asr:Latin)a_', 'library' => '_(*atomic_script_run:Latin)a_', 'normalized' => '_(*asr:Latin)a_'];
