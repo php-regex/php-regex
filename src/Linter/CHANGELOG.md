@@ -41,6 +41,12 @@ CHANGELOG
    where it got a finding for `a` and one for `W`.
    `regex.lint.flag.override` no longer reads `(?-aD)` as the `D` modifier
    turned off, nor `(?-aS)` as the `S` one.
+ * `regex.lint.flag.redundant` names the two letters of `(?i-i)` together
+   where `i` was off: it said to remove `-i` alone, which leaves `(?i)`,
+   and `/(?i)a/` matches `A` where `/(?i-i)a/` does not. So for every
+   letter and every option of `a`, in `(?i-i:...)` too. In
+   `/(?x)(?xx-x)a b/`, where `-x` has an `x` to turn off, `xx` alone is
+   reported. A letter written twice in a group gets one finding, not two.
  * `preg_match()` given an offset other than the literal `0` or a negative
    literal, which counts from the end, or one a spread may hold, names the
    search it runs, `PregFunctions::OFFSET_CALL`, in both extraction

@@ -82,20 +82,12 @@ final class InlineFlagsRule extends AbstractLintRule
         // An option of "a" is read by the parts it sets, and named as it is
         // written: "(?aW)" is redundant after "(?a)", not after "(?aD)".
         $inForce = AsciiOptions::split($baseFlags);
-        $setHere = [];
-        $readX = false;
-        foreach (AsciiOptions::split($set) as $flag) {
-            if ('x' === $flag) {
-                if ($readX) {
-                    continue;
-                }
+        $after = AsciiOptions::split(NodePredicates::applyInlineFlags($baseFlags, $flags));
+        $set = self::partsByOption($set, str_contains($set, 'xx') ? 'xx' : 'x');
+        $unset = self::partsByOption($unset, 'x');
+        $together = self::offBeforeAndAfter($set, $unset, $inForce, $after);
 
-                $readX = true;
-                $flag = str_contains($set, 'xx') ? 'xx' : 'x';
-            }
-
-            $parts = AsciiOptions::parts($flag);
-            $setHere += array_flip($parts);
+        foreach ($set as $flag => $parts) {
             if ('xx' === $flag ? $extendedMore : [] === array_diff($parts, $inForce) && ('x' !== $flag || !$extendedMore)) {
                 $issues[] = RuleViolation::at(
                     self::ID_REDUNDANT,
@@ -104,18 +96,39 @@ final class InlineFlagsRule extends AbstractLintRule
                     \sprintf(' is redundant; it is already %s.', $this->originOf($flag, $context, $resetAll)),
                     end: $node->getEndPosition(),
                 );
+            } elseif ([] === array_intersect($parts, $after) && !\in_array($flag, array_merge([], ...array_values($together)), true)) {
+                // "(?x)(?xx-x)" turns x off, with or without its "xx".
+                $by = array_keys(array_filter($unset, static fn (array $off): bool => [] !== array_intersect($parts, $off)));
+                $issues[] = RuleViolation::at(
+                    self::ID_REDUNDANT,
+                    \sprintf("Inline flag '%s' in \"%s\"", $flag, SourceQuote::of($node, $context)),
+                    $node->startPosition,
+                    \sprintf(' is redundant; %s in the same group %s it off.', self::enumerate([], $by), 1 === \count($by) ? 'turns' : 'turn'),
+                    end: $node->getEndPosition(),
+                );
             }
         }
 
-        foreach (AsciiOptions::split($unset) as $flag) {
-            $parts = AsciiOptions::parts($flag);
-            // "(?a-aW)" takes off a part its own "a" sets: neither is
-            // redundant.
-            if ('a' === $flag[0] && [] !== array_intersect_key(array_flip($parts), $setHere)) {
-                continue;
-            }
+        foreach ($unset as $flag => $parts) {
+            if (isset($together[$flag])) {
+                $named = self::enumerate($together[$flag], [$flag]);
+                $issues[] = RuleViolation::at(
+                    self::ID_REDUNDANT,
+                    \sprintf('Inline flags %s in "%s"', $named, SourceQuote::of($node, $context)),
+                    $node->startPosition,
+                    1 === \count($together[$flag])
+                        ? ' are redundant; the group sets the flag and turns it off, and it was off before.'
+                        : ' are redundant; the group sets the flags and turns them off, and they were off before.',
+                    \sprintf('Remove %s from the inline flag group; together they change nothing.', $named),
+                    end: $node->getEndPosition(),
+                );
+            } elseif ([] === array_intersect($parts, $inForce)) {
+                // "(?a-aW)" takes off a part its own "a" sets: neither is
+                // redundant.
+                if ([] !== array_intersect($parts, array_merge([], ...array_values($set)))) {
+                    continue;
+                }
 
-            if ([] === array_intersect($parts, $inForce)) {
                 $issues[] = RuleViolation::at(
                     self::ID_REDUNDANT,
                     \sprintf("Inline flag '-%s' in \"%s\"", $flag, SourceQuote::of($node, $context)),
@@ -139,6 +152,69 @@ final class InlineFlagsRule extends AbstractLintRule
         }
 
         return $issues;
+    }
+
+    /**
+     * The options written in some letters, each once, with the parts it
+     * sets or takes off.
+     *
+     * @param string $extended the name of the letters "x", which are one option however many there are
+     *
+     * @return array<string, list<string>>
+     */
+    private static function partsByOption(string $letters, string $extended): array
+    {
+        $options = [];
+        foreach (AsciiOptions::split($letters) as $option) {
+            $options['x' === $option ? $extended : $option] = AsciiOptions::parts($option);
+        }
+
+        return $options;
+    }
+
+    /**
+     * The options a group sets and takes off itself, by the unset one that
+     * does, where it takes off nothing else: "(?i-i)" where i was off, and
+     * "(?aDaW-a)", change nothing, though neither "-i" nor "-a" can go
+     * alone.
+     *
+     * @param array<string, list<string>> $set
+     * @param array<string, list<string>> $unset
+     * @param list<string>                $before the options in force before the group
+     * @param list<string>                $after  those in force after it
+     *
+     * @return array<string, list<string>>
+     */
+    private static function offBeforeAndAfter(array $set, array $unset, array $before, array $after): array
+    {
+        $together = [];
+        foreach ($unset as $flag => $parts) {
+            $own = array_filter($set, static fn (array $theirs): bool => [] === array_diff($theirs, $parts) && [] === array_intersect($theirs, $after));
+            $others = array_merge($before, ...array_values(array_diff_key($set, $own)));
+            if ([] !== $own && [] === array_intersect($parts, $others)) {
+                $together[$flag] = array_keys($own);
+            }
+        }
+
+        return $together;
+    }
+
+    /**
+     * Names the options a group sets, then those it takes off: "'aD', 'aW'
+     * and '-a'".
+     *
+     * @param list<string> $set
+     * @param list<string> $unset
+     */
+    private static function enumerate(array $set, array $unset): string
+    {
+        $named = [
+            ...array_map(static fn (string $flag): string => "'".$flag."'", $set),
+            ...array_map(static fn (string $flag): string => "'-".$flag."'", $unset),
+        ];
+        $last = (string) array_pop($named);
+
+        return [] === $named ? $last : implode(', ', $named).' and '.$last;
     }
 
     /**

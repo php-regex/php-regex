@@ -108,7 +108,6 @@ final class InlineFlagAsciiOptionsTest extends TestCase
         yield '(?-aW) after (?a)' => ['pattern' => '/(?a)(?-aW)%s/u', 'without' => '/(?a)%s/u'];
         yield '-aW after the "a" of its group' => ['pattern' => '/(?a-aW)%s/u', 'without' => '/(?a)%s/u'];
         yield '"a" before the -aW of its group' => ['pattern' => '/(?a-aW)%s/u', 'without' => '/(?-aW)%s/u'];
-        yield '-aW after the aW of its group' => ['pattern' => '/(?aDaW-aW)%s/u', 'without' => '/(?aDaW)%s/u'];
         yield '(?aS) under the S modifier' => ['pattern' => '/(?aS)%s/uS', 'without' => '/%s/uS'];
         yield '(?aD) under the D modifier' => ['pattern' => '/(?aD)%s/uD', 'without' => '/%s/uD'];
         // The option an inline group turned on, not the modifier.
