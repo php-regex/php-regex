@@ -202,7 +202,7 @@ final class ZeroQuantifierRuleTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed> $target the options that name a PHP and its PCRE2, the running ones when none is given
+     * @param array{php_version?: string, pcre_version?: string, runtime_pcre_validation?: bool} $target the options that name a PHP and its PCRE2, the running ones when none is given
      */
     private function violation(string $pattern, array $target = []): ?RuleViolation
     {
