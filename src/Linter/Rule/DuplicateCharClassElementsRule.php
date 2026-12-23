@@ -18,6 +18,7 @@ use PHPRegex\Linter\Rule\Support\ClassMemberSets;
 use PHPRegex\Linter\Rule\Support\CodePoints;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Analysis\ByteCharSet;
+use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharTypeNode;
@@ -268,7 +269,7 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
      */
     private static function posixItem(string $class): ?int
     {
-        \preg_match_all('/\\\\(?:c.|.)(*SKIP)(*FAIL)|\[(?=[.:=])/s', $class, $brackets, \PREG_OFFSET_CAPTURE);
+        LibraryPcre::matchAll('/\\\\(?:c.|.)(*SKIP)(*FAIL)|\[(?=[.:=])/s', $class, $brackets, \PREG_OFFSET_CAPTURE);
         foreach ($brackets[0] as [, $offset]) {
             if (0 !== $offset && str_contains($class, '\Q')) {
                 return null;
