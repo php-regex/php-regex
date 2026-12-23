@@ -1,7 +1,7 @@
 {
     "repo": "thephpleague/html-to-markdown",
     "github": "thephpleague/html-to-markdown",
-    "sha": "cce1fbb0e6528ca8a1cf1a90bfec356365dccc94",
+    "sha": "9f7dd0e8d7bbc663d1cc19a6610ff7d60d3e6381",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/cce1fbb0e6528ca8a1cf1a90bfec356365dccc94/src/Converter/CommentConverter.php#L67-L73",
+            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/9f7dd0e8d7bbc663d1cc19a6610ff7d60d3e6381/src/Converter/CommentConverter.php#L67-L73",
             "snippet": [
                 {
                     "number": 67,
@@ -185,7 +185,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/cce1fbb0e6528ca8a1cf1a90bfec356365dccc94/src/Converter/LinkConverter.php#L81-L87",
+            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/9f7dd0e8d7bbc663d1cc19a6610ff7d60d3e6381/src/Converter/LinkConverter.php#L81-L87",
             "snippet": [
                 {
                     "number": 81,

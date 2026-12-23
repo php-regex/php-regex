@@ -1,7 +1,7 @@
 {
     "repo": "TYPO3/typo3",
     "github": "TYPO3/typo3",
-    "sha": "4d869a3f9d45bc19c1b792019f18d7abce74d0a0",
+    "sha": "40f39d12f90078a72ce7942dea3cae6db68f27b4",
     "target": {
         "php": "8.5",
         "pcre": "10.44",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/backend/Classes/Form/FormDataProvider/AbstractItemProvider.php#L1014-L1020",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/backend/Classes/Form/FormDataProvider/AbstractItemProvider.php#L1014-L1020",
             "snippet": [
                 {
                     "number": 1014,
@@ -190,7 +190,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/core/Classes/Configuration/Extension/ExtLocalconfFactory.php#L84-L90",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/core/Classes/Configuration/Extension/ExtLocalconfFactory.php#L84-L90",
             "snippet": [
                 {
                     "number": 84,
@@ -326,7 +326,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/core/Classes/Configuration/Extension/ExtLocalconfFactory.php#L85-L91",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/core/Classes/Configuration/Extension/ExtLocalconfFactory.php#L85-L91",
             "snippet": [
                 {
                     "number": 85,
@@ -516,7 +516,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/core/Classes/Html/HtmlCropper.php#L155-L161",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/core/Classes/Html/HtmlCropper.php#L155-L161",
             "snippet": [
                 {
                     "number": 155,
@@ -616,7 +616,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/core/Classes/Html/HtmlParser.php#L324-L330",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/core/Classes/Html/HtmlParser.php#L324-L330",
             "snippet": [
                 {
                     "number": 324,
@@ -828,7 +828,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/core/Classes/Html/HtmlParser.php#L449-L455",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/core/Classes/Html/HtmlParser.php#L449-L455",
             "snippet": [
                 {
                     "number": 449,
@@ -960,7 +960,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/core/Classes/Html/HtmlParser.php#L785-L791",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/core/Classes/Html/HtmlParser.php#L785-L791",
             "snippet": [
                 {
                     "number": 785,
@@ -1092,7 +1092,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/core/Classes/Html/RteHtmlParser.php#L647-L653",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/core/Classes/Html/RteHtmlParser.php#L647-L653",
             "snippet": [
                 {
                     "number": 647,
@@ -1344,7 +1344,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/core/Classes/Html/RteHtmlParser.php#L647-L653",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/core/Classes/Html/RteHtmlParser.php#L647-L653",
             "snippet": [
                 {
                     "number": 647,
@@ -1591,7 +1591,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/core/Classes/Localization/TranslationDomainResolver.php#L94-L100",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/core/Classes/Localization/TranslationDomainResolver.php#L94-L100",
             "snippet": [
                 {
                     "number": 94,
@@ -1782,7 +1782,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/core/Classes/Log/LogDataTrait.php#L63-L69",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/core/Classes/Log/LogDataTrait.php#L63-L69",
             "snippet": [
                 {
                     "number": 63,
@@ -1952,7 +1952,7 @@
                 "limit": 100000
             },
             "subject": "0.0000000000000000000000000000000000000000000000000000000000000000!",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/core/Classes/Package/PackageInterface.php#L29-L35",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/core/Classes/Package/PackageInterface.php#L29-L35",
             "snippet": [
                 {
                     "number": 29,
@@ -2198,7 +2198,7 @@
                 "limit": 100000
             },
             "subject": "................................................................................................!/",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/core/Classes/Service/Archive/ZipService.php#L70-L76",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/core/Classes/Service/Archive/ZipService.php#L70-L76",
             "snippet": [
                 {
                     "number": 70,
@@ -2346,7 +2346,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/core/Classes/Utility/ClassNamingUtility.php#L72-L78",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/core/Classes/Utility/ClassNamingUtility.php#L72-L78",
             "snippet": [
                 {
                     "number": 72,
@@ -2446,7 +2446,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/core/Classes/Utility/ClassNamingUtility.php#L72-L78",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/core/Classes/Utility/ClassNamingUtility.php#L72-L78",
             "snippet": [
                 {
                     "number": 72,
@@ -2541,7 +2541,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/core/Classes/Utility/GeneralUtility.php#L1499-L1505",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/core/Classes/Utility/GeneralUtility.php#L1499-L1505",
             "snippet": [
                 {
                     "number": 1499,
@@ -2741,7 +2741,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/core/Classes/Utility/MathUtility.php#L125-L131",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/core/Classes/Utility/MathUtility.php#L125-L131",
             "snippet": [
                 {
                     "number": 125,
@@ -2841,7 +2841,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/extensionmanager/Classes/Controller/UploadExtensionFileController.php#L229-L235",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/extensionmanager/Classes/Controller/UploadExtensionFileController.php#L229-L235",
             "snippet": [
                 {
                     "number": 229,
@@ -3049,7 +3049,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/extensionmanager/Classes/ViewHelpers/ProcessAvailableActionsViewHelper.php#L43-L49",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/extensionmanager/Classes/ViewHelpers/ProcessAvailableActionsViewHelper.php#L43-L49",
             "snippet": [
                 {
                     "number": 43,
@@ -3180,7 +3180,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/indexed_search/Classes/Indexer.php#L294-L300",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/indexed_search/Classes/Indexer.php#L294-L300",
             "snippet": [
                 {
                     "number": 294,
@@ -3419,7 +3419,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/indexed_search/Classes/TextExtraction/HtmlContentConverter.php#L33-L39",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/indexed_search/Classes/TextExtraction/HtmlContentConverter.php#L33-L39",
             "snippet": [
                 {
                     "number": 33,
@@ -3663,7 +3663,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/install/Classes/Controller/MaintenanceController.php#L493-L499",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/install/Classes/Controller/MaintenanceController.php#L493-L499",
             "snippet": [
                 {
                     "number": 493,
@@ -3786,7 +3786,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/install/Classes/SystemEnvironment/DatabaseCheck/Platform/MySql.php#L146-L152",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/install/Classes/SystemEnvironment/DatabaseCheck/Platform/MySql.php#L146-L152",
             "snippet": [
                 {
                     "number": 146,
@@ -3992,7 +3992,7 @@
                 "limit": 100000
             },
             "subject": "*                                {!}                                 {!}                                 {!}                                 {!}                                 {!}                                 {!}                                 {!}                                 {!}                                 {!}                                 {!}                                 {!}                                 {!} !",
-            "permalink": "https://github.com/TYPO3/typo3/blob/4d869a3f9d45bc19c1b792019f18d7abce74d0a0/typo3/sysext/rte_ckeditor/Classes/Configuration/CKEditor5Migrator.php#L728-L734",
+            "permalink": "https://github.com/TYPO3/typo3/blob/40f39d12f90078a72ce7942dea3cae6db68f27b4/typo3/sysext/rte_ckeditor/Classes/Configuration/CKEditor5Migrator.php#L728-L734",
             "snippet": [
                 {
                     "number": 728,

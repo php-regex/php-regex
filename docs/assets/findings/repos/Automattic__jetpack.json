@@ -1,7 +1,7 @@
 {
     "repo": "Automattic/jetpack",
     "github": "Automattic/jetpack",
-    "sha": "90084136ca78519faebe3d5e1fbc89ec9a7c0c2a",
+    "sha": "d97962df2adcd62dbdaac958154831d425764d53",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/agents-manager/src/class-agents-manager.php#L435-L441",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/agents-manager/src/class-agents-manager.php#L435-L441",
             "snippet": [
                 {
                     "number": 435,
@@ -210,7 +210,7 @@
                 "limit": 100000
             },
             "subject": "[\n]:! (\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!\n\\!",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/changelogger/lib/KeepAChangelogParser.php#L73-L79",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/changelogger/lib/KeepAChangelogParser.php#L73-L79",
             "snippet": [
                 {
                     "number": 73,
@@ -549,7 +549,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/changelogger/lib/KeepAChangelogParser.php#L169-L175",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/changelogger/lib/KeepAChangelogParser.php#L169-L175",
             "snippet": [
                 {
                     "number": 169,
@@ -748,7 +748,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/changelogger/src/Utils.php#L201-L207",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/changelogger/src/Utils.php#L201-L207",
             "snippet": [
                 {
                     "number": 201,
@@ -931,7 +931,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/codesniffer/Jetpack/Sniffs/PHPUnit/AttributesSniff/CoverageHandler.php#L132-L138",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/codesniffer/Jetpack/Sniffs/PHPUnit/AttributesSniff/CoverageHandler.php#L132-L138",
             "snippet": [
                 {
                     "number": 132,
@@ -1082,7 +1082,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/codesniffer/Jetpack/Sniffs/PHPUnit/AttributesSniff/RequiresHandler.php#L128-L134",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/codesniffer/Jetpack/Sniffs/PHPUnit/AttributesSniff/RequiresHandler.php#L128-L134",
             "snippet": [
                 {
                     "number": 128,
@@ -1355,7 +1355,7 @@
         {
             "id": "f-e712686ed3",
             "file": "projects/packages/connection/src/class-manager.php",
-            "line": 2422,
+            "line": 2426,
             "column": 4,
             "pattern": "#(https?://[^?/]+)(/?.*)?$#",
             "source": "preg_replace()",
@@ -1373,10 +1373,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/connection/src/class-manager.php#L2419-L2425",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/connection/src/class-manager.php#L2423-L2429",
             "snippet": [
                 {
-                    "number": 2419,
+                    "number": 2423,
                     "focus": false,
                     "runs": [
                         [
@@ -1386,7 +1386,7 @@
                     ]
                 },
                 {
-                    "number": 2420,
+                    "number": 2424,
                     "focus": false,
                     "runs": [
                         [
@@ -1396,7 +1396,7 @@
                     ]
                 },
                 {
-                    "number": 2421,
+                    "number": 2425,
                     "focus": false,
                     "runs": [
                         [
@@ -1406,7 +1406,7 @@
                     ]
                 },
                 {
-                    "number": 2422,
+                    "number": 2426,
                     "focus": true,
                     "runs": [
                         [
@@ -1500,7 +1500,7 @@
                     ]
                 },
                 {
-                    "number": 2423,
+                    "number": 2427,
                     "focus": false,
                     "runs": [
                         [
@@ -1510,7 +1510,7 @@
                     ]
                 },
                 {
-                    "number": 2424,
+                    "number": 2428,
                     "focus": false,
                     "runs": [
                         [
@@ -1520,7 +1520,7 @@
                     ]
                 },
                 {
-                    "number": 2425,
+                    "number": 2429,
                     "focus": false,
                     "runs": [
                         [
@@ -1559,7 +1559,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/forms/src/contact-form/class-contact-form-field.php#L336-L342",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/forms/src/contact-form/class-contact-form-field.php#L336-L342",
             "snippet": [
                 {
                     "number": 336,
@@ -1739,7 +1739,7 @@
                 "limit": 100000
             },
             "subject": "0000000000000000000000000000000000000000000000000000000000000000",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/forms/src/contact-form/class-contact-form-field.php#L466-L472",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/forms/src/contact-form/class-contact-form-field.php#L466-L472",
             "snippet": [
                 {
                     "number": 466,
@@ -2287,7 +2287,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/forms/src/contact-form/class-contact-form-plugin.php#L4094-L4100",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/forms/src/contact-form/class-contact-form-plugin.php#L4094-L4100",
             "snippet": [
                 {
                     "number": 4094,
@@ -2451,7 +2451,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/forms/src/contact-form/class-feedback.php#L2157-L2163",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/forms/src/contact-form/class-feedback.php#L2157-L2163",
             "snippet": [
                 {
                     "number": 2157,
@@ -2610,7 +2610,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/google-analytics/src/class-ga-manager.php#L24-L30",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/google-analytics/src/class-ga-manager.php#L24-L30",
             "snippet": [
                 {
                     "number": 24,
@@ -2795,7 +2795,7 @@
         {
             "id": "f-221e7c1e9f",
             "file": "projects/packages/help-center/src/class-help-center.php",
-            "line": 196,
+            "line": 175,
             "column": 30,
             "pattern": "/([-_].*)$/i",
             "source": "preg_replace()",
@@ -2818,10 +2818,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/help-center/src/class-help-center.php#L193-L199",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/help-center/src/class-help-center.php#L172-L178",
             "snippet": [
                 {
-                    "number": 193,
+                    "number": 172,
                     "focus": false,
                     "runs": [
                         [
@@ -2831,7 +2831,7 @@
                     ]
                 },
                 {
-                    "number": 194,
+                    "number": 173,
                     "focus": false,
                     "runs": [
                         [
@@ -2841,7 +2841,7 @@
                     ]
                 },
                 {
-                    "number": 195,
+                    "number": 174,
                     "focus": false,
                     "runs": [
                         [
@@ -2851,7 +2851,7 @@
                     ]
                 },
                 {
-                    "number": 196,
+                    "number": 175,
                     "focus": true,
                     "runs": [
                         [
@@ -2913,7 +2913,7 @@
                     ]
                 },
                 {
-                    "number": 197,
+                    "number": 176,
                     "focus": false,
                     "runs": [
                         [
@@ -2923,7 +2923,7 @@
                     ]
                 },
                 {
-                    "number": 198,
+                    "number": 177,
                     "focus": false,
                     "runs": [
                         [
@@ -2933,7 +2933,7 @@
                     ]
                 },
                 {
-                    "number": 199,
+                    "number": 178,
                     "focus": false,
                     "runs": [
                         [
@@ -2984,7 +2984,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/image-cdn/src/class-image-cdn.php#L287-L293",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/image-cdn/src/class-image-cdn.php#L287-L293",
             "snippet": [
                 {
                     "number": 287,
@@ -3400,7 +3400,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/image-cdn/src/class-image-cdn.php#L691-L697",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/image-cdn/src/class-image-cdn.php#L691-L697",
             "snippet": [
                 {
                     "number": 691,
@@ -3580,7 +3580,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/image-cdn/src/class-image-cdn.php#L1218-L1224",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/image-cdn/src/class-image-cdn.php#L1218-L1224",
             "snippet": [
                 {
                     "number": 1218,
@@ -3748,7 +3748,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/jetpack-mu-wpcom/src/common/index.php#L29-L35",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/jetpack-mu-wpcom/src/common/index.php#L29-L35",
             "snippet": [
                 {
                     "number": 29,
@@ -3916,7 +3916,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/jetpack-mu-wpcom/src/features/custom-css/csstidy/class.csstidy-ctype.php#L34-L40",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/jetpack-mu-wpcom/src/features/custom-css/csstidy/class.csstidy-ctype.php#L34-L40",
             "snippet": [
                 {
                     "number": 34,
@@ -4039,7 +4039,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/jetpack-mu-wpcom/src/features/newspack-blocks/synced-newspack-blocks/class-newspack-blocks.php#L2113-L2119",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/jetpack-mu-wpcom/src/features/newspack-blocks/synced-newspack-blocks/class-newspack-blocks.php#L2113-L2119",
             "snippet": [
                 {
                     "number": 2113,
@@ -4170,7 +4170,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/my-jetpack/src/class-google-analytics-settings.php#L30-L36",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/my-jetpack/src/class-google-analytics-settings.php#L30-L36",
             "snippet": [
                 {
                     "number": 30,
@@ -4373,7 +4373,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/password-checker/src/class-password-checker.php#L503-L509",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/password-checker/src/class-password-checker.php#L503-L509",
             "snippet": [
                 {
                     "number": 503,
@@ -4499,7 +4499,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/password-checker/src/class-password-checker.php#L508-L514",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/password-checker/src/class-password-checker.php#L508-L514",
             "snippet": [
                 {
                     "number": 508,
@@ -4626,7 +4626,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/search/src/instant-search/class-instant-search.php#L634-L640",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/search/src/instant-search/class-instant-search.php#L634-L640",
             "snippet": [
                 {
                     "number": 634,
@@ -4842,7 +4842,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/seo/src/class-dashboard-data.php#L752-L758",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/seo/src/class-dashboard-data.php#L752-L758",
             "snippet": [
                 {
                     "number": 752,
@@ -5025,7 +5025,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/sync/src/replicastore/class-table-checksum.php#L479-L485",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/sync/src/replicastore/class-table-checksum.php#L479-L485",
             "snippet": [
                 {
                     "number": 479,
@@ -5197,7 +5197,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/videopress/src/videopress-divi-5/class-videopress-module.php#L39-L45",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/videopress/src/videopress-divi-5/class-videopress-module.php#L39-L45",
             "snippet": [
                 {
                     "number": 39,
@@ -5493,7 +5493,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/videopress/src/videopress-divi/class-videopress-divi-module.php#L28-L34",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/videopress/src/videopress-divi/class-videopress-divi-module.php#L28-L34",
             "snippet": [
                 {
                     "number": 28,
@@ -5784,7 +5784,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/waf/src/class-waf-transforms.php#L243-L249",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/waf/src/class-waf-transforms.php#L243-L249",
             "snippet": [
                 {
                     "number": 243,
@@ -5939,7 +5939,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/packages/waf/src/class-waf-transforms.php#L254-L260",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/packages/waf/src/class-waf-transforms.php#L254-L260",
             "snippet": [
                 {
                     "number": 254,
@@ -6063,7 +6063,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/beta/src/class-parsedownext.php#L79-L85",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/beta/src/class-parsedownext.php#L79-L85",
             "snippet": [
                 {
                     "number": 79,
@@ -6242,7 +6242,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/beta/src/class-utils.php#L19-L25",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/beta/src/class-utils.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,
@@ -6386,7 +6386,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/boost/app/lib/minify/class-concatenate-js.php#L172-L178",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/boost/app/lib/minify/class-concatenate-js.php#L172-L178",
             "snippet": [
                 {
                     "number": 172,
@@ -6541,7 +6541,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/boost/app/lib/minify/functions-service-fallback.php#L443-L449",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/boost/app/lib/minify/functions-service-fallback.php#L443-L449",
             "snippet": [
                 {
                     "number": 443,
@@ -6852,7 +6852,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/boost/app/lib/minify/functions-service.php#L309-L315",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/boost/app/lib/minify/functions-service.php#L309-L315",
             "snippet": [
                 {
                     "number": 309,
@@ -7168,7 +7168,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/boost/app/modules/optimizations/render-blocking-js/class-render-blocking-js.php#L357-L363",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/boost/app/modules/optimizations/render-blocking-js/class-render-blocking-js.php#L357-L363",
             "snippet": [
                 {
                     "number": 357,
@@ -7303,7 +7303,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/boost/app/modules/optimizations/render-blocking-js/class-render-blocking-js.php#L361-L367",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/boost/app/modules/optimizations/render-blocking-js/class-render-blocking-js.php#L361-L367",
             "snippet": [
                 {
                     "number": 361,
@@ -7532,7 +7532,7 @@
         {
             "id": "f-a543d47a1e",
             "file": "projects/plugins/jetpack/_inc/lib/class.core-rest-api-endpoints.php",
-            "line": 3240,
+            "line": 3246,
             "column": 70,
             "pattern": "/^@?\\w{1,15}$/i",
             "source": "preg_match()",
@@ -7555,10 +7555,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/_inc/lib/class.core-rest-api-endpoints.php#L3237-L3243",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/_inc/lib/class.core-rest-api-endpoints.php#L3243-L3249",
             "snippet": [
                 {
-                    "number": 3237,
+                    "number": 3243,
                     "focus": false,
                     "runs": [
                         [
@@ -7568,7 +7568,7 @@
                     ]
                 },
                 {
-                    "number": 3238,
+                    "number": 3244,
                     "focus": false,
                     "runs": [
                         [
@@ -7578,7 +7578,7 @@
                     ]
                 },
                 {
-                    "number": 3239,
+                    "number": 3245,
                     "focus": false,
                     "runs": [
                         [
@@ -7588,7 +7588,7 @@
                     ]
                 },
                 {
-                    "number": 3240,
+                    "number": 3246,
                     "focus": true,
                     "runs": [
                         [
@@ -7646,7 +7646,7 @@
                     ]
                 },
                 {
-                    "number": 3241,
+                    "number": 3247,
                     "focus": false,
                     "runs": [
                         [
@@ -7656,7 +7656,7 @@
                     ]
                 },
                 {
-                    "number": 3242,
+                    "number": 3248,
                     "focus": false,
                     "runs": [
                         [
@@ -7666,7 +7666,7 @@
                     ]
                 },
                 {
-                    "number": 3243,
+                    "number": 3249,
                     "focus": false,
                     "runs": [
                         [
@@ -7698,7 +7698,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/_inc/lib/class.jetpack-password-checker.php#L479-L485",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/_inc/lib/class.jetpack-password-checker.php#L479-L485",
             "snippet": [
                 {
                     "number": 479,
@@ -7824,7 +7824,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/_inc/lib/class.jetpack-password-checker.php#L484-L490",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/_inc/lib/class.jetpack-password-checker.php#L484-L490",
             "snippet": [
                 {
                     "number": 484,
@@ -7951,7 +7951,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/_inc/lib/class.media-extractor.php#L260-L266",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/_inc/lib/class.media-extractor.php#L260-L266",
             "snippet": [
                 {
                     "number": 260,
@@ -8194,7 +8194,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/_inc/lib/markdown/extra.php#L184-L190",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/_inc/lib/markdown/extra.php#L184-L190",
             "snippet": [
                 {
                     "number": 184,
@@ -8330,7 +8330,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/_inc/lib/markdown/extra.php#L609-L615",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/_inc/lib/markdown/extra.php#L609-L615",
             "snippet": [
                 {
                     "number": 609,
@@ -8430,7 +8430,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/_inc/lib/markdown/extra.php#L1208-L1214",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/_inc/lib/markdown/extra.php#L1208-L1214",
             "snippet": [
                 {
                     "number": 1208,
@@ -8581,7 +8581,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/_inc/lib/markdown/extra.php#L1327-L1333",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/_inc/lib/markdown/extra.php#L1327-L1333",
             "snippet": [
                 {
                     "number": 1327,
@@ -8676,7 +8676,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/_inc/lib/markdown/extra.php#L2179-L2185",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/_inc/lib/markdown/extra.php#L2179-L2185",
             "snippet": [
                 {
                     "number": 2179,
@@ -8824,7 +8824,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/_inc/lib/markdown/extra.php#L2307-L2313",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/_inc/lib/markdown/extra.php#L2307-L2313",
             "snippet": [
                 {
                     "number": 2307,
@@ -8919,7 +8919,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/_inc/lib/markdown/gfm.php#L215-L221",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/_inc/lib/markdown/gfm.php#L215-L221",
             "snippet": [
                 {
                     "number": 215,
@@ -9014,7 +9014,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/_inc/lib/markdown/gfm.php#L247-L253",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/_inc/lib/markdown/gfm.php#L247-L253",
             "snippet": [
                 {
                     "number": 247,
@@ -9266,7 +9266,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/extensions/shared/cdn-locale.php#L32-L38",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/extensions/shared/cdn-locale.php#L32-L38",
             "snippet": [
                 {
                     "number": 32,
@@ -9428,7 +9428,7 @@
                 "limit": 100000
             },
             "subject": "HTTP://---------------------------------------------------------------------------------!!http",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/json-endpoints/class.wpcom-json-api-render-embed-reversal-endpoint.php#L81-L87",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/json-endpoints/class.wpcom-json-api-render-embed-reversal-endpoint.php#L81-L87",
             "snippet": [
                 {
                     "number": 81,
@@ -9528,7 +9528,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/json-endpoints/class.wpcom-json-api-site-settings-endpoint.php#L950-L956",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/json-endpoints/class.wpcom-json-api-site-settings-endpoint.php#L950-L956",
             "snippet": [
                 {
                     "number": 950,
@@ -9708,7 +9708,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/modules/carousel/jetpack-carousel.php#L1117-L1123",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/modules/carousel/jetpack-carousel.php#L1117-L1123",
             "snippet": [
                 {
                     "number": 1117,
@@ -9931,7 +9931,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/modules/carousel/jetpack-carousel.php#L1128-L1134",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/modules/carousel/jetpack-carousel.php#L1128-L1134",
             "snippet": [
                 {
                     "number": 1128,
@@ -10282,7 +10282,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/modules/latex.php#L39-L45",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/modules/latex.php#L39-L45",
             "snippet": [
                 {
                     "number": 39,
@@ -10382,7 +10382,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/modules/shortcodes/medium.php#L101-L107",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/modules/shortcodes/medium.php#L101-L107",
             "snippet": [
                 {
                     "number": 101,
@@ -10570,7 +10570,7 @@
                 "limit": 100000
             },
             "subject": "------------------------------------------------------------",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/modules/shortcodes/recipe.php#L505-L511",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/modules/shortcodes/recipe.php#L505-L511",
             "snippet": [
                 {
                     "number": 505,
@@ -10819,7 +10819,7 @@
                 "limit": 100000
             },
             "subject": "0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##0.##",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/modules/shortcodes/recipe.php#L506-L512",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/modules/shortcodes/recipe.php#L506-L512",
             "snippet": [
                 {
                     "number": 506,
@@ -11035,7 +11035,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/modules/shortcodes/recipe.php#L525-L531",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/modules/shortcodes/recipe.php#L525-L531",
             "snippet": [
                 {
                     "number": 525,
@@ -11182,7 +11182,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/modules/shortcodes/tweet.php#L74-L80",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/modules/shortcodes/tweet.php#L74-L80",
             "snippet": [
                 {
                     "number": 74,
@@ -11438,7 +11438,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/modules/sitemaps/sitemap-builder.php#L1757-L1763",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/modules/sitemaps/sitemap-builder.php#L1757-L1763",
             "snippet": [
                 {
                     "number": 1757,
@@ -11586,7 +11586,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/modules/verification-tools/verification-tools-utils.php#L16-L22",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/modules/verification-tools/verification-tools-utils.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,
@@ -11762,7 +11762,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/modules/widgets/twitter-timeline.php#L288-L294",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/modules/widgets/twitter-timeline.php#L288-L294",
             "snippet": [
                 {
                     "number": 288,
@@ -11914,7 +11914,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/jetpack/modules/widgets/wordpress-post-widget/class.jetpack-display-posts-widget-base.php#L350-L356",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/jetpack/modules/widgets/wordpress-post-widget/class.jetpack-display-posts-widget-base.php#L350-L356",
             "snippet": [
                 {
                     "number": 350,
@@ -12097,7 +12097,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/projects/plugins/vaultpress/vaultpress.php#L1384-L1390",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/projects/plugins/vaultpress/vaultpress.php#L1384-L1390",
             "snippet": [
                 {
                     "number": 1384,
@@ -12192,7 +12192,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/tools/stubs/akismet-stub-defs.php#L13-L19",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/tools/stubs/akismet-stub-defs.php#L13-L19",
             "snippet": [
                 {
                     "number": 13,
@@ -12355,7 +12355,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/tools/stubs/amp-stub-defs.php#L13-L19",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/tools/stubs/amp-stub-defs.php#L13-L19",
             "snippet": [
                 {
                     "number": 13,
@@ -12518,7 +12518,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/tools/stubs/amp-stub-defs.php#L19-L25",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/tools/stubs/amp-stub-defs.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,
@@ -12681,7 +12681,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/tools/stubs/full-site-editing-stub-defs.php#L13-L19",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/tools/stubs/full-site-editing-stub-defs.php#L13-L19",
             "snippet": [
                 {
                     "number": 13,
@@ -12844,7 +12844,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/tools/stubs/gutenberg-stub-defs.php#L13-L19",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/tools/stubs/gutenberg-stub-defs.php#L13-L19",
             "snippet": [
                 {
                     "number": 13,
@@ -13012,7 +13012,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/tools/stubs/munge-phpunit-stubs.php#L27-L33",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/tools/stubs/munge-phpunit-stubs.php#L27-L33",
             "snippet": [
                 {
                     "number": 27,
@@ -13163,7 +13163,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/tools/stubs/woocommerce-internal-stub-defs.php#L13-L19",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/tools/stubs/woocommerce-internal-stub-defs.php#L13-L19",
             "snippet": [
                 {
                     "number": 13,
@@ -13326,7 +13326,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/tools/stubs/woocommerce-payments-stub-defs.php#L13-L19",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/tools/stubs/woocommerce-payments-stub-defs.php#L13-L19",
             "snippet": [
                 {
                     "number": 13,
@@ -13489,7 +13489,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Automattic/jetpack/blob/90084136ca78519faebe3d5e1fbc89ec9a7c0c2a/tools/stubs/zero-bs-crm-stub-defs.php#L13-L19",
+            "permalink": "https://github.com/Automattic/jetpack/blob/d97962df2adcd62dbdaac958154831d425764d53/tools/stubs/zero-bs-crm-stub-defs.php#L13-L19",
             "snippet": [
                 {
                     "number": 13,

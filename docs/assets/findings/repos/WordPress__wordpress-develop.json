@@ -1,7 +1,7 @@
 {
     "repo": "WordPress/wordpress-develop",
     "github": "WordPress/wordpress-develop",
-    "sha": "32fe374d55d74925fe756adbdb67c82cd7aa8048",
+    "sha": "c5a4a90f7422fda76a91a8e3599115aad0447c2b",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -36,7 +36,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-admin/includes/ajax-actions.php#L4299-L4305",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-admin/includes/ajax-actions.php#L4299-L4305",
             "snippet": [
                 {
                     "number": 4299,
@@ -178,7 +178,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-admin/includes/ajax-actions.php#L4394-L4400",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-admin/includes/ajax-actions.php#L4394-L4400",
             "snippet": [
                 {
                     "number": 4394,
@@ -313,7 +313,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-admin/includes/class-ftp-pure.php#L106-L112",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-admin/includes/class-ftp-pure.php#L106-L112",
             "snippet": [
                 {
                     "number": 106,
@@ -644,7 +644,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-admin/includes/class-ftp-sockets.php#L127-L133",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-admin/includes/class-ftp-sockets.php#L127-L133",
             "snippet": [
                 {
                     "number": 127,
@@ -980,7 +980,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-admin/includes/class-wp-debug-data.php#L550-L556",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-admin/includes/class-wp-debug-data.php#L550-L556",
             "snippet": [
                 {
                     "number": 550,
@@ -1128,7 +1128,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-admin/includes/class-wp-filesystem-base.php#L243-L249",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-admin/includes/class-wp-filesystem-base.php#L243-L249",
             "snippet": [
                 {
                     "number": 243,
@@ -1292,7 +1292,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-admin/includes/upgrade.php#L3062-L3068",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-admin/includes/upgrade.php#L3062-L3068",
             "snippet": [
                 {
                     "number": 3062,
@@ -1440,7 +1440,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/ID3/getid3.php#L1593-L1599",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/ID3/getid3.php#L1593-L1599",
             "snippet": [
                 {
                     "number": 1593,
@@ -1592,7 +1592,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/ID3/module.audio-video.quicktime.php#L1698-L1704",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/ID3/module.audio-video.quicktime.php#L1698-L1704",
             "snippet": [
                 {
                     "number": 1698,
@@ -1840,7 +1840,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/ID3/module.audio-video.riff.php#L1645-L1651",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/ID3/module.audio-video.riff.php#L1645-L1651",
             "snippet": [
                 {
                     "number": 1645,
@@ -2020,7 +2020,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/ID3/module.audio-video.riff.php#L1726-L1732",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/ID3/module.audio-video.riff.php#L1726-L1732",
             "snippet": [
                 {
                     "number": 1726,
@@ -2217,7 +2217,7 @@
                 "limit": 100000
             },
             "subject": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\u0000",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/ID3/module.tag.id3v2.php#L2080-L2086",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/ID3/module.tag.id3v2.php#L2080-L2086",
             "snippet": [
                 {
                     "number": 2080,
@@ -2437,7 +2437,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/PHPMailer/PHPMailer.php#L961-L967",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/PHPMailer/PHPMailer.php#L961-L967",
             "snippet": [
                 {
                     "number": 961,
@@ -2589,7 +2589,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/PHPMailer/PHPMailer.php#L1557-L1563",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/PHPMailer/PHPMailer.php#L1557-L1563",
             "snippet": [
                 {
                     "number": 1557,
@@ -2689,7 +2689,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/PHPMailer/PHPMailer.php#L1575-L1581",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/PHPMailer/PHPMailer.php#L1575-L1581",
             "snippet": [
                 {
                     "number": 1575,
@@ -2789,7 +2789,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/PHPMailer/PHPMailer.php#L1592-L1598",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/PHPMailer/PHPMailer.php#L1592-L1598",
             "snippet": [
                 {
                     "number": 1592,
@@ -2891,7 +2891,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/PHPMailer/PHPMailer.php#L2642-L2648",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/PHPMailer/PHPMailer.php#L2642-L2648",
             "snippet": [
                 {
                     "number": 2642,
@@ -3122,7 +3122,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/PHPMailer/PHPMailer.php#L5241-L5247",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/PHPMailer/PHPMailer.php#L5241-L5247",
             "snippet": [
                 {
                     "number": 5241,
@@ -3362,7 +3362,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/PHPMailer/SMTP.php#L328-L334",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/PHPMailer/SMTP.php#L328-L334",
             "snippet": [
                 {
                     "number": 328,
@@ -3498,7 +3498,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/Requests/src/IdnaEncoder.php#L141-L147",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/Requests/src/IdnaEncoder.php#L141-L147",
             "snippet": [
                 {
                     "number": 141,
@@ -3646,7 +3646,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/Requests/src/Requests.php#L765-L771",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/Requests/src/Requests.php#L765-L771",
             "snippet": [
                 {
                     "number": 765,
@@ -3808,7 +3808,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/Requests/src/Requests.php#L853-L859",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/Requests/src/Requests.php#L853-L859",
             "snippet": [
                 {
                     "number": 853,
@@ -4126,7 +4126,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/Requests/src/Requests.php#L861-L867",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/Requests/src/Requests.php#L861-L867",
             "snippet": [
                 {
                     "number": 861,
@@ -4429,7 +4429,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/SimplePie/src/Item.php#L2301-L2307",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/SimplePie/src/Item.php#L2301-L2307",
             "snippet": [
                 {
                     "number": 2301,
@@ -4720,7 +4720,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/SimplePie/src/Item.php#L2326-L2332",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/SimplePie/src/Item.php#L2326-L2332",
             "snippet": [
                 {
                     "number": 2326,
@@ -5014,7 +5014,7 @@
                 "limit": 100000
             },
             "subject": "</A ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! =",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/SimplePie/src/Sanitize.php#L418-L424",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/SimplePie/src/Sanitize.php#L418-L424",
             "snippet": [
                 {
                     "number": 418,
@@ -5114,7 +5114,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/SimplePie/src/Sanitize.php#L574-L580",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/SimplePie/src/Sanitize.php#L574-L580",
             "snippet": [
                 {
                     "number": 574,
@@ -5221,7 +5221,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/SimplePie/src/SimplePie.php#L2984-L2990",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/SimplePie/src/SimplePie.php#L2984-L2990",
             "snippet": [
                 {
                     "number": 2984,
@@ -5512,7 +5512,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/SimplePie/src/SimplePie.php#L3009-L3015",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/SimplePie/src/SimplePie.php#L3009-L3015",
             "snippet": [
                 {
                     "number": 3009,
@@ -5803,7 +5803,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/SimplePie/src/Source.php#L469-L475",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/SimplePie/src/Source.php#L469-L475",
             "snippet": [
                 {
                     "number": 469,
@@ -6094,7 +6094,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/SimplePie/src/Source.php#L485-L491",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/SimplePie/src/Source.php#L485-L491",
             "snippet": [
                 {
                     "number": 485,
@@ -6373,7 +6373,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/blocks/cover.php#L150-L156",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/blocks/cover.php#L150-L156",
             "snippet": [
                 {
                     "number": 150,
@@ -6569,7 +6569,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/class-json.php#L823-L829",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/class-json.php#L823-L829",
             "snippet": [
                 {
                     "number": 823,
@@ -6768,7 +6768,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/class-json.php#L832-L838",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/class-json.php#L832-L838",
             "snippet": [
                 {
                     "number": 832,
@@ -6946,7 +6946,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/class-snoopy.php#L678-L684",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/class-snoopy.php#L678-L684",
             "snippet": [
                 {
                     "number": 678,
@@ -7110,7 +7110,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/class-snoopy.php#L751-L757",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/class-snoopy.php#L751-L757",
             "snippet": [
                 {
                     "number": 751,
@@ -7260,7 +7260,7 @@
                 "limit": 100000
             },
             "subject": "</A ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! =",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/class-wp-simplepie-sanitize-kses.php#L39-L45",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/class-wp-simplepie-sanitize-kses.php#L39-L45",
             "snippet": [
                 {
                     "number": 39,
@@ -7362,7 +7362,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/class-wp-theme.php#L1986-L1992",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/class-wp-theme.php#L1986-L1992",
             "snippet": [
                 {
                     "number": 1986,
@@ -7522,7 +7522,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/class-wp-xmlrpc-server.php#L7270-L7276",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/class-wp-xmlrpc-server.php#L7270-L7276",
             "snippet": [
                 {
                     "number": 7270,
@@ -7678,7 +7678,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/class-wpdb.php#L2119-L2125",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/class-wpdb.php#L2119-L2125",
             "snippet": [
                 {
                     "number": 2119,
@@ -7914,7 +7914,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/class-wpdb.php#L3901-L3907",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/class-wpdb.php#L3901-L3907",
             "snippet": [
                 {
                     "number": 3901,
@@ -8084,7 +8084,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/class-wpdb.php#L3908-L3914",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/class-wpdb.php#L3908-L3914",
             "snippet": [
                 {
                     "number": 3908,
@@ -8179,7 +8179,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/class-wpdb.php#L3933-L3939",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/class-wpdb.php#L3933-L3939",
             "snippet": [
                 {
                     "number": 3933,
@@ -8572,7 +8572,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/class-wpdb.php#L3939-L3945",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/class-wpdb.php#L3939-L3945",
             "snippet": [
                 {
                     "number": 3939,
@@ -8649,7 +8649,7 @@
         {
             "id": "f-1f56565604",
             "file": "src/wp-includes/comment.php",
-            "line": 3388,
+            "line": 3492,
             "column": 19,
             "pattern": "#(image|audio|video|model)/#is",
             "source": "preg_match()",
@@ -8672,10 +8672,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/comment.php#L3385-L3391",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/comment.php#L3489-L3495",
             "snippet": [
                 {
-                    "number": 3385,
+                    "number": 3489,
                     "focus": false,
                     "runs": [
                         [
@@ -8685,7 +8685,7 @@
                     ]
                 },
                 {
-                    "number": 3386,
+                    "number": 3490,
                     "focus": false,
                     "runs": [
                         [
@@ -8695,7 +8695,7 @@
                     ]
                 },
                 {
-                    "number": 3387,
+                    "number": 3491,
                     "focus": false,
                     "runs": [
                         [
@@ -8705,7 +8705,7 @@
                     ]
                 },
                 {
-                    "number": 3388,
+                    "number": 3492,
                     "focus": true,
                     "runs": [
                         [
@@ -8779,7 +8779,7 @@
                     ]
                 },
                 {
-                    "number": 3389,
+                    "number": 3493,
                     "focus": false,
                     "runs": [
                         [
@@ -8789,7 +8789,7 @@
                     ]
                 },
                 {
-                    "number": 3390,
+                    "number": 3494,
                     "focus": false,
                     "runs": [
                         [
@@ -8799,7 +8799,7 @@
                     ]
                 },
                 {
-                    "number": 3391,
+                    "number": 3495,
                     "focus": false,
                     "runs": [
                         [
@@ -8857,7 +8857,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/deprecated.php#L5159-L5165",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/deprecated.php#L5159-L5165",
             "snippet": [
                 {
                     "number": 5159,
@@ -9187,7 +9187,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/deprecated.php#L5176-L5182",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/deprecated.php#L5176-L5182",
             "snippet": [
                 {
                     "number": 5176,
@@ -9459,7 +9459,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/embed.php#L963-L969",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/embed.php#L963-L969",
             "snippet": [
                 {
                     "number": 963,
@@ -9650,7 +9650,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/formatting.php#L2060-L2066",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/formatting.php#L2060-L2066",
             "snippet": [
                 {
                     "number": 2060,
@@ -9778,7 +9778,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/formatting.php#L2650-L2656",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/formatting.php#L2650-L2656",
             "snippet": [
                 {
                     "number": 2650,
@@ -9944,7 +9944,7 @@
                 "limit": 100000
             },
             "subject": "<a-------------------------------------------------------------!>",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/formatting.php#L2667-L2673",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/formatting.php#L2667-L2673",
             "snippet": [
                 {
                     "number": 2667,
@@ -10044,7 +10044,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/formatting.php#L3271-L3277",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/formatting.php#L3271-L3277",
             "snippet": [
                 {
                     "number": 3271,
@@ -10239,7 +10239,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/formatting.php#L4962-L4968",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/formatting.php#L4962-L4968",
             "snippet": [
                 {
                     "number": 4962,
@@ -10451,7 +10451,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/functions.php#L860-L866",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/functions.php#L860-L866",
             "snippet": [
                 {
                     "number": 860,
@@ -10574,7 +10574,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/functions.php#L5564-L5570",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/functions.php#L5564-L5570",
             "snippet": [
                 {
                     "number": 5564,
@@ -10669,7 +10669,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/functions.php#L6711-L6717",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/functions.php#L6711-L6717",
             "snippet": [
                 {
                     "number": 6711,
@@ -10837,7 +10837,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/functions.php#L6716-L6722",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/functions.php#L6716-L6722",
             "snippet": [
                 {
                     "number": 6716,
@@ -10985,7 +10985,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/functions.php#L6728-L6734",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/functions.php#L6728-L6734",
             "snippet": [
                 {
                     "number": 6728,
@@ -11128,7 +11128,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/html-api/class-wp-html-tag-processor.php#L4028-L4034",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/html-api/class-wp-html-tag-processor.php#L4028-L4034",
             "snippet": [
                 {
                     "number": 4028,
@@ -11275,7 +11275,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/interactivity-api/class-wp-interactivity-api.php#L1006-L1012",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/interactivity-api/class-wp-interactivity-api.php#L1006-L1012",
             "snippet": [
                 {
                     "number": 1006,
@@ -11426,7 +11426,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/interactivity-api/class-wp-interactivity-api.php#L1159-L1165",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/interactivity-api/class-wp-interactivity-api.php#L1159-L1165",
             "snippet": [
                 {
                     "number": 1159,
@@ -11573,7 +11573,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/link-template.php#L4623-L4629",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/link-template.php#L4623-L4629",
             "snippet": [
                 {
                     "number": 4623,
@@ -11732,7 +11732,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L307-L313",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L307-L313",
             "snippet": [
                 {
                     "number": 307,
@@ -12011,7 +12011,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L315-L321",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L315-L321",
             "snippet": [
                 {
                     "number": 315,
@@ -12198,7 +12198,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L554-L560",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L554-L560",
             "snippet": [
                 {
                     "number": 554,
@@ -12298,7 +12298,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/32fe374d55d74925fe756adbdb67c82cd7aa8048/src/wp-includes/script-loader.php#L4368-L4374",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/c5a4a90f7422fda76a91a8e3599115aad0447c2b/src/wp-includes/script-loader.php#L4368-L4374",
             "snippet": [
                 {
                     "number": 4368,

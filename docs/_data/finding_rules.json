@@ -196,8 +196,8 @@
         ]
     },
     "regex.lint.alternation.overlap": {
-        "findings": 10,
-        "projects": 8,
+        "findings": 11,
+        "projects": 9,
         "docs": "/reference/rules/overlapping-alternation-branches/",
         "examples": [
             {
@@ -211,7 +211,7 @@
                 "repo": "symfony/symfony",
                 "id": "f-7b3b0a9860",
                 "file": "src/Symfony/Component/Scheduler/Trigger/PeriodicalTrigger.php",
-                "line": 170,
+                "line": 203,
                 "pattern": "#^\\s*(?:\\d+\\s*(?:sec|second|min|minute|hour)s?\\s*)+$#"
             },
             {
@@ -238,8 +238,8 @@
         ]
     },
     "regex.lint.anchor.alternationPrecedence": {
-        "findings": 88,
-        "projects": 47,
+        "findings": 87,
+        "projects": 46,
         "docs": "/reference/rules/anchor-precedence-in-alternation/",
         "examples": [
             {
@@ -399,7 +399,7 @@
         ]
     },
     "regex.lint.charclass.redundant": {
-        "findings": 276,
+        "findings": 277,
         "projects": 57,
         "docs": "/reference/rules/redundant-character-class-elements/",
         "examples": [
@@ -791,7 +791,7 @@
                 "repo": "symfony/symfony",
                 "id": "f-25db9422f9",
                 "file": "src/Symfony/Component/Mailer/Bridge/Amazon/Transport/SesApiAsyncAwsTransport.php",
-                "line": 131,
+                "line": 135,
                 "pattern": "/^(contactListName=)*(?<ContactListName>[^;]+)(;\\s?topicName=(?<TopicName>.+))?$/ix"
             },
             {
@@ -999,7 +999,7 @@
         ]
     },
     "regex.lint.quantifier.concatenation": {
-        "findings": 254,
+        "findings": 255,
         "projects": 76,
         "docs": "/reference/rules/optimal-quantifier-concatenation/",
         "examples": [
@@ -1056,7 +1056,7 @@
                 "repo": "symfony/symfony",
                 "id": "f-885858256b",
                 "file": "src/Symfony/Component/Dotenv/Dotenv.php",
-                "line": 532,
+                "line": 535,
                 "pattern": "/(?:\\s*+(?:#[^\\n]*+)?+)++/A"
             },
             {
@@ -1125,7 +1125,7 @@
         ]
     },
     "regex.lint.quantifier.nested": {
-        "findings": 600,
+        "findings": 601,
         "projects": 94,
         "docs": "/reference/rules/nested-quantifiers-redos-risk/",
         "examples": [
