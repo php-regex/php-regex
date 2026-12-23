@@ -1,0 +1,207 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Linter\Rule\Support;
+
+use PHPRegex\Linter\Rule\LintContext;
+use PHPRegex\Parser\Hir\CharSet;
+use PHPRegex\Parser\Hir\ClassSetProvider;
+use PHPRegex\Parser\Node\CharTypeNode;
+use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\PosixClassNode;
+use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\Syntax\StartOptions;
+
+/**
+ * What the members of a class match as PCRE reads them where the class
+ * stands: under "i", "r" and the options of "a" in force, the pattern's u,
+ * its "(*UCP)" and "(*TURKISH_CASING)", the tables of the target's locale.
+ * The sets are the library's own; a member that is not one of those it
+ * knows, or that the running PCRE refuses, has none.
+ *
+ * @internal
+ */
+final class ClassMemberSets
+{
+    /**
+     * The start options that change what a class matches: the flags in
+     * force hold "(*CASELESS_RESTRICT)" as "r".
+     */
+    private const START_OPTIONS = ['UTF', 'UTF8', 'UCP', 'TURKISH_CASING'];
+
+    private readonly string $modifiers;
+
+    private readonly string $startVerbs;
+
+    private readonly bool $unicodeFlag;
+
+    private readonly bool $unicodeProperties;
+
+    /**
+     * Whether the pattern starts with "(*NO_JIT)": the interpreter alone
+     * reads its classes.
+     */
+    private readonly bool $jitTurnedOff;
+
+    /**
+     * @var array<string, CharSet|null>
+     */
+    private array $sets = [];
+
+    public function __construct(private readonly LintContext $context)
+    {
+        $verbs = '';
+        $options = StartOptions::items($context->pattern->source);
+        foreach ($options as $option) {
+            $verbs .= \in_array($option, self::START_OPTIONS, true) ? '(*'.$option.')' : '';
+        }
+
+        $this->startVerbs = $verbs;
+        $this->jitTurnedOff = \in_array('NO_JIT', $options, true);
+        $this->unicodeFlag = str_contains($context->pattern->flags, 'u');
+        $this->unicodeProperties = $this->unicodeFlag || str_contains($verbs, '(*UCP)');
+
+        // The options of "a" restrict what Unicode adds to a type or a
+        // POSIX class: without its properties they change nothing.
+        $flags = $context->activeFlags();
+        $ascii = $this->unicodeProperties ? AsciiOptions::among(AsciiOptions::split($flags)) : [];
+        $this->modifiers = (str_contains($flags, 'i') ? 'i' : '').(str_contains($flags, 'r') ? 'r' : '').implode('', $ascii);
+    }
+
+    /**
+     * Whether a class of the members holds what each of them does, and
+     * nothing else. Under UTF before PCRE2 10.45, a negated type or POSIX
+     * class kept to ASCII may lose every character past U+00FF beside
+     * another member: "(?aS)[\Sk]" does under i and u, where "(?aS)[\S]"
+     * holds them (10.44; 10.46 and 10.50 read both alike). With Unicode's
+     * properties before 10.43, the JIT misreads [:print:] and [:graph:]
+     * beside another class: "[[:print:]\s]" does not match "\n" under u
+     * (10.39 to 10.42), and "[[:print:]\s\n]" does. "(*NO_JIT)" leaves the
+     * class to the interpreter, which reads both right.
+     *
+     * @param array<int, NodeInterface> $members
+     */
+    public function areReadApart(array $members): bool
+    {
+        $target = $this->context->target;
+        if ($this->unicodeProperties && !$this->jitTurnedOff && !$target->pcreAtLeast('10.43')) {
+            $classes = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof CharTypeNode || $member instanceof PosixClassNode || $member instanceof UnicodePropNode);
+            $printing = array_filter($classes, static fn (NodeInterface $member): bool => $member instanceof PosixClassNode && \in_array(ltrim($member->class, '^'), ['print', 'graph'], true));
+            if ([] !== $printing && \count($classes) > 1) {
+                return false;
+            }
+        }
+
+        if (!$this->context->pattern->unicodeMode || $target->pcreAtLeast('10.45')) {
+            return true;
+        }
+
+        foreach ($members as $member) {
+            $ascii = match (true) {
+                $member instanceof CharTypeNode && \in_array($member->value, ['D', 'S', 'W'], true) => 'a'.$member->value,
+                $member instanceof PosixClassNode && str_starts_with($member->class, '^') => 'aP',
+                default => null,
+            };
+            if (null !== $ascii && (!$this->unicodeProperties || str_contains($this->modifiers, $ascii))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The set of a member, null where it is not known.
+     *
+     * @param array{int, int}|null $written the first and the last code point of a character or a range
+     */
+    public function of(NodeInterface $member, ?array $written): ?CharSet
+    {
+        if (null !== $written) {
+            return $this->ofWritten(...$written);
+        }
+
+        $atom = match (true) {
+            $member instanceof CharTypeNode => '\\'.$member->value,
+            // In a class of its own: "i" does not read "\p{Lu}" the same
+            // in one and out of it.
+            $member instanceof PosixClassNode => '[[:'.$member->class.':]]',
+            $member instanceof UnicodePropNode => '['.substr($this->context->pattern->source, $member->getStartPosition(), $member->getEndPosition() - $member->getStartPosition()).']',
+            default => null,
+        };
+
+        // "r" parts what a character folds with, and changes no type, POSIX
+        // class or property (PCRE2 10.44 and 10.50, every character below
+        // U+20000, with each option of "a" and without).
+        return null === $atom ? null : $this->ask($atom, str_replace('r', '', $this->modifiers));
+    }
+
+    /**
+     * Which of some characters a character or a range matches, asked of
+     * each character rather than of the range: under i and u a range costs
+     * a scan of every code point, and a class may hold thousands.
+     *
+     * @param array{int, int} $written
+     * @param CharSet         $asked   under u with the other cases of each of its characters
+     */
+    public function ofWrittenAmong(array $written, CharSet $asked): CharSet
+    {
+        $held = CharSet::range(...$written)->intersect($asked);
+        if (!str_contains($this->modifiers, 'i') || ($held->isEmpty() && $this->context->pattern->unicodeMode)) {
+            return $held;
+        }
+
+        [$first, $last] = $written;
+        foreach ($asked->subtract($held)->ranges as [$from, $to]) {
+            for ($character = $from; $character <= $to; $character++) {
+                // A character matches what matches it: its other cases.
+                if (false === $this->ofWritten($character, $character)?->intersect(CharSet::range($first, $last))->isEmpty()) {
+                    $held = $held->union(CharSet::single($character));
+                }
+            }
+        }
+
+        return $held;
+    }
+
+    private function ofWritten(int $first, int $last): ?CharSet
+    {
+        if (!str_contains($this->modifiers, 'i')) {
+            return CharSet::range($first, $last);
+        }
+
+        return $this->ask($first === $last ? \sprintf('\\x{%X}', $first) : \sprintf('[\\x{%X}-\\x{%X}]', $first, $last), $this->modifiers);
+    }
+
+    private function ask(string $atom, string $modifiers): ?CharSet
+    {
+        if (\array_key_exists($atom, $this->sets)) {
+            return $this->sets[$atom];
+        }
+
+        $target = $this->context->target;
+        $spelled = ClassSetProvider::spelledFor($atom, $target);
+
+        return $this->sets[$atom] = null === $spelled ? null : ClassSetProvider::query(
+            $spelled,
+            $this->context->pattern->unicodeMode,
+            $modifiers,
+            $this->startVerbs,
+            $this->unicodeFlag,
+            $target->locale,
+            $target->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf),
+            $target,
+        );
+    }
+}

@@ -39,6 +39,8 @@ preg_match('/[a-z]/', $input);
 
 The hint (`↳`) names what to change: a repeated range is named with the one it repeats, a range another one covers is named with the range that covers it, and two ranges that only partly overlap, which are both needed as written, come with the range to merge them into.
 
+One class is left alone: a single letter repeated, `/[ii]/iu`, for a target whose locale gives the letter no other case, as glibc's `tr_TR.UTF-8` does for `i`. PCRE2 reads a class of two members by Unicode's cases and one of a single letter by the locale's, so `/[ii]/iu` matches `I` there and `/[i]/iu` does not.
+
 **Fix:** Remove duplicates or merge ranges.
 
 ---

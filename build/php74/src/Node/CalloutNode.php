@@ -25,6 +25,7 @@ final class CalloutNode extends AbstractNode
      */
     public $identifier;
     public bool $isStringIdentifier;
+    public ?string $delimiter = null;
 
     /**
      * @param int|string|null $identifier
@@ -33,10 +34,17 @@ final class CalloutNode extends AbstractNode
         $identifier,
         bool $isStringIdentifier,
         int $startPosition,
-        int $endPosition
+        int $endPosition,
+        ?string $delimiter = null
     ) {
         $this->identifier = $identifier;
         $this->isStringIdentifier = $isStringIdentifier;
+        /**
+         * The delimiter a string callout opens with, one of
+         * ` ' " ^ % # $ {, which "}" closes; null for a number, for "(?C)"
+         * and for a string built without source, spelled with '"'.
+         */
+        $this->delimiter = $delimiter;
         parent::__construct($startPosition, $endPosition);
     }
 

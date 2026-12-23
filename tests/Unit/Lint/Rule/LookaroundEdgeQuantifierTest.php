@@ -33,7 +33,7 @@ final class LookaroundEdgeQuantifierTest extends TestCase
 
     private const RULE = 'regex.lint.lookaround.edgeQuantifier';
 
-    private const SUBJECTS = ['', 'a', 'aa', 'aaa', 'aaaa', 'aaaaaaa', 'ab', 'aab', 'abb', 'b', 'ba', 'baa', 'aaab', 'xaaay', 'xa', 'xaa', 'aax', 'aab!'];
+    private const SUBJECTS = ['', 'a', 'aa', 'aaa', 'aaaa', 'aaaaaaa', 'ab', 'aab', 'abb', 'b', 'ba', 'baa', 'aaab', 'xaaay', 'xa', 'xaa', 'aax', 'aab!', "\r\na"];
 
     #[Test]
     #[DataProvider('provideEdgeQuantifiers')]
@@ -67,6 +67,8 @@ final class LookaroundEdgeQuantifierTest extends TestCase
         yield 'a range ending a negative lookahead' => ['pattern' => '/(?!a{2,6})a/', 'rewrite' => '/(?!a{2})a/', 'message' => '"a{2,6}" at offset 3 ends a lookahead: only its minimum is ever checked, "(?!a{2})" asserts the same.'];
         yield 'a range starting a lookbehind' => ['pattern' => '/(?<=a{2,6})b/', 'rewrite' => '/(?<=a{2})b/', 'message' => '"a{2,6}" at offset 4 starts a lookbehind: only its minimum is ever checked, "(?<=a{2})" asserts the same.'];
         yield 'a range ending one alternative' => ['pattern' => '/(?=b|a{2,3})/', 'rewrite' => '/(?=b|a{2})/', 'message' => '"a{2,3}" at offset 5 ends a lookahead: only its minimum is ever checked, "(?=b|a{2})" asserts the same.'];
+        // A class that writes neither "\r" nor "\n" moves no start a search tries.
+        yield 'a class dropped under CRLF' => ['pattern' => '/(*CRLF)(?=a[bc]*)/', 'rewrite' => '/(*CRLF)(?=a)/', 'message' => '"[bc]*" at offset 11 ends a lookahead: only its minimum is ever checked, "(?=a)" asserts the same.'];
     }
 
     #[Test]
@@ -129,6 +131,12 @@ final class LookaroundEdgeQuantifierTest extends TestCase
         yield 'a lookahead in a lookbehind' => ['pattern' => '/(?<=b{1,2}(?=a))a/', 'rewrite' => '/(?<=b(?=a))a/'];
         yield 'an end anchor in another branch of a lookbehind' => ['pattern' => '/(?<!\z|b?c)/', 'rewrite' => '/(?<!\z|c)/'];
         yield 'a word boundary in a lookbehind' => ['pattern' => '/(?<=b{1,2}\b)/', 'rewrite' => '/(?<=b\b)/'];
+        // Under "(*CRLF)" a search tries the start between a "\r" and a "\n"
+        // only where the pattern writes one of them: dropping the "\r" the
+        // lookahead writes moves where a match starts.
+        yield 'a carriage return dropped under CRLF' => ['pattern' => '/(*CRLF)(?=\r*)\N*a/', 'rewrite' => '/(*CRLF)(?=)\N*a/'];
+        yield 'an escaped carriage return dropped under CRLF' => ['pattern' => '/(*CRLF)(?=\x0d*)\N*a/', 'rewrite' => '/(*CRLF)(?=)\N*a/'];
+        yield 'a class of a carriage return dropped under CRLF' => ['pattern' => '/(*CRLF)(?=[\r]?)\N*a/', 'rewrite' => '/(*CRLF)(?=)\N*a/'];
     }
 
     #[Test]

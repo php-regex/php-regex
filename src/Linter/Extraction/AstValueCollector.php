@@ -79,6 +79,7 @@ use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Global_;
 use PhpParser\Node\Stmt\Goto_;
 use PhpParser\Node\Stmt\If_;
+use PhpParser\Node\Stmt\Interface_;
 use PhpParser\Node\Stmt\Namespace_;
 use PhpParser\Node\Stmt\Property;
 use PhpParser\Node\Stmt\Static_;
@@ -116,6 +117,8 @@ final class AstValueCollector extends NodeVisitorAbstract
 
     private const CLASS_KEY = 'phpRegexClass';
 
+    private const PARENT_KEY = 'phpRegexParent';
+
     private const BOUND = 'phpRegexBound';
 
     private const CALLS = 'phpRegexCalls';
@@ -151,11 +154,13 @@ final class AstValueCollector extends NodeVisitorAbstract
     private array $scopes = [];
 
     /**
-     * @var list<array{string|null, bool, bool, string|null}> the classes around the node: the lowercase name,
-     *                                                        null for a trait or an anonymous class, whether it is
-     *                                                        final, whether it extends another, and the lowercase
-     *                                                        name a trait use is recorded under, a trait's own
-     *                                                        included
+     * @var list<array{string|null, bool, bool, string|null, string|null}> the classes around the node: the
+     *                                                                     lowercase name, null for a trait or an
+     *                                                                     anonymous class, whether it is final,
+     *                                                                     whether it extends another, the
+     *                                                                     lowercase name a trait use is recorded
+     *                                                                     under, a trait's own included, and the
+     *                                                                     lowercase name of the class it extends
      */
     private array $classes = [];
 
@@ -252,6 +257,7 @@ final class AstValueCollector extends NodeVisitorAbstract
             }
         } elseif ($node instanceof ClassConstFetch || $node instanceof PropertyFetch || $node instanceof NullsafePropertyFetch) {
             $node->setAttribute(self::CLASS_KEY, $this->classKey());
+            $node->setAttribute(self::PARENT_KEY, [] === $this->classes ? null : $this->classes[\count($this->classes) - 1][4]);
             $bound = [] !== $this->held && false !== $this->held[\count($this->held) - 1];
             $node->setAttribute(self::BOUND, $bound);
             // Out of any closure, the class is the one around the read.
@@ -469,10 +475,18 @@ final class AstValueCollector extends NodeVisitorAbstract
                     return ValueExpr::fallback($this->expression($expr->left), $this->expression($expr->right), true, $offset, $expr->getStartLine());
                 }
 
-                // The set of the two arms, whatever the condition; or "A ?: B".
-                return null === $expr->if
-                    ? ValueExpr::fallback($this->expression($expr->cond), $this->expression($expr->else), false, $offset, $expr->getStartLine())
-                    : ValueExpr::setOf([$this->expression($expr->if), $this->expression($expr->else)], $offset, $expr->getStartLine());
+                if (null === $expr->if) {
+                    return ValueExpr::fallback($this->expression($expr->cond), $this->expression($expr->else), false, $offset, $expr->getStartLine());
+                }
+
+                // The arm a literal true or false takes on every run; the
+                // set of the two arms, whatever any other condition.
+                $taken = self::literalCondition($expr->cond);
+                if (null !== $taken) {
+                    return $this->expression($taken ? $expr->if : $expr->else);
+                }
+
+                return ValueExpr::setOf([$this->expression($expr->if), $this->expression($expr->else)], $offset, $expr->getStartLine());
             } finally {
                 $this->alternatives--;
             }
@@ -811,7 +825,15 @@ final class AstValueCollector extends NodeVisitorAbstract
             $this->values->declareClass($key, $final);
         }
 
-        $this->classes[] = [$key, $final, $class instanceof Class_ && null !== $class->extends, $owner];
+        $parent = $class instanceof Class_ && null !== $class->extends ? ValueExpr::classKey($class->extends->toString()) : null;
+        if (null !== $key) {
+            // An interface it implements, or one an interface extends, may
+            // give a constant too.
+            $implements = $class instanceof Class_ || $class instanceof Enum_ ? $class->implements : ($class instanceof Interface_ ? $class->extends : []);
+            $this->values->declareParent($key, [] === $implements ? $parent : false);
+        }
+
+        $this->classes[] = [$key, $final, null !== $parent, $owner, $parent];
         $this->scopes[] = null;
         $this->held[] = false;
         $this->references[] = false;
@@ -991,7 +1013,7 @@ final class AstValueCollector extends NodeVisitorAbstract
         }
 
         foreach ($constants->consts as $const) {
-            $this->values->declareClassConstant($class, $const->name->toString(), $this->expression($const->value), $constants->isFinal());
+            $this->values->declareClassConstant($class, $const->name->toString(), $this->expression($const->value), $constants->isFinal(), $constants->isPrivate());
         }
     }
 
@@ -1300,6 +1322,24 @@ final class AstValueCollector extends NodeVisitorAbstract
             || $expr instanceof PropertyFetch || $expr instanceof NullsafePropertyFetch || $expr instanceof ArrayDimFetch;
     }
 
+    /**
+     * The value of a condition written as the literal true or false, in
+     * any case, qualified or not: no namespace declares either. Null for
+     * any other condition.
+     */
+    private static function literalCondition(Expr $condition): ?bool
+    {
+        if (!$condition instanceof ConstFetch) {
+            return null;
+        }
+
+        return match (Ascii::lower(ltrim($condition->name->toString(), '\\'))) {
+            'true' => true,
+            'false' => false,
+            default => null,
+        };
+    }
+
     private function classConstant(ClassConstFetch $fetch): ValueExpr
     {
         if (!$fetch->class instanceof Name || !$fetch->name instanceof Identifier || 'class' === $fetch->name->toLowerString()) {
@@ -1316,11 +1356,15 @@ final class AstValueCollector extends NodeVisitorAbstract
         $context = $fetch->getAttribute(self::CLASS_KEY);
         $context = \is_string($context) && null !== $calls ? $context : null;
         $calls = null === $context ? [] : $calls ?? [];
+        $parent = $fetch->getAttribute(self::PARENT_KEY);
+        $parent = null !== $context && \is_string($parent) ? $parent : null;
 
         return match ($fetch->class->toLowerString()) {
             'self' => ValueExpr::classConstant($context, $fetch->name->toString(), false, $written, $calls),
             'static' => ValueExpr::classConstant($context, $fetch->name->toString(), true, $written, $calls),
-            'parent' => ValueExpr::unknown(),
+            // parent:: names the class the class around extends, whatever
+            // the class the method is called on.
+            'parent' => ValueExpr::classConstant($parent, $fetch->name->toString(), false, $written, $calls),
             default => ValueExpr::classConstant(ValueExpr::classKey($fetch->class->toString()), $fetch->name->toString(), false, $written),
         };
     }

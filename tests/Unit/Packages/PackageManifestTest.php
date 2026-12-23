@@ -169,7 +169,9 @@ final class PackageManifestTest extends TestCase
         ],
         // The highlighter reads a pattern with the lexer, the tokens it read
         // before a failure included, and the mode a leading "(*UTF)" sets.
-        'Explain' => ['Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Printer\DisplayEscaper', 'Parser\Engine\LibraryPcre', 'Parser\Lexer', 'Parser\Syntax\StartOptions'],
+        // A callout is spelled as the parser writes it, and a call is told a
+        // recursion by the group the parser's index says it runs.
+        'Explain' => ['Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Printer\DisplayEscaper', 'Parser\Engine\LibraryPcre', 'Parser\Lexer', 'Parser\Syntax\StartOptions', 'Parser\Syntax\Callout', 'Parser\Analysis\GroupIndex'],
         // The generator draws a property as the running engine spells what
         // the target means, and reads the classes and word edges of a
         // pattern as the target's release does, where a release changed
@@ -274,6 +276,9 @@ final class PackageManifestTest extends TestCase
             // reads a later alternative of such a repeat as its start is
             // never called removable.
             'Automata\Transform\ZeroRepeatReading',
+            // An element whose removal would leave a "[." that a ".]" closes
+            // is said to go with a backslash, where the parser refuses one.
+            'Parser\Syntax\PosixItem',
             // The lint skips the patterns of its ReDoS ignore list as the
             // analyzer does.
             'Redos\IgnoreList',

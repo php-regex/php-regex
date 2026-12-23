@@ -215,7 +215,23 @@ final class ArrayOfPatternsTest extends TestCase
         // Two arrays are not proved alternatives item by item: neither
         // is read, whatever the second holds.
         yield 'a second array assigned in a branch' => ['write' => "if ('' !== \$given) {\n        \$list = ['/other-a/', '/other-b/'];\n    }"];
-        yield 'a second array assigned outright' => ['write' => "\$list = ['/other-a/', '/other-b/'];"];
+    }
+
+    /**
+     * A second array assigned outright replaces the first on every path
+     * before the reads: its items alone are read, as the call reads them.
+     */
+    #[Test]
+    public function test_a_local_array_replaced_outright_is_read_as_the_second_array(): void
+    {
+        $code = "<?php\n\nfunction run(string \$s): string\n{\n    \$list = ['/item-a/', '/item-b/'];\n    \$list = ['/other-a/', '/other-b/'];\n\n    return (string) preg_replace(\$list, '', \$s);\n}\n";
+
+        // PHP removes the items of the second array alone.
+        $process = \proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-r', substr($code, 7)."echo run('item-a item-b other-a other-b');"], [1 => ['pipe', 'w']], $pipes);
+        $this->assertIsResource($process);
+        $this->assertSame('item-a item-b  ', (string) \stream_get_contents($pipes[1]));
+        $this->assertSame(0, \proc_close($process));
+        $this->assertSame(['/other-a/', '/other-b/'], $this->patternsReadByBoth($code));
     }
 
     /**

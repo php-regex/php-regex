@@ -38,6 +38,7 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\ScriptRunNode;
@@ -46,6 +47,7 @@ use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\Printer\DisplayEscaper;
+use PHPRegex\Parser\Syntax\Callout;
 
 /**
  * Renders an ASCII tree diagram of the regex AST.
@@ -66,9 +68,16 @@ final class AsciiTreeRenderer extends AbstractNodeVisitor
 
     private RenderingBudget $budget;
 
+    /**
+     * The flags in force where the walk stands, which U reads a
+     * quantifier's greed by.
+     */
+    private MatchSettings $settings;
+
     public function __construct()
     {
         $this->budget = new RenderingBudget();
+        $this->settings = new MatchSettings();
     }
 
     #[\Override]
@@ -77,6 +86,7 @@ final class AsciiTreeRenderer extends AbstractNodeVisitor
         $this->budget = new RenderingBudget();
         $this->lines = [];
         $this->branchStack = [];
+        $this->settings = MatchSettings::of($node);
 
         $label = 'Regex';
         if ('' !== $node->flags) {
@@ -119,7 +129,16 @@ final class AsciiTreeRenderer extends AbstractNodeVisitor
         }
 
         $this->addLine($label);
-        $this->visitChildren([$node->child]);
+        // A bare "(?U)" holds to the end of the group around it, the flags
+        // of "(?U:...)" to its own end.
+        if (InlineSetting::is($node)) {
+            $this->settings = $this->settings->with($node->flags ?? '');
+            $this->visitChildren([$node->child]);
+
+            return '';
+        }
+
+        $this->inScope([$node->child], GroupType::InlineFlags === $node->type ? $node->flags : null);
 
         return '';
     }
@@ -127,7 +146,12 @@ final class AsciiTreeRenderer extends AbstractNodeVisitor
     #[\Override]
     public function visitQuantifier(QuantifierNode $node): string
     {
-        $label = 'Quantifier ('.$node->quantifier.', '.$node->type->value.')';
+        // "U" swaps greed: "a+" takes as few as it may, "a+?" as many.
+        $type = match ($node->type) {
+            QuantifierType::Possessive => $node->type,
+            default => $this->settings->ungreedy ? (QuantifierType::Lazy === $node->type ? QuantifierType::Greedy : QuantifierType::Lazy) : $node->type,
+        };
+        $label = 'Quantifier ('.$node->quantifier.', '.$type->value.')';
         $this->addLine($label);
         $this->visitChildren([$node->node]);
 
@@ -292,7 +316,7 @@ final class AsciiTreeRenderer extends AbstractNodeVisitor
     public function visitConditional(ConditionalNode $node): string
     {
         $this->addLine('Conditional');
-        $this->visitChildren([$node->condition, $node->yes, $node->no]);
+        $this->inScope([$node->condition, $node->yes, $node->no]);
 
         return '';
     }
@@ -318,7 +342,7 @@ final class AsciiTreeRenderer extends AbstractNodeVisitor
     public function visitDefine(DefineNode $node): string
     {
         $this->addLine('Define');
-        $this->visitChildren([$node->content]);
+        $this->inScope([$node->content]);
 
         return '';
     }
@@ -334,15 +358,8 @@ final class AsciiTreeRenderer extends AbstractNodeVisitor
     #[\Override]
     public function visitCallout(CalloutNode $node): string
     {
-        if (null === $node->identifier) {
-            $label = 'Callout (?C)';
-        } elseif ($node->isStringIdentifier) {
-            $label = 'Callout (?C="'.DisplayEscaper::escapeText((string) $node->identifier).'")';
-        } else {
-            $label = 'Callout (?C'.$node->identifier.')';
-        }
-
-        $this->addLine($label);
+        // As the pattern writes it, a control in its string spelled out.
+        $this->addLine('Callout '.DisplayEscaper::escapeText(Callout::spell($node)));
 
         return '';
     }
@@ -357,6 +374,26 @@ final class AsciiTreeRenderer extends AbstractNodeVisitor
             $this->branchStack[] = $index === $total - 1;
             $child->accept($this);
             array_pop($this->branchStack);
+        }
+    }
+
+    /**
+     * What a group holds, under the flags it sets: they hold to its end, as
+     * does a bare inline setting inside it.
+     *
+     * @param array<NodeInterface> $children
+     */
+    private function inScope(array $children, ?string $flags = null): void
+    {
+        $settings = $this->settings;
+        if (null !== $flags) {
+            $this->settings = $settings->with($flags);
+        }
+
+        try {
+            $this->visitChildren($children);
+        } finally {
+            $this->settings = $settings;
         }
     }
 

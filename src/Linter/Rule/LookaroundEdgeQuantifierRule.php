@@ -22,17 +22,21 @@ use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
 use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\CalloutNode;
+use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CommentNode;
 use PHPRegex\Parser\Node\ConditionalNode;
+use PHPRegex\Parser\Node\ControlCharNode;
 use PHPRegex\Parser\Node\DefineNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\KeepNode;
+use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
+use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
  * A perf rule: a lookahead only checks that its body can match, so the
@@ -121,6 +125,16 @@ final class LookaroundEdgeQuantifierRule extends AbstractLintRule
             return null;
         }
 
+        // Under "(*CRLF)", "(*ANYCRLF)" or "(*ANY)" a search tries the start
+        // between a "\r" and a "\n" only where the pattern writes one of
+        // them: dropping the only one written moves where a match starts,
+        // "/(*CRLF)(?=\r*)\N*a/" finding "\na" in "\r\na" where
+        // "/(*CRLF)(?=)\N*a/" finds "a".
+        if (0 === $bounds->min && self::writesCrOrLf($repeat->node)
+            && \in_array(StartOptions::newline($context->pattern->source), ['CRLF', 'ANYCRLF', 'ANY'], true)) {
+            return null;
+        }
+
         $item = LanguageQuestions::text($repeat->node, $context);
         $minimum = match ($bounds->min) {
             0 => '',
@@ -163,6 +177,30 @@ final class LookaroundEdgeQuantifierRule extends AbstractLintRule
             LintSeverity::Perf,
             $end,
         );
+    }
+
+    /**
+     * Whether the node writes a "\r" or a "\n" as a character of its own,
+     * however it is spelled: a literal, an escape, a member or an end of a
+     * range in a class.
+     */
+    private static function writesCrOrLf(NodeInterface $node): bool
+    {
+        if ($node instanceof LiteralNode) {
+            return str_contains($node->value, "\r") || str_contains($node->value, "\n");
+        }
+
+        if ($node instanceof CharLiteralNode || $node instanceof ControlCharNode) {
+            return 0x0D === $node->codePoint || 0x0A === $node->codePoint;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            if (self::writesCrOrLf($child)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static function holdsMoreThanALanguage(NodeInterface $node): bool

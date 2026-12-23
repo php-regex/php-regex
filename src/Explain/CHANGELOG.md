@@ -14,7 +14,29 @@ CHANGELOG
  * The explanations read the `U` flag and `(?U)`, which swap greed: `/a+/U`
    says "one or more times (as few as possible)", and `/a+?/U` no longer
    does, as `preg_match()` takes `a` from `aaa` with the one and `aaa` with
-   the other.
+   the other. `AsciiTreeRenderer` labels a quantifier with that greed too:
+   `Quantifier (+, lazy)` for `a+` under `U`.
+ * Under `i`, the explanations say that `\p{Lu}`, `\p{Ll}` and `\p{Lt}`
+   match a letter of any case where the target is PCRE2 10.45 or later, as
+   `preg_match('/\p{Lu}/i', 'a')` returns 1 there and 0 on 10.44; without a
+   target they name both readings. `\p{Ll}` and `\p{Lt}` are described by
+   name, as `\p{Lu}` was.
+ * A relative call, `(?-1)` or `\g<+1>`, is explained as the group it counts
+   to from where it stands, "the group 1 back from here", no longer as
+   "group -1". A call "recurses" only where it stands inside the group it
+   calls, as in `(a(?1)?b)`; elsewhere it "calls" the group, as `(?1)` does
+   in `(a)(?1)`. A part of a pattern explained on its own says so where the
+   part shows it: a call by number in a part that starts past the start of
+   the pattern "calls" its group, as groups may open before the part.
+ * The ASCII tree, the railroad SVG, the Mermaid source and the HTML
+   explanation spell a string callout with the delimiter it was written
+   with, `(?C`a``b`)` or `(?C{x})`, where the tree and the SVG wrote
+   `(?C="x")`, which PCRE2 refuses. The SVG keeps the spaces of a callout
+   too long for one line, which it wrote as one or dropped, and asks the
+   viewer to draw each space of a label.
+ * A callout is explained as what PHP does with it: PHP sets no callout
+   function, so PCRE2 passes it over, where the explanation said it passed
+   control to a user function.
  * `TextExplainer` and `AsciiTreeRenderer` stop at 8 MiB of output and throw a
    `ResourceLimitException` with the error code `regex.rendering.outputTooLarge`,
    so a short pattern whose nesting multiplies the indentation cannot exhaust memory.

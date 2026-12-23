@@ -47,7 +47,8 @@ use PHPRegex\Parser\Text\Ascii;
  *   in a final class or final itself, never promoted, and never written in
  *   the file;
  * - a local variable: every assignment of the function body that may
- *   reach the read a value the file proves, and no way of writing it
+ *   reach the read, and that no later one replaces on every path to it,
+ *   a value the file proves, and no way of writing it
  *   otherwise (a parameter, a reference, a compound assignment, global,
  *   static, extract(), $$, a destructuring, a catch target, a call it is
  *   passed to). It is read alone, as an operand, in an interpolated
@@ -185,6 +186,13 @@ final class InFileValueResolver
     private const GUARDS_PER_READ = 64;
 
     /**
+     * How many classes up those a class extends a constant is looked for
+     * in: past them, nothing is read. PHP refuses a class that extends
+     * itself; files that say so anyway end the climb here.
+     */
+    private const ANCESTORS = 32;
+
+    /**
      * The name PHP gives the callback of a function of CALLING that takes
      * it at a position of its own.
      */
@@ -242,6 +250,17 @@ final class InFileValueResolver
      * @var array<string, array{ValueExpr, bool}> "class::NAME" => the value and whether the constant is final
      */
     private array $classConstants = [];
+
+    /**
+     * @var array<string, true> "class::NAME" => a private constant, which PHP passes on to no other class
+     */
+    private array $privateConstants = [];
+
+    /**
+     * @var array<string, string|false|null> lowercase class => the lowercase class it extends; null for none;
+     *                                       false when an interface it implements may give it a constant
+     */
+    private array $parents = [];
 
     /**
      * @var array<string, ValueExpr|null> constant key => the value; null when the file declares it twice
@@ -397,6 +416,12 @@ final class InFileValueResolver
      *                                                             are written and where they end, in order
      */
     private array $certainPlaces = [];
+
+    /**
+     * @var array<int, array<string, array{list<int>, list<int>, array<int, int>}|false>> scope => variable => what
+     *                                                                                    replacementsOf() tells
+     */
+    private array $replacements = [];
 
     /**
      * @var array<int, array<string, list<int>>> scope => variable => where the variable is read as a pattern or
@@ -645,13 +670,20 @@ final class InFileValueResolver
     /**
      * What the file declared so far, as its contribution to the project's
      * constants: its classes, each with whether it is final (null when
-     * declared twice), and their constants, the enum cases among them.
+     * declared twice), and their constants, the enum cases among them;
+     * the private ones; and the class each class extends, false for one
+     * an interface or a trait may give a constant.
      *
-     * @return array{classes: array<string, bool|null>, constants: array<string, array{ValueExpr, bool}>}
+     * @return array{classes: array<string, bool|null>, constants: array<string, array{ValueExpr, bool}>, private: list<string>, parents: array<string, string|false|null>}
      */
     public function declarations(): array
     {
-        return ['classes' => $this->classes, 'constants' => $this->classConstants];
+        $parents = [];
+        foreach ($this->parents as $class => $parent) {
+            $parents[$class] = isset($this->traitUses[$class]) ? false : $parent;
+        }
+
+        return ['classes' => $this->classes, 'constants' => $this->classConstants, 'private' => array_map(strval(...), array_keys($this->privateConstants)), 'parents' => $parents];
     }
 
     public function declareClass(string $class, bool $final): void
@@ -679,9 +711,25 @@ final class InFileValueResolver
         $this->traitUses[$user][] = $trait;
     }
 
-    public function declareClassConstant(string $class, string $name, ValueExpr $value, bool $final): void
+    public function declareClassConstant(string $class, string $name, ValueExpr $value, bool $final, bool $private = false): void
     {
         $this->classConstants[$class.'::'.$name] = [$value, $final];
+        if ($private) {
+            $this->privateConstants[$class.'::'.$name] = true;
+        }
+    }
+
+    /**
+     * The class a class of the file extends, which it takes the constants
+     * of that it does not declare.
+     *
+     * @param string            $class  the lowercase name of the class, the interface or the enum
+     * @param string|false|null $parent the lowercase name of the class it extends; null for none; false when it
+     *                                  implements an interface, or extends one, which may give it a constant
+     */
+    public function declareParent(string $class, string|false|null $parent): void
+    {
+        $this->parents[$class] = $parent;
     }
 
     /**
@@ -918,7 +966,7 @@ final class InFileValueResolver
             $last = $this->lastUses[$scope][$name] ?? null;
             $this->lastUses[$scope][$name] = $current->offset < 0 || -1 === $last ? -1 : max($last ?? 0, $current->offset);
             $this->uses[$scope][$name][] = $current->offset;
-            unset($this->usesInOrder[$scope][$name]);
+            unset($this->usesInOrder[$scope][$name], $this->replacements[$scope][$name]);
             if (isset($this->followed[$scope][$name])) {
                 continue;
             }
@@ -1352,33 +1400,41 @@ final class InFileValueResolver
 
     /**
      * The pieces of a sprintf() format that holds only "%s", "%d" and
-     * "%%": its text, and for each place whether it takes an integer.
-     * Null for a format holding any other directive, or a "%" that ends
-     * it.
+     * "%%", each place numbered or not ("%1$s"): its text, and for each
+     * place the argument it takes, counted from 1, and whether it takes
+     * an integer. A numbered place takes the argument of its number; one
+     * without a number the next argument no such place took yet, as PHP
+     * counts them. Null for a format holding any other directive, the
+     * number 0, or a "%" that ends it.
      *
-     * @return list<string|bool>|null
+     * @return list<string|array{int, bool}>|null
      */
     private static function places(string $format): ?array
     {
         $pieces = [];
         $text = '';
         $from = 0;
+        $next = 1;
         while (false !== $percent = strpos($format, '%', $from)) {
             $text .= substr($format, $from, $percent - $from);
-            $directive = $format[$percent + 1] ?? '';
-            $from = $percent + 2;
-            if ('%' === $directive) {
+            $digits = strspn($format, '0123456789', $percent + 1);
+            $numbered = $digits > 0 && '$' === ($format[$percent + 1 + $digits] ?? '');
+            $at = $numbered ? $percent + $digits + 2 : $percent + 1;
+            $directive = $format[$at] ?? '';
+            $from = $at + 1;
+            if ('%' === $directive && !$numbered) {
                 $text .= '%';
 
                 continue;
             }
 
-            if ('s' !== $directive && 'd' !== $directive) {
+            $argument = $numbered ? (int) substr($format, $percent + 1, $digits) : $next++;
+            if (('s' !== $directive && 'd' !== $directive) || $argument < 1) {
                 return null;
             }
 
             $pieces[] = $text;
-            $pieces[] = 'd' === $directive;
+            $pieces[] = [$argument, 'd' === $directive];
             $text = '';
         }
 
@@ -1933,6 +1989,9 @@ final class InFileValueResolver
     }
 
     /**
+     * The values of the assignments that reach a read: one replaced on
+     * every path before each read of the variable reaches none.
+     *
      * @param int $read where the variable is last read; -1 for somewhere unknown
      *
      * @return list<ValueExpr>|null
@@ -1941,12 +2000,99 @@ final class InFileValueResolver
     {
         $reaching = [];
         foreach ($this->assignments[$scope][$name] ?? [] as $assignment => [, $at, $end]) {
-            if ($this->reaches($scope, $at, $read) && !$this->joinedIntoItsReplacement($scope, $name, $at, $end, $read)) {
+            if ($this->reaches($scope, $at, $read) && !$this->joinedIntoItsReplacement($scope, $name, $at, $end, $read) && !$this->replacedBeforeEach($scope, $name, $at)) {
                 $reaching[] = $assignment;
             }
         }
 
         return $this->union($scope, $name, $reaching);
+    }
+
+    /**
+     * Whether another assignment replaces the one written at $at on every
+     * path to each read of the variable it reaches, or to the one read at
+     * $read: written after it, the other one ends before the read and
+     * stands as a statement of the body, or of the block of braces the
+     * read stands in, which every path to the read runs. A loop that holds
+     * the assignment and a read before it brings the assignment to that
+     * read again. None is told replaced in a body a goto runs again, nor
+     * when a read is somewhere unknown, nor when no read is known.
+     *
+     * @param int|null $read the one read the question is about; null for every read
+     */
+    private function replacedBeforeEach(int $scope, string $name, int $at, ?int $read = null): bool
+    {
+        $replacements = $this->replacements[$scope][$name] ??= $this->replacementsOf($scope, $name);
+        if (false === $replacements) {
+            return false;
+        }
+
+        [$reads, $floors, $replacers] = $replacements;
+        if (null !== $read) {
+            return ($replacers[$read] ?? -1) > $at;
+        }
+
+        $first = self::before($reads, $at + 1);
+        foreach ($this->loopsHolding($scope, $at) as [$start]) {
+            if ($first > self::before($reads, $start)) {
+                return false;
+            }
+        }
+
+        return isset($floors[$first]) && $floors[$first] > $at;
+    }
+
+    /**
+     * The reads of a variable in order; for each of them, the least of
+     * the starts of the assignments that replace the variable on every
+     * path to it or to a later read; and, by read, where the latest such
+     * assignment of that read starts, -1 for none. One sweep: the
+     * assignments that replace the variable at a read stand open until
+     * their block ends. False when nothing can be told replaced.
+     *
+     * @return array{list<int>, list<int>, array<int, int>}|false
+     */
+    private function replacementsOf(int $scope, string $name): array|false
+    {
+        $reads = array_values(array_unique($this->uses[$scope][$name] ?? []));
+        sort($reads);
+        if ([] === $reads || $reads[0] < 0 || isset($this->jumpingScopes[$scope])) {
+            return false;
+        }
+
+        $assignments = $this->assignments[$scope][$name] ?? [];
+        $byEnd = array_keys($assignments);
+        usort($byEnd, static fn (int $a, int $b): int => [$assignments[$a][2], $assignments[$a][1]] <=> [$assignments[$b][2], $assignments[$b][1]]);
+
+        // Pushed in the order they end, the latest open one is on top: a
+        // stack whose closed entries are dropped from the top.
+        $open = [];
+        $next = 0;
+        $replacers = [];
+        foreach ($reads as $read) {
+            while (isset($byEnd[$next]) && $assignments[$byEnd[$next]][2] < $read) {
+                $rank = $byEnd[$next++];
+                $blockEnd = isset($this->certain[$scope][$name][$rank]) ? \PHP_INT_MAX : $this->blockEnds[$scope][$name][$rank] ?? -1;
+                if ($blockEnd >= $read) {
+                    $open[] = [$assignments[$rank][1], $blockEnd];
+                }
+            }
+
+            while ([] !== $open && $open[\count($open) - 1][1] < $read) {
+                array_pop($open);
+            }
+
+            $replacers[$read] = [] === $open ? -1 : $open[\count($open) - 1][0];
+        }
+
+        $floors = [];
+        $least = \PHP_INT_MAX;
+        foreach (array_reverse($reads) as $read) {
+            $least = min($least, $replacers[$read]);
+            $floors[] = $least;
+        }
+
+        return [$reads, array_values(array_reverse($floors)), $replacers];
     }
 
     /**
@@ -2209,7 +2355,7 @@ final class InFileValueResolver
         $reaching = [];
         for ($rank = 0; $rank < $started; $rank++) {
             [, $at, $end] = $assignments[$order[$rank]];
-            if ($end >= $read || $this->joinedIntoItsReplacement(self::FILE, $name, $at, $end, $read)) {
+            if ($end >= $read || $this->joinedIntoItsReplacement(self::FILE, $name, $at, $end, $read) || $this->replacedBeforeEach(self::FILE, $name, $at, $read)) {
                 continue;
             }
 
@@ -2573,8 +2719,8 @@ final class InFileValueResolver
             return true;
         }
 
-        foreach ($this->loops[$scope] ?? [] as [$start, $end]) {
-            if ($start <= $read && $at <= $end) {
+        foreach ($this->loopsHolding($scope, $read) as [, $end]) {
+            if ($at <= $end) {
                 return true;
             }
         }
@@ -2788,15 +2934,10 @@ final class InFileValueResolver
                     }
                 }
 
-                if (\array_key_exists($class, $this->classes)) {
-                    $final = $this->classes[$class];
-                    $constant = null === $final ? null : $this->classConstants[$class.'::'.$expr->value] ?? null;
-                } else {
-                    // A class the file does not declare may be another
-                    // file's, read through the project's constants.
-                    $final = $this->project?->isFinal($class);
-                    $constant = $this->project?->constant($class, $expr->value);
-                }
+                // A class the file does not declare may be another file's,
+                // read through the project's constants.
+                $final = \array_key_exists($class, $this->classes) ? $this->classes[$class] : $this->project?->isFinal($class);
+                $constant = null === $final ? null : $this->inherited($class, $expr->value, str_starts_with(Ascii::lower($expr->written), 'parent::'));
 
                 // static:: names the class the method is called on: a
                 // subclass may declare its own constant.
@@ -2840,6 +2981,56 @@ final class InFileValueResolver
             default:
                 return [self::rawHole()];
         }
+    }
+
+    /**
+     * The constant a class reads under the name, and whether it is final:
+     * its own, or the one of the first class up those it extends that
+     * declares the name, in the file or in the project. Null when none
+     * proves it: a class declared twice or that no file declares, one that
+     * declares the name with a value its file does not prove, a private
+     * constant read from another class, or a class an interface or a trait
+     * may give the name.
+     *
+     * @param bool $fromOutside whether the read stands out of the class, parent:: say, which reaches none of its private constants
+     *
+     * @return array{ValueExpr, bool}|null
+     */
+    private function inherited(string $class, string $name, bool $fromOutside): ?array
+    {
+        for ($climbed = 0; $climbed < self::ANCESTORS; $climbed++) {
+            $key = $class.'::'.$name;
+            $hidden = $fromOutside || $climbed > 0;
+            if (\array_key_exists($class, $this->classes)) {
+                if (null === $this->classes[$class]) {
+                    return null;
+                }
+
+                if (isset($this->classConstants[$key])) {
+                    return $hidden && isset($this->privateConstants[$key]) ? null : $this->classConstants[$key];
+                }
+
+                $parent = isset($this->traitUses[$class]) ? false : $this->parents[$class] ?? false;
+            } else {
+                if (null === $this->project?->isFinal($class)) {
+                    return null;
+                }
+
+                if ($this->project->declares($class, $name)) {
+                    return $hidden && $this->project->isPrivate($class, $name) ? null : $this->project->constant($class, $name);
+                }
+
+                $parent = $this->project->parentOf($class);
+            }
+
+            if (!\is_string($parent)) {
+                return null;
+            }
+
+            $class = $parent;
+        }
+
+        return null;
     }
 
     /**
@@ -3313,31 +3504,52 @@ final class InFileValueResolver
         }
 
         $pieces = 1 === \count($formats) && ValueExpr::LITERAL === $formats[0]->kind ? self::places($formats[0]->value) : null;
-        // A function the file declares is not the sprintf() of PHP.
-        if (null === $pieces || !$this->isNative($expr->names) || intdiv(\count($pieces), 2) >= \count($expr->parts)) {
+        $taken = [];
+        foreach ($pieces ?? [] as $piece) {
+            if (\is_array($piece)) {
+                $taken[$piece[0]] = ($taken[$piece[0]] ?? 0) + 1;
+            }
+        }
+
+        // A function the file declares is not the sprintf() of PHP; an
+        // argument short is an error of PHP.
+        if (null === $pieces || !$this->isNative($expr->names) || ([] !== $taken && max(array_keys($taken)) >= \count($expr->parts))) {
             return [self::rawHole()];
+        }
+
+        // An argument two places take gives each the same value: one of
+        // several values is not read, the places taking them apart.
+        $arguments = [];
+        foreach ($taken as $argument => $places) {
+            $argumentHeight = 0;
+            $argumentSource = null;
+            $values = $this->resolve($expr->parts[$argument], $depth, $argumentHeight, $argumentSource);
+            if ($places > 1 && \count($values) > 1) {
+                return [self::rawHole()];
+            }
+
+            $arguments[$argument] = [$values, $argumentSource];
+            $height = max($height, $argumentHeight);
         }
 
         /** @var list<list<string|Hole>> $alternatives */
         $alternatives = [[]];
         $variants = [null];
         $driver = null;
-        $argument = 1;
         foreach ($pieces as $piece) {
             if (\is_string($piece)) {
                 $alternatives = PatternArgument::concat($alternatives, [[$piece]]);
             } else {
-                $argumentHeight = 0;
-                $argumentSource = null;
+                [$values, $argumentSource] = $arguments[$piece[0]];
+                $integer = $piece[1];
                 $alternatives = $this->followedBy(
                     $alternatives,
                     $variants,
                     $driver,
-                    $this->resolve($expr->parts[$argument++], $depth, $argumentHeight, $argumentSource),
+                    $values,
                     $argumentSource,
-                    static fn (ValueExpr $value): array => !$piece || null !== $value->integer ? self::parts($value, true) : [self::unread()],
+                    static fn (ValueExpr $value): array => !$integer || null !== $value->integer ? self::parts($value, true) : [self::unread()],
                 );
-                $height = max($height, $argumentHeight);
             }
 
             if (null === $alternatives) {

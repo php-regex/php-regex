@@ -126,6 +126,13 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
             return [PatternOccurrence::unread($file, MemoryBudget::refusal($content, MemoryBudget::TOKENIZE_FACTOR))];
         }
 
+        // A function the source declares in a namespace under the name of a
+        // native one is its own: the calls PHP sends it are not read.
+        $registry = $this->registry->withFunctionsDeclaredIn($content);
+        if ($registry !== $this->registry) {
+            return (new self([], $registry, $this->project))->readSource($content, $file, $arguments);
+        }
+
         // PHP hands preg_match() the bytes of its source, valid UTF-8 or not,
         // a NUL byte among them: the tokenizer reads them as they stand.
         // What PHP warns about the source as it scans it, an octal escape

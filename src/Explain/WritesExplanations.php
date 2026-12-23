@@ -232,7 +232,7 @@ trait WritesExplanations
      */
     private function write(NodeInterface $node): string
     {
-        return $this->render($node->accept(new ExplanationBuilder($this->target)));
+        return $this->render($node->accept(new ExplanationBuilder($node, $this->target)));
     }
 
     /**

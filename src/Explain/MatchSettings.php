@@ -80,6 +80,11 @@ final class MatchSettings
          * which "(?^)" leaves as it was.
          */
         public readonly bool $ungreedy = false,
+        /**
+         * Whether letters match in either case: the i flag, from the
+         * pattern or an inline setting, which "(?^)" turns off.
+         */
+        public readonly bool $caseless = false,
     ) {}
 
     /**
@@ -95,6 +100,7 @@ final class MatchSettings
             ucp: str_contains($regex->flags, 'u'),
             dotAll: str_contains($regex->flags, 's'),
             ungreedy: str_contains($regex->flags, 'U'),
+            caseless: str_contains($regex->flags, 'i'),
         );
     }
 
@@ -119,6 +125,7 @@ final class MatchSettings
             self::turns('s', $on, $off, $this->dotAll),
             $this->bsr,
             str_contains($off, 'U') ? false : (str_contains($on, 'U') || $this->ungreedy),
+            self::turns('i', $on, $off, $this->caseless),
         );
     }
 
@@ -138,13 +145,13 @@ final class MatchSettings
     public function withOption(string $option): self
     {
         if ('UCP' === $option) {
-            return new self($this->utf, $this->multiline, $this->dollarEndOnly, $this->newline, true, $this->asciiTypes, $this->dotAll, $this->bsr, $this->ungreedy);
+            return new self($this->utf, $this->multiline, $this->dollarEndOnly, $this->newline, true, $this->asciiTypes, $this->dotAll, $this->bsr, $this->ungreedy, $this->caseless);
         }
 
         if (str_starts_with($option, 'BSR_')) {
             $bsr = BsrConvention::tryFrom(substr($option, 4));
 
-            return null === $bsr ? $this : new self($this->utf, $this->multiline, $this->dollarEndOnly, $this->newline, $this->ucp, $this->asciiTypes, $this->dotAll, $bsr, $this->ungreedy);
+            return null === $bsr ? $this : new self($this->utf, $this->multiline, $this->dollarEndOnly, $this->newline, $this->ucp, $this->asciiTypes, $this->dotAll, $bsr, $this->ungreedy, $this->caseless);
         }
 
         $newline = NewlineConvention::tryFrom($option);
@@ -152,7 +159,7 @@ final class MatchSettings
             return $this;
         }
 
-        return new self($this->utf, $this->multiline, $this->dollarEndOnly, $newline, $this->ucp, $this->asciiTypes, $this->dotAll, $this->bsr, $this->ungreedy);
+        return new self($this->utf, $this->multiline, $this->dollarEndOnly, $newline, $this->ucp, $this->asciiTypes, $this->dotAll, $this->bsr, $this->ungreedy, $this->caseless);
     }
 
     /**

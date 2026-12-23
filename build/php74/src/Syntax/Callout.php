@@ -92,7 +92,40 @@ final class Callout
             throw SyntaxErrorException::withContext(\sprintf('Invalid callout argument: %s at position %d: %s.', $value, $position, self::problem($code)), $code, $position, $pattern);
         }
 
-        return new CalloutNode(str_replace($closing.$closing, $closing, $matches[1]), true, $startPosition, $endPosition);
+        return new CalloutNode(str_replace($closing.$closing, $closing, $matches[1]), true, $startPosition, $endPosition, $value[0]);
+    }
+
+    /**
+     * A callout as a pattern writes it: "(?C)", "(?C12)", or its string
+     * between the delimiter it opened with, doubled inside it, '"' when the
+     * node names none.
+     */
+    public static function spell(CalloutNode $node): string
+    {
+        if (null === $node->identifier) {
+            return '(?C)';
+        }
+
+        if (!$node->isStringIdentifier) {
+            return '(?C'.$node->identifier.')';
+        }
+
+        $opening = null !== $node->delimiter && isset(self::STRING_DELIMITERS[$node->delimiter]) ? $node->delimiter : '"';
+
+        return '(?C'.self::quoted((string) $node->identifier, $opening).')';
+    }
+
+    /**
+     * The string of a callout between the delimiter that opens it and the
+     * one that closes it, doubled inside it.
+     *
+     * @param key-of<self::STRING_DELIMITERS> $opening
+     */
+    public static function quoted(string $text, string $opening): string
+    {
+        $closing = self::STRING_DELIMITERS[$opening];
+
+        return $opening.str_replace($closing, $closing.$closing, $text).$closing;
     }
 
     /**

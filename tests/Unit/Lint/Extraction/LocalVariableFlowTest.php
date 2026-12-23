@@ -56,8 +56,9 @@ final class LocalVariableFlowTest extends TestCase
     #[Test]
     public function test_an_overwrite_before_the_read_is_read(): void
     {
+        // The second assignment replaces the first on every path: PHP gives
+        // the call "/second/" alone.
         $this->assertExtractedByBoth([
-            ['pattern' => '/first/', 'at' => "'/first/'", 'location' => 'via $re'],
             ['pattern' => '/second/', 'at' => "'/second/'", 'location' => 'via $re'],
         ], <<<'PHP'
             <?php

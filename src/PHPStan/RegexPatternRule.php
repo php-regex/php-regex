@@ -130,6 +130,12 @@ final class RegexPatternRule implements Rule
     private ?TrivialMatchClassifier $trivialMatches = null;
 
     /**
+     * Tells the function a call reaches: one the project declares under the
+     * name of a native one is its own, not a drop-in.
+     */
+    private readonly ?ReflectionProvider $reflectionProvider;
+
+    /**
      * @internal built by extension.neon; configure through `phpRegex`
      *
      * @param ConfigArray                        $config             the "phpRegex" parameter: "phpVersion", "pcreVersion",
@@ -145,7 +151,8 @@ final class RegexPatternRule implements Rule
      *                                                               library changes, unless "phpVersion" names one version; a
      *                                                               range "phpVersion" names is kept within it
      * @param ReflectionProvider|null            $reflectionProvider tells whether PHP_VERSION_ID names the global constant
-     *                                                               in a namespace, for a guard written without a leading backslash
+     *                                                               in a namespace, for a guard written without a leading backslash,
+     *                                                               and which function a call named as a native one reaches
      *
      * @throws InvalidRegexOptionException when "phpVersion", "pcreVersion" or "checks.redos.threshold" cannot be read,
      *                                     or "extraction.interop" names a preset that does not exist
@@ -158,6 +165,7 @@ final class RegexPatternRule implements Rule
         ?ReflectionProvider $reflectionProvider = null,
     ) {
         $this->checker = new PatternChecker($config, $phpVersion, $phpVersionRange, $reflectionProvider);
+        $this->reflectionProvider = $reflectionProvider;
         $this->registry = PatternChecker::functionRegistry($config);
     }
 
@@ -180,9 +188,9 @@ final class RegexPatternRule implements Rule
         }
 
         // Safe\preg_match() and the other drop-ins read as the function
-        // they stand for.
+        // they stand for, but for a function of the project's own.
         $function = $this->registry->lookupFunction($node->name->toString());
-        if (null === $function) {
+        if (null === $function || $this->callsAnOwnFunction($node->name, $scope)) {
             return [];
         }
 
@@ -605,6 +613,25 @@ final class RegexPatternRule implements Rule
         }
 
         return [] === $values;
+    }
+
+    /**
+     * Whether the call reaches a function the project declares in a
+     * namespace under the name of a native one: PHP sends it the call, and
+     * its argument is no pattern. One a library declares under vendor/,
+     * Safe\preg_match(), is a drop-in; a function PHPStan does not know is
+     * read as one.
+     */
+    private function callsAnOwnFunction(Name $name, Scope $scope): bool
+    {
+        if (null === $this->reflectionProvider || !$this->reflectionProvider->hasFunction($name, $scope)) {
+            return false;
+        }
+
+        $function = $this->reflectionProvider->getFunction($name, $scope);
+        $file = $function->getFileName();
+
+        return str_contains($function->getName(), '\\') && null !== $file && !str_contains(str_replace('\\', '/', $file), '/vendor/');
     }
 
     /**

@@ -572,13 +572,13 @@ final class EveryMatchCallTest extends TestCase
             'loops' => ['preg_replace'],
             'expected' => [['/p/', null, []]],
         ];
-        // At the file level a call between the first assignment and the
-        // read may write the variable: what the second call reads is not
-        // known.
+        // At the file level the second assignment replaces the first
+        // before the second call, and nothing runs between the two: that
+        // call reads it, without the loop of the first.
         yield 'a variable of the file level given another literal after the loop that reads it' => [
             'code' => "\$p = '/p/';\npreg_match_all(\$p, \$s);\n\$p = '/q/';\npreg_match(\$p, \$s);",
             'loops' => ['preg_match_all'],
-            'expected' => [['/p/', 'preg_match_all', []]],
+            'expected' => [['/p/', 'preg_match_all', []], ['/q/', null, []]],
         ];
     }
 

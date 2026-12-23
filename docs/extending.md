@@ -126,6 +126,7 @@ final class CalloutNode extends AbstractNode
         public readonly bool $isStringIdentifier,
         int $startPosition,
         int $endPosition,
+        public readonly ?string $delimiter = null,
     ) {
         parent::__construct($startPosition, $endPosition);
     }
@@ -267,7 +268,7 @@ use PHPRegex\Toolkit\Regex;
 
 $ast = Regex::create()->parse('/a(?C1)b(?C"tag")/');
 // $ast->pattern->children[1]: CalloutNode, identifier 1, isStringIdentifier false, positions 1 to 6
-// $ast->pattern->children[3]: CalloutNode, identifier "tag", isStringIdentifier true, positions 7 to 16
+// $ast->pattern->children[3]: CalloutNode, identifier "tag", isStringIdentifier true, delimiter '"', positions 7 to 16
 ```
 
 ---

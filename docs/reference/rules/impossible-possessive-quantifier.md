@@ -17,7 +17,9 @@ back: `/a*+a/`, `/\d++5/` and `/a*+A/i` never match through there. Decided on at
 read exactly one character, under the flags in force at each, the automata comparing their
 sets: `/a*+A/` matches `A`, `/\w++é/` matches `aé` in byte mode, `/\w++é/u` never does. A
 bounded repeat stops at its bound (`/^a{0,3}+a$/` matches `aaaa`) and an atom that may match
-nothing (`/a*+a?/`) can step aside: neither is reported. Past the eighth repeat it asks the
+nothing (`/a*+a?/`) can step aside: neither is reported. Under `(*CRLF)` a dot without `s`,
+and `\N`, leave the `\r` a `\n` follows: `/(*CRLF).++\r/` matches `a\r` in `"a\r\n"`, and is
+not reported, where `/(*CRLF).++a/` is. Past the eighth repeat it asks the
 automata about in a pattern, the rule stays silent for the rest of it. The rule stays silent in a pattern that sets an ASCII option (`(?a)`, `(?aD)`, …) or `(?xx)`, or sets `r` beside a `(?^)`: the flags it reads do not say which of them is in force.
 
 **Example:**

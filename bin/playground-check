@@ -242,11 +242,11 @@ const GREP_MALFORMED = {
 };
 
 // The sample's drawing as the local PHP makes it, by sha256 of the railroad
-// (4 026 bytes of SVG, laid out 973 by 140) and of its Mermaid source (701
+// (4 173 bytes of SVG, laid out 973 by 140) and of its Mermaid source (701
 // bytes): the engines must draw the same bytes. Measured again when a
 // renderer changes, with Regex::create()->parse($sample) through
 // RailroadSvgRenderer and MermaidRenderer, hashed as UTF-8.
-const SAMPLE_SVG_SHA256 = 'e348371b740d778048ce77c3d9f357c6216f295f24f6fa1b0e2e09cded826626';
+const SAMPLE_SVG_SHA256 = 'b97b6b0406a66cf1a2494af5d194a45796b87d78296ca0f026abf35a6288a582';
 const SAMPLE_MERMAID_SHA256 = 'f6aa4dd9142bd307a5977e2866e0608e36c295307efc140634da6468487b6a5d';
 
 const encoder = new TextEncoder();
@@ -1283,8 +1283,8 @@ async function main() {
   const drawn = await ask(main84, { op: 'diagram', regex: data.default.regex });
   const svg = drawn.diagram ? drawn.diagram.svg : '';
   expect(drawn.diagram && svg.startsWith('<?xml') && svg.includes('<svg') && drawn.diagram.mermaid.startsWith('graph TD;') && drawn.error === null, `The sample has no drawing: ${JSON.stringify(drawn.error || stripped(drawn.diagram, ['svg', 'mermaid']))}.`);
-  // Measured on the local PHP: the sample's railroad is 4 026 bytes, laid out 973 by 140; its Mermaid source, 701 bytes.
-  expect(Buffer.byteLength(svg) === 4026 && Boolean(drawn.diagram) && Buffer.byteLength(drawn.diagram.mermaid) === 701 && svg.includes('width="973" height="140"'), `The sample's railroad weighs ${Buffer.byteLength(svg)} bytes and its Mermaid source ${drawn.diagram ? Buffer.byteLength(drawn.diagram.mermaid) : 0}; the local PHP draws 4026 (973 by 140) and 701.`);
+  // Measured on the local PHP: the sample's railroad is 4 173 bytes, laid out 973 by 140; its Mermaid source, 701 bytes.
+  expect(Buffer.byteLength(svg) === 4173 && Boolean(drawn.diagram) && Buffer.byteLength(drawn.diagram.mermaid) === 701 && svg.includes('width="973" height="140"'), `The sample's railroad weighs ${Buffer.byteLength(svg)} bytes and its Mermaid source ${drawn.diagram ? Buffer.byteLength(drawn.diagram.mermaid) : 0}; the local PHP draws 4173 (973 by 140) and 701.`);
   // And the same bytes as the local PHP's, down to their digest.
   const svgDigest = sha256(Buffer.from(svg, 'utf8'));
   const mermaidDigest = drawn.diagram ? sha256(Buffer.from(drawn.diagram.mermaid, 'utf8')) : 'none';

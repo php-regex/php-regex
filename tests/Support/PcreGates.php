@@ -156,7 +156,7 @@ trait PcreGates
             $this->markTestSkipped(\sprintf('%s is verified against PCRE2\'s JIT; PHP %s is built without it.', $subject, \PHP_VERSION));
         }
 
-        if (!filter_var($jit, \FILTER_VALIDATE_BOOL)) {
+        if (!self::runsTheJit()) {
             $this->markTestSkipped(\sprintf('%s is verified against PCRE2\'s JIT; pcre.jit is off.', $subject));
         }
     }
@@ -165,12 +165,21 @@ trait PcreGates
      * Whether PCRE2's JIT runs the patterns, as requiresJit() reads it. A
      * test runs its JIT oracle where this holds, before what the library
      * says, and keeps the library's assertions on a PHP without the JIT.
+     *
+     * PHP turns its JIT off for the rest of the process where the JIT has no
+     * room for a pattern, and pcre.jit still reads "1". Writing the setting
+     * again turns it on, whatever an earlier test compiled.
      */
     private static function runsTheJit(): bool
     {
         $jit = \ini_get('pcre.jit');
+        if (false === $jit || !filter_var($jit, \FILTER_VALIDATE_BOOL)) {
+            return false;
+        }
 
-        return false !== $jit && filter_var($jit, \FILTER_VALIDATE_BOOL);
+        ini_set('pcre.jit', $jit);
+
+        return true;
     }
 
     /**
