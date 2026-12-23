@@ -51,6 +51,10 @@ final class ExplainTargetTest extends TestCase
 
     private const LATIN1 = 'fr_FR.ISO8859-1';
 
+    private const CASED_LETTER = 'A letter of any case (category Lu, Ll or Lt): under i the three categories match as one';
+
+    private const NOT_A_CASED_LETTER = 'Any character except a letter of any case (category Lu, Ll or Lt): under i the three categories match as one';
+
     #[Test]
     #[DataProvider('provideReadings')]
     public function test_a_construct_is_explained_as_the_target_reads_it(string $pattern, string $pcre, string $locale, string $description): void
@@ -98,6 +102,20 @@ final class ExplainTargetTest extends TestCase
         yield 'a version equal to one, 10.40' => ['pattern' => '/(?(VERSION=10.4)a|b)/', 'pcre' => '10.40', 'locale' => 'C', 'description' => 'PCRE2 = 10.4, read as 10.40, which holds for PCRE2 10.40'];
         yield 'a version equal to one, 10.42' => ['pattern' => '/(?(VERSION=10.4)a|b)/', 'pcre' => '10.42', 'locale' => 'C', 'description' => 'PCRE2 = 10.4, read as 10.40, which does not hold for PCRE2 10.42'];
         yield 'a version equal to one, minor read whole, 10.49' => ['pattern' => '/(?(VERSION=10.049)a|b)/', 'pcre' => '10.49', 'locale' => 'C', 'description' => 'PCRE2 = 10.049, read as 10.49, which holds for PCRE2 10.49'];
+        // Under i a case category takes every cased letter from 10.45.
+        yield 'an uppercase letter under i, 10.44' => ['pattern' => '/\p{Lu}/i', 'pcre' => '10.44', 'locale' => 'C', 'description' => 'An uppercase letter (category)'];
+        yield 'an uppercase letter under i, 10.45' => ['pattern' => '/\p{Lu}/i', 'pcre' => '10.45', 'locale' => 'C', 'description' => self::CASED_LETTER];
+        yield 'a lowercase letter under i, 10.44' => ['pattern' => '/\p{Ll}/iu', 'pcre' => '10.44', 'locale' => 'C', 'description' => 'A lowercase letter (category)'];
+        yield 'a titlecase letter under an inline i, 10.44' => ['pattern' => '/(?i)\p{Lt}/u', 'pcre' => '10.44', 'locale' => 'C', 'description' => 'A titlecase letter (category)'];
+        yield 'a titlecase letter under an inline i, 10.45' => ['pattern' => '/(?i)\p{Lt}/u', 'pcre' => '10.45', 'locale' => 'C', 'description' => self::CASED_LETTER];
+        yield 'no lowercase letter under i, 10.45' => ['pattern' => '/\P{Ll}/i', 'pcre' => '10.45', 'locale' => 'C', 'description' => self::NOT_A_CASED_LETTER];
+        yield 'an uppercase letter once i is off, 10.45' => ['pattern' => '/(?i:a)(?-i)\p{Lu}/', 'pcre' => '10.45', 'locale' => 'C', 'description' => 'An uppercase letter (category)'];
+        yield 'an uppercase letter after a caret, 10.45' => ['pattern' => '/(?^)\p{Lu}/i', 'pcre' => '10.45', 'locale' => 'C', 'description' => 'An uppercase letter (category)'];
+        // A leading option keeps the i of the flags.
+        yield 'an uppercase letter under i after a newline option, 10.45' => ['pattern' => '/(*CR)\p{Lu}/i', 'pcre' => '10.45', 'locale' => 'C', 'description' => self::CASED_LETTER];
+        yield 'an uppercase letter under i after a linebreak option, 10.45' => ['pattern' => '/(*BSR_ANYCRLF)\p{Lu}/i', 'pcre' => '10.45', 'locale' => 'C', 'description' => self::CASED_LETTER];
+        yield 'an uppercase letter under i after a UCP option, 10.45' => ['pattern' => '/(*UCP)\p{Lu}/i', 'pcre' => '10.45', 'locale' => 'C', 'description' => self::CASED_LETTER];
+        yield 'an uppercase letter without i, 10.45' => ['pattern' => '/\p{Lu}/', 'pcre' => '10.45', 'locale' => 'C', 'description' => 'An uppercase letter (category)'];
         // PCRE2 compares with ">=" and "=" only, and refuses the others.
         yield 'a comparison PCRE2 refuses' => ['pattern' => '/(?(VERSION!=10.4)a|b)/', 'pcre' => '10.44', 'locale' => 'C', 'description' => 'Version Condition: PCRE2 != 10.4'];
         yield 'a version of three numbers PCRE2 refuses' => ['pattern' => '/(?(VERSION>=10.4.1)a|b)/', 'pcre' => '10.44', 'locale' => 'C', 'description' => 'Version Condition: PCRE2 >= 10.4.1'];
@@ -121,6 +139,37 @@ final class ExplainTargetTest extends TestCase
         $condition = (string) RegexParser::create(['cache' => null])->parse('/(?(VERSION>=10.5)a|b)/')->accept(new TextExplainer($runtime));
         $holds = 1 === preg_match('/^(?(VERSION>=10.5)a|b)$/', 'a');
         $this->assertStringContainsString($holds ? ', which holds for' : ', which does not hold for', $condition);
+    }
+
+    /**
+     * The case rows on the running engine: under i, "\p{Lu}", "\p{Ll}" and
+     * "\p{Lt}" match a letter of any case where its release folds them, as
+     * written where it does not; "\p{Lower}" is folded by none.
+     */
+    #[Test]
+    public function test_a_case_category_under_i_is_explained_as_the_running_engine_reads_it(): void
+    {
+        $folds = 1 === preg_match('/^\p{Lu}$/i', 'a');
+        $this->assertSame($folds, 1 === preg_match('/^\p{Ll}$/i', 'A'));
+        $this->assertSame($folds, 1 === preg_match('/^\p{Lt}$/iu', 'a'));
+        $this->assertSame($folds, 0 === preg_match('/^\P{Lu}$/i', 'a'));
+        $this->assertSame(0, preg_match('/^\p{Lu}$/i', '1'));
+        if (PcreTarget::runtime()->pcreAtLeast('10.40')) { // the first release to know the binary properties
+            $this->assertSame(0, preg_match('/^\p{Lower}$/iu', 'A'));
+        }
+        $this->assertSame(1, preg_match('/^\p{Lu}$/', 'A'));
+        $this->assertSame(0, preg_match('/^\p{Lu}$/', 'a'));
+
+        $parser = RegexParser::create(['cache' => null]);
+        $runtime = PcreTarget::runtime();
+        $this->assertStringContainsString($folds ? self::CASED_LETTER : 'An uppercase letter (category)', (string) $parser->parse('/\p{Lu}/i')->accept(new TextExplainer($runtime)));
+        $this->assertStringContainsString($folds ? self::NOT_A_CASED_LETTER : 'Any character except an uppercase letter (category)', (string) $parser->parse('/\P{Lu}/i')->accept(new TextExplainer($runtime)));
+        $this->assertStringContainsString('An uppercase letter (category)', (string) $parser->parse('/\p{Lu}/')->accept(new TextExplainer($runtime)));
+        $this->assertStringContainsString('A lowercase character (the Unicode Lowercase property)', (string) $parser->parse('/\p{Lower}/iu')->accept(new TextExplainer($runtime)));
+
+        // Without a target, both readings and the release between them.
+        $this->assertStringContainsString('An uppercase letter (category); under i from PCRE2 10.45, a letter of any case (category Lu, Ll or Lt)', (string) $parser->parse('/\p{Lu}/i')->accept(new TextExplainer()));
+        $this->assertStringContainsString('Any character except an uppercase letter (category); under i from PCRE2 10.45, any character except a letter of any case (category Lu, Ll or Lt)', (string) $parser->parse('/\P{Lu}/i')->accept(new TextExplainer()));
     }
 
     /**

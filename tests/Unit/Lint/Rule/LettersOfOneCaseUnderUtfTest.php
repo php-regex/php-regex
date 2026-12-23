@@ -21,6 +21,7 @@ use PHPRegex\Linter\Rule\NestedQuantifierRule;
 use PHPRegex\Linter\Rule\OverlappingAlternationRule;
 use PHPRegex\Linter\Rule\PatternInfo;
 use PHPRegex\Linter\Rule\QuantifierConcatenationRule;
+use PHPRegex\Linter\Rule\RedundantCharClassRule;
 use PHPRegex\Parser\Analysis\ByteCharSet;
 use PHPRegex\Parser\Analysis\CharSetAnalyzer;
 use PHPRegex\Parser\Engine\CharacterTables;
@@ -369,6 +370,55 @@ final class LettersOfOneCaseUnderUtfTest extends TestCase
 
         $this->assertSame([], self::reported('/(*UTF)(?:i+I)+$/i', self::GIVEN));
         $this->assertSame([NestedQuantifierRule::ID], self::reported('/(*UTF)(?:j+J)+$/i', self::GIVEN));
+    }
+
+    /**
+     * A letter a class repeats is redundant where the class reads the same
+     * without it: "[ii]" is a class of several members, which takes "I"
+     * under iu, and "[i]" is the letter alone, which does not under tables
+     * that give it no other case.
+     *
+     * @param string $without the class with the letter once
+     */
+    #[Test]
+    #[DataProvider('provideRepeatedLetters')]
+    public function test_a_repeated_letter_is_redundant_where_the_class_reads_the_same_without_it(string $class, string $without, string $modifiers, string $locale): void
+    {
+        if (CharacterTables::BUILT_IN !== $locale) {
+            $this->requiresLocale($locale, $class);
+        }
+
+        $taken = [];
+        CharacterTables::under($locale, static function () use ($class, $without, $modifiers, &$taken): void {
+            foreach ([$class, $without] as $atom) {
+                foreach (['', '(*NO_JIT)'] as $path) {
+                    $taken[$atom][] = array_values(array_filter(self::CANDIDATES, static fn (string $character): bool => 1 === preg_match('/'.$path.'^'.$atom.'$/'.$modifiers, $character)));
+                }
+            }
+        });
+
+        $regex = Regex::create(['cache' => null, 'php_version' => '8.4', 'locale' => $locale]);
+        $ids = array_column((new PatternLinter($regex->target()))->analyze($regex->parse('/'.$class.'/'.$modifiers)), 'id');
+
+        // Oracle: what the class takes with the letter repeated, and once.
+        $this->assertSame($taken[$class] === $taken[$without], \in_array(RedundantCharClassRule::ID, $ids, true), \sprintf('%s takes %s, %s takes %s.', $class, json_encode($taken[$class]), $without, json_encode($taken[$without])));
+    }
+
+    /**
+     * @return iterable<string, array{class: string, without: string, modifiers: string, locale: string}>
+     */
+    public static function provideRepeatedLetters(): iterable
+    {
+        foreach (self::LOCALES as $locale) {
+            yield 'a letter twice, under '.$locale => ['class' => '[ii]', 'without' => '[i]', 'modifiers' => 'iu', 'locale' => $locale];
+            yield 'a letter and its escape, under '.$locale => ['class' => '[\x{69}i]', 'without' => '[i]', 'modifiers' => 'iu', 'locale' => $locale];
+            yield 'a letter and the range of it alone, under '.$locale => ['class' => '[i-ii]', 'without' => '[i]', 'modifiers' => 'iu', 'locale' => $locale];
+            yield 'anything but a letter twice, under '.$locale => ['class' => '[^ii]', 'without' => '[^i]', 'modifiers' => 'iu', 'locale' => $locale];
+            yield 'k twice, under '.$locale => ['class' => '[kk]', 'without' => '[k]', 'modifiers' => 'iu', 'locale' => $locale];
+            yield 'a letter twice beside another, under '.$locale => ['class' => '[iij]', 'without' => '[ij]', 'modifiers' => 'iu', 'locale' => $locale];
+            yield 'a letter twice beside a digit, under '.$locale => ['class' => '[ii\d]', 'without' => '[i\d]', 'modifiers' => 'iu', 'locale' => $locale];
+            yield 'a letter twice in its own case, under '.$locale => ['class' => '[ii]', 'without' => '[i]', 'modifiers' => 'u', 'locale' => $locale];
+        }
     }
 
     /**

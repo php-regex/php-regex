@@ -51,6 +51,11 @@ Target  : PHP 8.4.27, PCRE2 10.49 (running PHP)
         Anchor: the end of the subject, or just before a newline (\n) that ends it
 ```
 
+The explanation is the one of the release the `Target` line names: under
+`i`, `\p{Lu}` is "an uppercase letter" up to PCRE2 10.44 and "a letter of
+any case" from 10.45, where `preg_match('/\p{Lu}/i', 'a')` returns 1. A
+callout such as `(?C1)` is passed over, since PHP sets no callout function.
+
 `explain`, `compare` and `transpile` print the banner of `lint`, the
 `Target` it judges for included, and their verdict as `lint` prints one:
 `PASS`, `FAIL` or `WARN`, a `WARN` exiting with 0. Symfony's and Laravel's
@@ -532,6 +537,9 @@ Regex (flags: i)
     \-- Anchor ($)
 ```
 
+A quantifier is labelled with the greed it has where it stands: under the
+`U` flag or after `(?U)`, `a+` is `lazy` and `a+?` is `greedy`.
+
 Render SVG (prints XML to stdout):
 
 ```bash
@@ -787,7 +795,8 @@ final class Slug
   folded, up to 32 constants deep; a cycle reads nothing, and neither does a value folded past 64 KiB. A
   constant holding an integer is folded as the text PHP makes of it
   (`'/^\d{1,'.self::MAX.'}$/'`), and one whose value is a ternary or a `??`
-  gives each value it may take. A
+  gives each value it may take; a ternary on the literal `true` or `false`
+  gives the arm it takes, as PHP does. A
   constant array feeds `preg_replace()` its values and
   `preg_replace_callback_array()` its keys, and Symfony's `Regex` its
   `pattern` option alone. A `define()` or a global `const` of a name PHP
@@ -798,7 +807,12 @@ final class Slug
   that may reach the call is a literal, a concatenation of literals, a
   constant the file proves, another such variable (`$b = $a`), or a ternary,
   a `??` or a `match` over them; each of those literals is a pattern the call may
-  receive. An assignment written after the variable's last read as a pattern
+  receive. An assignment another one replaces on every path to each read
+  is none of them: `$re = '/a/'; $re = '/b/'; preg_match($re, ...)` reads
+  `/b/`, the later one a statement of the body or of the block of braces
+  the read stands in; one in a branch or a loop of its own leaves the
+  earlier value among those read. An assignment written after the
+  variable's last read as a pattern
   never reaches it, unless a loop (`for`, `foreach`, `while`, `do`) holds
   both or the body has a `goto`: `$type = 'int'` after `preg_match($type,
   ...)` is not read. A `for`, `foreach` or `while` whose body is a control
@@ -941,10 +955,13 @@ final class Version
   reads as PHP prints it: `'/^\d{' . 3 . '}$/'` is `/^\d{3}$/`. A float, a
   boolean or `null` is not read.
 - **`sprintf()`** whose format is a literal or a constant holding no
-  directive but `%s`, `%d` and `%%`. A `%d` takes an integer; an argument
-  past the last directive is ignored, as PHP ignores it. A padding or a
-  position (`%05d`, `%1$s`), a named or a spread argument, or an argument
-  missing leaves the call unread, and so does `vsprintf()`.
+  directive but `%s`, `%d` and `%%`, numbered or not: `%1$s` takes the
+  first argument, and a directive without a number the next argument no
+  such directive took yet, as PHP counts them. A `%d` takes an integer; an
+  argument no directive takes is ignored, as PHP ignores it. A padding
+  (`%05d`, `%1$5s`), a named or a spread argument, an argument missing, or
+  one that takes several values and fills two directives leaves the call
+  unread, and so does `vsprintf()`.
 - **`implode()` and `join()`** of an array of literals, written in the call
   or held in a constant, with a literal separator or none.
 
@@ -1111,9 +1128,18 @@ files: a value holding a variable, a property or an expression the file
 cannot fold is not read, `static::X` needs a `final` class or constant, a
 constant built from constants of other files is folded, 32 constants deep
 at most. A class the project declares in two files, in a fixture or a stub
-say, is ambiguous: nothing is read through it. A constant inherited from a
-parent class is read through the parent's own name, never through
-`self::`, `static::` or `parent::`.
+say, is ambiguous: nothing is read through it.
+
+A class reads the constants it inherits: `self::RE`, `static::RE` of a
+`final` class, `Child::RE` and `parent::RE` go up the classes it extends,
+in the file or in another file, to the first one that declares `RE`, and
+read its value as that class does: a `self::` written in the parent's
+value names the parent. Nothing is read when a class on the way declares
+`RE` with a value its file does not prove, when that constant is private
+(PHP passes it on to no other class), or when a class on the way
+implements an interface or uses a trait, either of which may give the
+name too. A class of another file is followed only when that file declares
+a constant.
 
 A `const` or a `define()` outside a class is read from another file too,
 `preg_match(SLUG, $s)` or `preg_match('/^'.PART.'$/', $s)`, by the name PHP
@@ -1256,7 +1282,8 @@ when `regex.json` turns it on.
 
 Counted among the arguments built at run time, though the text is in the
 file: `self::` inside a trait, `static::X` of a class that may be extended,
-a constant a class inherits read through `self::`, a private property of a
+a constant a class inherits past an interface or a trait it implements or
+uses, a private property of a
 class that is not `final`, a variable captured by a closure's `use` or an
 arrow function, a variable built with `.=`, a variable two assignments
 reach when it is one piece of a larger pattern, and a pattern with a
@@ -1367,7 +1394,14 @@ $subject, #[RegexPattern] string $to)`, both `$from` and `$to` are linted.
 
 Functions republished under another namespace with the same signature — as
 `thecodingmachine/safe` does with `Safe\preg_match()` — are recognised
-without any configuration.
+without any configuration. A function the project declares itself under the
+name of one of PHP's, `function preg_match()` in `namespace App`, is its own
+and not read, as PHP sends it the calls that name it: an unqualified
+`preg_match()` in `namespace App` wherever the file or another file of the
+project declares it, `\App\preg_match()`, `namespace\preg_match()`, and a
+call through `use function App\preg_match`. Mark its parameter with
+`#[RegexPattern]` to have its calls read. One of a library is still read as a
+drop-in.
 
 **Console Output:**
 ```

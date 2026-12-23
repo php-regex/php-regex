@@ -151,6 +151,29 @@ final class ServerConstantsOfOtherFilesTest extends TestCase
     }
 
     /**
+     * A class reads the constant a class it extends in another file
+     * declares, through self::; once the class between them implements an
+     * interface, which may give the name too, the file changed on the disk
+     * reads nothing.
+     */
+    #[Test]
+    public function test_a_constant_a_parent_of_another_file_declares_is_read_and_followed(): void
+    {
+        $this->assertFalse(EngineProbe::compiles('/(a/'), 'Oracle: PCRE refuses the broken pattern.');
+        $parents = "<?php\n\nnamespace App\\Support;\n\nclass Base\n{\n    public const BROKEN = '/(a/';\n}\n\nclass Middle extends Base\n{\n}\n";
+        $this->write('src/Support/Base.php', $parents);
+        $child = $this->uri('src/Support/Child.php');
+
+        $this->initialize();
+        $this->send($this->didOpen($child, "<?php\n\nnamespace App\\Support;\n\nfinal class Child extends Middle\n{\n    public function run(string \$s): int\n    {\n        return preg_match(self::BROKEN, \$s);\n    }\n}\n"));
+        $this->assertSame([8], $this->diagnosedLines($child));
+
+        $this->write('src/Support/Base.php', str_replace("class Middle extends Base\n{\n}", "class Middle extends Base implements \\Countable\n{\n    public function count(): int\n    {\n        return 0;\n    }\n}", $parents));
+        $this->send($this->watched($this->uri('src/Support/Base.php'), 2));
+        $this->assertSame([], $this->diagnosedLines($child), 'An interface on the way may give the name: nothing is read.');
+    }
+
+    /**
      * An open document stands for its file: an edit to the constant, not
      * saved yet, is read by the documents that name it.
      */

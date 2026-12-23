@@ -70,6 +70,8 @@ final class Vocabulary
         'whitespace' => 'A whitespace character (the Unicode White_Space property)',
         'wspace' => 'A whitespace character (the Unicode White_Space property)',
         'lu' => 'An uppercase letter (category)',
+        'll' => 'A lowercase letter (category)',
+        'lt' => 'A titlecase letter (category)',
         'sc' => 'A currency symbol (category)',
     ];
 
@@ -85,6 +87,14 @@ final class Vocabulary
         'w' => 'A word character: a Unicode letter (\\p{L}) or number (\\p{N}), an underscore, and from PCRE2 10.43 a non-spacing mark (\\p{Mn}) or connector punctuation (\\p{Pc})',
         'W' => 'A non-word character [^\\w]',
     ];
+
+    /**
+     * The case categories PCRE2 reads as one under i from 10.45: each
+     * matches a letter of any of the three.
+     */
+    private const CASE_CATEGORIES = ['lu', 'll', 'lt'];
+
+    private const CASED_LETTER = 'A letter of any case (category Lu, Ll or Lt)';
 
     /**
      * What "\w" matches under Unicode properties for a PCRE2 release known:
@@ -319,17 +329,36 @@ final class Vocabulary
      * What a Unicode property describes, negated or not; null for a
      * property the table does not hold.
      *
-     * @param string $key the property's name, lower case; spaces, hyphens
-     *                    and underscores are passed over, as PCRE2 does
+     * Under i, from PCRE2 10.45, "\p{Lu}", "\p{Ll}" and "\p{Lt}" each match
+     * a letter of any of the three cases, as written before; without a
+     * target, both readings are named.
+     *
+     * @param string          $key      the property's name, lower case; spaces,
+     *                                  hyphens and underscores are passed over,
+     *                                  as PCRE2 does
+     * @param bool            $caseless whether the i flag is in force there
+     * @param PcreTarget|null $target   the engine the pattern is judged for
      */
-    public static function unicodeProperty(string $key, bool $negated): ?string
+    public static function unicodeProperty(string $key, bool $negated, bool $caseless = false, ?PcreTarget $target = null): ?string
     {
-        $description = self::UNICODE_PROPERTIES[str_replace([' ', '-', '_'], '', $key)] ?? null;
-        if (null === $description || !$negated) {
-            return $description;
+        $key = str_replace([' ', '-', '_'], '', $key);
+        $description = self::UNICODE_PROPERTIES[$key] ?? null;
+        if (null === $description) {
+            return null;
         }
 
-        return 'Any character except '.Ascii::lowerFirst($description);
+        $negate = static fn (string $description): string => $negated ? 'Any character except '.Ascii::lowerFirst($description) : $description;
+        if (!$caseless || !\in_array($key, self::CASE_CATEGORIES, true)) {
+            return $negate($description);
+        }
+
+        if (null === $target) {
+            return \sprintf('%s; under i from PCRE2 10.45, %s', $negate($description), Ascii::lowerFirst($negate(self::CASED_LETTER)));
+        }
+
+        return $target->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters)
+            ? $negate(self::CASED_LETTER.': under i the three categories match as one')
+            : $negate($description);
     }
 
     /**

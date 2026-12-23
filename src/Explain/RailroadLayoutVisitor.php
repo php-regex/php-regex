@@ -47,6 +47,7 @@ use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\Printer\DisplayEscaper;
+use PHPRegex\Parser\Syntax\Callout;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Text\Bytes;
 
@@ -479,15 +480,7 @@ final class RailroadLayoutVisitor extends AbstractNodeVisitor
     #[\Override]
     public function visitCallout(CalloutNode $node): array
     {
-        if (null === $node->identifier) {
-            $label = 'Callout (?C)';
-        } elseif ($node->isStringIdentifier) {
-            $label = 'Callout (?C="'.$node->identifier.'")';
-        } else {
-            $label = 'Callout (?C'.$node->identifier.')';
-        }
-
-        return $this->createNodeLayout($label, 'node');
+        return $this->createNodeLayout('Callout '.Callout::spell($node), 'node', true);
     }
 
     /**

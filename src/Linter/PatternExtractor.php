@@ -22,6 +22,7 @@ use PHPRegex\Linter\Extraction\IgnoreMarker;
 use PHPRegex\Linter\Extraction\InlineIgnores;
 use PHPRegex\Linter\Extraction\PatternAttributeScanner;
 use PHPRegex\Linter\Extraction\PatternFunctionAwareInterface;
+use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\ProjectConstants;
 use PHPRegex\Linter\Extraction\ProjectConstantsAwareInterface;
 use PHPRegex\Linter\Extraction\TargetMarker;
@@ -217,13 +218,23 @@ final class PatternExtractor
         // The constants of the files are read in the same pass, for an
         // extractor that resolves a class of another file through them.
         $constantsRead = $extractor instanceof ProjectConstantsAwareInterface;
+        // So are the functions a project file declares in a namespace under
+        // the name of a native one: its own, where a library's of that name,
+        // Safe\preg_match(), is a drop-in.
+        $natives = PatternFunctionRegistry::native()->dropInFunctions();
+        $project = array_fill_keys($projectFiles, true);
         $read = $this->readEach(
             $files,
             $workers,
-            static fn (string $file): array => [PatternAttributeScanner::specs([$file]), $constantsRead ? ProjectConstants::scanFile($file) : ProjectConstants::nothing()],
+            static fn (string $file): array => [
+                PatternAttributeScanner::specs([$file]),
+                $constantsRead ? ProjectConstants::scanFile($file) : ProjectConstants::nothing(),
+                isset($project[$file]) ? PatternAttributeScanner::namespacedFunctions([$file], $natives) : [],
+            ],
             $progress,
         );
         $progress?->finish();
+        $ownNatives = array_merge([], ...array_column($read, 2));
 
         $projectCount = \count($projectFiles);
         if ($extractor instanceof ProjectConstantsAwareInterface) {
@@ -247,11 +258,11 @@ final class PatternExtractor
         // too.
         $declaredGlobals = array_filter(array_map(self::specName(...), $specs), static fn (string $name): bool => !str_contains($name, '\\') && !str_contains($name, ':'));
         $globals = array_values(array_unique([...$extractor->customGlobalFunctions(), ...$declaredGlobals]));
-        $plain = [];
+        $plain = $ownNatives;
         if ([] !== $globals) {
             $progress?->step(LintProgress::STEP_FUNCTIONS, \count($files));
             // A name read twice is kept once: the registry keys them.
-            $plain = array_merge([], ...$this->readEach(
+            $plain = array_merge($plain, ...$this->readEach(
                 $files,
                 $workers,
                 static fn (string $file): array => PatternAttributeScanner::namespacedFunctions([$file], $globals),

@@ -39,7 +39,7 @@ final class PossessiveImpossibleRuleTest extends TestCase
     /**
      * Subjects the "never matches" rows are replayed on.
      */
-    private const SUBJECTS = ['', 'a', 'aa', 'aaa', 'A', 'aA', 'Aa', 'b', 'ab', '5', '55', '15', '_', '__', 'a_', ' a', 'a a', 'aé', 'éé', 'x'];
+    private const SUBJECTS = ['', 'a', 'aa', 'aaa', 'A', 'aA', 'Aa', 'b', 'ab', '5', '55', '15', '_', '__', 'a_', ' a', 'a a', 'aé', 'éé', 'x', "\r", "a\r", "\r\n", "a\r\n", "\ra"];
 
     #[Test]
     #[DataProvider('provideStarvedAtoms')]
@@ -74,6 +74,14 @@ final class PossessiveImpossibleRuleTest extends TestCase
         yield 'extended-mode comment after the repeat in the atomic group' => ['pattern' => "/(?>a* # c\n)a/x"];
         yield 'unbounded range' => ['pattern' => '/a{2,}+a/'];
         yield 'unicode word characters take the letter' => ['pattern' => '/\w++é/u'];
+        // A class is no dot: under "(*CRLF)" it still takes every "\r".
+        yield 'class under CRLF takes the carriage return' => ['pattern' => '/(*CRLF)[^a]++\r/'];
+        // The dot under "(*CRLF)" takes every letter.
+        yield 'dot under CRLF takes a letter' => ['pattern' => '/(*CRLF).++a/'];
+        yield 'dot under CRLF takes a line feed alone' => ['pattern' => '/(*CRLF).++\n/'];
+        // Under s the dot takes the "\r" of a newline too.
+        yield 'dotall dot under CRLF takes the carriage return' => ['pattern' => '/(*CRLF).++\r/s'];
+        yield 'inline dotall dot under CRLF takes the carriage return' => ['pattern' => '/(*CRLF)(?s).++\r/'];
     }
 
     /**
@@ -127,6 +135,13 @@ final class PossessiveImpossibleRuleTest extends TestCase
         yield 'caseless restrict keeps the Kelvin sign apart' => ['pattern' => '/(?r)k*+\x{212A}/iu', 'subject' => "\u{212A}", 'match' => "\u{212A}"];
         // Under "(?xx)" the space in the class is layout, not a member.
         yield 'double extended mode drops the space from the class' => ['pattern' => '/(?xx)[a b]*+\ /', 'subject' => 'a ', 'match' => 'a '];
+        // Under "(*CRLF)" the dot and "\N" take a "\r" alone, and leave the
+        // one a "\n" follows to the atom after them.
+        yield 'dot under CRLF leaves the carriage return of a newline' => ['pattern' => '/(*CRLF).++\r/', 'subject' => "a\r\n", 'match' => "a\r"];
+        yield 'non-newline escape under CRLF leaves the carriage return of a newline' => ['pattern' => '/(*CRLF)\N++\r/', 'subject' => "a\r\n", 'match' => "a\r"];
+        yield 'dot in an atomic group under CRLF' => ['pattern' => '/(*CRLF)(?>.*)\r/', 'subject' => "a\r\n", 'match' => "a\r"];
+        yield 'non-newline escape under CRLF ignores the dotall flag' => ['pattern' => '/(*CRLF)\N++\r/s', 'subject' => "a\r\n", 'match' => "a\r"];
+        yield 'dot under CRLF in UTF mode' => ['pattern' => '/(*CRLF).*+\r/u', 'subject' => "a\r\n", 'match' => "a\r"];
     }
 
     /**

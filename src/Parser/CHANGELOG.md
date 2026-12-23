@@ -19,6 +19,12 @@ CHANGELOG
    by `regex.lint.lookaround.impossible`. Any other class under `r` that
    holds `k`, `s`, the long s, the Kelvin sign or, under the verb, an `i` of
    either alphabet, or that negates anything, is left unread.
+ * `CalloutNode` keeps the delimiter its string opens with in `delimiter`
+   (`` ` ' " ^ % # $ { ``, null for a number or `(?C)`), and
+   `Callout::spell()` writes a callout back with it: `PatternPrinter` prints
+   `(?C{a}}b})` for a node built without source, unless the delimiter is
+   the pattern's, and `(?C"a}b")` once normalized. The JSON dump and
+   `ast.schema.json` carry the delimiter.
  * The set of a class is the one the target's release matches where a
    release changed its meaning, whatever release runs: under `i`,
    `\p{Lu}`, `\p{Ll}` and `\p{Lt}` match as written before PCRE2 10.45

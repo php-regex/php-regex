@@ -40,6 +40,20 @@ final class PatternAttributeScanner
     private const IDENTIFIER = '/^[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*$/';
 
     /**
+     * The statements whose body may be written between ":" and an "end"
+     * word, and those words.
+     */
+    private const BLOCK_STATEMENTS = [\T_IF, \T_FOR, \T_FOREACH, \T_WHILE, \T_SWITCH, \T_DECLARE];
+
+    private const BLOCK_ENDS = [\T_ENDIF, \T_ENDFOR, \T_ENDFOREACH, \T_ENDWHILE, \T_ENDSWITCH, \T_ENDDECLARE];
+
+    /**
+     * What stands before a name that calls no function by it: a method, a
+     * class, a declaration.
+     */
+    private const BEFORE_NO_CALL = [\T_FUNCTION, \T_NEW, \T_DOUBLE_COLON, \T_OBJECT_OPERATOR, \T_NULLSAFE_OBJECT_OPERATOR];
+
+    /**
      * Whether an attribute marks its parameter as a pattern: #[RegexPattern],
      * or PhpStorm's #[Language] given the string "RegExp". The strings are
      * read for the latter only, the names compared without case.
@@ -96,7 +110,9 @@ final class PatternAttributeScanner
     /**
      * The namespaced functions the files declare under one of the given
      * short names, marked or not ("App\grep"): an unqualified call in their
-     * namespace reaches them before a global function of that name.
+     * namespace reaches them before a global function of that name. One
+     * declared where the code may not go, under a condition or in the body
+     * of another function, is left out: the call may reach the global one.
      *
      * @param array<string> $files
      * @param array<string> $names short function names
@@ -181,7 +197,11 @@ final class PatternAttributeScanner
 
     /**
      * The pattern function specs the content declares, and every function
-     * it declares in a namespace (not a method), marked or not.
+     * it is sure to declare in a namespace (not a method), marked or not:
+     * PHP declares one written out of any block before it runs the file,
+     * and one under "if (!function_exists(...))" of its own name unless it
+     * is there already, which counts where the file calls no function of
+     * that name before; one in another block only where the code goes there.
      *
      * @return array{list<string>, list<string>}
      */
@@ -205,11 +225,20 @@ final class PatternAttributeScanner
         /** @var list<array{string|null, int}> $classes the class name (null when anonymous) and the depth of its body */
         $classes = [];
         $pendingClass = false;
+        // The blocks open around the code of the namespace: those in braces,
+        // but for the namespace's own, and those between ":" and "end".
+        $namespaceBraces = 0;
+        $colonBlocks = 0;
+        /** @var string|null $unlessThere the function whose absence the block entered from the namespace's code checks */
+        $unlessThere = null;
+        /** @var array<string, true> $called the unqualified functions called so far, in lower case */
+        $called = [];
         $count = \count($tokens);
         for ($i = 0; $i < $count; $i++) {
             $token = $tokens[$i];
             if ($token->is(\T_NAMESPACE) && 0 === $depth && isset($tokens[$i + 1]) && !$tokens[$i + 1]->is(\T_NS_SEPARATOR)) {
                 $namespace = $tokens[$i + 1]->is([\T_STRING, \T_NAME_QUALIFIED]) ? $tokens[$i + 1]->text : '';
+                $namespaceBraces = '{' === ($tokens['' === $namespace ? $i + 1 : $i + 2] ?? null)?->text ? 1 : 0;
                 $uses = [];
             } elseif ($token->is(\T_USE) && [] === $classes && $depth <= 1 && isset($tokens[$i + 1]) && '(' !== $tokens[$i + 1]->text) {
                 $i = self::readUse($tokens, $i + 1, $uses);
@@ -228,6 +257,26 @@ final class PatternAttributeScanner
                     array_pop($classes);
                 }
                 $depth--;
+                if ($depth <= $namespaceBraces && 0 === $colonBlocks) {
+                    $unlessThere = null;
+                }
+            } elseif ($token->is(self::BLOCK_STATEMENTS) && '(' === ($tokens[$i + 1] ?? null)?->text) {
+                $opens = ($tokens[$boundaries[$i + 1] + 1] ?? null)?->text;
+                if ($depth === $namespaceBraces && 0 === $colonBlocks) {
+                    // The check counts for the block it opens, and "else if"
+                    // runs where another condition fails.
+                    $checks = $token->is(\T_IF) && \in_array($opens, ['{', ':'], true) && true !== ($tokens[$i - 1] ?? null)?->is(\T_ELSE);
+                    $unlessThere = $checks ? self::functionCheckedAbsent($tokens, $i + 2, $namespace) : null;
+                }
+                if (':' === $opens) {
+                    $colonBlocks++;
+                }
+            } elseif ($colonBlocks > 0 && $token->is([...self::BLOCK_ENDS, \T_ELSE, \T_ELSEIF])) {
+                // What follows "else:" runs where the function is there.
+                $unlessThere = null;
+                if ($token->is(self::BLOCK_ENDS)) {
+                    $colonBlocks--;
+                }
             } elseif ($token->is(\T_FUNCTION)) {
                 $next = $i + 1;
                 if (isset($tokens[$next]) && '&' === $tokens[$next]->text) {
@@ -241,7 +290,11 @@ final class PatternAttributeScanner
                 $class = [] !== $classes ? $classes[\count($classes) - 1] : null;
                 $isMethod = null !== $class && $class[1] === $depth;
                 if (!$isMethod && '' !== $namespace) {
-                    $functions[] = $namespace.'\\'.$tokens[$next]->text;
+                    $function = $namespace.'\\'.$tokens[$next]->text;
+                    $blocks = $depth - $namespaceBraces + $colonBlocks;
+                    if (0 === $blocks || (1 === $blocks && Ascii::lower($function) === $unlessThere && !isset($called[Ascii::lower($tokens[$next]->text)]))) {
+                        $functions[] = $function;
+                    }
                 }
 
                 foreach (self::markedParameters($tokens, $boundaries, $next + 1, $namespace, $uses, $workLeft) as [$position, $name]) {
@@ -255,6 +308,8 @@ final class PatternAttributeScanner
                         $specs[] = ltrim($namespace.'\\'.$tokens[$next]->text, '\\').'#'.$index;
                     }
                 }
+            } elseif ($token->is(\T_STRING) && '(' === ($tokens[$i + 1] ?? null)?->text && true !== ($tokens[$i - 1] ?? null)?->is(self::BEFORE_NO_CALL)) {
+                $called[Ascii::lower($token->text)] = true;
             }
         }
 
@@ -307,6 +362,33 @@ final class PatternAttributeScanner
         }
 
         return $i;
+    }
+
+    /**
+     * The function, in lower case, whose absence a condition checks and
+     * nothing else: "!function_exists('App\grep')", the name written out
+     * or after __NAMESPACE__. Null for any other condition; it opens at $i.
+     *
+     * @param list<\PhpToken> $tokens
+     */
+    private static function functionCheckedAbsent(array $tokens, int $i, string $namespace): ?string
+    {
+        if ('!' !== ($tokens[$i] ?? null)?->text || 'function_exists' !== Ascii::lower(ltrim($tokens[$i + 1]->text ?? '', '\\')) || '(' !== ($tokens[$i + 2] ?? null)?->text) {
+            return null;
+        }
+
+        $i += 3;
+        $name = '';
+        if (true === ($tokens[$i] ?? null)?->is(\T_NS_C) && '.' === ($tokens[$i + 1] ?? null)?->text) {
+            $name = $namespace;
+            $i += 2;
+        }
+
+        if (!($tokens[$i] ?? null)?->is(\T_CONSTANT_ENCAPSED_STRING) || ')' !== ($tokens[$i + 1] ?? null)?->text || ')' !== ($tokens[$i + 2] ?? null)?->text) {
+            return null;
+        }
+
+        return Ascii::lower(ltrim($name.PhpTokens::stringValue($tokens[$i]->text), '\\'));
     }
 
     /**

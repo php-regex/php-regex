@@ -25,6 +25,12 @@ final class CalloutNode extends AbstractNode
         public readonly bool $isStringIdentifier,
         int $startPosition,
         int $endPosition,
+        /**
+         * The delimiter a string callout opens with, one of
+         * ` ' " ^ % # $ {, which "}" closes; null for a number, for "(?C)"
+         * and for a string built without source, spelled with '"'.
+         */
+        public readonly ?string $delimiter = null,
     ) {
         parent::__construct($startPosition, $endPosition);
     }

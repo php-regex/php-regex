@@ -425,8 +425,10 @@ final class GuardedValuesTest extends TestCase
     public static function provideWritesBetween(): iterable
     {
         yield 'an assignment after the guard' => [
+            // The assignment in the block replaces the first one before the
+            // read: its two values alone reach it, unnarrowed.
             'code' => self::running("\$p = \$given === '' ? '/a/' : 'b';\n    if (\$p[0] === '/') {\n        \$p = \$given === 'x' ? 'c' : '/d/';\n        \$found += preg_match(\$p, \$s);\n    }"),
-            'kept' => ['/a/', 'b', 'c', '/d/'],
+            'kept' => ['c', '/d/'],
         ];
         yield 'an assignment in the condition' => [
             'code' => self::running("\$p = \$given === '' ? '/a/' : 'b';\n    if (\$p[0] === '/' && (\$p = \$given === 'x' ? 'c' : '/d/') && preg_match(\$p, \$s)) {\n        \$found++;\n    }"),

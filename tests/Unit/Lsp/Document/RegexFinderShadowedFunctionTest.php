@@ -133,6 +133,75 @@ final class RegexFinderShadowedFunctionTest extends TestCase
     }
 
     /**
+     * A function of the project named as a native one shadows it the same
+     * way, from an open document or a workspace file; one of a library,
+     * Safe\preg_match(), stays a drop-in, read as preg_match(). PHP runs
+     * the files: the call of namespace App reaches the function of the
+     * project, the qualified one the function of the library.
+     */
+    #[Test]
+    public function test_a_function_of_the_project_named_as_a_native_one_shadows_it(): void
+    {
+        $calls = "<?php\nnamespace App;\npreg_match('/shadowed/', 'x');\n\\preg_match('/native/', 'x');\n\\Safe\\preg_match('/drop-in/', 'x');\n";
+        $own = "<?php\nnamespace App;\nfunction preg_match(\$pattern, \$subject) { echo \"own:\$pattern\\n\"; return 0; }\n";
+        $safe = "<?php\nnamespace Safe;\nfunction preg_match(\$pattern, \$subject) { echo \"safe:\$pattern\\n\"; return 0; }\n";
+        $root = Path::fromHost(sys_get_temp_dir()).'/regex-parser-lsp-native-'.bin2hex(random_bytes(6));
+        mkdir($root.'/src', 0o700, true);
+        mkdir($root.'/vendor/safe', 0o700, true);
+
+        try {
+            file_put_contents($root.'/vendor/safe/functions.php', $safe);
+            $finder = new RegexFinder();
+            $declarations = new PatternDeclarations();
+            $declarations->scanWorkspace($root, ['src'], ['vendor']);
+            $declarations->scanLibraries($root.'/vendor');
+
+            $this->assertSame(['/shadowed/', '/native/', '/drop-in/'], self::patterns($finder->find($calls, $declarations)));
+
+            $declarations->readDocument('untitled:Own', $own);
+            $this->assertSame(['/native/', '/drop-in/'], self::patterns($finder->find($calls, $declarations)));
+
+            $declarations->closeDocument('untitled:Own');
+            $this->assertSame(['/shadowed/', '/native/', '/drop-in/'], self::patterns($finder->find($calls, $declarations)));
+
+            file_put_contents($root.'/src/functions.php', $own);
+            file_put_contents($root.'/calls.php', $calls);
+            $this->assertSame("own:/shadowed/\nsafe:/drop-in/\n", self::runPhp($root, ['vendor/safe/functions.php', 'src/functions.php', 'calls.php']));
+            $this->assertTrue($declarations->readFile($root.'/src/functions.php'));
+            $this->assertSame(['/native/', '/drop-in/'], self::patterns($finder->find($calls, $declarations)));
+
+            $declarations->forgetFile($root.'/src/functions.php');
+            $this->assertSame(['/shadowed/', '/native/', '/drop-in/'], self::patterns($finder->find($calls, $declarations)));
+        } finally {
+            foreach (['/vendor/safe/functions.php', '/src/functions.php', '/calls.php'] as $file) {
+                if (is_file($root.$file)) {
+                    unlink($root.$file);
+                }
+            }
+            foreach (['/vendor/safe', '/vendor', '/src', ''] as $directory) {
+                rmdir($root.$directory);
+            }
+        }
+    }
+
+    /**
+     * What PHP prints running the files one after the other.
+     *
+     * @param list<string> $files relative to the root
+     */
+    private static function runPhp(string $root, array $files): string
+    {
+        $code = implode('', array_map(static fn (string $file): string => 'require '.var_export($root.'/'.$file, true).';', $files));
+        $process = \proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'display_errors=stderr', '-r', $code], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        self::assertIsResource($process);
+        $out = (string) \stream_get_contents($pipes[1]);
+        $err = (string) \stream_get_contents($pipes[2]);
+        self::assertSame(0, \proc_close($process), $err);
+
+        return $out;
+    }
+
+    /**
      * @param list<RegexOccurrence> $occurrences
      *
      * @return list<string>

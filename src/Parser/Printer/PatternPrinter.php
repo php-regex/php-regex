@@ -50,6 +50,7 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\Syntax\Callout;
 use PHPRegex\Parser\Syntax\ConditionParser;
 use PHPRegex\Parser\Syntax\Delimiters;
 use PHPRegex\Parser\Syntax\InlineFlags;
@@ -1289,11 +1290,15 @@ final class PatternPrinter extends AbstractNodeVisitor
             }
         }
 
-        // Quoted with the pattern's delimiter, PHP would end the pattern
-        // inside the callout.
-        $quote = '"' === $this->delimiter ? "'" : '"';
+        // The delimiter the node names is a spelling, which a normalized
+        // pattern drops. Between the pattern's own, PHP would end the
+        // pattern inside the callout.
+        $quote = $this->preserveSpelling ? $node->delimiter : null;
+        if (null === $quote || !isset(Callout::STRING_DELIMITERS[$quote]) || \in_array($this->delimiter, [$quote, Callout::STRING_DELIMITERS[$quote]], true)) {
+            $quote = '"' === $this->delimiter ? "'" : '"';
+        }
 
-        return '(?C'.$quote.str_replace($quote, $quote.$quote, $node->identifier).$quote.')';
+        return '(?C'.Callout::quoted($node->identifier, $quote).')';
     }
 
     /**

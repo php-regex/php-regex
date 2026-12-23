@@ -327,9 +327,10 @@ final class AssignmentALoopingCallReadsTest extends TestCase
             'code' => "function f(\$s) { \$l = ['/p/']; preg_replace(\$l, '', \$s); \$l = ['/q/']; }",
             'expected' => [['/p/', 'preg_replace', []]],
         ];
+        // The second list replaces the first on every path: it alone is read.
         yield 'a list assigned again before the call' => [
             'code' => "function f(\$s) { \$l = ['/p/']; \$l = ['/q/']; preg_replace(\$l, '', \$s); }",
-            'expected' => [],
+            'expected' => [['/q/', 'preg_replace', []]],
         ];
         yield 'a list a branch may assign again before the call' => [
             'code' => "function f(\$s, \$c) { \$l = ['/p/']; if (\$c) { \$l = ['/q/']; } preg_replace(\$l, '', \$s); }",

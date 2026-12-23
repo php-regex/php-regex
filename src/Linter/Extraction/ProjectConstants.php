@@ -43,11 +43,17 @@ use PHPRegex\Parser\Text\Path;
  * name reaches a function of that name the namespace declares, in any
  * file, before PHP's: it declares its constant when no file does.
  *
+ * A class takes the constants of the class it extends that it does not
+ * declare: each file says which class each of its classes extends, false
+ * for one an interface or a trait may give a constant, and which constants
+ * it declares that are not to be read through another class, the private
+ * ones and those whose value it does not prove.
+ *
  * A contribution is a plain array holding ValueExpr trees, so that it
  * travels from a worker process; each literal knows the file, the line and
  * the column it is written at, where the pattern is reported.
  *
- * @phpstan-type Contribution array{classes: array<string, bool|null>, constants: array<string, array{ValueExpr, bool}>, globals?: array<string, ValueExpr|null>, functions?: list<string>, defines?: array<string, array<string, ValueExpr|null>>}
+ * @phpstan-type Contribution array{classes: array<string, bool|null>, constants: array<string, array{ValueExpr, bool}>, globals?: array<string, ValueExpr|null>, functions?: list<string>, defines?: array<string, array<string, ValueExpr|null>>, parents?: array<string, string|false|null>, withheld?: array<string, bool>}
  *
  * @internal
  */
@@ -97,12 +103,18 @@ final class ProjectConstants
      *                                                         file does not prove
      * @param array<string, true>                   $functions the lowercase functions the files declare in a namespace
      *                                                         under the name of a function of PHP the extraction reads
+     * @param array<string, string|false|null>      $parents   lowercase class => the class it extends; null for none;
+     *                                                         false when an interface or a trait may give it a constant
+     * @param array<string, bool>                   $withheld  "class::NAME" => true for a private constant, false for
+     *                                                         one whose value its file does not prove
      */
     private function __construct(
         private readonly array $classes,
         private readonly array $constants,
         private readonly array $globals = [],
         private readonly array $functions = [],
+        private readonly array $parents = [],
+        private readonly array $withheld = [],
     ) {}
 
     public static function none(): self
@@ -290,12 +302,17 @@ final class ProjectConstants
         // wherever it is read: its literal carries the guards of its file,
         // which are read when a first value is kept.
         $guards = null;
-        ['classes' => $classes, 'constants' => $declared] = $collector->values()->declarations();
+        ['classes' => $classes, 'constants' => $declared, 'private' => $private, 'parents' => $parents] = $collector->values()->declarations();
         $kept = [];
+        $withheld = array_fill_keys($private, true);
         foreach ($declared as $key => [$value, $final]) {
             if (self::proves($value)) {
                 $guards ??= TokenGuards::regions($tokens, $offsets, $closers, $content);
                 $kept[$key] = [$value->inFile($file, $content, $guards), $final];
+            } else {
+                // Declared all the same: a class that extends this one
+                // does not take the name from further up.
+                $withheld[$key] ??= false;
             }
         }
 
@@ -364,6 +381,14 @@ final class ProjectConstants
             $contribution['defines'] = $defines;
         }
 
+        if ([] !== $parents) {
+            $contribution['parents'] = $parents;
+        }
+
+        if ([] !== $withheld) {
+            $contribution['withheld'] = $withheld;
+        }
+
         return $contribution;
     }
 
@@ -385,14 +410,19 @@ final class ProjectConstants
             }
         }
 
-        [$classes, $constants, $globals] = self::merge($project, $functions);
-        [$libraryClasses, $libraryConstants, $libraryGlobals] = self::merge($libraries, $functions);
+        [$classes, $constants, $globals, $parents, $withheld] = self::merge($project, $functions);
+        [$libraryClasses, $libraryConstants, $libraryGlobals, $libraryParents, $libraryWithheld] = self::merge($libraries, $functions);
         // The library constants grouped by their class once: a library tree
         // declares thousands of classes and of constants, and each class
         // takes its own group, not a pass over every constant.
         $byClass = [];
         foreach ($libraryConstants as $key => $constant) {
             $byClass[substr($key, 0, (int) strrpos($key, '::'))][$key] = $constant;
+        }
+
+        $withheldByClass = [];
+        foreach ($libraryWithheld as $key => $private) {
+            $withheldByClass[substr($key, 0, (int) strrpos($key, '::'))][$key] = $private;
         }
 
         foreach ($libraryClasses as $class => $final) {
@@ -402,10 +432,14 @@ final class ProjectConstants
 
             $classes[$class] = $final;
             $constants += $byClass[$class] ?? [];
+            $withheld += $withheldByClass[$class] ?? [];
+            if (\array_key_exists($class, $libraryParents)) {
+                $parents[$class] = $libraryParents[$class];
+            }
         }
 
         // A constant of the project hides one a library declares.
-        return new self($classes, $constants, $globals + $libraryGlobals, $functions);
+        return new self($classes, $constants, $globals + $libraryGlobals, $functions, $parents, $withheld);
     }
 
     /**
@@ -434,6 +468,33 @@ final class ProjectConstants
     public function constant(string $class, string $name): ?array
     {
         return null === ($this->classes[$class] ?? null) ? null : $this->constants[$class.'::'.$name] ?? null;
+    }
+
+    /**
+     * Whether the class declares the constant, whatever its value: one
+     * whose value its file does not prove included.
+     */
+    public function declares(string $class, string $name): bool
+    {
+        return isset($this->constants[$class.'::'.$name]) || isset($this->withheld[$class.'::'.$name]);
+    }
+
+    /**
+     * Whether the constant is private to its class: PHP passes it on to
+     * no class that extends it.
+     */
+    public function isPrivate(string $class, string $name): bool
+    {
+        return true === ($this->withheld[$class.'::'.$name] ?? false);
+    }
+
+    /**
+     * The class the class extends; null for none; false when the project
+     * does not say, or an interface or a trait may give it a constant.
+     */
+    public function parentOf(string $class): string|false|null
+    {
+        return \array_key_exists($class, $this->parents) ? $this->parents[$class] : false;
     }
 
     /**
@@ -519,19 +580,25 @@ final class ProjectConstants
      * @param list<Contribution>  $contributions
      * @param array<string, true> $functions     the lowercase functions the files declare in a namespace
      *
-     * @return array{array<string, bool|null>, array<string, array{ValueExpr, bool}>, array<string, ValueExpr|null>}
+     * @return array{array<string, bool|null>, array<string, array{ValueExpr, bool}>, array<string, ValueExpr|null>, array<string, string|false|null>, array<string, bool>}
      */
     private static function merge(array $contributions, array $functions): array
     {
         $classes = [];
         $constants = [];
         $globals = [];
+        $parents = [];
+        $withheld = [];
         foreach ($contributions as $contribution) {
             foreach ($contribution['classes'] as $class => $final) {
                 $classes[$class] = \array_key_exists($class, $classes) ? null : $final;
             }
 
+            // A class declared twice is ambiguous: what it extends is
+            // never asked.
             $constants += $contribution['constants'];
+            $parents += $contribution['parents'] ?? [];
+            $withheld += $contribution['withheld'] ?? [];
             $declarations = [$contribution['globals'] ?? []];
             foreach ($contribution['defines'] ?? [] as $function => $defined) {
                 if (!isset($functions[$function])) {
@@ -546,7 +613,7 @@ final class ProjectConstants
             }
         }
 
-        return [$classes, $constants, $globals];
+        return [$classes, $constants, $globals, $parents, $withheld];
     }
 
     /**

@@ -374,7 +374,11 @@ final class JsonDumper extends AbstractNodeVisitor
     #[\Override]
     public function visitCallout(CalloutNode $node): array
     {
-        return array_merge($this->node('callout', $node), ['identifier' => \is_string($node->identifier) ? self::text($node->identifier) : $node->identifier]);
+        return array_merge($this->node('callout', $node), [
+            'identifier' => \is_string($node->identifier) ? self::text($node->identifier) : $node->identifier,
+            // The delimiter of a string written in the pattern, as "{".
+            'delimiter' => $node->isStringIdentifier ? $node->delimiter : null,
+        ]);
     }
 
     /**

@@ -13,7 +13,10 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Lint\Extraction;
 
+use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
+use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Tests\Support\ExtractsWithBothStrategies;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -30,6 +33,7 @@ use PHPUnit\Framework\TestCase;
 final class AssignmentAfterTheLoopsTest extends TestCase
 {
     use ExtractsWithBothStrategies;
+    use LinearTimeAssertions;
 
     private const READ = "preg_match('/^' . \$part . '$/', \$s);";
 
@@ -91,5 +95,47 @@ final class AssignmentAfterTheLoopsTest extends TestCase
         $this->assertArgumentsReadByBoth([
             ['state' => 'opaque', 'expression' => "'/^' . \$part . '$/'"],
         ], $code);
+    }
+
+    /**
+     * A body of many loops, one after another, each reading a variable of
+     * its own: a variable is asked about the loops around it, not about all
+     * of them.
+     */
+    #[Test]
+    #[DataProvider('provideLoopsOneAfterAnother')]
+    public function test_the_loops_of_a_long_body_are_read_in_linear_time(string $loop, int $patterns): void
+    {
+        $read = static function (int $loops) use ($loop): int {
+            $body = '';
+            for ($i = 0; $i < $loops; $i++) {
+                $body .= str_replace('%d', (string) $i, $loop);
+            }
+
+            $file = tempnam(sys_get_temp_dir(), 'loops');
+            self::assertIsString($file);
+            file_put_contents($file, "<?php\n\nfunction run(array \$subjects): void\n{\n".$body."}\n");
+
+            try {
+                return \count((new TokenBasedExtractionStrategy([], PatternFunctionRegistry::defaults()))->extract([$file]));
+            } finally {
+                unlink($file);
+            }
+        };
+
+        $this->assertSame(3 * $patterns, $read(3));
+        $this->assertLinearTime(static function (int $loops) use ($read): void {
+            $read($loops);
+        }, 2_500, 'a loop that reads a variable of its own');
+    }
+
+    /**
+     * @return iterable<string, array{loop: string, patterns: int}>
+     */
+    public static function provideLoopsOneAfterAnother(): iterable
+    {
+        yield 'assigned before the loop' => ['loop' => "    \$v%d = '/x%d/';\n    foreach (\$subjects as \$subject) {\n        preg_match(\$v%d, \$subject);\n    }\n", 'patterns' => 1];
+        yield 'assigned in the loop, before the read' => ['loop' => "    foreach (\$subjects as \$subject) {\n        \$v%d = '/x%d/';\n        preg_match(\$v%d, \$subject);\n    }\n", 'patterns' => 1];
+        yield 'assigned again after the read' => ['loop' => "    \$v%d = '/x%d/';\n    foreach (\$subjects as \$subject) {\n        preg_match(\$v%d, \$subject);\n        \$v%d = '/y%d/';\n    }\n", 'patterns' => 2];
     }
 }

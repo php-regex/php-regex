@@ -41,6 +41,33 @@ CHANGELOG
    where it got a finding for `a` and one for `W`.
    `regex.lint.flag.override` no longer reads `(?-aD)` as the `D` modifier
    turned off, nor `(?-aS)` as the `S` one.
+ * `regex.lint.flag.redundant` names the two letters of `(?i-i)` together
+   where `i` was off: it said to remove `-i` alone, which leaves `(?i)`,
+   and `/(?i)a/` matches `A` where `/(?i-i)a/` does not. So for every
+   letter and every option of `a`, in `(?i-i:...)` too. In
+   `/(?x)(?xx-x)a b/`, where `-x` has an `x` to turn off, `xx` alone is
+   reported. A letter written twice in a group gets one finding, not two.
+   Letters that keep two `x` apart are not reported: without `i` and `-i`,
+   `(?xix-i)` is `(?xx)`, under which `[a b]` no longer matches a space.
+ * `regex.lint.charclass.duplicateChars` compares the elements of a class as
+   PCRE2 reads them there, under `i`, `u`, `(*UCP)`, `r`, the options of `a`
+   and the target's locale, where it read their ASCII whatever the options:
+   it no longer reports `a` in `/[[:lower:]a]/iu`, which alone matches `A`,
+   `k` in `/(?a)[k[:alpha:]]/iu`, which alone matches the Kelvin sign,
+   `[:lower:]` in `/(*UCP)(?aW)[[:lower:]\w]/`, which alone matches `é`, nor
+   `A` in `/[[:^lower:]A]/i`. It reports what it did where the element adds
+   no character, but in a class that the target's PCRE2, before 10.45,
+   misreads, as `/[[:print:]\s\n]/u` up to 10.42, where `(*NO_JIT)` does
+   not leave it to the interpreter. `[:xdigit:]` in
+   `/[[:xdigit:]\x00-\x7f]/u` is reported for a target before 10.43, which
+   adds the fullwidth digits to it, whatever PCRE2 runs. Its hint says to escape
+   the sign the removal would turn into syntax: without `0-9`,
+   `/[+0-9-.\d]/` became `/[+-.\d]/`, which matches a comma, and
+   `/[\d0-9-.]/` became `/[\d-.]/`, which PCRE2 refuses, as it does
+   `/[.\w.]/`, which `/[a.\w.]/` became without `a`.
+ * `regex.lint.charclass.redundant` no longer reports `/[ii]/iu` for a
+   target whose locale gives `i` no capital, as glibc's `tr_TR.UTF-8`: the
+   class matches `I` there and `/[i]/iu` does not.
  * `preg_match()` given an offset other than the literal `0` or a negative
    literal, which counts from the end, or one a spread may hold, names the
    search it runs, `PregFunctions::OFFSET_CALL`, in both extraction
@@ -151,6 +178,46 @@ CHANGELOG
    `regex.lint.group.redundant` in `/x(?R)a|(?:a)*/`, which finds `xaa` in
    `xaa` as `/x(?R)a|a*/` does from 10.50 on. A target before 10.50 keeps
    such a pattern unreported, as before.
+ * A class reads the constants it inherits: `self::RE`, `static::RE` of a
+   `final` class, `Child::RE` and `parent::RE` go up the classes it
+   extends, in the file or in another file, to the first that declares
+   `RE`. A private constant, a value its file does not prove, or a class
+   that implements an interface or uses a trait on the way leaves the
+   argument unread.
+ * `sprintf()` reads numbered directives, `%1$s` and `%2$d`, as PHP fills
+   them; an argument of several values two directives take leaves the call
+   unread.
+ * A variable no longer gives the call a value another assignment replaces
+   on every path before each read: `$re = '/a/'; $re = '/b/';
+   preg_match($re, $s)` reads `/b/` alone, at the file level too. A later
+   assignment in a branch or a loop of its own still leaves the earlier
+   value among those read.
+ * A ternary on the literal `true` or `false`, `const RE = true ? '/a/' :
+   '/b/'`, gives the arm PHP takes, and no longer both. A `true` that
+   `use const App\FLAG as true` imports is that constant.
+ * A function the project declares under the name of one of PHP's,
+   `function preg_match()` in `namespace App`, is no longer read as a
+   drop-in: PHP sends it an unqualified call of its namespace, wherever the
+   project declares it, `\App\preg_match()`, `namespace\preg_match()` and a
+   call through `use function`, and its argument is no pattern. One
+   declared in a block, `if (false) { function preg_match() }` say, may not
+   be there, and the call is still read, but under
+   `if (!function_exists('App\preg_match'))`, which leaves one there, in a
+   file that does not call it before. One a
+   library declares, `Safe\preg_match()`, is still read as the function it
+   stands for.
+ * `regex.lint.quantifier.possessiveImpossible` no longer reports a dot
+   without `s`, or `\N`, repeated possessively before an atom that reads a
+   `\r` under `(*CRLF)`: there they leave the `\r` a `\n` follows, and
+   `/(*CRLF).++\r/` matches `a\r` in `"a\r\n"`.
+ * `regex.lint.lookaround.edgeQuantifier` no longer reports a repeat of no
+   minimum that writes a `\r` or a `\n` under `(*CRLF)`, `(*ANYCRLF)` or
+   `(*ANY)`: a search tries the start between the two only where the
+   pattern writes one, and `/(*CRLF)(?=\r*)\N*a/` finds `\na` in `"\r\na"`
+   where the rewrite `/(*CRLF)(?=)\N*a/` finds `a`.
+ * `regex.lint.quantifier.lazyToClass` proves its rewrite wherever a search
+   starts, as `preg_match_all()` or an offset starts one, and no longer
+   from offset 0 alone, as the other rules that offer a rewrite do.
  * The hint of `regex.lint.flag.override` names the modifier the inline
    group turns off and where it is set: for `/(?-i:numeric)/i`, the `i`
    after the closing delimiter sets the flag for the whole pattern, and

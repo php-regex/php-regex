@@ -44,6 +44,7 @@ use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\Printer\DisplayEscaper;
+use PHPRegex\Parser\Syntax\Callout;
 
 /**
  * Generates a Mermaid.js flowchart to visualize the regex structure.
@@ -378,16 +379,7 @@ final class MermaidRenderer extends AbstractNodeVisitor
     #[\Override]
     public function visitCallout(CalloutNode $node): string
     {
-        if (null === $node->identifier) {
-            $label = '(?C)';
-        } else {
-            $label = match (true) {
-                \is_int($node->identifier) => '(?C'.$node->identifier.')',
-                $node->isStringIdentifier => '(?C"'.$node->identifier.'")',
-                default => '(?C'.$node->identifier.')',
-            };
-        }
-
+        $label = Callout::spell($node);
         $nodeId = $this->nextNodeId();
         $this->lines[] = \sprintf('    %s["Callout: %s"]', $nodeId, $this->escape($label));
 

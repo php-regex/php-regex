@@ -34,6 +34,7 @@ Legend:
 |---|---|---|---|---|---|---|---|
 | `preg_match()` and the seven other `preg_*` functions | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Namespaced drop-ins, `Safe\preg_match()` | Yes | Yes | Yes | Yes | No | Yes | Yes |
+| A function of the project named as one of PHP's, `App\preg_match()`, not marked | No | No | No | No | No | No | No |
 | `new RegexIterator()`, `new RecursiveRegexIterator()` | Yes | Yes | Yes | No | No | Yes | Yes |
 | `filter_var()`, `filter_input()` with `FILTER_VALIDATE_REGEXP` | Yes | Yes | Yes | No | No | Yes | Yes |
 | `mb_ereg()`, `mb_split()` (Oniguruma, not PCRE) | No | No | No | No | No | No | No |
@@ -82,10 +83,14 @@ An attribute is read from the PHP file, once.
 | A concatenation at the call, `'/'.self::PART.'/'` | Yes | Yes | No² | Types | Types | Yes | Yes |
 | A constant of the same file, `self::RE`, `Patterns::RE`, `RE` | Yes | Yes | Yes | Types | Types | Yes | Yes |
 | `static::RE` of a class that may be extended | No | No | No | No | No | No | No |
+| A constant a class inherits, `self::RE`, `parent::RE`, `Child::RE`, the parent in the file or in another file | Yes | Yes | Yes | Types | Types | Yes | Yes |
+| A constant a class inherits past an interface or a trait it implements or uses | No | No | No | Types | Types | No | No |
 | A constant of another file | Yes | Yes | Yes | Types | Types | Yes | Yes |
 | A local variable whose every assignment that may reach the call is a literal | Yes | Yes | Yes | Types | Types | Yes | Yes |
+| An assignment another one replaces on every path before the call, `$re = '/a/'; $re = '/b/';` | No | No | No | No | No | No | No |
 | A private or protected property of a `final` class, `$this->re`, out of a closure (protected: the class extends none) | Yes | Yes | Yes | No³ | No³ | Yes | Yes |
 | A ternary or a `match` over literals | Yes | Yes | Yes | Types | No | Yes | Yes |
+| The arm a literal `true` or `false` condition never takes, `true ? '/a/' : '/b/'` | No | No | No | No | No | No | No |
 | A concatenation with `preg_quote()` of a text not known | No⁵ | No⁵ | No | No | No⁴ | No⁵ | No⁵ |
 
 ² A diagnostic needs one string literal to land in; `regex lint` reports these

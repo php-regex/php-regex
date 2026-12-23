@@ -13,6 +13,12 @@ CHANGELOG
    `while (preg_match($p, $s, $m, PREG_OFFSET_CAPTURE, $offset))`, and at
    `preg_match_all()` given such an offset, where its loop from there reads
    the run: `/\G\B(?:a+\d)?/`.
+ * A function the project declares under the name of one of PHP's,
+   `function preg_match()` in `namespace App`, is no longer read as a
+   drop-in: a call PHPStan resolves to it, unqualified in its namespace,
+   qualified, relative or imported, carries no pattern, as `regex lint`
+   reads it. One declared under `vendor/`, `Safe\preg_match()`, and one
+   PHPStan does not know are still read as the function they stand for.
  * The tip of a proven `regex.lint.redos` error holds one advice on the loop
    the attack pumps, after the attack, where it listed the generic lines of
    the heuristics; the link to atomic groups follows any advice naming one.

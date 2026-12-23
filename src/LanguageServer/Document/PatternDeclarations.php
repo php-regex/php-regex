@@ -16,6 +16,7 @@ namespace PHPRegex\LanguageServer\Document;
 use PHPRegex\Linter\Extraction\DeclarationFiles;
 use PHPRegex\Linter\Extraction\MemoryBudget;
 use PHPRegex\Linter\Extraction\PatternAttributeScanner;
+use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\ProjectConstants;
 use PHPRegex\Linter\Extraction\ValueExpr;
 use PHPRegex\Parser\Text\Ascii;
@@ -141,6 +142,16 @@ final class PatternDeclarations
     private array $plainDocuments = [];
 
     /**
+     * The functions a workspace file or an open document declares in a
+     * namespace under the name of a native one, preg_match() say, by path
+     * (or URI). A file declaring none has no entry; a document always has
+     * one, as it stands for its file whatever the file says since.
+     *
+     * @var array{files: array<string, list<string>>, documents: array<string, list<string>>}
+     */
+    private array $ownNatives = ['files' => [], 'documents' => []];
+
+    /**
      * @var list<string> the configured global pattern functions, lowercase
      */
     private array $customGlobals = [];
@@ -202,6 +213,7 @@ final class PatternDeclarations
 
         $this->files = [];
         $this->workspacePaths = [];
+        $this->ownNatives['files'] = [];
         $this->constantFiles = [];
         $this->constantPrints['files'] = [];
         $this->forgetIndex();
@@ -221,6 +233,7 @@ final class PatternDeclarations
                 }
 
                 $this->keepConstants('files', $file, $content);
+                $this->keepOwnNatives('files', $file, $content);
             }
         }
 
@@ -324,6 +337,7 @@ final class PatternDeclarations
             }
 
             $this->keepConstants('files', $path, $content);
+            $this->keepOwnNatives('files', $path, $content);
         }
 
         if (null !== $this->plainNames && [] !== $this->plainNames) {
@@ -348,7 +362,7 @@ final class PatternDeclarations
         }
 
         $before = $this->snapshot();
-        unset($this->files[$path], $this->libraries[$path], $this->workspacePaths[$path], $this->libraryPaths[$path], $this->plainFiles[$path], $this->constantFiles[$path], $this->constantLibraries[$path], $this->constantPrints['files'][$path], $this->constantPrints['libraries'][$path]);
+        unset($this->files[$path], $this->libraries[$path], $this->workspacePaths[$path], $this->libraryPaths[$path], $this->plainFiles[$path], $this->ownNatives['files'][$path], $this->constantFiles[$path], $this->constantLibraries[$path], $this->constantPrints['files'][$path], $this->constantPrints['libraries'][$path]);
 
         return $this->changedSince($before);
     }
@@ -364,6 +378,7 @@ final class PatternDeclarations
         $this->documents[$key] = self::scan($content);
         $this->texts[$key] = $content;
         $this->keepConstants('documents', $key, $content);
+        $this->keepOwnNatives('documents', $key, $content);
         if (null !== $this->plainNames && [] !== $this->plainNames) {
             $this->plainDocuments[$key] = PatternAttributeScanner::namespacedFunctionsIn($content, $this->plainNames);
         }
@@ -379,7 +394,7 @@ final class PatternDeclarations
     {
         $before = $this->snapshot();
         $key = self::keyOf($uri);
-        unset($this->documents[$key], $this->texts[$key], $this->plainDocuments[$key], $this->constantDocuments[$key], $this->constantPrints['documents'][$key]);
+        unset($this->documents[$key], $this->texts[$key], $this->plainDocuments[$key], $this->ownNatives['documents'][$key], $this->constantDocuments[$key], $this->constantPrints['documents'][$key]);
 
         return $this->changedSince($before);
     }
@@ -389,7 +404,8 @@ final class PatternDeclarations
      * configured one or one the declarations mark: an unqualified call in
      * their namespace reaches them, not the global one, as `regex lint`
      * reads it. The files are read for them when the names change; an open
-     * document stands for its file.
+     * document stands for its file. With them, the functions a workspace
+     * file declares under the name of a native one, its own.
      *
      * @param array<string> $customGlobals the configured global pattern functions
      *
@@ -398,9 +414,10 @@ final class PatternDeclarations
     public function plainFunctions(array $customGlobals): array
     {
         $this->customGlobals = self::lowercaseSorted($customGlobals);
+        $own = $this->mergedOwnNatives();
         $names = $this->globalNames();
         if ([] === $names) {
-            return [];
+            return $own;
         }
 
         if ($names !== $this->plainNames) {
@@ -418,7 +435,7 @@ final class PatternDeclarations
             }
         }
 
-        return $this->mergedPlain() ?? [];
+        return self::lowercaseSorted([...$this->mergedPlain() ?? [], ...$own]);
     }
 
     public function isEmpty(): bool
@@ -556,29 +573,44 @@ final class PatternDeclarations
     }
 
     /**
+     * Keeps the functions a workspace file or a document declares in a
+     * namespace under the name of a native one.
+     *
+     * @param 'files'|'documents' $store
+     */
+    private function keepOwnNatives(string $store, string $key, ?string $content): void
+    {
+        /** @var list<string>|null $natives */
+        static $natives = null;
+        $natives ??= PatternFunctionRegistry::native()->dropInFunctions();
+        $this->ownNatives[$store][$key] = null === $content ? [] : PatternAttributeScanner::namespacedFunctionsIn($content, $natives);
+        if ('files' === $store && [] === $this->ownNatives['files'][$key]) {
+            unset($this->ownNatives['files'][$key]);
+        }
+    }
+
+    /**
      * Keeps the constants a text declares, under its path in one of the
      * three stores, with the functions of a namespace it declares under
      * the name of one of PHP's and the constants of the define() calls
-     * such a function may hide; a text declaring none leaves none.
+     * such a function may hide; a file declaring none leaves none, and a
+     * document declaring none says so for its file, whatever the file
+     * says since.
      *
      * @param 'files'|'libraries'|'documents' $store
      */
     private function keepConstants(string $store, string $path, ?string $content): void
     {
         $contribution = null === $content ? ProjectConstants::nothing() : ProjectConstants::scan($content, $path);
-        // An open document stands for its file, even once it declares none
-        // where its file declares some.
-        $standsFor = 'documents' === $store && (isset($this->constantFiles[$path]) || isset($this->constantLibraries[$path]));
-        if ([] === $contribution['classes'] && !isset($contribution['globals']) && !isset($contribution['functions']) && !isset($contribution['defines']) && !$standsFor) {
+        if ([] === $contribution['classes'] && !isset($contribution['globals']) && !isset($contribution['functions']) && !isset($contribution['defines'])) {
+            unset($this->constantPrints[$store][$path]);
             if ('files' === $store) {
                 unset($this->constantFiles[$path]);
             } elseif ('libraries' === $store) {
                 unset($this->constantLibraries[$path]);
             } else {
-                unset($this->constantDocuments[$path]);
+                $this->constantDocuments[$path] = $contribution;
             }
-
-            unset($this->constantPrints[$store][$path]);
 
             return;
         }
@@ -597,6 +629,8 @@ final class PatternDeclarations
             array_map(static fn (?ValueExpr $value): ?string => null === $value ? null : self::shape($value), $contribution['globals'] ?? []),
             $contribution['functions'] ?? [],
             array_map(static fn (array $defined): array => array_map(static fn (?ValueExpr $value): ?string => null === $value ? null : self::shape($value), $defined), $contribution['defines'] ?? []),
+            $contribution['parents'] ?? [],
+            $contribution['withheld'] ?? [],
         ]));
     }
 
@@ -765,10 +799,11 @@ final class PatternDeclarations
 
     /**
      * What the documents are read with: the specs, the shadowing
-     * namespaced functions once read, and what the constants of the
-     * project and of the libraries say.
+     * namespaced functions once read, what the constants of the project
+     * and of the libraries say, and the project's functions named as a
+     * native one.
      *
-     * @return array{list<string>, list<string>|null, array<string, string>}
+     * @return array{list<string>, list<string>|null, array<string, string>, list<string>}
      */
     private function snapshot(): array
     {
@@ -776,14 +811,37 @@ final class PatternDeclarations
 
         // An open document stands for its file, a library's as a workspace's;
         // by path, whichever opened first.
-        $constants = array_diff_key($prints['files'] + $prints['libraries'], $prints['documents']) + $prints['documents'];
+        $constants = array_diff_key($prints['files'] + $prints['libraries'], $this->constantDocuments) + $prints['documents'];
         ksort($constants);
 
-        return [$this->current(), $this->mergedPlain(), $constants];
+        return [$this->current(), $this->mergedPlain(), $constants, $this->mergedOwnNatives()];
     }
 
     /**
-     * @param array{list<string>, list<string>|null, array<string, string>} $before
+     * The project's functions named as a native one, the open documents
+     * standing for their files. Those of a library's document are
+     * drop-ins, unless the workspace lists its path among its own.
+     *
+     * @return list<string>
+     */
+    private function mergedOwnNatives(): array
+    {
+        $own = [];
+        foreach (array_diff_key($this->ownNatives['files'], $this->ownNatives['documents']) as $functions) {
+            array_push($own, ...$functions);
+        }
+
+        foreach ($this->ownNatives['documents'] as $key => $functions) {
+            if ([] !== $functions && (!$this->isLibrary($key) || $this->inWorkspace($key))) {
+                array_push($own, ...$functions);
+            }
+        }
+
+        return self::lowercaseSorted($own);
+    }
+
+    /**
+     * @param array{list<string>, list<string>|null, array<string, string>, list<string>} $before
      */
     private function changedSince(array $before): bool
     {

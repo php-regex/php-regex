@@ -152,7 +152,7 @@ final class TokenValueCollector
      * reach when PHP's own only calls it, and whether it returns by
      * reference).
      *
-     * @var list<array{class: true, id: string|null, ranges: list<array{int, int}>, end: int}|array{class: false, id: int, ranges: list<array{int, int}>, end: int, bound: bool, held: list<string>|null, reference: bool}>
+     * @var list<array{class: true, id: string|null, parent: string|null, ranges: list<array{int, int}>, end: int}|array{class: false, id: int, ranges: list<array{int, int}>, end: int, bound: bool, held: list<string>|null, reference: bool}>
      */
     private array $stack = [];
 
@@ -594,7 +594,55 @@ final class TokenValueCollector
             return ValueExpr::fallback($this->expression($first, $question, $context), $otherwise, false, $offset, $this->lineAt($offset));
         }
 
+        // The arm a literal true or false takes on every run.
+        $taken = $this->literalCondition($first, $question, $context);
+        if (null !== $taken) {
+            return $taken ? $this->expression($question + 1, $colon, $context) : $otherwise;
+        }
+
         return ValueExpr::setOf([$this->expression($question + 1, $colon, $context), $otherwise], $offset, $this->lineAt($offset));
+    }
+
+    /**
+     * The value of the condition written in [$first, $end), when it is the
+     * literal true or false, in any number of parentheses (see keyword()).
+     * Null for any other condition.
+     */
+    private function literalCondition(int $first, int $end, NameResolutionContext $context): ?bool
+    {
+        $start = $this->next($first, $end);
+        $last = null === $start ? null : $this->previous($end - 1, $start);
+        while (null !== $start && null !== $last && '(' === $this->tokens[$start] && ($this->closers[$start] ?? null) === $last) {
+            $start = $this->next($start + 1, $last);
+            $last = null === $start ? null : $this->previous($last - 1, $start);
+        }
+
+        if (null === $start || $start !== $last || !$this->is($start, \T_STRING, \T_NAME_FULLY_QUALIFIED, \T_NAME_RELATIVE)) {
+            return null;
+        }
+
+        $token = $this->tokens[$start];
+
+        return match (\is_array($token) ? $this->keyword($token[1], $context) : null) {
+            'true' => true,
+            'false' => false,
+            default => null,
+        };
+    }
+
+    /**
+     * The keyword a name is, true, false or null, whatever its case and
+     * qualified or not: no namespace declares one. "namespace\true" is the
+     * keyword out of any namespace only, and "use const App\FLAG as true"
+     * gives the name, written as it is imported, to that constant. Null
+     * for any other name.
+     */
+    private function keyword(string $name, NameResolutionContext $context): ?string
+    {
+        $names = $context->resolveConstant($name);
+        $lower = Ascii::lower($names[\count($names) - 1]);
+
+        return \in_array($lower, ['true', 'false', 'null'], true) ? $lower : null;
     }
 
     /**
@@ -616,19 +664,21 @@ final class TokenValueCollector
         // A class body holds no statement.
         $body = $this->bodyAt($index);
         $scope = null === $body ? InFileValueResolver::FILE : ($body['class'] ? null : $body['id']);
-        if (null === $scope || $index <= ($this->nestedUntil[$scope] ?? -1)) {
+        if (null === $scope) {
             return;
         }
 
         if ('{' === $id) {
             $before = $this->previous($index - 1);
-            if ($index !== ($body['ranges'][1][0] ?? null) && (null === $before || (!$this->endsStatement($before) && !$this->namesNamespace($before)))) {
+            if ($index > ($this->nestedUntil[$scope] ?? -1) && $index !== ($body['ranges'][1][0] ?? null) && (null === $before || (!$this->endsStatement($before) && !$this->namesNamespace($before)))) {
                 $this->nestedUntil[$scope] = $this->closers[$index] ?? \PHP_INT_MAX;
             }
 
             return;
         }
 
+        // Counted in a nested block too: the brace around one does not
+        // delimit its statements.
         if (isset(self::ENDS_ALTERNATIVE_BLOCK[$id])) {
             $this->alternativeBlocks[$scope] = ($this->alternativeBlocks[$scope] ?? 0) - 1;
 
@@ -773,7 +823,7 @@ final class TokenValueCollector
      * The function whose body holds the token, or the class whose body
      * does, whichever is the innermost; null at file scope.
      *
-     * @return array{class: true, id: string|null, ranges: list<array{int, int}>, end: int}|array{class: false, id: int, ranges: list<array{int, int}>, end: int, bound: bool, held: list<string>|null, reference: bool}|null
+     * @return array{class: true, id: string|null, parent: string|null, ranges: list<array{int, int}>, end: int}|array{class: false, id: int, ranges: list<array{int, int}>, end: int, bound: bool, held: list<string>|null, reference: bool}|null
      */
     private function bodyAt(int $index): ?array
     {
@@ -850,12 +900,12 @@ final class TokenValueCollector
      * The lowercase name of the class whose body holds the token; null in
      * a trait, an anonymous class, or out of any class.
      */
-    private function classAt(int $index): ?string
+    private function classAt(int $index, bool $parent = false): ?string
     {
         for ($i = \count($this->stack) - 1; $i >= 0; $i--) {
             $entry = $this->stack[$i];
             if ($entry['class'] && self::contains($entry['ranges'], $index)) {
-                return $entry['id'];
+                return $parent ? $entry['parent'] : $entry['id'];
             }
         }
 
@@ -1026,12 +1076,12 @@ final class TokenValueCollector
             return ValueExpr::unknown();
         }
 
-        $lower = Ascii::lower(ltrim($name, '\\'));
-        if ('true' === $lower || 'false' === $lower) {
+        $keyword = $this->keyword($name, $context);
+        if ('true' === $keyword || 'false' === $keyword) {
             return ValueExpr::nonString();
         }
 
-        if ('null' === $lower) {
+        if ('null' === $keyword) {
             return ValueExpr::unknown();
         }
 
@@ -1055,12 +1105,12 @@ final class TokenValueCollector
         $token = $this->tokens[$first];
         $offset = $this->offsets[$first];
         $name = $first === $last ? PhpTokens::name($token) : null;
-        $lower = null === $name ? null : Ascii::lower(ltrim($name, '\\'));
-        if ('true' === $lower || 'false' === $lower) {
-            return ValueExpr::castKey('true' === $lower, $offset, $this->lineAt($offset));
+        $keyword = null === $name ? null : $this->keyword($name, $context);
+        if ('true' === $keyword || 'false' === $keyword) {
+            return ValueExpr::castKey('true' === $keyword, $offset, $this->lineAt($offset));
         }
 
-        if ('null' === $lower) {
+        if ('null' === $keyword) {
             return ValueExpr::castKey(null, $offset, $this->lineAt($offset));
         }
 
@@ -1367,7 +1417,9 @@ final class TokenValueCollector
         return match (Ascii::lower($class)) {
             'self' => ValueExpr::classConstant($around, $name, false, $written, $calls),
             'static' => ValueExpr::classConstant($around, $name, true, $written, $calls),
-            'parent' => ValueExpr::unknown(),
+            // parent:: names the class the class around extends, whatever
+            // the class the method is called on.
+            'parent' => ValueExpr::classConstant(null === $around ? null : $this->classAt($index, true), $name, false, $written, $calls),
             default => ValueExpr::classConstant(ValueExpr::classKey($context->resolveClass($class)), $name, false, $written),
         };
     }
@@ -1460,9 +1512,19 @@ final class TokenValueCollector
             $this->values->declareClass($key, $final);
         }
 
-        $extends = \T_CLASS === $kind && null !== $this->find($index + 1, $open, static fn (array|string $token): bool => \is_array($token) && \T_EXTENDS === $token[0]);
-        $this->stack[] = ['class' => true, 'id' => $key, 'ranges' => [[$open, $close]], 'end' => $close];
-        $this->readMembers($open, $close, $key, $final, $extends, $owner, $context);
+        $extending = $this->find($index + 1, $open, static fn (array|string $token): bool => \is_array($token) && \T_EXTENDS === $token[0]);
+        $extended = null === $extending ? null : $this->next($extending + 1, $open);
+        $written = null === $extended ? null : PhpTokens::name($this->tokens[$extended]);
+        $parent = \T_CLASS === $kind && null !== $written ? ValueExpr::classKey($context->resolveClass($written)) : null;
+        if (null !== $key) {
+            // An interface it implements, or one an interface extends, may
+            // give a constant too.
+            $implements = null !== $this->find($index + 1, $open, static fn (array|string $token): bool => \is_array($token) && \T_IMPLEMENTS === $token[0]);
+            $this->values->declareParent($key, $implements || (\T_INTERFACE === $kind && null !== $extending) ? false : $parent);
+        }
+
+        $this->stack[] = ['class' => true, 'id' => $key, 'parent' => $parent, 'ranges' => [[$open, $close]], 'end' => $close];
+        $this->readMembers($open, $close, $key, $final, null !== $parent, $owner, $context);
     }
 
     /**
@@ -1510,7 +1572,7 @@ final class TokenValueCollector
                         if (\T_CASE === $id) {
                             $this->values->declareEnumCase($class, $name, $value);
                         } else {
-                            $this->values->declareClassConstant($class, $name, $value, isset($modifiers[\T_FINAL]));
+                            $this->values->declareClassConstant($class, $name, $value, isset($modifiers[\T_FINAL]), isset($modifiers[\T_PRIVATE]));
                         }
                     }
                 }
