@@ -1646,7 +1646,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         // written too.
         $written = ClassesOfTheTarget::written($ast, $regex, $target);
         if (null === $written) {
-            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads a class of it otherwise than PCRE2 %s, whose characters for that release are not known.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
+            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads a class of it otherwise than PCRE2 %s, and it cannot be written with the characters of that release.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
         }
 
         // A property the running engine cannot spell as the target reads

@@ -18,6 +18,7 @@ use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -40,6 +41,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class SampleOfATargetClassTest extends TestCase
 {
+    use LinearTimeAssertions;
+
     /**
      * Characters on either side of each change.
      */
@@ -91,6 +94,12 @@ final class SampleOfATargetClassTest extends TestCase
         yield 'under "<>", on 10.42' => ['pattern' => '<^\w+\b>u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.42', 'alike' => '/^[\p{L}\p{N}_]+(?![\p{L}\p{N}_])/u'];
         yield 'under "()", on 10.42' => ['pattern' => '(^\w+\b)u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.42', 'alike' => '/^[\p{L}\p{N}_]+(?![\p{L}\p{N}_])/u'];
         yield 'under ":", on 10.42' => ['pattern' => ':^\w+\b:u', 'feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'pcre' => '10.42', 'alike' => '/^[\p{L}\p{N}_]+(?![\p{L}\p{N}_])/u'];
+        // The control characters a pattern written again may be put between.
+        $controls = implode('', array_map(chr(...), range(1, 8)));
+        yield 'control characters under "/", on 10.42' => ['pattern' => '/^[[:xdigit:]]+'.$controls.'$/u', 'feature' => PcreFeature::UcpHexDigitTakesFullwidthForms, 'pcre' => '10.42', 'alike' => '/^[0-9A-Fa-f]+'.$controls.'$/u'];
+        yield 'control characters under "/", on 10.43' => ['pattern' => '/^[[:xdigit:]]+'.$controls.'$/u', 'feature' => PcreFeature::UcpHexDigitTakesFullwidthForms, 'pcre' => '10.43', 'alike' => '/^[0-9A-Fa-f'.$fullwidth.']+'.$controls.'$/u'];
+        yield 'control characters under "-", on 10.42' => ['pattern' => '-^[[:xdigit:]]+'.$controls.'$-u', 'feature' => PcreFeature::UcpHexDigitTakesFullwidthForms, 'pcre' => '10.42', 'alike' => '/^[0-9A-Fa-f]+'.$controls.'$/u'];
+        yield 'an escaped delimiter, on 10.42' => ['pattern' => '/^[[:xdigit:]]+\/$/u', 'feature' => PcreFeature::UcpHexDigitTakesFullwidthForms, 'pcre' => '10.42', 'alike' => '/^[0-9A-Fa-f]+\/$/u'];
         yield 'POSIX hex digits in a DEFINE, on 10.42' => ['pattern' => '/^(?(DEFINE)(?<h>[[:xdigit:]]))(?&h)+$/u', 'feature' => PcreFeature::UcpHexDigitTakesFullwidthForms, 'pcre' => '10.42', 'alike' => '/^[0-9A-Fa-f]+$/u'];
         yield 'capitals under i, on 10.44' => ['pattern' => '/^\p{Lu}+$/iu', 'feature' => PcreFeature::CaselessCasePropertiesMatchCasedLetters, 'pcre' => '10.44', 'alike' => '/^\p{Lu}+$/u'];
         yield 'capitals under i, on 10.45' => ['pattern' => '/^\p{Lu}+$/iu', 'feature' => PcreFeature::CaselessCasePropertiesMatchCasedLetters, 'pcre' => '10.45', 'alike' => '/^\p{L&}+$/u'];
@@ -129,22 +138,28 @@ final class SampleOfATargetClassTest extends TestCase
      * A class the target reads otherwise, whose characters the library
      * cannot tell for that release, gives no sample: a negated POSIX class
      * beside another member, and one in the lookaround a condition asks,
-     * which the library does not write again. Where the running engine
-     * reads it as the release does, it gives one.
+     * which the library does not write again. Nor does a pattern that
+     * holds every delimiter it could be written again under. Where the
+     * running engine reads it as the release does, it gives one. Engine:
+     * what each pattern finds in the subject, on PCRE2 10.40 (php:8.2)
+     * against 10.44 (php:8.4) and 10.50.
+     *
+     * @param int $before what a release before 10.43 finds in the subject, the ones from it finding the contrary
      */
     #[Test]
     #[DataProvider('provideClassesTheLibraryCannotRead')]
-    public function test_a_class_the_target_reads_otherwise_and_the_library_cannot_read_gives_no_sample(string $pattern): void
+    public function test_a_class_the_target_reads_otherwise_and_the_library_cannot_read_gives_no_sample(string $pattern, string $subject, int $before): void
     {
         $regex = Regex::create(['cache' => null, 'pcre_version' => '10.42']);
         $alike = PcreTarget::runtime()->supports(PcreFeature::UcpWordTakesMarksAndConnectors) === $regex->target()->supports(PcreFeature::UcpWordTakesMarksAndConnectors);
+        $this->assertSame($alike ? $before : 1 - $before, preg_match($pattern, $subject), 'Oracle: the running engine reads U+0301 as a word character from 10.43.');
 
         try {
             $sample = $regex->generate($pattern);
         } catch (SampleGenerationException $e) {
             $this->assertFalse($alike, 'Only an engine that reads the class otherwise gives no sample.');
             $this->assertSame(ErrorCode::GenerateNoMatch, $e->errorCode);
-            $this->assertSame('No sample matching '.$pattern.' can be drawn: PCRE2 '.PcreTarget::runtime()->pcreVersion.', which runs, reads a class of it otherwise than PCRE2 10.42, whose characters for that release are not known.', $e->getMessage());
+            $this->assertSame('No sample matching '.$pattern.' can be drawn: PCRE2 '.PcreTarget::runtime()->pcreVersion.', which runs, reads a class of it otherwise than PCRE2 10.42, and it cannot be written with the characters of that release.', $e->getMessage());
 
             return;
         }
@@ -154,14 +169,43 @@ final class SampleOfATargetClassTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, subject: string, before: int}>
      */
     public static function provideClassesTheLibraryCannotRead(): iterable
     {
-        yield 'a negated POSIX class beside another member' => ['pattern' => '/^[[:^word:]x]$/u'];
+        yield 'a negated POSIX class beside another member' => ['pattern' => '/^[[:^word:]x]$/u', 'subject' => "\u{301}", 'before' => 1];
         // PCRE2 10.42 reads no word character at U+0301: "!" alone matches.
-        yield 'a word character a condition asks' => ['pattern' => '/^(?(?=\w)\x{301}|!)$/u'];
-        yield 'a word boundary a condition asks' => ['pattern' => '/^(?(?!\b)\x{301}|a)/u'];
+        yield 'a word character a condition asks' => ['pattern' => '/^(?(?=\w)\x{301}|!)$/u', 'subject' => "\u{301}", 'before' => 0];
+        yield 'a word character a condition inside a condition asks' => ['pattern' => '/^(?(?=(?(?=\w)\x{301}|!))[!\x{301}]|x)$/u', 'subject' => "\u{301}", 'before' => 0];
+        yield 'a word boundary a condition asks' => ['pattern' => '/^(?(?!\b)\x{301}|a)/u', 'subject' => "\u{301}", 'before' => 1];
+
+        // Every delimiter PHP reads but "-", which is the pattern's own and
+        // stands in what is written for the release, "(?-i:".
+        $delimiters = '';
+        foreach ([...range(0x01, 0x08), ...range(0x0E, 0x1F), ...range(0x21, 0x7F)] as $byte) {
+            $delimiters .= ctype_alnum(chr($byte)) || '-' === chr($byte) || '\\' === chr($byte) ? '' : chr($byte);
+        }
+        yield 'every delimiter it could be written again under' => ['pattern' => '-^\w\Q'.$delimiters.'\E$-u', 'subject' => "\u{301}".$delimiters, 'before' => 0];
+    }
+
+    /**
+     * A condition is checked once, however many others it stands in: with
+     * i in force and without, inside each of those, sixteen levels took
+     * eight seconds and thirty would not have ended.
+     */
+    #[Test]
+    public function test_conditions_inside_one_another_are_each_checked_once(): void
+    {
+        $nested = static fn (int $levels): string => '/^'.str_repeat('(?(?=', $levels).'a'.str_repeat(')a|b)', $levels).'\w$/u';
+        $regex = Regex::create(['cache' => null, 'pcre_version' => PcreTarget::runtime()->supports(PcreFeature::UcpWordTakesMarksAndConnectors) ? '10.42' : '10.43']);
+        $this->assertSame(1, preg_match($nested(16), 'aa'), 'Oracle: every condition holds before "a".');
+
+        $this->assertLinearTime(static function (int $levels) use ($regex, $nested): void {
+            ClassesOfTheTarget::written($regex->parse($nested($levels)), $nested($levels), $regex->target());
+        }, 4, 'conditions inside one another');
+
+        $sample = $regex->generate($nested(16));
+        $this->assertSame(1, preg_match($nested(16), $sample), json_encode($sample, \JSON_THROW_ON_ERROR));
     }
 
     /**

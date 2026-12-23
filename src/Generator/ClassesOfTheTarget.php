@@ -25,6 +25,7 @@ use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Syntax\Delimiters;
 
 /**
  * A pattern with each class the target's release reads otherwise than the
@@ -53,11 +54,11 @@ final class ClassesOfTheTarget
     ];
 
     /**
-     * The delimiters a pattern written again may take, none of them a
-     * character put in it, where "(?-i:" or "(?<=" would end a pattern
-     * under "-", "<" or "=".
+     * The delimiters a pattern written again may take where what is put in
+     * it holds its own, "(?-i:" or "(?<=" under "-", "<" or "=": the ones
+     * no text put in it holds.
      */
-    private const DELIMITERS = "\x01\x02\x03\x04\x05\x06\x07\x08";
+    private const DELIMITERS = "\x01\x02\x03\x04\x05\x06\x07\x08\x0E\x0F\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1A\x1B\x1C\x1D\x1E\x1F\x7F\"#$%'*+,./;@`~";
 
     /**
      * The properties the classes a release changed are made of: the word
@@ -75,8 +76,9 @@ final class ClassesOfTheTarget
      * The pattern as the running engine reads it the target's way, then
      * with each class holding what both releases put in it: as written
      * where every class reads alike. Null where a class reads otherwise
-     * and the characters the target puts in it are not known, or where the
-     * lookaround a condition asks holds it, which is not written again.
+     * and the characters the target puts in it are not known, where the
+     * lookaround a condition asks holds it, which is not written again, or
+     * where the pattern holds every delimiter it could be written under.
      *
      * @return array{string, string}|null
      */
@@ -91,8 +93,11 @@ final class ClassesOfTheTarget
         $conditions = [];
         $read = self::read($tree, $target, $conditions);
         $asRunning = self::read($tree, $engine, $conditions);
-        foreach ($conditions as $condition) {
-            if (!self::readAlike($condition, $tree, $target, $engine)) {
+        // The conditions inside a condition join the others, and each is
+        // checked once: checked with the one that holds it, with i in force
+        // and without, they would take twice the time at each level.
+        while (null !== $condition = array_pop($conditions)) {
+            if (!self::readAlike($condition, $tree, $target, $engine, $conditions)) {
                 return null;
             }
         }
@@ -129,16 +134,21 @@ final class ClassesOfTheTarget
             }
         }
 
-        return [self::spliced($regex, $tree, $theirWay), self::spliced($regex, $tree, $bothWays)];
+        $theirWay = self::spliced($regex, $tree, $theirWay);
+        $bothWays = self::spliced($regex, $tree, $bothWays);
+
+        return null === $theirWay || null === $bothWays ? null : [$theirWay, $bothWays];
     }
 
     /**
-     * The pattern with the texts in its body, under a delimiter none of
-     * them holds; as written where there is none to put in.
+     * The pattern with the texts in its body, under its own delimiter where
+     * none of them holds it, and otherwise under one the whole body does
+     * not hold: null where it holds them all. As written where there is no
+     * text to put in.
      *
      * @param array<int, array{int, string}> $texts the text to put in, by where it starts, with where it ends
      */
-    private static function spliced(string $regex, RegexNode $tree, array $texts): string
+    private static function spliced(string $regex, RegexNode $tree, array $texts): ?string
     {
         if ([] === $texts) {
             return $regex;
@@ -153,9 +163,14 @@ final class ClassesOfTheTarget
             $body = substr_replace($body, $text, $start, $end - $start);
         }
 
+        $closing = Delimiters::closing($tree->delimiter);
+        if (false === strpbrk(implode('', array_column($texts, 1)), $tree->delimiter.$closing)) {
+            return $tree->delimiter.$body.$closing.$modifiers;
+        }
+
         $delimiter = substr(self::DELIMITERS, strspn(self::DELIMITERS, $body), 1);
 
-        return $delimiter.$body.$delimiter.$modifiers;
+        return '' === $delimiter ? null : $delimiter.$body.$delimiter.$modifiers;
     }
 
     private static function mayReadOtherwise(string $regex, PcreTarget $target, PcreTarget $engine): bool
@@ -179,21 +194,16 @@ final class ClassesOfTheTarget
      * Whether the two releases read the lookaround a condition asks alike,
      * with i in force and without: the options where it stands are those
      * set before it.
+     *
+     * @param array<int, GroupNode> $conditions the lookarounds the conditions inside it ask are added to these
      */
-    private static function readAlike(GroupNode $condition, RegexNode $tree, PcreTarget $target, PcreTarget $engine): bool
+    private static function readAlike(GroupNode $condition, RegexNode $tree, PcreTarget $target, PcreTarget $engine, array &$conditions): bool
     {
         foreach ([str_replace('i', '', $tree->flags), $tree->flags.'i'] as $flags) {
             $alone = new RegexNode($condition, $flags, $tree->delimiter, $tree->startPosition, $tree->endPosition, $tree->source);
-            $nested = [];
-            $running = self::read($alone, $engine, $nested);
-            foreach (self::read($alone, $target, $nested) as $at => [, $theirs]) {
+            $running = self::read($alone, $engine, $conditions);
+            foreach (self::read($alone, $target, $conditions) as $at => [, $theirs]) {
                 if ($theirs?->key() !== ($running[$at][1] ?? null)?->key()) {
-                    return false;
-                }
-            }
-
-            foreach ($nested as $inner) {
-                if (!self::readAlike($inner, $tree, $target, $engine)) {
                     return false;
                 }
             }
