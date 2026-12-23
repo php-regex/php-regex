@@ -124,7 +124,10 @@ final class DocumentationExperienceTest extends TestCase
         foreach (['guides/cli.md', 'guides/lsp.md', '_articles/which-pcre2-ships-with-which-php.md', '_articles/why-pcre2-is-a-separate-library.md'] as $page) {
             $text = (string) file_get_contents(__DIR__.'/../../docs/'.$page);
             $this->assertStringContainsString('{{ site.data.product.version }}', $text, $page.': a sample output reads the version from product.yml.');
-            $this->assertStringNotContainsString($version[1], $text, $page.': a sample output does not spell the version.');
+            // The tag a workflow pins, and the form of a version an option
+            // takes, are no sample output.
+            $outputs = str_replace(['php-regex/php-regex@v'.$version[1], 'as `'.$version[1].'`'], '', $text);
+            $this->assertStringNotContainsString($version[1], $outputs, $page.': a sample output does not spell the version.');
         }
         $this->assertStringNotContainsString('composer config', $home);
         $this->assertStringNotContainsString('php-regex/php-regex:2.x-dev', $home);
