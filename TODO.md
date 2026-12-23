@@ -1,8 +1,9 @@
 # TODO
 
-## Before the tag
+The order: every point below, then 2.0.0-RC2, then what its testers find,
+then 2.0.0.
 
-## Found on the pull requests of 2026-12-21
+## Before 2.0.0-RC2
 
 - **On Psalm 7.48, `$matches` is `array<array-key, string>` past a loop its
   call does not decide alone**, as `while (preg_match('/(x)/', $s, $m) && $i < 2)`,
@@ -10,9 +11,6 @@
   keeps what the condition wrote, and `LoopConditions::leave()` adds the two
   sides to it. Right, but wider: leave out the type Psalm kept where the
   call always ran last and no `break`, `goto` or throw leaves the loop.
-
-## After 2.0.0
-
 - **`/[ab](?:aaa|bbb|abab|baba|[ab]+c)?/` is called safe though its search
   of every match is quadratic**: `preg_match_all()` takes 1.0 then 13 ms on
   500 then 2,000 `aab`. Documented in the correctness contracts. Reading it
@@ -25,9 +23,26 @@
   set may match under the JIT**: it is checked without it, where the skip
   ends the attempt.
 
+## Release 2.0.0-RC2
+
+By hand, once the section above is empty.
+
+1. **Bump**, on a branch of its own: `bin/bump --dry-run 2.0.0-RC2`, then
+   `bin/bump 2.0.0-RC2`. It sets the version in `Regex.php` and in
+   `docs/_data/product.yml`; the CHANGELOG section stays "Unreleased" and
+   the pages keep installing from the dev channel.
+2. **Rebuild the playground bundle** on the same branch, as in step 2 of
+   2.0.0 below.
+3. **Merge that branch**, then `bin/status` as in step 3 below.
+4. **Tag**: `bin/release --dry-run 2.0.0-RC2`, then `bin/release 2.0.0-RC2`.
+5. **Check it**: `regex.phar`, its signature, its checksum and its
+   attestation, the phar on PHP 8.1, `v2.0.0-RC2` on Packagist for the
+   nineteen packages and the twin, and `^2.0@RC` in an empty project.
+
 ## Release 2.0.0
 
-By hand, in this order.
+By hand, in this order, once RC2 has been out long enough to be tried and
+nothing it brought up is open.
 
 1. **Bump**, on a branch of its own: `bin/bump --dry-run 2.0.0`, then
    `bin/bump 2.0.0`. It sets `Regex::VERSION` and `Regex::VERSION_ID`,
@@ -42,7 +57,7 @@ By hand, in this order.
 2. **Rebuild the playground bundle** on the same branch:
    `wasm/pcre2-trace/build.sh`, then `bin/playground-bundle` (it stops
    without the trace module). The bundle in `docs/assets/playground/`
-   still runs `2.0.0-RC1`.
+   runs the last pre-release.
 3. **Merge that branch**, then run `bin/status`: the twenty split
    repositories (the nineteen packages and the PHP 7.4 twin) carry the
    new 2.x head and a crawled dev version, and `ci.yml`, `workflows.yml`,
