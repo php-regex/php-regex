@@ -173,8 +173,9 @@ CHANGELOG
    built by a fuzzer, of nested possessive repeats, a reference in the group
    it names and a condition, is refused in 0.25 s where it took 18.7 s, one
    draw of 480,944 bytes having been searched ten times. The first two draws
-   are checked under the caller's limits alone: the samples they give do not
-   change, but for the long ones that match away from their start, below.
+   are checked where they start under the caller's limits alone: the samples
+   they give do not change, but for the long ones that match away from their
+   start, below.
  * A sample or a near miss asked for a fewest and no most is searched under
    the same share of the backtrack limit: the pattern above asked for five
    characters or more is refused in 0.25 s where it took 50 s, and a near
@@ -245,3 +246,13 @@ CHANGELOG
    set giving any of the printable characters it holds: `/^[^a]\B$/`, whose
    `[^a]` gave `b` at every draw, has a sample. The samples a seed gave
    stay the same, and so does the failure where the wider draws fail too.
+ * The bytes the starts of the first two draws of a sample read are counted
+   too, where every step reads a long run again: `/a+[a-z]*+xz/` asked for
+   6,000 bytes is refused in 0.4 s, where it took 20, and four times as many
+   bytes no longer take fifty times as long. The first start is checked under
+   the caller's limits, as before, and the others under few steps first, then
+   under four times more where they need them, up to 536,870,912 bytes for
+   the starts of one draw. A seed gives the samples it gave: past those
+   bytes, the first start undecided and the one the match was drawn at are
+   tried under the caller's limits. A string that matches from another start
+   alone, one that needs more steps, is refused.

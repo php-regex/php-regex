@@ -166,7 +166,12 @@ search may end before that start, failing past `(*COMMIT)`, moving past it after
 start alone under the `A` modifier, is searched at every start, as `preg_match()` searches it. The bytes the other
 starts of a long string read again are counted too, up to 1,073,741,824 for one sample: past them a string, one of
 the first two draws included, is checked where the sample starts alone, and `/a++c(*F)/` asked for 100,000 bytes or more is refused in a second.
-What is left costs what `preg_match()` itself does on one such string under your `pcre.backtrack_limit`. No clock is
+The backtrack limit counts steps, not the bytes a step reads: once the first start of one of the first two draws
+refused it, the others are given four steps, then four times more where they need them, and may read half of what is
+left of 1,073,741,824 bytes for the sample. Past them, two starts are tried under your limits, the first of those
+left and the one the match was drawn at. `/a+[a-z]*+xz/`, each step of which reads the rest of a run again, is
+refused in 0.4 s on 6,000 `a` and `xz`, where it took 20. What is left costs what `preg_match()` itself does at one
+start under your `pcre.backtrack_limit`, three for each of the first two draws at most. No clock is
 read, so a seed gives the same answer on every machine:
 
 ```php
@@ -345,13 +350,13 @@ Known limits
 - Under a length, the text of a lookahead is drawn at its fewest, and the match alone takes what the length has to
   spare: `/^x(?=a{2,5})/` matches `xaaa`, and asked for four bytes it throws, where three give `xaa`;
   `/^x+(?=a{2,5})/` asked for four gives `xxaa`.
-- A pattern the engine takes long to refuse costs that time at each draw, and no clock ends the search:
-  `generate('/(@{2,5}){4,9}^/', 40, 60)` takes ten seconds or more to say that no sample was found, one refusal of
-  45 `@` costing the interpreter about a fifth of a second without an error, so nothing counts it. The bytes of
-  the strings tried bound a search of long strings, not one of short strings the engine is slow on. Where no
-  most is asked, the first two draws are checked under your limits alone: a first draw the engine searches long
-  at every start costs that time once, as a draw of 4,096 bytes that a pattern built by a fuzzer took four
-  seconds to refuse.
+- Three starts of each of the first two draws at most are checked under your limits, and nothing else ends such a
+  check: a long sample takes the engine several steps for each byte, which no number of steps tells from a refusal.
+  Where each step reads a long run again, one start reads the square of its length: `/a+[a-z]*+xz/` asked for
+  100,000 bytes takes 7 s to say that no sample was found, and 12 for twice as many. A pattern that holds `\G` has
+  every start of those two draws checked under your limits.
+- A long sample that matches from a later start alone is given where that start takes few steps, or is the one the
+  match was drawn at. Where it is another, past starts that read more bytes than those counted, it is refused.
 - A long sample of a pattern that calls itself is slow to draw, and each way of sharing its length is drawn once
   before the search ends: a million bytes of `/^(?<x>\[(?:(?&x)|,)*\])$/` take ten seconds or more to be refused,
   the engine giving up on both draws.

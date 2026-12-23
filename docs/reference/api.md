@@ -1083,7 +1083,7 @@ start, as `preg_match()` searches it. A string it needs more on is one it
 gave up on, and is not given again with text around it.
 
 The backtrack limit counts the steps of each start alone, not the bytes a
-step reads. Two costs are so counted apart, whatever length is asked:
+step reads. Three costs are so counted apart, whatever length is asked:
 
 - the starts of a long run each read the rest of it in a step or two. The
   bytes the starts past the first may read are added over the strings
@@ -1093,17 +1093,33 @@ step reads. Two costs are so counted apart, whatever length is asked:
   where it took 107. The first two draws are counted with the others, so a
   long sample that matches from a later start alone is refused:
   `/(?:a++a|(?<=a)a{40000})/` matches 40,001 `a` from the second, and has
-  no sample of that length;
+  has no sample of that length;
+- where every step reads a long run again, the starts read the cube of its
+  length. Once the first start of one of the first two draws refused it,
+  the others are given four steps, then four times more where they need
+  them, and the bytes those steps may read are added: the starts of one
+  draw may read half of what is left of 1,073,741,824 for the sample. Past
+  them, two starts are tried under your limits, the first of those left
+  and the one the match was drawn at, and the draw is refused where both
+  refuse it. `/a+[a-z]*+xz/` is refused in 0.2 s on 2,000 `a` and `xz`,
+  where it took 0.9, and in 0.4 s on 6,000, where it took 20. A string that
+  matches from another start alone, one that needs more steps than that,
+  is refused too;
 - the interpreter starts an attempt again at each `(*SKIP:NAME)` whose mark
   it does not find: `/(?:\w|\w){10}(*SKIP:n)c(*F)/` is refused in 0.2 s,
   where it took 20, and with twelve choices in little more than a second.
 
-What no count bounds is a check of the first two draws, under your
-limits, which costs what `preg_match()` itself does on that string. It is
-nearly always milliseconds. It is not for a pattern whose every step reads
-a long run again: `/a+[a-z]*+xz/` takes 0.8 s on 2,000 `a` and `xz`, and eight
-times more on twice as many. A lower `pcre.backtrack_limit` shortens it
-only where one start takes that many steps.
+What no count bounds is one start under your limits: each of the first two
+draws has three at most, as each of the two that may follow them. A long
+sample takes the engine several steps for each byte, and a number of steps
+does not tell it from a refusal.
+One start is nearly always milliseconds. Where every step reads a long run
+again, it reads the square of its length: `/a+[a-z]*+xz/` is refused in 7 s
+on 100,000 `a` and `xz`, and in 12 on twice as many. A lower
+`pcre.backtrack_limit` shortens it only where one start takes that many
+steps. Two checks of those draws run whole, as `preg_match()` runs them: a
+pattern that holds `\G`, which reads where the search begins, and a sample
+that matches from a later start, which costs the starts before it.
 
 Repeats drawn inside repeats multiply their turns, so a draw counts them:
 past 65,536 turns, a repeat whose count is drawn takes its fewest, and one

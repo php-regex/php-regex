@@ -303,6 +303,20 @@ final class SampleGenerator extends AbstractNodeVisitor
     private const MAX_START_BYTES = 134217728;
 
     /**
+     * How many steps the other starts of a draw a sample is owed are given
+     * first, and how many times more those that need more are given next.
+     */
+    private const FIRST_STEPS = 4;
+
+    private const MORE_STEPS = 4;
+
+    /**
+     * How many bytes the engine reads in the time one step takes, whatever
+     * the step reads.
+     */
+    private const BYTES_OF_A_STEP = 32;
+
+    /**
      * How many times the bytes of the samples found the draws in a row
      * that bring a list nothing new may hold, where the draws had
      * something to choose: the last of the samples a pattern has is met
@@ -448,6 +462,12 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private int $searchedBytes = 0;
 
+    /**
+     * The bytes the steps given to the other starts of the draws the
+     * sample is owed may have read, past the first steps of each.
+     */
+    private int $readAgain = 0;
+
     private int $startsUnsearched = 0;
 
     private bool $longStart = false;
@@ -588,6 +608,20 @@ final class SampleGenerator extends AbstractNodeVisitor
     private array $requiredSuffixes = [];
 
     /**
+     * The bytes put before the match drawn: the text its lookbehinds lack,
+     * and the character a word boundary reads.
+     */
+    private int $putBefore = 0;
+
+    /**
+     * Where the match starts in the texts of the last draw, the sample and
+     * the one without the characters a boundary reads.
+     *
+     * @var array<int|string, int>
+     */
+    private array $drawnAt = [];
+
+    /**
      * The PCRE2 a sample is drawn for while generate() runs: each property
      * is asked of the running engine as it spells what the target means.
      * Null outside it, where a tree is read as the running engine reads it.
@@ -683,14 +717,14 @@ final class SampleGenerator extends AbstractNodeVisitor
      * most are made, and fewer of long samples: past the first two, and
      * the two that follow a match of another length, the draws end once
      * the strings tried held 524,288 bytes, which the message then counts.
-     * Where no most is asked, the engine is also given a number of steps
+     * Whatever length is asked, the engine is also given a number of steps
      * for each string past the first two draws, and for each draw with text
      * around it: it is asked first whether a match starts where the sample
-     * does, under the caller's limits, then at every start under a share of
-     * 1,048,576 backtracking steps, which it gives up past. A pattern it
-     * searches long at every start is so refused in about the time the
-     * first two draws take. Where every draw was refused before the bytes
-     * ended them, thirty-two more are made wider, a set giving any of the
+     * does, then at every start under a share of 1,048,576 backtracking
+     * steps, which it gives up past. The first two draws are checked under
+     * the caller's limits where they start, and what their other starts
+     * read is counted. Where every draw was refused before the bytes ended
+     * them, thirty-two more are made wider, a set giving any of the
      * printable characters it holds: "[^a]" gives "b" first, which
      * "/^[^a]\B$/" refuses at every draw.
      *
@@ -959,6 +993,8 @@ final class SampleGenerator extends AbstractNodeVisitor
         $this->accepted = false;
         $this->requiredPrefixes = [];
         $this->requiredSuffixes = [];
+        $this->putBefore = 0;
+        $this->drawnAt = [];
         $this->caseless = str_contains($node->flags, 'i');
         $this->dollarEndsLine = str_contains($node->flags, 'm');
         $this->dotAll = str_contains($node->flags, 's');
@@ -984,10 +1020,11 @@ final class SampleGenerator extends AbstractNodeVisitor
         $sample = $node->pattern->accept($this);
         $this->wanted = null;
 
+        $before = $this->putBefore;
         $read = $this->withBoundaryCharacters($sample);
-        $this->bare = $read === $sample ? null : $this->applyLookaroundHints($sample);
+        $this->bare = $read === $sample ? null : $this->applyLookaroundHints($sample, $before);
 
-        return $this->applyLookaroundHints($read);
+        return $this->applyLookaroundHints($read, $this->putBefore);
     }
 
     #[\Override]
@@ -1529,6 +1566,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             && ('b' === $this->boundaryAtStart) !== $this->isWordCharacter($sample);
         $this->nextIsWord = null;
         $this->boundaryAtStart = null;
+        $this->putBefore += null !== $this->bounds && $before ? 1 : 0;
 
         return null !== $this->bounds && ($after || $before) ? $this->concatenate($before ? 'a' : '', $sample, $after ? 'a' : '') : $sample;
     }
@@ -3240,7 +3278,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         // the next character is asked of the text after the lookbehind,
         // and a boundary at the start of the body is not at the start of
         // the sample.
-        [$texts, $outside, $word, $boundary] = [$this->textsBefore, $this->nextOutside, $this->nextIsWord, $this->boundaryAtStart];
+        [$texts, $outside, $word, $boundary, $putBefore] = [$this->textsBefore, $this->nextOutside, $this->nextIsWord, $this->boundaryAtStart, $this->putBefore];
         $this->textsBefore = [];
         $this->nextOutside = '';
         $this->nextIsWord = null;
@@ -3248,12 +3286,14 @@ final class SampleGenerator extends AbstractNodeVisitor
         try {
             $behind = $this->acceptedIn($body);
         } finally {
-            [$this->textsBefore, $this->nextOutside, $this->nextIsWord, $this->boundaryAtStart] = [$texts, $outside, $word, $boundary];
+            [$this->textsBefore, $this->nextOutside, $this->nextIsWord, $this->boundaryAtStart, $this->putBefore] = [$texts, $outside, $word, $boundary, $putBefore];
         }
 
         $missing = $this->textLength($behind) - $this->textLength($before);
         if ($missing > 0 && $this->holds($body, $this->textTo($behind, $missing).$before, '', '\\z')) {
-            $this->textsBefore[0] = $this->concatenate($this->textTo($behind, $missing), $this->textsBefore[0]);
+            $lacking = $this->textTo($behind, $missing);
+            $this->textsBefore[0] = $this->concatenate($lacking, $this->textsBefore[0]);
+            $this->putBefore += \strlen($lacking);
 
             return;
         }
@@ -3267,6 +3307,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         $this->textsBefore[0] = $this->concatenate($behind, $this->textsBefore[0]);
+        $this->putBefore += \strlen($behind);
     }
 
     /**
@@ -3535,7 +3576,13 @@ final class SampleGenerator extends AbstractNodeVisitor
     private function matchedAsWritten(PreparedPattern $pattern, string $text, int $start, ?int $steps): bool
     {
         $written = $pattern->asWritten;
-        if (null === $written || ($this->searchTries($written, $start) && true === $this->atItsStart($written, $text, 0, $start, null !== $steps)->matched)) {
+        if (null === $written) {
+            return true;
+        }
+        if (null === $steps && !$this->skipsToAName($written)) {
+            return true === $this->owed($written, $text)->matched;
+        }
+        if ($this->searchTries($written, $start) && true === $this->atItsStart($written, $text, 0, $start, null !== $steps)->matched) {
             return true;
         }
         if (!$this->maySearch($text)) {
@@ -3577,22 +3624,26 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private function checked(string $pattern, string $subject, int $flags = 0, ?int $start = null, ?int $steps = self::MAX_CHECK_STEPS): PcreMatch
     {
-        $share = null === $start || null === $steps ? null : self::limitsWithin($steps, $subject);
-        $searched = null === $start || $this->maySearch($subject);
-        $match = null;
-        // A pattern whose search may end before the sample is searched as
-        // preg_match() searches it, or not at all. One that skips to a name
-        // has its start tried alone first, where the skip starts nothing
-        // again: its search is given few steps.
-        if (null !== $start && (null !== $share || !$searched || $this->skipsToAName($pattern)) && $this->searchTries($pattern, $start)) {
-            $match = $this->atItsStart($pattern, $subject, $flags, $start, null !== $steps);
-        }
-        if (true !== $match?->matched) {
-            if ($searched) {
-                $match = $this->matched($pattern, $subject, $flags, $share);
-            } else {
-                $this->startsUnsearched++;
-                $match ??= new PcreMatch(false);
+        if (null !== $start && null === $steps && !$this->skipsToAName($pattern)) {
+            $match = $this->owed($pattern, $subject);
+        } else {
+            $share = null === $start || null === $steps ? null : self::limitsWithin($steps, $subject);
+            $searched = null === $start || $this->maySearch($subject);
+            $match = null;
+            // A pattern whose search may end before the sample is searched as
+            // preg_match() searches it, or not at all. One that skips to a name
+            // has its start tried alone first, where the skip starts nothing
+            // again: its search is given few steps.
+            if (null !== $start && (null !== $share || !$searched || $this->skipsToAName($pattern)) && $this->searchTries($pattern, $start)) {
+                $match = $this->atItsStart($pattern, $subject, $flags, $start, null !== $steps);
+            }
+            if (true !== $match?->matched) {
+                if ($searched) {
+                    $match = $this->matched($pattern, $subject, $flags, $share);
+                } else {
+                    $this->startsUnsearched++;
+                    $match ??= new PcreMatch(false);
+                }
             }
         }
 
@@ -3609,6 +3660,148 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         return $match;
+    }
+
+    /**
+     * What preg_match() answers for a draw a sample is owed: at its first
+     * start under the caller's limits, as preg_match() runs it, then at
+     * the others, whose reads are counted.
+     */
+    private function owed(string $pattern, string $subject): PcreMatch
+    {
+        $searched = $this->maySearch($subject);
+        $match = $this->atItsStart($pattern, $subject, 0, 0, false);
+        if (true === $match->matched) {
+            return $match;
+        }
+        if (!$searched) {
+            $this->startsUnsearched++;
+
+            return $match;
+        }
+
+        if (false === $match->matched) {
+            return $this->atItsOtherStarts($pattern, $subject);
+        }
+
+        // The engine gave up at the first start, and gives up there again,
+        // unless it passes over it: no match begins with the character
+        // there, which only the text of an assertion puts before a sample.
+        return null === $this->pattern || ($this->pattern->readsAround() && !$this->pattern->startsAnchored())
+            ? $this->matched($pattern, $subject)
+            : $match;
+    }
+
+    /**
+     * What preg_match() answers for a string its first start refuses. The
+     * backtrack limit counts the steps of each start, not the bytes a step
+     * reads, and each may read the rest of the string: the starts of
+     * "a+[a-z]*+xz" read the cube of the length of a run of letters. The
+     * starts are so given few steps, then four times more for those that
+     * need them, and what those steps may read is counted: the starts of
+     * one string may read half of what is left of MAX_SEARCHED_BYTES for
+     * one sample. Past it, two are tried under the caller's limits, the
+     * first undecided and the one the match was drawn at, and the string is
+     * refused where both refuse it.
+     *
+     * All the starts are asked in one call, the engine passing over those
+     * where no match begins, as long as each may be given the steps; one
+     * at a time past that. The few steps given first are not counted: they
+     * read what maySearch() counts a few times over. A pattern that may
+     * read "\G", which holds where the search begins and at no other start,
+     * has its starts asked in one call alone: past the steps that are
+     * counted, that call runs under the caller's limits.
+     */
+    private function atItsOtherStarts(string $pattern, string $subject): PcreMatch
+    {
+        // An empty string has no other start, and the "A" modifier tries
+        // none.
+        if ('' === $subject || str_contains(self::modifiers($pattern), 'A')) {
+            return new PcreMatch(false);
+        }
+
+        $length = \strlen($subject);
+        [$starts, $most] = null === $this->pattern ? [$length, $length] : self::otherStarts($this->pattern, $subject);
+        $unicode = $this->pattern->unicode ?? false;
+        $second = self::widthAt($subject, 0, $unicode);
+        $asOne = str_contains($pattern, '\G');
+        // A verb met at one start may end the search or move it, and under
+        // a newline of two characters the engine passes over the start
+        // between them.
+        $passesOver = $asOne || $this->mayEndTheSearch($pattern) || str_contains($subject, "\r\n");
+        $allowed = intdiv(self::MAX_SEARCHED_BYTES - $this->readAgain, 2);
+
+        $steps = self::FIRST_STEPS;
+        while (true) {
+            $limits = self::limitsOf($steps);
+            $match = $this->engine->match($pattern, $subject, 0, $passesOver ? 0 : $second, $limits);
+            if (null === $limits || \PREG_BACKTRACK_LIMIT_ERROR !== $match->pcreError) {
+                return self::START_PAST_END === $match->error ? $this->matched($pattern, $subject) : $match;
+            }
+
+            $read = $starts * ($most + self::BYTES_OF_A_STEP) * self::MORE_STEPS * $steps;
+            if ($read > intdiv($allowed, 4)) {
+                break;
+            }
+            $this->readAgain += $read;
+            $steps *= self::MORE_STEPS;
+        }
+
+        if ($asOne) {
+            return $this->matched($pattern, $subject);
+        }
+
+        // A start that matches, or that the engine gives up on, is the
+        // answer of the search where every start before it was refused.
+        // Where one is undecided, the search may give up before it: it is
+        // made, as preg_match() makes it.
+        $undecided = self::startsFrom($second, $subject, $unicode);
+        for ($counted = 0; ; $steps *= self::MORE_STEPS) {
+            $limits = self::limitsOf($steps);
+            $left = [];
+            foreach ($undecided as $start) {
+                $read = self::FIRST_STEPS === $steps ? 0 : $steps * (min($most, $length - $start) + self::BYTES_OF_A_STEP);
+                $counted += $read;
+                if ($counted > $allowed) {
+                    break 2;
+                }
+                $this->readAgain += $read;
+                $match = $this->engine->match($pattern.'A', $subject, 0, $start, $limits);
+                if (null !== $limits && \PREG_BACKTRACK_LIMIT_ERROR === $match->pcreError) {
+                    $left[] = $start;
+                } elseif (false !== $match->matched) {
+                    return $passesOver || [] !== $left || self::START_PAST_END === $match->error ? $this->matched($pattern, $subject) : $match;
+                }
+            }
+            if ([] === $left) {
+                return new PcreMatch(false);
+            }
+            $undecided = $left;
+        }
+
+        // Every start before the first undecided was refused: where that
+        // one matches, or the engine gives up on it, so does the search.
+        foreach ([$left[0] ?? $start, $this->drawnAt[$subject] ?? 0] as $start) {
+            if ($start > 0 && false !== $this->engine->match($pattern.'A', $subject, 0, $start)->matched) {
+                return $this->matched($pattern, $subject);
+            }
+        }
+        $this->startsUnsearched++;
+
+        return new PcreMatch(false);
+    }
+
+    /**
+     * The starts a search of the text tries from an offset on, one for
+     * each character, the last at its end.
+     *
+     * @return \Generator<int, int>
+     */
+    private static function startsFrom(int $start, string $text, bool $unicode): \Generator
+    {
+        for ($length = \strlen($text); $start <= $length; $start += self::widthAt($text, $start, $unicode)) {
+            yield $start;
+        }
     }
 
     /**
@@ -3668,8 +3861,22 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private static function readByTheOtherStarts(PreparedPattern $pattern, string $text): int
     {
+        [$starts, $most] = self::otherStarts($pattern, $text);
+
+        return $starts * $most;
+    }
+
+    /**
+     * How many starts of the text past its first the engine tries, and the
+     * most bytes a match from one reads, as readByTheOtherStarts() counts
+     * them.
+     *
+     * @return array{0: int, 1: int}
+     */
+    private static function otherStarts(PreparedPattern $pattern, string $text): array
+    {
         if ('' === $text || str_contains($pattern->tree->flags, 'A') || $pattern->startsAnchored()) {
-            return 0;
+            return [0, 0];
         }
 
         $checked = (string) $pattern->checked;
@@ -3677,16 +3884,24 @@ final class SampleGenerator extends AbstractNodeVisitor
         $fewest = str_contains($checked, '(*ACCEPT') || str_contains($checked, '(*NO_START_OPT') ? 0 : min($fewest, 65535);
         $most = $pattern->readsAround() || null === $most ? \strlen($text) : min(\strlen($text), $most * ($pattern->unicode ? 4 : 1));
 
-        return max(0, \strlen($text) - self::firstCharacter($pattern, $text) + 1 - $fewest) * $most;
+        return [max(0, \strlen($text) - self::widthAt($text, 0, $pattern->unicode) + 1 - $fewest), $most];
     }
 
     /**
-     * How many bytes the first character of the text holds, as the pattern
-     * reads it: the second start of a search is past them.
+     * How many bytes the character of the text at the offset holds, as the
+     * pattern reads it: the next start of a search is past them. One at
+     * the end of the text, where the last start is.
      */
-    private static function firstCharacter(PreparedPattern $pattern, string $text): int
+    private static function widthAt(string $text, int $offset, bool $unicode): int
     {
-        return $pattern->unicode ? \strlen(mb_substr($text, 0, 1, 'UTF-8')) : 1;
+        $lead = $unicode ? \ord($text[$offset] ?? '') : 0;
+
+        return match (true) {
+            $lead < 0xC0 => 1,
+            $lead < 0xE0 => 2,
+            $lead < 0xF0 => 3,
+            default => 4,
+        };
     }
 
     /**
@@ -3740,7 +3955,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             return $this->matched($checked, $text, 0, $limits);
         }
 
-        $rest = $this->engine->match($checked, $text, 0, self::firstCharacter($pattern, $text), $limits);
+        $rest = $this->engine->match($checked, $text, 0, self::widthAt($text, 0, $pattern->unicode), $limits);
 
         return null === $rest->matched && self::START_PAST_END === $rest->error ? new PcreMatch(true) : $rest;
     }
@@ -3764,15 +3979,28 @@ final class SampleGenerator extends AbstractNodeVisitor
             return false;
         }
 
-        // The modifiers follow the closing delimiter, which is no letter:
-        // the pattern checked is written again, with no space among them.
-        $modifiers = substr($pattern, \strlen(rtrim($pattern, 'a..zA..Z')));
+        return !str_contains(self::modifiers($pattern), 'A') && !$this->mayEndTheSearch($pattern);
+    }
 
-        $verbs = null !== $this->pattern && $pattern === $this->pattern->checked
+    /**
+     * The modifiers of a pattern, which follow the closing delimiter, no
+     * letter: the pattern checked is written again, with no space among
+     * them.
+     */
+    private static function modifiers(string $pattern): string
+    {
+        return substr($pattern, \strlen(rtrim($pattern, 'a..zA..Z')));
+    }
+
+    /**
+     * Whether the pattern runs "(*COMMIT)" or "(*SKIP)": as it was read,
+     * or as its text spells them where it was not.
+     */
+    private function mayEndTheSearch(string $pattern): bool
+    {
+        return null !== $this->pattern && $pattern === $this->pattern->checked
             ? $this->pattern->mayEndTheSearch()
             : str_contains($pattern, '(*COMMIT') || str_contains($pattern, '(*SKIP');
-
-        return !str_contains($modifiers, 'A') && !$verbs;
     }
 
     /**
@@ -4015,7 +4243,15 @@ final class SampleGenerator extends AbstractNodeVisitor
         return implode('', $parts);
     }
 
-    private function applyLookaroundHints(string $sample): string
+    /**
+     * The text drawn for a match with what its lookarounds ask around it.
+     * Where the match starts in it is kept: after the text put before it,
+     * or after what the text starts with where that is what a lookbehind
+     * asks.
+     *
+     * @param int $start where the match starts in the text
+     */
+    private function applyLookaroundHints(string $sample, int $start = 0): string
     {
         foreach ($this->requiredPrefixes as $prefix) {
             if ('' === $prefix) {
@@ -4024,6 +4260,9 @@ final class SampleGenerator extends AbstractNodeVisitor
 
             if (!str_starts_with($sample, $prefix)) {
                 $sample = $this->concatenate($prefix, $sample);
+                $start += \strlen($prefix);
+            } else {
+                $start = max($start, \strlen($prefix));
             }
         }
 
@@ -4037,6 +4276,7 @@ final class SampleGenerator extends AbstractNodeVisitor
                 $sample = $this->concatenate($sample, $suffix);
             }
         }
+        $this->drawnAt[$sample] = $start;
 
         return $sample;
     }
@@ -4163,6 +4403,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $this->givenUpBytes = 0;
         $this->endedByBytes = false;
         $this->searchedBytes = 0;
+        $this->readAgain = 0;
         $this->startsUnsearched = 0;
         $this->longStart = false;
         $this->restartedSearches = 0;
