@@ -214,6 +214,18 @@ trait PcreGates
     }
 
     /**
+     * Skip where the running PHP writes nothing at the shutdown of a
+     * process that ran out of memory: what the library says there is lost
+     * with the rest.
+     */
+    private function requiresShutdownOfAnExhaustedProcess(string $subject): void
+    {
+        if (!ExhaustedProcess::writesAtShutdown()) {
+            $this->markTestSkipped(\sprintf('%s is written at the shutdown of a process out of memory, which this install of PHP %s loses.', $subject, \PHP_VERSION));
+        }
+    }
+
+    /**
      * Named for the trait, never for the class it lands in: a class's own
      * helper of another name must not silently replace the gate arithmetic.
      *

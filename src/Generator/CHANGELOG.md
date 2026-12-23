@@ -160,13 +160,13 @@ CHANGELOG
  * A sample asked for no length is searched in a time of the order of one
    asked for a most. Each string past the first two draws, and each draw
    given with text around it, is checked first where the sample starts,
-   under the caller's limits, then at every start under a share of
+   then at every start under a share of
    1,048,576 backtracking steps, which the engine gives up past: a pattern
    built by a fuzzer, of nested possessive repeats, a reference in the group
    it names and a condition, is refused in 0.25 s where it took 18.7 s, one
    draw of 480,944 bytes having been searched ten times. The first two draws
-   are checked under the caller's limits alone, so the samples they give do
-   not change.
+   are checked under the caller's limits alone: the samples they give do not
+   change, but for the long ones that match away from their start, below.
  * A sample or a near miss asked for a fewest and no most is searched under
    the same share of the backtrack limit: the pattern above asked for five
    characters or more is refused in 0.25 s where it took 50 s, and a near
@@ -174,6 +174,28 @@ CHANGELOG
    is refused at, given with text around it to the engine and searched long
    at every start, is refused as one the engine gave up on:
    `/^(?:a{16})*(?<=b)$/` asked for 320,000 bytes or more.
+ * The search for a sample counts what the backtrack limit does not, the
+   bytes a step reads. The starts past the first of the strings tried for
+   one sample may read 1,073,741,824 bytes; past them a string is checked
+   where the sample starts alone, and the refusal says for how many:
+   `/a++c(*F)/` asked for 100,000 bytes or more is refused in a second,
+   where it took 107. The first two draws are counted too:
+   `/(?:a++a|(?<=a)a{40000})/`, which matches 40,001 `a` from the second,
+   is refused for that length. A string past the first two draws is given,
+   where it starts, the steps that would read 134,217,728 bytes, and one of
+   them the caller's limits. All of this holds under a most too, where every string
+   was checked under the caller's limits: `/a+[a-z]*+xz/` asked for 1,500
+   bytes took 11 s, and takes 0.6, and
+   `/^(?:\w|\w){1000}\w{60000}+(?=b)c/` asked for 2 to 61,500 bytes took
+   77 s, and takes 16, one check under the default limit. Asked for
+   hundreds of bytes or more, a few seeds give another sample than before,
+   or are refused, where the engine needs more steps than these to match a
+   string, or matches it away from the start of its sample.
+ * A pattern that skips to a mark it does not set, and matches nothing, is
+   refused in about a second at most: the engine starts an attempt again at
+   each such `(*SKIP:NAME)`, counting each start alone, and
+   `/(?:\w|\w){10}(*SKIP:n)c(*F)/` took 20 s, and more for each choice
+   added; it takes 0.2.
  * Repeats drawn inside repeats stop drawing their turns past 65,536 turns
    in one draw, and take their fewest: sixteen `+` nested gave no sample,
    after up to eleven seconds of a draw that passed the longest sample, and

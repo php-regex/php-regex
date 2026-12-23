@@ -34,6 +34,19 @@ CHANGELOG
    `Callout::spell()` writes a callout back with it: `PatternPrinter` prints
    `(?C{a}}b})` for a node built without source, and the JSON dump and
    `ast.schema.json` carry the delimiter.
+ * A cached tree is stored after a checksum, in a directory and in a PSR
+   pool: one that went wrong since it was written, a property missing, a
+   node swapped or a letter changed, is a miss and the pattern is read
+   again, where it came back as a tree every call then failed on with an
+   `Error` or a `TypeError`. Trees stored before are read as misses once.
+ * `FilesystemCache` under a directory holding a NUL byte is a cache it
+   cannot write to, a miss and a write that does not happen, where the
+   parse failed with a `ValueError`; on PHP 8.6 too, where `is_dir()` and
+   `is_file()` throw on it as well.
+ * The `cache` option refuses a path holding a NUL byte with
+   `InvalidRegexOptionException`, where it is read.
+ * The class-set store reads a file without its final newline, cut short,
+   as nothing, where one cut where a range ends gave a smaller set.
  * `PatternPrinter` writes a hyphen first or last in a class without a
    backslash, where it is a member as written: `normalized()` prints both
    `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a

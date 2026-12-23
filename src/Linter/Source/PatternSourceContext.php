@@ -152,7 +152,7 @@ final class PatternSourceContext
     private static function assertReadable(string $directory): void
     {
         if (!is_readable($directory) || ('\\' !== \DIRECTORY_SEPARATOR && !is_executable($directory))) {
-            throw new LintException(\sprintf('The directory "%s" cannot be read.', $directory));
+            throw new LintException(\sprintf('The directory "%s" cannot be read.', $directory), lintedFile: $directory);
         }
     }
 

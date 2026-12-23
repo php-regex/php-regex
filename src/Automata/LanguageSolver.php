@@ -637,20 +637,24 @@ final class LanguageSolver
      * built from come from the running engine, whatever release is judged,
      * so its full version string enters the key too. The version of the code
      * that reads the pattern keeps a persistent cache from answering with a
-     * DFA an older reading built.
+     * DFA an older reading built. The limits of the parser decide whether
+     * a pattern is read at all: a DFA one parser built never answers for a
+     * parser with other limits sharing the cache.
      *
      * @param string $targetKey     The cache key of the PHP and PCRE2 target judged
      * @param string $engineVersion The running engine's full PCRE_VERSION string
+     * @param string $parserLimits  The limits of the parser, RegexParser::limitsKey()
      *
      * @internal
      */
-    public static function dfaCacheKey(string $pattern, string $targetKey, SolverOptions $options, string $engineVersion): string
+    public static function dfaCacheKey(string $pattern, string $targetKey, SolverOptions $options, string $engineVersion, string $parserLimits): string
     {
         $parts = [
             $pattern,
             RegexParser::CACHE_VERSION,
             $targetKey,
             $engineVersion,
+            $parserLimits,
             $options->matchMode->value,
             $options->maxNfaStates,
             $options->maxDfaStates,
@@ -1625,7 +1629,7 @@ final class LanguageSolver
 
     private function cacheKey(string $pattern, SolverOptions $options): string
     {
-        return self::dfaCacheKey($pattern, $this->parser->target()->cacheKey(), $options, \PCRE_VERSION);
+        return self::dfaCacheKey($pattern, $this->parser->target()->cacheKey(), $options, \PCRE_VERSION, $this->parser->limitsKey());
     }
 
     /**

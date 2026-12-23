@@ -157,14 +157,16 @@ as `/(.*)(Debug|Info)(.*)/` asked for a million bytes, which it gives. The draws
 around them, and those strings end the search the same way, past the first two draws': `/^[a-z]++c/` asked for 20,000
 bytes or more tries 45 strings, where every draw was given nine times again. Where every draw
 was refused before the bytes ended them, thirty-two more are made wider, a set giving any of the printable characters
-it holds: `[^a]` gives `b` first, which `/^[^a]\B$/` refuses at every draw. Where no most is asked, the strings past
+it holds: `[^a]` gives `b` first, which `/^[^a]\B$/` refuses at every draw. The strings past
 the first two draws, and the draws given with text around them, are also given a number of steps: the engine is
-asked first whether a match starts where the sample does, under your limits, then at every start under a share of
-1,048,576 backtracking steps spread over the starts of the string, past which it gives up on it. A pattern whose
+asked first whether a match starts where the sample does, under the steps that would read 134,217,728 bytes, or
+once for each sample under your limits, then at every start under a share of 1,048,576 backtracking steps spread
+over the starts of the string, past which it gives up on it. A pattern whose
 search may end before that start, failing past `(*COMMIT)`, moving past it after `(*SKIP)`, or tried at the first
-start alone under the `A` modifier, is searched at every start, as `preg_match()` searches it. A pattern the
-engine searches long at every start, where one draw of 480,944 bytes took two seconds to refuse and as long again
-each time it was given with text around it, is refused in about the time its first two draws take. No clock is
+start alone under the `A` modifier, is searched at every start, as `preg_match()` searches it. The bytes the other
+starts of a long string read again are counted too, up to 1,073,741,824 for one sample: past them a string, one of
+the first two draws included, is checked where the sample starts alone, and `/a++c(*F)/` asked for 100,000 bytes or more is refused in a second.
+What is left costs what `preg_match()` itself does on one such string under your `pcre.backtrack_limit`. No clock is
 read, so a seed gives the same answer on every machine:
 
 ```php

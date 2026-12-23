@@ -15,8 +15,8 @@ $path = __DIR__ . '/php74/Parser/Cache/AstSerializer.php';
 $source = (string) file_get_contents($path);
 
 $patches = [
-	"\$value = @unserialize(\$data, ['allowed_classes' => self::NODE_CLASSES]);"
-		=> "\$value = \\PHPRegex\\Parser\\EnumCases::shared(@unserialize(\$data, ['allowed_classes' => array_merge(self::NODE_CLASSES, \\PHPRegex\\Parser\\EnumCases::CLASSES)]));",
+	"\$value = @unserialize(\$payload, ['allowed_classes' => self::NODE_CLASSES]);"
+		=> "\$value = \\PHPRegex\\Parser\\EnumCases::shared(@unserialize(\$payload, ['allowed_classes' => array_merge(self::NODE_CLASSES, \\PHPRegex\\Parser\\EnumCases::CLASSES)]));",
 ];
 
 foreach ($patches as $from => $to) {

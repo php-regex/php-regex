@@ -23,6 +23,7 @@ use PHPRegex\Linter\Rule\UndefinedBackrefRule;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -67,7 +68,7 @@ final class PatternLinterSurfaceTest extends TestCase
         // Oracle: PCRE2 refuses the reference to the group the pattern does
         // not hold, and takes the one it holds.
         $this->assertFalse(@preg_match($regex, ''));
-        $this->assertStringContainsString('reference to non-existent subpattern', error_get_last()['message'] ?? '');
+        $this->assertStringContainsString('reference to non-existent subpattern', (string) EngineProbe::warning($regex));
         $this->assertSame(1, preg_match($defined, 'aabaa'));
 
         $linter = new PatternLinter();

@@ -45,9 +45,10 @@ use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
 
 /**
- * Turns a tree into the string a cache stores, and back: data only, read
- * with unserialize() restricted to the classes a tree is made of, so a
- * stored value that is anything else comes back as nothing.
+ * Turns a tree into the string a cache stores, and back: data only, after
+ * a checksum of it, read with unserialize() restricted to the classes a
+ * tree is made of, so a stored value that is anything else, or that went
+ * wrong since it was written, comes back as nothing.
  *
  * @internal
  */
@@ -89,17 +90,34 @@ final class AstSerializer
         VersionConditionNode::class,
     ];
 
+    /**
+     * The length of the checksum a stored tree opens with: an xxh128 hash,
+     * in hexadecimal.
+     */
+    private const CHECKSUM_LENGTH = 32;
+
     public static function serialize(RegexNode $ast): string
     {
-        return serialize($ast);
+        $payload = serialize($ast);
+
+        return hash('xxh128', $payload).$payload;
     }
 
     public static function unserialize(string $data): ?RegexNode
     {
+        // Data that went wrong on disk or in a pool mostly still reads as
+        // serialized data, a tree missing a property or holding another
+        // value, that every call would then fail on: what does not match
+        // its checksum is a miss.
+        $payload = substr($data, self::CHECKSUM_LENGTH);
+        if (\strlen($data) <= self::CHECKSUM_LENGTH || !hash_equals(hash('xxh128', $payload), substr($data, 0, self::CHECKSUM_LENGTH))) {
+            return null;
+        }
+
         // A class outside the list comes back incomplete, and a node property
         // refuses it: a tree someone altered is a miss, not a failure.
         try {
-            $value = @unserialize($data, ['allowed_classes' => self::NODE_CLASSES]);
+            $value = @unserialize($payload, ['allowed_classes' => self::NODE_CLASSES]);
         } catch (\TypeError) {
             return null;
         }

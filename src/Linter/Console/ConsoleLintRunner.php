@@ -270,7 +270,8 @@ final class ConsoleLintRunner
     /**
      * A run that stops: an error line on the error output on the console,
      * the format's own error document otherwise (the JSON envelope names
-     * the stage).
+     * the stage, a checkstyle error or a GitHub annotation the file the
+     * failure names).
      */
     private function renderFailure(string $format, OutputInterface $output, OutputInterface $errors, LintRunFailureException $failure): void
     {
@@ -282,8 +283,7 @@ final class ConsoleLintRunner
             return;
         }
 
-        $formatter = $this->formatters->get($format);
-        $error = $formatter instanceof JsonFormatter ? $formatter->formatError($failure->getMessage(), $failure->stage) : $formatter->formatError($failure->getMessage());
+        $error = $this->formatters->formatFailure($format, $failure->getMessage(), $failure->stage, $failure->lintedFile);
         $this->writeReport($format, $output, str_ends_with($error, "\n") ? $error : $error."\n");
     }
 

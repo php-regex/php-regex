@@ -257,9 +257,34 @@ final class CheckstyleFormatterTest extends TestCase
 
         $this->assertStringContainsString('<?xml version="1.0" encoding="UTF-8"?>', $output);
         $this->assertStringContainsString('<checkstyle version="4.3">', $output);
-        $this->assertStringContainsString('<file name="php-regex">', $output);
+        $this->assertStringContainsString('<file name=".">', $output);
         $this->assertStringContainsString('Test error message with &lt;tags&gt; &amp; &quot;quotes&quot;', $output);
         $this->assertStringEndsWith("</checkstyle>\n", $output);
+    }
+
+    /**
+     * A failure that names a file is set on it, the run's root otherwise:
+     * a reader that groups the errors by file shows it there.
+     */
+    #[Test]
+    public function test_format_error_sets_the_failure_on_the_file_it_names(): void
+    {
+        $output = $this->formatter->formatError('Path not found: src/Missing.php', 'src/Missing.php');
+
+        $this->assertNotSame('', $output);
+        $document = new \DOMDocument();
+        $this->assertTrue($document->loadXML($output));
+        $files = $document->getElementsByTagName('file');
+        $this->assertSame(1, $files->length);
+        $file = $files->item(0);
+        $this->assertInstanceOf(\DOMElement::class, $file);
+        $this->assertSame('src/Missing.php', $file->getAttribute('name'));
+        $errors = $document->getElementsByTagName('error');
+        $this->assertSame(1, $errors->length);
+        $error = $errors->item(0);
+        $this->assertInstanceOf(\DOMElement::class, $error);
+        $this->assertSame('error', $error->getAttribute('severity'));
+        $this->assertSame('Path not found: src/Missing.php', $error->getAttribute('message'));
     }
 
     #[Test]

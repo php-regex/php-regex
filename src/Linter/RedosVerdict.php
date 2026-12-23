@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter;
 
 use PHPRegex\Linter\Extraction\PregFunctions;
+use PHPRegex\Parser\Engine\IniFlag;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Redos\Confirmation;
 use PHPRegex\Redos\RedosAnalysis;
@@ -106,6 +107,12 @@ final class RedosVerdict
         if ($analysis->isConfirmed() && null === $analysis->replayed) {
             $evidence = $analysis->confirmation?->evidence;
             $details[] = null !== $evidence ? 'confirmed, evidence: '.$evidence : 'confirmed';
+            // A pattern holding "(*SKIP:NAME)" runs under the JIT even where
+            // pcre.jit is off, and may cost nothing without it: said, as
+            // every other pattern runs without it.
+            if (null !== $analysis->confirmation?->jitSetting && IniFlag::isOn($analysis->confirmation->jitSetting)) {
+                $details[] = 'JIT on';
+            }
         }
 
         if (self::replaySkipped($analysis)) {
