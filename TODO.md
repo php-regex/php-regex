@@ -22,6 +22,24 @@ then 2.0.0.
 - **A near miss of an anchored `(*SKIP:NAME)` whose mark no `(*MARK:NAME)`
   set may match under the JIT**: it is checked without it, where the skip
   ends the attempt.
+- **`/a(?:b.*c)?/` is proven safe though its search of every match is
+  quadratic**: `preg_match_all()` takes 44 then 695 ms on 4,000 then 16,000
+  bytes of `ab`. So are `/\w+(?:\(.*\))?/`, `/<!--.*?-->|./s` and the
+  pattern of `Gitignore.php` in Symfony Finder. `SearchCostProver` drops
+  the run of a call that fails where it starts or stops before the end,
+  and still counts the search as read.
+- **`/^(?:(?=b)a*a*x|a*)/` is reported polynomial, and
+  `/(?:(?=\Qb\E)(?:a|a)+$|a*)/` exponential, both proven**: the engine takes
+  0.05 ms on 100,000 `a`, the lookahead never holding there.
+- **The optimizer lists a change it made inside a part it then removed**:
+  `/(?:[0-9]+b){0}c/` becomes `/c/`, and the list says "Wrote [0-9] as \d.".
+- **`regex.lint.quantifier.zero` says `(?:x){0}` can be removed from
+  `/(?=a)(?:x){0}a+/`**, which changes the match before PCRE2 10.50: the
+  optimizer refuses that rewrite for those targets.
+- **`bin/corpus` takes a pull that timed out for a branch gone from the
+  remote**, and moves the checkout to the default branch.
+- **The samples "Pattern 1" and "Pattern 2" of `docs/visitors/README.md`
+  miss two `use` lines**, and stop on an error when copied.
 
 ## Release 2.0.0-RC2
 
