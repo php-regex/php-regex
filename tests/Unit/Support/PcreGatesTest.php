@@ -98,6 +98,42 @@ final class PcreGatesTest extends TestCase
         }
     }
 
+    /**
+     * PHP turns its JIT off for the rest of the process where the JIT has no
+     * room for a pattern, and pcre.jit still reads "1": the tests that run
+     * after one that compiled such a pattern would read the interpreter's
+     * answers for the JIT's.
+     */
+    #[Test]
+    #[DataProvider('provideGatesOfTheJit')]
+    public function test_the_jit_runs_again_after_a_pattern_it_has_no_room_for(string $gate): void
+    {
+        // The interpreter gives up on this one, under PHP's default limits.
+        $read = static fn (string $moment): array => [@preg_match('/(?#'.$gate.' '.$moment.')^(?:(a)|b)*c/', str_repeat('a', 60_000)), preg_last_error()];
+        $interpreter = [@preg_match('/(*NO_JIT)^(?:(a)|b)*c/', str_repeat('a', 60_000)), preg_last_error()];
+        $this->assertSame([false, \PREG_RECURSION_LIMIT_ERROR], $interpreter);
+
+        // Its frame is over the limit of the JIT of PCRE2 10.44 and earlier.
+        @preg_match('/(?#'.$gate.')'.str_repeat('(a)', 5_000).'/', 'a');
+
+        if ('requiresJit' === $gate) {
+            $this->requiresJit('What the JIT answers');
+        }
+
+        $runs = 'requiresJit' === $gate || self::runsTheJit();
+
+        $this->assertSame($runs ? [0, \PREG_NO_ERROR] : $interpreter, $read('after'));
+    }
+
+    /**
+     * @return iterable<string, array{gate: string}>
+     */
+    public static function provideGatesOfTheJit(): iterable
+    {
+        yield 'the gate that skips' => ['gate' => 'requiresJit'];
+        yield 'the one that answers' => ['gate' => 'runsTheJit'];
+    }
+
     #[Test]
     #[DataProvider('provideRefusedPatterns')]
     public function test_a_pattern_the_engine_refuses_skips_with_the_verbatim_probe_message(string $pattern): void
