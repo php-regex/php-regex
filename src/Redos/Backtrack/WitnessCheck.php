@@ -58,6 +58,12 @@ final class WitnessCheck
     private const ARRIVED = 'arrived';
 
     /**
+     * A verb no PCRE2 knows: refused wherever it is written, but between
+     * "\Q" and "\E", where it is four characters (arrives()).
+     */
+    private const UNKNOWN_VERB = '(*X)';
+
+    /**
      * The match limit the search on an exponential witness must exhaust
      * within the pumps given, and how many times as many steps it must take
      * a few pumps later: a cost that at least doubles with each pump takes
@@ -229,10 +235,11 @@ final class WitnessCheck
      * whatever byte it ends at: no arrival. An attempt that exhausts the
      * limits PHP sets by default is no arrival either: PHP gives up on it,
      * and whatever way it would take past them, it never gets there. Null
-     * when the engine cannot be asked: the pattern quotes with "\Q", where
-     * the group could be read as characters, sets that mark itself, stands
-     * between a delimiter the group holds with every other one in its
-     * body, or no longer compiles.
+     * when the engine cannot be asked: the pattern sets that mark itself,
+     * stands between a delimiter the group holds with every other one in
+     * its body, or no longer compiles. An item between "\Q" and "\E" has
+     * the group between two quotes: "\Qab\E" is asked as "\Qa\E", the
+     * group, then "\Qb\E".
      *
      * The retry after an empty match is asked as that retry, which refuses
      * an empty match where it starts. Where the head ends at that start,
@@ -247,7 +254,7 @@ final class WitnessCheck
     public function arrives(string $head, array $rest, int $offset, int $item, bool $unicode, bool $retried): ?bool
     {
         $pinned = $retried ? $this->retried : $this->pinned;
-        $parts = null === $pinned || str_contains($pinned, '\Q') || str_contains($pinned, ':'.self::ARRIVED.')') ? null : NoJit::split($pinned);
+        $parts = null === $pinned || str_contains($pinned, ':'.self::ARRIVED.')') ? null : NoJit::split($pinned);
         if (null === $parts) {
             return null;
         }
@@ -272,7 +279,16 @@ final class WitnessCheck
         }
 
         $verbs = ($retried ? self::NOTEMPTY_AT_START : '').NoJit::VERB.self::NO_START_OPT;
-        $probed = $open.substr_replace($body, $group, \strlen($verbs) + $item - $this->moved, 0).$close.$flags;
+        $at = \strlen($verbs) + $item - $this->moved;
+        // Read as characters inside a quote, the group ends it first and
+        // opens it again. The engine says where a quote runs, whatever
+        // "\Q" stands in a comment or after a backslash of its own: it
+        // refuses a verb it does not know anywhere else.
+        if (str_contains($body, '\Q') && null === $this->engine->compile($open.substr_replace($body, self::UNKNOWN_VERB, $at, 0).$close.$flags)) {
+            $group = '\E'.$group.'\Q';
+        }
+
+        $probed = $open.substr_replace($body, $group, $at, 0).$close.$flags;
         $subject = $head.Utf8::encode($rest, $unicode);
         $match = $this->run($probed, $subject, $offset, \PREG_OFFSET_CAPTURE);
         $error = $match?->pcreError;

@@ -117,6 +117,18 @@ final class WitnessCheckTest extends TestCase
         // The lookahead fails on the "!", and the empty branch matches.
         yield 'an empty branch beside a lookahead that fails' => ['pattern' => '/x(?:(?=a*$)(?:a|a)*$|)/', 'head' => 'x', 'rest' => [0x61, 0x61, 0x61, 0x61, 0x21], 'offset' => 0, 'item' => 11, 'asked' => '/(*NO_JIT)(*NO_START_OPT)x(?:(?=a*$)(?(?=\x{61}\x{61}\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$|)/A', 'arrives' => false];
         yield 'an empty branch beside a lookahead that holds' => ['pattern' => '/x(?:(?=a*$)(?:a|a)*$|)/', 'head' => 'x', 'rest' => [0x61, 0x61, 0x61, 0x61], 'offset' => 0, 'item' => 11, 'asked' => '/(*NO_JIT)(*NO_START_OPT)x(?:(?=a*$)(?(?=\x{61}\x{61}\x{61}\x{61}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$|)/A', 'arrives' => true];
+        // Written inside a quote, the group would be read as characters:
+        // "\E" ends the quote before it, and "\Q" opens it again after.
+        yield 'an item after a quote' => ['pattern' => '/(?<=\Qx\E)(?:a|a)*$/', 'head' => 'x', 'rest' => [0x61, 0x61, 0x21], 'offset' => 1, 'item' => 10, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?<=\Qx\E)(?(?=\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$/A', 'arrives' => true];
+        yield 'an item before a quote left open' => ['pattern' => '/(?<=x)a*\Qa$/', 'head' => 'x', 'rest' => [0x61, 0x61, 0x21], 'offset' => 1, 'item' => 6, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?<=x)(?(?=\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))a*\Qa$/A', 'arrives' => true];
+        yield 'the first character of a quote' => ['pattern' => '/(?<=x)\Qa.\E+$/', 'head' => 'x', 'rest' => [0x61, 0x2E, 0x21], 'offset' => 1, 'item' => 8, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?<=x)\Q\E(?(?=\x{61}\x{2e}\x{21}\z)(*MARK:arrived)(*ACCEPT))\Qa.\E+$/A', 'arrives' => true];
+        yield 'the last character of a quote, repeated' => ['pattern' => '/(?<=x)\Qa.\E+$/', 'head' => 'xa', 'rest' => [0x2E, 0x2E, 0x21], 'offset' => 1, 'item' => 9, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?<=x)\Qa\E(?(?=\x{2e}\x{2e}\x{21}\z)(*MARK:arrived)(*ACCEPT))\Q.\E+$/A', 'arrives' => true];
+        yield 'a character of a quote left open' => ['pattern' => '/(?<=x)\Qa./', 'head' => 'xa', 'rest' => [0x2E, 0x21], 'offset' => 1, 'item' => 9, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?<=x)\Qa\E(?(?=\x{2e}\x{21}\z)(*MARK:arrived)(*ACCEPT))\Q./A', 'arrives' => true];
+        // Neither a backslash that is escaped nor a comment opens a quote.
+        yield 'an item after an escaped backslash and a "Q"' => ['pattern' => '/(?<=\\\\Q)(?:a|a)*$/', 'head' => '\\Q', 'rest' => [0x61, 0x61, 0x21], 'offset' => 2, 'item' => 8, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?<=\\\\Q)(?(?=\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$/A', 'arrives' => true];
+        yield 'an item after a comment that holds "\Q"' => ['pattern' => '/(?#\Q)(?<=x)(?:a|a)*$/', 'head' => 'x', 'rest' => [0x61, 0x61, 0x21], 'offset' => 1, 'item' => 12, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?#\Q)(?<=x)(?(?=\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$/A', 'arrives' => true];
+        // The lookahead asks for a quoted "b" the subject does not hold.
+        yield 'an empty branch beside a quoted lookahead that fails' => ['pattern' => '/x(?:(?=\Qb\E)(?:a|a)*$|)/', 'head' => 'x', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 14, 'asked' => '/(*NO_JIT)(*NO_START_OPT)x(?:(?=\Qb\E)(?(?=\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$|)/A', 'arrives' => false];
     }
 
     /**

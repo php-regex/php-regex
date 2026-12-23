@@ -1079,6 +1079,15 @@ CHANGELOG
    `"a" . "\n\n" x n . "!"`, which it gives up on from 9 pumps without
    the JIT, and
    `/(?<=!)(?:[^b]|a){0,}b?x(?:y)?+(?!z)/u` on `"!" . "aa" x n . "xz"`.
+ * An exponential witness of a pattern that quotes with `\Q` is asked
+   whether its attempt gets to the loop too, the group that ends the match
+   there written between two quotes; the engine was not asked, and the
+   witness stood. `/(?:(?=\Qb\E)(?:a|a)+$|a*)/` was exponential (proven)
+   on `"aa" x n . "!"`, whose lookahead asks for a `b` the run does not
+   hold (5 steps on 16 or 32 `aa` and a `!`): it is left to the
+   heuristics, as `/(?:(?=b)(?:a|a)+$|a*)/` was.
+   `/(?:(?=\Qa\E)(?:a|a)+$|a*)/` stays exponential (258 then 16,386 steps
+   on 3 then 6 `aa` and a `!`).
  * The confirmed replay tries each witness once more at 5,000 bytes or just
    past, where PCRE2 stops looking for the code unit an anchored pattern
    requires.

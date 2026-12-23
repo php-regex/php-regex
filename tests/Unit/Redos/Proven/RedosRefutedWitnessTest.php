@@ -139,8 +139,8 @@ final class RedosRefutedWitnessTest extends TestCase
         // The engine is asked whether the attempt gets to the loop on the
         // witness, written as code points under "u".
         yield 'a lookbehind of a letter past ASCII' => ['pattern' => '/(?<=é)(?:é|é)*$/u', 'witness' => '"\u{E9}" . "\u{E9}\u{E9}" x n . "!"', 'lead' => 'é', 'unit' => 'éé', 'tail' => '!'];
-        // Nothing can be written inside a quote without being read as
-        // characters: the engine is not asked.
+        // The engine is asked with the group between two quotes: written
+        // inside one, it would be read as characters.
         yield 'a lookbehind before a loop of quoted letters' => ['pattern' => '/(?<=!)(?:\Qa\E|\Qa\E)*$/', 'witness' => '"!" . "aa" x n . "!"', 'lead' => '!', 'unit' => 'aa', 'tail' => '!'];
         // The brace of "\x{61}" would close the pattern: the engine is asked
         // with the pattern between a delimiter its body does not hold.
@@ -276,6 +276,14 @@ final class RedosRefutedWitnessTest extends TestCase
         // it writes before the loop does not hold.
         yield 'a lookbehind in a branch beside a run of the same letters, between colons' => ['pattern' => ':((?<=!!)(\w|a)+$|a*):m', 'subjects' => [['', 'aa', '!'], ['!!', 'aa', '!']]];
         yield 'a lookbehind in a branch beside a run of the same letters, between closing braces' => ['pattern' => '}(?:(?<=!!)(?:\w|a)+$|a*)}m', 'subjects' => [['', 'aa', '!'], ['!!', 'aa', '!']]];
+        // Quoted text is what it reads as: the engine is asked with the group
+        // outside the quotes, wherever they stand and where the last one is
+        // left open.
+        yield 'a quoted lookbehind in a branch beside a run of the same letters' => ['pattern' => '/(?:(?<=\Q!!\E)(?:\w|a)+$|a*)/m', 'subjects' => [['', 'aa', '!'], ['!!', 'aa', '!']]];
+        yield 'a lookahead of a letter no run holds' => ['pattern' => '/(?:(?=b)(?:a|a)+$|a*)/', 'subjects' => [['', 'aa', '!'], ['b', 'aa', '!'], ['', 'aa', 'b']]];
+        yield 'a quoted lookahead of a letter no run holds' => ['pattern' => '/(?:(?=\Qb\E)(?:a|a)+$|a*)/', 'subjects' => [['', 'aa', '!'], ['b', 'aa', '!'], ['', 'aa', 'b']]];
+        yield 'a lookahead of a letter no run holds, before quoted letters' => ['pattern' => '/(?:(?=b)(?:\Qa\E|\Qa\E)+$|a*)/', 'subjects' => [['', 'aa', '!'], ['b', 'aa', '!'], ['', 'aa', 'b']]];
+        yield 'a lookahead of a letter no run holds, a quote left open at the end' => ['pattern' => '/(?:(?=b)(?:a|a)+$|a*)\Q/', 'subjects' => [['', 'aa', '!'], ['b', 'aa', '!'], ['', 'aa', 'b']]];
     }
 
     /**
@@ -377,6 +385,8 @@ final class RedosRefutedWitnessTest extends TestCase
 
         yield 'a word boundary under an optional group' => ['pattern' => '/(?:\b(?:a|a)*$)?/', 'complexity' => RedosComplexity::Exponential, 'witness' => '"aa" x n . "!"', 'lead' => '', 'unit' => 'aa', 'tail' => '!', 'growth' => $doubling];
         yield 'a lookbehind of the letter before it, under an optional group' => ['pattern' => '/x(?:(?<=x)(?:a|a)*$)?/', 'complexity' => RedosComplexity::Exponential, 'witness' => '"x" . "aa" x n . "!"', 'lead' => 'x', 'unit' => 'aa', 'tail' => '!', 'growth' => $doubling];
+        yield 'a quoted lookahead of the letter the run holds' => ['pattern' => '/(?:(?=\Qa\E)(?:a|a)+$|a*)/', 'complexity' => RedosComplexity::Exponential, 'witness' => '"aa" x n . "!"', 'lead' => '', 'unit' => 'aa', 'tail' => '!', 'growth' => $doubling];
+        yield 'a lookahead of the letter the run holds, before quoted letters' => ['pattern' => '/(?:(?=a)(?:\Qa\E|\Qa\E)+$|a*)/', 'complexity' => RedosComplexity::Exponential, 'witness' => '"aa" x n . "!"', 'lead' => '', 'unit' => 'aa', 'tail' => '!', 'growth' => $doubling];
         yield 'two runs after a word boundary, under an optional group' => ['pattern' => '/(?:\ba*a*!)?/', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"a" x n', 'lead' => '', 'unit' => 'a', 'tail' => '', 'growth' => $squaring];
         yield 'two runs after a lookbehind of the letter before them, under an optional group' => ['pattern' => '/x(?:(?<=x)a+a+$)?/', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"x" . "a" x n . "!"', 'lead' => 'x', 'unit' => 'a', 'tail' => '!', 'growth' => $squaring];
     }
