@@ -25,7 +25,6 @@ use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
-use PHPRegex\Parser\Syntax\Delimiters;
 
 /**
  * A pattern with each class the target's release reads otherwise than the
@@ -157,13 +156,14 @@ final class ClassesOfTheTarget
         // The whitespace PHP skips holds no delimiter: the first one found
         // opens the body, whose positions these are.
         $body = $tree->source ?? '';
-        $modifiers = substr($regex, (int) strpos($regex, $tree->delimiter) + \strlen($body) + 2);
+        $closesAt = (int) strpos($regex, $tree->delimiter) + \strlen($body) + 1;
+        $closing = $regex[$closesAt];
+        $modifiers = substr($regex, $closesAt + 1);
         krsort($texts);
         foreach ($texts as $start => [$end, $text]) {
             $body = substr_replace($body, $text, $start, $end - $start);
         }
 
-        $closing = Delimiters::closing($tree->delimiter);
         if (false === strpbrk(implode('', array_column($texts, 1)), $tree->delimiter.$closing)) {
             return $tree->delimiter.$body.$closing.$modifiers;
         }
