@@ -151,7 +151,7 @@ final class RailroadSvgRenderer extends AbstractNodeVisitor
             $startY = $y + (int) floor(($node['height'] - RailroadLayoutVisitor::LINE_HEIGHT * \count($labelLines)) / 2);
             foreach ($labelLines as $index => $line) {
                 $svg[] = \sprintf(
-                    '<text class="label" x="%d" y="%d">%s</text>',
+                    '<text class="label" xml:space="preserve" x="%d" y="%d">%s</text>',
                     $centerX,
                     $startY + ($index * RailroadLayoutVisitor::LINE_HEIGHT) + (int) floor(RailroadLayoutVisitor::LINE_HEIGHT / 2),
                     self::escapeText($line),

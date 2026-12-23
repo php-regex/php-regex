@@ -480,7 +480,7 @@ final class RailroadLayoutVisitor extends AbstractNodeVisitor
     #[\Override]
     public function visitCallout(CalloutNode $node): array
     {
-        return $this->createNodeLayout('Callout '.Callout::spell($node), 'node');
+        return $this->createNodeLayout('Callout '.Callout::spell($node), 'node', true);
     }
 
     /**

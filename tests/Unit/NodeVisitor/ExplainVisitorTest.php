@@ -15,7 +15,10 @@ namespace PHPRegex\Tests\Unit\NodeVisitor;
 
 use PHPRegex\Explain\HtmlExplainer;
 use PHPRegex\Explain\TextExplainer;
+use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Toolkit\Regex;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -144,6 +147,68 @@ final class ExplainVisitorTest extends TestCase
         // Inside group 1, a call to group 2 is no recursion.
         $this->assertStringContainsString('Subroutine Call: calls group 2', (string) $this->regex->parse('/(a(?2))(b)/')->accept(new TextExplainer()));
         $this->assertStringContainsString('Subroutine Call: recurses to the entire pattern', (string) $this->regex->parse('/a(?R)?/')->accept(new TextExplainer()));
+    }
+
+    /**
+     * A part of a pattern explained on its own says what is certain from
+     * that part: a call to a group around it recurses. A number counts the
+     * groups from the start of the pattern: read from a later part, it says
+     * no more than which group is called.
+     */
+    #[Test]
+    #[DataProvider('provideCallsInAPart')]
+    public function test_a_call_in_a_part_explained_on_its_own_recurses_where_the_part_shows_it(string $pattern, ?int $part, string $whole, string $alone): void
+    {
+        $this->assertNotFalse(@preg_match($pattern, ''));
+        $tree = $this->regex->parse($pattern);
+        $node = $tree->pattern;
+        if (null !== $part) {
+            $this->assertInstanceOf(SequenceNode::class, $node);
+            $node = $node->children[$part];
+        }
+
+        $this->assertStringContainsString('Subroutine Call: '.$whole, (string) $tree->accept(new TextExplainer()));
+        $this->assertStringContainsString('Subroutine Call: '.$alone, (string) $node->accept(new TextExplainer()));
+        $this->assertStringContainsString('('.$alone.')', (string) $node->accept(new HtmlExplainer()));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, part: int|null, whole: string, alone: string}>
+     */
+    public static function provideCallsInAPart(): iterable
+    {
+        yield 'by number' => ['pattern' => '/(a(?1)?b)/', 'part' => null, 'whole' => 'recurses to group 1', 'alone' => 'recurses to group 1'];
+        yield 'by number, past the group' => ['pattern' => '/(a)(?1)/', 'part' => null, 'whole' => 'calls group 1', 'alone' => 'calls group 1'];
+        yield 'by a relative number' => ['pattern' => '/(x(a(?-1)?b))/', 'part' => null, 'whole' => 'recurses to the group 1 back from here', 'alone' => 'recurses to the group 1 back from here'];
+        yield 'by name' => ['pattern' => '/(?<n>a(?&n)?b)/', 'part' => null, 'whole' => 'recurses to group n', 'alone' => 'recurses to group n'];
+        yield 'to the whole pattern' => ['pattern' => '/x(a(?R)?b)/', 'part' => 1, 'whole' => 'recurses to the entire pattern', 'alone' => 'recurses to the entire pattern'];
+
+        // The part that opens the pattern counts its groups as the pattern
+        // does.
+        yield 'by number, in the first part' => ['pattern' => '/(a(?1)?b)x/', 'part' => 0, 'whole' => 'recurses to group 1', 'alone' => 'recurses to group 1'];
+        yield 'by name, in a later part' => ['pattern' => '/(x)(?<n>a(?&n)?b)/', 'part' => 1, 'whole' => 'recurses to group n', 'alone' => 'recurses to group n'];
+        yield 'by a relative number, in a later part' => ['pattern' => '/(x)(a(?-1)?b)/', 'part' => 1, 'whole' => 'recurses to the group 1 back from here', 'alone' => 'recurses to the group 1 back from here'];
+
+        // Group 1 is "(x)" here, the first group the part holds being the
+        // second of the pattern: "xaxb" matches and "xaabb" does not.
+        yield 'by number, to a group before the part' => ['pattern' => '/(x)(a(?1)?b)/', 'part' => 1, 'whole' => 'calls group 1', 'alone' => 'calls group 1'];
+        yield 'by number, in a later part' => ['pattern' => '/(x)(a(?2)?b)/', 'part' => 1, 'whole' => 'recurses to group 2', 'alone' => 'calls group 2'];
+        yield 'by name, to a group before the part' => ['pattern' => '/(?<n>x)(a(?&n)?b)/', 'part' => 1, 'whole' => 'calls group n', 'alone' => 'calls group n'];
+        yield 'by a relative number, to a group before the part' => ['pattern' => '/(x)(a(?-2)?b)/', 'part' => 1, 'whole' => 'calls the group 2 back from here', 'alone' => 'calls the group 2 back from here'];
+    }
+
+    /**
+     * A call the group around it is explained without: what stands around
+     * is not known, and the call calls the group all the same.
+     */
+    #[Test]
+    public function test_a_call_explained_without_the_group_it_stands_in_calls_it(): void
+    {
+        $group = $this->regex->parse('/(?<n>a(?&n)?b)/')->pattern;
+        $this->assertInstanceOf(GroupNode::class, $group);
+
+        $this->assertStringContainsString('Subroutine Call: recurses to group n', (string) $group->accept(new TextExplainer()));
+        $this->assertStringContainsString('Subroutine Call: calls group n', (string) $group->child->accept(new TextExplainer()));
     }
 
     #[Test]

@@ -33,15 +33,23 @@ use PHPUnit\Framework\TestCase;
  */
 final class ExplainLayoutTest extends TestCase
 {
+    /**
+     * @param array<string, string|null> $matches what PHP matches in subjects that tell what the call does, null for no match
+     */
     #[Test]
     #[DataProvider('provideWrittenConstructs')]
-    public function test_the_html_shows_a_construct_as_written_beside_its_meaning(string $pattern, string $item): void
+    public function test_the_html_shows_a_construct_as_written_beside_its_meaning(string $pattern, string $item, array $matches = []): void
     {
+        foreach ($matches as $subject => $expected) {
+            preg_match($pattern, $subject, $match);
+            $this->assertSame($expected, $match[0] ?? null, 'Oracle: what the pattern matches in "'.$subject.'".');
+        }
+
         $this->assertStringContainsString($item, (string) RegexParser::create()->parse($pattern)->accept(new HtmlExplainer()));
     }
 
     /**
-     * @return iterable<string, array{pattern: string, item: string}>
+     * @return iterable<string, array{pattern: string, item: string, matches?: array<string, string|null>}>
      */
     public static function provideWrittenConstructs(): iterable
     {
@@ -55,13 +63,13 @@ final class ExplainLayoutTest extends TestCase
         yield 'a backreference' => ['pattern' => '/(a)\1/', 'item' => 'Backreference: <strong>\1</strong> (whatever the capturing group &quot;1&quot; matched)'];
         yield 'a named backreference' => ['pattern' => '/(?<n>a)\k<n>/', 'item' => 'Backreference: <strong>\k&lt;n&gt;</strong> (whatever the capturing group &quot;n&quot; matched)'];
         yield 'a relative backreference' => ['pattern' => '/(a)\g{-1}/', 'item' => 'Backreference: <strong>\g{-1}</strong> (whatever the capturing group 1 back from here matched)'];
-        yield 'a call to a group' => ['pattern' => '/(a)(?1)/', 'item' => 'Subroutine Call: <strong>(?1)</strong> (calls group 1)'];
-        yield 'a relative call' => ['pattern' => '/(a)(?-1)/', 'item' => 'Subroutine Call: <strong>(?-1)</strong> (calls the group 1 back from here)'];
-        yield 'a recursive call' => ['pattern' => '/(a(?1)?b)/', 'item' => 'Subroutine Call: <strong>(?1)</strong> (recurses to group 1)'];
-        yield 'a call to the pattern' => ['pattern' => '/a(?R)?/', 'item' => 'Subroutine Call: <strong>(?R)</strong> (recurses to the entire pattern)'];
-        yield 'a call by name' => ['pattern' => '/(?<n>a)(?&n)/', 'item' => 'Subroutine Call: <strong>(?&amp;n)</strong> (calls group n)'];
-        yield 'a call by name, Python style' => ['pattern' => '/(?<n>a)(?P>n)/', 'item' => 'Subroutine Call: <strong>(?P&gt;n)</strong>'];
-        yield 'a call in Oniguruma style' => ['pattern' => '/(a)\g<1>/', 'item' => 'Subroutine Call: <strong>\g&lt;1&gt;</strong> (calls group 1)'];
+        yield 'a call to a group' => ['pattern' => '/(a)(?1)/', 'item' => 'Subroutine Call: <strong>(?1)</strong> (calls group 1)', 'matches' => ['aa' => 'aa', 'aaa' => 'aa', 'a' => null]];
+        yield 'a relative call' => ['pattern' => '/(a)(?-1)/', 'item' => 'Subroutine Call: <strong>(?-1)</strong> (calls the group 1 back from here)', 'matches' => ['aa' => 'aa', 'aaa' => 'aa', 'a' => null]];
+        yield 'a recursive call' => ['pattern' => '/(a(?1)?b)/', 'item' => 'Subroutine Call: <strong>(?1)</strong> (recurses to group 1)', 'matches' => ['aabb' => 'aabb', 'aab' => 'ab']];
+        yield 'a call to the pattern' => ['pattern' => '/a(?R)?/', 'item' => 'Subroutine Call: <strong>(?R)</strong> (recurses to the entire pattern)', 'matches' => ['aaa' => 'aaa', 'b' => null]];
+        yield 'a call by name' => ['pattern' => '/(?<n>a)(?&n)/', 'item' => 'Subroutine Call: <strong>(?&amp;n)</strong> (calls group n)', 'matches' => ['aa' => 'aa', 'aaa' => 'aa', 'a' => null]];
+        yield 'a call by name, Python style' => ['pattern' => '/(?<n>a)(?P>n)/', 'item' => 'Subroutine Call: <strong>(?P&gt;n)</strong>', 'matches' => ['aa' => 'aa', 'aaa' => 'aa', 'a' => null]];
+        yield 'a call in Oniguruma style' => ['pattern' => '/(a)\g<1>/', 'item' => 'Subroutine Call: <strong>\g&lt;1&gt;</strong> (calls group 1)', 'matches' => ['aa' => 'aa', 'aaa' => 'aa', 'a' => null]];
         yield 'a callout with a number' => ['pattern' => '/(?C12)a/', 'item' => 'Callout: <strong>(?C12)</strong> (a callout with argument 12, which PHP passes over: it sets no callout function)'];
         yield 'a named character' => ['pattern' => '/\N{U+41}/u', 'item' => '<strong>\N{U+41}</strong> (Unicode named character: U+41)'];
         yield 'a dot' => ['pattern' => '/./', 'item' => 'Wildcard: <strong>.</strong> (any character but a newline (\n))'];

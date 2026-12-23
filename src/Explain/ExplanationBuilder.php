@@ -77,20 +77,31 @@ final class ExplanationBuilder extends AbstractNodeVisitor
     private int $groupDepth = 0;
 
     /**
-     * The groups of the pattern, which tell the group a call runs.
+     * The groups of the pattern, or of the part of it explained on its own,
+     * which tell the group a call runs.
      */
     private GroupIndex $groups;
 
     /**
-     * @param PcreTarget|null $target the engine the pattern is judged for: what
-     *                                moved across releases or locales is worded
-     *                                as it reads it; without one, the wording
-     *                                names what the reading depends on
+     * Whether the groups are counted from the start of the pattern, as the
+     * number of a call is.
      */
-    public function __construct(private readonly ?PcreTarget $target = null)
+    private bool $countedFromTheStart;
+
+    /**
+     * @param NodeInterface   $explained the pattern explained, or a part of it
+     * @param PcreTarget|null $target    the engine the pattern is judged for: what
+     *                                   moved across releases or locales is worded
+     *                                   as it reads it; without one, the wording
+     *                                   names what the reading depends on
+     */
+    public function __construct(NodeInterface $explained, private readonly ?PcreTarget $target = null)
     {
         $this->settings = new MatchSettings();
-        $this->groups = GroupIndex::empty();
+        $this->groups = GroupIndex::of($explained instanceof RegexNode ? $explained->pattern : $explained);
+        // Before a part that starts further, groups may open that it does
+        // not show.
+        $this->countedFromTheStart = $explained instanceof RegexNode || 0 === $explained->getStartPosition();
     }
 
     #[\Override]
@@ -98,7 +109,6 @@ final class ExplanationBuilder extends AbstractNodeVisitor
     {
         $this->settings = MatchSettings::of($node);
         $this->groupDepth = 0;
-        $this->groups = GroupIndex::of($node->pattern);
         $heading = 'Regex matches'.('' !== $node->flags ? ' (with flags: '.$node->flags.')' : '');
 
         return new Explanation(ExplanationKind::Pattern, $heading, children: [$node->pattern->accept($this)]);
@@ -413,12 +423,19 @@ final class ExplanationBuilder extends AbstractNodeVisitor
 
     /**
      * Whether a call stands inside the group it calls, the whole pattern
-     * included, which then runs inside itself.
+     * included, which then runs inside itself. False where the part
+     * explained does not tell: the group around it is not in the part, or
+     * the call counts groups from the start of the pattern and the part
+     * starts further.
      */
     private function recurses(SubroutineNode $node): bool
     {
         if (\in_array($node->reference, ['R', '0'], true)) {
             return true;
+        }
+
+        if (!$this->countedFromTheStart && Ascii::isDigit($node->reference)) {
+            return false;
         }
 
         $at = $node->getStartPosition();

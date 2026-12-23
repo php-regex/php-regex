@@ -39,6 +39,7 @@ final class RailroadLabelWrapTest extends TestCase
     #[DataProvider('provideLabels')]
     public function test_a_long_label_is_wrapped_between_characters(string $pattern, string $text, int $lineCount, int $columns): void
     {
+        $this->assertNotFalse(@preg_match($pattern, ''), 'Oracle: PCRE2 compiles the pattern.');
         [$document, $lines] = $this->render($pattern);
 
         $this->assertStringNotContainsString("\u{FFFD}", implode('', $lines));
@@ -68,17 +69,22 @@ final class RailroadLabelWrapTest extends TestCase
         yield 'letters of two bytes after one of one' => ['pattern' => '/a'.str_repeat('é', 20).'/u', 'text' => 'a'.str_repeat('é', 20), 'lineCount' => 1, 'columns' => 21];
         yield 'full-width characters of three bytes' => ['pattern' => '/'.str_repeat('日', 15).'/u', 'text' => str_repeat('日', 15), 'lineCount' => 2, 'columns' => 28];
         yield 'letters past the line in a run' => ['pattern' => '/'.str_repeat('é', 30).'x/u', 'text' => str_repeat('é', 30).'x', 'lineCount' => 2, 'columns' => 28];
-        yield 'letters past the line in a word' => ['pattern' => '/(?C"'.str_repeat('é', 30).'")/', 'text' => 'Callout(?C"'.str_repeat('é', 30).'")', 'lineCount' => 3, 'columns' => 28];
+        yield 'letters past the line in a word' => ['pattern' => '/(*MARK:'.str_repeat('é', 30).')/', 'text' => 'PCREVerb(*MARK:'.str_repeat('é', 30).')', 'lineCount' => 3, 'columns' => 28];
+        yield 'letters past the line in a callout' => ['pattern' => '/(?C"'.str_repeat('é', 30).'")/', 'text' => 'Callout (?C"'.str_repeat('é', 30).'")', 'lineCount' => 2, 'columns' => 28];
+        // The spaces of the argument are its own: PCRE2 gives them to the
+        // callout function.
+        yield 'spaces in a callout past the line' => ['pattern' => '/(?C"a  '.str_repeat('""', 6).'b")/', 'text' => 'Callout (?C"a  '.str_repeat('""', 6).'b")', 'lineCount' => 2, 'columns' => 28];
+        yield 'spaces where the line ends in a callout' => ['pattern' => '/(?C"'.str_repeat('a', 14).'    b")/', 'text' => 'Callout (?C"'.str_repeat('a', 14).'    b")', 'lineCount' => 2, 'columns' => 28];
     }
 
     /**
-     * A label that is no UTF-8, the bytes of a callout without u, is wrapped
-     * by bytes, each one column wide.
+     * A label that is no UTF-8, the bytes of a mark without u, is wrapped by
+     * bytes, each one column wide.
      */
     #[Test]
     public function test_a_label_of_bytes_is_wrapped_by_bytes(): void
     {
-        [$document, $lines] = $this->render('/(?C"'.str_repeat("\xE9", 30).'")/');
+        [$document, $lines] = $this->render('/(*MARK:'.str_repeat("\xE9", 30).')/');
 
         $this->assertCount(3, $lines);
         $node = $document->getElementsByTagName('rect')->item(1);
@@ -99,6 +105,8 @@ final class RailroadLabelWrapTest extends TestCase
         $lines = [];
         foreach ($document->getElementsByTagName('text') as $element) {
             if ('label' === $element->getAttribute('class')) {
+                // Without it, a viewer draws a run of spaces as one.
+                $this->assertSame('preserve', $element->getAttribute('xml:space'));
                 $lines[] = $element->textContent;
             }
         }
