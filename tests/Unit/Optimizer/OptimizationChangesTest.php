@@ -62,6 +62,13 @@ final class OptimizationChangesTest extends TestCase
         yield 'a short quantifier' => ['pattern' => '/a{0,}b{1,}c{0,1}/', 'options' => [], 'optimized' => '/a*b+c?/', 'changes' => [Rewriter::SHORT_QUANTIFIER]];
         yield 'a count of one' => ['pattern' => '/ab{1}c/', 'options' => [], 'optimized' => '/abc/', 'changes' => [Rewriter::COUNT_OF_ONE]];
         yield 'a repeat of zero' => ['pattern' => '/ab{0}c/', 'options' => [], 'optimized' => '/ac/', 'changes' => [Rewriter::REPEAT_OF_ZERO]];
+        // What stood in an item that goes was not rewritten: nothing of it is left.
+        yield 'a repeat of zero over a class' => ['pattern' => '/(?:[0-9]+b){0}c/', 'options' => [], 'optimized' => '/c/', 'changes' => [Rewriter::REPEAT_OF_ZERO]];
+        yield 'a repeat of zero over a repeat to make possessive' => ['pattern' => '/(?:a+b){0}c/', 'options' => ['possessive' => true], 'optimized' => '/c/', 'changes' => [Rewriter::REPEAT_OF_ZERO]];
+        yield 'a repeat of zero in one' => ['pattern' => '/(?:x{0}[0-9]){0,0}c/', 'options' => [], 'optimized' => '/c/', 'changes' => [Rewriter::REPEAT_OF_ZERO]];
+        yield 'a repeat of zero beside digits' => ['pattern' => '/(?:[cba]){0}[0-9]/', 'options' => [], 'optimized' => '/\d/', 'changes' => [Rewriter::REPEAT_OF_ZERO, Rewriter::DIGITS]];
+        // A group that stays is rewritten, repeated zero times or not.
+        yield 'a repeat of zero that numbers a group' => ['pattern' => '/([0-9]){0}c/', 'options' => [], 'optimized' => '/(\d){0}c/', 'changes' => [Rewriter::DIGITS]];
         yield 'a possessive quantifier' => ['pattern' => '/a+b/', 'options' => ['possessive' => true], 'optimized' => '/a++b/', 'changes' => [Rewriter::POSSESSIVE]];
         yield 'a flag nothing reads' => ['pattern' => '/ab/sm', 'options' => [], 'optimized' => '/ab/', 'changes' => [Rewriter::UNUSED_FLAG]];
         yield 'several kinds, in order' => ['pattern' => '/(?:[0-9]){1}x|aaaa|a|b/s', 'options' => [], 'optimized' => '/\dx|a{4}|a|b/', 'changes' => [Rewriter::DIGITS, Rewriter::GROUP_REMOVED, Rewriter::COUNT_OF_ONE, Rewriter::RUN_COUNTED, Rewriter::UNUSED_FLAG]];
