@@ -120,6 +120,21 @@ final class LintArgumentParserTest extends TestCase
         }
     }
 
+    /**
+     * The usage line a mistyped option prints names every option the help
+     * lists: --no-twig was missing from it.
+     */
+    #[Test]
+    public function test_the_usage_line_names_every_option_the_help_lists(): void
+    {
+        $usage = LintArgumentParser::options()->usage;
+        foreach (LintArgumentParser::options()->options as $option) {
+            if (!$option->hidden) {
+                $this->assertMatchesRegularExpression('/[\[|]'.preg_quote($option->name, '/').'[\]|= ]/', $usage, $option->name);
+            }
+        }
+    }
+
     #[Test]
     public function test_parse_defaults_to_every_preset(): void
     {

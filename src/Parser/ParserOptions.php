@@ -477,6 +477,11 @@ final class ParserOptions
             throw new InvalidRegexOptionException('The "cache" option cannot be an empty string.', 'cache');
         }
 
+        // No filesystem call takes a path holding a NUL byte.
+        if (str_contains($trimmedPath, "\0")) {
+            throw new InvalidRegexOptionException('The "cache" option cannot hold a NUL byte.', 'cache');
+        }
+
         return new FilesystemCache($trimmedPath);
     }
 }

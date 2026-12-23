@@ -69,6 +69,34 @@ CHANGELOG
  * `regex.lint.quantifier.concatenation` names where the other run stands
    when it is written as the one reported: `/\d*\d*\d*$/` reports
    `"\d*" at offset 0 and "\d*" at offset 3`.
+ * A run with `--jobs` takes about the memory of the same run in one
+   process: the main process read back what the workers found, the
+   constants of each file and the patterns of each call, at four times the
+   memory they took in the workers, and ran out of a memory limit the
+   serial run kept within (the Symfony sources, `--redos`: 236 MB where
+   the serial run takes 132 MB, 117 MB now).
+ * A run whose main process dies in the middle, of a fatal error such as
+   the memory limit or of an `exit`, ends its workers and leaves none of
+   their results in the temp directory (`regex-lint-*` files, several
+   megabytes each on a large project). So does a run stopped by `SIGINT`
+   (Ctrl-C), `SIGTERM` or `SIGHUP`: it ends its workers, then dies of the
+   signal, with the exit status the signal gives, or fails where PHP has no
+   `posix` extension.
+ * A signal handler a PHP script sets before it lints with several workers
+   runs once, in that script, and gets what PHP knows of the signal beside
+   its number: Ctrl-C reached the workers too, and each of them ran it once
+   more.
+ * A worker that dies of a fatal error of PHP, the memory limit for one,
+   stops the run as a run in one process stops on it: `Fatal error:` and
+   PHP's message, with the files the worker was reading, stage `internal`
+   in JSON, where it said only that a worker exited. What PHP displays of
+   it goes to stderr, never into a report on stdout.
+ * A failure of the run is set on the file or directory it names in the
+   checkstyle report (`<file name="missing">`, `.` when it names none,
+   where it was `php-regex`) and in the GitHub annotation
+   (`::error file=missing::...`), in `regex:lint` of Symfony and Laravel.
+ * A path of `regex.json` holding a NUL byte is a path not found on PHP
+   8.6 too, where the run died of an uncaught `ValueError`.
  * The console lint of the Symfony and Laravel bridges says why a quiet run
    failed, as `regex lint -q` does (`Error: 1 invalid patterns.`), and
    keeps under `-q` the error line of a run it stops or of a format it
@@ -1325,3 +1353,8 @@ CHANGELOG
    or a `>` as written, `Path not found: a\<b`, with every release of
    `symfony/console`: before 6.4.44, 7.4.17 and 8.1.5 the backslash was
    dropped.
+ * In confirmed mode, the message of a heuristic ReDoS verdict replayed
+   under the JIT says so, `confirmed, evidence: backtrack_limit, JIT on`:
+   a pattern holding `(*SKIP:NAME)` is, even under `pcre.jit=0`, and
+   `/^(?:\w+\s?)+(*SKIP:n):/`, which exhausts the limit there, takes five
+   steps without it. The message named the limit alone.

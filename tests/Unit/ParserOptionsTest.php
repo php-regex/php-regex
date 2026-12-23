@@ -349,6 +349,18 @@ final class ParserOptionsTest extends TestCase
         ParserOptions::fromArray(['cache' => '']);
     }
 
+    /**
+     * No filesystem call takes a path holding a NUL byte: refused where the
+     * option is read, as an empty one is, not at the first write.
+     */
+    #[Test]
+    public function test_from_array_cache_path_holding_a_nul_byte(): void
+    {
+        $this->expectException(InvalidRegexOptionException::class);
+        $this->expectExceptionMessageIsOrContains('The "cache" option cannot hold a NUL byte.');
+        ParserOptions::fromArray(['cache' => sys_get_temp_dir()."/a\0b"]);
+    }
+
     #[Test]
     public function test_from_array_valid_cache_path(): void
     {

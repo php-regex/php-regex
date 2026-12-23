@@ -229,6 +229,66 @@ final class AstSerializerTest extends TestCase
         $this->assertNull(AstSerializer::unserialize((string) $planted));
     }
 
+    /**
+     * Data that went wrong on disk or in a pool still reads as serialized
+     * data more often than not: a node missing a property, a node of a list
+     * swapped for another object, a letter changed. Each reads as nothing,
+     * where it came back as a tree every call then failed on.
+     */
+    #[Test]
+    #[DataProvider('provideCorruptions')]
+    public function test_a_corrupt_tree_is_rejected(string $search, string $replace): void
+    {
+        $data = AstSerializer::serialize(Regex::create(['cache' => null])->parse('/a|bc/'));
+        $corrupt = str_replace($search, $replace, $data, $count);
+        $this->assertSame(1, $count);
+
+        $this->assertNull(AstSerializer::unserialize($corrupt));
+    }
+
+    /**
+     * @return iterable<string, array{search: string, replace: string}>
+     */
+    public static function provideCorruptions(): iterable
+    {
+        yield 'a node missing a property' => [
+            'search' => 'O:32:"PHPRegex\Parser\Node\LiteralNode":4:{s:13:"startPosition";i:0;s:11:"endPosition";i:1;s:5:"value";s:1:"a";',
+            'replace' => 'O:32:"PHPRegex\Parser\Node\LiteralNode":3:{s:13:"startPosition";i:0;s:11:"endPosition";i:1;',
+        ];
+        yield 'a node of a list swapped for another object' => [
+            'search' => 'O:33:"PHPRegex\Parser\Node\SequenceNode"',
+            'replace' => 'O:8:"stdClass"',
+        ];
+        yield 'a letter changed' => ['search' => 's:1:"b"', 'replace' => 's:1:"x"'];
+        yield 'a position changed' => ['search' => 's:11:"endPosition";i:3;', 'replace' => 's:11:"endPosition";i:9;'];
+    }
+
+    /**
+     * A cache file that went wrong is a miss: the pattern is read again,
+     * every call answers as with no cache, and the file is written anew.
+     */
+    #[Test]
+    public function test_a_corrupt_cache_file_is_read_as_a_miss(): void
+    {
+        $pattern = '/a|bc/';
+        Regex::create(['cache' => new FilesystemCache($this->cacheDir)])->parse($pattern);
+        $file = $this->onlyCacheFile();
+        $written = (string) file_get_contents($file);
+        // A literal without its value: still serialized data.
+        $corrupt = preg_replace('/LiteralNode":4:\{(s:13:"startPosition";i:\d++;s:11:"endPosition";i:\d++;)s:5:"value";s:1:"[a-z]";/', 'LiteralNode":3:{$1', $written, 1, $count);
+        $this->assertSame(1, $count);
+        file_put_contents($file, (string) $corrupt);
+
+        $cold = Regex::create(['cache' => null]);
+        $reader = new FilesystemCache($this->cacheDir);
+        $regex = Regex::create(['cache' => $reader]);
+
+        $this->assertEquals($cold->validate($pattern), $regex->validate($pattern));
+        $this->assertSame($cold->explain($pattern), $regex->explain($pattern));
+        $this->assertSame(['hits' => 0, 'misses' => 1], $reader->getStats());
+        $this->assertSame($written, file_get_contents($file));
+    }
+
     #[Test]
     public function test_a_serialized_object_of_another_class_is_never_built(): void
     {

@@ -157,7 +157,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'while (call && counter): [] where it returned 0, the shape where the counter ended the loop' => [
             'function' => 'past_a_while_and_a_counter',
-            'expected' => self::either("list{'x', 'x'}"),
+            'expected' => self::eitherPastTheLoop("list{'x', 'x'}"),
             'knownPastTheLoop' => false,
             'runs' => [
                 ['arguments' => [''], 'leaves' => []],
@@ -166,7 +166,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'while (!call && counter): the shape where it returned 1, [] where the counter ended the loop' => [
             'function' => 'past_a_negated_while_and_a_counter',
-            'expected' => self::either("list{'x', 'x'}", PsalmRun::readsWhatANegatedCallAssertsInTheConditionOfALoop()),
+            'expected' => self::eitherPastTheLoop("list{'x', 'x'}", PsalmRun::readsWhatANegatedCallAssertsInTheConditionOfALoop()),
             'knownPastTheLoop' => false,
             'runs' => [
                 ['arguments' => ['x'], 'leaves' => ['x', 'x']],
@@ -175,7 +175,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'while (call) left by a break: the shape at the break, [] where it returned 0' => [
             'function' => 'past_a_while_left_by_a_break',
-            'expected' => self::either("list{0: 'a'|'ab', 1: 'a', 2?: 'b'}"),
+            'expected' => self::eitherPastTheLoop("list{0: 'a'|'ab', 1: 'a', 2?: 'b'}"),
             'knownPastTheLoop' => false,
             'runs' => [
                 ['arguments' => ['aab'], 'leaves' => ['ab', 'a', 'b']],
@@ -192,7 +192,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'for (; call && counter;): either' => [
             'function' => 'past_a_for_and_a_counter',
-            'expected' => self::either("list{'x', 'x'}"),
+            'expected' => self::eitherPastTheLoop("list{'x', 'x'}"),
             'knownPastTheLoop' => false,
             'runs' => [
                 ['arguments' => [''], 'leaves' => []],
@@ -257,9 +257,9 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'while (1 === call): the plugin types nothing, and the type is the one of the release' => [
             'function' => 'past_a_while_compared_with_one',
-            // Psalm 7.39 and later read the groups themselves, and keep past
+            // Psalm 7.39 to 7.47 read the groups themselves, and keep past
             // the loop what held in its body, although the call left [].
-            'expected' => PsalmRun::readsTheGroupsOfAPatternItself() ? 'list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}' : 'array<array-key, string>',
+            'expected' => PsalmRun::readsTheGroupsOfAPatternItself() && !PsalmRun::givesPastALoopTheTypeItsConditionWrote() ? 'list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}' : 'array<array-key, string>',
             'knownPastTheLoop' => false,
             'runs' => [
                 ['arguments' => ['ab'], 'leaves' => []],
@@ -373,6 +373,15 @@ final class PsalmPluginLoopConditionTest extends TestCase
             $readInTheBody => PsalmRun::everyKeyOptional($shape),
             default => 'array<array-key, string>',
         };
+    }
+
+    /**
+     * The same past a loop no throw leaves: from 7.48 on, Psalm keeps there
+     * the type of its stub, which holds both, and the plugin adds them to it.
+     */
+    private static function eitherPastTheLoop(string $shape, bool $readInTheBody = false): string
+    {
+        return PsalmRun::givesPastALoopTheTypeItsConditionWrote() ? 'array<array-key, string>' : self::either($shape, $readInTheBody);
     }
 
     /**

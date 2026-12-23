@@ -75,10 +75,11 @@ final class EdgeCaseValidationTest extends TestCase
     #[Test]
     public function test_variable_length_lookbehind_is_rejected_for_older_php_versions(): void
     {
-        $regex = Regex::create(['php_version' => '7.2']);
+        // PHP 7.3, the oldest judged, bundles PCRE2 10.32.
+        $regex = Regex::create(['php_version' => '7.3']);
         $result = $regex->validate('/(?<=a{1,3})/');
 
-        $this->assertFalse($result->isValid, 'Variable-length lookbehind should be rejected before PHP 7.3.');
+        $this->assertFalse($result->isValid, 'Variable-length lookbehind should be rejected before PCRE2 10.43.');
         $this->assertStringContainsString('Variable-length lookbehind', (string) $result->error);
     }
 

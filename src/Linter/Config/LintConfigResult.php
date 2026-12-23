@@ -59,12 +59,14 @@ final class LintConfigResult
     /**
      * @param LintConfig         $config
      * @param array<int, string> $files
-     * @param list<string>       $warnings what the files hold that is ignored, the run going on
+     * @param list<string>       $warnings  what the files hold that is ignored, the run going on
+     * @param string|null        $errorFile the first file the error comes from, as the error names it
      */
     public function __construct(
         public readonly array $config,
         public readonly array $files,
         public readonly ?string $error = null,
         public readonly array $warnings = [],
+        public readonly ?string $errorFile = null,
     ) {}
 }

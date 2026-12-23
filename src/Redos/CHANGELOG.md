@@ -1084,6 +1084,13 @@ CHANGELOG
    requires.
  * `ConfirmationOptions` throws `InvalidRegexOptionException` for a value
    below its floor, as `RedosOptions` does, where it clamped it.
+ * The confirmed replay of a pattern that opens with `(*NO_JIT)` and holds
+   `(*SKIP:NAME)` runs without the JIT, as PHP runs the pattern, and its
+   confirmation reports `jit_setting: false`: it said `true`. A replay of
+   such a skip without the JIT is given 10,000 steps at most, which the
+   confirmation reports: the engine starts an attempt again at each skip
+   that finds no mark and counts each start alone, and
+   `/(*NO_JIT)(?:a|a)+(*SKIP:x)$/` took 40 seconds to give up.
  * The confirmed replay of a pattern holding `(*SKIP:NAME)` runs without
    the JIT when the running PCRE2 is 10.47 to 10.49 and the pattern holds a
    call that returns groups, as `(?R(1))`: the JIT of those releases writes

@@ -55,11 +55,15 @@ use PHPRegex\Cli\ApplicationFactory;
 use PHPRegex\Cli\Output;
 
 // A JSON run that PHP stops with a fatal error prints the error envelope
-// instead of its document, and exits with 1.
+// instead of its document, and exits with 1. The exit is registered in its
+// turn: it ends the shutdown, and comes after the functions the run has
+// registered since, as the one that ends the workers.
 register_shutdown_function(static function (): void {
     $code = Application::reportFatalError();
     if (null !== $code) {
-        exit($code);
+        register_shutdown_function(static function () use ($code): void {
+            exit($code);
+        });
     }
 });
 

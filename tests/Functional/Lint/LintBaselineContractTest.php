@@ -609,7 +609,8 @@ final class LintBaselineContractTest extends TestCase
     /**
      * A baseline the up-front check found writable that then cannot be
      * written (a full disk, a directory gone): the run stops, exit code 2,
-     * the error on stderr and as the envelope, never "Baseline generated".
+     * the error on stderr and as the document of the format, never
+     * "Baseline generated".
      *
      * @param array<string, string> $files
      */
@@ -636,7 +637,19 @@ final class LintBaselineContractTest extends TestCase
                 JsonContract::decodeDocument($stdout),
             );
         } else {
-            $this->assertSame('', $stdout);
+            // The checkstyle document of the error, on the baseline it
+            // names, where the report would have been.
+            $this->assertNotSame('', $stdout);
+            $document = new \DOMDocument();
+            $this->assertTrue($document->loadXML($stdout), $stdout);
+            $errors = $document->getElementsByTagName('error');
+            $this->assertSame(1, $errors->length, $stdout);
+            $error = $errors->item(0);
+            $this->assertInstanceOf(\DOMElement::class, $error);
+            $this->assertSame('Could not write the baseline file: '.$path, $error->getAttribute('message'));
+            $file = $error->parentNode;
+            $this->assertInstanceOf(\DOMElement::class, $file);
+            $this->assertSame($path, $file->getAttribute('name'));
         }
     }
 

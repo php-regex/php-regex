@@ -16,6 +16,7 @@ namespace PHPRegex\Linter\Parallel;
 use PHPRegex\Linter\Exception\LintException;
 use PHPRegex\Linter\LintProgress;
 use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Text\Ascii;
 
 /**
  * Shares the linter's work out between long-lived forked workers.
@@ -33,8 +34,9 @@ use PHPRegex\Parser\Engine\LibraryPcre;
  *
  * The worker holds the items through the fork: only chunk indexes travel.
  * It creates its payload file only when it stops, so a parent killed midway
- * leaves no file behind. A worker ended early is sent SIGTERM, which it holds
- * from just before it creates its payload file to its end: either it dies
+ * leaves no file behind. A worker ended early is sent SIGTERM, and Ctrl-C or a
+ * closed terminal reaches it as it reaches its parent: it holds these signals
+ * from just before it creates its payload file to its end. Either it dies
  * with no file, or its parent reads the name and removes the file.
  *
  * The channels never time out: a parent stalled on its output (a terminal
@@ -59,6 +61,11 @@ final class ForkedWorkerPool
      * days, as long as poll() can wait (its milliseconds fit a C int).
      */
     private const NO_TIMEOUT = 2_000_000;
+
+    /**
+     * The errors of PHP that end a process.
+     */
+    private const FATAL_ERRORS = \E_ERROR | \E_PARSE | \E_CORE_ERROR | \E_COMPILE_ERROR | \E_USER_ERROR;
 
     /**
      * The process id of each worker, by worker number.
@@ -102,6 +109,13 @@ final class ForkedWorkerPool
      */
     private array $handedBack = [];
 
+    /**
+     * The payload file being read, until it is removed: its name has left
+     * the buffer, and the shutdown removes the file if the read ends the
+     * process.
+     */
+    private ?string $reading = null;
+
     private int $nextChunk = 0;
 
     /**
@@ -117,6 +131,43 @@ final class ForkedWorkerPool
      * the lock: it takes the lock for the outermost one only.
      */
     private static int $loading = 0;
+
+    /**
+     * The pool whose workers this process runs now, for the function that
+     * ends them when the process ends in the middle of a run.
+     */
+    private static ?self $running = null;
+
+    /**
+     * The process that registered that function: a worker inherits it, and
+     * must not end its parent's workers.
+     */
+    private static ?int $endsRunsOf = null;
+
+    /**
+     * What the run replaced to end its workers on a signal: the handler
+     * each ending signal had, and whether signals were handled as they
+     * came. Empty outside a run, and where pcntl cannot say.
+     *
+     * @var array{async?: bool, handlers?: array<int, callable|int>}
+     */
+    private array $trapped = [];
+
+    /**
+     * The first ending signal the run received, which ends it, with what
+     * PHP knows of it.
+     *
+     * @var array{int, array<string, int|float>|null}|null
+     */
+    private ?array $endedBy = null;
+
+    /**
+     * Whether this process has ignored a signal since before PHP started,
+     * by signal, once it was asked.
+     *
+     * @var array<int, bool>
+     */
+    private static array $ignored = [];
 
     /**
      * When a worker last reported progress.
@@ -149,6 +200,8 @@ final class ForkedWorkerPool
             && function_exists('pcntl_fork')
             && function_exists('pcntl_waitpid')
             && function_exists('pcntl_signal')
+            && function_exists('pcntl_signal_get_handler')
+            && function_exists('pcntl_async_signals')
             && function_exists('pcntl_sigprocmask')
             && function_exists('stream_socket_pair')
             && function_exists('stream_select');
@@ -167,7 +220,7 @@ final class ForkedWorkerPool
      * @param list<class-string>                              $allowedClasses for unserialize()
      * @param \Closure(T): string                             $describe       names an item (its file) for failure messages
      *
-     * @throws LintException a worker threw, or exited without its payload
+     * @throws LintException a worker threw, or exited without its payload, or a signal the host handles stopped the run
      *
      * @return list<R>|null the results of every chunk, in the order of the items; null when the workers could not be started (the caller runs serially)
      */
@@ -186,12 +239,22 @@ final class ForkedWorkerPool
         $resultsByChunk = [];
 
         $this->reset();
+        $this->endedBy = null;
+        // A fatal error or an exit in the middle of the run skips its
+        // finally: the process still ends the workers, and removes the
+        // payload files they wrote, on its way out.
+        self::$running = $this;
+        if (getmypid() !== self::$endsRunsOf) {
+            self::$endsRunsOf = (int) getmypid();
+            register_shutdown_function(self::endInterruptedRun(...));
+        }
 
         try {
             if (!$this->start(min($workers, \count($chunks)), $chunks, $work) || !$this->selectable()) {
                 return null;
             }
 
+            $this->trapEndingSignals();
             $progress?->workers(\count($this->pids));
             // The silence of the workers starts with their first chunk:
             // forking a large process takes seconds on a slow machine, and
@@ -201,7 +264,7 @@ final class ForkedWorkerPool
                 $this->dispatch($worker, \count($chunks));
             }
 
-            while ([] !== $this->channels) {
+            while ([] !== $this->channels && null === $this->endedBy) {
                 $read = $this->channels;
                 $write = null;
                 $except = null;
@@ -229,6 +292,10 @@ final class ForkedWorkerPool
                             $progress?->advance((int) substr($line, 2));
                         } elseif (str_starts_with($line, 'd ')) {
                             $this->dispatch($worker, \count($chunks));
+                        } elseif (str_starts_with($line, 'x ')) {
+                            // Reached in a process of a test's own, never in
+                            // the test process: see fatalError().
+                            $this->fatalError($worker, substr($line, 2), $chunks, $describe);
                         } elseif (str_starts_with($line, 'f ')) {
                             $resultsByChunk += $this->payload($worker, substr($line, 2), $chunks, $failurePrefix, $allowedClasses, $describe);
                         }
@@ -238,6 +305,12 @@ final class ForkedWorkerPool
         } finally {
             $this->shutdown();
             $this->releaseParentLoader();
+            $handlers = $this->releaseEndingSignals();
+            self::$running = null;
+            // Read last: the signal may come as late as the lines above.
+            if (null !== $this->endedBy) {
+                self::endOn($this->endedBy, $handlers[$this->endedBy[0]] ?? \SIG_DFL);
+            }
         }
 
         ksort($resultsByChunk);
@@ -259,6 +332,7 @@ final class ForkedWorkerPool
         $this->inFlight = [];
         $this->stopping = [];
         $this->handedBack = [];
+        $this->reading = null;
         $this->nextChunk = 0;
         $this->reportedAt = microtime(true);
         $this->stallNamed = false;
@@ -318,12 +392,13 @@ final class ForkedWorkerPool
                 // PHP handles SIGTERM itself and raises it again with
                 // kill(getpid()): on macOS a process just forked can still
                 // read its parent's pid there, and a worker ended as it
-                // starts killed its parent. The worker is forked with
-                // SIGTERM blocked, and lets it through once set up.
-                pcntl_sigprocmask(\SIG_BLOCK, [\SIGTERM], $mask);
+                // starts killed its parent. The worker is forked with the
+                // ending signals blocked, and lets them through once set up.
+                pcntl_sigprocmask(\SIG_BLOCK, self::endingSignals(), $mask);
+                $mask = array_values(array_filter(\is_array($mask) ? $mask : [], \is_int(...)));
                 $pid = pcntl_fork();
-                if (0 !== $pid && !\in_array(\SIGTERM, \is_array($mask) ? $mask : [], true)) {
-                    pcntl_sigprocmask(\SIG_UNBLOCK, [\SIGTERM]);
+                if (0 !== $pid) {
+                    pcntl_sigprocmask(\SIG_SETMASK, $mask);
                 }
 
                 if (-1 === $pid) {
@@ -339,6 +414,7 @@ final class ForkedWorkerPool
                 if (0 === $pid) {
                     // Unreachable from a test: only the forked worker runs
                     // this line, and its coverage ends with it.
+                    self::takeSignalsAsAWorker($mask);
                     $this->work($parentEnd, $workerEnd, $chunks, $work, $workerLock);
                 }
 
@@ -506,7 +582,7 @@ final class ForkedWorkerPool
 
         throw new LintException(null === $chunk
             ? $failurePrefix.': a worker exited without handing back its results'
-            : \sprintf('%s: a worker exited unexpectedly while reading %s', $failurePrefix, self::describeChunk($chunks[$chunk], $describe)));
+            : \sprintf('%s: a worker exited unexpectedly while reading %s', $failurePrefix, self::describeChunk($chunks[$chunk], $describe)), lintedFile: null === $chunk ? null : self::firstFile($chunks[$chunk], $describe));
     }
 
     /**
@@ -541,14 +617,21 @@ final class ForkedWorkerPool
     private function payload(int $worker, string $path, array $chunks, string $failurePrefix, array $allowedClasses, \Closure $describe): array
     {
         $this->handedBack[$worker] = true;
-        $payload = @unserialize((string) @file_get_contents($path), ['allowed_classes' => $allowedClasses]);
+        // Removed before it is read back: reading a large payload is where
+        // the parent runs out of memory. It may as it reads the file: the
+        // shutdown removes the one being read.
+        $this->reading = $path;
+        $data = (string) @file_get_contents($path);
         @unlink($path);
+        $this->reading = null;
+        $payload = @unserialize($data, ['allowed_classes' => $allowedClasses]);
+        unset($data);
 
         $chunk = $this->inFlight[$worker] ?? null;
         $class = \is_array($payload) ? $payload['class'] ?? null : null;
         $message = \is_array($payload) ? $payload['message'] ?? null : null;
         if (\is_string($class) && \is_string($message) && null !== $chunk) {
-            throw new LintException(\sprintf('%s: %s: %s (in %s)', $failurePrefix, $class, $message, self::describeChunk($chunks[$chunk], $describe)));
+            throw new LintException(\sprintf('%s: %s: %s (in %s)', $failurePrefix, $class, $message, self::describeChunk($chunks[$chunk], $describe)), lintedFile: self::firstFile($chunks[$chunk], $describe));
         }
 
         // Each chunk gives a list: anything else cannot be put back in the
@@ -588,6 +671,198 @@ final class ForkedWorkerPool
         return [] === $files ? $first : \sprintf('%s and %d more', $first, \count($files));
     }
 
+    /**
+     * The first file of a chunk, the one a failure in it is set on.
+     *
+     * @template T
+     *
+     * @param list<T>             $chunk
+     * @param \Closure(T): string $describe
+     */
+    private static function firstFile(array $chunk, \Closure $describe): ?string
+    {
+        return [] === $chunk ? null : $describe($chunk[0]);
+    }
+
+    /**
+     * A worker died of a fatal error of PHP, the memory limit for one: the
+     * run stops on it as a run in one process stops, in PHP's words, with
+     * the files the worker was reading.
+     *
+     * @template T
+     *
+     * @param list<list<T>>       $chunks
+     * @param \Closure(T): string $describe
+     */
+    private function fatalError(int $worker, string $error, array $chunks, \Closure $describe): never
+    {
+        // Unreachable from a test in the test process: a worker forked from
+        // it that dies of a fatal error runs the test runner's own shutdown
+        // code. A test runs these lines in a process of their own.
+        $chunk = $this->inFlight[$worker] ?? null;
+
+        throw new LintException(
+            null === $chunk ? 'Fatal error: '.$error : \sprintf('Fatal error: %s (in %s)', $error, self::describeChunk($chunks[$chunk], $describe)),
+            lintedFile: null === $chunk ? null : self::firstFile($chunks[$chunk], $describe),
+            fatalError: true,
+        );
+    }
+
+    /**
+     * The signals that end a process from the outside: Ctrl-C, a cancelled
+     * CI job, a closed terminal. Read where pcntl is there: Windows has no
+     * such constants.
+     *
+     * @return list<int>
+     */
+    private static function endingSignals(): array
+    {
+        return [\SIGINT, \SIGTERM, \SIGHUP];
+    }
+
+    /**
+     * Ends the run, and its workers with it, before an ending signal ends
+     * the process: the payload files a worker wrote would stay in the temp
+     * directory. The signal is only noted as it comes, between any two
+     * steps of the run, and the run ends on it where it holds no file. A
+     * signal the process ignores stays ignored.
+     */
+    private function trapEndingSignals(): void
+    {
+        $handlers = [];
+        foreach (self::endingSignals() as $signal) {
+            $handler = pcntl_signal_get_handler($signal);
+            if (\SIG_IGN !== $handler) {
+                $handlers[$signal] = $handler;
+            }
+        }
+
+        $handlers = array_diff_key($handlers, array_flip(self::ignoredSignals(array_keys($handlers, \SIG_DFL, true))));
+        $this->trapped = ['async' => pcntl_async_signals(true), 'handlers' => $handlers];
+        foreach (array_keys($handlers) as $signal) {
+            pcntl_signal($signal, $this->endBy(...));
+        }
+    }
+
+    /**
+     * Notes the first ending signal of the run: the handler of each of
+     * them while it lasts.
+     *
+     * @param array<string, int|float>|null $info
+     */
+    private function endBy(int $signal, ?array $info): void
+    {
+        $this->endedBy ??= [$signal, $info];
+    }
+
+    /**
+     * Those of the signals this process has ignored since before PHP
+     * started: nohup ignores SIGHUP for the command it runs, and a shell
+     * SIGINT for one a script runs in the background. PHP names the default
+     * handler for them, so a process forked from this one is sent each: it
+     * outlives a signal both ignore.
+     *
+     * @param list<int> $signals
+     *
+     * @return list<int>
+     */
+    private static function ignoredSignals(array $signals): array
+    {
+        $probes = [];
+        foreach (function_exists('posix_kill') && function_exists('posix_getpid') ? $signals : [] as $signal) {
+            if (isset(self::$ignored[$signal])) {
+                continue;
+            }
+
+            // Blocked while it is forked, as a worker is.
+            pcntl_sigprocmask(\SIG_BLOCK, self::endingSignals(), $mask);
+            $pid = pcntl_fork();
+            if (0 === $pid) {
+                // Unreachable from a test: only the forked process runs these
+                // lines, and its coverage ends with it.
+                posix_kill(posix_getpid(), $signal);
+                pcntl_sigprocmask(\SIG_UNBLOCK, [$signal]);
+                posix_kill(posix_getpid(), \SIGKILL);
+            }
+
+            pcntl_sigprocmask(\SIG_SETMASK, \is_array($mask) ? $mask : []);
+            if ($pid > 0) {
+                $probes[$signal] = $pid;
+            }
+        }
+
+        foreach ($probes as $signal => $pid) {
+            pcntl_waitpid($pid, $status);
+            self::$ignored[$signal] = \is_int($status) && pcntl_wifsignaled($status) && \SIGKILL === pcntl_wtermsig($status);
+        }
+
+        return array_values(array_filter($signals, static fn (int $signal): bool => self::$ignored[$signal] ?? false));
+    }
+
+    /**
+     * Puts back the handlers the run replaced, and gives them.
+     *
+     * @return array<int, callable|int>
+     */
+    private function releaseEndingSignals(): array
+    {
+        $handlers = $this->trapped['handlers'] ?? [];
+        foreach ($handlers as $signal => $handler) {
+            pcntl_signal($signal, $handler);
+        }
+
+        if (isset($this->trapped['async'])) {
+            pcntl_async_signals($this->trapped['async']);
+        }
+
+        $this->trapped = [];
+
+        return $handlers;
+    }
+
+    /**
+     * The handler the process had takes the signal that ended the run: the
+     * default one ends the process with it, as it would have, and the exit
+     * status says which. A handler of the host's is called as PHP calls it.
+     *
+     * @param array{int, array<string, int|float>|null} $endedBy the signal, and what PHP knows of it
+     *
+     * @throws LintException the handler of the host returned, or PHP has no posix to send the signal with
+     */
+    private static function endOn(array $endedBy, callable|int $handler): never
+    {
+        [$signal, $info] = $endedBy;
+        if (\is_callable($handler)) {
+            $handler($signal, $info);
+        } elseif (function_exists('posix_kill') && function_exists('posix_getpid')) {
+            // Ends the process: a test reaches it in a process of its own.
+            pcntl_signal($signal, \SIG_DFL);
+            posix_kill(posix_getpid(), $signal);
+        }
+
+        throw new LintException(\sprintf('The run was stopped by signal %d.', $signal));
+    }
+
+    /**
+     * What a worker does with the ending signals. A handler of the host's
+     * own belongs to the parent, which gets Ctrl-C as well: the worker dies
+     * of the signal instead. The parent ends it with SIGTERM, whatever the
+     * process did with that signal, blocked or not.
+     *
+     * @param list<int> $mask the signals its parent blocks
+     */
+    private static function takeSignalsAsAWorker(array $mask): void
+    {
+        // Only a worker runs these lines: its coverage ends with it.
+        foreach (self::endingSignals() as $signal) {
+            if (\SIGTERM === $signal || \is_callable(pcntl_signal_get_handler($signal))) {
+                pcntl_signal($signal, \SIG_DFL);
+            }
+        }
+
+        pcntl_sigprocmask(\SIG_SETMASK, array_diff($mask, [\SIGTERM]));
+    }
+
     private function close(int $worker): void
     {
         fclose($this->channels[$worker]);
@@ -606,6 +881,10 @@ final class ForkedWorkerPool
      */
     private function shutdown(): void
     {
+        if (null !== $this->reading) {
+            @unlink($this->reading);
+        }
+
         foreach ($this->channels as $worker => $channel) {
             // A worker waiting for its next chunk reads EOF, and exits.
             stream_socket_shutdown($channel, \STREAM_SHUT_WR);
@@ -623,6 +902,21 @@ final class ForkedWorkerPool
         }
 
         $this->reset();
+    }
+
+    /**
+     * Ends the workers of a run the process left in the middle, a fatal
+     * error or an exit having skipped its finally. It runs once the process
+     * ends, past what a test can measure; in a worker, which inherits it,
+     * it does nothing.
+     */
+    private static function endInterruptedRun(): void
+    {
+        // Unreachable from a test: only a process ending in the middle of
+        // a run, after its coverage stops, runs these lines.
+        if (null !== self::$running && getmypid() === self::$endsRunsOf) {
+            self::$running->shutdown();
+        }
     }
 
     /**
@@ -659,12 +953,27 @@ final class ForkedWorkerPool
             ob_end_clean();
         }
 
-        // The parent ends this worker with SIGTERM, whatever handler of its
-        // own it inherited, blocked or not, and it was forked with SIGTERM
-        // blocked; the channel waits as long as the parent does.
-        pcntl_signal(\SIGTERM, \SIG_DFL);
-        pcntl_sigprocmask(\SIG_UNBLOCK, [\SIGTERM]);
+        // The channel waits as long as the parent does.
         stream_set_timeout($channel, self::NO_TIMEOUT);
+
+        // A worker writes nothing on the standard output, its parent's
+        // report: an error PHP displays goes to the error output.
+        $display = \function_exists('ini_get') ? Ascii::lower((string) ini_get('display_errors')) : '';
+        if (!\in_array($display, ['', '0', 'off', 'stderr'], true) && \function_exists('ini_set')) {
+            @ini_set('display_errors', 'stderr');
+        }
+
+        // A fatal error of PHP, the memory limit for one, still names
+        // itself to the parent: the run stops on it as a run in one process
+        // does. The reserve makes room to say it once the memory is gone.
+        $reserve = str_repeat("\0", 65_536);
+        register_shutdown_function(static function () use ($channel, &$reserve): void {
+            $reserve = null;
+            $error = error_get_last();
+            if (null !== $error && 0 !== ($error['type'] & self::FATAL_ERRORS)) {
+                @fwrite($channel, 'x '.strtr($error['message'], "\r\n", '  ')."\n");
+            }
+        });
 
         try {
             $this->serve($channel, $chunks, $work);
@@ -733,12 +1042,12 @@ final class ForkedWorkerPool
         }
 
         // Serialized first: what cannot be serialized throws before a file
-        // exists. From the file created to its name sent, SIGTERM waits: the
-        // worker never dies holding a file its parent cannot name. It is
-        // never let through again: the worker ends by SIGKILL, or by exit
-        // without posix.
+        // exists. From the file created to its name sent, the ending signals
+        // wait: the worker never dies holding a file its parent cannot
+        // name. They are never let through again: the worker ends by
+        // SIGKILL, or by exit without posix.
         $data = serialize($payload);
-        pcntl_sigprocmask(\SIG_BLOCK, [\SIGTERM]);
+        pcntl_sigprocmask(\SIG_BLOCK, self::endingSignals());
         $path = tempnam(sys_get_temp_dir(), self::PAYLOAD_PREFIX);
         if (false !== $path) {
             file_put_contents($path, $data);

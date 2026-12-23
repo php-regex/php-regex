@@ -259,6 +259,34 @@ final class SampleOfATargetClassTest extends TestCase
     }
 
     /**
+     * The running engine checks a string with the pattern as written past
+     * the check for the target: the bytes the starts of that search may
+     * read are counted with the others. A run of 40,000 letters and U+0301
+     * matches for 10.42, and an engine that reads the mark as a word
+     * character refuses it where it starts, then at every other start, each
+     * reading the rest of the run: thirty-two such strings took 26 s.
+     */
+    #[Test]
+    public function test_the_starts_of_a_long_string_only_the_target_matches_are_counted(): void
+    {
+        $pattern = '/[a-z]++(?!\w)\x{301}/u';
+        $marks = PcreTarget::runtime()->supports(PcreFeature::UcpWordTakesMarksAndConnectors);
+        $this->assertSame($marks ? 0 : 1, preg_match($pattern, "aa\u{301}"), 'Oracle: the running engine reads U+0301 as a word character from 10.43.');
+
+        try {
+            $sample = Regex::create(['cache' => null, 'pcre_version' => '10.42'])->generate($pattern, 40000);
+        } catch (SampleGenerationException $e) {
+            $this->assertTrue($marks, 'Only an engine that reads the mark otherwise gives no sample.');
+            $this->assertMatchesRegularExpression('/ The other starts of [1-9]\d* of the strings tried were not searched, as they may read more than 1073741824 bytes\.$/', $e->getMessage());
+
+            return;
+        }
+
+        $this->assertFalse($marks);
+        $this->assertSame(1, preg_match($pattern, $sample));
+    }
+
+    /**
      * Each of two atoms side by side is read for the target: "\w\W"
      * matches "a" and U+0301 where the mark is no word character, before
      * 10.43.

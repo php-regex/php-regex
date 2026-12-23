@@ -16,6 +16,7 @@ namespace PHPRegex\Linter;
 use PHPRegex\Linter\Config\TargetConstraint;
 use PHPRegex\Linter\Extraction\IgnoreMarker;
 use PHPRegex\Linter\Extraction\TargetMarker;
+use PHPRegex\Linter\Parallel\PropertySerialization;
 
 /**
  * Represents a regex pattern occurrence found in source code. One with an
@@ -77,6 +78,8 @@ use PHPRegex\Linter\Extraction\TargetMarker;
  */
 final class PatternOccurrence
 {
+    use PropertySerialization;
+
     /**
      * @internal the library builds its occurrences; an extractor of your own calls found()
      */

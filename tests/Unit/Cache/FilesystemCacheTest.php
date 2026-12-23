@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Cache {
     use PHPRegex\Parser\Cache\AstSerializer;
     use PHPRegex\Parser\Cache\FilesystemCache;
     use PHPRegex\Parser\Exception\CacheException;
+    use PHPRegex\Parser\Exception\InvalidRegexOptionException;
     use PHPRegex\Parser\Node\RegexNode;
     use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
     use PHPRegex\Toolkit\Regex;
@@ -201,6 +202,34 @@ namespace PHPRegex\Tests\Unit\Cache {
             $this->expectException(CacheException::class);
             $this->expectExceptionMessageIsOrContains('Unable to create the cache directory');
             $cache->write($cache->generateKey('/file/'), $this->tree('/file/'));
+        }
+
+        /**
+         * A directory no filesystem call takes, one holding a NUL byte: a
+         * write that cannot happen, as on a directory that cannot be
+         * created, and a parse that parses.
+         */
+        #[Test]
+        public function test_a_directory_holding_a_nul_byte_is_one_it_cannot_write_to(): void
+        {
+            $cache = new FilesystemCache($this->cacheDir."\0sub");
+            $key = $cache->generateKey('/nul/');
+
+            $this->assertNull($cache->load($key));
+            $cache->clear();
+            $this->assertSame(['hits' => 0, 'misses' => 1], $cache->getStats());
+            $this->assertSame('/', Regex::create(['cache' => $cache])->parse('/nul/')->delimiter);
+            // Named as the option, the path is refused where it is read.
+            try {
+                Regex::create(['cache' => $this->cacheDir."\0sub"]);
+                self::fail('A cache path holding a NUL byte was taken.');
+            } catch (InvalidRegexOptionException $e) {
+                $this->assertSame('cache', $e->option);
+            }
+
+            $this->expectException(CacheException::class);
+            $this->expectExceptionMessageIsOrContains('Unable to create the cache directory');
+            $cache->write($key, $this->tree('/nul/'));
         }
 
         #[Test]

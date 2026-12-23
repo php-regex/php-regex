@@ -146,6 +146,9 @@ CHANGELOG
    take further, `(?<=\R)`.
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The key a DFA is cached under holds the limits of the parser: two
+   solvers whose parsers hold other limits keep their DFAs apart in one
+   cache.
  * `TrivialMatchClassifier` takes a parser and a DFA cache, and builds its
    solver from the parser: the patterns and the proofs are read for one
    target. `LanguageSolver::acceptsPrefix()` takes `$regex` and `$prefix`,

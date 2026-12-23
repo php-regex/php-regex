@@ -131,6 +131,8 @@ final class PreparedPattern
      */
     private ?bool $endsTheSearch = null;
 
+    private ?bool $skipsToAName = null;
+
     /**
      * Whether every attempt is tied to the start of the search; null until asked.
      */
@@ -321,7 +323,17 @@ final class PreparedPattern
      */
     public function mayEndTheSearch(): bool
     {
-        return $this->endsTheSearch ??= self::runsAVerbThatEndsTheSearch($this->tree->pattern);
+        return $this->endsTheSearch ??= self::runsAVerb($this->tree->pattern, '/^(?:COMMIT|SKIP)(?::|$)/');
+    }
+
+    /**
+     * Whether the pattern runs "(*SKIP:NAME)": a search that finds no such
+     * mark there starts the attempt again. A comment or a quoted run that
+     * spells one is text, and runs none.
+     */
+    public function skipsToAName(): bool
+    {
+        return $this->skipsToAName ??= self::runsAVerb($this->tree->pattern, '/^SKIP:/');
     }
 
     /**
@@ -461,14 +473,14 @@ final class PreparedPattern
         return false;
     }
 
-    private static function runsAVerbThatEndsTheSearch(NodeInterface $node): bool
+    private static function runsAVerb(NodeInterface $node, string $verb): bool
     {
-        if ($node instanceof PcreVerbNode && 1 === LibraryPcre::match('/^(?:COMMIT|SKIP)(?::|$)/', $node->verb)) {
+        if ($node instanceof PcreVerbNode && 1 === LibraryPcre::match($verb, $node->verb)) {
             return true;
         }
 
         foreach ($node->getChildren() as $child) {
-            if (self::runsAVerbThatEndsTheSearch($child)) {
+            if (self::runsAVerb($child, $verb)) {
                 return true;
             }
         }

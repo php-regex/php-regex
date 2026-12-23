@@ -234,7 +234,7 @@ final class LazySearchWithDfaCacheTest extends TestCase
         $this->assertTrue($plain->intersection('/a/', '/b/', $options)->isEmpty);
 
         KeptNfas::beside($cache)->set(
-            LanguageSolver::dfaCacheKey('/a/', $parser->target()->cacheKey(), $options, \PCRE_VERSION),
+            LanguageSolver::dfaCacheKey('/a/', $parser->target()->cacheKey(), $options, \PCRE_VERSION, $parser->limitsKey()),
             $plain->nfa('/b/', $options),
         );
 
@@ -256,7 +256,7 @@ final class LazySearchWithDfaCacheTest extends TestCase
             (new LanguageSolver($parser, $cache))->intersection('/(a)\\1/', '/aa/', $options);
             $this->fail('A backreference was read.');
         } catch (ComplexityException) {
-            $this->assertNull(KeptNfas::beside($cache)->get(LanguageSolver::dfaCacheKey('/(a)\\1/', $parser->target()->cacheKey(), $options, \PCRE_VERSION)));
+            $this->assertNull(KeptNfas::beside($cache)->get(LanguageSolver::dfaCacheKey('/(a)\\1/', $parser->target()->cacheKey(), $options, \PCRE_VERSION, $parser->limitsKey())));
         }
     }
 
@@ -267,7 +267,7 @@ final class LazySearchWithDfaCacheTest extends TestCase
      */
     private static function kept(DfaCacheInterface $cache, RegexParser $parser, string $pattern, SolverOptions $options): ?Nfa
     {
-        return KeptNfas::beside($cache)->get(LanguageSolver::dfaCacheKey($pattern, $parser->target()->cacheKey(), $options, \PCRE_VERSION));
+        return KeptNfas::beside($cache)->get(LanguageSolver::dfaCacheKey($pattern, $parser->target()->cacheKey(), $options, \PCRE_VERSION, $parser->limitsKey()));
     }
 
     /**

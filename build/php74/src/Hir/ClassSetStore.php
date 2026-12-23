@@ -77,7 +77,9 @@ final class ClassSetStore
     {
         $path = $this->path($key);
         $content = is_file($path) && $this->isTrusted() ? @file_get_contents($path) : false;
-        $lines = false === $content ? [] : explode("\n", rtrim($content, "\n"));
+        // Each line is written with its newline: a file without the last one
+        // was cut short, maybe where a range ends, and reads as nothing.
+        $lines = false === $content || 0 !== substr_compare($content, "\n", -strlen("\n")) ? [] : explode("\n", (string) substr($content, 0, -1));
         if (\count($lines) < 3 || self::FORMAT !== $lines[0] || $key !== $lines[1]) {
             return null;
         }

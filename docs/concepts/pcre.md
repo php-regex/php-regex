@@ -673,12 +673,15 @@ What this library does about it:
 - Every pattern the library is given and runs goes through
   `PHPRegex\Parser\Engine\PcreEngine`, which runs it with the interpreter: it
   puts `(*NO_JIT)` at the start of the pattern, a start option that changes
-  no result. That covers `generate()` and its samples, runtime validation,
+  no result but one: at a `(*SKIP:NAME)` whose mark no `(*MARK:NAME)` set,
+  which the JIT ignores as the PCRE2 manual says, the interpreter ends an
+  anchored match, and `/^(?:a(*SKIP:n)b|ac)/` matches `ac` under the JIT
+  alone. That covers `generate()` and its samples, runtime validation,
   the ReDoS confirmation (`--redos-mode=confirmed`), the PHPStan extension
   and the bridges.
 - The ReDoS confirmation replays a pattern holding `(*SKIP:NAME)` under the
-  JIT, as PHP runs it by default, and its confirmation says so
-  (`jit_setting: true`). Where `pcre.jit` cannot be turned on for the call
+  JIT, as PHP runs it by default, unless it opens with `(*NO_JIT)`, and its
+  confirmation says so (`jit_setting: true`). Where `pcre.jit` cannot be turned on for the call
   (fixed by `php_admin_flag`), nothing is replayed, as where a limit cannot
   be set.
 - The `redos` command's benchmark alone runs the JIT, unless `--jit 0` says

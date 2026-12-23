@@ -18,6 +18,7 @@ use PHPRegex\Linter\Config\LintConfigResult;
 use PHPRegex\Linter\Config\LintDefaultsBuilder;
 use PHPRegex\Tests\Support\LintFunctionOverrides;
 use PHPRegex\Tests\Support\TemporaryProject;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -40,6 +41,39 @@ final class LintConfigLoaderEdgeCasesTest extends TestCase
 
         $this->assertSame([], $result->config);
         $this->assertSame([], $result->files);
+    }
+
+    /**
+     * The error names the first file it comes from, as its message names
+     * it: a file it cannot read as one it cannot take, regex.dist.json
+     * before regex.json.
+     *
+     * @param array<string, string> $files
+     */
+    #[Test]
+    #[DataProvider('provideConfigErrors')]
+    public function test_load_names_the_file_the_error_comes_from(array $files, ?string $expected): void
+    {
+        $directory = $this->makeProject($files);
+
+        $result = (new LintConfigLoader())->load($directory);
+
+        $this->assertSame(null === $expected ? null : $directory.'/'.$expected, $result->errorFile);
+        if (null !== $expected) {
+            $this->assertStringContainsString($directory.'/'.$expected, (string) $result->error);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{files: array<string, string>, expected: string|null}>
+     */
+    public static function provideConfigErrors(): iterable
+    {
+        yield 'no error' => ['files' => ['regex.json' => '{"jobs": 2}'], 'expected' => null];
+        yield 'a key it cannot take' => ['files' => ['regex.json' => '{"bogus": 1}'], 'expected' => 'regex.json'];
+        yield 'JSON it cannot read' => ['files' => ['regex.json' => '{'], 'expected' => 'regex.json'];
+        yield 'a good regex.dist.json, then a bad regex.json' => ['files' => ['regex.dist.json' => '{"jobs": 2}', 'regex.json' => '{"bogus": 1}'], 'expected' => 'regex.json'];
+        yield 'both bad, regex.dist.json first' => ['files' => ['regex.dist.json' => '[]', 'regex.json' => '{"bogus": 1}'], 'expected' => 'regex.dist.json'];
     }
 
     #[Test]
