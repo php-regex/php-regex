@@ -679,7 +679,7 @@ preg_match('/(b+)+\$/', \$input);
     {
         $git = trim((string) shell_exec('command -v git'));
         $script = $this->root.'/upload-pack';
-        file_put_contents($script, "#!/bin/sh\nmkdir ".escapeshellarg($this->root.'/asked').' 2>/dev/null && exec sleep 10'."\nexec ".escapeshellarg($git)." upload-pack \"\$@\"\n");
+        file_put_contents($script, "#!/bin/sh\nmkdir ".escapeshellarg($this->root.'/asked')." 2>/dev/null && exec sleep 10\nexec ".escapeshellarg($git)." upload-pack \"\$@\"\n");
         chmod($script, 0o755);
         $this->git($this->root.'/corpus/src', 'config', 'remote.origin.uploadpack', $script);
     }
