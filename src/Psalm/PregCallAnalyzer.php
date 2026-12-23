@@ -85,7 +85,8 @@ use Psalm\Type\Union;
  * (CallAssertions::mark()). Past a loop, the variable a call of the
  * condition wrote holds what the loop left it with (LoopConditions); in a
  * catch and a finally, what a call of their try may have left it with
- * (TryStatements).
+ * (TryStatements); past a closure that takes it by reference, what a call
+ * of the closure left where it returned or threw (ClosureReferences).
  *
  * @internal
  *
@@ -134,6 +135,9 @@ final class PregCallAnalyzer implements AfterExpressionAnalysisInterface, AfterS
         $statement = $event->getStmt();
         if ($statement instanceof While_ || $statement instanceof For_ || $statement instanceof Do_) {
             LoopConditions::leave($statement, $event->getContext(), $event->getCodebase());
+            if ($statement instanceof While_) {
+                ClosureReferences::leave($statement, $event->getContext(), $event->getCodebase());
+            }
         } elseif ($statement instanceof TryCatch) {
             TryStatements::leave($statement, $event->getContext(), $event->getCodebase());
         }

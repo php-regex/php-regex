@@ -76,7 +76,7 @@ final class FloorRefusalExitCodeTest extends TestCase
             'format' => [['format', self::REFUSED_EVERYWHERE], 0, '/a{2,1}/'],
             'highlight' => [['highlight', self::REFUSED_EVERYWHERE], 0, '/a{2,1}/'],
             'graph' => [['graph', self::REFUSED_EVERYWHERE], 0, 'digraph NFA'],
-            'redos' => [['redos', self::REFUSED_EVERYWHERE], 1, 'Vulnerable: /a{2,1}/'],
+            'redos' => [['redos', self::REFUSED_EVERYWHERE], 1, 'Pattern: /a{2,1}/'],
         ];
         foreach (['a single version' => '8.1', 'a range' => '>=8.1'] as $label => $phpVersion) {
             foreach ($commands as $name => [$command, $expected, $printed]) {

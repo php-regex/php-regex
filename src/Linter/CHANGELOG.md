@@ -6,6 +6,41 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.unicode.shorthandWithoutU` reports a shorthand an option of
+   `a` keeps to ASCII under `/u`, as it does under `(*UCP)`: `/(?aW)\w/u`,
+   which does not match `é`, was not reported. Where the option alone
+   keeps it there, under `/u` or `(*UCP)`, the finding names it,
+   `Shorthand "\w" at offset 5 matches only ASCII under "(?aW)".`, where
+   `/(*UCP)(?aW)\w/` got `matches only ASCII without /u flag.`; its hint
+   names the option to change, `Remove "(?aW)"`, and does not ask for
+   `/u` again. Several options of `a` are read together, as PCRE2 reads
+   them: `/(?a)(?aW)\d/u` and `/(?a-aW)\d/u` keep `\d` to ASCII, and were
+   not reported. They are read once for the whole pattern, where a pattern
+   of 2,000 `\w` under `(?a)` took 4 seconds. Where an earlier group keeps
+   the shorthand to ASCII as well, as in `/(?a)(?aW)\w/u`, the hint takes
+   the option off, `Change "(?aW)" to "(?-aW)"`: removing `(?aW)` alone
+   leaves `\w` to ASCII.
+ * `regex.lint.unicode.shorthandWithoutU` says of `\W`, `\D` and `\S` that
+   they exclude only ASCII, `Shorthand "\W" at offset 0 excludes only ASCII
+   without /u flag.`, where it said they match only ASCII: `/\W/` matches
+   `é`.
+ * Every rule reads an option of `a` by what it sets, as PCRE2 does: `(?a)`
+   sets those of `\d`, `\s`, `\w` and the POSIX classes, and `(?aW)` or
+   `(?-aW)` after it changes the one of `\w` alone.
+   `regex.lint.overlap.charset` no longer reports
+   `/(?a)(?aW)(?:\d|\x{663})+x/u`, whose `\d` stays ASCII, and
+   `regex.lint.alternation.duplicateDisjunction` no longer reports
+   `/(?a)(?-aS)(?:\d|(?-aD)\d)/u`, whose second branch alone matches an
+   Arabic digit; it now reports `/(?a)(?:\d|(?aD)\d)/u`, whose branches
+   read the same.
+ * `regex.lint.flag.redundant` reports an option of `a` only where it
+   changes nothing, and names it as it is written: `(?aW)` in
+   `/(?aD)(?aW)\d\w/u`, which keeps `\w` to ASCII, is no longer reported,
+   nor is `(?a-aW)`, which frees `\w` alone; `(?aW)` after `(?a)` still is,
+   as `aW`, where the finding named `a`, and so is a second `(?aW)`, once,
+   where it got a finding for `a` and one for `W`.
+   `regex.lint.flag.override` no longer reads `(?-aD)` as the `D` modifier
+   turned off, nor `(?-aS)` as the `S` one.
  * `preg_match()` given an offset other than the literal `0` or a negative
    literal, which counts from the end, or one a spread may hold, names the
    search it runs, `PregFunctions::OFFSET_CALL`, in both extraction

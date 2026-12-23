@@ -61,27 +61,46 @@ final class RedosEmptySuffixReplayTest extends TestCase
     {
         $analysis = (new RedosAnalyzer())->analyze(self::PATTERN, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
 
+        // The published witness is the one replayed: built and re-run as it stands.
+        $witness = $analysis->witness;
+        $reproduced = false;
+        for ($n = 1; $witness instanceof RedosWitness && !$reproduced && \strlen($witness->build($n)) <= self::MAX_INPUT_LENGTH; $n++) {
+            $reproduced = false === @preg_match(PcreInterpreter::pattern(self::PATTERN), $witness->build($n));
+        }
+        $error = preg_last_error();
+        $this->limitsBack();
+
         $this->assertSame(RedosComplexity::Exponential, $analysis->complexity);
         $this->assertTrue($analysis->replayed);
         $this->assertSame(RedosConfidence::High, $analysis->confidence);
-
-        // The published witness is the one replayed: built and re-run as it stands.
-        $witness = $analysis->witness;
         $this->assertInstanceOf(RedosWitness::class, $witness);
-        $reproduced = false;
-        for ($n = 1; !$reproduced && \strlen($witness->build($n)) <= self::MAX_INPUT_LENGTH; $n++) {
-            $reproduced = false === @preg_match(PcreInterpreter::pattern(self::PATTERN), $witness->build($n));
-        }
         $this->assertTrue($reproduced, $witness->render().' does not reproduce');
-        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $error);
     }
 
     #[Test]
     public function test_engine_fact_the_bare_witness_does_not_reproduce(): void
     {
-        $this->assertSame(0, preg_match(PcreInterpreter::pattern(self::PATTERN), str_repeat('a', 30)));
-        $this->assertSame(0, preg_match(PcreInterpreter::pattern(self::PATTERN), str_repeat('a', self::MAX_INPUT_LENGTH)));
-        $this->assertFalse(@preg_match(PcreInterpreter::pattern(self::PATTERN), str_repeat('a', 30).'!b'));
-        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+        $bare = preg_match(PcreInterpreter::pattern(self::PATTERN), str_repeat('a', 30));
+        $longest = preg_match(PcreInterpreter::pattern(self::PATTERN), str_repeat('a', self::MAX_INPUT_LENGTH));
+        $suffixed = @preg_match(PcreInterpreter::pattern(self::PATTERN), str_repeat('a', 30).'!b');
+        $error = preg_last_error();
+        $this->limitsBack();
+
+        $this->assertSame(0, $bare);
+        $this->assertSame(0, $longest);
+        $this->assertFalse($suffixed);
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $error);
+    }
+
+    /**
+     * The caller's limit, put back before the assertions: an assertion may
+     * run a regex of its own, which the replay's limit would stop.
+     */
+    private function limitsBack(): void
+    {
+        if (false !== $this->backtrackLimit) {
+            ini_set('pcre.backtrack_limit', $this->backtrackLimit);
+        }
     }
 }

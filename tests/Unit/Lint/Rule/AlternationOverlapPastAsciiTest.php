@@ -166,6 +166,45 @@ final class AlternationOverlapPastAsciiTest extends TestCase
     }
 
     /**
+     * Several options of "a" are read together, as PCRE2 reads them: one
+     * set again or taken off leaves the others of "(?a)" in force, which
+     * hold the first branch to ASCII and tell it from the second.
+     */
+    #[Test]
+    #[DataProvider('provideSeveralOptionsOfA')]
+    public function test_several_options_of_a_are_read_together(string $options, string $first, string $second, string $character, int $findings): void
+    {
+        $this->requiresPcre2('10.43', 'The options of "a"');
+
+        // Oracle, PHP 8.4.29 / PCRE2 10.50 and 10.44, JIT and interpreter:
+        // the second branch takes the character, and the first does where
+        // the finding is reported.
+        foreach (['', '(*NO_JIT)'] as $engine) {
+            $this->assertSame($findings, preg_match('/'.$engine.'^'.$options.$first.'$/u', $character));
+            $this->assertSame(1, preg_match('/'.$engine.'^'.$options.$second.'$/u', $character));
+        }
+
+        $this->assertCount($findings, $this->charsetOverlapMessages('/'.$options.'(?:'.$first.'|'.$second.')+x/u'));
+    }
+
+    /**
+     * @return iterable<string, array{options: string, first: string, second: string, character: string, findings: int}>
+     */
+    public static function provideSeveralOptionsOfA(): iterable
+    {
+        yield 'digits under (?a) then (?aW)' => ['options' => '(?a)(?aW)', 'first' => '\d', 'second' => '\x{663}', 'character' => "\u{663}", 'findings' => 0];
+        yield 'digits under (?a-aW)' => ['options' => '(?a-aW)', 'first' => '\d', 'second' => '\x{663}', 'character' => "\u{663}", 'findings' => 0];
+        yield 'word characters under (?a-aW)' => ['options' => '(?a-aW)', 'first' => '\w', 'second' => '\x{e9}', 'character' => 'é', 'findings' => 1];
+        yield 'spaces under (?a) without (?aD)' => ['options' => '(?a)(?-aD)', 'first' => '\s', 'second' => '\x{2003}', 'character' => "\u{2003}", 'findings' => 0];
+        yield 'digits under (?a) without (?aD)' => ['options' => '(?a)(?-aD)', 'first' => '\d', 'second' => '\x{663}', 'character' => "\u{663}", 'findings' => 1];
+        yield 'word characters under (?aWaD) without (?aD)' => ['options' => '(?aWaD)(?-aD)', 'first' => '\w', 'second' => '\x{e9}', 'character' => 'é', 'findings' => 0];
+        yield 'letters of a POSIX class under (?a) then (?aT)' => ['options' => '(?a)(?aT)', 'first' => '[[:alpha:]]', 'second' => '\x{e9}', 'character' => 'é', 'findings' => 0];
+        yield 'digits of a POSIX class under (?aT) without (?aP)' => ['options' => '(?aT)(?-aP)', 'first' => '[[:digit:]]', 'second' => '\x{663}', 'character' => "\u{663}", 'findings' => 1];
+        yield 'digits of a POSIX class under (?aP) without (?aT)' => ['options' => '(?aP)(?-aT)', 'first' => '[[:digit:]]', 'second' => '\x{663}', 'character' => "\u{663}", 'findings' => 0];
+        yield 'digits under (?a) then (?^)' => ['options' => '(?a)(?^)', 'first' => '\d', 'second' => '\x{663}', 'character' => "\u{663}", 'findings' => 0];
+    }
+
+    /**
      * Where no probe can be written for a branch, the first bytes are
      * compared. Under u a byte past ASCII is a lead or a continuation byte,
      * which two characters share: only the ASCII bytes are compared there,

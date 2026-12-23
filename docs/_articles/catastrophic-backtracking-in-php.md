@@ -374,7 +374,7 @@ $ vendor/bin/regex analyze '/^(\w+)+$/'
   Status     : Exponential backtracking (proven)
   Severity   : CRITICAL (score 10)
   Mode       : THEORETICAL
-  Confidence : MEDIUM
+  Confidence : MEDIUM, the attack is proven but not replayed on PCRE (--redos-mode=confirmed replays it)
   Attack: "0" x n . "!"
 …
 ```

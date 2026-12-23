@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Explain\Highlighter\TokenText;
+use PHPRegex\Linter\Rule\Support\AsciiOptions;
 use PHPRegex\Linter\Rule\Support\BranchOverlaps;
 use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
@@ -555,9 +556,6 @@ final class OverlappingAlternationRule extends AbstractLintRule
         $unicodeFlag = str_contains($context->pattern->flags, 'u');
 
         $flagsAt = $context->flagsAtEachChild($node);
-        // The outermost node the traversal stands in: no option group above
-        // it sets anything for the alternation.
-        $root = $context->parents()[0] ?? $node;
         $sets = [];
         foreach ($node->alternatives as $index => $alternative) {
             // A branch that may read nothing starts with what follows the
@@ -569,7 +567,7 @@ final class OverlappingAlternationRule extends AbstractLintRule
 
             // An atom is read under the options in force where it stands:
             // those a group opening the branch sets included.
-            $atomSet = static function (NodeInterface $leaf) use ($alternative, $flagsAt, $index, $root, $startVerbs, $unicodeFlag, $context): ?CharSet {
+            $atomSet = static function (NodeInterface $leaf) use ($alternative, $flagsAt, $index, $startVerbs, $unicodeFlag, $context): ?CharSet {
                 // A letter written alone that the target's tables give no
                 // other case under UTF: the probe, which reads a character
                 // under u by PCRE2's own tables, would pair it.
@@ -578,8 +576,7 @@ final class OverlappingAlternationRule extends AbstractLintRule
                     return $alone[1] ? CharSet::universe(true)->subtract(CharSet::single($alone[0])) : CharSet::single($alone[0]);
                 }
 
-                $flags = $context->flagsAt($leaf, $alternative, $flagsAt[$index] ?? $context->activeFlags());
-                $modifiers = self::probeModifiers($flags, self::asciiOptions($flags, $leaf, $root));
+                $modifiers = self::probeModifiers($context->flagsAt($leaf, $alternative, $flagsAt[$index] ?? $context->activeFlags()));
                 $read = self::asciiCharacter($leaf, $modifiers);
                 if (null !== $read) {
                     return $read;
@@ -993,41 +990,17 @@ final class OverlappingAlternationRule extends AbstractLintRule
 
     /**
      * The options the probe reads an atom under, from the flags in effect at
-     * it and the options of "a" that stand there.
+     * it. Those of "a" give it the very restrictions of \d, \s, \w and the
+     * POSIX classes the atom stands under: "aD" and "aS", never the
+     * pattern's own /D and /S.
      */
-    private static function probeModifiers(string $flags, string $ascii): string
+    private static function probeModifiers(string $flags): string
     {
         return (str_contains($flags, 'i') ? 'i' : '')
             .(str_contains($flags, 's') ? 's' : '')
             .(str_contains($flags, 'xx') ? 'xx' : (str_contains($flags, 'x') ? 'x' : ''))
             .(str_contains($flags, 'r') ? 'r' : '')
-            .$ascii;
-    }
-
-    /**
-     * The options of "a" in force at an atom, as written: "aD" or "aW" for
-     * each one set, "a" alone for all of them, '' outside them. The probe
-     * gets the very restrictions of \d, \s, \w and the POSIX classes the
-     * atom stands under. PHP has no modifier for them, so they are read
-     * from the option groups alone, from $root with no modifier: the D and
-     * S found there are those of "(?aD)" and "(?aS)", never the pattern's
-     * own /D and /S.
-     */
-    private static function asciiOptions(string $flags, NodeInterface $atom, NodeInterface $root): string
-    {
-        if (!str_contains($flags, 'a')) {
-            return '';
-        }
-
-        // The atom stands under $root, where the traversal found it; were it
-        // not found, the pattern's /D and /S would still not be read here.
-        $inline = FlagScope::flagsAt($atom, $root, '') ?? '';
-        $ascii = '';
-        foreach (['D', 'S', 'W', 'P', 'T'] as $option) {
-            $ascii .= str_contains($inline, $option) ? 'a'.$option : '';
-        }
-
-        return '' === $ascii ? 'a' : $ascii;
+            .implode('', AsciiOptions::among(AsciiOptions::split($flags)));
     }
 
     private function makeCharsetViolation(AlternationNode $node, int $i, int $j, LintContext $context): RuleViolation

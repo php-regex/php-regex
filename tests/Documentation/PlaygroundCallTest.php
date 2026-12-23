@@ -1237,19 +1237,25 @@ final class PlaygroundCallTest extends TestCase
         $subject = 'ok ok ok '.\str_repeat('a', 40).'c';
         $ini = 'pcre.backtrack_limit=100000';
 
-        // The engine first, under the limit the request runs under.
+        // The engine first, under the limit the request runs under; read
+        // with the limit back, as an assertion may run a regex of its own.
         $before = \ini_set('pcre.backtrack_limit', '100000');
 
         try {
-            $this->assertFalse(\preg_match_all($regex, $subject, $ignored), 'The search over the whole text gives up.');
-            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, \preg_last_error());
-            $this->assertSame(1, \preg_match($regex, $subject, $first, \PREG_OFFSET_CAPTURE), 'The first occurrence is found all the same.');
-            $this->assertSame(['ok', 0], $first[0]);
-            $this->assertSame('X X ok '.\str_repeat('a', 40).'c', \preg_replace($regex, 'X', $subject, 2, $replaced), 'And a limit stops the replacement before the hard occurrence.');
-            $this->assertSame(2, $replaced);
+            $all = \preg_match_all($regex, $subject, $ignored);
+            $allError = \preg_last_error();
+            $one = \preg_match($regex, $subject, $first, \PREG_OFFSET_CAPTURE);
+            $limited = \preg_replace($regex, 'X', $subject, 2, $replaced);
         } finally {
             \ini_set('pcre.backtrack_limit', (string) $before);
         }
+
+        $this->assertFalse($all, 'The search over the whole text gives up.');
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $allError);
+        $this->assertSame(1, $one, 'The first occurrence is found all the same.');
+        $this->assertSame(['ok', 0], $first[0]);
+        $this->assertSame('X X ok '.\str_repeat('a', 40).'c', $limited, 'And a limit stops the replacement before the hard occurrence.');
+        $this->assertSame(2, $replaced);
 
         $match = PlaygroundDriver::call($driver, $root, $regex, $subject, ['function' => 'preg_match'], [$ini]);
         $matches = self::matchesOf($match);

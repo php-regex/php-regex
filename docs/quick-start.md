@@ -58,11 +58,11 @@ The verdict comes first, before the explanation of the pattern:
 ```text
   Pattern: /^(?:a+)+$/
   Parse: OK
-  Status: OK
+  Valid: yes
   Status: Exponential backtracking (proven)
   Severity: CRITICAL (score 10)
   Mode: THEORETICAL
-  Confidence: MEDIUM
+  Confidence: MEDIUM, the attack is proven but not replayed on PCRE (--redos-mode=confirmed replays it)
   Attack: "a" x n . "!"
   Hotspot:   1-8
 ```

@@ -241,15 +241,17 @@ final class ClassMemberCaseAndDuplicateTest extends TestCase
 
     /**
      * A wide class costs the rule one pass over the bytes of each element:
-     * four times the elements take about four times as long, where a union
-     * of the others rebuilt for each element took sixteen (2.1 s for 2,000
-     * "\d", 8.4 s for 4,000).
+     * sixteen times the elements take about sixteen times as long, where a
+     * union of the others rebuilt for each element took 256 (2.1 s for
+     * 2,000 "\d", 8.4 s for 4,000). The limit stands between the two, a
+     * factor of four from each: on a busy machine one of the readings may
+     * take twice its time.
      */
     #[Test]
     public function test_a_wide_class_is_read_in_time_linear_in_its_elements(): void
     {
         $short = Regex::create(['cache' => null])->parse('/['.str_repeat('\d', 500).']/');
-        $long = Regex::create(['cache' => null])->parse('/['.str_repeat('\d', 2000).']/');
+        $long = Regex::create(['cache' => null])->parse('/['.str_repeat('\d', 8000).']/');
         $seconds = CpuClock::leastInTurn([
             'short' => static function () use ($short): void {
                 (new PatternLinter())->analyze($short);
@@ -259,7 +261,7 @@ final class ClassMemberCaseAndDuplicateTest extends TestCase
             },
         ]);
 
-        $this->assertLessThan(8 * $seconds['short'], $seconds['long'], \sprintf('%.1f then %.1f ms.', 1e3 * $seconds['short'], 1e3 * $seconds['long']));
+        $this->assertLessThan(64 * $seconds['short'], $seconds['long'], \sprintf('%.1f ms for 500 elements, %.1f ms for 8,000.', 1e3 * $seconds['short'], 1e3 * $seconds['long']));
         $this->assertCount(1999, $this->violations('/['.str_repeat('\d', 2000).']/', self::DUPLICATE));
     }
 

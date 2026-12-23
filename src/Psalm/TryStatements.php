@@ -15,12 +15,9 @@ namespace PHPRegex\Psalm;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\FuncCall;
-use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Stmt\TryCatch;
-use PhpParser\NodeFinder;
 use Psalm\Codebase;
 use Psalm\Context;
-use Psalm\Type;
 
 /**
  * What a throw leaves of $matches in a catch and in a finally.
@@ -34,7 +31,9 @@ use Psalm\Type;
  * every type the plugin gave it there, beside the type Psalm kept. A throw
  * in a catch reaches the finally of its own try as well. Psalm 7.39 and
  * later read the types at the throw themselves: what they keep holds these
- * already.
+ * already. A call in a closure of the try that takes the variable by
+ * reference writes it too: the closure leaves it with what the call left
+ * where it threw (ClosureReferences), which the end of the try then holds.
  *
  * @internal
  */
@@ -63,10 +62,10 @@ final class TryStatements
      */
     public static function within(TryCatch $try): void
     {
-        $calls = self::calls($try->stmts);
+        $calls = LoopConditions::callsOf($try->stmts);
         $caught = [];
         foreach ($try->catches as $catch) {
-            $caught = [...$caught, ...self::calls($catch->stmts)];
+            $caught = [...$caught, ...LoopConditions::callsOf($catch->stmts)];
             if ([] === $catch->stmts) {
                 $passed = self::$passed ??= new \WeakMap();
                 $passed[$try] = $calls;
@@ -90,7 +89,7 @@ final class TryStatements
     {
         $calls = null === self::$entered ? null : self::$entered[$statement] ?? null;
         if (null !== $calls) {
-            self::widen($calls, $context, $codebase);
+            LoopConditions::holdWhatTheyLeft($calls, $context, $codebase);
         }
     }
 
@@ -102,37 +101,7 @@ final class TryStatements
     {
         $calls = null === self::$passed ? null : self::$passed[$try] ?? null;
         if (null !== $calls) {
-            self::widen($calls, $context, $codebase);
+            LoopConditions::holdWhatTheyLeft($calls, $context, $codebase);
         }
-    }
-
-    /**
-     * @param list<FuncCall> $calls
-     */
-    private static function widen(array $calls, Context $context, Codebase $codebase): void
-    {
-        foreach ($calls as $call) {
-            $left = LoopConditions::left($call, $codebase);
-            $kept = null === $left ? null : $context->vars_in_scope[$left[0]] ?? null;
-            if (null !== $left && null !== $kept) {
-                // The variable Psalm kept, its data flow included, holding the types the call left.
-                $context->vars_in_scope[$left[0]] = $kept->setTypes(Type::combineUnionTypes($kept, $left[1], $codebase)->getAtomicTypes());
-            }
-        }
-    }
-
-    /**
-     * The calls of the statements, but those of a function written there.
-     *
-     * @param array<Node> $statements
-     *
-     * @return list<FuncCall>
-     */
-    private static function calls(array $statements): array
-    {
-        $finder = new NodeFinder();
-        $enclosed = $finder->findInstanceOf($finder->findInstanceOf($statements, FunctionLike::class), FuncCall::class);
-
-        return array_values(array_filter($finder->findInstanceOf($statements, FuncCall::class), static fn (FuncCall $call): bool => !\in_array($call, $enclosed, true)));
     }
 }

@@ -95,6 +95,8 @@ final class PsalmInternals
 
     private static ?bool $readsPatternGroups = null;
 
+    private static ?bool $readsClosureExits = null;
+
     /**
      * Whether the running Psalm has every internal method the plugin calls
      * and every internal property it reads.
@@ -176,6 +178,19 @@ final class PsalmInternals
     public static function readsPatternGroups(): bool
     {
         return self::$readsPatternGroups ??= self::findsAssertionsWith('getMatchedGroupsAssertions');
+    }
+
+    /**
+     * Whether the running Psalm gives the scope of a closure, for each
+     * variable the closure takes by reference, what the variable held where
+     * the closure returned or threw, as 7.35 and later do in a method of
+     * their closure analyser: Psalm 6 and 7 up to 7.34 give it what the
+     * body ends with. A release that moves the method is read as 7.34,
+     * which costs precision, never soundness.
+     */
+    public static function readsClosureExits(): bool
+    {
+        return self::$readsClosureExits ??= (new \ReflectionClass('Psalm\\Internal\\Analyzer\\ClosureAnalyzer'))->hasMethod('addCapturedByRefTypesAtExit');
     }
 
     /**

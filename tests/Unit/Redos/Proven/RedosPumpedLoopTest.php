@@ -201,9 +201,12 @@ final class RedosPumpedLoopTest extends TestCase
         $pattern = "/x(\e|\e)+$/";
         $this->assertSame(1, preg_match('/x(?:\e|\e)+$/', "x\e\e"), 'Oracle: "\e" reads the raw byte.');
         ini_set('pcre.backtrack_limit', '10000');
-        $this->assertFalse(@preg_match($pattern, 'x'.str_repeat("\e", 40).'!'), 'Oracle: the engine runs out of its backtracking budget on 40 pumps.');
-        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+        $gaveUp = @preg_match($pattern, 'x'.str_repeat("\e", 40).'!');
+        $error = preg_last_error();
         ini_set('pcre.backtrack_limit', '1000000');
+        // Read with the limit back: an assertion may run a regex of its own.
+        $this->assertFalse($gaveUp, 'Oracle: the engine runs out of its backtracking budget on 40 pumps.');
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $error);
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 

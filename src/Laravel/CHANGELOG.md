@@ -22,8 +22,10 @@ CHANGELOG
    `regex:lint`'s `Target` row ends with the later PHP versions of a range,
    `; also PHP 8.3, 8.4`, as `vendor/bin/regex lint` prints it.
    `regex:explain` prints the explanation alone, without the optimization,
-   ReDoS, lint and sample blocks (`vendor/bin/regex analyze` prints them for
-   one pattern), loses `--highlight`, and takes `--format=json`.
+   ReDoS, lint and sample blocks (`vendor/bin/regex analyze` prints the
+   ReDoS verdict of one pattern, `vendor/bin/regex generate` samples, and
+   `regex:lint` reports the lint issues and the optimizations), loses
+   `--highlight`, and takes `--format=json`.
  * `regex:transpile --rust-regex-version=<x.y[.z]>` names the oldest
    release of Rust's `regex` crate the pattern runs on, from 1.9 on, as
    `--python-version` names Python's: 1.9 when left out, and a release

@@ -428,7 +428,7 @@ final class RedosCallerPcreLimitsTest extends TestCase
     /**
      * Whether the caller's limits stop a regex the library could run. The
      * interpreted pattern is spelled before the limits are set: spelling it
-     * asserts, and PHPUnit 10.5.0 runs regexes of its own on every assertion.
+     * asserts, and PHPUnit 10.5 runs regexes of its own on every assertion.
      */
     private static function limitBites(string $interpreted): bool
     {

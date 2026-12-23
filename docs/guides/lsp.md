@@ -558,7 +558,7 @@ Add to your Emacs config:
 
 ### Sublime Text (with LSP package)
 
-1. Install the [LSP](https://packagecontrol.io/packages/LSP) package
+1. Install the [LSP](https://lsp.sublimetext.io/) package from Package Control
 
 2. Add to **Preferences → Package Settings → LSP → Settings**:
 
@@ -700,7 +700,10 @@ A pattern may hold bytes that are no UTF-8, as `"/^\xff\xd8\xff/"` does;
 the protocol speaks JSON, which holds UTF-8 only. The hover and the
 diagnostics spell such a byte `\xFF`, and a code action writes the pattern
 between double quotes with the same escape. The quick fix that adds `u` is
-not offered for such a pattern: PCRE refuses it under `u`.
+not offered for such a pattern: PCRE refuses it under `u`. Nor is it
+offered for a shorthand an option of `a` keeps to ASCII, `\w` in
+`/(?aW)\w/`: `u` leaves it ASCII, and the hint of its finding names the
+option to change.
 
 The quick fix that adds `u` inserts the flag after the closing delimiter
 and leaves the rest of the literal as it is spelled, quotes and escapes

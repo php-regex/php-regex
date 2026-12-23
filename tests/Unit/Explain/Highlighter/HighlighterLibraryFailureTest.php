@@ -49,10 +49,13 @@ final class HighlighterLibraryFailureTest extends TestCase
         $regex = '/(a|b)+c/';
         $highlighter = new Highlighter(RegexParser::create(['cache' => null]));
 
-        $this->underLimitsThatGiveUp(function () use ($regex, $highlighter): void {
-            $this->assertSame($regex, $highlighter->console($regex, false, ColorDepth::TrueColor));
-            $this->assertSame('<span class="rx">'.$regex.'</span>', $highlighter->html($regex));
-        });
+        [$console, $html] = $this->underLimitsThatGiveUp(static fn (): array => [
+            $highlighter->console($regex, false, ColorDepth::TrueColor),
+            $highlighter->html($regex),
+        ]);
+
+        $this->assertSame($regex, $console);
+        $this->assertSame('<span class="rx">'.$regex.'</span>', $html);
     }
 
     /**
@@ -69,11 +72,15 @@ final class HighlighterLibraryFailureTest extends TestCase
         $spelled = "/\\xC3\\xA9\\x01\\xE2\\x80\\xAE\t(a|b)+\nc/x";
         $highlighter = new Highlighter(RegexParser::create(['cache' => null]));
 
-        $this->underLimitsThatGiveUp(function () use ($regex, $spelled, $highlighter): void {
-            $this->assertSame($spelled, $highlighter->console($regex, false, ColorDepth::TrueColor));
-            $this->assertSame($spelled, $highlighter->plain($regex));
-            $this->assertSame('<span class="rx">'.$spelled.'</span>', $highlighter->html($regex));
-        });
+        [$console, $plain, $html] = $this->underLimitsThatGiveUp(static fn (): array => [
+            $highlighter->console($regex, false, ColorDepth::TrueColor),
+            $highlighter->plain($regex),
+            $highlighter->html($regex),
+        ]);
+
+        $this->assertSame($spelled, $console);
+        $this->assertSame($spelled, $plain);
+        $this->assertSame('<span class="rx">'.$spelled.'</span>', $html);
     }
 
     /**
@@ -91,14 +98,21 @@ final class HighlighterLibraryFailureTest extends TestCase
         $highlighter = new Highlighter(RegexParser::create(['cache' => null]));
         $spelled = '/\x{E9}\x01\x{202E}a/u';
 
-        $this->underLimitsThatGiveUp(function () use ($spelled, $highlighter): void {
+        $shown = $this->underLimitsThatGiveUp(static function () use ($highlighter): array {
+            $shown = [];
             foreach (["/é\x01\u{202E}a/u", "/(*UTF)é\x01\u{202E}a/"] as $regex) {
-                $expected = str_starts_with($regex, '/(*UTF)') ? '/(*UTF)\x{E9}\x01\x{202E}a/' : $spelled;
-                $this->assertSame($expected, $highlighter->console($regex, false, ColorDepth::TrueColor), $regex);
-                $this->assertSame($expected, $highlighter->plain($regex), $regex);
-                $this->assertSame('<span class="rx">'.$expected.'</span>', $highlighter->html($regex), $regex);
+                $shown[$regex] = [$highlighter->console($regex, false, ColorDepth::TrueColor), $highlighter->plain($regex), $highlighter->html($regex)];
             }
+
+            return $shown;
         });
+
+        foreach ($shown as $regex => [$console, $plain, $html]) {
+            $expected = str_starts_with($regex, '/(*UTF)') ? '/(*UTF)\x{E9}\x01\x{202E}a/' : $spelled;
+            $this->assertSame($expected, $console, $regex);
+            $this->assertSame($expected, $plain, $regex);
+            $this->assertSame('<span class="rx">'.$expected.'</span>', $html, $regex);
+        }
     }
 
     /**
@@ -121,19 +135,35 @@ final class HighlighterLibraryFailureTest extends TestCase
             'optimizations' => [],
         ]], ['errors' => 0, 'warnings' => 1, 'optimizations' => 0]);
 
-        $this->underLimitsThatGiveUp(function () use ($console, $tags, $report): void {
+        $shown = $this->underLimitsThatGiveUp(static function () use ($console, $tags, $report): array {
+            $shown = [];
             foreach ([$console, $tags] as $formatter) {
                 $display = (new \ReflectionMethod($formatter, $formatter instanceof ConsoleFormatter ? 'formatPatternForDisplay' : 'safelyHighlightPattern'))->invoke($formatter, "/é\x01\ta/");
-                $this->assertSame('/\xC3\xA9\x01\x09a/', $display, $formatter::class);
-
-                $written = $formatter->format($report);
-                $this->assertStringContainsString('/\xC3\xA9\x01\x09a/', $written, $formatter::class);
-                $this->assertStringContainsString('A finding.', $written, $formatter::class);
+                $shown[$formatter::class] = [$display, $formatter->format($report)];
             }
+
+            return $shown;
         });
+
+        $this->assertCount(2, $shown);
+        foreach ($shown as $formatter => [$display, $written]) {
+            $this->assertSame('/\xC3\xA9\x01\x09a/', $display, $formatter);
+            $this->assertStringContainsString('/\xC3\xA9\x01\x09a/', $written, $formatter);
+            $this->assertStringContainsString('A finding.', $written, $formatter);
+        }
     }
 
-    private function underLimitsThatGiveUp(\Closure $check): void
+    /**
+     * What $read gives under those limits, read once they are back: an
+     * assertion may run a regex of its own, which they would stop.
+     *
+     * @template T
+     *
+     * @param \Closure(): T $read
+     *
+     * @return T
+     */
+    private function underLimitsThatGiveUp(\Closure $read): mixed
     {
         ini_set('pcre.jit', '0');
         $saved = (string) ini_get('pcre.backtrack_limit');
@@ -141,7 +171,7 @@ final class HighlighterLibraryFailureTest extends TestCase
         ini_set('pcre.backtrack_limit', '1');
 
         try {
-            $check();
+            return $read();
         } finally {
             ini_set('pcre.backtrack_limit', $saved);
             LibraryPcre::useIniSetter(null);

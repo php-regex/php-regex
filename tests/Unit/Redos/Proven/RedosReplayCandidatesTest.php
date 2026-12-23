@@ -76,12 +76,14 @@ final class RedosReplayCandidatesTest extends TestCase
     public function test_confirmed_replay_publishes_the_candidate_that_reproduced(string $pattern, string $input): void
     {
         $analysis = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
+        $witness = $analysis->witness;
+        $reproduced = $witness instanceof RedosWitness && self::reproduces($pattern, $witness);
+        $this->limitsBack();
 
         $this->assertSame(RedosComplexity::Exponential, $analysis->complexity, $pattern);
-        $witness = $analysis->witness;
         $this->assertInstanceOf(RedosWitness::class, $witness, $pattern);
         $this->assertTrue($analysis->replayed, \sprintf('%s: "%s" reported as not reproduced, but %s fails', $pattern, $witness->render(), json_encode($input)));
-        $this->assertTrue(self::reproduces($pattern, $witness), $pattern.': the published witness '.$witness->render().' does not reproduce');
+        $this->assertTrue($reproduced, $pattern.': the published witness '.$witness->render().' does not reproduce');
     }
 
     /**
@@ -104,16 +106,21 @@ final class RedosReplayCandidatesTest extends TestCase
     #[DataProvider('provideReplayCandidates')]
     public function test_engine_fact_the_candidate_input_exhausts_the_limit(string $pattern, string $input): void
     {
-        $this->assertFalse(@preg_match($pattern, $input, $matches), $pattern);
-        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error(), $pattern);
+        $result = @preg_match($pattern, $input, $matches);
+        $error = preg_last_error();
+        $this->limitsBack();
+
+        $this->assertFalse($result, $pattern);
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $error, $pattern);
     }
 
     #[Test]
     #[DataProvider('provideLookaroundBeforeLiteral')]
     public function test_engine_fact_bare_pump_never_fails_and_suffixed_pump_fails(string $pattern, int $firstFailing): void
     {
+        $bare = [];
         for ($n = 1; $n <= self::MAX_PUMPS; $n++) {
-            $this->assertNotFalse(@preg_match($pattern, str_repeat('a', $n), $matches), $pattern.' on "a" x '.$n);
+            $bare[$n] = @preg_match($pattern, str_repeat('a', $n), $matches);
         }
 
         $first = null;
@@ -121,6 +128,11 @@ final class RedosReplayCandidatesTest extends TestCase
             if (false === @preg_match($pattern, str_repeat('a', $n).'!c', $matches) && \PREG_BACKTRACK_LIMIT_ERROR === preg_last_error()) {
                 $first = $n;
             }
+        }
+        $this->limitsBack();
+
+        foreach ($bare as $n => $result) {
+            $this->assertNotFalse($result, $pattern.' on "a" x '.$n);
         }
         $this->assertSame($firstFailing, $first, $pattern);
     }
@@ -134,13 +146,15 @@ final class RedosReplayCandidatesTest extends TestCase
     public function test_theoretical_witness_carries_the_rejecting_suffix_and_the_required_literal(string $pattern, int $firstFailing): void
     {
         $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $witness = $analysis->witness;
+        $reproduced = $witness instanceof RedosWitness && self::reproduces($pattern, $witness);
+        $this->limitsBack();
 
         $this->assertSame(RedosComplexity::Exponential, $analysis->complexity, $pattern);
-        $witness = $analysis->witness;
         $this->assertInstanceOf(RedosWitness::class, $witness, $pattern);
         $this->assertStringEndsWith('c', $witness->suffix, $pattern.': '.$witness->render());
         $this->assertGreaterThanOrEqual(2, \strlen($witness->suffix), $pattern.': no rejecting character before the literal in '.$witness->render());
-        $this->assertTrue(self::reproduces($pattern, $witness), $pattern.': the published witness '.$witness->render().' does not reproduce');
+        $this->assertTrue($reproduced, $pattern.': the published witness '.$witness->render().' does not reproduce');
     }
 
     /**
@@ -165,13 +179,15 @@ final class RedosReplayCandidatesTest extends TestCase
     public function test_empty_match_retry_verdict_is_replayed_without_matches(string $pattern, string $input): void
     {
         $analysis = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
+        $witness = $analysis->witness;
+        $reproduced = $witness instanceof RedosWitness && self::reproduces($pattern, $witness, false);
+        $this->limitsBack();
 
         $this->assertSame(RedosComplexity::Exponential, $analysis->complexity, $pattern);
-        $witness = $analysis->witness;
         $this->assertInstanceOf(RedosWitness::class, $witness, $pattern);
         $this->assertTrue($analysis->replayed, \sprintf('%s: "%s" reported as not reproduced, but %s fails without $matches', $pattern, $witness->render(), json_encode($input)));
         $this->assertStringContainsString('preg_match() without $matches', implode("\n", RedosVerdict::evidence($analysis)), $pattern);
-        $this->assertTrue(self::reproduces($pattern, $witness, false), $pattern.': the published witness '.$witness->render().' does not reproduce without $matches');
+        $this->assertTrue($reproduced, $pattern.': the published witness '.$witness->render().' does not reproduce without $matches');
     }
 
     /**
@@ -185,9 +201,14 @@ final class RedosReplayCandidatesTest extends TestCase
     #[DataProvider('provideEmptySuccessRefusedWitnesses')]
     public function test_engine_fact_the_input_fails_only_without_matches(string $pattern, string $input): void
     {
-        $this->assertSame(1, preg_match($pattern, $input, $matches), $pattern.' with $matches');
-        $this->assertFalse(@preg_match($pattern, $input), $pattern.' without $matches');
-        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error(), $pattern);
+        $with = preg_match($pattern, $input, $matches);
+        $without = @preg_match($pattern, $input);
+        $error = preg_last_error();
+        $this->limitsBack();
+
+        $this->assertSame(1, $with, $pattern.' with $matches');
+        $this->assertFalse($without, $pattern.' without $matches');
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $error, $pattern);
     }
 
     /**
@@ -209,6 +230,7 @@ final class RedosReplayCandidatesTest extends TestCase
     public function test_recursion_limit_is_no_replay_evidence(): void
     {
         $analysis = (new RedosAnalyzer())->analyze('/(a+)+$/', new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low, new ConfirmationOptions(recursionLimit: 1)));
+        $this->limitsBack();
 
         $this->assertSame(RedosComplexity::Exponential, $analysis->complexity);
         $this->assertFalse($analysis->replayed, 'replayed on the evidence of '.($analysis->confirmation->evidence ?? 'nothing'));
@@ -221,11 +243,15 @@ final class RedosReplayCandidatesTest extends TestCase
 
         try {
             // (*NO_JIT): PHP keeps a pattern compiled with the JIT by an earlier test, and the JIT ignores pcre.recursion_limit.
-            $this->assertFalse(@preg_match('/(*NO_JIT)(a+)+$/', 'a!', $matches));
-            $this->assertSame(\PREG_RECURSION_LIMIT_ERROR, preg_last_error());
+            $result = @preg_match('/(*NO_JIT)(a+)+$/', 'a!', $matches);
+            $error = preg_last_error();
         } finally {
             ini_restore('pcre.recursion_limit');
         }
+        $this->limitsBack();
+
+        $this->assertFalse($result);
+        $this->assertSame(\PREG_RECURSION_LIMIT_ERROR, $error);
     }
 
     /**
@@ -254,6 +280,7 @@ final class RedosReplayCandidatesTest extends TestCase
         };
 
         $analysis = (new RedosAnalyzer(confirmationRunner: $runner))->analyze('/(a+)+$/', new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
+        $this->limitsBack();
 
         $this->assertSame(RedosComplexity::Exponential, $analysis->complexity);
         $this->assertNotTrue($analysis->replayed);
@@ -289,6 +316,7 @@ final class RedosReplayCandidatesTest extends TestCase
         };
 
         $analysis = (new RedosAnalyzer(confirmationRunner: $runner))->analyze('/(a+)+$/', new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
+        $this->limitsBack();
 
         $this->assertSame(RedosComplexity::Exponential, $analysis->complexity);
         $this->assertTrue($analysis->replayed);
@@ -305,10 +333,26 @@ final class RedosReplayCandidatesTest extends TestCase
     public function test_a_replay_over_its_work_budget_is_not_reproduced(): void
     {
         $analysis = (new RedosAnalyzer())->analyze('/(a+)+$/', new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low, new ConfirmationOptions(backtrackLimit: 2_000_000_000)));
+        $this->limitsBack();
 
         $this->assertSame(RedosComplexity::Exponential, $analysis->complexity);
         $this->assertFalse($analysis->replayed);
         $this->assertSame(RedosConfidence::Medium, $analysis->confidence);
+    }
+
+    /**
+     * The caller's limit and JIT setting, put back before the assertions:
+     * an assertion may run a regex of its own, which the replay's limit
+     * would stop.
+     */
+    private function limitsBack(): void
+    {
+        if (false !== $this->backtrackLimit) {
+            ini_set('pcre.backtrack_limit', $this->backtrackLimit);
+        }
+        if (false !== $this->jit) {
+            ini_set('pcre.jit', $this->jit);
+        }
     }
 
     /**

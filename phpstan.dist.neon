@@ -194,6 +194,13 @@ parameters:
           identifier: method.alreadyNarrowedType
           path: tests/Unit/Lint/Extraction/MemoryBudgetTest.php
           reportUnmatched: false
+        # The tests pin the text of an error code, which the JSON output and
+        # the documentation name, beside its case: the analysis reads the
+        # value the case has and knows the answer.
+        - message: '#^Call to method PHPUnit\\Framework\\Assert::assertSame\(\) with ''regex\.[^'']+'' and ''regex\.[^'']+'' will always evaluate to true\.$#'
+          identifier: method.alreadyNarrowedType
+          path: tests/Unit/*
+          reportUnmatched: false
         # The console gives its raw tokens from symfony/console 7.1 on: the
         # tests assert the reading of the release installed, which the
         # analysis of the newest one knows.

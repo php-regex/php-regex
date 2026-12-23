@@ -44,11 +44,18 @@ final class PcreInterpreter
      */
     public static function pattern(string $pattern): string
     {
+        // Callers build the pattern under the limits they test: PHPUnit is
+        // reached only on a failure, as an assertion may run a regex of its
+        // own that a lowered limit stops.
         $offset = \strlen($pattern) - \strlen(ltrim($pattern, " \t\n\r\v\f"));
-        Assert::assertLessThan(\strlen($pattern), $offset, 'No delimiter in '.$pattern);
+        if ($offset >= \strlen($pattern)) {
+            Assert::fail('No delimiter in '.$pattern);
+        }
 
         $delimiter = $pattern[$offset];
-        Assert::assertNotContains($delimiter, self::HELD_BY_THE_VERB, \sprintf('The delimiter of %s ends the pattern inside %s.', $pattern, self::VERB));
+        if (\in_array($delimiter, self::HELD_BY_THE_VERB, true)) {
+            Assert::fail(\sprintf('The delimiter of %s ends the pattern inside %s.', $pattern, self::VERB));
+        }
 
         return substr($pattern, 0, $offset + 1).self::VERB.substr($pattern, $offset + 1);
     }

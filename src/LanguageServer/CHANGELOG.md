@@ -27,6 +27,10 @@ CHANGELOG
  * The "Add /u flag" quick fix inserts the flag and leaves the rest of the
    literal as it is spelled: `"/\0?\p{L}/"` is no longer written back as a
    concatenation, nor a `\n` as a raw line break.
+ * The "Add /u flag" quick fix is no longer offered for a shorthand an
+   option of `a` keeps to ASCII, `\w` in `/(?aW)\w/`, which `u` leaves
+   ASCII, and names only the diagnostics `u` lifts: in `/\w(?aW:\w)/`,
+   the first `\w`, not the second.
  * A rewrite of a literal a call adds modifiers to, as Nette's `utf8: true`
    adds `u`, is written without them; a literal two calls read is rewritten
    once, and only when both read the same new literal, where formatting
