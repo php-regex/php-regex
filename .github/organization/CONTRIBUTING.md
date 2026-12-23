@@ -138,9 +138,10 @@ the files of a pull request cannot be read, `ci-prose.yml` fails `CI` and says
 so: running its failed jobs again reads them again.
 
 A merge into 2.x runs nothing: its pull request already ran what the change
-could affect, and `bin/status` and `bin/release` read a merge commit's checks
-from a pull request run on the head of its pull request, as long as Git made
-the merge on its own and the run started after the merge's base reached 2.x,
+could affect, and `bin/status` and `bin/release` read the checks of a merge
+commit, or of a pull request squashed into one commit, from a pull request run
+on the head of its pull request, as long as Git made the merge on its own and
+the run started after the merge's base reached 2.x,
 as GitHub's record of the branch's pushes dates it (a record kept ninety
 days): a conflict resolved by hand, a branch that moved after the last run,
 or a base older than the record, is a tree no run is known to have seen, so the workflow runs again on 2.x
