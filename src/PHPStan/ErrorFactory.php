@@ -137,8 +137,10 @@ final class ErrorFactory
      * its hint, then the link to the section of the rule reference that
      * explains it. A message that names the finding's own offset is
      * reported without it, as the rule wrote it in $messageWithoutOffset,
-     * and the tip says the offset instead; the offset a message gives of a
-     * group another group shares its number or name with stays.
+     * and the tip says the offset instead; two runs written alike stand
+     * side by side, and the offset of the one places the other. The offset
+     * a message gives of a group another group shares its number or name
+     * with stays.
      */
     public static function lintIssue(string $issueId, string $message, ?string $hint, int $lineNumber, ?int $offset = null, ?string $messageWithoutOffset = null): IdentifierRuleError
     {

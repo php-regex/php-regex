@@ -108,7 +108,7 @@ final class EmptyRepeatRule extends AbstractLintRule
         if (!self::matchesEmpty($node->node, true)) {
             return [RuleViolation::at(
                 self::ID,
-                \sprintf('Quantifier "%s" in "%s"', $node->quantifier, SourceQuote::of($node, $context)),
+                \sprintf('Quantifier "%s" in "%s"', QuantifierMath::written($node), SourceQuote::of($node, $context)),
                 $node->getStartPosition(),
                 ' repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to "".',
                 end: $node->getEndPosition(),
@@ -119,7 +119,7 @@ final class EmptyRepeatRule extends AbstractLintRule
 
         return [RuleViolation::at(
             self::ID,
-            \sprintf('Quantifier "%s" in "%s"', $node->quantifier, SourceQuote::of($node, $context)),
+            \sprintf('Quantifier "%s" in "%s"', QuantifierMath::written($node), SourceQuote::of($node, $context)),
             $node->getStartPosition(),
             ' repeats an item that can match the empty string: an empty iteration matches nothing more.',
             null === $rewrite ? null : \sprintf('Write "%s" instead.', $rewrite),

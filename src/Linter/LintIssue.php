@@ -40,8 +40,9 @@ use PHPRegex\Redos\RedosAnalysis;
  * finding is in, as the call gives it: an argument that holds several
  * holds them at one place, and each is reported over its own findings.
  * $messageWithoutOffset is the message without the " at offset N" that
- * names $offset, when the message names it: the words a PHPStan baseline
- * keeps, an edit earlier in the pattern leaving them as they are.
+ * names $offset, when the message names it, nor the one of the second of
+ * two runs written alike: the words a PHPStan baseline keeps, an edit
+ * earlier in the pattern leaving them as they are.
  *
  * @internal
  *

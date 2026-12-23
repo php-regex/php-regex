@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Rector;
 
 use PhpParser\Node\Expr\CallLike;
+use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\ParserOptions;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\NodeDumper;
@@ -120,5 +121,19 @@ final class TargetRange
 
         return $after->accept(new NodeDumper()) === $before->accept(new NodeDumper())
             || $after->accept(PatternPrinter::pretty()) === $before->accept(PatternPrinter::pretty());
+    }
+
+    /**
+     * The pattern $tree was parsed from with $body for its body: the
+     * whitespace PHP skips, the delimiters and the modifiers kept as
+     * written.
+     */
+    public static function withBody(string $pattern, RegexNode $tree, string $body): string
+    {
+        // The whitespace PHP skips holds no delimiter: the first one
+        // found opens the body.
+        $start = (int) strpos($pattern, $tree->delimiter) + 1;
+
+        return substr($pattern, 0, $start).$body.substr($pattern, $start + \strlen($tree->source ?? ''));
     }
 }

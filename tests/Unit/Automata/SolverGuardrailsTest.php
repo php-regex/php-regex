@@ -225,6 +225,44 @@ final class SolverGuardrailsTest extends TestCase
     }
 
     /**
+     * Oracle: "\C" matches one code unit, which can split a UTF-8
+     * character: under UTF PHP refuses to compile it from 8.4.25, with
+     * "u", as a PCRE2 built without it does, and any other matches the
+     * first byte of "é"; without UTF "\C" is any byte
+     * (preg_match('/a\C/', "a\xFF") is 1). A tree read without
+     * validation, as the graph command reads one, reaches the solver: the
+     * refusal names "\C", not the backreferences.
+     *
+     * Engine: "/a\C/u" is refused on PHP 8.4.28, 1 on PHP 8.1 to 8.3;
+     * "/(*UTF)a\C/" is 1 on all four, refused on PHP 8.4.29 with the PCRE2
+     * 10.50 of macOS.
+     */
+    #[Test]
+    #[DataProvider('provideCodeUnitsUnderUtf')]
+    public function test_a_code_unit_under_utf_is_refused_by_name(string $pattern): void
+    {
+        $answer = @\preg_match($pattern, "a\u{E9}", $match);
+        $this->assertSame(false === $answer ? [false, null] : [1, "a\xC3"], [$answer, $match[0] ?? null], 'Refused, or the character is split.');
+        $this->assertSame(1, \preg_match('/a\C/', "a\xFF"));
+        $this->assertGreaterThan(0, \count($this->nfaOf('/a\C/')->states), 'Without UTF, "\C" is any byte, which the solver reads.');
+
+        $this->expectException(ComplexityException::class);
+        $this->expectExceptionMessageIsOrContains(HirToNfaTransformer::CODE_UNIT_MESSAGE);
+        $this->expectExceptionMessageIsOrContains('Under UTF, "\C" matches one code unit, which can split a character, and the automata solver does not read it.');
+
+        $this->nfaOf($pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideCodeUnitsUnderUtf(): iterable
+    {
+        yield 'under u' => ['pattern' => '/a\C/u'];
+        yield 'under (*UTF)' => ['pattern' => '/(*UTF)a\C/'];
+    }
+
+    /**
      * Oracle: the star pattern accepts "" and "a"; its NFA is built from
      * exactly four states — loop entry and exit around the two of the
      * class — so a budget of four answers and a budget of three refuses.

@@ -45,6 +45,11 @@ final class QuantifierConcatenationRule extends AbstractLintRule
 {
     public const ID = 'regex.lint.quantifier.concatenation';
 
+    /**
+     * The message without the place of either run.
+     */
+    private const WITHOUT_OFFSETS = 'Concatenated quantifiers "%s" and "%s" can be optimized: one character set is a subset of the other.';
+
     public function getRuleIds(): array
     {
         return [self::ID];
@@ -129,15 +134,17 @@ final class QuantifierConcatenationRule extends AbstractLintRule
             // PCRE2's JIT reads it otherwise, "/(a*a+b)c(?1)d/" finding
             // "abcabd" in "abcabcabd" where "/(a+b)c(?1)d/" finds nothing.
             if (null === $rightMax && $this->isKnownSubset($left->node, $leftSet, $right->node, $rightSet, $context, $flags[$i]) && [] === $rightGuards && !$context->aCallRunsARepeat($node)) {
+                [$leftQuote, $rightQuote, $place] = self::quotes($left, $right, $context);
                 $issues[] = RuleViolation::at(
                     self::ID,
-                    \sprintf('Concatenated quantifiers "%s"', SourceQuote::of($left, $context)),
+                    \sprintf('Concatenated quantifiers "%s"', $leftQuote),
                     $left->startPosition,
-                    \sprintf(' and "%s" can be optimized: one character set is a subset of the other.', SourceQuote::of($right, $context)),
+                    \sprintf(' and "%s"%s can be optimized: one character set is a subset of the other.', $rightQuote, $place),
                     0 === $leftMin
                         ? 'The first quantifier can match zero times already: consider dropping the whole quantified term.'
                         : 'Consider tightening the first quantifier to its minimum.',
                     end: $left->getEndPosition(),
+                    withoutOffsets: \sprintf(self::WITHOUT_OFFSETS, $leftQuote, $rightQuote),
                 );
 
                 while ($i + 1 < $count && $children[$i + 1] instanceof QuantifierNode) {
@@ -163,15 +170,17 @@ final class QuantifierConcatenationRule extends AbstractLintRule
                     continue;
                 }
 
+                [$rightQuote, $leftQuote, $place] = self::quotes($right, $left, $context);
                 $issues[] = RuleViolation::at(
                     self::ID,
-                    \sprintf('Concatenated quantifiers "%s" and "%s"', SourceQuote::of($left, $context), SourceQuote::of($right, $context)),
+                    \sprintf('Concatenated quantifiers "%s"%s and "%s"', $leftQuote, $place, $rightQuote),
                     $right->startPosition,
                     ' can be optimized: one character set is a subset of the other.',
                     0 === $rightMin
                         ? 'The second quantifier can match zero times already: consider dropping the whole quantified term.'
                         : 'Consider tightening the second quantifier to its minimum.',
                     end: $right->getEndPosition(),
+                    withoutOffsets: \sprintf(self::WITHOUT_OFFSETS, $leftQuote, $rightQuote),
                 );
 
                 while ($i + 1 < $count && $children[$i + 1] instanceof QuantifierNode) {
@@ -181,6 +190,23 @@ final class QuantifierConcatenationRule extends AbstractLintRule
         }
 
         return $issues;
+    }
+
+    /**
+     * The run the finding is about and the other run, as the message quotes
+     * them, then the place of the other run: it is named by its offset too
+     * when it is written as the first is, "\d*" and "\d*", and the message
+     * then says which two runs of a pattern such as /\d*\d*\d*$/ it is
+     * about. The finding's own offset is the one RuleViolation::at() writes.
+     *
+     * @return array{string, string, string}
+     */
+    private static function quotes(QuantifierNode $finding, QuantifierNode $other, LintContext $context): array
+    {
+        $quote = SourceQuote::of($finding, $context);
+        $otherQuote = SourceQuote::of($other, $context);
+
+        return [$quote, $otherQuote, $quote === $otherQuote ? ' at offset '.$other->getStartPosition() : ''];
     }
 
     /**

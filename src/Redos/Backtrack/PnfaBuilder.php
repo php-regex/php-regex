@@ -2463,7 +2463,7 @@ final class PnfaBuilder
         // what a class matches, "(*UCP)" without u the bytes past ASCII, and
         // so do the tables of the locale without u; the newline convention
         // what the dot and "\N" leave out.
-        $set = null === $atom ? null : ClassSetProvider::query($atom, $this->unicode, $modifiers, $this->startOptions, true, $this->locale, $this->target?->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf));
+        $set = null === $atom ? null : ClassSetProvider::query($atom, $this->unicode, $modifiers, $this->startOptions, true, $this->locale, $this->target?->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf), $this->target);
         if (null !== $set) {
             return $set;
         }

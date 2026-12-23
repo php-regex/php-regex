@@ -89,6 +89,12 @@ final class Modernizer extends AbstractNodeVisitor
     private string $flags = '';
 
     /**
+     * The delimiter of the pattern being modernized: a modern spelling
+     * that holds it, "\g{1}" under "}", would end the pattern there.
+     */
+    private string $delimiter = '/';
+
+    /**
      * Whether the brackets of a group of the pattern being modernized may
      * decide which repeats PCRE2 makes possessive as if the byte 0xFF were
      * no word character, read under the tables of any locale, whichever one
@@ -162,8 +168,14 @@ final class Modernizer extends AbstractNodeVisitor
         // does a group repeated no time that moves where a match may start
         // (see ZeroRepeatReading::movesTheStart()): "/(?:)(?:x|.*){0}a/"
         // finds "a" in "ba", where "/(?:x|.*){0}a/" finds nothing. Such a
-        // pattern is left as written.
-        if ([] !== AutoPossession::repeatingPartsACallRuns($node->pattern, $this->target)
+        // pattern is left as written. So is one under a ")" delimiter: its
+        // only groups are word edges written "[[:<:]]" or "[[:>:]]", which
+        // spelled "\b(?=\w)" would end the pattern. So is one with word edges
+        // under "=" or "?", which "\b(*pla:\w)" spells from PCRE2 10.33.
+        if (')' === $node->delimiter
+            || (\in_array($node->delimiter, ['=', '?'], true) && true !== $this->target?->supports(PcreFeature::AlphabeticAssertionNames)
+                && (str_contains($node->source ?? '', '[[:<:]]') || str_contains($node->source ?? '', '[[:>:]]')))
+            || [] !== AutoPossession::repeatingPartsACallRuns($node->pattern, $this->target)
             || ZeroRepeatReading::movesTheStart($node->pattern)
             || ($this->atomicGroupEnteredAgain && AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($node->pattern))) {
             return $node;
@@ -173,6 +185,7 @@ final class Modernizer extends AbstractNodeVisitor
         $this->utf = str_contains($node->flags, 'u');
         $this->pattern = [] !== AutoPossession::shape($node->pattern, false) ? $node->pattern : null;
         $this->flags = $node->flags;
+        $this->delimiter = $node->delimiter;
         $this->bracketsDecideBesideLastByte = AutoPossession::bracketsDecideBesideLastByte($node->pattern, $node->flags, null);
         $this->bracketsDecideBesideNonSpace = AutoPossession::bracketsDecideBesideNonSpace($node->pattern, $node->flags, $node->source ?? '', null);
 
@@ -251,7 +264,7 @@ final class Modernizer extends AbstractNodeVisitor
         // it makes possessive as if "\S" shared no character with "\h" or
         // "\v": under C's tables "/^(?:\v)+\S\z/" finds "\x85\x85",
         // "/^\v+\S\z/" nothing.
-        if (self::isPlain($node) && !$child instanceof AlternationNode && !self::setsOption($child)
+        if (self::isPlain($node) && !$child instanceof AlternationNode && !FlagRewrites::setsOption($child)
             && (null === $this->pattern || !AutoPossession::groupDecides($this->pattern, $node, $this->flags) || !AutoPossession::groupDecidesBesideARepeat($this->pattern, $node, $this->flags))
             && !$this->bracketsDecideBesideLastByte && !$this->bracketsDecideBesideNonSpace) {
             return $child;
@@ -274,8 +287,9 @@ final class Modernizer extends AbstractNodeVisitor
     {
         // "\1" becomes "\g{1}": the braces end the number, so no digit after
         // it can turn it into another reference or an octal escape.
+        // Under a "}" delimiter the braces would end the pattern.
         $digits = ltrim($node->ref, '\\');
-        if (\strlen($node->ref) - \strlen($digits) <= 1 && '' !== $digits && \strlen($digits) === strspn($digits, '0123456789')) {
+        if ('}' !== $this->delimiter && \strlen($node->ref) - \strlen($digits) <= 1 && '' !== $digits && \strlen($digits) === strspn($digits, '0123456789')) {
             return new BackrefNode('\g{'.$digits.'}', $node->getStartPosition(), $node->getEndPosition());
         }
 
@@ -534,42 +548,12 @@ final class Modernizer extends AbstractNodeVisitor
             // Without "/u" a character is a byte: "é" is two.
             $node instanceof LiteralNode => 1 === ($this->utf ? mb_strlen($node->value, 'UTF-8') : \strlen($node->value)),
             // "(?i)" sets an option for what follows it and repeats nothing.
-            $node instanceof GroupNode => GroupType::InlineFlags !== $node->type || !self::isEmpty($node->child),
+            $node instanceof GroupNode => !FlagRewrites::setsOption($node),
             default => $node instanceof CharLiteralNode || $node instanceof CharTypeNode || $node instanceof DotNode
                 || $node instanceof CharClassNode || $node instanceof ExtendedCharClassNode || $node instanceof UnicodePropNode
                 || $node instanceof ControlCharNode || $node instanceof BackrefNode || $node instanceof SubroutineNode
                 || $node instanceof ConditionalNode || $node instanceof DefineNode || $node instanceof ScriptRunNode,
         };
-    }
-
-    /**
-     * Whether the node sets an option for what follows it in its group: a
-     * "(?i)" in it, or in a sequence or an alternative of it.
-     */
-    private static function setsOption(NodeInterface $node): bool
-    {
-        if ($node instanceof GroupNode) {
-            return GroupType::InlineFlags === $node->type && self::isEmpty($node->child);
-        }
-
-        $parts = match (true) {
-            $node instanceof SequenceNode => $node->children,
-            $node instanceof AlternationNode => $node->alternatives,
-            default => [],
-        };
-
-        foreach ($parts as $part) {
-            if (self::setsOption($part)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static function isEmpty(NodeInterface $node): bool
-    {
-        return ($node instanceof LiteralNode && '' === $node->value) || ($node instanceof SequenceNode && [] === $node->children);
     }
 
     private function codePoint(NodeInterface $node): ?int

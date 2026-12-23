@@ -1640,13 +1640,39 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         $target = $parser->target();
-        $checked = ClassSetProvider::spelledFor($regex, $target);
+        // A class the target reads otherwise than the running engine is
+        // checked as the characters the target puts in it, and drawn from
+        // those both put in it: the running engine checks the pattern as
+        // written too.
+        $written = ClassesOfTheTarget::written($ast, $regex, $target);
+        if (null === $written) {
+            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads a class of it otherwise than PCRE2 %s, and it cannot be written with the characters of that release.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
+        }
+
+        // A property the running engine cannot spell as the target reads
+        // it, in the pattern as given, gives no sample, written as a set
+        // or not.
+        [$theirWay, $bothWays] = $written;
+        $checked = null === ClassSetProvider::spelledFor($regex, $target) ? null : ClassSetProvider::spelledFor($theirWay, $target);
         if (null === $checked) {
             throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, has no name for a property of it as PCRE2 %s reads it.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
         }
 
+        $asWritten = $theirWay === $regex || null !== $this->engine->compile($regex) ? null : $regex;
+        $compiles = null === $this->engine->compile($checked);
+
+        try {
+            $drawn = $bothWays === $regex ? $ast : $parser->parse($bothWays);
+        } catch (LimitException) {
+            $drawn = null;
+        }
+
+        if (null === $drawn || (!$compiles && null !== $asWritten)) {
+            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads a class of it otherwise than PCRE2 %s, and the pattern is too long once written with the characters of that release.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
+        }
+
         // Only a pattern this PHP cannot compile gets a sample nothing checks.
-        return $this->pattern = new PreparedPattern($ast, $regex, $checked, null === $this->engine->compile($checked), $target);
+        return $this->pattern = new PreparedPattern($drawn, $regex, $checked, $compiles, $target, $asWritten);
     }
 
     /**
@@ -1980,6 +2006,12 @@ final class SampleGenerator extends AbstractNodeVisitor
             }
 
             $match = $this->edited($pattern, $checked, $text, $shared, $searched);
+            if (false === $match->matched && null !== $pattern->asWritten) {
+                // A string the running engine matches as written is no
+                // near miss, whatever the target makes of it.
+                $match = $this->edited($pattern, $pattern->asWritten, $text, $shared, $searched);
+            }
+
             $tried++;
             $triedBytes += \strlen($text);
             if (null === $match->matched) {
@@ -2361,7 +2393,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             // is no part of a sample the engine matches without it, as one
             // an empty branch matches: the same answer as with no length.
             $bare = $this->bare;
-            if (null !== $bounds && null !== $bare && $this->fits($bare, $bounds) && true === $this->checked($checked, $bare, 0, 0, null)->matched) {
+            if (null !== $bounds && null !== $bare && $this->fits($bare, $bounds) && true === $this->checked($checked, $bare, 0, 0, null)->matched && $this->matchedAsWritten($pattern, $bare, 0, null)) {
                 return $bare;
             }
 
@@ -2382,6 +2414,10 @@ final class SampleGenerator extends AbstractNodeVisitor
             }
 
             $match = $this->checked($checked, $sample, 0, 0, $steps);
+            if (true === $match->matched && !$this->matchedAsWritten($pattern, $sample, 0, $steps)) {
+                $match = new PcreMatch(false);
+            }
+
             // Verified, or a pattern this PCRE runtime cannot compile: what
             // we have. A limit or an error it met checks nothing: another try.
             if (true === $match->matched || !$compiles) {
@@ -2439,7 +2475,7 @@ final class SampleGenerator extends AbstractNodeVisitor
                     // in the second layout. One that does not hold the
                     // length is not the answer: the engine is not asked.
                     $start = 1 === $layout ? 0 : \strlen($padding);
-                    if ((null === $bounds || $this->fits($padded, $bounds)) && true === $this->checked($checked, $padded, 0, $start)->matched) {
+                    if ((null === $bounds || $this->fits($padded, $bounds)) && true === $this->checked($checked, $padded, 0, $start)->matched && $this->matchedAsWritten($pattern, $padded, $start, self::MAX_CHECK_STEPS)) {
                         return $padded;
                     }
                 }
@@ -3487,6 +3523,28 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         return $match;
+    }
+
+    /**
+     * Whether the running engine matches a text drawn for a sample with
+     * the pattern as written too, where a class of it was written as the
+     * target reads it: a sample holds characters both read alike. It is
+     * asked where the sample starts first, then at the other starts under
+     * the steps and the bytes checked() counts.
+     */
+    private function matchedAsWritten(PreparedPattern $pattern, string $text, int $start, ?int $steps): bool
+    {
+        $written = $pattern->asWritten;
+        if (null === $written || ($this->searchTries($written, $start) && true === $this->atItsStart($written, $text, 0, $start, null !== $steps)->matched)) {
+            return true;
+        }
+        if (!$this->maySearch($text)) {
+            $this->startsUnsearched++;
+
+            return false;
+        }
+
+        return true === $this->matched($written, $text, 0, null === $steps ? null : self::limitsWithin($steps, $text))->matched;
     }
 
     /**

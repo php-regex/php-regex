@@ -89,7 +89,7 @@ final class EscapeLiteralBraceRector extends AbstractRector
      */
     private static function escaped(string $pattern, RangeDiff $range): ?string
     {
-        if ('' === $pattern || '{' === $pattern[0] || str_contains($pattern, '\Q')) {
+        if (str_contains($pattern, '\Q')) {
             return null;
         }
 
@@ -110,6 +110,11 @@ final class EscapeLiteralBraceRector extends AbstractRector
             // Positions count from the start of the body, after the
             // one-byte delimiter.
             $tree = $reader->parse($pattern);
+            // Between braces an escaped one no longer counts towards the
+            // closing delimiter PHP looks for.
+            if ('{' === $tree->delimiter) {
+                return null;
+            }
             $source = $tree->source ?? '';
             $braces = self::literalBraces($tree->pattern, $source);
             rsort($braces);
@@ -117,7 +122,7 @@ final class EscapeLiteralBraceRector extends AbstractRector
             foreach ($braces as $offset) {
                 $body = substr($body, 0, $offset).'\\'.substr($body, $offset);
             }
-            $rewritten = $pattern[0].$body.substr($pattern, 1 + \strlen($source));
+            $rewritten = TargetRange::withBody($pattern, $tree, $body);
 
             return TargetRange::keepsTheReading($range, $reader, $pattern, $rewritten) ? $rewritten : null;
         } catch (RegexException) {

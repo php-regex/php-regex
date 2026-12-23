@@ -182,6 +182,8 @@ Flag 's' is useless: the pattern contains no unescaped dot outside a character c
 Nested quantifiers in capturing group 1 "(a+)" can cause catastrophic backtracking.
 🪪 regex.lint.quantifier.nested
 💡 Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.
+Quantified capturing group 1 "(a+)" with "+": only the last iteration's capture is retained.
+🪪 regex.lint.group.quantifiedCapture
 Exponential backtracking (ReDoS): /(a+)+$/
 🪪 regex.lint.redos
 💡 Severity: critical, exponential (proven).

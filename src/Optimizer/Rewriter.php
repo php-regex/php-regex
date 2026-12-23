@@ -207,19 +207,23 @@ final class Rewriter extends AbstractNodeVisitor
             }
         }
 
+        // Alternatives written alike go before the classes are merged, and
+        // once more after: "\d|\d" is "\d", and "[a]|[b]|[ab]" holds "[ab]"
+        // twice only once the first two are merged.
+        $optimizedAlts = $this->withoutDuplicates($optimizedAlts, $hasChanged);
+
         // Try to merge adjacent character class nodes
         $mergedAlts = $this->classRewrites->mergeAdjacentCharClasses($optimizedAlts);
         if ($mergedAlts !== $optimizedAlts) {
             $this->state->changed(self::MERGED_CLASSES);
             $hasChanged = true;
-            $optimizedAlts = $mergedAlts;
+            $optimizedAlts = $this->withoutDuplicates($mergedAlts, $hasChanged);
         }
 
-        $deduplicatedAlts = $this->alternationRewrites->deduplicateAlternation($optimizedAlts);
-        if (\count($deduplicatedAlts) !== \count($optimizedAlts)) {
-            $this->state->changed(self::DUPLICATE_ALTERNATIVE);
-            $hasChanged = true;
-            $optimizedAlts = $deduplicatedAlts;
+        // Alternatives all written alike leave one: "(a|a)" is "(a)", not
+        // a class of one character.
+        if (1 === \count($optimizedAlts)) {
+            return $optimizedAlts[0];
         }
 
         if ($this->classRewrites->canAlternationBeCharClass($optimizedAlts)) {
@@ -392,6 +396,22 @@ final class Rewriter extends AbstractNodeVisitor
                 || $optimizedChild instanceof AssertionNode
                 || $optimizedChild instanceof UnicodePropNode
             )
+        ) {
+            $this->state->changed(self::GROUP_REMOVED);
+
+            return $optimizedChild;
+        }
+
+        // An alternation that leaves one alternative leaves a group that
+        // changes nothing where no quantifier repeats it: "(?:a*|a*)b" is
+        // "a*b". A group written around a repeat stays as written, and so
+        // does one that ends the option set in it, "(?:(?i)a|(?i)a)b".
+        if (
+            GroupType::NonCapturing === $node->type
+            && !$this->isInsideQuantifier
+            && $node->child instanceof AlternationNode
+            && ($optimizedChild instanceof QuantifierNode || $optimizedChild instanceof SequenceNode)
+            && !FlagRewrites::setsOption($optimizedChild)
         ) {
             $this->state->changed(self::GROUP_REMOVED);
 
@@ -644,5 +664,25 @@ final class Rewriter extends AbstractNodeVisitor
     public function visitCallout(CalloutNode $node): NodeInterface
     {
         return $node;
+    }
+
+    /**
+     * The alternatives without those written as an earlier one is.
+     *
+     * @param array<NodeInterface> $alternatives
+     *
+     * @return array<NodeInterface>
+     */
+    private function withoutDuplicates(array $alternatives, bool &$hasChanged): array
+    {
+        $deduplicated = $this->alternationRewrites->deduplicateAlternation($alternatives);
+        if (\count($deduplicated) === \count($alternatives)) {
+            return $alternatives;
+        }
+
+        $this->state->changed(self::DUPLICATE_ALTERNATIVE);
+        $hasChanged = true;
+
+        return $deduplicated;
     }
 }

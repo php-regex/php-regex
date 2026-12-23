@@ -195,7 +195,15 @@ final class Optimizer
             return new OptimizationResult($regex, $regex, []);
         }
 
-        return new OptimizationResult($regex, $this->written($regex, $ast, new RegexNode($ast->pattern, $flags, $ast->delimiter, $ast->startPosition, $ast->endPosition)), kinds: [RewriteKind::UnusedFlag]);
+        // A body the library spells with the delimiter, a named group
+        // "(?<n>" under ">", does not read back: the pattern stays whole.
+        try {
+            $written = $this->written($regex, $ast, new RegexNode($ast->pattern, $flags, $ast->delimiter, $ast->startPosition, $ast->endPosition));
+        } catch (ParserException) {
+            return new OptimizationResult($regex, $regex, []);
+        }
+
+        return new OptimizationResult($regex, $written, kinds: [RewriteKind::UnusedFlag]);
     }
 
     /**
@@ -235,7 +243,15 @@ final class Optimizer
             return new OptimizationResult($regex, $regex, []);
         }
 
-        $optimizedPattern = $this->written($regex, $ast, $optimizedAst);
+        // A delimiter that is also regex syntax cannot be written as that
+        // syntax: PHP ends the pattern at it, and escaped it is a literal.
+        // A rewrite that writes it there, "[abcd]" into "[a-d]" under "-",
+        // or "a{0,1}" into "a?" under "?", is no rewrite.
+        try {
+            $optimizedPattern = $this->written($regex, $ast, $optimizedAst);
+        } catch (ParserException) {
+            return null;
+        }
 
         // A rewrite PCRE refuses where it compiles the original is no
         // rewrite, whatever the options say: the automata read what a

@@ -146,7 +146,7 @@ final class ReadmeExamplesTest extends TestCase
         $compiler = new PatternPrinter();
         $optimizedPattern = $optimizedAst->accept($compiler);
 
-        $this->assertSame('/([a])/', $optimizedPattern);
+        $this->assertSame('/(a)/', $optimizedPattern);
     }
 
     #[Test]
