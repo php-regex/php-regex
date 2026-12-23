@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.unicode.propertyWithoutU` reports a property inside a class,
+   as it does outside one: `/[^ -~\p{L}]/`, which matches a byte of `é`
+   without `/u`, was not reported. So does
+   `regex.lint.unicode.shorthandWithoutU`, off by default, of `\w` in
+   `/[\w-]+/`.
  * `regex.lint.quantifier.zero` no longer says an item repeated zero times
    can be removed where it decides which character PCRE2 looks for after a
    lookahead: before PCRE2 10.45 `/(?=a)(?:x){0}a+/` finds nothing in `a`,

@@ -7620,7 +7620,8 @@
         "pattern": "/^([a-z \\p{L} '-])+$/i",
         "issues": [
             "regex.lint.charclass.redundant",
-            "regex.lint.group.quantifiedCapture"
+            "regex.lint.group.quantifiedCapture",
+            "regex.lint.unicode.propertyWithoutU"
         ]
     },
     {
