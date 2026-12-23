@@ -21,6 +21,7 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
@@ -49,6 +50,12 @@ final class ClassMemberSets
     private readonly bool $unicodeProperties;
 
     /**
+     * Whether the pattern starts with "(*NO_JIT)": the interpreter alone
+     * reads its classes.
+     */
+    private readonly bool $jitTurnedOff;
+
+    /**
      * @var array<string, CharSet|null>
      */
     private array $sets = [];
@@ -56,11 +63,13 @@ final class ClassMemberSets
     public function __construct(private readonly LintContext $context)
     {
         $verbs = '';
-        foreach (StartOptions::items($context->pattern->source) as $option) {
+        $options = StartOptions::items($context->pattern->source);
+        foreach ($options as $option) {
             $verbs .= \in_array($option, self::START_OPTIONS, true) ? '(*'.$option.')' : '';
         }
 
         $this->startVerbs = $verbs;
+        $this->jitTurnedOff = \in_array('NO_JIT', $options, true);
         $this->unicodeFlag = str_contains($context->pattern->flags, 'u');
         $this->unicodeProperties = $this->unicodeFlag || str_contains($verbs, '(*UCP)');
 
@@ -79,14 +88,15 @@ final class ClassMemberSets
      * holds them (10.44; 10.46 and 10.50 read both alike). With Unicode's
      * properties before 10.43, the JIT misreads [:print:] and [:graph:]
      * beside another class: "[[:print:]\s]" does not match "\n" under u
-     * (10.39 to 10.42), and "[[:print:]\s\n]" does.
+     * (10.39 to 10.42), and "[[:print:]\s\n]" does. "(*NO_JIT)" leaves the
+     * class to the interpreter, which reads both right.
      *
      * @param array<int, NodeInterface> $members
      */
     public function areReadApart(array $members): bool
     {
         $target = $this->context->target;
-        if ($this->unicodeProperties && !$target->pcreAtLeast('10.43')) {
+        if ($this->unicodeProperties && !$this->jitTurnedOff && !$target->pcreAtLeast('10.43')) {
             $classes = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof CharTypeNode || $member instanceof PosixClassNode || $member instanceof UnicodePropNode);
             $printing = array_filter($classes, static fn (NodeInterface $member): bool => $member instanceof PosixClassNode && \in_array(ltrim($member->class, '^'), ['print', 'graph'], true));
             if ([] !== $printing && \count($classes) > 1) {
@@ -125,6 +135,7 @@ final class ClassMemberSets
 
         $atom = match (true) {
             $member instanceof CharTypeNode => '\\'.$member->value,
+            $member instanceof PosixClassNode && 'xdigit' === $member->class => $this->hexDigits(),
             // In a class of its own: "i" does not read "\p{Lu}" the same
             // in one and out of it.
             $member instanceof PosixClassNode => '[[:'.$member->class.':]]',
@@ -194,5 +205,22 @@ final class ClassMemberSets
             $target->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf),
             $target->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters),
         );
+    }
+
+    /**
+     * "[[:xdigit:]]", or a class that holds, on the running engine, what it
+     * holds on the target's release where the two read it apart: under UCP,
+     * PCRE2 10.43 added the fullwidth digits to it. "(?aT)" keeps it to
+     * ASCII.
+     */
+    private function hexDigits(): string
+    {
+        $late = $this->context->target->pcreAtLeast('10.43');
+
+        return match (true) {
+            !$this->unicodeProperties, !$this->context->pattern->unicodeMode, str_contains($this->modifiers, 'aT'), $late === PcreTarget::runtime()->pcreAtLeast('10.43') => '[[:xdigit:]]',
+            $late => '[0-9A-Fa-f\x{FF10}-\x{FF19}\x{FF21}-\x{FF26}\x{FF41}-\x{FF46}]',
+            default => '[0-9A-Fa-f]',
+        };
     }
 }

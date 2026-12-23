@@ -187,6 +187,78 @@ final class CoveredClassElementOptionsTest extends TestCase
     }
 
     /**
+     * "(*NO_JIT)" leaves the class to the interpreter, which reads it right
+     * in every release.
+     */
+    #[Test]
+    #[DataProvider('provideClassesAnOlderJitMisreads')]
+    public function test_a_class_the_interpreter_alone_reads_is_reported_for_an_older_release(string $pattern, string $without, string $subject): void
+    {
+        $pattern = substr_replace($pattern, '(*NO_JIT)', 1, 0);
+        $without = substr_replace($without, '(*NO_JIT)', 1, 0);
+        $this->assertSame([[1, 1], [1, 1]], [self::engines($pattern, $subject), self::engines($without, $subject)]);
+
+        $this->assertTrue(self::isReportedFor('10.42', $pattern));
+        $this->assertTrue(self::isReportedFor('10.50', $pattern));
+    }
+
+    /**
+     * From PCRE2 10.43, [:xdigit:] under UCP holds the fullwidth digits too:
+     * whether ASCII covers it is the target's to say, whatever engine runs.
+     */
+    #[Test]
+    #[DataProvider('provideClassesALaterReleaseWidened')]
+    public function test_what_a_class_covers_is_read_as_the_release_of_the_target_reads_it(string $pattern, string $without, string $message): void
+    {
+        // Oracle, on whichever side of 10.43 the running engine stands: the
+        // class adds the fullwidth digits from 10.43, and nothing before.
+        $late = PcreTarget::runtime()->pcreAtLeast('10.43');
+        $this->assertSame(!$late, self::matched($without) === self::matched($pattern));
+
+        $this->assertSame([$message], self::messagesFor('10.42', $pattern));
+        $this->assertSame([], self::messagesFor('10.43', $pattern));
+        $this->assertSame([], self::messagesFor('10.50', $pattern));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, message: string}>
+     */
+    public static function provideClassesALaterReleaseWidened(): iterable
+    {
+        yield '[:xdigit:] beside the ASCII range' => ['pattern' => '/[[:xdigit:]\x00-\x7f]/u', 'without' => '/[\x00-\x7f]/u', 'message' => 'Character class element "[:xdigit:]" at offset 1 is covered by "\x00-\x7f".'];
+        yield '[:xdigit:] beside the ASCII range, under i and UCP' => ['pattern' => '/(*UTF)(*UCP)[[:xdigit:]\x00-\x7f]/i', 'without' => '/(*UTF)(*UCP)[\x00-\x7f]/i', 'message' => 'Character class element "[:xdigit:]" at offset 13 is covered by "\x00-\x7f".'];
+    }
+
+    /**
+     * Without UTF, no byte is a fullwidth digit: every release reads the
+     * class alike.
+     */
+    #[Test]
+    public function test_the_bytes_a_class_covers_are_the_same_for_every_release(): void
+    {
+        $pattern = '/(*UCP)[[:xdigit:]\x00-\x7f]/';
+        $this->assertSame(self::matched('/(*UCP)[\x00-\x7f]/'), self::matched($pattern));
+
+        $message = 'Character class element "[:xdigit:]" at offset 7 is covered by "\x00-\x7f".';
+        $this->assertSame([$message], self::messagesFor('10.42', $pattern));
+        $this->assertSame([$message], self::messagesFor('10.50', $pattern));
+    }
+
+    /**
+     * An option of "a" keeps the class to ASCII in each release that knows
+     * it.
+     */
+    #[Test]
+    public function test_a_class_an_option_keeps_to_ascii_is_covered_by_it(): void
+    {
+        $this->requiresPcre2('10.43', 'The option "aT"');
+        $pattern = '/(?aT)[[:xdigit:]\x00-\x7f]/u';
+        $this->assertSame(self::matched('/(?aT)[\x00-\x7f]/u'), self::matched($pattern));
+
+        $this->assertSame(['Character class element "[:xdigit:]" at offset 6 is covered by "\x00-\x7f".'], self::messagesFor('10.43', $pattern));
+    }
+
+    /**
      * Without the element, a bare "-" after it joins what stands before to
      * what follows, and a bare "^" after the first one negates the class:
      * the hint says to escape it.
@@ -423,10 +495,23 @@ final class CoveredClassElementOptionsTest extends TestCase
 
     private static function isReportedFor(string $pcre, string $pattern): bool
     {
+        return [] !== self::messagesFor($pcre, $pattern);
+    }
+
+    /**
+     * What the covered-elements rule says for a release of PCRE2.
+     *
+     * @return list<string>
+     */
+    private static function messagesFor(string $pcre, string $pattern): array
+    {
         $parser = RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => $pcre, 'runtime_pcre_validation' => false]);
         $violations = (new PatternLinter(new PcreTarget(80400, $pcre, 'C')))->analyze($parser->parse($pattern));
 
-        return \in_array(DuplicateCharClassElementsRule::ID, array_column($violations, 'id'), true);
+        return array_values(array_column(array_filter(
+            $violations,
+            static fn (RuleViolation $violation): bool => DuplicateCharClassElementsRule::ID === $violation->id,
+        ), 'message'));
     }
 
     /**

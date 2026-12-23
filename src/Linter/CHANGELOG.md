@@ -47,6 +47,8 @@ CHANGELOG
    letter and every option of `a`, in `(?i-i:...)` too. In
    `/(?x)(?xx-x)a b/`, where `-x` has an `x` to turn off, `xx` alone is
    reported. A letter written twice in a group gets one finding, not two.
+   Letters that keep two `x` apart are not reported: without `i` and `-i`,
+   `(?xix-i)` is `(?xx)`, under which `[a b]` no longer matches a space.
  * `regex.lint.charclass.duplicateChars` compares the elements of a class as
    PCRE2 reads them there, under `i`, `u`, `(*UCP)`, `r`, the options of `a`
    and the target's locale, where it read their ASCII whatever the options:
@@ -55,7 +57,10 @@ CHANGELOG
    `[:lower:]` in `/(*UCP)(?aW)[[:lower:]\w]/`, which alone matches `é`, nor
    `A` in `/[[:^lower:]A]/i`. It reports what it did where the element adds
    no character, but in a class that the target's PCRE2, before 10.45,
-   misreads, as `/[[:print:]\s\n]/u` up to 10.42. Its hint says to escape
+   misreads, as `/[[:print:]\s\n]/u` up to 10.42, where `(*NO_JIT)` does
+   not leave it to the interpreter. `[:xdigit:]` in
+   `/[[:xdigit:]\x00-\x7f]/u` is reported for a target before 10.43, which
+   adds the fullwidth digits to it, whatever PCRE2 runs. Its hint says to escape
    the sign the removal would turn into syntax: without `0-9`,
    `/[+0-9-.\d]/` became `/[+-.\d]/`, which matches a comma, and
    `/[\d0-9-.]/` became `/[\d-.]/`, which PCRE2 refuses, as it does
@@ -175,12 +180,16 @@ CHANGELOG
    assignment in a branch or a loop of its own still leaves the earlier
    value among those read.
  * A ternary on the literal `true` or `false`, `const RE = true ? '/a/' :
-   '/b/'`, gives the arm PHP takes, and no longer both.
+   '/b/'`, gives the arm PHP takes, and no longer both. A `true` that
+   `use const App\FLAG as true` imports is that constant.
  * A function the project declares under the name of one of PHP's,
    `function preg_match()` in `namespace App`, is no longer read as a
    drop-in: PHP sends it an unqualified call of its namespace, wherever the
    project declares it, `\App\preg_match()`, `namespace\preg_match()` and a
-   call through `use function`, and its argument is no pattern. One a
+   call through `use function`, and its argument is no pattern. One
+   declared in a block, `if (false) { function preg_match() }` say, may not
+   be there, and the call is still read, but under
+   `if (!function_exists('App\preg_match'))`, which leaves one there. One a
    library declares, `Safe\preg_match()`, is still read as the function it
    stands for.
  * `regex.lint.quantifier.possessiveImpossible` no longer reports a dot

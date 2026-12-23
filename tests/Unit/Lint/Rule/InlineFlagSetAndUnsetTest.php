@@ -124,6 +124,18 @@ final class InlineFlagSetAndUnsetTest extends TestCase
         yield 'aW where aD was on' => ['pattern' => '/(?aD)(?aW-a)%s/u', 'without' => '/(?aD)(?-a)%s/u', 'alone' => '/(?aD)(?aW)%s/u', 'found' => ['Inline flag \'aW\' in "(?aW-a)" at offset 5 is redundant; \'-a\' in the same group turns it off.'], 'later' => true];
         yield 'aW beside the "a" that sets it' => ['pattern' => '/(?aaW-aW)%s/u', 'without' => '/(?a-aW)%s/u', 'alone' => '/(?aaW)%s/u', 'found' => ['Inline flag \'aW\' in "(?aaW-aW)" at offset 0 is redundant; \'-aW\' in the same group turns it off.'], 'later' => true];
 
+        // Two "x" side by side are an option of their own, "xx": what keeps
+        // them apart cannot go, whatever it does itself.
+        yield 'i between two x' => ['pattern' => '/(?xix-i)%s/', 'without' => '/(?x)%s/', 'alone' => '/(?xx)%s/', 'found' => []];
+        yield 'i between two x, in a scoped group' => ['pattern' => '/(?xix-i:%s)/', 'without' => '/(?x:%s)/', 'alone' => '/(?xx:%s)/', 'found' => []];
+        yield 'i between two x, where i was on' => ['pattern' => '/(?xix)%s/i', 'without' => '/(?x)%s/i', 'alone' => '/(?xx)%s/i', 'found' => []];
+        yield 'i between two x, where i and xx were on' => ['pattern' => '/(?xx)(?xix)%s/i', 'without' => '/(?xx)(?x)%s/i', 'alone' => '/(?xx)(?xx)%s/i', 'found' => []];
+        yield 'two letters between two x, one of which can go' => ['pattern' => '/(?xisx-is)%s/', 'without' => '/(?xsx-s)%s/', 'alone' => '/(?xx)%s/', 'found' => [$together("'i' and '-i'", '(?xisx-is)', 0)]];
+        yield 'i between two x that go with it' => ['pattern' => '/(?x)(?xix)%s/i', 'without' => '/(?x)%s/i', 'alone' => '/(?x)(?xx)%s/i', 'found' => [
+            'Inline flag \'x\' in "(?xix)" at offset 4 is redundant; it is already set by an earlier inline flag group.',
+            'Inline flag \'i\' in "(?xix)" at offset 4 is redundant; it is already set globally.',
+        ]];
+
         // A letter written twice is one flag.
         yield 'x taken off twice where it was not on' => ['pattern' => '/(?-xx)%s/', 'without' => '/%s/', 'alone' => null, 'found' => ['Inline flag \'-x\' in "(?-xx)" at offset 0 is redundant; the flag is not set at this position. | Remove \'-x\' from the inline flag group; it has no effect unless the flag is enabled first.']];
         yield 'a letter set twice where it was on' => ['pattern' => '/(?i)(?ii)%s/', 'without' => '/(?i)%s/', 'alone' => null, 'found' => ['Inline flag \'i\' in "(?ii)" at offset 4 is redundant; it is already set by an earlier inline flag group.']];

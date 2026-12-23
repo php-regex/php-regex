@@ -82,13 +82,33 @@ final class InlineFlagsRule extends AbstractLintRule
         // An option of "a" is read by the parts it sets, and named as it is
         // written: "(?aW)" is redundant after "(?a)", not after "(?aD)".
         $inForce = AsciiOptions::split($baseFlags);
-        $after = AsciiOptions::split(NodePredicates::applyInlineFlags($baseFlags, $flags));
+        $applied = NodePredicates::applyInlineFlags($baseFlags, $flags);
+        $after = AsciiOptions::split($applied);
+
+        // What the findings so far say to remove, and whether some more can
+        // go with it. "i" changes nothing in "(?xix-i)", but the two "x" it
+        // keeps apart are "xx" without it.
+        $gone = [];
+        $canGo = static function (array $options) use (&$gone, $baseFlags, $set, $unset, $applied): bool {
+            $removed = [...$gone, ...$options];
+            if (!self::sameFlags($applied, NodePredicates::applyInlineFlags($baseFlags, self::without($set, $removed, '').'-'.self::without($unset, $removed, '-')))) {
+                return false;
+            }
+
+            $gone = $removed;
+
+            return true;
+        };
         $set = self::partsByOption($set, str_contains($set, 'xx') ? 'xx' : 'x');
         $unset = self::partsByOption($unset, 'x');
         $together = self::offBeforeAndAfter($set, $unset, $inForce, $after);
 
         foreach ($set as $flag => $parts) {
             if ('xx' === $flag ? $extendedMore : [] === array_diff($parts, $inForce) && ('x' !== $flag || !$extendedMore)) {
+                if (!$canGo([$flag])) {
+                    continue;
+                }
+
                 $issues[] = RuleViolation::at(
                     self::ID_REDUNDANT,
                     \sprintf("Inline flag '%s' in \"%s\"", $flag, SourceQuote::of($node, $context)),
@@ -97,6 +117,10 @@ final class InlineFlagsRule extends AbstractLintRule
                     end: $node->getEndPosition(),
                 );
             } elseif ([] === array_intersect($parts, $after) && !\in_array($flag, array_merge([], ...array_values($together)), true)) {
+                if (!$canGo([$flag])) {
+                    continue;
+                }
+
                 // "(?x)(?xx-x)" turns x off, with or without its "xx".
                 $by = array_keys(array_filter($unset, static fn (array $off): bool => [] !== array_intersect($parts, $off)));
                 $issues[] = RuleViolation::at(
@@ -111,6 +135,10 @@ final class InlineFlagsRule extends AbstractLintRule
 
         foreach ($unset as $flag => $parts) {
             if (isset($together[$flag])) {
+                if (!$canGo([...$together[$flag], '-'.$flag])) {
+                    continue;
+                }
+
                 $named = self::enumerate($together[$flag], [$flag]);
                 $issues[] = RuleViolation::at(
                     self::ID_REDUNDANT,
@@ -125,7 +153,7 @@ final class InlineFlagsRule extends AbstractLintRule
             } elseif ([] === array_intersect($parts, $inForce)) {
                 // "(?a-aW)" takes off a part its own "a" sets: neither is
                 // redundant.
-                if ([] !== array_intersect($parts, array_merge([], ...array_values($set)))) {
+                if ([] !== array_intersect($parts, array_merge([], ...array_values($set))) || !$canGo(['-'.$flag])) {
                     continue;
                 }
 
@@ -152,6 +180,34 @@ final class InlineFlagsRule extends AbstractLintRule
         }
 
         return $issues;
+    }
+
+    /**
+     * The letters of a group, before its hyphen or after it, without some of
+     * the options it writes.
+     *
+     * @param list<string> $removed the options, those after the hyphen with theirs; "xx" is every "x"
+     * @param string       $sign    "-" for the letters after the hyphen
+     */
+    private static function without(string $letters, array $removed, string $sign): string
+    {
+        return implode('', array_filter(
+            AsciiOptions::split($letters),
+            static fn (string $option): bool => !\in_array($sign.$option, $removed, true) && ('x' !== $option || !\in_array($sign.'xx', $removed, true)),
+        ));
+    }
+
+    /**
+     * Whether two sets of flags in force are the same, "xx" told from "x".
+     */
+    private static function sameFlags(string $flags, string $others): bool
+    {
+        $flags = AsciiOptions::split($flags);
+        $others = AsciiOptions::split($others);
+        sort($flags);
+        sort($others);
+
+        return $flags === $others;
     }
 
     /**
