@@ -353,12 +353,11 @@ final class PatternPrinter extends AbstractNodeVisitor
     private array $droppedGroups = [];
 
     /**
-     * The groups compact reads inside an atomic group or a possessive
-     * repeat, by object id.
+     * The groups compact keeps when they hold only comments, by object id.
      *
      * @var array<int, true>
      */
-    private array $committedGroups = [];
+    private array $groupsTheEngineReads = [];
 
     /**
      * The source span of the last braces joined that hold a space or a tab
@@ -506,7 +505,7 @@ final class PatternPrinter extends AbstractNodeVisitor
         $this->keptComments = [];
         $this->keptQuotedBrackets = [];
         $this->droppedGroups = [];
-        $this->committedGroups = [];
+        $this->groupsTheEngineReads = [];
         $this->bracketMark = null;
         $this->spacedBraces = null;
     }
@@ -748,15 +747,11 @@ final class PatternPrinter extends AbstractNodeVisitor
         // A non-capturing group holding nothing but comments matches the
         // empty string once compact drops them, and sets nothing: it goes
         // too. A quantifier on it writes "(?:)", a separator writes one
-        // where its neighbours would read as one item. Inside an atomic
-        // group or a possessive repeat it stays "(?:)": PCRE2 makes a
-        // character repeated before such a group possessive as if the group
-        // could not be skipped, and entered, the empty group stops it
-        // reading on: "/a+(?:(?:)|b)?+a/" finds "aa", "/a+(?:|b)?+a/"
-        // nothing.
+        // where its neighbours would read as one item. It stays "(?:)" where
+        // PCRE2 reads it to make the repeat before it possessive.
         if ('' === $child && self::MODE_COMPACT === $this->mode && GroupType::NonCapturing() === $node->type && !PatternLayout::isEmpty($node->child)) {
-            if (isset($this->committedGroups[spl_object_id($node)])) {
-                return '(?:)';
+            if (isset($this->groupsTheEngineReads[spl_object_id($node)])) {
+                return $this->groupOpening($node, $flags).')';
             }
 
             $this->droppedGroups[spl_object_id($node)] = true;
@@ -1534,24 +1529,24 @@ final class PatternPrinter extends AbstractNodeVisitor
             ) {
                 $result .= ($this->bracketMarkFor($char) ?? '\\').$char;
             } elseif (\ord($char) < 32 || 127 === \ord($char) || (!$unicodeMode && \ord($char) >= 128)) {
-                $matchSubject1546 = \ord($char);
+                $matchSubject1541 = \ord($char);
                 switch (true) {
-                    case 8 === $matchSubject1546:
+                    case 8 === $matchSubject1541:
                         $escape = $this->inCharClass ? '\\b' : '\\x08';
                         break;
-                    case 9 === $matchSubject1546:
+                    case 9 === $matchSubject1541:
                         $escape = '\\t';
                         break;
-                    case 10 === $matchSubject1546:
+                    case 10 === $matchSubject1541:
                         $escape = '\\n';
                         break;
-                    case 13 === $matchSubject1546:
+                    case 13 === $matchSubject1541:
                         $escape = '\\r';
                         break;
-                    case 12 === $matchSubject1546:
+                    case 12 === $matchSubject1541:
                         $escape = '\\f';
                         break;
-                    case 27 === $matchSubject1546:
+                    case 27 === $matchSubject1541:
                         $escape = '\\e';
                         break;
                     default:
@@ -2505,20 +2500,26 @@ final class PatternPrinter extends AbstractNodeVisitor
     }
 
     /**
-     * The groups that stand inside an atomic group or a possessive repeat,
-     * by object id: PCRE2 makes a character repeated before such a group
-     * possessive as if the group could not be skipped, and an empty group
-     * it enters there stops it, so compact keeps one of comments as "(?:)".
+     * The groups PCRE2 reads where it asks whether to make the repeat before
+     * them possessive, by object id. An empty one stops it, so compact keeps
+     * one of comments as "(?:)":
+     *
+     * - inside an atomic group or a possessive repeat: PCRE2 reads the
+     *   repeat of a character before such a group as if the group could not
+     *   be skipped. "/a+(?:(?:)|b)?+a/" finds "aa", "/a+(?:|b)?+a/" nothing;
+     * - past a lazy repeat, up to the next character. The tables PCRE2 asks
+     *   are wrong of a few bytes: "\S" and "\v" both take 0x85, so that
+     *   "/\v+?(?:)\S/" finds "\x85\x85" and "/\v+?\S/" nothing.
      *
      * @return array<int, true>
      */
-    private static function groupsInCommitments(NodeInterface $pattern): array
+    private static function groupsTheEngineReads(NodeInterface $pattern): array
     {
         $groups = [];
-        $pending = [[$pattern, false]];
+        $pending = [[$pattern, false, false]];
         while (null !== $entry = array_pop($pending)) {
-            [$node, $inside] = $entry;
-            if ($inside && $node instanceof GroupNode) {
+            [$node, $inside, $pastALazyRepeat] = $entry;
+            if (($inside || $pastALazyRepeat) && $node instanceof GroupNode) {
                 $groups[spl_object_id($node)] = true;
             }
 
@@ -2526,7 +2527,18 @@ final class PatternPrinter extends AbstractNodeVisitor
                 || ($node instanceof GroupNode && GroupType::Atomic() === $node->type)
                 || ($node instanceof QuantifierNode && QuantifierType::Possessive() === $node->type);
             foreach ($node->getChildren() as $child) {
-                $pending[] = [$child, $inside];
+                $pending[] = [$child, $inside, $pastALazyRepeat];
+                if (!$node instanceof SequenceNode) {
+                    continue;
+                }
+
+                if ($child instanceof QuantifierNode && QuantifierType::Lazy() === $child->type) {
+                    $pastALazyRepeat = true;
+                } elseif ($child instanceof LiteralNode || $child instanceof CharLiteralNode || $child instanceof ControlCharNode
+                    || $child instanceof CharTypeNode || $child instanceof CharClassNode || $child instanceof DotNode || $child instanceof UnicodePropNode
+                ) {
+                    $pastALazyRepeat = false;
+                }
             }
         }
 
@@ -2550,7 +2562,7 @@ final class PatternPrinter extends AbstractNodeVisitor
         $this->keptComments = [];
         $this->keptQuotedBrackets = [];
         $this->droppedGroups = [];
-        $this->committedGroups = [];
+        $this->groupsTheEngineReads = [];
         $this->spacedBraces = null;
         $this->delimiter = $node->delimiter;
         $this->closingDelimiter = Delimiters::closing($node->delimiter);
@@ -2590,7 +2602,7 @@ final class PatternPrinter extends AbstractNodeVisitor
 
         if (self::MODE_COMPACT === $this->mode) {
             [$this->keptComments, $this->keptQuotedBrackets] = DelimiterBrackets::asWritten($node, $this->source, $this->quotedSpans(), true);
-            $this->committedGroups = self::groupsInCommitments($node->pattern);
+            $this->groupsTheEngineReads = self::groupsTheEngineReads($node->pattern);
 
             // A "(?#...)" ends at the first ")": a "#" comment holding the
             // one the balance needs cannot become one.

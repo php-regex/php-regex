@@ -104,7 +104,9 @@ CHANGELOG
    before such a group possessive as if the group could not be skipped, and
    the empty group it enters stops it. `/a+(?>(?:#c\n)|b)a/x` compacted to
    `/a+(?>|b)a/`, which finds nothing in `aa`; it is now
-   `/a+(?>(?:)|b)a/`.
+   `/a+(?>(?:)|b)a/`. So is one after a lazy repeat, up to the next
+   character: `/\v+?(?:#c\n)\S/x` finds `\x85\x85`, where `/\v+?\S/`, which
+   it compacted to, finds nothing.
  * `Exception\FormattingException` is a `RuntimeException`, not a
    `RegexException`: the formatter refusing its own output is a bug of the
    library, never a verdict on the pattern. It carries `$errorCode`, always
