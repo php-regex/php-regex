@@ -17,6 +17,7 @@ use PHPRegex\PHPStan\RegexPatternRule;
 use PHPStan\Analyser\Error;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -25,8 +26,14 @@ use PHPUnit\Framework\Attributes\Test;
  * no pattern, as `regex lint` reads them. One a library declares under
  * vendor/, Safe\preg_match(), is a drop-in, read as the native function.
  *
+ * PHPStan prints the declaration of a native function to reflect it, with
+ * the PHP parser of its phar: in a process where another test loaded an
+ * older one, the two mix, and the printer calls a method the older one
+ * does not have.
+ *
  * @extends RuleTestCase<RegexPatternRule>
  */
+#[RunTestsInSeparateProcesses]
 final class RegexPatternRuleOwnNativeFunctionTest extends RuleTestCase
 {
     private const FIXTURE = __DIR__.'/Fixtures/OwnNativeFunctionFixture.php';
