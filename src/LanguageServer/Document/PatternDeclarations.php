@@ -142,11 +142,10 @@ final class PatternDeclarations
     private array $plainDocuments = [];
 
     /**
-     * The functions a workspace file or an open document that is no
-     * library's declares in a namespace under the name of a native one,
-     * preg_match() say, by path (or URI): its own, where a library's of
-     * that name is a drop-in. A file or a document declaring none has no
-     * entry, but for a document standing for a file that declares some.
+     * The functions a workspace file or an open document declares in a
+     * namespace under the name of a native one, preg_match() say, by path
+     * (or URI). A file declaring none has no entry; a document always has
+     * one, as it stands for its file whatever the file says since.
      *
      * @var array{files: array<string, list<string>>, documents: array<string, list<string>>}
      */
@@ -575,9 +574,7 @@ final class PatternDeclarations
 
     /**
      * Keeps the functions a workspace file or a document declares in a
-     * namespace under the name of a native one. A document of a library
-     * declares drop-ins, none of its own; a document declaring none still
-     * stands for its file.
+     * namespace under the name of a native one.
      *
      * @param 'files'|'documents' $store
      */
@@ -586,40 +583,34 @@ final class PatternDeclarations
         /** @var list<string>|null $natives */
         static $natives = null;
         $natives ??= PatternFunctionRegistry::native()->dropInFunctions();
-        $functions = null === $content || ('documents' === $store && $this->isLibrary($key)) ? [] : PatternAttributeScanner::namespacedFunctionsIn($content, $natives);
-        if ([] === $functions && ('files' === $store || !isset($this->ownNatives['files'][$key]))) {
-            unset($this->ownNatives[$store][$key]);
-
-            return;
+        $this->ownNatives[$store][$key] = null === $content ? [] : PatternAttributeScanner::namespacedFunctionsIn($content, $natives);
+        if ('files' === $store && [] === $this->ownNatives['files'][$key]) {
+            unset($this->ownNatives['files'][$key]);
         }
-
-        $this->ownNatives[$store][$key] = $functions;
     }
 
     /**
      * Keeps the constants a text declares, under its path in one of the
      * three stores, with the functions of a namespace it declares under
      * the name of one of PHP's and the constants of the define() calls
-     * such a function may hide; a text declaring none leaves none.
+     * such a function may hide; a file declaring none leaves none, and a
+     * document declaring none says so for its file, whatever the file
+     * says since.
      *
      * @param 'files'|'libraries'|'documents' $store
      */
     private function keepConstants(string $store, string $path, ?string $content): void
     {
         $contribution = null === $content ? ProjectConstants::nothing() : ProjectConstants::scan($content, $path);
-        // An open document stands for its file, even once it declares none
-        // where its file declares some.
-        $standsFor = 'documents' === $store && (isset($this->constantFiles[$path]) || isset($this->constantLibraries[$path]));
-        if ([] === $contribution['classes'] && !isset($contribution['globals']) && !isset($contribution['functions']) && !isset($contribution['defines']) && !$standsFor) {
+        if ([] === $contribution['classes'] && !isset($contribution['globals']) && !isset($contribution['functions']) && !isset($contribution['defines'])) {
+            unset($this->constantPrints[$store][$path]);
             if ('files' === $store) {
                 unset($this->constantFiles[$path]);
             } elseif ('libraries' === $store) {
                 unset($this->constantLibraries[$path]);
             } else {
-                unset($this->constantDocuments[$path]);
+                $this->constantDocuments[$path] = $contribution;
             }
-
-            unset($this->constantPrints[$store][$path]);
 
             return;
         }
@@ -820,7 +811,7 @@ final class PatternDeclarations
 
         // An open document stands for its file, a library's as a workspace's;
         // by path, whichever opened first.
-        $constants = array_diff_key($prints['files'] + $prints['libraries'], $prints['documents']) + $prints['documents'];
+        $constants = array_diff_key($prints['files'] + $prints['libraries'], $this->constantDocuments) + $prints['documents'];
         ksort($constants);
 
         return [$this->current(), $this->mergedPlain(), $constants, $this->mergedOwnNatives()];
@@ -828,15 +819,22 @@ final class PatternDeclarations
 
     /**
      * The project's functions named as a native one, the open documents
-     * standing for their files.
+     * standing for their files. Those of a library's document are
+     * drop-ins, unless the workspace lists its path among its own.
      *
      * @return list<string>
      */
     private function mergedOwnNatives(): array
     {
         $own = [];
-        foreach (array_diff_key($this->ownNatives['files'], $this->ownNatives['documents']) + $this->ownNatives['documents'] as $functions) {
+        foreach (array_diff_key($this->ownNatives['files'], $this->ownNatives['documents']) as $functions) {
             array_push($own, ...$functions);
+        }
+
+        foreach ($this->ownNatives['documents'] as $key => $functions) {
+            if ([] !== $functions && (!$this->isLibrary($key) || $this->inWorkspace($key))) {
+                array_push($own, ...$functions);
+            }
         }
 
         return self::lowercaseSorted($own);

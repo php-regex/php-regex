@@ -42,7 +42,11 @@ CHANGELOG
  * A function a workspace file or an open document declares under the name
    of one of PHP's, `function preg_match()` in `namespace App`, takes the
    calls PHP sends it away from `preg_match()`, as `regex lint` reads them;
-   one a library declares is still a drop-in.
+   one a library declares is still a drop-in, but in a `vendor/` path that
+   `regex.json` lists among the project's.
+ * An open document that declares nothing stands for its file still once
+   the file changes on the disk, in a checkout say: a constant the new text
+   declares is read when the document is closed.
  * The declarations of a package Composer links from a path repository
    are read where Composer autoloads them, as `regex lint` reads them: the
    paths of the `autoload` of its `composer.json`, not its `autoload-dev`,
