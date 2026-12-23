@@ -35,6 +35,10 @@ By hand, in this order.
    `docs/_data/product.yml`, and takes the dev-channel install story out
    of `README.md` and `docs/llms.txt` (the two `composer config` lines,
    the `:2.x-dev` suffix, the "2.0 is coming" section). Read the diff.
+   Two texts it leaves, to take out by hand: in `UPGRADE-2.0.md`, the
+   paragraph that starts at "Until 2.0.0 is tagged" and the three
+   commands under it; in `.github/organization/profile/README.md`, the
+   "2.0 is coming" line.
 2. **Rebuild the playground bundle** on the same branch:
    `wasm/pcre2-trace/build.sh`, then `bin/playground-bundle` (it stops
    without the trace module). The bundle in `docs/assets/playground/`
