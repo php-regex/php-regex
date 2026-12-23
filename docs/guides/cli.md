@@ -78,7 +78,7 @@ PHPRegex {{ site.data.product.version }} by Younes ENNAJI
 
 Runtime   : PHP 8.4.27
 Command   : analyze
-PCRE      : 10.49 2026-09-28
+PCRE      : 10.49
 PCRE JIT  : 1
 Backtrack : 1000000
 Recursion : 100000
@@ -89,13 +89,13 @@ Recursion : 100000
   Parse : OK
 
   [2/4] Validation
-  Status : OK
+  Valid : yes
 
   [3/4] ReDoS analysis
   Status     : Exponential backtracking (proven)
   Severity   : CRITICAL (score 10)
   Mode       : THEORETICAL
-  Confidence : MEDIUM
+  Confidence : MEDIUM, the attack is proven but not replayed on PCRE (--redos-mode=confirmed replays it)
   Attack: "a" x n . "!"
   Hotspot:   0-5
 
@@ -336,13 +336,13 @@ vendor/bin/regex analyze '/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i'
   Parse : OK
 
   [2/4] Validation
-  Status : OK
+  Valid : yes
 
   [3/4] ReDoS analysis
   Status     : safe (proven)
   Severity   : SAFE (score 0)
   Mode       : THEORETICAL
-  Confidence : HIGH
+  Confidence : HIGH, proven for one match attempt
 
   [4/4] Explanation
 Regex matches (with flags: i)
@@ -352,9 +352,14 @@ Regex matches (with flags: i)
   ...
 ```
 
-`Status` is the verdict in one line, from `safe (proven)` to `Exponential
-backtracking (proven)`; [the ReDoS analysis reference](../reference/redos-analysis.md#what-the-verdict-means)
-lists every verdict and what it means. Up to three lines follow it:
+`Valid` says whether PHP accepts the pattern, and nothing more: a valid pattern
+may still backtrack. `Status` is the verdict in one line, from `safe (proven)` to
+`Exponential backtracking (proven)`; [the ReDoS analysis reference](../reference/redos-analysis.md#what-the-verdict-means)
+lists every verdict and what it means. `Confidence` is a level, the
+`confidence` of the JSON document, then what it rests on: a proven attack is
+`MEDIUM` until PCRE reproduces it. A pattern the analysis did not judge, under
+`--redos-mode=off` or past its budget with nothing found, has neither severity
+nor confidence. Up to three lines follow:
 
 - `Model:` what the analysis read differently from the pattern as written, as
   a bounded repeat above 16 analysed as unbounded; the proof is about that
@@ -373,7 +378,7 @@ vendor/bin/regex analyze '/(a{1,20})+$/'
   Status     : Exponential backtracking (proven)
   Severity   : CRITICAL (score 10)
   Mode       : THEORETICAL
-  Confidence : MEDIUM
+  Confidence : MEDIUM, the attack is proven but not replayed on PCRE (--redos-mode=confirmed replays it)
   Model: {1,20} at offset 1 analysed as {1,}
   Attack: "a" x n . "!"
   Hotspot:   0-10
@@ -392,13 +397,13 @@ vendor/bin/regex analyze '/(a+)+$/' --redos-mode=confirmed   # exits 1
   Status     : Exponential backtracking (proven)
   Severity   : CRITICAL (score 10)
   Mode       : CONFIRMED
-  Confidence : HIGH
+  Confidence : HIGH, the attack is proven and PCRE reproduced it
   Attack: "a" x n . "!"
   Replayed on PCRE2 10.49: preg_match fails from length 17 (backtrack_limit 100000, JIT off).
   Hotspot:   0-5
 
   [4/5] Confirmation
-  Status:    CONFIRMED
+  Confirmed: yes
   Evidence:  backtrack_limit
   Samples:   len=17 avg=1.25ms
   JIT:       0
@@ -410,8 +415,8 @@ The confirmation adds a step, so the steps are numbered out of five. The
 evidence line names the limit PCRE hit and the JIT setting it ran under; only
 an exhausted backtrack limit counts as reproduced. When the engine does not
 fail, the line reads `Not reproduced on PCRE2 10.49 (PCRE's optimisations
-defuse it).`, the confidence stays `MEDIUM`, and the command exits with 0. A
-polynomial verdict is never replayed.
+defuse it).`, the confirmation `Confirmed: no`, the confidence stays `MEDIUM`,
+and the command exits with 0. A polynomial verdict is never replayed.
 
 `--format=json` prints the same verdict under `redos`, with `complexity`,
 `degree`, `proof`, `witness`, `replayed`, `abstractions`, `target`, `runtime`
@@ -475,7 +480,7 @@ vendor/bin/regex debug '/(a+)+$/'
   Status:    Exponential backtracking (proven)
   Severity:  CRITICAL (score 10)
   Mode:      THEORETICAL
-  Confidence: MEDIUM
+  Confidence: MEDIUM, the attack is proven but not replayed on PCRE (--redos-mode=confirmed replays it)
   Culprit:    (a+)+
   Hotspots:   1
   Attack: "a" x n . "!"
@@ -1633,7 +1638,7 @@ vendor/bin/regex redos '/(a+)+$/'
 **Output:**
 ```
   [1/3] Patterns
-  Vulnerable
+  Pattern
       → /(a+)+$/
 
   [2/3] Input

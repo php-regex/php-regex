@@ -107,11 +107,15 @@ final class SampleWithoutALengthTest extends TestCase
         ini_set('pcre.backtrack_limit', (string) intdiv(1048576, 5001));
 
         try {
-            $this->assertFalse(@preg_match($pattern, $sample));
-            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+            $gaveUp = @preg_match($pattern, $sample);
+            $error = preg_last_error();
         } finally {
             ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
         }
+
+        // Read with the limit back: an assertion may run a regex of its own.
+        $this->assertFalse($gaveUp);
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $error);
 
         for ($seed = 1; $seed <= 4; $seed++) {
             $drawn = (new SampleGenerator(seed: $seed))->generate($pattern);
@@ -139,11 +143,15 @@ final class SampleWithoutALengthTest extends TestCase
         ini_set('pcre.backtrack_limit', (string) intdiv(1048576, \strlen($matched) + 1));
 
         try {
-            $this->assertFalse(@preg_match($pattern, $matched));
-            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+            $gaveUp = @preg_match($pattern, $matched);
+            $error = preg_last_error();
         } finally {
             ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
         }
+
+        // Read with the limit back: an assertion may run a regex of its own.
+        $this->assertFalse($gaveUp);
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $error);
 
         foreach ([1, 6] as $seed) {
             $drawn = (new SampleGenerator(seed: $seed))->generate($pattern);
@@ -170,11 +178,15 @@ final class SampleWithoutALengthTest extends TestCase
         ini_set('pcre.backtrack_limit', (string) intdiv(1048576, \strlen($refused) + 2));
 
         try {
-            $this->assertFalse(@preg_match($pattern, $refused.' '));
-            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+            $gaveUp = @preg_match($pattern, $refused.' ');
+            $error = preg_last_error();
         } finally {
             ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
         }
+
+        // Read with the limit back: an assertion may run a regex of its own.
+        $this->assertFalse($gaveUp);
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $error);
 
         try {
             (new SampleGenerator(seed: 1))->generate($pattern);
@@ -365,19 +377,26 @@ final class SampleWithoutALengthTest extends TestCase
         $pattern = '/^(?:a|b){300}$/';
         $limit = \ini_get('pcre.backtrack_limit');
         ini_set('pcre.backtrack_limit', '100');
+        $sample = null;
+        $refused = null;
 
         try {
-            $this->assertFalse(@preg_match($pattern, str_repeat('a', 300)));
-            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+            $gaveUp = @preg_match($pattern, str_repeat('a', 300));
+            $error = preg_last_error();
 
-            (new SampleGenerator(seed: 1))->generate($pattern);
-            self::fail('A sample was given past the caller\'s limit.');
+            $sample = (new SampleGenerator(seed: 1))->generate($pattern);
         } catch (SampleGenerationException $exception) {
-            $this->assertSame('No sample matching '.$pattern.' was found: the engine gave up checking 8 of the samples (Backtrack limit exhausted).', $exception->getMessage());
+            $refused = $exception;
         } finally {
             ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
         }
 
+        // Read with the limit back: an assertion may run a regex of its own.
+        $this->assertFalse($gaveUp);
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $error);
+        $this->assertNull($sample, 'A sample was given past the caller\'s limit.');
+        $this->assertInstanceOf(SampleGenerationException::class, $refused);
+        $this->assertSame('No sample matching '.$pattern.' was found: the engine gave up checking 8 of the samples (Backtrack limit exhausted).', $refused->getMessage());
         $this->assertSame(1, preg_match($pattern, str_repeat('a', 300)));
     }
 }

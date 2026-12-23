@@ -46,19 +46,20 @@ final class RedosBenchmarkRenderer
 
     /**
      * What the console shows before the benchmark runs: the banner, the
-     * patterns, the subject, and the heading of the benchmark.
+     * patterns, the subject, and the heading of the benchmark. A pattern run
+     * without a --safe one is "Pattern": the benchmark does not judge it.
      *
      * @param array<string, string> $meta  the banner lines
      * @param list<string>          $notes what resolving the target noticed, under the banner lines
      */
-    public function renderPreamble(ConsoleStyle $style, array $meta, string $vulnerable, ?string $safe, RedosArguments $arguments, RedosInput $input, array $notes = []): void
+    public function renderPreamble(ConsoleStyle $style, array $meta, string $pattern, ?string $safe, RedosArguments $arguments, RedosInput $input, array $notes = []): void
     {
         $output = $this->output;
         $style->renderBanner('redos', $meta, notes: $notes);
 
         $steps = 3;
         $style->renderSection('Patterns', 1, $steps);
-        $style->renderPattern($vulnerable, 'Vulnerable');
+        $style->renderPattern($pattern, null === $safe ? 'Pattern' : 'Vulnerable');
         if (null !== $safe) {
             $style->renderPattern($safe, 'Safe');
         }

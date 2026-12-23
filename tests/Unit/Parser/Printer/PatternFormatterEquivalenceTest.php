@@ -49,21 +49,6 @@ final class PatternFormatterEquivalenceTest extends TestCase
 
     private const BRACKET_CLOSERS = ['(' => ')', '[' => ']', '{' => '}', '<' => '>'];
 
-    private string|false $backtrackLimit = false;
-
-    protected function setUp(): void
-    {
-        // A catastrophic subject fails fast, the same way on both sides.
-        $this->backtrackLimit = ini_set('pcre.backtrack_limit', '200000');
-    }
-
-    protected function tearDown(): void
-    {
-        if (false !== $this->backtrackLimit) {
-            ini_set('pcre.backtrack_limit', $this->backtrackLimit);
-        }
-    }
-
     #[Test]
     #[DataProvider('provideEdgeCases')]
     public function test_format_and_compact_keep_an_edge_case_the_same_pattern(string $pattern): void
@@ -148,7 +133,7 @@ final class PatternFormatterEquivalenceTest extends TestCase
         $structure = PatternEquivalence::structure($regex);
         $flags = str_replace('x', '', $regex->flags);
         $subjects = PatternEquivalence::crashesTheEngine($pattern) ? [] : PatternEquivalence::subjects($regex);
-        $expected = array_map(static fn (string $subject): string => PatternEquivalence::engineRun($pattern, $subject), $subjects);
+        $expected = self::engineRuns($pattern, $subjects);
 
         foreach ($outputs as $kind => $output) {
             $this->assertNotFalse(@preg_match($output, ''), \sprintf('%s of %s does not compile: %s', $kind, $pattern, $output));
@@ -157,12 +142,36 @@ final class PatternFormatterEquivalenceTest extends TestCase
             $this->assertSame($structure, PatternEquivalence::structure($tree), \sprintf('%s of %s parses to another tree: %s', $kind, $pattern, $output));
             $this->assertSame($flags, str_replace('x', '', $tree->flags), \sprintf('%s of %s changes the flags: %s', $kind, $pattern, $output));
 
+            $runs = self::engineRuns($output, $subjects);
             foreach ($subjects as $index => $subject) {
                 $this->assertSame(
                     $expected[$index],
-                    PatternEquivalence::engineRun($output, $subject),
+                    $runs[$index],
                     \sprintf('%s of %s matches %s differently: %s', $kind, $pattern, json_encode($subject, \JSON_INVALID_UTF8_SUBSTITUTE), $output),
                 );
+            }
+        }
+    }
+
+    /**
+     * What the engine answers for each subject, under a backtrack limit a
+     * catastrophic subject exhausts fast, the same way on both sides. The
+     * answers are read once the limit is back: an assertion may run a
+     * regex of its own, which the limit would stop.
+     *
+     * @param array<array-key, string> $subjects
+     *
+     * @return array<array-key, string>
+     */
+    private static function engineRuns(string $pattern, array $subjects): array
+    {
+        $limit = ini_set('pcre.backtrack_limit', '200000');
+
+        try {
+            return array_map(static fn (string $subject): string => PatternEquivalence::engineRun($pattern, $subject), $subjects);
+        } finally {
+            if (false !== $limit) {
+                ini_set('pcre.backtrack_limit', $limit);
             }
         }
     }

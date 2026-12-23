@@ -11,9 +11,18 @@ rule_ids:
 
 **Identifier:** `regex.lint.unicode.shorthandWithoutU` (off by default)
 
-**When it triggers:** A `\w`, `\d`, `\s` or one of their negations runs without `/u`: each matches ASCII only, so `é` is no `\w` match. A style rule: turn it on with `"unicode.shorthandWithoutU": true` under `checks.lint.rules`, or `--enable-rule=unicode.shorthandWithoutU` on the command line.
+**When it triggers:** A `\w`, `\d`, `\s` or one of their negations runs without `/u`: `\w` matches ASCII only, so `é` is no `\w` match, and `\W` excludes ASCII only, so `é` is a `\W` match. A style rule: turn it on with `"unicode.shorthandWithoutU": true` under `checks.lint.rules`, or `--enable-rule=unicode.shorthandWithoutU` on the command line.
 
 What turns Unicode on for a shorthand is UCP, which `/u` sets, and so does a pattern that opens with `(*UCP)`: there `\w` and `\s` read a byte past ASCII as the character it is, `/(*UCP)\w/` matches `"\xE9"`, and the rule stays silent. No such byte is a decimal digit, so `\d` is still reported under `(*UCP)` until `(*UTF)` joins it. `(*UTF)` alone does not set UCP: `/(*UTF)\w/` does not match `é`, and is reported.
+
+From PCRE2 10.43, an option of `a` keeps a shorthand to ASCII under UCP all the same: `(?aW)` for `\w`, `(?aD)` for `\d`, `(?aS)` for `\s`, `(?a)` for all three. `/(?aW)\w/u` does not match `é`, and is reported under the option that keeps it there; `/u` cannot lift that, so the hint names the option to change instead, `Remove "(?aW)"`, or `Change "(?iaW)" to "(?i)"`:
+```
+      → /(?aW)\w/u
+    INFO Shorthand "\w" at offset 5 matches only ASCII under "(?aW)".
+         ↳ Remove "(?aW)" for Unicode support, or use \p{L} for letters.
+```
+
+Where an earlier group keeps the shorthand to ASCII as well, removing the last one changes nothing: `/(?a)\w/u` does not match `é` either. The hint then takes the option off there, `Change "(?aW)" to "(?-aW)"` for `/(?a)(?aW)\w/u`, and leaves what else the two groups set.
 
 **Example** (real `regex lint` output):
 ```

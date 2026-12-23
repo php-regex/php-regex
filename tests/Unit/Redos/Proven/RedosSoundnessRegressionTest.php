@@ -371,6 +371,8 @@ final class RedosSoundnessRegressionTest extends TestCase
             $reproduced = false === @preg_match(PcreInterpreter::pattern($pattern), $witness->build($n), $matches)
                 && \PREG_BACKTRACK_LIMIT_ERROR === preg_last_error();
         }
+        // Read with the limit back: an assertion may run a regex of its own.
+        ini_set('pcre.backtrack_limit', '1000000');
         $this->assertTrue($reproduced, $pattern.': '.$witness->render().' does not reproduce');
     }
 
@@ -424,9 +426,12 @@ final class RedosSoundnessRegressionTest extends TestCase
 
         ini_set('pcre.backtrack_limit', '1000');
         $result = @preg_match(PcreInterpreter::pattern($pattern), $input);
+        $error = preg_last_error();
+        // Read with the limit back: an assertion may run a regex of its own.
+        ini_set('pcre.backtrack_limit', '1000000');
 
         $this->assertFalse($result, $pattern.' did not exhaust the backtrack limit');
-        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error(), $pattern);
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $error, $pattern);
     }
 
     /**

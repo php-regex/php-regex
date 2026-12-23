@@ -526,9 +526,12 @@ final class PcreEngineTest extends TestCase
         \ini_set('pcre.backtrack_limit', '123456');
 
         $match = (new PcreEngine())->match('/a/', 'a');
+        $left = \ini_get('pcre.backtrack_limit');
+        // Read with the limit back: an assertion may run a regex of its own.
+        \ini_set('pcre.backtrack_limit', $this->backtrackLimit);
 
         $this->assertTrue($match->matched);
-        $this->assertSame('123456', \ini_get('pcre.backtrack_limit'));
+        $this->assertSame('123456', $left);
     }
 
     /**
@@ -564,10 +567,14 @@ final class PcreEngineTest extends TestCase
         error_clear_last();
 
         $match = (new PcreEngine())->match('/a/', 'a', limits: new PcreLimits(backtrackLimit: 1000, recursionLimit: 1000));
+        $left = \ini_get('pcre.backtrack_limit');
+        $raised = error_get_last();
+        // Read with the limit back: an assertion may run a regex of its own.
+        \ini_set('pcre.backtrack_limit', $this->backtrackLimit);
 
         $this->assertTrue($match->matched);
-        $this->assertSame('10x', \ini_get('pcre.backtrack_limit'));
-        $this->assertNull(error_get_last());
+        $this->assertSame('10x', $left);
+        $this->assertNull($raised);
     }
 
     /**

@@ -45,8 +45,9 @@ jobs:
     # used.
     name: Tests (PHP ${{ matrix.php }}, ${{ matrix.dependency }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    # PHP 8.1 runs the suite under PHPUnit 10.5, about twice as slowly as
-    # the other cells: at its dependency floor it took 41 minutes.
+    # PHP 8.1 runs the suite under PHPUnit 10.5, more slowly than the other
+    # cells: 21 to 33 minutes with the latest dependencies, as the runner
+    # goes. The limit leaves the slowest of them twenty minutes.
     timeout-minutes: ${{ matrix.php == '8.1' && 55 || 40 }}
     strategy:
       fail-fast: false
@@ -122,15 +123,21 @@ jobs:
       - name: Lower the whole PHPUnit Tooling
         # On PHP 8.1, the floors of everything: Symfony 6.4.0, Laravel 10.37.3
         # (the first Laravel 10 that Testbench 8.18, the first with the
-        # attributes the tests use, takes) and PHPUnit 10.5.0. Rector is held
-        # to 2.6.3, the first release that resets the PHP version between
-        # test classes; the other rows keep the bridge's own floor, 2.4. The
-        # docblock type resolver is held to 1.10, the first that reads both
-        # majors of the docblock parser: once a rule test has run, the PHPStan
-        # phar's own copy of the parser answers the whole process.
+        # attributes the tests use, takes). Rector is held to 2.6.3, the first
+        # release that resets the PHP version between test classes; the other
+        # rows keep the bridge's own floor, 2.4. The docblock type resolver is
+        # held to 1.10, the first that reads both majors of the docblock
+        # parser: once a rule test has run, the PHPStan phar's own copy of the
+        # parser answers the whole process. PHPUnit is held to 10.5.24, the
+        # first that lets go of a test run from a data provider once it has
+        # run (10.5.23) and takes the next test off the end of its suite
+        # (10.5.24): before it, the tests already run stay reachable from the
+        # one running, each pass of the cycle collector walks them all, and
+        # the cell took 30 to 41 minutes, up to twice as long as with the
+        # latest dependencies.
         if: matrix.dependency == 'prefer-lowest' && matrix.php == '8.1'
         shell: bash
-        run: composer update -d tools/phpunit --prefer-lowest --prefer-stable --with 'rector/rector:^2.6.3' --no-interaction --no-progress
+        run: composer update -d tools/phpunit --prefer-lowest --prefer-stable --with 'rector/rector:^2.6.3' --with 'phpunit/phpunit:^10.5.24' --no-interaction --no-progress
 
       - name: Configure PHPUnit 10.5
         # PHP 8.1 runs PHPUnit 10.5, which refuses the two details settings

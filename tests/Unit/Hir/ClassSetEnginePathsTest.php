@@ -26,6 +26,7 @@ use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\InstalledLocales;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\ProcessPipes;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -58,6 +59,7 @@ use PHPUnit\Framework\TestCase;
 final class ClassSetEnginePathsTest extends TestCase
 {
     use InstalledLocales;
+    use PcreGates;
 
     protected function setUp(): void
     {
@@ -318,7 +320,56 @@ final class ClassSetEnginePathsTest extends TestCase
         yield 'a type holding k' => ['atom' => '\\w', 'startVerbs' => '', 'ranges' => null];
         yield 'a negated type' => ['atom' => '[^\\d]', 'startVerbs' => '', 'ranges' => null];
         yield 'a range the engine refuses' => ['atom' => '[z-a]', 'startVerbs' => '', 'ranges' => null];
-        yield 'members under Turkish casing' => ['atom' => '[i\\x{17F}]', 'startVerbs' => '(*TURKISH_CASING)', 'ranges' => null];
+    }
+
+    /**
+     * Under "(*TURKISH_CASING)" and "r" a class of characters and ranges is
+     * read from its members: "r" parts the Turkish pairs that cross the
+     * ASCII boundary, "i" and "I" hold each other again, and the capital
+     * dotted I and the small dotless i hold themselves alone. A negated
+     * class holds the rest.
+     *
+     * Engine: PCRE2 10.50, the JIT on and off; PCRE2 refuses the verb
+     * before 10.45.
+     *
+     * @param list<array{int, int}> $ranges
+     */
+    #[Test]
+    #[DataProvider('provideClassesUnderTurkishCasingAndRestrict')]
+    public function test_under_turkish_casing_and_restrict_a_class_is_read_from_its_members(string $atom, array $ranges): void
+    {
+        $this->requiresPcre2('10.45', $atom);
+
+        foreach (['', '(*NO_JIT)'] as $path) {
+            foreach ([0x48, 0x49, 0x4A, 0x4B, 0x68, 0x69, 0x6A, 0x6B, 0x130, 0x131, 0x17F, 0x212A] as $codePoint) {
+                $inside = [] !== array_filter($ranges, static fn (array $run): bool => $run[0] <= $codePoint && $codePoint <= $run[1]);
+                $this->assertSame($inside ? 1 : 0, preg_match('/'.$path.'(*TURKISH_CASING)^(?ir)'.$atom.'$/u', mb_chr($codePoint, 'UTF-8')), \sprintf('Oracle: %s on U+%04X%s.', $atom, $codePoint, '' === $path ? '' : ' without the JIT'));
+            }
+        }
+
+        $this->assertSame($ranges, ClassSetProvider::query($atom, true, 'ir', '(*TURKISH_CASING)')?->ranges);
+    }
+
+    /**
+     * @return iterable<string, array{atom: string, ranges: list<array{int, int}>}>
+     */
+    public static function provideClassesUnderTurkishCasingAndRestrict(): iterable
+    {
+        $universe = static fn (array $out): array => CharSet::universe(true)->subtract(CharSet::fromRanges($out))->ranges;
+
+        yield 'a small i' => ['atom' => '[i]', 'ranges' => [[0x49, 0x49], [0x69, 0x69]]];
+        yield 'a capital I' => ['atom' => '[I]', 'ranges' => [[0x49, 0x49], [0x69, 0x69]]];
+        yield 'a small i beside the long s' => ['atom' => '[i\\x{17F}]', 'ranges' => [[0x49, 0x49], [0x69, 0x69], [0x17F, 0x17F]]];
+        yield 'a range across the small i' => ['atom' => '[h-j]', 'ranges' => [[0x48, 0x4A], [0x68, 0x6A]]];
+        yield 'a range across the capital I' => ['atom' => '[H-J]', 'ranges' => [[0x48, 0x4A], [0x68, 0x6A]]];
+        yield 'the capital dotted I beside a small i' => ['atom' => '[\\x{130}i]', 'ranges' => [[0x49, 0x49], [0x69, 0x69], [0x130, 0x130]]];
+        yield 'the small dotless i' => ['atom' => '[\\x{131}]', 'ranges' => [[0x131, 0x131]]];
+        yield 'both Turkish letters' => ['atom' => '[\\x{130}\\x{131}]', 'ranges' => [[0x130, 0x131]]];
+        yield 'a small i beside a capital K' => ['atom' => '[iK]', 'ranges' => [[0x49, 0x49], [0x4B, 0x4B], [0x69, 0x69], [0x6B, 0x6B]]];
+        yield 'anything but a small i' => ['atom' => '[^i]', 'ranges' => $universe([[0x49, 0x49], [0x69, 0x69]])];
+        yield 'anything but either i' => ['atom' => '[^iI]', 'ranges' => $universe([[0x49, 0x49], [0x69, 0x69]])];
+        yield 'anything but the capital dotted I' => ['atom' => '[^\\x{130}]', 'ranges' => $universe([[0x130, 0x130]])];
+        yield 'anything but a capital letter' => ['atom' => '[^A-Z]', 'ranges' => $universe([[0x41, 0x5A], [0x61, 0x7A]])];
     }
 
     /**
