@@ -4,11 +4,6 @@
 
 ## Found on the pull requests of 2026-12-21
 
-- **Two rules advise a removal that changes the match**:
-  `regex.lint.flag.redundant` calls `-i` redundant in `/(?i-i)a/`, though
-  `(?i)a` matches `A`, and `regex.lint.charclass.duplicateChars` calls `a`
-  covered in `/[[:lower:]a]/iu`, though `A` no longer matches without it:
-  the rule reads no flag (PCRE2 10.50).
 - **On Psalm 7.48, `$matches` is `array<array-key, string>` past a loop its
   call does not decide alone**, as `while (preg_match('/(x)/', $s, $m) && $i < 2)`,
   where 7.30 to 7.47 give `array<never, never>|list{'x', 'x'}`: Psalm now
