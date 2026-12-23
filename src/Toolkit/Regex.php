@@ -18,6 +18,8 @@ use PHPRegex\Explain\HtmlExplainer;
 use PHPRegex\Explain\TextExplainer;
 use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Generator\SampleGenerator;
+use PHPRegex\Linter\Config\ProjectTarget;
+use PHPRegex\Linter\Exception\UnsupportedTargetException;
 use PHPRegex\Linter\Extraction\SourcePatterns;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleViolation;
@@ -126,8 +128,15 @@ final class Regex
     /**
      * @param RegexParser   $parser               Reads and judges every pattern
      * @param array<string> $redosIgnoredPatterns Patterns to ignore in ReDoS analysis
+     *
+     * @throws UnsupportedTargetException when the PHP judged ships PCRE1
      */
-    private function __construct(private readonly RegexParser $parser, private readonly array $redosIgnoredPatterns) {}
+    private function __construct(private readonly RegexParser $parser, private readonly array $redosIgnoredPatterns)
+    {
+        // PHP 7.2 and earlier ship PCRE1, another engine than the oldest
+        // PCRE2: refused as regex lint, PHPStan and the MCP server refuse it.
+        ProjectTarget::onPcre2($parser->target()->phpVersionId, '"php_version" names');
+    }
 
     /**
      * Create a new Regex instance with optional configuration.
@@ -138,6 +147,7 @@ final class Regex
      *                                   analyze() skip, as RedosAnalyzer's $ignoredPatterns argument takes them
      *
      * @throws InvalidRegexOptionException when an option is unknown, or holds a value of the wrong type or range
+     * @throws UnsupportedTargetException  when "php_version" names PHP 7.2 or earlier, which ship PCRE1
      *
      * @return self New Regex instance
      */
@@ -153,6 +163,8 @@ final class Regex
      * A facade configured by options already read, as from a configuration
      * file through ParserOptions::fromArray(); its ReDoS analysis skips no
      * pattern.
+     *
+     * @throws UnsupportedTargetException when the options name PHP 7.2 or earlier, which ship PCRE1
      */
     public static function fromOptions(ParserOptions $options): self
     {
@@ -173,6 +185,8 @@ final class Regex
     /**
      * A facade judging for another target with every other option of this
      * one: this one for its own target (see RegexParser::withTarget()).
+     *
+     * @throws UnsupportedTargetException when the target is PHP 7.2 or earlier, which ship PCRE1
      */
     public function withTarget(PcreTarget $target): self
     {

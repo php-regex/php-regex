@@ -57,6 +57,7 @@ final class LintConfigLoader
         $merged = new \stdClass();
         $files = [];
         $errors = [];
+        $errorFile = null;
         $warnings = [];
 
         foreach (self::FILES as $name) {
@@ -67,6 +68,8 @@ final class LintConfigLoader
 
             $document = $this->read($path, $errors);
             if (null === $document) {
+                $errorFile ??= $path;
+
                 continue;
             }
 
@@ -74,6 +77,7 @@ final class LintConfigLoader
             $problems = $this->validator->validate($document, $path);
             if ([] !== $problems) {
                 array_push($errors, ...$problems);
+                $errorFile ??= $path;
 
                 continue;
             }
@@ -83,7 +87,7 @@ final class LintConfigLoader
         }
 
         if ([] !== $errors) {
-            return new LintConfigResult([], [], implode("\n", $errors), $warnings);
+            return new LintConfigResult([], [], implode("\n", $errors), $warnings, $errorFile);
         }
 
         /** @var LintConfig $config every file read as the schema says */

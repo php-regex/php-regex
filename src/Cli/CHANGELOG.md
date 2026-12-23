@@ -21,6 +21,21 @@ CHANGELOG
  * `regex mcp` without `php-regex/regex-mcp` installed says to install it
    with `composer require --dev`, as `regex lsp` does for the language
    server and as the package's README does.
+ * The usage line `regex lint` prints after an unknown option names
+   `--no-twig`, as its help does.
+ * `regex lint --format=checkstyle`, `junit` or `github` writes a document
+   on stdout when the run fails, as `--format=json` writes its envelope: a
+   checkstyle error or a GitHub annotation set on the file or directory the
+   error names, a failing JUnit test case. A CI step reading the report got
+   an empty file. The `Error:` line stays on stderr, and the exit code is
+   the run's. An error in `regex.json` is set on the file it comes from.
+ * A command that PHP stops with a fatal error, `memory_limit` or a time
+   limit, exits with 1 where it exited with PHP's 255, and says it on
+   stderr, `Error: Fatal error: ` and PHP's message, as `--format=json`
+   says it in its envelope. `regex lint --format=checkstyle`, `junit` or
+   `github` writes its failure document too, and PHP's own message goes to
+   stderr, off the document; otherwise it stays where `display_errors`
+   sends it.
  * `regex compare --determinizer` names the indexed construction
    `subset_indexed`, as `DeterminizationAlgorithm` does, and still reads
    `subset-indexed`.

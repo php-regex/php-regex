@@ -235,6 +235,12 @@ option was refused there, never from the message.
 each part after the major at most 99, a PHP_VERSION_ID from 70000 to 99999
 (`80200`, or `"80200"`), or `"runtime"`; `pcre_version` is a PCRE2 release,
 `"10.00"` or later. Anything else throws `InvalidRegexOptionException`.
+PHP 7.2 and earlier ship PCRE1, which the library does not judge: the facade
+refuses them with `UnsupportedTargetException`, as `regex lint`, PHPStan and
+the MCP server do, with the same message: `"php_version" names PHP 7.2: PHP 7.2
+and earlier ship PCRE1, which this library does not judge. Name a PHP version
+of 7.3 or later to judge for.` `Regex::fromOptions()` and `withTarget()` refuse
+them too.
 
 Without `php_version` nor `pcre_version`, patterns are judged for the running PHP
 and the PCRE2 it links; without `locale`, under the locale of the running PHP,
@@ -1065,28 +1071,39 @@ printable characters it holds: `[^a]` gives `b` first, which `/^[^a]\B$/`
 refuses at every draw. A seed gives the samples it gave before, and the
 failure, where those draws fail too, is that of the first ones.
 
-Where no length is asked, each string past the first two draws, and each
-draw given with text around it, is also given a number of steps: the
-engine is asked first whether a match starts where the sample does, under
-your limits, then at every start under a share of 1,048,576 backtracking
-steps spread over the starts of the string. A pattern whose search may end
-before that start, failing past `(*COMMIT)`, moving past it after `(*SKIP)`,
-or tried at the first start alone under the `A` modifier, is searched at
-every start, as `preg_match()` searches it. One it needs more on is one it
-gave up on, and is not given again with text around it: a pattern the
-engine searches long at every start is refused in about the time its first
-two draws take, where nine checks of one such draw with text around it
-took eighteen seconds.
+Each string past the first two draws, and each draw given with text around
+it, is also given a number of steps. Where the sample starts, it may take
+as many as would read 134,217,728 bytes, each step reading the whole
+string, and one string of each sample may take more, under your limits;
+refused there, it is searched at every start, each under a share of
+1,048,576 backtracking steps. A pattern whose search may end before that
+start, failing past `(*COMMIT)`, moving past it after `(*SKIP)`, or tried
+at the first start alone under the `A` modifier, is searched at every
+start, as `preg_match()` searches it. A string it needs more on is one it
+gave up on, and is not given again with text around it.
 
-Where no length is asked, each string past the first two draws, and each
-draw given with text around it, is also given a number of steps: the
-engine is asked first whether a match starts where the sample does, under
-your limits, then at every start under a share of 1,048,576 backtracking
-steps spread over the starts of the string. One it needs more on is one it
-gave up on, and is not given again with text around it: a pattern the
-engine searches long at every start is refused in about the time its first
-two draws take, where nine checks of one such draw with text around it
-took eighteen seconds.
+The backtrack limit counts the steps of each start alone, not the bytes a
+step reads. Two costs are so counted apart, whatever length is asked:
+
+- the starts of a long run each read the rest of it in a step or two. The
+  bytes the starts past the first may read are added over the strings
+  tried for one sample, and past 1,073,741,824 a string is checked where
+  the sample starts alone; the refusal then says for how many.
+  `/a++c(*F)/` asked for 100,000 bytes or more is refused in a second,
+  where it took 107. The first two draws are counted with the others, so a
+  long sample that matches from a later start alone is refused:
+  `/(?:a++a|(?<=a)a{40000})/` matches 40,001 `a` from the second, and has
+  no sample of that length;
+- the interpreter starts an attempt again at each `(*SKIP:NAME)` whose mark
+  it does not find: `/(?:\w|\w){10}(*SKIP:n)c(*F)/` is refused in 0.2 s,
+  where it took 20, and with twelve choices in little more than a second.
+
+What no count bounds is a check of the first two draws, under your
+limits, which costs what `preg_match()` itself does on that string. It is
+nearly always milliseconds. It is not for a pattern whose every step reads
+a long run again: `/a+[a-z]*+xz/` takes 0.8 s on 2,000 `a` and `xz`, and eight
+times more on twice as many. A lower `pcre.backtrack_limit` shortens it
+only where one start takes that many steps.
 
 Repeats drawn inside repeats multiply their turns, so a draw counts them:
 past 65,536 turns, a repeat whose count is drawn takes its fewest, and one
@@ -1569,7 +1586,7 @@ Exception hierarchy (simplified):
   - `FormattingException` (the formatter could not keep the pattern's meaning: a bug of the library to report with `$pattern`)
   - `LintException` (`@internal`: a lint formatter or worker that failed, inside the lint commands)
   - `UnknownLintRuleException` (a rules map that names a rule the linter does not run)
-  - `UnsupportedTargetException` (a target PHP whose engine the library does not judge: PHP 7.2 and earlier ship PCRE1)
+  - `UnsupportedTargetException` (a target PHP whose engine the library does not judge: PHP 7.2 and earlier ship PCRE1; thrown by `Regex::create()`, the lint, PHPStan and the MCP server)
   - `JsonEncodingException` (a value the JSON output cannot write)
   - `RegexException` (base exception with offset and error code)
     - `ParserException` (a malformed pattern)

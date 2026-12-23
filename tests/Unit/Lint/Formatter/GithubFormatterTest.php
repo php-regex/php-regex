@@ -380,6 +380,15 @@ final class GithubFormatterTest extends TestCase
         $this->assertSame('::error::Test error message', $output);
     }
 
+    /**
+     * A failure that names a file is annotated on it.
+     */
+    #[Test]
+    public function test_format_error_annotates_the_file_it_names(): void
+    {
+        $this->assertSame('::error file=src/a%2Cb.php::Path not found: src/a,b.php', $this->formatter->formatError('Path not found: src/a,b.php', 'src/a,b.php'));
+    }
+
     #[Test]
     public function test_format_with_minimal_problem(): void
     {

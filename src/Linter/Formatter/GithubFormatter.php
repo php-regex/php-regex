@@ -39,9 +39,15 @@ final class GithubFormatter extends AbstractOutputFormatter
         return implode('', $lines);
     }
 
-    public function formatError(string $message): string
+    /**
+     * The annotation of a run that stopped, on the file or the directory
+     * it stopped on when it names one.
+     */
+    public function formatError(string $message, ?string $file = null): string
     {
-        return "::error::{$this->escapeGithubData(ReportSpelling::displayText($message))}";
+        $properties = null === $file ? '' : ' file='.$this->escapeGithubProperty(ReportSpelling::displayText($file));
+
+        return "::error{$properties}::{$this->escapeGithubData(ReportSpelling::displayText($message))}";
     }
 
     /**

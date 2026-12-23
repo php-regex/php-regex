@@ -394,6 +394,18 @@ final class PsalmRun
     }
 
     /**
+     * Whether the installed Psalm gives a variable a loop's condition
+     * writes, past the loop, the type it has once written, as 7.48 and
+     * later do (vimeo/psalm#17954): for $matches the type of the stub,
+     * which nothing narrows where the call does not decide alone. Earlier
+     * releases keep there what held at the end of the body.
+     */
+    public static function givesPastALoopTheTypeItsConditionWrote(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.48');
+    }
+
+    /**
      * Whether the installed Psalm reads, in the body of a while, what a
      * preg_match() call asserts where it is the loop's condition: 7.9 and
      * 7.10 read it as their own reading of the call, and 7.30 and later

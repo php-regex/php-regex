@@ -60,10 +60,11 @@ trait RunsRegexCli
      * working directory.
      *
      * @param list<string> $arguments the command line after "regex"
+     * @param list<string> $ini       php.ini settings for the process, as "memory_limit=64M"
      *
      * @return array{int, string, string} exit code, stdout, stderr
      */
-    private function runRegexProcess(array $arguments): array
+    private function runRegexProcess(array $arguments, array $ini = []): array
     {
         $binary = \dirname(__DIR__, 2).'/bin/regex';
         $stdoutFile = (string) tempnam(sys_get_temp_dir(), 'regex-cli-out-');
@@ -74,7 +75,7 @@ trait RunsRegexCli
 
         try {
             $process = proc_open(
-                [\PHP_BINARY, '-d', 'auto_prepend_file=', $binary, '--no-ansi', '--no-visuals', ...$arguments],
+                [\PHP_BINARY, '-d', 'auto_prepend_file=', ...array_merge(...array_map(static fn (string $setting): array => ['-d', $setting], $ini)), $binary, '--no-ansi', '--no-visuals', ...$arguments],
                 [0 => ['pipe', 'r'], 1 => ['file', $stdoutFile, 'w'], 2 => ['file', $stderrFile, 'w']],
                 $pipes,
                 (string) getcwd(),

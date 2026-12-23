@@ -47,13 +47,14 @@ final class LintRunner
     public static function checkPaths(array $paths, ?string $setting = null): void
     {
         foreach ($paths as $path) {
-            if ('' === $path || file_exists($path)) {
+            // From PHP 8.6, file_exists() throws on a path holding a NUL byte.
+            if ('' === $path || (!str_contains($path, "\0") && file_exists($path))) {
                 continue;
             }
 
             throw null === $setting
-                ? new LintRunFailureException('Path not found: '.$path, JsonDocument::STAGE_USAGE, LintRunFailureException::EXIT_INVALID)
-                : new LintRunFailureException(\sprintf('Path not found: %s (from %s)', $path, $setting), JsonDocument::STAGE_CONFIG, LintRunFailureException::EXIT_INVALID);
+                ? new LintRunFailureException('Path not found: '.$path, JsonDocument::STAGE_USAGE, LintRunFailureException::EXIT_INVALID, lintedFile: $path)
+                : new LintRunFailureException(\sprintf('Path not found: %s (from %s)', $path, $setting), JsonDocument::STAGE_CONFIG, LintRunFailureException::EXIT_INVALID, lintedFile: $path);
         }
     }
 
@@ -93,7 +94,7 @@ final class LintRunner
             // A source runs the application's own code, its router and its
             // validator metadata: whatever fails there stops the run with
             // the stage named, not with a trace.
-            throw new LintRunFailureException('Failed to collect patterns: '.$e->getMessage(), JsonDocument::STAGE_COLLECT, LintRunFailureException::EXIT_FAILURE, $e);
+            throw self::failure($e, 'Failed to collect patterns: ', JsonDocument::STAGE_COLLECT);
         }
     }
 
@@ -123,7 +124,7 @@ final class LintRunner
         try {
             $report = $this->lint->analyze($patterns, $request, $progress);
         } catch (LintException $e) {
-            throw new LintRunFailureException($e->getMessage(), JsonDocument::STAGE_ANALYZE, LintRunFailureException::EXIT_FAILURE, $e);
+            throw self::failure($e, '', JsonDocument::STAGE_ANALYZE);
         }
 
         if ([] === $extra) {
@@ -133,6 +134,22 @@ final class LintRunner
         $results = [...$report->results, ...$extra];
 
         return new LintReport(self::sorted($results), LintStatsCounter::count($results, $patterns));
+    }
+
+    /**
+     * The failure a step that threw ends the run with. A worker that died
+     * of a fatal error of PHP stops it as a run in one process stops on
+     * one: in PHP's words, at the internal stage.
+     *
+     * @param JsonDocument::STAGE_* $stage
+     */
+    private static function failure(\Throwable $e, string $prefix, string $stage): LintRunFailureException
+    {
+        if ($e instanceof LintException && $e->fatalError) {
+            return new LintRunFailureException($e->getMessage(), JsonDocument::STAGE_INTERNAL, LintRunFailureException::EXIT_FAILURE, $e, $e->lintedFile);
+        }
+
+        return new LintRunFailureException($prefix.$e->getMessage(), $stage, LintRunFailureException::EXIT_FAILURE, $e, $e instanceof LintException ? $e->lintedFile : null);
     }
 
     /**

@@ -70,7 +70,9 @@ in its own form, not as the envelope.
   status lines only.
 - A failure prints the [error envelope](#the-error-envelope) instead, with
   the exit code the command uses anyway (see
-  [Exit Codes](../guides/cli.md#exit-codes)).
+  [Exit Codes](../guides/cli.md#exit-codes)). The GitHub, Checkstyle and
+  JUnit formats of `regex lint` print a document of the error in their own
+  format, so that stdout always holds a document of the format asked for.
 - PHP's own diagnostics (warnings, notices) go to stderr in JSON mode, never
   into the document. A fatal error, such as `redos` running out of
   `--time-limit` between two matches, prints the envelope with stage
@@ -1540,7 +1542,7 @@ is: `"<prefix>" . str_repeat("<run>", $n) . "<breaker>"` builds the attack.
 |---|---|---|
 | `confirmed` | bool | Whether a replay made PCRE fail |
 | `samples` | list of objects | Each subject tried |
-| `jit_setting` | bool \| null | The `pcre.jit` setting the replay ran under: the setting, not JIT availability; `false`, as the replay runs without JIT, but `true` for a heuristic verdict on a pattern holding `(*SKIP:NAME)`, which is replayed under the JIT |
+| `jit_setting` | bool \| null | The `pcre.jit` setting the replay ran under: the setting, not JIT availability; `false`, as the replay runs without JIT, but `true` for a heuristic verdict on a pattern holding `(*SKIP:NAME)`, which is replayed under the JIT whatever `pcre.jit` says, unless it opens with `(*NO_JIT)` or holds what the JIT of PCRE2 10.47 to 10.49 writes out of bounds on |
 | `backtrack_limit` | int \| null | The backtrack limit the replay ran under |
 | `recursion_limit` | int \| null | The recursion limit the replay ran under |
 | `iterations` | int | The runs per subject |

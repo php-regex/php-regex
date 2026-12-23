@@ -91,7 +91,7 @@ final class RegexParser
      * "task cache-version" writes it, "task lint" runs that, and the test
      * suite fails while the constant and the code disagree.
      */
-    public const CACHE_VERSION = 'ast-37bd8294bfc09c013393be9e4c3d4c44';
+    public const CACHE_VERSION = 'ast-e538ad638720eff6c365938a1fd29154';
 
     /**
      * How many validate() results a parser keeps, the latest read first.
@@ -287,6 +287,24 @@ final class RegexParser
     public function target(): PcreTarget
     {
         return $this->target;
+    }
+
+    /**
+     * The limits this parser reads and judges a pattern under, as
+     * "length=100000/lookbehind=255/depth=512/runtime=0": each decides
+     * whether a pattern is read or accepted at all.
+     *
+     * @internal the solver keys its DFA cache by it
+     */
+    public function limitsKey(): string
+    {
+        return \sprintf(
+            'length=%d/lookbehind=%d/depth=%d/runtime=%d',
+            $this->maxPatternLength,
+            $this->maxLookbehindLength,
+            $this->maxNestingDepth,
+            $this->runtimePcreValidation ? 1 : 0,
+        );
     }
 
     /**

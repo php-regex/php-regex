@@ -536,6 +536,32 @@ final class ConsoleLintRunnerTest extends TestCase
     }
 
     /**
+     * A failure that names a file is set on it in the checkstyle and
+     * GitHub documents, as `regex lint` sets it; JUnit has a failing test
+     * case.
+     */
+    #[Test]
+    public function test_a_failure_that_names_a_file_is_set_on_it(): void
+    {
+        $status = $this->lint(self::request(['/a/'], format: 'github', paths: ['missing']));
+
+        $this->assertSame(2, $status);
+        $this->assertSame("::error file=missing::Path not found: missing\n", $this->standard());
+
+        $this->setUp();
+        $status = $this->lint(self::request(['/a/'], format: 'checkstyle', paths: ['missing']));
+
+        $this->assertSame(2, $status);
+        $this->assertStringContainsString('<file name="missing">', $this->standard());
+
+        $this->setUp();
+        $status = $this->lint(self::request(['/a/'], format: 'junit', paths: ['missing']));
+
+        $this->assertSame(2, $status);
+        $this->assertStringContainsString('<failure message="Path not found: missing">', $this->standard());
+    }
+
+    /**
      * @internal the source of a request records the context it is given
      */
     public function record(PatternSourceContext $context): void

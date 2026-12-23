@@ -244,7 +244,7 @@ PHPRegex CLI provides these commands:
 |-----------------------|-----------------------------------|
 | `--ansi`              | Force ANSI colors                 |
 | `--no-ansi`           | Disable ANSI colors; without either, each stream is read on its own (the error lines take the colors of the error output, so `2>errors.log` holds none), a terminal gets colors, a pipe does not, and `NO_COLOR` turns them off, `FORCE_COLOR` on, `TERM=dumb` off, as in Symfony's console (`FORCE_COLOR` from Symfony 7.2 on) |
-| `-q, --quiet`         | Silence the output, the warnings and the notes, never the errors: a run that fails still says why in one `Error:` line on stderr, with its exit code, and stdout stays empty; a JSON, GitHub, Checkstyle or JUnit report, or `explain`'s HTML fragment, is still printed |
+| `-q, --quiet`         | Silence the output, the warnings and the notes, never the errors: a run that fails still says why in one `Error:` line on stderr, with its exit code, and stdout stays empty; a JSON, GitHub, Checkstyle or JUnit report, the one of the error included, or `explain`'s HTML fragment, is still printed |
 | `--silent`            | Write nothing, the errors and the reports included, as Symfony's `--silent` does from 7.2 on: the exit code alone says how the run went |
 | `--php-version <ver>` | Target PHP version for validation |
 | `--pcre-version <ver>` | Target [PCRE2](regex-in-php.md#what-is-pcre) release (the regex engine PHP bundles) for validation, as `10.42` |
@@ -282,7 +282,7 @@ Every command exits with one of three codes:
 | Code | Meaning                                                                   |
 |------|---------------------------------------------------------------------------|
 | `0`  | The command did what it was asked and found nothing wrong                 |
-| `1`  | The patterns or the files it judged have a problem                        |
+| `1`  | The patterns or the files it judged have a problem, or the run failed: PHP stopping any command with a fatal error (`memory_limit`, a time limit) exits with 1, not PHP's 255 |
 | `2`  | The command line or the configuration cannot be used; nothing was judged |
 
 What each command counts as a problem, and everything code 2 covers, is
@@ -2341,6 +2341,21 @@ target PHP of 7.2 or earlier, which ships PCRE1: one named outright, or a
 scanned. `regex` run without a command prints the help and exits
 with 2, as `regex help` with an unknown command does.
 
+Every command that PHP stops with a fatal error (`memory_limit`, a time
+limit) exits with 1, not PHP's 255, and stderr gets the error line, as for
+any other failure:
+
+```text
+Error: Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to allocate 2097152 bytes)
+```
+
+With `--format=json` the command prints the
+[error envelope](../reference/json-output.md#the-error-envelope), stage
+`internal`, and `lint --format=checkstyle`, `junit` or `github` its failure
+document (see below), with or without `--jobs`: PHP's own message goes to
+stderr then, off the document. Otherwise it stays where `display_errors`
+sends it.
+
 For `lint`, code 2 also covers the paths it is given, as it does for
 Symfony's and Laravel's `regex:lint`:
 
@@ -2357,9 +2372,27 @@ With `--format=json`, a configuration or command-line error is printed on
 stdout as the error envelope, `{"error": "...", "stage": "config"}` (stage
 `usage` for the command line, a path argument that does not exist included,
 `config` for a path in `regex.json` that does not exist, `collect` when the
-files cannot be read, `analyze` when a worker fails or exits), so that stdout always holds one JSON document; with
-the other formats it is printed on stderr. See
+files cannot be read, `analyze` when a worker fails or exits, `internal` for
+a fatal error of PHP, in a worker as in a run in one process), so that stdout
+always holds one JSON document. See
 [the error envelope](../reference/json-output.md#the-error-envelope).
+
+The other machine formats hold their document as well, so that a CI step
+reading it does not get an empty file. The error line goes to stderr, and
+stdout holds the error in the format asked for (a run ended by a signal,
+Ctrl-C or a cancelled job, prints nothing there: read its exit code):
+
+- `github`: one `::error` annotation, on the file or directory the error
+  names when it names one (`::error file=missing::Path not found: missing`),
+  the `regex.json` an error of the configuration comes from included;
+- `checkstyle`: one `<error severity="error">`, in a `<file>` named after
+  the file or directory the error names (the `regex.json` an error of the
+  configuration comes from), `.` when it names none;
+- `junit`: one failing test case, the error as its message.
+
+The exit code is the run's. The console format prints the error on stderr
+only. Some installs of PHP 8.1 write nothing once a process has run out of
+memory: the report is then empty, and the exit code, 1, alone tells.
 
 ### IDE Integration
 
@@ -2811,8 +2844,8 @@ workers get their first files: the time spent starting them, which a large
 process on a slow machine can make seconds, is not counted. `regex:lint` in
 Symfony and Laravel does the same.
 
-A worker that fails or exits, a PHP fatal error or the system killing it for
-memory, stops the run with exit code 1 and a message naming the files it was
+A worker that fails or exits, the system killing it for memory for one,
+stops the run with exit code 1 and a message naming the files it was
 reading:
 
 ```text
@@ -2820,8 +2853,28 @@ Error: Parallel analysis failed: a worker exited unexpectedly while reading src/
 ```
 
 With `--format=json` the error envelope says `"stage": "analyze"` (see
-[JSON output](../reference/json-output.md)). `--jobs=1` runs everything in
-one process.
+[JSON output](../reference/json-output.md)). A worker that dies of a fatal
+error of PHP, `memory_limit` for one, stops the run as a run in one process
+stops on it: in PHP's words, stage `internal`, exit code 1, with the files
+the worker was reading.
+
+```text
+Error: Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to allocate 2097152 bytes) (in src/Huge.php and 41 more)
+```
+
+What PHP displays of an error in a worker goes to stderr, never into the
+report on stdout. `--jobs=1` runs everything in one process.
+
+The main process holds what the workers found in about the memory a run
+in one process takes. One that dies all the same, of a fatal error such as
+PHP's `memory_limit`, ends its workers on its way out and removes the
+results they handed over (`regex-lint-*` files in the temp directory). So
+does one stopped by `SIGINT` (Ctrl-C), `SIGTERM` or `SIGHUP`: it ends its
+workers first, then dies of the signal, with the exit status the signal
+gives (130, 143, 129 in a shell); on a PHP without the `posix` extension it
+fails with exit code 1 and names the signal. A signal the process ignores stays
+ignored: `nohup` ignores `SIGHUP` for the command it runs, and a shell
+script `SIGINT` for one it runs in the background.
 
 ### Unicode classes between runs
 

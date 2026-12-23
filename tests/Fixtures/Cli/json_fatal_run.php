@@ -22,6 +22,8 @@ declare(strict_types=1);
  *   php json_fatal_run.php timeout   the command runs past a time limit of
  *                                    one second, on a host where reading
  *                                    the error at shutdown takes longer
+ *   php json_fatal_run.php console   the command exhausts the memory left,
+ *                                    in a run that does not ask for JSON
  */
 
 require dirname(__DIR__, 3).'/vendor/autoload.php';
@@ -53,11 +55,12 @@ register_shutdown_function(static function () use ($tracePath): void {
             null === $error ? 'none' : (string) $error['type'],
             null === $error ? '' : $error['message'],
         ));
-        exit($code);
     }
 
     if (null !== $code) {
-        exit($code);
+        register_shutdown_function(static function () use ($code): void {
+            exit($code);
+        });
     }
 });
 
@@ -130,4 +133,6 @@ $command = new class implements JsonCommandInterface {
 $application = new Application(new GlobalOptionsParser(), new Output(false, false), $command);
 $application->register($command);
 
-exit($application->run(['regex', 'fatal', $argv[1] ?? 'exhaust', '--json']));
+$mode = $argv[1] ?? 'exhaust';
+
+exit($application->run('console' === $mode ? ['regex', 'fatal', 'exhaust'] : ['regex', 'fatal', $mode, '--json']));

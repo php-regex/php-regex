@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `Regex::create()`, `Regex::fromOptions()` and `withTarget()` refuse PHP
+   7.2 and earlier, which ship PCRE1, with `UnsupportedTargetException` and
+   the message `regex lint`, PHPStan and the MCP server give, where the
+   facade judged them as the oldest PCRE2.
  * Requires `php-regex/regex-automata`, and suggests `symfony/console`: the
    package holds the console commands `explain`, `compare` and `transpile`
    the `regex` command and the Symfony and Laravel bridges run.

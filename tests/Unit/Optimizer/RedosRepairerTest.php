@@ -363,7 +363,7 @@ final class RedosRepairerTest extends TestCase
         $repairs = (new RedosRepairer($parser, $cache))->repair($pattern);
 
         $this->assertSame([null, null], array_map(static fn (RedosRepair $repair): ?bool => $repair->sameSubjects, $repairs));
-        $own = LanguageSolver::dfaCacheKey($pattern, $parser->target()->cacheKey(), new SolverOptions(matchMode: MatchMode::Partial), \PCRE_VERSION);
+        $own = LanguageSolver::dfaCacheKey($pattern, $parser->target()->cacheKey(), new SolverOptions(matchMode: MatchMode::Partial), \PCRE_VERSION, $parser->limitsKey());
         $times = array_count_values($cache->asked);
         $this->assertSame(\count($cache->asked) - $times[$own] + 1, $times[$own]);
     }

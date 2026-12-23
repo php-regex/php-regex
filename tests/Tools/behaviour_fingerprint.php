@@ -50,7 +50,6 @@ use PHPRegex\Linter\AnalysisService;
 use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Linter\Rule\LintRuleRegistry;
 use PHPRegex\Optimizer\OptimizerOptions;
-use PHPRegex\Parser\Cache\AstSerializer;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Token\Token;
@@ -126,14 +125,16 @@ function fingerprint(RegexParser $parser, string $pattern): array
     }
 
     try {
-        $tree = AstSerializer::serialize($parser->parse($pattern));
+        // The tree alone, without the checksum a cache stores it after: the
+        // line reads the same for a revision that stores none.
+        $tree = serialize($parser->parse($pattern));
     } catch (\Throwable $e) {
         $tree = describe($e);
     }
 
     try {
         $tolerant = $parser->parseTolerant($pattern);
-        $tolerantTree = AstSerializer::serialize($tolerant->ast).'|'.implode(';', array_map(describe(...), $tolerant->errors));
+        $tolerantTree = serialize($tolerant->ast).'|'.implode(';', array_map(describe(...), $tolerant->errors));
     } catch (\Throwable $e) {
         $tolerantTree = describe($e);
     }
