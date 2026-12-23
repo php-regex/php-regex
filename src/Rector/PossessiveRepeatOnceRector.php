@@ -124,7 +124,7 @@ final class PossessiveRepeatOnceRector extends AbstractRector
             foreach ($pluses as $offset) {
                 $body = substr($body, 0, $offset).substr($body, $offset + 1);
             }
-            $rewritten = $pattern[0].$body.substr($pattern, 1 + \strlen($source));
+            $rewritten = TargetRange::withBody($pattern, $tree, $body);
 
             return self::keepsTheTree($range, $pattern, $rewritten, \count($pluses)) ? $rewritten : null;
         } catch (RegexException) {

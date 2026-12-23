@@ -635,6 +635,17 @@ final class PatternLayout
     }
 
     /**
+     * The body of a script run, "(*sr:...)", on one line, whatever its
+     * width: the layout breaks no line inside it.
+     *
+     * @phpstan-impure
+     */
+    public function scriptRunBody(NodeInterface $body): string
+    {
+        return $this->forceInline($body);
+    }
+
+    /**
      * How many groups the deepest path through a node nests. Lookarounds,
      * conditionals, "(?|", atomic groups, DEFINE and a scope such as
      * "(?i:)", empty or not, count; a setting such as "(?i)" and a class do

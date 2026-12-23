@@ -67,6 +67,10 @@ final class SolverOnHirRefusalsTest extends TestCase
         yield 'subroutine' => ['pattern' => '/(a)(?1)/', 'expected' => $opaque];
         yield 'callout' => ['pattern' => '/(?C)a/', 'expected' => $opaque];
         yield 'verb in the middle' => ['pattern' => '/a(*COMMIT)b/', 'expected' => $opaque];
+        // Oracle: on "e" and U+0301, "\X" takes both, where the dot takes
+        // the "e" alone: a cluster ends where Unicode's rules say.
+        yield 'extended grapheme cluster' => ['pattern' => '/a\X/u', 'expected' => 'An extended grapheme cluster, "\X", ends where the Unicode segmentation rules say, which the automata solver does not read.', 'engine' => ['/^\X/u', '/^./u', "e\u{301}"]];
+        yield 'extended grapheme cluster without u' => ['pattern' => '/a\X/', 'expected' => 'An extended grapheme cluster, "\X", ends where the Unicode segmentation rules say, which the automata solver does not read.'];
 
         // Oracle: preg_match('/(a)?(?(1)a|b)/', 'b') is 1, the group unset.
         yield 'conditional group' => ['pattern' => '/(a)?(?(1)a|b)/', 'expected' => $conditional];

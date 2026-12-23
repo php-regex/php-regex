@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The characters two branches share are those the target's release reads:
+   `/^(?:\w|\x{301})+$/u` is safe on PCRE2 10.42, where `\w` holds no mark,
+   and `/^(?:\p{Lu}|(?-i:a))+$/iu` on 10.44, where `\p{Lu}` under `i` holds
+   the capitals alone, whichever release runs the analysis.
  * A proven ReDoS names the loop its attack pumps: `$vulnerablePart`, the
    one hotspot and `$culpritNode` are the repeat whose rounds read the pump
    in more than one way, the outermost one, or the first loop of a

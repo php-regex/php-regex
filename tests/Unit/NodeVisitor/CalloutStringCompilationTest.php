@@ -18,7 +18,9 @@ use PHPRegex\Explain\HtmlExplainer;
 use PHPRegex\Explain\MermaidRenderer;
 use PHPRegex\Explain\RailroadSvgRenderer;
 use PHPRegex\Parser\Node\CalloutNode;
+use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -100,6 +102,46 @@ final class CalloutStringCompilationTest extends TestCase
         $hashed = (new RegexNode(new CalloutNode('a#b', true, 0, 9, '#'), '', '/', 0, 9))->accept(new PatternPrinter());
         $this->assertSame('/(?C#a##b#)/', $hashed);
         $this->assertNotFalse(@preg_match($hashed, ''));
+    }
+
+    /**
+     * A callout between delimiters the pattern's own is among would end the
+     * pattern: it takes a double quote, or a single one under "\"".
+     */
+    #[Test]
+    #[DataProvider('provideCalloutsUnderTheirDelimiter')]
+    public function test_a_callout_built_without_source_is_not_quoted_with_the_delimiter_of_the_pattern(string $text, string $quote, string $delimiter, string $refused, string $expected): void
+    {
+        $this->assertFalse(@preg_match($refused, 'x'));
+        $this->assertSame(1, preg_match($expected, 'x'));
+
+        $tree = new RegexNode(new SequenceNode([new CalloutNode($text, true, 0, 0, $quote), new LiteralNode('x', 0, 0)], 0, 0), '', $delimiter, 0, 0);
+
+        $this->assertSame($expected, $tree->accept(PatternPrinter::asWritten()));
+        $this->assertSame($expected, $tree->accept(PatternPrinter::normalized()));
+    }
+
+    /**
+     * @return iterable<string, array{text: string, quote: string, delimiter: string, refused: string, expected: string}>
+     */
+    public static function provideCalloutsUnderTheirDelimiter(): iterable
+    {
+        yield 'between "#" under "#"' => ['text' => 'a', 'quote' => '#', 'delimiter' => '#', 'refused' => '#(?C#a#)x#', 'expected' => '#(?C"a")x#'];
+        yield 'between double quotes under them' => ['text' => "a'b", 'quote' => '"', 'delimiter' => '"', 'refused' => '"(?C"a\'b")x"', 'expected' => '"(?C\'a\'\'b\')x"'];
+        yield 'between braces under "}"' => ['text' => 'a', 'quote' => '{', 'delimiter' => '}', 'refused' => '}(?C{a})x}', 'expected' => '}(?C"a")x}'];
+        yield 'between braces under braces' => ['text' => '{a}', 'quote' => '{', 'delimiter' => '{', 'refused' => '{(?C{{a}}})x}', 'expected' => '{(?C"{a}")x}'];
+    }
+
+    #[Test]
+    public function test_a_normalized_callout_is_written_between_double_quotes(): void
+    {
+        $this->assertSame(1, preg_match('/(?C#a"b#)x/', 'x'));
+        $this->assertSame(1, preg_match('/(?C"a""b")x/', 'x'));
+
+        $tree = Regex::create(['cache' => null])->parse('/(?C#a"b#)x/');
+
+        $this->assertSame('/(?C#a"b#)x/', $tree->accept(PatternPrinter::asWritten()));
+        $this->assertSame('/(?C"a""b")x/', $tree->accept(PatternPrinter::normalized()));
     }
 
     #[Test]

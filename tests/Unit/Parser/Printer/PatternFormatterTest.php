@@ -1321,6 +1321,7 @@ final class PatternFormatterTest extends TestCase
     #[DataProvider('provideCommentGroupsTheEngineReads')]
     public function test_compact_keeps_a_group_of_comments_the_engine_reads_before_a_possessive(string $pattern, string $expected, string $dropped): void
     {
+        $this->requiresPhpReading($pattern);
         // Oracle, PHP 8.4.28 / PCRE2 10.49, and 10.34 and 10.39.
         foreach ([$pattern, $expected] as $kept) {
             $this->assertSame(1, preg_match($kept, 'aa'));
@@ -1342,6 +1343,71 @@ final class PatternFormatterTest extends TestCase
     {
         yield 'a first branch of an atomic group' => ['pattern' => "/a+(?>(?:#c\n)|b)a/x", 'expected' => '/a+(?>(?:)|b)a/', 'dropped' => '/a+(?>|b)a/'];
         yield 'a first branch of a group repeated possessively' => ['pattern' => '/a+(?:(?:(?#c))|b)?+a/', 'expected' => '/a+(?:(?:)|b)?+a/', 'dropped' => '/a+(?:|b)?+a/'];
+        yield 'a first branch of an atomic group, under ":"' => ['pattern' => ":a+(?>(#c\n)|b)a:xn", 'expected' => ':a+(?>()|b)a:n', 'dropped' => ':a+(?>|b)a:n'];
+    }
+
+    /**
+     * PCRE2 makes a lazy repeat possessive before a character its tables
+     * say the repeat cannot take, and reads on past an optional item to
+     * find it, but never past an empty group. The tables are wrong of a
+     * few bytes: they say "\S" takes nothing "\v" or "\h" takes, where all
+     * three take 0x85 or 0xA0. Compact keeps the group there as "(?:)", in
+     * a script run and out of one.
+     */
+    #[Test]
+    #[DataProvider('provideCommentGroupsAfterALazyRepeat')]
+    public function test_compact_keeps_a_group_of_comments_after_a_lazy_repeat(string $pattern, string $expected, string $dropped, string $subject): void
+    {
+        $this->requiresPhpReading($pattern);
+        // Oracle, PCRE2 10.39, 10.40, 10.44 and 10.50.
+        foreach ([$pattern, $expected] as $kept) {
+            $this->assertSame(1, preg_match($kept, $subject), $kept);
+            $this->assertSame(1, preg_match(PcreInterpreter::pattern($kept), $subject), $kept);
+        }
+        $this->assertSame(0, preg_match($dropped, $subject), $dropped);
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern($dropped), $subject), $dropped);
+
+        $result = (new PatternFormatter())->compact($this->parse($pattern));
+
+        $this->assertNull($result->refusal);
+        $this->assertSame($expected, $result->pattern);
+        $this->assertFalse((new PatternFormatter())->compact($this->parse($result->pattern))->isChanged());
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: string, dropped: string, subject: string}>
+     */
+    public static function provideCommentGroupsAfterALazyRepeat(): iterable
+    {
+        yield 'in a script run' => ['pattern' => '/^(*sr:\v+?(?:(?#c))\S)\z/x', 'expected' => '/^(*sr:\v+?(?:)\S)\z/', 'dropped' => '/^(*sr:\v+?\S)\z/', 'subject' => "\x85\x85"];
+        yield 'in an atomic script run' => ['pattern' => '/^(*asr:\v+?(?:(?#c))\S)\z/x', 'expected' => '/^(*asr:\v+?(?:)\S)\z/', 'dropped' => '/^(*asr:\v+?\S)\z/', 'subject' => "\x85\x85"];
+        yield 'in the pattern' => ['pattern' => '/^\v+?(?:(?#c))\S\z/x', 'expected' => '/^\v+?(?:)\S\z/', 'dropped' => '/^\v+?\S\z/', 'subject' => "\x85\x85"];
+        yield 'in a capturing group' => ['pattern' => '/^(\v+?(?:(?#c))\S)\z/x', 'expected' => '/^(\v+?(?:)\S)\z/', 'dropped' => '/^(\v+?\S)\z/', 'subject' => "\x85\x85"];
+        yield 'in a lookahead' => ['pattern' => '/^(?=\v+?(?:(?#c))\S\z)/x', 'expected' => '/^(?=\v+?(?:)\S\z)/', 'dropped' => '/^(?=\v+?\S\z)/', 'subject' => "\x85\x85"];
+        yield 'horizontal space' => ['pattern' => "/^\\h+?(?:#c\n)\\S\\z/x", 'expected' => '/^\h+?(?:)\S\z/', 'dropped' => '/^\h+?\S\z/', 'subject' => "\xA0\xA0"];
+        yield 'an optional repeat' => ['pattern' => '/^\S??(?:(?#c))\v\z/x', 'expected' => '/^\S??(?:)\v\z/', 'dropped' => '/^\S??\v\z/', 'subject' => "\x85"];
+        yield 'past a comment' => ['pattern' => '/^\v+?(?#b)(?:(?#c))\S\z/x', 'expected' => '/^\v+?(?:)\S\z/', 'dropped' => '/^\v+?\S\z/', 'subject' => "\x85\x85"];
+        yield 'past an optional character' => ['pattern' => '/^\v+?x*(?:(?#c))\S\z/x', 'expected' => '/^\v+?x*(?:)\S\z/', 'dropped' => '/^\v+?x*\S\z/', 'subject' => "\x85\x85"];
+        yield 'past an optional group' => ['pattern' => '/^\v+?(?:xy)?(?:(?#c))\S\z/x', 'expected' => '/^\v+?(?:xy)?(?:)\S\z/', 'dropped' => '/^\v+?(?:xy)?\S\z/', 'subject' => "\x85\x85"];
+        yield 'first in the group after it' => ['pattern' => '/^\v+?(?:(?:(?#c))\S)\z/x', 'expected' => '/^\v+?(?:(?:)\S)\z/', 'dropped' => '/^\v+?(?:\S)\z/', 'subject' => "\x85\x85"];
+        yield 'first in a branch after it' => ['pattern' => '/^\v+?(?:x|(?:(?#c))\S)\z/x', 'expected' => '/^\v+?(?:x|(?:)\S)\z/', 'dropped' => '/^\v+?(?:x|\S)\z/', 'subject' => "\x85\x85"];
+        yield 'a group "n" keeps from capturing, under ":"' => ['pattern' => ":^\\v+?(#c\n)\\S\\z:xn", 'expected' => ':^\v+?()\S\z:n', 'dropped' => ':^\v+?\S\z:n', 'subject' => "\x85\x85"];
+    }
+
+    /**
+     * Past a character, or after a repeat that is not lazy, an empty group
+     * decides nothing: a group of comments goes.
+     */
+    #[Test]
+    public function test_compact_drops_a_group_of_comments_a_lazy_repeat_never_reads(): void
+    {
+        foreach (['/^a+?b(?:(?#c))c/x' => '/^a+?bc/', '/^a+?[b](?:(?#c))c/x' => '/^a+?[b]c/', '/^a+?\d(?:(?#c))c/x' => '/^a+?\dc/', '/^\v+(?:(?#c))\S/x' => '/^\v+\S/', '/^(?:a+?)(?:(?#c))b/x' => '/^(?:a+?)b/', '/^(?:a+?|b)(?:(?#c))b/x' => '/^(?:a+?|b)b/', '/^(?:(?#c))\v+?\S/x' => '/^\v+?\S/'] as $pattern => $expected) {
+            $this->assertSame($expected, (new PatternFormatter())->compact($this->parse($pattern))->pattern, $pattern);
+            $this->assertSameMeaning($pattern, $expected);
+            foreach (["\x85\x85", "\x85", 'abc', 'aabc', 'a1c', 'ab', 'bb'] as $subject) {
+                $this->assertSame(preg_match($pattern, $subject), preg_match($expected, $subject), $pattern.' on '.bin2hex($subject));
+            }
+        }
     }
 
     /**

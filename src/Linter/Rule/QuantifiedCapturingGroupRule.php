@@ -69,7 +69,7 @@ final class QuantifiedCapturingGroupRule extends AbstractLintRule
 
         $severity = null !== $inner->name ? LintSeverity::Warning : LintSeverity::Info;
         $hint = 'Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.';
-        $after = \sprintf(' with "%s": only the last iteration\'s capture is retained.', $node->quantifier);
+        $after = \sprintf(' with "%s": only the last iteration\'s capture is retained.', QuantifierMath::written($node));
         $label = GroupLabel::of($inner, $context);
         if (null === $label) {
             // A group whose number is not known is quoted where it starts,

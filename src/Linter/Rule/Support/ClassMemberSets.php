@@ -21,7 +21,6 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\PcreFeature;
-use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
@@ -135,7 +134,6 @@ final class ClassMemberSets
 
         $atom = match (true) {
             $member instanceof CharTypeNode => '\\'.$member->value,
-            $member instanceof PosixClassNode && 'xdigit' === $member->class => $this->hexDigits(),
             // In a class of its own: "i" does not read "\p{Lu}" the same
             // in one and out of it.
             $member instanceof PosixClassNode => '[[:'.$member->class.':]]',
@@ -203,24 +201,7 @@ final class ClassMemberSets
             $this->unicodeFlag,
             $target->locale,
             $target->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf),
-            $target->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters),
+            $target,
         );
-    }
-
-    /**
-     * "[[:xdigit:]]", or a class that holds, on the running engine, what it
-     * holds on the target's release where the two read it apart: under UCP,
-     * PCRE2 10.43 added the fullwidth digits to it. "(?aT)" keeps it to
-     * ASCII.
-     */
-    private function hexDigits(): string
-    {
-        $late = $this->context->target->pcreAtLeast('10.43');
-
-        return match (true) {
-            !$this->unicodeProperties, !$this->context->pattern->unicodeMode, str_contains($this->modifiers, 'aT'), $late === PcreTarget::runtime()->pcreAtLeast('10.43') => '[[:xdigit:]]',
-            $late => '[0-9A-Fa-f\x{FF10}-\x{FF19}\x{FF21}-\x{FF26}\x{FF41}-\x{FF46}]',
-            default => '[0-9A-Fa-f]',
-        };
     }
 }

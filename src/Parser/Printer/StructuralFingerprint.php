@@ -22,6 +22,7 @@ use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Node\SequenceNode;
 
 /**
@@ -69,7 +70,9 @@ final class StructuralFingerprint
 
         $canonical = [$node::class];
         foreach (get_object_vars($node) as $name => $value) {
-            if (isset(self::POSITIONS[$name])) {
+            // The body of a script run is read from its tree, its text being
+            // laid out like any other.
+            if (isset(self::POSITIONS[$name]) || ($node instanceof ScriptRunNode && 'script' === $name && null !== $node->content)) {
                 continue;
             }
 

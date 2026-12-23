@@ -1445,6 +1445,7 @@ vendor/bin/regex lint src/ --redos
     FAIL Lookbehind is unbounded. PCRE requires a bounded maximum length.
          ↳         (?<=a+)b
                    ^
+         ↳ Use a bounded quantifier instead of "+".
 
   src/Example.php:4:12
       → /^(a+)+$/
@@ -2126,6 +2127,8 @@ What runs where:
   app/Example.php:3:12
       → /(?<=a\Kb)c/
     FAIL On PHP 8.5 and later: \K is not allowed in a lookaround from PHP 8.5, which compiles without PCRE2_EXTRA_ALLOW_LOOKAROUND_BSK.
+         ↳         (?<=a\Kb)c
+                             ^
          ↳ Up to PHP 8.4 a \K in a lookaround resets the start of the match from inside it: "(?=\Ka)" matches an empty string in "a", and "(?<=\Ka)b" matches "ab" in "ab". No spelling keeps that in general: rewrite the pattern without it.
 ```
 

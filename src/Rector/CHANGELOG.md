@@ -44,3 +44,7 @@ CHANGELOG
    private class constant its class reads only as a pattern they read,
    written `self::NAME`. Public, protected and global constants are left as
    they are.
+ * The rules of `RegexSetList::PCRE_UPGRADE` rewrite a pattern written after
+   the whitespace PHP skips, `' /(a|ab){1}+c/ '` to `' /(a|ab){1}c/ '`, as
+   they rewrite one between slashes, the whitespace kept: they read the
+   delimiter where the parser reads it.

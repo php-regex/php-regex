@@ -6,6 +6,14 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * With a target, a sample and a near miss of a class whose meaning a
+   release changed hold characters the target's release and the running
+   engine read alike, each drawn from both and checked against both:
+   `/^[[:xdigit:]]+$/u` no longer gives the fullwidth `\u{FF10}` for PCRE2
+   10.42 on a later engine, nor `\p{Lu}` under `i` a small letter for
+   10.44. A class the library cannot read for the target, as `[[:^word:]x]`
+   under `u`, or one in the lookaround a condition asks, as in
+   `/(?(?=\w)a|b)/u`, throws `SampleGenerationException` (`GenerateNoMatch`).
  * `SampleGenerator` takes its seed when it is built, and the parser first:
    `setSeed()` and `resetSeed()` are gone, and the constructor is
    `(?RegexParser $parser = null, int $maxRepetition = 3, ?int $seed = null)`,

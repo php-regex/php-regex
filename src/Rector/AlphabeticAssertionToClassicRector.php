@@ -117,7 +117,7 @@ final class AlphabeticAssertionToClassicRector extends AbstractRector
             foreach ($openers as $offset => [$length, $classic]) {
                 $body = substr($body, 0, $offset).$classic.substr($body, $offset + $length);
             }
-            $rewritten = $pattern[0].$body.substr($pattern, 1 + \strlen($source));
+            $rewritten = TargetRange::withBody($pattern, $tree, $body);
 
             return TargetRange::keepsTheReading($range, $reader, $pattern, $rewritten) ? $rewritten : null;
         } catch (RegexException) {

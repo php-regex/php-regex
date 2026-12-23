@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule\Support;
 
 use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Parser\Node\QuantifierType;
 
 /**
  * Quantifier classification helpers shared by lint rules.
@@ -53,5 +54,18 @@ final class QuantifierMath
         [, $max] = self::parseRange($node);
 
         return null === $max;
+    }
+
+    /**
+     * The quantifier as written, with the "?" that makes it lazy or the "+"
+     * that makes it possessive: "+?" and "++" repeat otherwise than "+".
+     */
+    public static function written(QuantifierNode $node): string
+    {
+        return $node->quantifier.match ($node->type) {
+            QuantifierType::Lazy => '?',
+            QuantifierType::Possessive => '+',
+            QuantifierType::Greedy => '',
+        };
     }
 }

@@ -175,6 +175,20 @@ final class PatternPrinter extends AbstractNodeVisitor
         'nlb' => '(?<!', 'negative_lookbehind' => '(?<!',
         'naplb' => '(?<*', 'non_atomic_positive_lookbehind' => '(?<*',
         'atomic' => '(?>',
+        'pla' => '(?=', 'positive_lookahead' => '(?=',
+        'nla' => '(?!', 'negative_lookahead' => '(?!',
+        'napla' => '(?*', 'non_atomic_positive_lookahead' => '(?*',
+    ];
+
+    /**
+     * The symbol of each lookaround and of the atomic group, with the
+     * shortest name PCRE2 reads it by: under a delimiter the symbol holds,
+     * "!" for "(?!", only the name can be written.
+     */
+    private const SHORT_GROUP_NAMES = [
+        '(?=' => '(*pla:', '(?!' => '(*nla:', '(?*' => '(*napla:',
+        '(?<=' => '(*plb:', '(?<!' => '(*nlb:', '(?<*' => '(*naplb:',
+        '(?>' => '(*atomic:',
     ];
 
     private const CHAR_CLASS_META = [
@@ -340,12 +354,11 @@ final class PatternPrinter extends AbstractNodeVisitor
     private array $droppedGroups = [];
 
     /**
-     * The groups compact reads inside an atomic group or a possessive
-     * repeat, by object id.
+     * The groups compact keeps when they hold only comments, by object id.
      *
      * @var array<int, true>
      */
-    private array $committedGroups = [];
+    private array $groupsTheEngineReads = [];
 
     /**
      * The source span of the last braces joined that hold a space or a tab
@@ -493,7 +506,7 @@ final class PatternPrinter extends AbstractNodeVisitor
         $this->keptComments = [];
         $this->keptQuotedBrackets = [];
         $this->droppedGroups = [];
-        $this->committedGroups = [];
+        $this->groupsTheEngineReads = [];
         $this->bracketMark = null;
         $this->spacedBraces = null;
     }
@@ -574,6 +587,24 @@ final class PatternPrinter extends AbstractNodeVisitor
     public function groupOpening(GroupNode $node, string $flags): string
     {
         $opening = $this->openingAsWritten($node, $this->treeOpening($node, $flags));
+
+        // Under a delimiter the symbol holds, "!" for "(?!", PHP would end
+        // the pattern inside it: the group takes its name, "(*nla:".
+        if ($this->symbolHoldsTheDelimiter($opening) && isset(self::SHORT_GROUP_NAMES[$opening])) {
+            return self::SHORT_GROUP_NAMES[$opening];
+        }
+
+        // So a name is quoted under ">", "(?'n'", and a group "n" keeps from
+        // capturing is written "(" under "?".
+        if ($this->symbolHoldsTheDelimiter($opening)) {
+            if (GroupType::Named() === $node->type && null !== $node->name) {
+                return "(?'".$node->name."'";
+            }
+
+            if (GroupType::NonCapturing() === $node->type && false !== strpos($this->flags, 'n')) {
+                return '(';
+            }
+        }
 
         // Under "<>" the symbol of a lookbehind or an atomic group holds a
         // bracket PHP counts: marked, it may take its name instead.
@@ -717,15 +748,11 @@ final class PatternPrinter extends AbstractNodeVisitor
         // A non-capturing group holding nothing but comments matches the
         // empty string once compact drops them, and sets nothing: it goes
         // too. A quantifier on it writes "(?:)", a separator writes one
-        // where its neighbours would read as one item. Inside an atomic
-        // group or a possessive repeat it stays "(?:)": PCRE2 makes a
-        // character repeated before such a group possessive as if the group
-        // could not be skipped, and entered, the empty group stops it
-        // reading on: "/a+(?:(?:)|b)?+a/" finds "aa", "/a+(?:|b)?+a/"
-        // nothing.
+        // where its neighbours would read as one item. It stays "(?:)" where
+        // PCRE2 reads it to make the repeat before it possessive.
         if ('' === $child && self::MODE_COMPACT === $this->mode && GroupType::NonCapturing() === $node->type && !PatternLayout::isEmpty($node->child)) {
-            if (isset($this->committedGroups[spl_object_id($node)])) {
-                return '(?:)';
+            if (isset($this->groupsTheEngineReads[spl_object_id($node)])) {
+                return $this->groupOpening($node, $flags).')';
             }
 
             $this->droppedGroups[spl_object_id($node)] = true;
@@ -900,6 +927,16 @@ final class PatternPrinter extends AbstractNodeVisitor
             return $written;
         }
 
+        // A name "\k" brackets with the delimiter, "\k<n>" under ">", is
+        // bracketed otherwise. Under UTF the name may hold letters past ASCII.
+        if ($this->symbolHoldsTheDelimiter($compiled) && 1 === LibraryPcre::match('/^\\\\k[<\'{]([^<>\'{}]++)[>\'}]$/', $compiled, $matches)) {
+            foreach (['\k{'.$matches[1].'}', '\k<'.$matches[1].'>', "\\k'".$matches[1]."'"] as $spelling) {
+                if (!$this->symbolHoldsTheDelimiter($spelling)) {
+                    return $spelling;
+                }
+            }
+        }
+
         return $compiled;
     }
 
@@ -976,11 +1013,26 @@ final class PatternPrinter extends AbstractNodeVisitor
         // atomic form.
         $spellings = $node->isAtomic ? ['asr', 'atomic_script_run'] : ['sr', 'script_run'];
         $written = $this->writtenText($node);
+        // Under "_" the long name would end the pattern.
+        $long = $this->symbolHoldsTheDelimiter($spellings[1]) ? $spellings[0] : $spellings[1];
+
+        // Laid out under x or compacted without it, the body is written
+        // again as a group's is: x reads its spaces and its "#", and an
+        // inline flag in it holds up to its ")".
+        if ((self::MODE_FORMAT === $this->mode || self::MODE_COMPACT === $this->mode) && null !== $node->content) {
+            $name = 1 === LibraryPcre::match('/\G\(\*([a-z_]++):/', $this->source ?? '', $matches, 0, $node->getStartPosition()) && \in_array($matches[1], $spellings, true) ? $matches[1] : $long;
+            $flags = $this->flags;
+            $body = null !== $this->layout && $this->layout->isActive() ? $this->layout->scriptRunBody($node->content) : $node->content->accept($this);
+            $this->flags = $flags;
+
+            return '(*'.$name.':'.$body.')';
+        }
+
         if (null !== $written && \in_array($written, ['(*'.$spellings[0].':'.$node->script.')', '(*'.$spellings[1].':'.$node->script.')'], true)) {
             return $written;
         }
 
-        return '(*'.$spellings[1].':'.$node->script.')';
+        return '(*'.$long.':'.$node->script.')';
     }
 
     #[\Override]
@@ -1172,7 +1224,7 @@ final class PatternPrinter extends AbstractNodeVisitor
             case 'P>' === $node->syntax:
                 return '(?P>'.$node->reference.$returned.')';
             case 'g' === $node->syntax:
-                return '\g<'.$node->reference.'>';
+                return $this->symbolHoldsTheDelimiter('>') ? "\\g'".$node->reference."'" : '\g<'.$node->reference.'>';
             default:
                 return '(?'.$node->reference.$returned.')';
         }
@@ -1247,7 +1299,15 @@ final class PatternPrinter extends AbstractNodeVisitor
             }
         }
 
-        return Callout::spell($node);
+        // The delimiter the node names is a spelling, which a normalized
+        // pattern drops. Between the pattern's own, PHP would end the
+        // pattern inside the callout.
+        $quote = $this->preserveSpelling ? $node->delimiter : null;
+        if (null === $quote || !isset(Callout::STRING_DELIMITERS[$quote]) || \in_array($this->delimiter, [$quote, Callout::STRING_DELIMITERS[$quote]], true)) {
+            $quote = '"' === $this->delimiter ? "'" : '"';
+        }
+
+        return '(?C'.Callout::quoted($node->identifier, $quote).')';
     }
 
     /**
@@ -1474,24 +1534,24 @@ final class PatternPrinter extends AbstractNodeVisitor
             ) {
                 $result .= ($this->bracketMarkFor($char) ?? '\\').$char;
             } elseif (\ord($char) < 32 || 127 === \ord($char) || (!$unicodeMode && \ord($char) >= 128)) {
-                $matchSubject1486 = \ord($char);
+                $matchSubject1546 = \ord($char);
                 switch (true) {
-                    case 8 === $matchSubject1486:
+                    case 8 === $matchSubject1546:
                         $escape = $this->inCharClass ? '\\b' : '\\x08';
                         break;
-                    case 9 === $matchSubject1486:
+                    case 9 === $matchSubject1546:
                         $escape = '\\t';
                         break;
-                    case 10 === $matchSubject1486:
+                    case 10 === $matchSubject1546:
                         $escape = '\\n';
                         break;
-                    case 13 === $matchSubject1486:
+                    case 13 === $matchSubject1546:
                         $escape = '\\r';
                         break;
-                    case 12 === $matchSubject1486:
+                    case 12 === $matchSubject1546:
                         $escape = '\\f';
                         break;
-                    case 27 === $matchSubject1486:
+                    case 27 === $matchSubject1546:
                         $escape = '\\e';
                         break;
                     default:
@@ -1729,8 +1789,10 @@ final class PatternPrinter extends AbstractNodeVisitor
 
         // Under "<>", the symbol of a lookbehind or an atomic group holds a
         // bracket PHP counts, which the name it was written with does not:
-        // the name stays.
-        if (null !== $this->source && '<' === $this->delimiter
+        // the name stays. So it does under a delimiter the symbol holds,
+        // "!" for "(?!".
+        if (null !== $this->source
+            && (('<' === $this->delimiter && isset(DelimiterBrackets::NAMED_OPENINGS[$opening])) || $this->symbolHoldsTheDelimiter($opening))
             && 1 === LibraryPcre::match('/\G\(\*([a-z_]++):/', $this->source, $matches, 0, $node->getStartPosition())
             && $opening === (self::NAMED_GROUP_SYMBOLS[$matches[1]] ?? null)) {
             return $matches[0];
@@ -1962,6 +2024,15 @@ final class PatternPrinter extends AbstractNodeVisitor
     {
         return $this->delimiter === $this->closingDelimiter
             && (false !== strpos('?:=)', $this->delimiter) || ('}' === $this->delimiter && null !== $this->unicodeLookSource));
+    }
+
+    /**
+     * Whether the opening of a group holds the delimiter, one that pairs
+     * with none: PHP would end the pattern there.
+     */
+    private function symbolHoldsTheDelimiter(string $opening): bool
+    {
+        return $this->delimiter === $this->closingDelimiter && false !== strpos($opening, $this->delimiter);
     }
 
     /**
@@ -2434,20 +2505,26 @@ final class PatternPrinter extends AbstractNodeVisitor
     }
 
     /**
-     * The groups that stand inside an atomic group or a possessive repeat,
-     * by object id: PCRE2 makes a character repeated before such a group
-     * possessive as if the group could not be skipped, and an empty group
-     * it enters there stops it, so compact keeps one of comments as "(?:)".
+     * The groups PCRE2 reads where it asks whether to make the repeat before
+     * them possessive, by object id. An empty one stops it, so compact keeps
+     * one of comments as "(?:)":
+     *
+     * - inside an atomic group or a possessive repeat: PCRE2 reads the
+     *   repeat of a character before such a group as if the group could not
+     *   be skipped. "/a+(?:(?:)|b)?+a/" finds "aa", "/a+(?:|b)?+a/" nothing;
+     * - past a lazy repeat, up to the next character. The tables PCRE2 asks
+     *   are wrong of a few bytes: "\S" and "\v" both take 0x85, so that
+     *   "/\v+?(?:)\S/" finds "\x85\x85" and "/\v+?\S/" nothing.
      *
      * @return array<int, true>
      */
-    private static function groupsInCommitments(NodeInterface $pattern): array
+    private static function groupsTheEngineReads(NodeInterface $pattern): array
     {
         $groups = [];
-        $pending = [[$pattern, false]];
+        $pending = [[$pattern, false, false]];
         while (null !== $entry = array_pop($pending)) {
-            [$node, $inside] = $entry;
-            if ($inside && $node instanceof GroupNode) {
+            [$node, $inside, $pastALazyRepeat] = $entry;
+            if (($inside || $pastALazyRepeat) && $node instanceof GroupNode) {
                 $groups[spl_object_id($node)] = true;
             }
 
@@ -2455,7 +2532,18 @@ final class PatternPrinter extends AbstractNodeVisitor
                 || ($node instanceof GroupNode && GroupType::Atomic() === $node->type)
                 || ($node instanceof QuantifierNode && QuantifierType::Possessive() === $node->type);
             foreach ($node->getChildren() as $child) {
-                $pending[] = [$child, $inside];
+                $pending[] = [$child, $inside, $pastALazyRepeat];
+                if (!$node instanceof SequenceNode) {
+                    continue;
+                }
+
+                if ($child instanceof QuantifierNode && QuantifierType::Lazy() === $child->type) {
+                    $pastALazyRepeat = true;
+                } elseif ($child instanceof LiteralNode || $child instanceof CharLiteralNode || $child instanceof ControlCharNode
+                    || $child instanceof CharTypeNode || $child instanceof CharClassNode || $child instanceof DotNode || $child instanceof UnicodePropNode
+                ) {
+                    $pastALazyRepeat = false;
+                }
             }
         }
 
@@ -2479,7 +2567,7 @@ final class PatternPrinter extends AbstractNodeVisitor
         $this->keptComments = [];
         $this->keptQuotedBrackets = [];
         $this->droppedGroups = [];
-        $this->committedGroups = [];
+        $this->groupsTheEngineReads = [];
         $this->spacedBraces = null;
         $this->delimiter = $node->delimiter;
         $this->closingDelimiter = Delimiters::closing($node->delimiter);
@@ -2519,7 +2607,7 @@ final class PatternPrinter extends AbstractNodeVisitor
 
         if (self::MODE_COMPACT === $this->mode) {
             [$this->keptComments, $this->keptQuotedBrackets] = DelimiterBrackets::asWritten($node, $this->source, $this->quotedSpans(), true);
-            $this->committedGroups = self::groupsInCommitments($node->pattern);
+            $this->groupsTheEngineReads = self::groupsTheEngineReads($node->pattern);
 
             // A "(?#...)" ends at the first ")": a "#" comment holding the
             // one the balance needs cannot become one.

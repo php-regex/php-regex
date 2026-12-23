@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Hir;
 use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Hir\CharSet;
+use PHPRegex\Parser\Hir\ClassHir;
 use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\Hir\ConcatHir;
 use PHPRegex\Parser\Hir\HirTranslator;
@@ -238,46 +239,95 @@ final class ClassSetEnginePathsTest extends TestCase
 
     /**
      * Under "i", "\p{Lu}", "\p{Ll}" and "\p{Lt}" match every cased letter
-     * from PCRE2 10.45, and as written before it: for a target whose
-     * release reads them otherwise than the running engine, a caseless atom
-     * naming one is not known, under "r" too, which an engine before 10.43
-     * refuses and reads under "i" alone.
+     * from PCRE2 10.45, and as written before it: a caseless atom naming
+     * one is read as the target's release reads it, whatever engine runs.
+     * Under "r", which an engine before 10.43 refuses, it is known where it
+     * negates nothing and its set under "i" holds no character "r" parts,
+     * "k" or "s": "\p{Lt}" before 10.45 alone.
      *
      * Engine: "/(?i)\p{Lt}/u" and "/(?ir)(?=\p{Lt})A/u" on "A": 0 on PCRE2
      * 10.40 (the second refused) and 10.44, 1 on 10.50.
      */
     #[Test]
-    public function test_a_caseless_case_category_is_not_known_for_a_release_apart(): void
+    public function test_a_caseless_case_category_is_read_as_the_release_of_the_target_reads_it(): void
     {
         $runningReads = PcreTarget::runtime()->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters);
-        $before1045 = (new PcreTarget(80400, '10.44'))->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters);
-        $from1045 = (new PcreTarget(80400, '10.45'))->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters);
-        $releaseApart = $runningReads ? $before1045 : $from1045;
+        $before1045 = new PcreTarget(80400, '10.44');
+        $from1045 = new PcreTarget(80400, '10.45');
+        $this->assertFalse($before1045->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters));
+        $this->assertTrue($from1045->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters));
 
         // Oracle: the running engine reads "\p{Lt}" caselessly as its
         // release does.
         $this->assertSame($runningReads ? 1 : 0, preg_match('/(?i)\p{Lt}/u', 'A'));
         $this->assertSame(0, preg_match('/\p{Lt}/u', 'A'));
 
-        foreach (['\p{Lt}', '\p{Lu}', '\p{Ll}', '\P{Lt}', '\p{^Lt}', '[\p{Lt}x]', '[^\p{Lt}]'] as $atom) {
-            foreach (['i', 'ir'] as $modifiers) {
-                $this->assertNull(ClassSetProvider::query($atom, true, $modifiers, '', true, null, null, $releaseApart), $atom.' under '.$modifiers);
+        // Each atom under "i" in words every release reads alike, before
+        // 10.45 and from it, and whether it is known under "ir" on each.
+        $asked = [0x21, 0x41, 0x4B, 0x58, 0x61, 0x6B, 0x78, 0x17F, 0x1C4, 0x1C5, 0x1C6, 0x2B0, 0x212A];
+        foreach ([
+            '\p{Lt}' => ['\p{Lt}', '\p{L&}', true, false],
+            '\p{Lu}' => ['\p{Lu}', '\p{L&}', false, false],
+            '\p{Ll}' => ['\p{Ll}', '\p{L&}', false, false],
+            '\P{Lt}' => ['\P{Lt}', '\P{L&}', false, false],
+            '\p{^Lt}' => ['\P{Lt}', '\P{L&}', false, false],
+            "\\p{ l\t_T }" => ['\p{Lt}', '\p{L&}', true, false],
+            '[\p{Lt}x]' => ['[\p{Lt}xX]', '[\p{L&}xX]', true, false],
+            '[^\p{Lt}]' => ['[^\p{Lt}]', '[^\p{L&}]', false, false],
+        ] as $atom => [$writtenBefore, $writtenFrom, $restrictBefore, $restrictFrom]) {
+            foreach ([[$before1045, $writtenBefore, $restrictBefore], [$from1045, $writtenFrom, $restrictFrom]] as [$target, $written, $knownUnderRestrict]) {
+                $matched = array_values(array_filter($asked, static fn (int $codePoint): bool => 1 === preg_match('/^'.$written.'$/u', mb_chr($codePoint, 'UTF-8'))));
+                foreach (['i', 'ir'] as $modifiers) {
+                    $label = \sprintf('%s under %s on PCRE2 %s', json_encode($atom), $modifiers, $target->pcreVersion);
+                    // PCRE2 before 10.40 refuses a name spelled loosely.
+                    $readsName = !str_starts_with($atom, '\p{ ') || PcreTarget::runtime()->supports(PcreFeature::LoosePropertyNames);
+                    if ($readsName && ('i' === $modifiers || PcreTarget::runtime()->supports(PcreFeature::CaselessRestrictModifier)) && $runningReads === $target->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters)) {
+                        $this->assertSame($matched, array_values(array_filter($asked, static fn (int $codePoint): bool => 1 === preg_match('/^(?'.$modifiers.')'.$atom.'$/u', mb_chr($codePoint, 'UTF-8')))), 'Oracle: '.$label);
+                    }
+
+                    $set = ClassSetProvider::query($atom, true, $modifiers, '', true, null, null, $target);
+                    if ('ir' === $modifiers && !$knownUnderRestrict) {
+                        $this->assertNull($set, $label);
+
+                        continue;
+                    }
+
+                    // The set is read from the running engine: it is not
+                    // known where that engine refuses the name.
+                    if (null === $set && !$readsName) {
+                        continue;
+                    }
+
+                    $this->assertInstanceOf(CharSet::class, $set, $label);
+                    $this->assertSame($matched, array_values(array_filter($asked, $set->contains(...))), $label);
+                }
             }
         }
 
         // Read as the running engine does: for its own release, without
         // "i", and for a category "i" leaves alone.
-        $this->assertTrue(ClassSetProvider::query('\p{Lt}', true, 'i', '', true, null, null, $runningReads)?->contains(0x1C5));
+        $releaseApart = $runningReads ? $before1045 : $from1045;
+        $this->assertTrue(ClassSetProvider::query('\p{Lt}', true, 'i', '', true, null, null, PcreTarget::runtime())?->contains(0x1C5));
         $this->assertFalse(ClassSetProvider::query('\p{Lt}', true, '', '', true, null, null, $releaseApart)?->contains(0x41));
         $this->assertTrue(ClassSetProvider::query('\p{Nd}', true, 'i', '', true, null, null, $releaseApart)?->contains(0x30));
 
-        // The target the translator reads the atom for.
-        $target = new PcreTarget(80400, $runningReads ? '10.44' : '10.50');
-        foreach (['/(?i)(?=\p{Lt})A/u', '/(?ir)(?=\p{Lt})A/u'] as $pattern) {
+        // The target the translator reads the atom for: "A" is no title
+        // letter before 10.45, and one of every cased letter from it, a set
+        // "r" may change.
+        foreach ([['/(?i)(?=\p{Lt})A/u', $before1045, false], ['/(?ir)(?=\p{Lt})A/u', $before1045, false], ['/(?i)(?=\p{Lt})A/u', $from1045, true], ['/(?ir)(?=\p{Lt})A/u', $from1045, null]] as [$pattern, $target, $takesTheLetter]) {
+            $label = $pattern.' on PCRE2 '.$target->pcreVersion;
             $look = (new HirTranslator($target))->translate(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => $target->pcreVersion, 'runtime_pcre_validation' => false])->parse($pattern));
             $this->assertInstanceOf(ConcatHir::class, $look);
             $this->assertInstanceOf(LookHir::class, $look->parts[0]);
-            $this->assertInstanceOf(OpaqueHir::class, $look->parts[0]->body, $pattern);
+            $body = $look->parts[0]->body;
+            if (null === $takesTheLetter) {
+                $this->assertInstanceOf(OpaqueHir::class, $body, $label);
+
+                continue;
+            }
+
+            $this->assertInstanceOf(ClassHir::class, $body, $label);
+            $this->assertSame($takesTheLetter, $body->set->contains(0x41), $label);
         }
     }
 

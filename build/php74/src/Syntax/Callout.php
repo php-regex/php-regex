@@ -111,9 +111,21 @@ final class Callout
         }
 
         $opening = null !== $node->delimiter && isset(self::STRING_DELIMITERS[$node->delimiter]) ? $node->delimiter : '"';
+
+        return '(?C'.self::quoted((string) $node->identifier, $opening).')';
+    }
+
+    /**
+     * The string of a callout between the delimiter that opens it and the
+     * one that closes it, doubled inside it.
+     *
+     * @param key-of<self::STRING_DELIMITERS> $opening
+     */
+    public static function quoted(string $text, string $opening): string
+    {
         $closing = self::STRING_DELIMITERS[$opening];
 
-        return '(?C'.$opening.str_replace($closing, $closing.$closing, (string) $node->identifier).$closing.')';
+        return $opening.str_replace($closing, $closing.$closing, $text).$closing;
     }
 
     /**
