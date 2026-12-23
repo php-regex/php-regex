@@ -48,6 +48,12 @@ final class PatternAttributeScanner
     private const BLOCK_ENDS = [\T_ENDIF, \T_ENDFOR, \T_ENDFOREACH, \T_ENDWHILE, \T_ENDSWITCH, \T_ENDDECLARE];
 
     /**
+     * What stands before a name that calls no function by it: a method, a
+     * class, a declaration.
+     */
+    private const BEFORE_NO_CALL = [\T_FUNCTION, \T_NEW, \T_DOUBLE_COLON, \T_OBJECT_OPERATOR, \T_NULLSAFE_OBJECT_OPERATOR];
+
+    /**
      * Whether an attribute marks its parameter as a pattern: #[RegexPattern],
      * or PhpStorm's #[Language] given the string "RegExp". The strings are
      * read for the latter only, the names compared without case.
@@ -194,7 +200,8 @@ final class PatternAttributeScanner
      * it is sure to declare in a namespace (not a method), marked or not:
      * PHP declares one written out of any block before it runs the file,
      * and one under "if (!function_exists(...))" of its own name unless it
-     * is there already; one in another block only where the code goes there.
+     * is there already, which counts where the file calls no function of
+     * that name before; one in another block only where the code goes there.
      *
      * @return array{list<string>, list<string>}
      */
@@ -224,6 +231,8 @@ final class PatternAttributeScanner
         $colonBlocks = 0;
         /** @var string|null $unlessThere the function whose absence the block entered from the namespace's code checks */
         $unlessThere = null;
+        /** @var array<string, true> $called the unqualified functions called so far, in lower case */
+        $called = [];
         $count = \count($tokens);
         for ($i = 0; $i < $count; $i++) {
             $token = $tokens[$i];
@@ -283,7 +292,7 @@ final class PatternAttributeScanner
                 if (!$isMethod && '' !== $namespace) {
                     $function = $namespace.'\\'.$tokens[$next]->text;
                     $blocks = $depth - $namespaceBraces + $colonBlocks;
-                    if (0 === $blocks || (1 === $blocks && Ascii::lower($function) === $unlessThere)) {
+                    if (0 === $blocks || (1 === $blocks && Ascii::lower($function) === $unlessThere && !isset($called[Ascii::lower($tokens[$next]->text)]))) {
                         $functions[] = $function;
                     }
                 }
@@ -299,6 +308,8 @@ final class PatternAttributeScanner
                         $specs[] = ltrim($namespace.'\\'.$tokens[$next]->text, '\\').'#'.$index;
                     }
                 }
+            } elseif ($token->is(\T_STRING) && '(' === ($tokens[$i + 1] ?? null)?->text && true !== ($tokens[$i - 1] ?? null)?->is(self::BEFORE_NO_CALL)) {
+                $called[Ascii::lower($token->text)] = true;
             }
         }
 

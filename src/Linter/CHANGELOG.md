@@ -189,7 +189,8 @@ CHANGELOG
    call through `use function`, and its argument is no pattern. One
    declared in a block, `if (false) { function preg_match() }` say, may not
    be there, and the call is still read, but under
-   `if (!function_exists('App\preg_match'))`, which leaves one there. One a
+   `if (!function_exists('App\preg_match'))`, which leaves one there, in a
+   file that does not call it before. One a
    library declares, `Safe\preg_match()`, is still read as the function it
    stands for.
  * `regex.lint.quantifier.possessiveImpossible` no longer reports a dot

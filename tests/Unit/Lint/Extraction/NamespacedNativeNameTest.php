@@ -139,6 +139,26 @@ final class NamespacedNativeNameTest extends TestCase
             'own' => ['/shadowed/'],
         ];
 
+        // The block runs in its turn, where a function out of any block is
+        // there from the start: a call before it reaches the native one.
+        yield 'a function declared unless it exists, after a call' => [
+            'code' => "<?php\n\nnamespace App;\n\npreg_match('/first/', 'x');\n\nif (!\\function_exists('App\\preg_match')) {\n    ".self::OWN."\n}\n\npreg_match('/second/', 'x');\n",
+            'read' => ['/first/', '/second/'],
+            'own' => ['/second/'],
+        ];
+
+        yield 'a function declared unless it exists, after a body that calls it' => [
+            'code' => "<?php\n\nnamespace App;\n\nfunction early()\n{\n    preg_match('/first/', 'x');\n}\n\nearly();\n\nif (!\\function_exists('App\\preg_match')) {\n    ".self::OWN."\n}\n",
+            'read' => ['/first/'],
+            'own' => [],
+        ];
+
+        yield 'a function declared unless it exists, after calls to a method of its name' => [
+            'code' => "<?php\n\nnamespace App;\n\nfinal class Matcher\n{\n    public static ".self::OWN."\n}\n\nMatcher::preg_match('/method/', 'x');\n(new Matcher())->preg_match('/instance/', 'x');\n\nif (!\\function_exists('App\\preg_match')) {\n    ".self::OWN."\n}\n\npreg_match('/shadowed/', 'x');\n",
+            'read' => [],
+            'own' => ['/method/', '/instance/', '/shadowed/'],
+        ];
+
         yield 'a function declared past the else of a check that it does not exist' => [
             'code' => "<?php\n\nnamespace App;\n\nif (!\\function_exists('App\\preg_match')):\n    \\preg_match('/first/', 'x');\nelse:\n    ".self::OWN."\nendif;\n\npreg_match('/native/', 'x');\n",
             'read' => ['/first/', '/native/'],
