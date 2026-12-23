@@ -68,7 +68,8 @@ CHANGELOG
    quantifier, `(?:é)++`.
  * `regex.lint.quantifier.concatenation` names where the other run stands
    when it is written as the one reported: `/\d*\d*\d*$/` reports
-   `"\d*" at offset 0 and "\d*" at offset 3`.
+   `"\d*" at offset 0 and "\d*" at offset 3`. A PHPStan baseline holds
+   neither offset.
  * A run with `--jobs` takes about the memory of the same run in one
    process: the main process read back what the workers found, the
    constants of each file and the patterns of each call, at four times the

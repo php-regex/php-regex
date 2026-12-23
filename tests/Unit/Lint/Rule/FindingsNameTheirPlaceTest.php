@@ -32,8 +32,8 @@ use PHPUnit\Framework\TestCase;
  * in the pattern, "at offset N", N being the offset the finding reports, in
  * bytes of the body. A numbered or named group is named by its label, which
  * adds where the group starts when another group shares its number or name.
- * Each finding also carries its message without its own offset, the words
- * a PHPStan baseline keeps.
+ * Each finding also carries its message without its own offset, nor the one
+ * of the second run a message names, the words a PHPStan baseline keeps.
  */
 final class FindingsNameTheirPlaceTest extends TestCase
 {
@@ -503,6 +503,16 @@ final class FindingsNameTheirPlaceTest extends TestCase
             'messages' => [
                 'Concatenated quantifiers "a+" at offset 0 and "a+" at offset 2 can be optimized: one character set is a subset of the other.',
                 'Concatenated quantifiers "a+" at offset 5 and "a+" at offset 7 can be optimized: one character set is a subset of the other.',
+            ],
+        ];
+
+        // The finding is about the second run where the first guards what it
+        // takes.
+        yield 'concatenated quantifiers written alike, with a guard' => [
+            'pattern' => '/(?:a(?!x))+(?:a(?!x))+/',
+            'ruleId' => 'regex.lint.quantifier.concatenation',
+            'messages' => [
+                'Concatenated quantifiers "(?:a(?!x))+" at offset 0 and "(?:a(?!x))+" at offset 11 can be optimized: one character set is a subset of the other.',
             ],
         ];
 
@@ -1337,6 +1347,32 @@ final class FindingsNameTheirPlaceTest extends TestCase
     }
 
     /**
+     * A baseline keeps the message without a place an edit moves: one
+     * before two runs written alike moves both, and leaves the words.
+     */
+    #[Test]
+    #[DataProvider('provideRunsWrittenAlike')]
+    public function test_an_edit_before_two_runs_written_alike_leaves_the_words_a_baseline_keeps(string $runs, string $words): void
+    {
+        foreach (['/'.$runs.'/', '/b'.$runs.'/', '/bbbbbbbbbb'.$runs.'/'] as $pattern) {
+            $violations = self::violations($pattern, 'regex.lint.quantifier.concatenation');
+
+            $this->assertCount(1, $violations, $pattern);
+            $this->assertSame(2, substr_count($violations[0]->message, '" at offset '), $violations[0]->message);
+            $this->assertSame($words, $violations[0]->messageWithoutOffset, $pattern);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{runs: string, words: string}>
+     */
+    public static function provideRunsWrittenAlike(): iterable
+    {
+        yield 'the first run is the one to change' => ['runs' => 'a*a*', 'words' => 'Concatenated quantifiers "a*" and "a*" can be optimized: one character set is a subset of the other.'];
+        yield 'the second run is the one to change' => ['runs' => '(?:a(?!x))+(?:a(?!x))+', 'words' => 'Concatenated quantifiers "(?:a(?!x))+" and "(?:a(?!x))+" can be optimized: one character set is a subset of the other.'];
+    }
+
+    /**
      * Whether another group shares a group's number or name is read once
      * for the pattern, not once for each label: thousands of repeated
      * groups under one name, or after a branch reset, are named in linear
@@ -1378,7 +1414,8 @@ final class FindingsNameTheirPlaceTest extends TestCase
     /**
      * The message names the offset the finding reports, once, and the
      * message without its offset is the same message with that place taken
-     * out where the rule wrote it, and nothing else.
+     * out where the rule wrote it, and nothing else but the place of the
+     * other of two runs written alike.
      */
     private function assertNamesItsOffset(RuleViolation $violation): void
     {
@@ -1389,6 +1426,10 @@ final class FindingsNameTheirPlaceTest extends TestCase
         $taken = [];
         for ($at = strpos($violation->message, $place); false !== $at; $at = strpos($violation->message, $place, $at + 1)) {
             $taken[] = substr_replace($violation->message, '', $at, \strlen($place));
+        }
+
+        if ('regex.lint.quantifier.concatenation' === $violation->id) {
+            $taken = preg_replace('/(?<=") at offset \d++(?= and "| can be optimized: )/', '', $taken);
         }
 
         $this->assertContains($violation->messageWithoutOffset, $taken, $violation->message);

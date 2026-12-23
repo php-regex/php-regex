@@ -62,7 +62,7 @@ final class RegexPatternRuleOptimizationTest extends RuleTestCase
                 ),
             ],
             [
-                'Concatenated quantifiers "a*" and "a*" at offset 2 can be optimized: one character set is a subset of the other.',
+                'Concatenated quantifiers "a*" and "a*" can be optimized: one character set is a subset of the other.',
                 24,
                 "At offset 0 of the pattern.\nThe first quantifier can match zero times already: consider dropping the whole quantified term.\nRead more: https://php-regex.com/reference/rules/optimal-quantifier-concatenation/",
             ],
