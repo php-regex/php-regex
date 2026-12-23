@@ -69,8 +69,11 @@ final class RedosConfirmationRunnerIniTest extends TestCase
             new RedosAnalysis(RedosSeverity::High, 8),
             new ConfirmationOptions(steps: 1, iterations: 1, backtrackLimit: 10),
         );
+        $left = \ini_get('pcre.backtrack_limit');
+        // Read with the limit back: an assertion may run a regex of its own.
+        \ini_set('pcre.backtrack_limit', $this->before['pcre.backtrack_limit']);
 
-        $this->assertSame($found, \ini_get('pcre.backtrack_limit'));
+        $this->assertSame($found, $left);
     }
 
     /**
@@ -99,13 +102,15 @@ final class RedosConfirmationRunnerIniTest extends TestCase
 
         try {
             $oracle = preg_match('/(*NO_JIT)(a+)+$/', str_repeat('a', 15).'!');
+            $error = preg_last_error_msg();
         } finally {
             restore_error_handler();
         }
-        $this->assertFalse($oracle, 'The oracle backtracks less.');
-        $this->assertSame('Backtrack limit exhausted', preg_last_error_msg(), 'The oracle stops for another reason.');
+        // Read with the limit back: an assertion may run a regex of its own.
         \ini_set('pcre.backtrack_limit', $this->before['pcre.backtrack_limit']);
         \ini_set('pcre.jit', '1');
+        $this->assertFalse($oracle, 'The oracle backtracks less.');
+        $this->assertSame('Backtrack limit exhausted', $error, 'The oracle stops for another reason.');
 
         $confirmation = (new ConfirmationRunner())->confirm(
             '/(a+)+$/',

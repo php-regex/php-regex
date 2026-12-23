@@ -13,12 +13,12 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Linter\Rule\Support\AsciiOptions;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\NodeInterface;
-use PHPRegex\Parser\Text\Bytes;
 
 /**
  * Detects redundant inline flags and inline flags that override a global
@@ -79,8 +79,12 @@ final class InlineFlagsRule extends AbstractLintRule
         // in force already, and "(?x)" only where x is in force without it,
         // which it takes off.
         $extendedMore = str_contains($baseFlags, 'xx');
+        // An option of "a" is read by the parts it sets, and named as it is
+        // written: "(?aW)" is redundant after "(?a)", not after "(?aD)".
+        $inForce = AsciiOptions::split($baseFlags);
+        $setHere = [];
         $readX = false;
-        foreach (Bytes::split($set) as $flag) {
+        foreach (AsciiOptions::split($set) as $flag) {
             if ('x' === $flag) {
                 if ($readX) {
                     continue;
@@ -90,7 +94,9 @@ final class InlineFlagsRule extends AbstractLintRule
                 $flag = str_contains($set, 'xx') ? 'xx' : 'x';
             }
 
-            if ('xx' === $flag ? $extendedMore : str_contains($baseFlags, $flag) && ('x' !== $flag || !$extendedMore)) {
+            $parts = AsciiOptions::parts($flag);
+            $setHere += array_flip($parts);
+            if ('xx' === $flag ? $extendedMore : [] === array_diff($parts, $inForce) && ('x' !== $flag || !$extendedMore)) {
                 $issues[] = RuleViolation::at(
                     self::ID_REDUNDANT,
                     \sprintf("Inline flag '%s' in \"%s\"", $flag, SourceQuote::of($node, $context)),
@@ -101,12 +107,15 @@ final class InlineFlagsRule extends AbstractLintRule
             }
         }
 
-        foreach (Bytes::split($unset) as $flag) {
-            if ('' === $flag) {
+        foreach (AsciiOptions::split($unset) as $flag) {
+            $parts = AsciiOptions::parts($flag);
+            // "(?a-aW)" takes off a part its own "a" sets: neither is
+            // redundant.
+            if ('a' === $flag[0] && [] !== array_intersect_key(array_flip($parts), $setHere)) {
                 continue;
             }
 
-            if (!str_contains($baseFlags, $flag)) {
+            if ([] === array_intersect($parts, $inForce)) {
                 $issues[] = RuleViolation::at(
                     self::ID_REDUNDANT,
                     \sprintf("Inline flag '-%s' in \"%s\"", $flag, SourceQuote::of($node, $context)),

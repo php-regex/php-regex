@@ -233,7 +233,9 @@ final class ClassSetDerivationTest extends TestCase
         try {
             ini_set('pcre.backtrack_limit', '2');
             $gaveUp = $partition->invoke(null, self::LEAF_CATEGORIES);
-            $derived = self::derived('\p{Lu}', '', '', true);
+            // Not through derived(), which asserts: an assertion may run a
+            // regex of its own, which the limit would stop.
+            $derived = (new \ReflectionMethod(ClassSetProvider::class, 'derived'))->invoke(null, '\p{Lu}', '', '', true);
         } finally {
             LibraryPcre::useIniSetter(null);
             ini_set('pcre.backtrack_limit', $saved);

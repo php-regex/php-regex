@@ -66,12 +66,14 @@ final class PcreRuntimeInfoTest extends TestCase
         \ini_set('pcre.backtrack_limit', '');
 
         try {
-            $this->assertSame('', \ini_get('pcre.backtrack_limit'), 'control: PHP holds the empty setting');
+            $held = \ini_get('pcre.backtrack_limit');
             $info = PcreRuntimeInfo::fromIni();
         } finally {
             \ini_set('pcre.backtrack_limit', false === $backtrack ? '1000000' : $backtrack);
         }
 
+        // Read with the limit back: an assertion may run a regex of its own.
+        $this->assertSame('', $held, 'control: PHP holds the empty setting');
         $this->assertNull($info->backtrackLimit);
         $this->assertSame((int) \ini_get('pcre.recursion_limit'), $info->recursionLimit);
     }

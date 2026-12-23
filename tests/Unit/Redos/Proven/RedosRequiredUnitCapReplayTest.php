@@ -65,23 +65,32 @@ final class RedosRequiredUnitCapReplayTest extends TestCase
         // "<IFRAME" . "\"\"\"\"" x n . "!<iframe": 4,999 bytes at n = 1,246,
         // no ">" in it: rejected before any backtracking; 5,003 at 1,247.
         $witness = self::withoutTheUnit();
-        $this->assertSame(0, @preg_match(PcreInterpreter::pattern(self::PATTERN), $witness->build(1246)));
-        $this->assertFalse(@preg_match(PcreInterpreter::pattern(self::PATTERN), $witness->build(1247)));
-        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+        $below = @preg_match(PcreInterpreter::pattern(self::PATTERN), $witness->build(1246));
+        $past = @preg_match(PcreInterpreter::pattern(self::PATTERN), $witness->build(1247));
+        $pastError = preg_last_error();
 
         // The witness the analysis publishes holds the ">": the engine
         // backtracks on it below the cap.
         $published = (new RedosAnalyzer())->analyze(self::PATTERN)->witness;
+        $backtracked = $published instanceof RedosWitness ? @preg_match(PcreInterpreter::pattern(self::PATTERN), $published->build(32)) : null;
+        $backtrackedError = preg_last_error();
+        $this->limitsBack();
+
+        $this->assertSame(0, $below);
+        $this->assertFalse($past);
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $pastError);
         $this->assertInstanceOf(RedosWitness::class, $published);
         $this->assertStringContainsString('>', $published->prefix.$published->pump.$published->suffix);
-        $this->assertFalse(@preg_match(PcreInterpreter::pattern(self::PATTERN), $published->build(32)));
-        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+        $this->assertFalse($backtracked);
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $backtrackedError);
     }
 
     #[Test]
     public function test_confirmed_replay_goes_past_the_required_code_unit_cap(): void
     {
         $analysis = (new RedosAnalyzer())->analyze(self::PATTERN, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
+        $replayed = (new ConfirmationRunner())->confirm(self::PATTERN, new RedosAnalysis(RedosSeverity::Critical, 100, mode: RedosMode::Confirmed, complexity: RedosComplexity::Exponential, proof: RedosProof::Proven, witness: self::withoutTheUnit()), new ConfirmationOptions());
+        $this->limitsBack();
 
         $this->assertSame(RedosProof::Proven, $analysis->proof);
         $this->assertSame(RedosComplexity::Exponential, $analysis->complexity);
@@ -89,7 +98,6 @@ final class RedosRequiredUnitCapReplayTest extends TestCase
         $this->assertInstanceOf(Confirmation::class, $analysis->confirmation);
         $this->assertTrue($analysis->confirmation->confirmed);
 
-        $replayed = (new ConfirmationRunner())->confirm(self::PATTERN, new RedosAnalysis(RedosSeverity::Critical, 100, mode: RedosMode::Confirmed, complexity: RedosComplexity::Exponential, proof: RedosProof::Proven, witness: self::withoutTheUnit()), new ConfirmationOptions());
         $this->assertTrue($replayed->confirmed);
         $this->assertGreaterThanOrEqual(5000, $replayed->samples[\count($replayed->samples) - 1]->inputLength);
     }
@@ -105,11 +113,14 @@ final class RedosRequiredUnitCapReplayTest extends TestCase
     public function test_confirmed_replay_weaves_in_the_literal_every_match_ends_with(): void
     {
         $pattern = '/([\\d\\D]+)+!/';
-        $this->assertSame(0, @preg_match(PcreInterpreter::pattern($pattern), str_repeat('"', 64)));
-        $this->assertFalse(@preg_match(PcreInterpreter::pattern($pattern), '!'.str_repeat('a', 20)));
+        $quoted = @preg_match(PcreInterpreter::pattern($pattern), str_repeat('"', 64));
+        $attacked = @preg_match(PcreInterpreter::pattern($pattern), '!'.str_repeat('a', 20));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
+        $this->limitsBack();
 
+        $this->assertSame(0, $quoted);
+        $this->assertFalse($attacked);
         $this->assertSame(RedosComplexity::Exponential, $analysis->complexity);
         $this->assertTrue($analysis->replayed);
         $this->assertInstanceOf(RedosWitness::class, $analysis->witness);
@@ -124,6 +135,7 @@ final class RedosRequiredUnitCapReplayTest extends TestCase
     public function test_replay_out_of_work_stops_before_the_cap(): void
     {
         $analysis = (new RedosAnalyzer())->analyze('/^(-?[a-z]+){1,7}\.json$/i', new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low, new ConfirmationOptions(backtrackLimit: 50_000_000)));
+        $this->limitsBack();
 
         $this->assertSame(RedosProof::Proven, $analysis->proof);
         $this->assertFalse($analysis->replayed);
@@ -147,9 +159,21 @@ final class RedosRequiredUnitCapReplayTest extends TestCase
             new ConfirmationOptions(),
             true,
         );
+        $this->limitsBack();
 
         $this->assertTrue($confirmation->confirmed);
         $this->assertSame(Confirmation::WITHOUT_MATCHES, $confirmation->note);
+    }
+
+    /**
+     * The caller's limit, put back before the assertions: an assertion may
+     * run a regex of its own, which the replay's limit would stop.
+     */
+    private function limitsBack(): void
+    {
+        if (false !== $this->backtrackLimit) {
+            ini_set('pcre.backtrack_limit', $this->backtrackLimit);
+        }
     }
 
     /**

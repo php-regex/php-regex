@@ -209,13 +209,13 @@ vendor/bin/regex --no-ansi analyze '/(a+)+$/'
   Parse : OK
 
   [2/4] Validation
-  Status : OK
+  Valid : yes
 
   [3/4] ReDoS analysis
   Status     : Exponential backtracking (proven)
   Severity   : CRITICAL (score 10)
   Mode       : THEORETICAL
-  Confidence : MEDIUM
+  Confidence : MEDIUM, the attack is proven but not replayed on PCRE (--redos-mode=confirmed replays it)
   Attack: "a" x n . "!"
   Hotspot:   0-5
 
@@ -230,8 +230,9 @@ Regex matches
 ```
 
 **What to notice:**
-- `Parse` and `Validation` show structural validity
-- The ReDoS `Status` is the verdict: `(proven)` when the backtracking model decided, `(heuristic)` when structural rules did
+- `Parse` says whether the library reads the pattern, `Valid` whether PHP accepts it: `/(?<=a+)b/` is `Parse : OK` and `Valid : no`, as PCRE refuses a lookbehind without a longest length. Neither says anything about its risk
+- `Status` is the verdict: `(proven)` when the backtracking model decided, `(heuristic)` when structural rules did
+- `Confidence` says what the verdict rests on: the attack is proven on the model, and PCRE has not run it yet
 - `Attack` is the input that triggers it, as PHP: `str_repeat("a", $n) . "!"`
 - `Explanation` translates AST to plain language
 

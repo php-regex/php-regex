@@ -130,6 +130,41 @@ final class LoopConditions
     }
 
     /**
+     * Each variable one of the calls wrote holds, beside the type Psalm
+     * kept, every type the plugin gave it there.
+     *
+     * @param list<FuncCall> $calls
+     */
+    public static function holdWhatTheyLeft(array $calls, Context $context, Codebase $codebase): void
+    {
+        foreach ($calls as $call) {
+            $left = self::left($call, $codebase);
+            $kept = null === $left ? null : $context->vars_in_scope[$left[0]] ?? null;
+            if (null !== $left && null !== $kept) {
+                // The variable Psalm kept, its data flow included, holding the types the call left.
+                $context->vars_in_scope[$left[0]] = $kept->setTypes(Type::combineUnionTypes($kept, $left[1], $codebase)->getAtomicTypes());
+            }
+        }
+    }
+
+    /**
+     * The calls of the statements, but those of a function written there,
+     * which write a variable of that function: what a closure leaves of a
+     * variable it takes by reference is Psalm's, and ClosureReferences'.
+     *
+     * @param array<Node> $statements
+     *
+     * @return list<FuncCall>
+     */
+    public static function callsOf(array $statements): array
+    {
+        $finder = new NodeFinder();
+        $enclosed = $finder->findInstanceOf($finder->findInstanceOf($statements, FunctionLike::class), FuncCall::class);
+
+        return array_values(array_filter($finder->findInstanceOf($statements, FuncCall::class), static fn (FuncCall $call): bool => !\in_array($call, $enclosed, true)));
+    }
+
+    /**
      * The loops of the try statement, those of its catch and finally
      * blocks and of the functions written in it included, are loops a throw
      * may leave. Read before Psalm analyses the statement.

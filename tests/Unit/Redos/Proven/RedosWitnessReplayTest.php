@@ -241,18 +241,26 @@ final class RedosWitnessReplayTest extends TestCase
 
     private static function smallestPassingBacktrackLimit(string $pattern, string $subject): int
     {
-        $low = 1;
-        $high = 10_000_000;
-        while ($low < $high) {
-            $middle = intdiv($low + $high, 2);
-            ini_set('pcre.backtrack_limit', (string) $middle);
-            if (false === @preg_match($pattern, $subject)) {
-                $low = $middle + 1;
-            } else {
-                $high = $middle;
-            }
-        }
+        // Put back before the caller asserts: an assertion may run a regex
+        // of its own, which a limit of a few steps would stop.
+        $saved = (string) ini_get('pcre.backtrack_limit');
 
-        return $low;
+        try {
+            $low = 1;
+            $high = 10_000_000;
+            while ($low < $high) {
+                $middle = intdiv($low + $high, 2);
+                ini_set('pcre.backtrack_limit', (string) $middle);
+                if (false === @preg_match($pattern, $subject)) {
+                    $low = $middle + 1;
+                } else {
+                    $high = $middle;
+                }
+            }
+
+            return $low;
+        } finally {
+            ini_set('pcre.backtrack_limit', $saved);
+        }
     }
 }

@@ -15,7 +15,7 @@ rule_ids:
 
 **When it triggers:** The same alternative appears more than once.
 
-Two branches are the same when they read the same text with the same flags. A standalone setting such as `(?i)` holds for the branches after it, so in `/(?:(?i)a|a)/` the second `a` reads caselessly too, and is reported. A branch whose own setting reaches the branches after it is not: in `/(?:(?i)a|(?-i)x|(?i)a|b)/` the second `(?i)a` makes `b` caseless, and without it the pattern no longer matches `B`.
+Two branches are the same when they read the same text with the same flags. A standalone setting such as `(?i)` holds for the branches after it, so in `/(?:(?i)a|a)/` the second `a` reads caselessly too, and is reported. A branch whose own setting reaches the branches after it is not: in `/(?:(?i)a|(?-i)x|(?i)a|b)/` the second `(?i)a` makes `b` caseless, and without it the pattern no longer matches `B`. The options of `a` count too: `/(?a)(?:\d|(?-aD)\d)/u`, whose second branch alone matches a digit past ASCII, is not reported, and `/(?a)(?:\d|(?aD)\d)/u` is.
 
 **Example:**
 ```php

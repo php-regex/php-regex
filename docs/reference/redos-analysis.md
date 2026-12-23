@@ -45,7 +45,7 @@ For every pattern inside the subset of PCRE it models, `RedosAnalyzer` builds an
 | `budget_exceeded` | the model ran out of its budget: the heuristics decided | the heuristics' severity |
 | `not_analyzed` | no analysis ran: the mode was off, the pattern ignored, or the analysis failed | `safe` (off, ignored) or `unknown` (error) |
 
-Every consumer prints the same headline, from `RedosAnalysis::headline()`. It never says a bare "safe":
+Every consumer prints the same headline, from `RedosAnalysis::headline()`. It never says a bare "safe", and it is about one match attempt: `regex analyze` and `regex debug` add what [the search that retries it](#the-cost-of-an-unanchored-search) costs, as in `safe (proven) for one attempt, quadratic search`:
 
 | headline | when |
 |---|---|
@@ -75,7 +75,7 @@ vendor/bin/regex analyze '/(\w*a\w+)+\b/'
   Status     : Potential backtracking (heuristic)
   Severity   : CRITICAL (score 10)
   Mode       : THEORETICAL
-  Confidence : HIGH
+  Confidence : HIGH, judged by the shape of the pattern, not proven
   Model: ambiguity without witness at offset 1
 ```
 
@@ -119,7 +119,7 @@ The limits of the guarantee, each one deliberate:
 
 Outside the model, the heuristics decide and `proof` is `heuristic`: backreferences, conditionals, recursion and subroutine calls, backtracking control verbs, what a start option changes and the model does not read (`(*UTF)` without `/u`, under which PHP hands PCRE2 a subject it does not check; under a newline convention other than LF, `$` but under `/D` alone, `\Z`, and `^` and `$` under `/m`; caseless matching under `(*TURKISH_CASING)`), callouts, `\X` and `\R`, non-atomic lookarounds (`(?*…)`, `(*napla:…)`, `(?<*…)`, `(*naplb:…)`), `\b` and `\B` under two different ASCII scopes in one pattern (`(?aW:\b)…\b`), and a bounded repeat `{m,n}` (`n` above 1) whose body can match the empty string.
 
-A proven vulnerable verdict certifies the class of the model. Its confidence is `high` only once the running PCRE has reproduced it (see [Confirmed mode](#confirmed-mode)); until then it is `medium`. A proven safe verdict has `high` confidence.
+A proven vulnerable verdict certifies the class of the model. Its confidence is `high` only once the running PCRE has reproduced it (see [Confirmed mode](#confirmed-mode)); until then it is `medium`. A proven safe verdict has `high` confidence. `regex analyze` and `regex debug` print the level and what it rests on, `MEDIUM, the attack is proven but not replayed on PCRE`.
 
 ## The witness
 
@@ -134,7 +134,7 @@ vendor/bin/regex analyze '/(a|aa)*$/'
   Status     : Exponential backtracking (proven)
   Severity   : CRITICAL (score 10)
   Mode       : THEORETICAL
-  Confidence : MEDIUM
+  Confidence : MEDIUM, the attack is proven but not replayed on PCRE (--redos-mode=confirmed replays it)
   Attack: "aaa" x n . "!"
   Hotspot:   0-7
 ```
@@ -187,7 +187,7 @@ vendor/bin/regex analyze '/(a+)+b/' --redos-mode=confirmed
   Status     : Exponential backtracking (proven)
   Severity   : CRITICAL (score 10)
   Mode       : CONFIRMED
-  Confidence : HIGH
+  Confidence : HIGH, the attack is proven and PCRE reproduced it
   Attack: "a" x n . "!b"
   Replayed on PCRE2 10.49: preg_match fails from length 18 (backtrack_limit 100000, JIT off).
   Hotspot:   0-5
@@ -216,7 +216,7 @@ vendor/bin/regex analyze "/'(?:\\\\.|''|[^'])*'/s" --redos-mode=confirmed
   Status     : Exponential backtracking (proven)
   Severity   : CRITICAL (score 10)
   Mode       : CONFIRMED
-  Confidence : MEDIUM
+  Confidence : MEDIUM, the attack is proven but PCRE did not reproduce it
   Attack: "'" . "\\\\\\\\" x n
   Not reproduced on PCRE2 10.50 (PCRE's optimisations defuse it).
 ```
@@ -268,6 +268,7 @@ An attempt tied to the start of the search is immune when every alternative is: 
 The result is `RedosAnalysis::$searchCost`, a `RedosSearchCost` (`degree` 2, the `cause`, `SearchCostCause::UnanchoredSearch`, the `prefix`, the `run` and the `breaker`, `replayed`; `build($n)` gives the attack, `render()` writes it), and the `search_cost` key of the JSON output. The severity is that of a proven quadratic attempt, `medium`, below the default thresholds, and it is a warning, never an error:
 
 - `regex lint --redos` reports it as `regex.lint.redos.search` from `--redos-threshold=medium` (or `checks.redos.threshold` set to `medium` in `regex.json`); `--disable-rule=regex.lint.redos.search`, or `"redos.search": false` in `checks.lint.rules`, turns it off. The per-attempt verdict keeps its own id, `regex.lint.redos`.
+- `regex analyze` and `regex debug` print it whatever the threshold, in the words of `regex lint`: `vendor/bin/regex analyze '/\s+$/'` has the status `safe (proven) for one attempt, quadratic search` and the severity `SAFE (score 0) for one attempt, MEDIUM for the search`. That of the functions that look for every match below reads `quadratic search of every match`, and a search the analysis did not read `search not read`.
 - PHPStan reports it as `regex.lint.redos.search`, with the message `Quadratic search (ReDoS): <pattern>`, from `threshold: medium`.
 - The Psalm plugin reports it as `RegexRedosSearch`, with the same message, from `<redosThreshold>medium</redosThreshold>` (see [the Psalm guide](../guides/psalm.md#redos-findings)), at the `preg_*` calls, the loop of the functions that look for every match included.
 - The `ValidRegex` constraint of the Symfony bundle and the `ValidRegex` rule of the Laravel package refuse a submitted pattern whose search is quadratic, this cost or that of the functions that look for every match below, from `redosThreshold: 'medium'`, as a `medium` risk.
@@ -392,7 +393,7 @@ vendor/bin/regex analyze '/(a)\1+$/'
   Status     : Potential backtracking (heuristic)
   Severity   : MEDIUM (score 5)
   Mode       : THEORETICAL
-  Confidence : MEDIUM
+  Confidence : MEDIUM, judged by the shape of the pattern, not proven
 ```
 
 A condition that asks whether a group is set, `(?(1)…)` or `(?(<name>)…)`, or whether a recursion runs, `(?(R)…)`, reads no character: the heuristics read it neither as a backreference nor as a subroutine call. `/((?(1)|b))+/`, which PCRE2 reads in 5 steps whatever the length of the subject, gets no backreference finding.
@@ -429,7 +430,7 @@ vendor/bin/regex analyze '/^(?:(?:\d{1,16}\.){1,16}\d{1,16})(?:,(?:\d{1,16}\.){1
   Status     : Potential backtracking (heuristic)
   Severity   : LOW (score 2)
   Mode       : THEORETICAL
-  Confidence : LOW
+  Confidence : LOW, judged by the shape of the pattern, not proven
   Note: analysis budget exceeded, the heuristics decided
 ```
 

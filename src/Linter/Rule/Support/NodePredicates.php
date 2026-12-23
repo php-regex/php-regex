@@ -350,6 +350,9 @@ final class NodePredicates
      * group together: "xx" in them turns it on, "x" alone takes it off
      * ("(?xx)(?ix)" leaves a class's spaces in, "(?xxix)" does not), and
      * "-x" or a reset takes both off.
+     *
+     * The options of "a" stand after the other flags, by part (see
+     * AsciiOptions): "(?a-aW)" leaves "aDaSaPaT". A reset keeps them.
      */
     public static function applyInlineFlags(string $baseFlags, string $inlineFlags): string
     {
@@ -364,16 +367,21 @@ final class NodePredicates
             : [$inlineFlags, ''];
 
         $flags = [];
-        foreach ([...Bytes::split($baseFlags), ...Bytes::split($setFlags)] as $flag) {
-            $flags[$flag] = true;
+        foreach ([...AsciiOptions::split($baseFlags), ...AsciiOptions::split($setFlags)] as $option) {
+            foreach (AsciiOptions::parts($option) as $flag) {
+                $flags[$flag] = true;
+            }
         }
 
-        foreach (Bytes::split($unsetFlags) as $flag) {
-            unset($flags[$flag]);
+        foreach (AsciiOptions::split($unsetFlags) as $option) {
+            foreach (AsciiOptions::parts($option) as $flag) {
+                unset($flags[$flag]);
+            }
         }
 
         $extendedMore = str_contains($setFlags, 'x') ? str_contains($setFlags, 'xx') : str_contains($baseFlags, 'xx');
-        $applied = implode('', array_keys($flags));
+        $ascii = AsciiOptions::among(array_keys($flags));
+        $applied = implode('', [...array_diff(array_keys($flags), $ascii), ...$ascii]);
 
         return $extendedMore ? str_replace('x', 'xx', $applied) : $applied;
     }

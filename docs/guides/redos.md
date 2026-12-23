@@ -101,7 +101,7 @@ The ReDoS part of the output:
   Status     : Exponential backtracking (proven)
   Severity   : CRITICAL (score 10)
   Mode       : THEORETICAL
-  Confidence : MEDIUM
+  Confidence : MEDIUM, the attack is proven but not replayed on PCRE (--redos-mode=confirmed replays it)
   Attack: "0" x n . "!"
   Hotspot:   1-10
 ```
@@ -163,7 +163,7 @@ The severity follows from the status. `regex lint`, PHPStan and the other integr
 
 ### Confidence: proven, or replayed
 
-`Mode: THEORETICAL` means the verdict was read from the pattern and the attack was not replayed (the engine only checks a short witness before it is shown), and `Confidence: MEDIUM` that the attack is proven but was not replayed. Confirmed mode runs the attack on your PHP:
+`Mode: THEORETICAL` means the verdict was read from the pattern and the attack was not replayed (the engine only checks a short witness before it is shown). The confidence is a level, then what it rests on: `MEDIUM, the attack is proven but not replayed on PCRE` is a proof on the model that your PCRE has not run yet, not a doubt about the proof. Confirmed mode runs the attack on your PHP:
 
 ```bash
 vendor/bin/regex analyze '/^(\w+\s?)+$/' --redos-mode=confirmed
@@ -174,7 +174,7 @@ vendor/bin/regex analyze '/^(\w+\s?)+$/' --redos-mode=confirmed
   Status     : Exponential backtracking (proven)
   Severity   : CRITICAL (score 10)
   Mode       : CONFIRMED
-  Confidence : HIGH
+  Confidence : HIGH, the attack is proven and PCRE reproduced it
   Attack: "0" x n . "!"
   Replayed on PCRE2 10.49: preg_match fails from length 17 (backtrack_limit 100000, JIT off).
   Hotspot:   1-10
@@ -276,7 +276,7 @@ The same check runs in the tools you already have, once you turn it on:
 
 `Regex::redos()`, `regex analyze` and `regex debug` always run it.
 
-One more issue may show up, under its own id, `regex.lint.redos.search`: a pattern whose match attempt is safe, but whose search, which starts a new attempt at each position of the text, is quadratic. `/\s+$/` on a long run of spaces is the classic case, when PHP runs without the JIT. It is `medium`, so you see it from `--redos-threshold=medium`; [The cost of an unanchored search](../reference/redos-analysis.md#the-cost-of-an-unanchored-search) explains it.
+One more issue may show up, under its own id, `regex.lint.redos.search`: a pattern whose match attempt is safe, but whose search, which starts a new attempt at each position of the text, is quadratic. `/\s+$/` on a long run of spaces is the classic case, when PHP runs without the JIT. It is `medium`, so `regex lint` shows it from `--redos-threshold=medium`, and `regex analyze` always does, with the status `safe (proven) for one attempt, quadratic search`; [The cost of an unanchored search](../reference/redos-analysis.md#the-cost-of-an-unanchored-search) explains it.
 
 ## Defense in depth
 

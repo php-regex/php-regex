@@ -154,16 +154,22 @@ final class RegexGenerateTest extends TestCase
         $regex = Regex::create(['cache' => null]);
         $limit = \ini_get('pcre.recursion_limit');
         ini_set('pcre.recursion_limit', '50');
+        $sample = null;
+        $refused = null;
 
         try {
-            $regex->generate('/^(?:\\w|\\d){500}$/');
-            self::fail('A sample the engine could not check was given.');
+            $sample = $regex->generate('/^(?:\\w|\\d){500}$/');
         } catch (SampleGenerationException $e) {
-            $this->assertSame(ErrorCode::GenerateNoMatch, $e->errorCode);
-            $this->assertStringContainsString('the engine gave up checking 8 of the samples (Recursion limit exhausted).', $e->getMessage());
+            $refused = $e;
         } finally {
             ini_set('pcre.recursion_limit', false === $limit ? '100000' : $limit);
         }
+
+        // Read with the limit back: an assertion may run a regex of its own.
+        $this->assertNull($sample, 'A sample the engine could not check was given.');
+        $this->assertInstanceOf(SampleGenerationException::class, $refused);
+        $this->assertSame(ErrorCode::GenerateNoMatch, $refused->errorCode);
+        $this->assertStringContainsString('the engine gave up checking 8 of the samples (Recursion limit exhausted).', $refused->getMessage());
     }
 
     /**

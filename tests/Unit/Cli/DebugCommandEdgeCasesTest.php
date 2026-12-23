@@ -118,6 +118,40 @@ final class DebugCommandEdgeCasesTest extends TestCase
     }
 
     /**
+     * A pattern between brackets is shown closed by the closing bracket,
+     * and the caret stays under the loop the attack pumps: "{(a+)+$}"
+     * was shown as "{(a+)+${".
+     */
+    #[Test]
+    #[DataProvider('provideBracketDelimiters')]
+    public function test_debug_shows_a_bracket_delimited_pattern_with_its_closing_bracket(string $pattern, string $shown): void
+    {
+        $this->assertFalse(@preg_match($pattern, str_repeat('a', 25).'!'), 'Oracle: the engine gives up on a…a!.');
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+
+        $output = OutputFactory::create();
+        $input = new Input('debug', [$pattern], new GlobalOptions(false, false, false, true, null, null), []);
+
+        $buffer = $this->captureOutput(static function () use ($input, $output): void {
+            (new DebugCommand())->run($input, $output);
+        });
+
+        $this->assertStringContainsString("  Pattern:    {$shown}\n               ^^^^^\n", $buffer);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, shown: string}>
+     */
+    public static function provideBracketDelimiters(): iterable
+    {
+        yield 'braces' => ['pattern' => '{(a+)+$}', 'shown' => '{(a+)+$}'];
+        yield 'parentheses' => ['pattern' => '((a+)+$)i', 'shown' => '((a+)+$)i'];
+        yield 'square brackets' => ['pattern' => '[(a+)+$]', 'shown' => '[(a+)+$]'];
+        yield 'angle brackets' => ['pattern' => '<(a+)+$>', 'shown' => '<(a+)+$>'];
+        yield 'slashes' => ['pattern' => '/(a+)+$/', 'shown' => '/(a+)+$/'];
+    }
+
+    /**
      * @return iterable<string, array{args: list<string>, error: string}>
      */
     public static function provideOptionErrors(): iterable

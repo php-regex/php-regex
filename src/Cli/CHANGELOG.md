@@ -6,6 +6,9 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex debug` shows a pattern between brackets closed by its closing
+   bracket: `{(a+)+$}` was shown as `{(a+)+${` above the caret under the
+   loop the attack pumps.
  * `regex graph` writes a label Graphviz and Mermaid read back as it is:
    the Dot form escapes the backslashes and the quotes in one pass, where a
    quote became `\\"` and `dot` refused the file; the Mermaid form keeps a
@@ -323,3 +326,23 @@ CHANGELOG
  * `regex help lint` lists `--report-unmatched-ignores`,
    `--no-report-unmatched-ignores` and `--no-report-dynamic`, which the
    guide documents and the command read without listing them.
+ * `regex analyze` and `regex debug` print one `Status`, the ReDoS verdict.
+   `regex analyze '/^(a+)+$/'` said `Status : OK`, the pattern being valid,
+   before `Status : Exponential backtracking (proven)`: the first row is now
+   `Valid : yes`, or `no`, and that of the confirmation `Confirmed: yes`,
+   `no` or `not run`. The reason a pattern is invalid is said once. The JSON
+   documents and the exit codes do not change.
+ * The `Confidence` of `regex analyze` and `regex debug` says what it rests
+   on beside its level, `MEDIUM, the attack is proven but not replayed on
+   PCRE (--redos-mode=confirmed replays it)`, where a verdict marked
+   `(proven)` read `MEDIUM` alone. A pattern not analysed, under
+   `--redos-mode=off` or past the budget with nothing found, no longer reads
+   `Severity : SAFE`, and has no confidence.
+ * `regex redos` names a pattern run alone `Pattern`, where it called every
+   one `Vulnerable`, `/^a+$/` included; beside a `--safe` one, the two keep
+   their names.
+ * `regex analyze` and `regex debug` say what the search costs where one
+   attempt is proven linear: `/\s+$/`, which `regex lint` warns about, has
+   the status `safe (proven) for one attempt, quadratic search`, then the
+   words of the lint, where it read `safe (proven)` alone. A search the
+   analysis did not read, as that of `/(?! +)[^x]/`, reads `search not read`.

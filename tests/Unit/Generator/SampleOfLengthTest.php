@@ -386,25 +386,36 @@ final class SampleOfLengthTest extends TestCase
     }
 
     /**
-     * A repeat is drawn in time that follows its length: four times the
-     * turns take about four times as long, where joining each turn to a
-     * copy of the text before it took sixteen times.
+     * A repeat is drawn in time that follows its length: sixty-four times
+     * the turns take about sixty-four times as long, where joining each turn
+     * to a copy of the text before it took over four hundred, and thousands
+     * on Linux. The character holds four bytes, so that a copy weighs more
+     * beside the turn it is made for. The limit is four times the linear
+     * one: on a busy machine one of the readings may take twice its time.
      */
     #[Test]
     public function test_a_long_repeat_is_drawn_in_time_that_follows_its_length(): void
     {
+        $pattern = '/^\x{1F600}*$/u';
+        // Oracle, PHP 8.4.29 / PCRE2 10.50: the pattern matches a run of
+        // that character, and nothing else.
+        $this->assertSame(1, preg_match($pattern, "\u{1F600}\u{1F600}"));
+        $this->assertSame(0, preg_match($pattern, "\u{1F600}a"));
+
         $generator = new SampleGenerator(seed: 1);
+        $sample = '';
         $seconds = CpuClock::leastInTurn([
-            'short' => static function () use ($generator): void {
-                $generator->generate('/^a*$/', 60000, 60000);
+            'short' => static function () use ($generator, $pattern): void {
+                $generator->generate($pattern, 3750, 3750);
             },
-            'long' => static function () use ($generator): void {
-                $generator->generate('/^a*$/', 240000, 240000);
+            'long' => static function () use ($generator, $pattern, &$sample): void {
+                $sample = $generator->generate($pattern, 240000, 240000);
             },
         ]);
 
-        $this->assertSame(240000, \strlen($generator->generate('/^a*$/', 240000, 240000)));
-        $this->assertLessThan(8 * $seconds['short'], $seconds['long'], \sprintf('%.3f s for 60,000 turns, %.3f s for 240,000', $seconds['short'], $seconds['long']));
+        $this->assertSame(1, preg_match($pattern, $sample));
+        $this->assertSame(240000, mb_strlen($sample, 'UTF-8'));
+        $this->assertLessThan(256 * $seconds['short'], $seconds['long'], \sprintf('%.4f s for 3,750 turns, %.4f s for 240,000', $seconds['short'], $seconds['long']));
     }
 
     /**
@@ -475,11 +486,15 @@ final class SampleOfLengthTest extends TestCase
         ini_set('pcre.backtrack_limit', (string) intdiv(1048576, \strlen($padded) + 1));
 
         try {
-            $this->assertFalse(@preg_match($interpreted, $padded));
-            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+            $gaveUp = @preg_match($interpreted, $padded);
+            $error = preg_last_error();
         } finally {
             ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
         }
+
+        // Read with the limit back: an assertion may run a regex of its own.
+        $this->assertFalse($gaveUp);
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $error);
 
         $this->assertSame('No sample matching /^(?:\Q'.$word.'\E)*(?<=b)$/ was found: the engine gave up checking 8 of the samples (Backtrack limit exhausted).', $refused());
 

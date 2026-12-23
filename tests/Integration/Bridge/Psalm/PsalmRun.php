@@ -431,6 +431,17 @@ final class PsalmRun
     }
 
     /**
+     * Whether the installed Psalm gives the scope of a closure, for each
+     * variable the closure takes by reference, what the variable held where
+     * the closure returned or threw, as 7.35 and later do: earlier releases
+     * read it where the body ends alone, past a return or a throw.
+     */
+    public static function readsWhereAClosureReturnsOrThrows(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.35');
+    }
+
+    /**
      * Whether the installed Psalm reports every issue during a taint run:
      * Psalm 6 keeps only the taints there (IssueBuffer::add()), so a type
      * check is never reported.

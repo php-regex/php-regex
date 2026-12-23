@@ -243,8 +243,8 @@ final class PatternLabTest extends TestCase
 
         try {
             // The oracle: the run is no answer under that limit.
-            $this->assertFalse(preg_match('/\G(?:[\x20-\x7E])++/', 'abc'));
-            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+            $run = preg_match('/\G(?:[\x20-\x7E])++/', 'abc');
+            $error = preg_last_error();
 
             $export = PatternLab::export('abc');
         } finally {
@@ -252,6 +252,9 @@ final class PatternLabTest extends TestCase
             ini_set('pcre.backtrack_limit', $backtrackLimit);
         }
 
+        // Read with the limits back: an assertion may run a regex of its own.
+        $this->assertFalse($run);
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $error);
         $this->assertSame("'abc'", $export);
     }
 

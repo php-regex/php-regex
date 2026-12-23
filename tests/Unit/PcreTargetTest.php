@@ -196,11 +196,15 @@ final class PcreTargetTest extends TestCase
         \ini_set('pcre.backtrack_limit', '1');
 
         try {
-            $this->assertSame($release, (new PcreTarget(80400, $written))->pcreVersion);
-            $this->assertSame(explode(' ', \PCRE_VERSION)[0], PcreTarget::runtime()->pcreVersion);
+            $read = (new PcreTarget(80400, $written))->pcreVersion;
+            $running = PcreTarget::runtime()->pcreVersion;
         } finally {
             \ini_set('pcre.backtrack_limit', $limit);
         }
+
+        // Read with the limit back: an assertion may run a regex of its own.
+        $this->assertSame($release, $read);
+        $this->assertSame(explode(' ', \PCRE_VERSION)[0], $running);
     }
 
     #[Test]

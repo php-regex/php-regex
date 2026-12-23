@@ -262,6 +262,18 @@ and past a `try` whose `catch` is empty `$matches` holds the same. Inside
 the `try`, and past it where no throw left it, the call keeps its shape.
 Psalm 7.39 and later read the types at the throw themselves.
 
+A closure that takes `$matches` by reference leaves it with what it held
+where the closure returned or threw. Psalm 7.34 and earlier give the scope
+what the body ends with alone: after
+`(function () use ($s, &$m) { if (preg_match('/(x)/', $s, $m)) { throw …; } })()`
+in a `try`, the `catch` read `array<never, never>|null` (`null` on 7.29),
+where PHP has `['x', 'x']`; Psalm 6 reads no `return` there either, and
+past a closure that returns where the call matched, the scope read `[]`.
+Past a closure whose body returns or throws, `$matches` holds every type a
+call of the body gave it, the shape beside `[]`; a closure that neither
+returns nor throws leaves what its body ends with. Psalm 7.35 and later
+read the types where the closure returns or throws themselves.
+
 Psalm 7.11 to 7.29 do not read the condition a plugin sets on a
 `preg_match()` call, so the plugin hands it to Psalm through the cache Psalm
 reads a condition from. Psalm reads a few forms without that cache, and
