@@ -15,8 +15,9 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\PcreInterpreter;
-use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -104,6 +105,68 @@ final class ZeroQuantifierRuleTest extends TestCase
     }
 
     /**
+     * Before PCRE2 10.45 a character the lookahead a pattern opens on
+     * asserts is looked for, then the one the pattern requires past it: a
+     * repeat of no copies between the two makes them two characters, where
+     * the pattern without it reads one. "/(?=a)(?:x){0}a+/" finds nothing in
+     * "a", "/(?=a)a+/" finds it.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsAfterAnAssertedCharacter')]
+    public function test_a_repeat_after_an_asserted_character_is_reported_from_pcre2_10_45_only(string $pattern, string $removed): void
+    {
+        $agrees = PcreTarget::runtime()->pcreAtLeast('10.45');
+        $this->assertSame(1, preg_match($removed, 'a'), $removed);
+        $this->assertSame($agrees ? 1 : 0, preg_match($pattern, 'a'), $pattern);
+        $this->assertSame($agrees ? 1 : 0, preg_match(PcreInterpreter::pattern($pattern), 'a'), $pattern.' without the JIT');
+
+        $this->assertNull($this->violation($pattern, ['php_version' => '8.4', 'pcre_version' => '10.44', 'runtime_pcre_validation' => false]));
+        $this->assertInstanceOf(RuleViolation::class, $this->violation($pattern, ['php_version' => '8.5', 'pcre_version' => '10.47', 'runtime_pcre_validation' => false]));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, removed: string}>
+     */
+    public static function provideRepeatsAfterAnAssertedCharacter(): iterable
+    {
+        yield 'before a repeat' => ['pattern' => '/(?=a)(?:x){0}a+/', 'removed' => '/(?=a)a+/'];
+        yield 'before a character' => ['pattern' => '/(?=a)x{0}a/', 'removed' => '/(?=a)a/'];
+        yield 'before a group' => ['pattern' => '/(?=a)x{0,0}(?:a)/', 'removed' => '/(?=a)(?:a)/'];
+        yield 'under i' => ['pattern' => '/(?=a)x{0}a/i', 'removed' => '/(?=a)a/i'];
+    }
+
+    /**
+     * The other case of the asserted letter is still looked for past it:
+     * the repeat stays, whatever the PCRE2.
+     */
+    #[Test]
+    public function test_a_repeat_before_the_other_case_of_an_asserted_letter_is_never_reported(): void
+    {
+        $this->assertSame(0, preg_match('/(?=a)x{0}A/i', 'a'));
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern('/(?=a)x{0}A/i'), 'a'));
+        $this->assertSame(1, preg_match('/(?=a)A/i', 'a'));
+
+        $this->assertNull($this->violation('/(?=a)x{0}A/i'));
+        $this->assertNull($this->violation('/(?=a)x{0}A/i', ['php_version' => '8.4', 'pcre_version' => '10.44', 'runtime_pcre_validation' => false]));
+        $this->assertNull($this->violation('/(?=a)x{0}A/i', ['php_version' => '8.5', 'pcre_version' => '10.47', 'runtime_pcre_validation' => false]));
+    }
+
+    /**
+     * Where the characters differ, the repeat is removable for every PCRE2.
+     */
+    #[Test]
+    public function test_a_repeat_after_another_asserted_character_is_reported_before_pcre2_10_45(): void
+    {
+        foreach (['/(?=a)x{0}[ab]/' => '/(?=a)[ab]/', '/(?=[ab])x{0}a/' => '/(?=[ab])a/', '/b(?=a)x{0}a/' => '/b(?=a)a/'] as $pattern => $removed) {
+            foreach (self::subjects() as $subject) {
+                $this->assertSame(self::firstMatch($removed, $subject), self::firstMatch($pattern, $subject), $pattern.' on '.json_encode($subject));
+            }
+
+            $this->assertInstanceOf(RuleViolation::class, $this->violation($pattern, ['php_version' => '8.4', 'pcre_version' => '10.44', 'runtime_pcre_validation' => false]), $pattern);
+        }
+    }
+
+    /**
      * Every string over "a", "b", "x" and "\n", up to three characters.
      *
      * @return list<string>
@@ -138,10 +201,14 @@ final class ZeroQuantifierRuleTest extends TestCase
         return $match;
     }
 
-    private function violation(string $pattern): ?RuleViolation
+    /**
+     * @param array<string, mixed> $target the options that name a PHP and its PCRE2, the running ones when none is given
+     */
+    private function violation(string $pattern, array $target = []): ?RuleViolation
     {
-        $linter = new PatternLinter();
-        $issues = $linter->analyze(Regex::create()->parse($pattern));
+        $parser = RegexParser::create($target);
+        $linter = new PatternLinter(target: $parser->target());
+        $issues = $linter->analyze($parser->parse($pattern));
 
         foreach ($issues as $violation) {
             if (self::ID === $violation->id) {

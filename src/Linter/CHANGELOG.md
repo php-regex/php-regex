@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.quantifier.zero` no longer says an item repeated zero times
+   can be removed where it decides which character PCRE2 looks for after a
+   lookahead: before PCRE2 10.45 `/(?=a)(?:x){0}a+/` finds nothing in `a`,
+   where `/(?=a)a+/` finds it, and so does `/(?=a)(?:x){0}A/i` in every
+   release. From 10.45 on the first is reported, as before.
  * `regex.lint.unicode.shorthandWithoutU` reports a shorthand an option of
    `a` keeps to ASCII under `/u`, as it does under `(*UCP)`: `/(?aW)\w/u`,
    which does not match `é`, was not reported. Where the option alone
