@@ -441,6 +441,52 @@ final class CorpusScriptTest extends TestCase
         $this->assertSame($this->secondCommit, $this->manifestCommit(), 'landing on the default branch records its tip');
     }
 
+    /**
+     * A pull that ran out of time says nothing of the branch: the checkout
+     * stays on it, and the repository is reported as timed out.
+     */
+    #[Test]
+    public function test_a_pull_that_times_out_does_not_leave_the_tracked_branch(): void
+    {
+        $this->script(['install']);
+        $this->git($this->root.'/corpus/src', 'checkout', '-B', 'main', $this->firstCommit);
+
+        $this->theOriginHangsOnce();
+
+        [$code, $output] = $this->script(['update', '--timeout', '3']);
+
+        $this->assertDirectoryExists($this->root.'/asked');
+        $this->assertSame(1, $code, $output);
+        $this->assertStringContainsString('Timed out after 3s', $output);
+        $this->assertStringNotContainsString('no longer on remote', $output);
+        $this->assertSame($this->firstCommit, $this->head($this->root.'/corpus/src'));
+        $this->assertSame($this->firstCommit, $this->manifestCommit(), 'a pull that timed out must not move its pin');
+    }
+
+    #[Test]
+    public function test_a_configured_branch_whose_fetch_times_out_is_kept(): void
+    {
+        $this->git($this->origin, 'branch', 'next', $this->secondCommit);
+        $this->script(['install']);
+        $manifest = json_decode((string) file_get_contents($this->root.'/corpus.json'), true);
+        $this->assertIsArray($manifest);
+        $this->assertIsArray($manifest['repositories'] ?? null);
+        $this->assertIsArray($manifest['repositories']['src'] ?? null);
+        $manifest['repositories']['src']['branch'] = 'next';
+        file_put_contents($this->root.'/corpus.json', json_encode($manifest, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES));
+
+        $this->theOriginHangsOnce();
+
+        [$code, $output] = $this->script(['update', '--timeout', '3']);
+
+        $this->assertDirectoryExists($this->root.'/asked');
+        $this->assertSame(1, $code, $output);
+        $this->assertStringContainsString('Timed out after 3s', $output);
+        $this->assertStringNotContainsString('default branch', $output);
+        $this->assertSame('next', $this->manifestEntryField('src', 'branch'), 'the configured branch must stay in corpus.json');
+        $this->assertSame($this->firstCommit, $this->manifestCommit());
+    }
+
     #[Test]
     public function test_update_does_not_follow_tags(): void
     {
@@ -623,6 +669,19 @@ preg_match('/(b+)+\$/', \$input);
         $repositories['other'] = ['url' => 'file://'.$second, 'branch' => 'main', 'commit' => $this->secondCommit];
         $manifest['repositories'] = $repositories;
         file_put_contents($this->root.'/corpus.json', json_encode($manifest, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
+     * The origin of the installed checkout answers nothing the first time
+     * it is asked, as a server that is slow for a moment, then as it did.
+     */
+    private function theOriginHangsOnce(): void
+    {
+        $git = trim((string) shell_exec('command -v git'));
+        $script = $this->root.'/upload-pack';
+        file_put_contents($script, "#!/bin/sh\nmkdir ".escapeshellarg($this->root.'/asked').' 2>/dev/null && exec sleep 10'."\nexec ".escapeshellarg($git)." upload-pack \"\$@\"\n");
+        chmod($script, 0o755);
+        $this->git($this->root.'/corpus/src', 'config', 'remote.origin.uploadpack', $script);
     }
 
     /**

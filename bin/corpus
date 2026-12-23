@@ -1487,6 +1487,10 @@ function processRepo(string $repoPath, bool $force, string $corpusDir, bool $deb
         }
 
         $fetch = runGitLogged($repoPath, ['fetch', $remote, '+refs/heads/'.$branch.':refs/remotes/'.$remote.'/'.$branch], $timeout, $debug, $log);
+        if (-1 === $fetch['code']) {
+            // A fetch that ran out of time says nothing of the branch.
+            return $fail('Fetch of the configured branch '.$branch.': '.$fetch['output'], 'git fetch '.$remote.' '.$branch, -1);
+        }
         if (0 !== $fetch['code']) {
             // The configured branch is gone or unreachable (renamed, deleted,
             // or case-colliding with another ref on a case-insensitive
@@ -1561,8 +1565,9 @@ function processRepo(string $repoPath, bool $force, string $corpusDir, bool $deb
     // remote (e.g. master -> main, 5.x -> 6.x), or because fetching all refs
     // is impossible (case-colliding branch names on a case-insensitive
     // filesystem). In both cases, recover by switching to the remote's
-    // current default branch, fetching only that single ref.
-    if (0 !== $pull['code']) {
+    // current default branch, fetching only that single ref. A pull that ran
+    // out of time says nothing of the branch: the checkout stays on it.
+    if (0 !== $pull['code'] && -1 !== $pull['code']) {
         $branch = getCurrentBranch($repoPath, $timeout);
         $remote = null !== $branch ? getBranchRemote($repoPath, $branch, $timeout) : null;
         $remote ??= remoteExists($repoPath, 'origin', $timeout) ? 'origin' : null;
