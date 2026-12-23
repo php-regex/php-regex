@@ -124,6 +124,14 @@ final class CiAnswerTest extends TestCase
      */
     private array $pushes = [];
 
+    /**
+     * The pull requests GitHub links to a commit: "<commit> <number> <head>
+     * <merge commit>".
+     *
+     * @var list<string>
+     */
+    private array $pulls = [];
+
     protected function setUp(): void
     {
         $this->root = sys_get_temp_dir().'/php-regex-ci-answer-'.bin2hex(random_bytes(6));
@@ -133,7 +141,19 @@ final class CiAnswerTest extends TestCase
             #!/usr/bin/env bash
             # gh api repos/…/activity…: the pushes to 2.x the list holds, each
             # "<after> <timestamp>", through --jq as GitHub's activity entries.
+            # gh api repos/…/commits/<sha>/pulls: the pull requests the list
+            # links to the commit, each "<sha> <number> <head> <merge commit>";
+            # an error's body goes to stdout, as gh's does.
             if [ "$1" = api ]; then
+                case "$2" in
+                    */commits/*/pulls)
+                        sha=${2#*/commits/}; sha=${sha%/pulls}
+                        echo "pulls $sha" >> "$GH_LOG"
+                        [ -n "${GH_PULLS_FAILS:-}" ] && { echo '{"message":"No commit found for SHA"}'; echo "HTTP 422" >&2; exit 1; }
+                        awk -v sha="$sha" '$1 == sha { printf "{\"number\":%s,\"head\":{\"sha\":\"%s\"},\"merge_commit_sha\":\"%s\"}\n", $2, $3, $4 }' "$GH_PULLS" | jq -rs "$4"
+                        exit 0
+                        ;;
+                esac
                 [ -n "${GH_ACTIVITY_FAILS:-}" ] && { echo "HTTP 403: Resource not accessible" >&2; exit 1; }
                 filter="."
                 while [ $# -gt 0 ]; do
@@ -481,6 +501,107 @@ final class CiAnswerTest extends TestCase
     }
 
     /**
+     * A pull request squashed into one commit leaves its head out of the
+     * history: GitHub says which pull request the commit came from, and the
+     * run on its head tested the tree the commit holds.
+     */
+    #[Test]
+    public function test_a_squashed_pull_request_answers_with_the_run_on_its_head(): void
+    {
+        $this->commitFiles(['src/A.php' => 'a']);
+        $pullRequest = $this->branchCommit('feature', ['src/B.php' => 'b']);
+        $this->squash('feature', $pullRequest);
+        $this->ranOn($pullRequest, 'tests.yml', 'completed success', 'pull_request');
+        $this->commitFiles(['docs/guide.md' => 'prose']);
+
+        $this->assertSame('run '.$this->short($pullRequest).' completed success', $this->answer('tests.yml'));
+    }
+
+    /**
+     * The branch of a merged pull request is often gone: its head is read
+     * from origin, which keeps it.
+     */
+    #[Test]
+    public function test_the_head_of_a_squashed_pull_request_is_fetched_when_the_checkout_lacks_it(): void
+    {
+        $this->commitFiles(['src/A.php' => 'a']);
+        $origin = $this->root.'/origin.git';
+        $this->git('clone', '-q', '--bare', $this->root.'/repository', $origin);
+        $this->git('remote', 'add', 'origin', $origin);
+        $this->git('clone', '-q', $origin, $this->root.'/author');
+        $author = $this->root.'/author';
+        file_put_contents($author.'/src/B.php', 'b');
+        $this->git('-C', $author, 'add', '-A');
+        $this->git('-C', $author, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--no-verify', '-m', 'change');
+        $this->git('-C', $author, 'push', '-q', 'origin', 'HEAD:refs/pull/7/head');
+        $pullRequest = $this->git('-C', $author, 'rev-parse', 'HEAD');
+        $this->assertNotSame('commit', $this->git('cat-file', '-t', $pullRequest));
+
+        $squash = $this->commitFiles(['src/B.php' => 'b']);
+        $this->pulls[] = $squash.' 7 '.$pullRequest.' '.$squash;
+        $this->ranOn($pullRequest, 'tests.yml', 'completed success', 'pull_request');
+
+        $this->assertStringStartsWith('run ', $this->answer('tests.yml'));
+        $this->assertSame('run '.$this->short($pullRequest).' completed success', $this->answer('tests.yml'));
+    }
+
+    #[Test]
+    public function test_a_squash_whose_base_moved_after_the_pull_request_run_is_not_answered_by_it(): void
+    {
+        $code = $this->commitFiles(['src/A.php' => 'a']);
+        $this->ranOn($code, 'tests.yml', 'completed success');
+        $pullRequest = $this->branchCommit('feature', ['src/B.php' => 'b']);
+        $this->ranOn($pullRequest, 'tests.yml', 'completed success', 'pull_request', '2000-01-01T00:00:00Z');
+        $this->commitFiles(['docs/guide.md' => 'prose']);
+        $squash = $this->squash('feature', $pullRequest);
+
+        $this->assertSame('unread '.$this->short($squash).' src/B.php', $this->answer('tests.yml'));
+    }
+
+    #[Test]
+    public function test_a_squash_that_holds_another_tree_is_not_answered_by_the_run_on_its_pull_request(): void
+    {
+        $code = $this->commitFiles(['src/A.php' => 'a']);
+        $this->ranOn($code, 'tests.yml', 'completed success');
+        $pullRequest = $this->branchCommit('feature', ['src/B.php' => 'b']);
+        $this->ranOn($pullRequest, 'tests.yml', 'completed success', 'pull_request');
+        $squash = $this->commitFiles(['src/B.php' => 'b, then changed on the way']);
+        $this->pulls[] = $squash.' 7 '.$pullRequest.' '.$squash;
+
+        $this->assertSame('unread '.$this->short($squash).' src/B.php', $this->answer('tests.yml'));
+    }
+
+    /**
+     * GitHub links a commit to every pull request that holds it: only the
+     * one it merged answers for it.
+     */
+    #[Test]
+    public function test_a_pull_request_that_only_holds_the_commit_does_not_answer_for_it(): void
+    {
+        $code = $this->commitFiles(['src/A.php' => 'a']);
+        $this->ranOn($code, 'tests.yml', 'completed success');
+        $pullRequest = $this->branchCommit('feature', ['src/B.php' => 'b']);
+        $this->ranOn($pullRequest, 'tests.yml', 'completed success', 'pull_request');
+        $commit = $this->commitFiles(['src/B.php' => 'b']);
+        $this->pulls[] = $commit.' 7 '.$pullRequest.' '.$code;
+
+        $this->assertSame('unread '.$this->short($commit).' src/B.php', $this->answer('tests.yml'));
+    }
+
+    #[Test]
+    public function test_a_commit_github_does_not_know_is_unread(): void
+    {
+        $code = $this->commitFiles(['src/A.php' => 'a']);
+        $this->ranOn($code, 'tests.yml', 'completed success');
+        $commit = $this->commitFiles(['src/B.php' => 'b']);
+
+        [$exit, $output, $answer] = $this->ciAnswer(['tests.yml'], ['GH_PULLS_FAILS' => '1']);
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame('unread '.$this->short($commit).' src/B.php', rtrim($answer, "\n"));
+    }
+
+    /**
      * Matching runs in the C locale whatever the caller's: a filter that
      * holds a character outside ASCII cannot be read byte by byte as GitHub
      * reads it, so the workflow is taken to read every change.
@@ -648,6 +769,19 @@ final class CiAnswerTest extends TestCase
     }
 
     /**
+     * The branch squashed into one commit of 2.x, as GitHub merges pull
+     * request 7 when asked to.
+     */
+    private function squash(string $branch, string $pullRequest): string
+    {
+        $this->git('merge', '-q', '--squash', $branch);
+        $squash = $this->commitFiles([], 'Change (#7)');
+        $this->pulls[] = $squash.' 7 '.$pullRequest.' '.$squash;
+
+        return $squash;
+    }
+
+    /**
      * A run of the workflow on the commit, started after every commit of
      * the scratch repository; by default one started by hand on the branch,
      * as runs on 2.x are. A pull request's run names its event.
@@ -684,12 +818,14 @@ final class CiAnswerTest extends TestCase
     {
         file_put_contents($this->root.'/runs', implode("\n", $this->runs)."\n");
         file_put_contents($this->root.'/pushes', implode("\n", array_map(static fn (string $sha, string $at): string => $sha.' '.$at, array_keys($this->pushes), $this->pushes))."\n");
+        file_put_contents($this->root.'/pulls', implode("\n", $this->pulls)."\n");
         $env = $locale + [
             'PATH' => $this->root.'/fake:'.getenv('PATH'),
             'HOME' => (string) getenv('HOME'),
             'GH_RUNS' => $this->root.'/runs',
             'GH_LOG' => $this->root.'/gh.log',
             'GH_PUSHES' => $this->root.'/pushes',
+            'GH_PULLS' => $this->root.'/pulls',
         ];
         $command = [\dirname(__DIR__, 3).'/bin/ci-answer', '--root', $this->root.'/repository', ...$arguments];
         $process = proc_open($command, ProcessPipes::descriptors(), $pipes, null, $env);
