@@ -87,6 +87,88 @@ final class NamespacedNativeNameTest extends TestCase
             'own' => ['/shadowed/'],
         ];
 
+        // A declaration in a block runs when the block does: where that is
+        // not sure, the call may reach the native function, and is read.
+        yield 'a function declared where the code never goes' => [
+            'code' => "<?php\n\nnamespace App;\n\nif (false) {\n    ".self::OWN."\n}\n\npreg_match('/native/', 'x');\n",
+            'read' => ['/native/'],
+            'own' => [],
+        ];
+
+        yield 'a function declared where the code never goes, in the other syntax of the blocks' => [
+            'code' => "<?php\n\nnamespace App;\n\nif (false):\n    ".self::OWN."\nendif;\n\npreg_match('/native/', 'x');\n",
+            'read' => ['/native/'],
+            'own' => [],
+        ];
+
+        yield 'a function declared in the body of one never called, in a namespace with braces' => [
+            'code' => "<?php\n\nnamespace App {\n    function declares()\n    {\n        ".self::OWN."\n    }\n\n    preg_match('/native/', 'x');\n}\n",
+            'read' => ['/native/'],
+            'own' => [],
+        ];
+
+        yield 'a function declared once it exists' => [
+            'code' => "<?php\n\nnamespace App;\n\nif (\\function_exists('App\\preg_match')) {\n    ".self::OWN."\n}\n\npreg_match('/native/', 'x');\n",
+            'read' => ['/native/'],
+            'own' => [],
+        ];
+
+        yield 'a function declared under a condition the file does not prove' => [
+            'code' => "<?php\n\nnamespace App;\n\nif (\\PHP_VERSION_ID > 80000) {\n    ".self::OWN."\n}\n\npreg_match('/either/', 'x');\n",
+            'read' => ['/either/'],
+            'own' => ['/either/'],
+        ];
+
+        // Declared unless one of that name is: either way, the namespace has
+        // its own.
+        yield 'a function declared unless it exists' => [
+            'code' => "<?php\n\nnamespace App;\n\nif (!\\function_exists('App\\preg_match')) {\n    ".self::OWN."\n}\n\npreg_match('/shadowed/', 'x');\n",
+            'read' => [],
+            'own' => ['/shadowed/'],
+        ];
+
+        yield 'a function declared unless it exists, named after the namespace, in the other syntax of the blocks' => [
+            'code' => "<?php\n\nnamespace App;\n\nif (! /* the project's */ function_exists(__NAMESPACE__ . '\\PREG_MATCH')):\n    ".self::OWN."\nendif;\n\npreg_match('/shadowed/', 'x');\n",
+            'read' => [],
+            'own' => ['/shadowed/'],
+        ];
+
+        yield 'a function declared unless it exists, in a namespace with braces' => [
+            'code' => "<?php\n\nnamespace App {\n    if (!\\function_exists('\\App\\preg_match')) {\n        ".self::OWN."\n    }\n\n    preg_match('/shadowed/', 'x');\n}\n",
+            'read' => [],
+            'own' => ['/shadowed/'],
+        ];
+
+        yield 'a function declared past the else of a check that it does not exist' => [
+            'code' => "<?php\n\nnamespace App;\n\nif (!\\function_exists('App\\preg_match')):\n    \\preg_match('/first/', 'x');\nelse:\n    ".self::OWN."\nendif;\n\npreg_match('/native/', 'x');\n",
+            'read' => ['/first/', '/native/'],
+            'own' => [],
+        ];
+
+        yield 'a function declared unless it exists, where another condition fails' => [
+            'code' => "<?php\n\nnamespace App;\n\nif (true) {\n    \\preg_match('/first/', 'x');\n} else if (!\\function_exists('App\\preg_match')) {\n    ".self::OWN."\n}\n\npreg_match('/native/', 'x');\n",
+            'read' => ['/first/', '/native/'],
+            'own' => [],
+        ];
+
+        yield 'a function declared unless it exists, in an elseif' => [
+            'code' => "<?php\n\nnamespace App;\n\nif (true) {\n    \\preg_match('/first/', 'x');\n} elseif (!\\function_exists('App\\preg_match')) {\n    ".self::OWN."\n}\n\npreg_match('/native/', 'x');\n",
+            'read' => ['/first/', '/native/'],
+            'own' => [],
+        ];
+
+        yield 'a function declared in a body after a check with no braces' => [
+            'code' => "<?php\n\nnamespace App;\n\nif (!\\function_exists('App\\preg_match'))\n    \\preg_match('/first/', 'x');\n\nfunction declares()\n{\n    ".self::OWN."\n}\n\npreg_match('/native/', 'x');\n",
+            'read' => ['/first/', '/native/'],
+            'own' => [],
+        ];
+
+        yield 'a function declared after a block' => [
+            'code' => "<?php\n\nnamespace App;\n\nif (true) {\n    \\preg_match('/first/', 'x');\n}\nforeach ([1] as \$i):\n    \\preg_match('/second/', 'x');\nendforeach;\n\n".self::OWN."\n\npreg_match('/shadowed/', 'x');\n",
+            'read' => ['/first/', '/second/'],
+            'own' => ['/shadowed/'],
+        ];
+
         yield 'a static method of that name declares no function' => [
             'code' => "<?php\n\nnamespace App;\n\nfinal class Matcher\n{\n    public static ".self::OWN."\n}\n\npreg_match('/native/', 'x');\nMatcher::preg_match('/method/', 'x');\n",
             'read' => ['/native/'],
@@ -136,6 +218,33 @@ final class NamespacedNativeNameTest extends TestCase
             sort($patterns);
 
             $this->assertSame(['/drop-in/', '/grep-global/', '/native/'], $patterns, $strategy::class);
+        }
+    }
+
+    /**
+     * The function another file of the project declares under a condition
+     * may not be there: the call is read, for a native function as for a
+     * configured one.
+     */
+    #[Test]
+    public function test_a_function_another_project_file_declares_under_a_condition_leaves_the_call_read(): void
+    {
+        $grep = 'function grep($pattern) { echo "own:$pattern\\n"; return 0; }';
+        $project = $this->makeProject([
+            'src/functions.php' => "<?php\n\nnamespace App;\n\nif (false) {\n    ".self::OWN."\n    ".$grep."\n}\n",
+            'src/Reader.php' => "<?php\n\nnamespace App;\n\npreg_match('/native/', 'x');\ngrep('/grep-global/');\n",
+            'vendor/global.php' => "<?php\n\n".str_replace('own:', 'global:', $grep)."\n",
+            'run.php' => "<?php\n\nrequire __DIR__.'/vendor/global.php';\nrequire __DIR__.'/src/functions.php';\nrequire __DIR__.'/src/Reader.php';\n",
+        ]);
+
+        $this->assertSame("global:/grep-global/\n", self::runPhp($project.'/run.php'));
+
+        foreach (self::strategies() as $strategy) {
+            $occurrences = (new PatternExtractor($strategy))->extract([$project.'/src'], ['vendor'], null, 1, vendorPaths: [$project.'/vendor']);
+            $patterns = array_values(array_filter(array_map(static fn (PatternOccurrence $occurrence): string => $occurrence->pattern, $occurrences), static fn (string $pattern): bool => '' !== $pattern));
+            sort($patterns);
+
+            $this->assertSame(['/grep-global/', '/native/'], $patterns, $strategy::class);
         }
     }
 

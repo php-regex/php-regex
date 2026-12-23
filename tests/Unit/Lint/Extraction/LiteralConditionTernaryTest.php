@@ -67,6 +67,28 @@ final class LiteralConditionTernaryTest extends TestCase
             'patterns' => ['/else/', '/then/'],
             'exact' => false,
         ];
+        // "use const App\FLAG as true" gives an unqualified "true", in the
+        // case it is imported in, to the constant.
+        yield 'true imported as another constant' => [
+            'code' => "namespace App;\n\nconst FLAG = false;\n\nuse const App\\FLAG as true;\n\nconst RE = true ? '/then/' : '/else/';\n\npreg_match(RE, 'x');\n",
+            'patterns' => ['/else/', '/then/'],
+            'exact' => false,
+        ];
+        yield 'false imported from a group' => [
+            'code' => "namespace App;\n\nconst FLAG = true;\n\nuse const App\\{FLAG as false};\n\nconst RE = (false) ? '/then/' : '/else/';\n\npreg_match(RE, 'x');\n",
+            'patterns' => ['/else/', '/then/'],
+            'exact' => false,
+        ];
+        yield 'true written in another case than the import' => [
+            'code' => "namespace App;\n\nconst FLAG = false;\n\nuse const App\\FLAG as true;\n\nconst RE = TRUE ? '/then/' : '/else/';\n\npreg_match(RE, 'x');\n",
+            'patterns' => ['/then/'],
+            'exact' => true,
+        ];
+        yield 'true qualified beside the import' => [
+            'code' => "namespace App;\n\nconst FLAG = false;\n\nuse const App\\FLAG as true;\n\nconst RE = \\true ? '/then/' : '/else/';\n\npreg_match(RE, 'x');\n",
+            'patterns' => ['/then/'],
+            'exact' => true,
+        ];
         yield 'true joined to another operand' => [
             'code' => "const RE = true && PHP_INT_SIZE > 4 ? '/then/' : '/else/';\n\npreg_match(RE, 'x');\n",
             'patterns' => ['/else/', '/then/'],
@@ -127,6 +149,32 @@ final class LiteralConditionTernaryTest extends TestCase
         $read = $this->patternsReadByBoth("<?php\n\n".$code."\npreg_match(RE, 'x');\n");
         sort($read, \SORT_STRING);
         $this->assertSame($patterns, $read);
+    }
+
+    /**
+     * @return iterable<string, array{code: string, patterns: list<string>}>
+     */
+    public static function provideImportedKeywords(): iterable
+    {
+        yield 'false as the pattern' => ['code' => "const RE = '/re/';\n\nuse const App\\RE as false;\n\npreg_match(false, 'x');\n", 'patterns' => ['/re/']];
+        yield 'true as a key' => ['code' => "const K = 0;\n\nuse const App\\K as true;\n\nconst L = ['/zero/', '/one/'];\n\npreg_match(L[true], 'x');\n", 'patterns' => ['/zero/']];
+        yield 'null as a key' => ['code' => "const K = 1;\n\nuse const App\\K as null;\n\nconst L = ['' => '/empty/', 1 => '/one/'];\n\npreg_match(L[null], 'x');\n", 'patterns' => ['/one/']];
+        yield 'NULL as a key, null imported' => ['code' => "const K = 1;\n\nuse const App\\K as null;\n\nconst L = ['' => '/empty/', 1 => '/one/'];\n\npreg_match(L[NULL], 'x');\n", 'patterns' => ['/empty/']];
+    }
+
+    /**
+     * An imported keyword is its constant wherever a value is read, not
+     * only in a condition.
+     *
+     * @param list<string> $patterns
+     */
+    #[Test]
+    #[DataProvider('provideImportedKeywords')]
+    public function test_an_imported_keyword_is_read_as_its_constant(string $code, array $patterns): void
+    {
+        $code = "namespace App;\n\n".$code;
+        $this->assertSame($patterns, self::givenByPhp($code));
+        $this->assertSame($patterns, $this->patternsReadByBoth("<?php\n\n".$code));
     }
 
     /**

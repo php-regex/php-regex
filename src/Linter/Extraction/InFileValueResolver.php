@@ -2033,8 +2033,8 @@ final class InFileValueResolver
         }
 
         $first = self::before($reads, $at + 1);
-        foreach ($this->loops[$scope] ?? [] as [$start, $end]) {
-            if ($start <= $at && $at <= $end && $first > self::before($reads, $start)) {
+        foreach ($this->loopsHolding($scope, $at) as [$start]) {
+            if ($first > self::before($reads, $start)) {
                 return false;
             }
         }
@@ -2719,8 +2719,8 @@ final class InFileValueResolver
             return true;
         }
 
-        foreach ($this->loops[$scope] ?? [] as [$start, $end]) {
-            if ($start <= $read && $at <= $end) {
+        foreach ($this->loopsHolding($scope, $read) as [, $end]) {
+            if ($at <= $end) {
                 return true;
             }
         }

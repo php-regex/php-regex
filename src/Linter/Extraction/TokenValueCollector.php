@@ -605,9 +605,8 @@ final class TokenValueCollector
 
     /**
      * The value of the condition written in [$first, $end), when it is the
-     * literal true or false, in any case, qualified or not, in any number
-     * of parentheses: no namespace declares either. "namespace\true" is the
-     * literal out of any namespace only. Null for any other condition.
+     * literal true or false, in any number of parentheses (see keyword()).
+     * Null for any other condition.
      */
     private function literalCondition(int $first, int $end, NameResolutionContext $context): ?bool
     {
@@ -623,16 +622,27 @@ final class TokenValueCollector
         }
 
         $token = $this->tokens[$start];
-        $name = \is_array($token) ? $token[1] : '';
-        if ($this->is($start, \T_NAME_RELATIVE)) {
-            $name = $context->resolveClass($name);
-        }
 
-        return match (Ascii::lower(ltrim($name, '\\'))) {
+        return match (\is_array($token) ? $this->keyword($token[1], $context) : null) {
             'true' => true,
             'false' => false,
             default => null,
         };
+    }
+
+    /**
+     * The keyword a name is, true, false or null, whatever its case and
+     * qualified or not: no namespace declares one. "namespace\true" is the
+     * keyword out of any namespace only, and "use const App\FLAG as true"
+     * gives the name, written as it is imported, to that constant. Null
+     * for any other name.
+     */
+    private function keyword(string $name, NameResolutionContext $context): ?string
+    {
+        $names = $context->resolveConstant($name);
+        $lower = Ascii::lower($names[\count($names) - 1]);
+
+        return \in_array($lower, ['true', 'false', 'null'], true) ? $lower : null;
     }
 
     /**
@@ -1066,12 +1076,12 @@ final class TokenValueCollector
             return ValueExpr::unknown();
         }
 
-        $lower = Ascii::lower(ltrim($name, '\\'));
-        if ('true' === $lower || 'false' === $lower) {
+        $keyword = $this->keyword($name, $context);
+        if ('true' === $keyword || 'false' === $keyword) {
             return ValueExpr::nonString();
         }
 
-        if ('null' === $lower) {
+        if ('null' === $keyword) {
             return ValueExpr::unknown();
         }
 
@@ -1095,12 +1105,12 @@ final class TokenValueCollector
         $token = $this->tokens[$first];
         $offset = $this->offsets[$first];
         $name = $first === $last ? PhpTokens::name($token) : null;
-        $lower = null === $name ? null : Ascii::lower(ltrim($name, '\\'));
-        if ('true' === $lower || 'false' === $lower) {
-            return ValueExpr::castKey('true' === $lower, $offset, $this->lineAt($offset));
+        $keyword = null === $name ? null : $this->keyword($name, $context);
+        if ('true' === $keyword || 'false' === $keyword) {
+            return ValueExpr::castKey('true' === $keyword, $offset, $this->lineAt($offset));
         }
 
-        if ('null' === $lower) {
+        if ('null' === $keyword) {
             return ValueExpr::castKey(null, $offset, $this->lineAt($offset));
         }
 
