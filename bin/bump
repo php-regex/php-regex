@@ -24,9 +24,11 @@
 #               the release: product.yml says "stable: true" (the pages read
 #               it), and README.md and docs/llms.txt lose the two "composer
 #               config" lines, the ":2.x-dev" suffix and the "is coming"
-#               section. Regex::VERSION is written last: a bump that stopped
-#               halfway runs again, a CHANGELOG section it already dated
-#               included.
+#               section. UPGRADE-2.0.md and the organization's profile lose
+#               what stands between "<!-- dev-channel -->" and
+#               "<!-- /dev-channel -->". Regex::VERSION is written last: a
+#               bump that stopped halfway runs again, a CHANGELOG section it
+#               already dated included.
 #   --next      after a release: sets Regex::VERSION to <version>-DEV and opens
 #               a "## [<version>] - Unreleased" section in the CHANGELOG
 #   --date      the release date written in the CHANGELOG (default: today)
@@ -115,6 +117,8 @@ echo "src/Toolkit/Regex.php: VERSION = '$target', VERSION_ID = $version_id"
 product="$root/docs/_data/product.yml"
 readme="$root/README.md"
 llms="$root/docs/llms.txt"
+upgrade="$root/UPGRADE-2.0.md"
+profile="$root/.github/organization/profile/README.md"
 [ -f "$product" ] || { echo "No docs/_data/product.yml: it says whether a stable release exists, and the version the docs print." >&2; exit 1; }
 stable=$(sed -nE 's/^stable: (true|false)$/\1/p' "$product")
 [ -n "$stable" ] || { echo "docs/_data/product.yml has no \"stable: true|false\" line: it says whether a stable release exists." >&2; exit 1; }
@@ -150,6 +154,16 @@ if [ "$final" -eq 1 ]; then
             echo "$relative: the dev channel removed"
         fi
     done
+    # Two pages say it in a block of their own, between two comments. A block
+    # left open would take the rest of the page with it.
+    for file in "$upgrade" "$profile"; do
+        [ -f "$file" ] || continue
+        relative=${file#"$root/"}
+        opened=$(grep -cE '^<!-- dev-channel -->$' "$file" || true)
+        closed=$(grep -cE '^<!-- /dev-channel -->$' "$file" || true)
+        [ "$opened" -eq "$closed" ] || { echo "$relative opens $opened dev-channel blocks and closes $closed." >&2; exit 1; }
+        [ "$opened" -eq 0 ] || echo "$relative: the dev channel removed"
+    done
 fi
 
 if [ "$dry_run" -eq 1 ]; then
@@ -178,6 +192,20 @@ if [ "$final" -eq 1 ]; then
             rm -f "$tmp"
         fi
         rewrite "$file" -E -e '/^composer config (minimum-stability dev|prefer-stable true)$/d' -e "s/:${release_pattern}-dev//g"
+    done
+    for file in "$upgrade" "$profile"; do
+        [ -f "$file" ] || continue
+        grep -qE '^<!-- dev-channel -->$' "$file" || continue
+        tmp=$(mktemp)
+        # The blank line after the block goes with it when one stands before.
+        awk '
+            $0 == "<!-- dev-channel -->" { skip = 1; next }
+            $0 == "<!-- /dev-channel -->" { skip = 0; closed = blank; next }
+            skip { next }
+            closed && $0 == "" { closed = 0; next }
+            { closed = 0; blank = ($0 == ""); print }
+        ' "$file" > "$tmp" && cat "$tmp" > "$file"
+        rm -f "$tmp"
     done
     rewrite "$product" -E -e 's/^stable: false$/stable: true/' -e "s/^version_label: .*$/version_label: $version/"
 fi
