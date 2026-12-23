@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Parser\Engine;
 use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
+use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
@@ -400,6 +401,35 @@ final class CharacterTablesTest extends TestCase
     {
         $this->assertSame('C', CharacterTables::current());
         $this->assertSame('C', PcreTarget::runtime()->locale);
+    }
+
+    /**
+     * A program that names "C.UTF-8" to setlocale() has PHP compile with
+     * the tables the C library gives it, no longer PCRE2's own: macOS's
+     * read the bytes past ASCII as Latin-1 letters, glibc's do not. The
+     * runtime's locale is "C.UTF-8" where those tables read a byte past
+     * ASCII, and the sets a target of "C" holds are PCRE2's own tables'
+     * whatever the program named.
+     */
+    #[Test]
+    #[RunInSeparateProcess]
+    public function test_the_runtime_locale_named_c_utf8_by_a_program_is_that_locale_where_its_tables_read_past_ascii(): void
+    {
+        $this->requiresLocale('C.UTF-8', 'The runtime locale');
+        setlocale(\LC_CTYPE, 'C.UTF-8');
+        // Oracle: whether the tables PHP compiles with now hold "\xE9" in
+        // "\w", and under "C" they do not.
+        $past = preg_match('/\w/', "\xE9");
+        setlocale(\LC_CTYPE, 'C');
+        $this->assertSame(0, preg_match('/\w/', "\xE9"), 'Oracle: under "C", PCRE2\'s own tables.');
+        setlocale(\LC_CTYPE, 'C.UTF-8');
+
+        $this->assertSame(1 === $past ? 'C.UTF-8' : 'C', CharacterTables::current());
+        $this->assertSame(1 === $past ? 'C.UTF-8' : 'C', PcreTarget::runtime()->locale);
+        $this->assertFalse(ClassSetProvider::query('\w', false, '', unicodeFlag: false, locale: 'C')?->contains(0xE9));
+        $this->assertSame(1 === $past, ClassSetProvider::query('\w', false, '', unicodeFlag: false)?->contains(0xE9));
+        $this->assertSame('C.UTF-8', setlocale(\LC_CTYPE, '0'));
+        $this->assertSame($past, preg_match('/\w/', "\xE9"), 'The program\'s tables are left in force.');
     }
 
     #[Test]

@@ -16,6 +16,19 @@ CHANGELOG
    default options still keep it as written, as the automata cannot prove
    a rewrite of a pattern that calls itself. A target before 10.50, or
    none, keeps such a pattern as written.
+ * An alternation whose alternatives are all written alike becomes the one
+   alternative left, no longer a class of one character: `(a|a)` becomes
+   `(a)`, not `([a])`, and `(?:a|a)+` becomes `a+`. The group left around
+   it goes where no quantifier repeats it, `(?:a*|a*)b` becoming `a*b`.
+   Alternatives written alike go before the classes of an alternation are
+   merged, and a member the merged class already holds is not written
+   again: `(?:\d|\d)+` becomes `\d+`, no longer `[0-90-9]+`, and
+   `[a]|[b]|[ab]` becomes `[ab]`.
+ * An alternative past an option an earlier one sets, `ab|b(?i)|ab`, reads
+   otherwise than the one written alike before it, and one that holds
+   `(*THEN)` goes on to the next: both stay, where the optimizer dropped
+   them with `verify_with_automata` off. So does the group that ends an
+   option, `(?:(?i)a|(?i)a)b` becoming `(?:(?i)a)b`.
  * `Optimizer::optimize()` takes, third, the flags the caller found the
    pattern does not read, as the linter's useless-flag rules judge them:
    each `i`, `m`, `s`, `x` or `D` given goes, and the pattern without them
@@ -351,3 +364,15 @@ CHANGELOG
    heuristics and the search cost of a full analysis, and keeps no tree of a
    rewrite in the parser: `/(?:x+…){0}^(?:a+)+$/` with 300 `x+` gets the same
    three repairs in under half the time, 11 MB at its peak where it took 49.
+ * A rewrite that would write the delimiter as regex syntax, a range under
+   `-`, a `?` quantifier under `?`, a possessive `+` under `+`, is no
+   rewrite: `optimize('-[abcd]-')` gives the pattern back as written, where
+   it threw a `ParserException` about a pattern PHP compiles, and
+   `Regex::analyze()` reported that error. So is the drop of a flag nothing
+   reads where the library cannot print the body under its delimiter.
+ * `Modernizer` keeps `\1` as written under a `}` delimiter, where `\g{1}`
+   would end the pattern, and leaves a pattern under a `)` delimiter as
+   written: its word edges, `[[:<:]]` and `[[:>:]]`, would end it spelled
+   `\b(?=\w)` and `\b(?<=\w)`. Under `=` and `?` they become
+   `\b(*pla:\w)` and `\b(*plb:\w)` for a target that reads these names,
+   PCRE2 10.33 or later, and stay for any other target or none.

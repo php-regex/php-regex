@@ -18,6 +18,7 @@ use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\SequenceNode;
@@ -37,6 +38,10 @@ final class AlternationRewrites
     public function __construct(private readonly RewriteState $state) {}
 
     /**
+     * The alternatives without those an earlier one, written alike, reads
+     * the same: none past an option an alternative sets, "a|b(?i)|a", as
+     * the option holds for the alternatives after it.
+     *
      * @param array<NodeInterface> $alts
      *
      * @return array<NodeInterface>
@@ -47,13 +52,21 @@ final class AlternationRewrites
         $unique = [];
 
         foreach ($alts as $alt) {
-            // An alternative holding a group is a group of its own number,
-            // however it is spelled: "(a)|(a)" keeps its group 2.
             $key = $this->state->spelling($alt);
-            if (!isset($seen[$key]) || self::holdsGroup($alt)) {
-                $seen[$key] = true;
-                $unique[] = $alt;
+            if (isset($seen[$key]) && !self::countsWrittenTwice($alt)) {
+                continue;
             }
+
+            $unique[] = $alt;
+            if (FlagRewrites::setsOption($alt)) {
+                // One that starts with the option, "(?i)a", reads the same
+                // when it is written again right under it.
+                $seen = self::setsOptionFirst($alt) ? [$key => true] : [];
+
+                continue;
+            }
+
+            $seen[$key] = true;
         }
 
         return $unique;
@@ -143,14 +156,39 @@ final class AlternationRewrites
         return [new SequenceNode([$group, new LiteralNode($suffix, $last->endPosition, $last->endPosition)], $first->startPosition, $last->endPosition)];
     }
 
-    private static function holdsGroup(NodeInterface $node): bool
+    /**
+     * Whether the only options the alternative sets are at its start.
+     */
+    private static function setsOptionFirst(NodeInterface $alt): bool
+    {
+        if (!$alt instanceof SequenceNode) {
+            return true;
+        }
+
+        $rest = $alt->children;
+        $first = array_shift($rest);
+
+        return null !== $first && FlagRewrites::setsOption($first) && !FlagRewrites::setsOption(new SequenceNode($rest, $alt->startPosition, $alt->endPosition));
+    }
+
+    /**
+     * Whether an alternative counts however often it is written: one that
+     * holds a group is a group of its own number, "(a)|(a)" keeps its group
+     * 2, and "(*THEN)" goes on to the next alternative, past the group
+     * where there is none.
+     */
+    private static function countsWrittenTwice(NodeInterface $node): bool
     {
         if ($node instanceof GroupNode && \in_array($node->type, [GroupType::Capturing, GroupType::Named, GroupType::BranchReset], true)) {
             return true;
         }
 
+        if ($node instanceof PcreVerbNode && 'THEN' === $node->name) {
+            return true;
+        }
+
         foreach ($node->getChildren() as $child) {
-            if (self::holdsGroup($child)) {
+            if (self::countsWrittenTwice($child)) {
                 return true;
             }
         }

@@ -585,7 +585,7 @@ final class OverlappingAlternationRule extends AbstractLintRule
                 $atom = self::spelledAtom($leaf, $context->pattern->unicodeMode, $context->pattern->source);
                 $atom = null === $atom ? null : ClassSetProvider::spelledFor($atom, $context->target);
 
-                return null === $atom ? null : ClassSetProvider::query($atom, $context->pattern->unicodeMode, $modifiers, $startVerbs, $unicodeFlag, $context->target->locale, $context->target->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf));
+                return null === $atom ? null : ClassSetProvider::query($atom, $context->pattern->unicodeMode, $modifiers, $startVerbs, $unicodeFlag, $context->target->locale, $context->target->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf), $context->target);
             };
 
             $set = [] === $leaves ? null : self::startSet($leaves, $atomSet, $context->pattern->unicodeMode);

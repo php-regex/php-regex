@@ -118,7 +118,19 @@ set: `\p{Han}` holds the characters whose script extensions name Han, where
 both rules: the validator refuses what 10.39 refuses, and the automata read a
 script name as the script. Other answers the automata take from the running
 engine, such as the characters of a property, follow that engine's Unicode
-version.
+version. Where a release changed what a class means, they follow the target
+whatever engine runs: under `i`, `\p{Lu}`, `\p{Ll}` and `\p{Lt}` hold every
+cased letter from 10.45 and their own letters before it, so
+`/^(?:\p{Lu}|(?-i:a))+$/iu` is safe on PHP 8.4 (10.44); under UCP, `\w`,
+`[[:word:]]` and `\p{Xwd}` hold the non-spacing marks and the connector
+punctuation (`\u{301}`, `\u{203F}`) from 10.43 only, and `[[:xdigit:]]` the
+fullwidth hex digits, so `/^(?:\w|\x{301})+$/u` is safe on PHP 8.3 (10.42).
+So do the samples and near misses of `generate()`: each is drawn from the
+characters the target and the running engine both put in such a class, and
+checked against both, so `/^[[:xdigit:]]+$/u` never gives `\u{FF10}` for
+10.42. A class the library cannot read for the target, as `[[:^word:]x]` under
+`u` for 10.42 on a later engine, or one in the lookaround a condition asks, as
+in `/(?(?=\w)a|b)/u`, gives no sample.
 
 The characters of a property are asked of the running engine as it spells
 what the target means. Running on PHP 8.1 for a later target, `\p{sc=Grek}`,
@@ -283,7 +295,10 @@ units.
 The `locale` option names the locale the patterns run under. Without it, the
 target takes the runtime's (`setlocale(LC_CTYPE, 0)`), read as `C` where PHP
 still compiles with PCRE2's own tables, as it does from its start under
-`C.UTF-8`:
+`C.UTF-8`. A program that names `C.UTF-8` to `setlocale()` has PHP compile
+with the tables the C library gives it, which on macOS hold the bytes past
+ASCII as Latin-1 letters (`/\w/` matches `"\xE9"`): the runtime's locale is
+then `C.UTF-8`, and a target of `C` still reads PCRE2's own tables:
 
 ```php
 $regex = Regex::create(['php_version' => '8.4', 'locale' => 'tr_TR.UTF-8']);
@@ -398,7 +413,8 @@ refuses. For PCRE2 10.39 and older, the library's table of the exact names
 engine asked.
 
 A few answers still come from the running engine, because PCRE2 exposes no
-other way to get them: the samples `generate()` checks, the ReDoS
+other way to get them: the samples `generate()` checks (beside the classes
+a release changed, read as above), the ReDoS
 confirmation run, and `runtime_pcre_validation`, which compiles with the
 running PHP and is refused with a target that is not that engine.
 
@@ -580,6 +596,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `CaselessRestrictModifier` | 10.43 | The "r" modifier and "(?r)": caseless matching restricted to one script. |
 | `AsciiOptions` | 10.43 | "(?a)" and its "D", "S", "W", "P", "T" variants: ASCII-only classes. |
 | `UcpWordTakesMarksAndConnectors` | 10.43 | Under UCP "\w" matches a non-spacing mark (\p{Mn}) and a connector punctuation (\p{Pc}) too, as "\u{301}". |
+| `UcpHexDigitTakesFullwidthForms` | 10.43 | Under UCP "[[:xdigit:]]" matches the fullwidth hex digits too, as "\u{FF10}" and "\u{FF21}". |
 | `CallCapturesGivenBack` | 10.43 | After a subroutine call the interpreter gives the groups inside the called one their earlier values back, as the JIT does: "(?(DEFINE)(?<p>(\d)))(?&p)" leaves group 2 unset. |
 | `LongGroupNames` | 10.44 | A group name may be 128 code units long, not 32. |
 | `PossessiveRepeatGroupsClearedEachStart` | 10.44 | The JIT clears the groups of a possessive repeat at each start of the match, where 10.39 to 10.42 left one set from an earlier start: "/a(a)*+b/" leaves group 1 unset on "aacab". Judged from 10.44, the first release PHP bundles with it. |

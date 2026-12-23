@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Linter\Rule\Support\QuantifierMath;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
@@ -125,6 +126,6 @@ final class QuantifiedAssertionRule extends AbstractLintRule
      */
     private static function quantifier(QuantifierNode $node, LintContext $context): string
     {
-        return \sprintf('Quantifier "%s" in "%s"', $node->quantifier, SourceQuote::of($node, $context));
+        return \sprintf('Quantifier "%s" in "%s"', QuantifierMath::written($node), SourceQuote::of($node, $context));
     }
 }

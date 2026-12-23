@@ -163,6 +163,11 @@ enum PcreFeature
     case UcpWordTakesMarksAndConnectors;
 
     /**
+     * Under UCP "[[:xdigit:]]" matches the fullwidth hex digits too, as "\u{FF10}" and "\u{FF21}".
+     */
+    case UcpHexDigitTakesFullwidthForms;
+
+    /**
      * After a subroutine call the interpreter gives the groups inside the called one their earlier values back, as the JIT does: "(?(DEFINE)(?<p>(\d)))(?&p)" leaves group 2 unset.
      */
     case CallCapturesGivenBack;
@@ -483,6 +488,7 @@ enum PcreFeature
             self::CaselessRestrictModifier,
             self::AsciiOptions,
             self::UcpWordTakesMarksAndConnectors,
+            self::UcpHexDigitTakesFullwidthForms,
             self::CallCapturesGivenBack => '10.43',
             self::LongGroupNames,
             self::PossessiveRepeatGroupsClearedEachStart,

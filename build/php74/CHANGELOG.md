@@ -24,11 +24,23 @@ CHANGELOG
    by `regex.lint.lookaround.impossible`. Any other class under `r` that
    holds `k`, `s`, the long s, the Kelvin sign or, under the verb, an `i` of
    either alphabet, or that negates anything, is left unread.
- * The analyses leave unread `\p{Lu}`, `\p{Ll}` and `\p{Lt}` under `i`, with
-   `r` or not, for a target on the other side of PCRE2 10.45 than the
-   running engine: 10.45 reads them caselessly as every cased letter. For
-   a PCRE2 10.50 target on PCRE2 10.44, `/(?i)(?=\p{Lt})A/u`, which finds
-   `A`, no longer reads as a pattern that matches nothing.
+ * The set of a class is the one the target's release matches where a
+   release changed its meaning, whatever release runs: under `i`,
+   `\p{Lu}`, `\p{Ll}` and `\p{Lt}` match as written before PCRE2 10.45
+   and every cased letter from it; under UCP, `\w`, `[[:word:]]` and
+   `\p{Xwd}` take the non-spacing marks and the connector punctuation
+   (`\u{301}`, `\u{203F}`) from 10.43 only, and so does `[[:xdigit:]]`
+   with the fullwidth hex digits, the new `PcreFeature::UcpHexDigitTakesFullwidthForms`.
+   `/^(?:\w|\x{301})+$/u` is safe on PCRE2 10.42, and so is
+   `/^(?:\p{Lu}|(?-i:a))+$/iu` on 10.44, whichever release judges them;
+   for a PCRE2 10.50 target on 10.44, `/(?i)(?=\p{Lt})A/u`, which finds
+   `A`, no longer reads as a pattern that matches nothing. A class such a
+   target reads otherwise than the running engine, and that is not read
+   from its members, is left unread: `[\p{Lu}x]` under `i` without `u`.
+ * The runtime's locale is `C.UTF-8` where a program named that locale to
+   `setlocale()` and the C library's tables for it, which PHP then compiles
+   with, read bytes past ASCII (macOS): a target of `C` reads PCRE2's own
+   tables there, where `\w` and `[[:alpha:]]` held the Latin-1 letters.
  * A cached tree is stored after a checksum, in a directory and in a PSR
    pool: one that went wrong since it was written, a property missing, a
    node swapped or a letter changed, is a miss and the pattern is read
@@ -97,7 +109,9 @@ CHANGELOG
    before such a group possessive as if the group could not be skipped, and
    the empty group it enters stops it. `/a+(?>(?:#c\n)|b)a/x` compacted to
    `/a+(?>|b)a/`, which finds nothing in `aa`; it is now
-   `/a+(?>(?:)|b)a/`.
+   `/a+(?>(?:)|b)a/`. So is one after a lazy repeat, up to the next
+   character: `/\v+?(?:#c\n)\S/x` finds `\x85\x85`, where `/\v+?\S/`, which
+   it compacted to, finds nothing.
  * `Exception\FormattingException` is a `RuntimeException`, not a
    `RegexException`: the formatter refusing its own output is a bug of the
    library, never a verdict on the pattern. It carries `$errorCode`, always
@@ -565,3 +579,19 @@ CHANGELOG
  * `PatternInfoAnalyzer::analyzePattern()` reads the facts of a delimited
    pattern with a `RegexParser`, at the parser's target, and throws what the
    parser refuses there, as `Regex::info()` does.
+ * `PatternPrinter` writes a lookaround or an atomic group by its name under
+   a delimiter its symbol holds: `asWritten()` gives `!a(*nla:b)!` back as
+   written, and `normalized()` writes `!a(*negative_lookahead:b)!` as
+   `!a(*nla:b)!`, where both wrote `!a(?!b)!`, which PHP ends at the `!`.
+   The formatter lays such a pattern out where it threw a
+   `FormattingException`. A string callout under a `"` delimiter is quoted
+   with `'`.
+ * `PatternFormatter` writes the body of a script run again as it does a
+   group's: `compact('/(*sr: a)/x')` gives `/(*sr:a)/`, and `format()`
+   escapes a space or a `#` the added x would skip, where both threw a
+   `FormattingException` about the pattern.
+ * `PatternPrinter` writes no name, reference, call, script run or group
+   in a spelling that holds the delimiter: under `>` a name is quoted,
+   `(?'n'`, a reference braced, `\k{n}`, and a call quoted, `\g'n'`, as
+   `asWritten()` now keeps it; under `_` a script run takes its short name,
+   `(*sr:`; under `?` with `n` a group that captures nothing is written `(`.

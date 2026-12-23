@@ -521,8 +521,21 @@ final class ClassRewrites
             }
         }
 
+        // A member an earlier class already holds is not written again:
+        // "[ab]|[ba]" is "[ab]", "[0-9]|\d" is "[0-9]". The order of the
+        // others stays.
+        $seen = [];
+        $parts = [];
+        foreach ($allParts as $part) {
+            $key = $part::class.' '.$this->state->spelling($part);
+            if (!isset($seen[$key])) {
+                $seen[$key] = true;
+                $parts[] = $part;
+            }
+        }
+
         // Create a new alternation with all parts
-        $mergedExpression = new AlternationNode($allParts, $startPos, $endPos);
+        $mergedExpression = 1 === \count($parts) ? $parts[0] : new AlternationNode($parts, $startPos, $endPos);
 
         return new CharClassNode($mergedExpression, false, $startPos, $endPos);
     }
