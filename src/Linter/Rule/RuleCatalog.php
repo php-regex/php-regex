@@ -122,6 +122,7 @@ final class RuleCatalog
         JitCrashRule::ID => ['Error when the JIT of the target\'s PCRE2 crashes on the pattern: on 10.47 to 10.49, a possessive group a call inside it returns, as (a(?R(1)))*+.', true, 'https://php-regex.com/reference/rules/pattern-the-jit-crashes-on/'],
         JitBackrefRangeRule::ID => ['Warn when the JIT of the target\'s PCRE2 may write past its memory on a back reference repeated possessively with a count range: on 10.48 and 10.49, as \1{2,}+.', true, 'https://php-regex.com/reference/rules/back-reference-range-the-jit-misreads/'],
         JitUnsupportedRule::ID => ['Warn when the JIT of the target\'s PCRE2 does not compile the pattern and PHP warns at each compile: (*ACCEPT) in a non-atomic assertion, as (*napla:a(*ACCEPT)).', true, 'https://php-regex.com/reference/rules/pattern-the-jit-does-not-compile/'],
+        UselessBranchRule::ID_UNREACHABLE => ['Warn about an alternation branch never taken, a branch before it always matching first, as "templates" in (temp|templates).', true, 'https://php-regex.com/reference/rules/unreachable-alternation-branch/'],
     ];
 
     /**

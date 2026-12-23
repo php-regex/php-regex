@@ -270,8 +270,10 @@ final class PackageManifestTest extends TestCase
             'Parser\Lexer', 'Parser\NodeWalker', 'Parser\TraversalAction',
             'Parser\Resolution\ArgumentState', 'Parser\Resolution\Hole', 'Parser\Resolution\PatternArgument',
             // A group whose brackets decide which repeats PCRE2 makes
-            // possessive is never called redundant.
-            'Automata\Transform\AutoPossession',
+            // possessive is never called redundant, and a branch beside
+            // such a repeat, or one PCRE2 reads beside a newline sequence, is
+            // never called unreachable.
+            'Automata\Transform\AutoPossession', 'Automata\Transform\NewlineSequencePossession',
             // A repeat of no copies, or a group, in a pattern where PCRE2
             // reads a later alternative of such a repeat as its start is
             // never called removable.

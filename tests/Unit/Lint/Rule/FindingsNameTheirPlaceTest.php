@@ -958,6 +958,15 @@ final class FindingsNameTheirPlaceTest extends TestCase
             'pcre' => '10.45',
         ];
 
+        yield 'branches never taken' => [
+            'pattern' => '/^(?:\s|\t)+(temp|templates)/',
+            'ruleId' => 'regex.lint.alternation.unreachable',
+            'messages' => [
+                'Alternation branch "\t" at offset 7 is never taken: "\s" before it matches all it matches.',
+                'Alternation branch "templates" at offset 17 is never taken: "temp" before it always matches first.',
+            ],
+        ];
+
         yield 'quantified lookaheads checked once' => [
             'pattern' => '/(?=a){2}b(?=a){2}c/',
             'ruleId' => 'regex.lint.quantifier.assertion',

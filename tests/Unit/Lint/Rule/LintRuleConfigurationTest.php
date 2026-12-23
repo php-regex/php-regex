@@ -114,6 +114,7 @@ final class LintRuleConfigurationTest extends TestCase
         yield 'compat.jitCrash' => ['key' => 'compat.jitCrash', 'default' => true];
         yield 'compat.jitBackrefRange' => ['key' => 'compat.jitBackrefRange', 'default' => true];
         yield 'compat.jitUnsupported' => ['key' => 'compat.jitUnsupported', 'default' => true];
+        yield 'alternation.unreachable' => ['key' => 'alternation.unreachable', 'default' => true];
     }
 
     /**

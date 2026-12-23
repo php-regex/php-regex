@@ -39,6 +39,7 @@ final class LintRuleExamplesTest extends TestCase
         'regex.lint.alternation.duplicateDisjunction' => ['/foo|foo/', '/foo|bar/'],
         'regex.lint.alternation.empty' => ['/a|/', '/a|b/'],
         'regex.lint.alternation.overlap' => ['/(foo|foobar)+/', '/(foo|bar)+/'],
+        'regex.lint.alternation.unreachable' => ['/(temp|templates|tmp)/', '/(templates|temp|tmp)/'],
         'regex.lint.anchor.alternationPrecedence' => ['/^a|b/', '/^(?:a|b)/'],
         'regex.lint.anchor.dollarNewline' => ['/^\d+$/', '/^\d+\z/'],
         'regex.lint.anchor.impossible.end' => ['/a$b/', '/ab$/'],

@@ -6,6 +6,12 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.alternation.unreachable`, a warning on by default, reports a
+   branch PCRE never takes because a branch before it always matches first:
+   `templates` in `/(temp|templates|tmp)/`, which finds `temp` in
+   `templates`, `(\d+\.\d+)` in `/(\d+)|(\d+\.\d+)/`, and `\t` in
+   `/(?:\s|\t)+x/`. What follows the alternation is read:
+   `/^(temp|templates)$/` takes both branches, and is not reported.
  * `regex.lint.charclass.suspiciousPipe` reports a `|` between two letters,
    digits or sets, and two `|` or more between other characters: `[W|F]`,
    `[1|2]`, `[.jpg|png|gif]` and `[\w|\s]` were not reported, for it asked

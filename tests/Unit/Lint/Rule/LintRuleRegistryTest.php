@@ -87,11 +87,12 @@ final class LintRuleRegistryTest extends TestCase
             ['regex.lint.compat.jitCrash'],
             ['regex.lint.compat.jitBackrefRange'],
             ['regex.lint.compat.jitUnsupported'],
+            ['regex.lint.alternation.unreachable'],
         ], $ruleIds);
     }
 
     #[Test]
-    public function test_all_55_rule_ids_are_covered(): void
+    public function test_all_57_rule_ids_are_covered(): void
     {
         $ids = [];
         foreach ((new LintRuleRegistry())->all() as $rule) {
@@ -101,6 +102,6 @@ final class LintRuleRegistryTest extends TestCase
             }
         }
 
-        $this->assertCount(56, $ids);
+        $this->assertCount(57, $ids);
     }
 }

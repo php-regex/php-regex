@@ -3925,6 +3925,7 @@
     {
         "pattern": "/BEGIN PUBLIC KEY\\-+(?:\\s|\\n|\\r)+([^\\-]+)(?:\\s|\\n|\\r)*\\-+END PUBLIC KEY/i",
         "issues": [
+            "regex.lint.alternation.unreachable",
             "regex.lint.overlap.charset"
         ]
     },
@@ -7207,7 +7208,8 @@
     {
         "pattern": "/BotLink|ahoy|AlkalineBOT|anthill|appie|arale|araneo|AraybOt|ariadne|arks|ATN_Worldwide|Atomz|bbot|Bjaaland|Ukonline|borg\\-bot\\/0\\.9|boxseabot|bspider|calif|christcrawler|CMC\\/0\\.01|combine|confuzzledbot|CoolBot|cosmos|Internet Cruiser Robot|cusco|cyberspyder|cydralspider|desertrealm, desert realm|digger|DIIbot|grabber|downloadexpress|DragonBot|dwcp|ecollector|ebiness|elfinbot|esculapio|esther|fastcrawler|FDSE|FELIX IDE|ESI|fido|H\\xc3\\xa4m\\xc3\\xa4h\\xc3\\xa4kki|KIT\\-Fireball|fouineur|Freecrawl|gammaSpider|gazz|gcreep|golem|griffon|Gromit|gulliver|gulper|hambot|havIndex|hotwired|htdig|iajabot|INGRID\\/0\\.1|Informant|InfoSpiders|inspectorwww|irobot|Iron33|JBot|jcrawler|Teoma|Jeeves|jobo|image\\.kapsi\\.net|KDD\\-Explorer|ko_yappo_robot|label\\-grabber|larbin|legs|Linkidator|linkwalker|Lockon|logo_gif_crawler|marvin|mattie|mediafox|MerzScope|NEC\\-MeshExplorer|MindCrawler|udmsearch|moget|\\bMotor\\b|msnbot|muncher|muninn|MuscatFerret|MwdSearch|sharp\\-info\\-agent|WebMechanic|NetScoop|newscan\\-online|ObjectsSearch|Occam|Orbsearch\\/1\\.0|packrat|pageboy|ParaSite|patric|pegasus|perlcrawler|phpdig|piltdownman|Pimptrain|pjspider|PlumtreeWebAccessor|PortalBSpider|psbot|Getterrobo\\-Plus|Raven|RHCS|RixBot|roadrunner|Robbie|robi|RoboCrawl|robofox|Scooter|Search\\-AU|searchprocess|Senrigan|Shagseeker|sift|SimBot|Site Valet|skymob|SLCrawler\\/2\\.0|slurp|ESI|snooper|solbot|speedy|spider_monkey|SpiderBot\\/1\\.0|spiderline|nil|suke|http:\\/\\/www\\.sygol\\.com|tach_bw|TechBOT|templeton|titin|topiclink|UdmSearch|urlck|Valkyrie libwww\\-perl|verticrawl|Victoria|void\\-bot|Voyager|VWbot_K|crawlpaper|wapspider|WebBandit\\/1\\.0|webcatcher|T\\-H\\-U\\-N\\-D\\-E\\-R\\-S\\-T\\-O\\-N\\-E|WebMoose|webquest|webreaper|\\bwebs\\b|webspider|WebWalker|wget|winona|whowhere|wlm|WOLP|WWWC|none|XGET|Nederland\\.zoek|AISearchBot|woriobot|NetSeer|Nutch|YandexBot|bingbot|Baiduspider|Applebot|Amazonbot|SeznamBot|Googlebot|AdsBot-Google|AhrefsBot|SemrushBot|DotBot|MJ12bot|PetalBot|DataForSeoBot|GPTBot|ClaudeBot|CCBot|Bytespider|PerplexityBot|DuckDuckBot|ia_archiver|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|lighthouse|PageSpeed/i",
         "issues": [
-            "regex.lint.alternation.duplicateDisjunction"
+            "regex.lint.alternation.duplicateDisjunction",
+            "regex.lint.alternation.unreachable"
         ]
     },
     {
@@ -7331,6 +7333,7 @@
     {
         "pattern": "/img|br|input|hr|area|base|basefont|col|frame|isindex|link|meta|param/s",
         "issues": [
+            "regex.lint.alternation.unreachable",
             "regex.lint.flag.useless.s"
         ]
     },
@@ -7764,6 +7767,7 @@
     {
         "pattern": "/^(?:\\s*(?:fwd?|fw)\\s*:\\s*)+/i",
         "issues": [
+            "regex.lint.alternation.unreachable",
             "regex.lint.overlap.charset"
         ]
     },
@@ -8389,6 +8393,7 @@
     {
         "pattern": "/^(RH|r)?((Z?F)?[N]{0,2})?(([ZJ]?G(JN?)?)[CR]J?((Z?F)?[N]{0,2})?){0,4}((([ZJ]?G(JN?)?)|GZ)|(GJ)?([ZJ]{0,3}MN?(H|JHJR)?){0,4})(G([CR]J?((Z?F)?[N]{0,2})?|V))?(SZ?)?[v]{0,2}/",
         "issues": [
+            "regex.lint.alternation.unreachable",
             "regex.lint.group.quantifiedCapture"
         ]
     },
@@ -8708,6 +8713,7 @@
     {
         "pattern": "/<\\/?\\w+(?:(?:\\s+\\w+(?:\\s*=\\s*(?:\".*?\"|'.*?'|[^'\">\\s]+))?)*\\s*|\\s*)\\/?>/u",
         "issues": [
+            "regex.lint.alternation.unreachable",
             "regex.lint.quantifier.nested"
         ]
     },
@@ -9289,7 +9295,8 @@
     {
         "pattern": "#/|\\/#",
         "issues": [
-            "regex.lint.alternation.duplicateDisjunction"
+            "regex.lint.alternation.duplicateDisjunction",
+            "regex.lint.alternation.unreachable"
         ]
     },
     {
@@ -9767,6 +9774,7 @@
     {
         "pattern": "%^\\(*\"((.|\\\\|\\\")*?)\" *%",
         "issues": [
+            "regex.lint.alternation.unreachable",
             "regex.lint.group.quantifiedCapture",
             "regex.lint.overlap.charset"
         ]
