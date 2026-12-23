@@ -197,13 +197,15 @@ final class ErrorStreamColourTest extends TestCase
 
         try {
             // Oracle: under that limit the engine gives up on the line.
-            $this->assertNull(@preg_replace('/\e\[[0-9;]*m/', '', "\e[31mError: y\e[0m"));
+            $stripped = @preg_replace('/\e\[[0-9;]*m/', '', "\e[31mError: y\e[0m");
             $output->writeError("\e[31mError: y\e[0m \e[1;33mz\e[m \e[ q\n");
         } finally {
             LibraryPcre::useIniSetter(null);
             ini_set('pcre.backtrack_limit', $limit);
         }
 
+        // Read with the limit back: an assertion may run a regex of its own.
+        $this->assertNull($stripped);
         $this->assertSame("Error: y z \e[ q\n", OutputFactory::errors($output));
     }
 

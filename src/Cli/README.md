@@ -111,11 +111,11 @@ vendor/bin/regex validate '/(?<=a+)b/' --no-visuals  # exits 1
 vendor/bin/regex analyze '/(a+)+$/' --no-visuals
 #   Pattern: /(a+)+$/
 #   Parse: OK
-#   Status: OK
+#   Valid: yes
 #   Status: Exponential backtracking (proven)
 #   Severity: CRITICAL (score 10)
 #   Mode: THEORETICAL
-#   Confidence: MEDIUM
+#   Confidence: MEDIUM, the attack is proven but not replayed on PCRE (--redos-mode=confirmed replays it)
 #   Attack: "a" x n . "!"
 #   Hotspot:   0-5
 ```

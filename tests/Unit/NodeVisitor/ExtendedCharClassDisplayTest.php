@@ -34,6 +34,7 @@ use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -97,9 +98,18 @@ final class ExtendedCharClassDisplayTest extends TestCase
      * the highlight shows the whole pattern as it does under the default
      * limits, or fails as the library's own patterns do, the limit named:
      * never a part of it.
+     *
+     * PHP keeps each regex it compiled for the process, with or without
+     * the JIT as pcre.jit was when it compiled it, and drops the oldest
+     * once it holds 4,096: a test that runs the library with the JIT off
+     * once its regexes were dropped leaves them interpreted, and the
+     * highlight then shows the pattern as plain text. The highlight runs
+     * here in a process of its own, after the one under the default limits
+     * compiled its regexes.
      */
     #[Test]
     #[DataProvider('provideFormats')]
+    #[RunInSeparateProcess]
     public function test_the_highlight_is_whole_or_fails_under_a_backtrack_limit_of_one(string $format): void
     {
         $pattern = '/(?[ [a] & ( [b] | ![c] ) ])/';

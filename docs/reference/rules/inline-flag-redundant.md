@@ -13,6 +13,12 @@ rule_ids:
 
 **When it triggers:** An inline flag sets/unsets a modifier already in the desired state. `(?xx)` is an option of its own, under which a class drops its spaces and tabs: it is redundant where `(?xx)` holds already, not under the `x` modifier, which is `x` however many times it is written, and `(?x)` after `(?xx)` takes it off, so `/(?xx)(?x)[a b]/` and `/(?xx)[a b]/x` are not reported.
 
+An option of `a`, from PCRE2 10.43, is read by what it keeps to ASCII: `(?aD)` the `\d`, `(?aS)` the `\s`, `(?aW)` the `\w`, `(?aP)` the POSIX classes, `(?aT)` the digit ones among them, `(?a)` all of these. So `(?aW)` is redundant after `(?a)`, not after `(?aD)`, and `(?a-aW)`, which leaves `\w` alone to Unicode, is not reported. The finding names the option as it is written:
+```
+      → /(?a)(?aW)\d\w/u
+    WARN Inline flag 'aW' in "(?aW)" at offset 4 is redundant; it is already set by an earlier inline flag group.
+```
+
 **Example:**
 ```php
 // WARNING: Redundant inline flag

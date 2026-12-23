@@ -841,16 +841,20 @@ final class ClassSetProvider
      * its set under "i". "r" takes off a character folded across the ASCII
      * boundary that no member reaches but across it: "k" and "K" stay when
      * "k" or "K" is a member, "s" and "S" when "s" or "S" is, the long s and
-     * the Kelvin sign only when they are members themselves. A negated class
-     * holds the rest. False for any other atom, for a class with a type, a
-     * property, a POSIX class or a nested class among its members, and
-     * under (*TURKISH_CASING).
+     * the Kelvin sign only when they are members themselves. Under
+     * (*TURKISH_CASING), which pairs "i" with the capital dotted I and "I"
+     * with the small dotless i, "i" and "I" hold each other when either is
+     * a member, as "r" parts the pairs that cross the ASCII boundary, and
+     * the dotted I and the dotless i only when they are members themselves
+     * (PCRE2 10.50). A negated class holds the rest. False for any other
+     * atom, and for a class with a type, a property, a POSIX class or a
+     * nested class among its members.
      */
     private static function membersUnderRestrict(string $atom, bool $unicode, string $modifiers, string $startVerbs, bool $unicodeFlag, ?string $locale, ?bool $ucpFoldsPastAscii): CharSet|false|null
     {
         $negated = str_starts_with($atom, '[^');
         $body = str_starts_with($atom, '[') && str_ends_with($atom, ']') && \strlen($atom) > ($negated ? 3 : 2) ? substr($atom, $negated ? 2 : 1, -1) : '';
-        if ('' === $body || str_contains($body, '[') || str_contains($startVerbs, '(*TURKISH_CASING)')) {
+        if ('' === $body || str_contains($body, '[')) {
             return false;
         }
 
@@ -867,11 +871,23 @@ final class ClassSetProvider
             return null;
         }
 
+        // The characters "r" leaves holding each other: all of them when one
+        // is a member, none otherwise.
+        $together = [[0x4B, 0x6B], [0x53, 0x73], [0x17F], [0x212A]];
+        if (str_contains($startVerbs, '(*TURKISH_CASING)')) {
+            $together = [...$together, [0x49, 0x69], [0x130], [0x131]];
+        }
+
         $set = $caseless;
-        foreach ([0x4B => [0x4B, 0x6B], 0x6B => [0x4B, 0x6B], 0x53 => [0x53, 0x73], 0x73 => [0x53, 0x73], 0x17F => [0x17F], 0x212A => [0x212A]] as $folded => $partners) {
-            if (!$written->contains($partners[0]) && !$written->contains($partners[\count($partners) - 1])) {
-                $set = $set->subtract(CharSet::single($folded));
+        foreach ($together as $codePoints) {
+            $held = CharSet::empty();
+            $member = false;
+            foreach ($codePoints as $codePoint) {
+                $held = $held->union(CharSet::single($codePoint));
+                $member = $member || $written->contains($codePoint);
             }
+
+            $set = $member ? $set->union($held) : $set->subtract($held);
         }
 
         return $negated ? CharSet::universe($unicode)->subtract($set) : $set;
