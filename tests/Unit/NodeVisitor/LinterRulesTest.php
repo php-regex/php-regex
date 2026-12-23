@@ -205,9 +205,18 @@ final class LinterRulesTest extends TestCase
     }
 
     #[Test]
-    public function test_suspicious_char_class_pipe_ignores_small_sets(): void
+    public function test_suspicious_char_class_pipe_between_two_letters(): void
     {
+        $this->assertSame(1, preg_match('/[a|b]/', '|'), 'Oracle: the class matches the pipe.');
+
         $issues = $this->lint('/[a|b]/');
+        $this->assertContains('regex.lint.charclass.suspiciousPipe', $issues);
+    }
+
+    #[Test]
+    public function test_suspicious_char_class_pipe_ignores_a_pipe_listed_last(): void
+    {
+        $issues = $this->lint('/[ab|]/');
         $this->assertNotContains('regex.lint.charclass.suspiciousPipe', $issues);
     }
 

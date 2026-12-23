@@ -14,14 +14,24 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\CharClassSets;
-use PHPRegex\Linter\Rule\Support\CodePoints;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
+use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\CharClassNode;
+use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\PosixClassNode;
+use PHPRegex\Parser\Node\RangeNode;
+use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\Text\Ascii;
 
 /**
- * Detects character classes that look like alternation typos, e.g. [foo|bar].
+ * Detects a "|" written as an "or" in a character class, where it is the
+ * character itself: between two letters or digits, or sets of them, as in
+ * "[W|F]", "[jpg|png]" and "[\w|\s]", or more than once between other
+ * members, as in "[(_|\.|\-)]". A class that means the pipe lists it once,
+ * beside the other signs it holds: "[|,;]", "[a-z|]", "[,|\s]". One that is
+ * escaped, "\|", is meant.
  *
  * @internal
  */
@@ -41,51 +51,56 @@ final class SuspiciousCharClassPipeRule extends AbstractLintRule
 
     public function check(NodeInterface $node, LintContext $context): array
     {
-        if (!$node instanceof CharClassNode) {
+        if (!$node instanceof CharClassNode || !self::holdsAnOr(CharClassSets::collectParts($node->expression), $context->pattern)) {
             return [];
         }
 
-        $parts = CharClassSets::collectParts($node->expression);
-        $letters = 0;
-        $pipes = 0;
+        return [RuleViolation::at(
+            self::ID,
+            \sprintf('Character class "%s"', SourceQuote::of($node, $context)),
+            $node->startPosition,
+            ' contains "|" which is literal inside []. It looks like an alternation typo.',
+            'Write an alternation, as "(error|failure)", or leave the "|" out to match one of the other characters.',
+            end: $node->getEndPosition(),
+        )];
+    }
 
-        foreach ($parts as $part) {
-            if (!$part instanceof LiteralNode || 1 !== \strlen($part->value)) {
-                return [];
-            }
-
-            $value = $part->value;
-            if ('|' === $value) {
-                $pipes++;
-
+    /**
+     * @param list<NodeInterface> $members
+     */
+    private static function holdsAnOr(array $members, PatternInfo $pattern): bool
+    {
+        $between = 0;
+        foreach ($members as $index => $member) {
+            $before = $members[$index - 1] ?? null;
+            $after = $members[$index + 1] ?? null;
+            if (!self::isPipe($member, $pattern) || null === $before || null === $after || self::isPipe($before, $pattern) || self::isPipe($after, $pattern)) {
                 continue;
             }
 
-            $ord = \ord($value);
-            if ($ord > 127) {
-                return [];
+            if (++$between > 1 || (self::isWord($before, $pattern) && self::isWord($after, $pattern))) {
+                return true;
             }
-
-            if (CodePoints::isAsciiLetter($ord)) {
-                $letters++;
-
-                continue;
-            }
-
-            return [];
         }
 
-        if ($pipes > 0 && $letters >= 4) {
-            return [RuleViolation::at(
-                self::ID,
-                \sprintf('Character class "%s"', SourceQuote::of($node, $context)),
-                $node->startPosition,
-                ' contains "|" which is literal inside []. It looks like an alternation typo.',
-                'Did you mean an alternation like "(error|failure)" instead of a character class?',
-                end: $node->getEndPosition(),
-            )];
-        }
+        return false;
+    }
 
-        return [];
+    private static function isPipe(NodeInterface $member, PatternInfo $pattern): bool
+    {
+        return $member instanceof LiteralNode && '|' === $member->value && '\\' !== ($pattern->source[$member->getStartPosition()] ?? '');
+    }
+
+    /**
+     * Whether the member is a letter, a digit, a range of them, or a set: a
+     * shorthand, a POSIX class or a property.
+     */
+    private static function isWord(NodeInterface $member, PatternInfo $pattern): bool
+    {
+        return match (true) {
+            $member instanceof LiteralNode => $pattern->unicodeMode ? 1 === LibraryPcre::match('/\A[\p{L}\p{N}]\z/u', $member->value) : Ascii::isAlnum($member->value),
+            $member instanceof RangeNode => self::isWord($member->start, $pattern) && self::isWord($member->end, $pattern),
+            default => $member instanceof CharTypeNode || $member instanceof PosixClassNode || $member instanceof UnicodePropNode,
+        };
     }
 }

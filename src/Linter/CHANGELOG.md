@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.charclass.suspiciousPipe` reports a `|` between two letters,
+   digits or sets, and two `|` or more between other characters: `[W|F]`,
+   `[1|2]`, `[.jpg|png|gif]` and `[\w|\s]` were not reported, for it asked
+   for ASCII letters only, and four of them. A pipe listed once beside other
+   signs, `[|,;]` or `[a-z|]`, is not reported, and `[abcd|]` no longer is.
  * `regex.lint.unicode.propertyWithoutU` reports a property inside a class,
    as it does outside one: `/[^ -~\p{L}]/`, which matches a byte of `é`
    without `/u`, was not reported. So does

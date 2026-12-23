@@ -710,7 +710,8 @@
     {
         "pattern": "/Nokia-?([^\\/;\\)\\s]+)[\\s|\\/|;|\\)]/u",
         "issues": [
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousPipe"
         ]
     },
     {
@@ -1168,13 +1169,15 @@
         "pattern": "#[^(\\w|\\d|\\'|\"|\\.|\\!|\\?|;|,|\\|\\/|\\-|:|\\&|@)]+#",
         "issues": [
             "regex.lint.charclass.duplicateChars",
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousPipe"
         ]
     },
     {
         "pattern": "#\\s*[(\\'|\"|\\.|\\!|\\?|;|,|\\|\\/|\\-|:|\\&|@)]\\s*#",
         "issues": [
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousPipe"
         ]
     },
     {
@@ -1626,13 +1629,15 @@
     {
         "pattern": "/[!|@|#|$|%|^|&|*|(|)]/",
         "issues": [
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousPipe"
         ]
     },
     {
         "pattern": "#[`|~|-|_|=|+|\\[|{|\\]|}|\\|\\|;:'\",<\\.>/\\?]#",
         "issues": [
             "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousPipe",
             "regex.lint.range.useless"
         ]
     },
@@ -1930,7 +1935,8 @@
     {
         "pattern": "/(_|\\.|\\-)[(_|\\.|\\-)]+/u",
         "issues": [
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousPipe"
         ]
     },
     {
@@ -2667,6 +2673,7 @@
         "pattern": "/<\\/*[o|w|v]:[^>]*>/is",
         "issues": [
             "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousPipe",
             "regex.lint.flag.useless.s"
         ]
     },
@@ -4205,7 +4212,8 @@
     {
         "pattern": "@(href|src)\\s*=[\"']([^(http|mailto|javascript|data:|#)].*?(css|jpe?g|gif|png)?)[\"']@is",
         "issues": [
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousPipe"
         ]
     },
     {
@@ -8043,6 +8051,7 @@
         "pattern": "/([\\.|\\,|\\:|\\¡|\\¿|\\>|\\{|\\(]?)@{1}(\\w*)([\\.|\\,|\\:|\\!|\\?|\\>|\\}|\\)]?)\\s/i",
         "issues": [
             "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousPipe",
             "regex.lint.flag.useless.i",
             "regex.lint.quantifier.useless",
             "regex.lint.unicode.multibyteInClassWithoutU"
@@ -8052,6 +8061,7 @@
         "pattern": "/([\\.|\\,|\\:|\\¡|\\¿|\\>|\\{|\\(]?)#{1}(\\w*)([\\.|\\,|\\:|\\!|\\?|\\>|\\}|\\)]?)\\s/i",
         "issues": [
             "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousPipe",
             "regex.lint.flag.useless.i",
             "regex.lint.quantifier.useless",
             "regex.lint.unicode.multibyteInClassWithoutU"
@@ -8341,12 +8351,14 @@
         "pattern": "/^(RaH)?([C|R]|V|d|D)[s]?(H([C|R|V])[s]?)*(H|[a]*[n]?[l]?((m[k]?|k)[a]?)?[e]*[v]*[b]*[A]*(N[a]?)?(t[k]?[a]*[v]*[A]*(N[a]?)?)*(p[A]*(N[a]?)?)*S*[J|Z]?)/",
         "issues": [
             "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousPipe",
             "regex.lint.group.quantifiedCapture"
         ]
     },
     {
         "pattern": "/^(RaH)?s?(H|[a]*[n]?[l]?((m[k]?|k)[a]?)?[e]*[v]*[b]*[A]*(N[a]?)?(t[k]?[a]*[v]*[A]*(N[a]?)?)*(p[A]*(N[a]?)?)*S*[J|Z]?)/",
         "issues": [
+            "regex.lint.charclass.suspiciousPipe",
             "regex.lint.group.quantifiedCapture"
         ]
     },

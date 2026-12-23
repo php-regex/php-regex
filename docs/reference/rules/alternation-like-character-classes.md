@@ -13,7 +13,12 @@ rule_ids:
 
 **Identifier:** `regex.lint.charclass.suspiciousPipe`
 
-**When it triggers:** A character class contains `|` alongside many letters, suggesting an alternation typo.
+**When it triggers:** A character class holds a `|` written as an "or". Inside `[...]` it is the character `|` itself, and the class matches it too. The rule reports a `|` that stands between two members of the class, when one of these is true:
+
+- the members on both sides are letters or digits, or sets of them: a range, a shorthand such as `\w`, a POSIX class or a property. `[W|F]`, `[1|2]`, `[jpg|png]`, `[a-z|0-9]` and `[\w|\s]` are reported;
+- the class holds two such `|` or more: `[(_|\.|\-)]`.
+
+A class that really lists the pipe holds it once, beside the other signs, and is not reported: `[|,;]`, `[a-z|]`, `[<|>]`, `[,|\s]`. An escaped `\|` is never reported.
 
 **Example:**
 ```php
@@ -22,9 +27,15 @@ preg_match('/[error|failure]/', $input);
 
 // PREFERRED: Use alternation
 preg_match('/(error|failure)/', $input);
+
+// WARNING: matches "|" as well as "W" and "F"
+preg_match('/^[W|F]$/', $input);
+
+// PREFERRED: list the characters
+preg_match('/^[WF]$/', $input);
 ```
 
-**Fix:** Replace the class with an alternation group when you intend multi-character words.
+**Fix:** Write an alternation group when you mean words. Leave the `|` out when you mean one of the characters. When the pipe is meant, write it `\|`.
 
 ---
 
