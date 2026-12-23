@@ -177,6 +177,24 @@ final class RuleCatalogTest extends TestCase
     }
 
     /**
+     * A report that lists the rules says of each what it reports, a check
+     * of its own included, which no rules map names.
+     */
+    #[Test]
+    public function test_every_issue_of_the_catalogue_says_what_it_reports(): void
+    {
+        $descriptions = RuleCatalog::descriptions();
+
+        $this->assertSame(array_keys(RuleCatalog::docsUrls()), array_keys($descriptions));
+        foreach ($descriptions as $id => $description) {
+            $this->assertMatchesRegularExpression('/^(?:Error when|Warn|Report) .+\.$/s', $description, $id);
+            if (RuleCatalog::isConfigurable($id)) {
+                $this->assertSame(RuleCatalog::description($id), $description, $id);
+            }
+        }
+    }
+
+    /**
      * @return iterable<string, array{id: string}>
      */
     public static function provideIssuesOfArgumentsBuiltAtRunTime(): iterable

@@ -41,7 +41,7 @@ Features
   such a rule as an array element), the rules given to `Rule::when()` or `$validator->sometimes()` are split too, and
   the pattern is linted as written, `{^a$}` between its braces, a double-quoted literal as PHP decodes it
 * In PHP files, `regex:lint` reads the calls `regex lint` reads: `preg_*`, `RegexIterator`, `filter_var()`, Laravel's `Str::match()` and the other wrapper libraries, PHPUnit's regex assertions, and a pattern held in a constant, a variable or a property of the same file
-* Reports in console, JSON, GitHub, Checkstyle and JUnit formats, with clickable editor links
+* Reports in console, JSON, GitHub, Checkstyle, JUnit and SARIF formats, with clickable editor links
 * `regex:lint` judges patterns for the PHP your `composer.json` supports, not for the one running it
 
 Installation

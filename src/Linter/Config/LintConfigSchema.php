@@ -67,6 +67,7 @@ final class LintConfigSchema
         'github' => 'GitHub Actions annotations format.',
         'checkstyle' => 'Checkstyle XML report.',
         'junit' => 'JUnit XML report.',
+        'sarif' => 'SARIF 2.1.0 report, for GitHub code scanning.',
     ];
 
     private const REDOS_MODES = [

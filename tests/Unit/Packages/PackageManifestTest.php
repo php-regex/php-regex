@@ -149,6 +149,8 @@ final class PackageManifestTest extends TestCase
             'Linter\Formatter\ConsoleFormatter', 'Linter\Formatter\FormatterRegistry', 'Linter\Formatter\JsonFormatter',
             'Linter\Formatter\LinkFormatter', 'Linter\Formatter\OutputConfiguration',
             'Linter\Formatter\OutputFormatterInterface', 'Linter\Formatter\RelativePathHelper', 'Linter\Formatter\ReportSpelling',
+            // A SARIF report names the version of the library that wrote it.
+            'Linter\Formatter\SarifFormatter',
             'Linter\LintStatsCounter', 'Linter\Formatter\LintSummary', 'Linter\RedosVerdict',
             'Linter\Parallel\ForkedWorkerPool', 'Linter\Parallel\WorkerCount', 'Linter\LintProgress', 'Linter\LintReport', 'Linter\LintRequest',
             'Linter\Rule\RuleCatalog', 'Linter\Rule\RuleId',

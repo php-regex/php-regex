@@ -19,7 +19,7 @@
 PHPRegex Linter
 ===============
 
-Lints the regex patterns of a PHP codebase: extraction from PHP sources, lint rules, ReDoS and validity checks, reports in console, JSON, GitHub, Checkstyle and JUnit formats.
+Lints the regex patterns of a PHP codebase: extraction from PHP sources, lint rules, ReDoS and validity checks, reports in console, JSON, GitHub, Checkstyle, JUnit and SARIF formats.
 
 Documentation: [php-regex.com](https://php-regex.com) — the [rule reference](https://php-regex.com/reference/rules/) lists every rule, when it fires and its fix.
 
@@ -31,7 +31,7 @@ Features
 * Extraction from PHP sources: native `preg_*` calls, `RegexIterator` and `filter_var()` with `FILTER_VALIDATE_REGEXP`; the composer/pcre, nette/utils, spatie/regex and Laravel `Str` wrappers, PHPUnit's regex assertions, webmozart/assert, beberlei/assert and Symfony's `Regex` constraint; your own helper functions; a pattern held in a constant, a local variable or a property, or chosen by a ternary or a `match`, reported where its literal is written; and a pattern built from such parts by concatenation, interpolation, `sprintf()` or `implode()`, reported at the call — with `@regex-ignore` comments to suppress a finding inline. The pattern arguments built at run time are counted at the end of the report, and listed one by one with `reportDynamic`.
 * ReDoS detection through php-regex/regex-redos: proven verdicts with their attack input, theoretical or confirmed mode, four severity thresholds, and `regex.lint.redos.search` for an unanchored search that retries a linear attempt along a run, quadratic in PCRE2's interpreter.
 * Optimization suggestions through php-regex/regex-optimizer, each rewrite checked for equivalence by the automata solver.
-* Five report formats: console, JSON, GitHub annotations, Checkstyle, JUnit.
+* Six report formats: console, JSON, GitHub annotations, Checkstyle, JUnit, and SARIF for GitHub code scanning.
 
 Installation
 ------------
@@ -60,7 +60,7 @@ The lint command reads `regex.dist.json` (the committed defaults), then `regex.j
 | `phpVersion`, `pcreVersion` | from composer.json | The PHP (`"8.3"`, `80300`, `"runtime"`) and PCRE2 (`"10.44"`) releases the patterns are judged for; without `pcreVersion`, `config.platform.lib-pcre` in `composer.json`, else the running PCRE2 for the running PHP's minor, else the one the PHP bundles |
 | `locale` | the running PHP's | The `LC_CTYPE` locale (`"tr_TR.UTF-8"`) the patterns run under |
 | `jobs` | logical CPUs | Parallel workers: the CPUs the process may use, within a container's CPU quota; 1 without `pcntl` |
-| `format` | `console` | `console`, `json`, `github`, `checkstyle` or `junit` |
+| `format` | `console` | `console`, `json`, `github`, `checkstyle`, `junit` or `sarif` |
 | `ide` | none | `phpstorm`, `vscode`, others, or a URL template — for clickable links |
 | `reportDynamic` | `false` | List each pattern argument built at run time, which no rule can verify, as an info: `regex.lint.source.dynamic`, `regex.lint.source.dynamicPart` or `regex.lint.source.quotedPart` |
 | `extraction.interop` | every preset | Libraries whose calls carry a pattern: `composer-pcre`, `nette-utils`, `spatie-regex`, `illuminate-support`, `phpunit`, `webmozart-assert`, `beberlei-assert`, `symfony-validator`; a list reads exactly those, `[]` none of them (the native calls and your own functions are still read), an unknown name is an error that names the preset it most likely means |

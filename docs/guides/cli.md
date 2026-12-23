@@ -249,7 +249,7 @@ PHPRegex CLI provides these commands:
 |-----------------------|-----------------------------------|
 | `--ansi`              | Force ANSI colors                 |
 | `--no-ansi`           | Disable ANSI colors; without either, each stream is read on its own (the error lines take the colors of the error output, so `2>errors.log` holds none), a terminal gets colors, a pipe does not, and `NO_COLOR` turns them off, `FORCE_COLOR` on, `TERM=dumb` off, as in Symfony's console (`FORCE_COLOR` from Symfony 7.2 on) |
-| `-q, --quiet`         | Silence the output, the warnings and the notes, never the errors: a run that fails still says why in one `Error:` line on stderr, with its exit code, and stdout stays empty; a JSON, GitHub, Checkstyle or JUnit report, the one of the error included, or `explain`'s HTML fragment, is still printed |
+| `-q, --quiet`         | Silence the output, the warnings and the notes, never the errors: a run that fails still says why in one `Error:` line on stderr, with its exit code, and stdout stays empty; a machine report (JSON, SARIF, Checkstyle, any but the console's), the one of the error included, or `explain`'s HTML fragment, is still printed |
 | `--silent`            | Write nothing, the errors and the reports included, as Symfony's `--silent` does from 7.2 on: the exit code alone says how the run went |
 | `--php-version <ver>` | Target PHP version for validation |
 | `--pcre-version <ver>` | Target [PCRE2](regex-in-php.md#what-is-pcre) release (the regex engine PHP bundles) for validation, as `10.42` |
@@ -271,7 +271,7 @@ follows is read as the pattern, or as `lint`'s paths, even when it starts with
   defaults to `dot`;
 - `json`: `analyze`, `compare`, `debug`, `explain`, `format`, `generate`,
   `lint`, `redos`, `transpile` and `validate`;
-- `github`, `checkstyle` and `junit`: `lint` only;
+- `github`, `checkstyle`, `junit` and `sarif`: `lint` only;
 - `html`: `explain` and `highlight`;
 - `svg`: `diagram`;
 - `dot` (the default), `graphviz` or `mermaid`: `graph`.
@@ -1240,9 +1240,9 @@ vendor/bin/regex lint app/
 The line counts the pattern arguments of the PHP calls the lint reads: an
 array written in the call counts once per item. A figure that is zero is
 left out, and a run where every argument was read prints no such line.
-`--quiet` prints none either. With `--format=json`, `github`, `checkstyle`
-or `junit` the line goes to stderr, and the JSON report carries the five
-counts under `stats` (see [JSON](#json)).
+`--quiet` prints none either. With `--format=json` or another machine format
+the line goes to stderr, and the JSON report carries the five counts under
+`stats` (see [JSON](#json)).
 
 `--report-dynamic`, or `"reportDynamic": true` in `regex.json`, lists each
 of these arguments as an issue of severity `info`, at the argument:
@@ -1861,7 +1861,7 @@ refuses one: save it without.
 |---------------------------------|------------------|----------------------------------------------------------|
 | `paths`                         | array or string  | Paths to scan (default: the working directory)           |
 | `exclude`                       | array or string  | Paths to exclude (default: `vendor`)                     |
-| `format`                        | string           | Output format (console, json, github, checkstyle, junit) |
+| `format`                        | string           | Output format (console, json, github, checkstyle, junit, sarif) |
 | `jobs`                          | int              | Number of parallel workers, at least 1 (default: the logical CPUs the process may use, see [Parallel workers](#parallel-workers)) |
 | `ide`                           | string           | IDE for clickable links                                  |
 | `reportUnmatchedIgnores`        | boolean          | Report the inline markers and baseline entries that silence nothing, as `regex.ignore.unmatched` (default `true`, see [Markers that silence nothing](#markers-that-silence-nothing)) |
@@ -2081,7 +2081,7 @@ it as a `Target` row in the banner, right under `Runtime`, with any `Note:`
 lines from the resolution below the table — so it lives wherever the banner
 lives: on the terminal, and in a shell redirect such as
 `regex lint src/ > report.txt`, but never in the file named by `--output`,
-which holds the report alone. The GitHub, Checkstyle and JUnit formats keep
+which holds the report alone. The other machine formats but JSON keep
 stdout report-only and print a stable stderr line instead:
 
 ```text
@@ -2388,8 +2388,8 @@ Error: Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to a
 
 With `--format=json` the command prints the
 [error envelope](../reference/json-output.md#the-error-envelope), stage
-`internal`, and `lint --format=checkstyle`, `junit` or `github` its failure
-document (see below), with or without `--jobs`: PHP's own message goes to
+`internal`, and `lint` the failure document of its other machine formats
+(see below), with or without `--jobs`: PHP's own message goes to
 stderr then, off the document. Otherwise it stays where `display_errors`
 sends it.
 
@@ -2425,7 +2425,9 @@ Ctrl-C or a cancelled job, prints nothing there: read its exit code):
 - `checkstyle`: one `<error severity="error">`, in a `<file>` named after
   the file or directory the error names (the `regex.json` an error of the
   configuration comes from), `.` when it names none;
-- `junit`: one failing test case, the error as its message.
+- `junit`: one failing test case, the error as its message;
+- `sarif`: a run whose invocation is not successful, with the error in a
+  notification, on the file or directory it names, and no `results`.
 
 The exit code is the run's. The console format prints the error on stderr
 only. Some installs of PHP 8.1 write nothing once a process has run out of
@@ -2594,8 +2596,8 @@ UTF mode, under `u` or after a leading `(*UTF)` (`\x{202E}`), and the pattern
 is then printed without colours. The caret stays under the character at
 fault. JSON output keeps the pattern as given, except that each invalid
 UTF-8 byte becomes the text `\xNN`, in uppercase hexadecimal (`\xFF`); the
-caret of a snippet moves with it, under the same character, in JSON,
-Checkstyle and JUnit alike.
+caret of a snippet moves with it, under the same character, in every machine
+report.
 
 `lint` ends its report on a summary line, then, when some pattern arguments
 are built at run time, on the number it could not verify:
@@ -2772,6 +2774,64 @@ an issue that has none. A lint rule, a ReDoS verdict or another issue the
 vendor/bin/regex lint src/ --format=junit --output=junit.xml
 ```
 
+### SARIF
+
+[SARIF](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) 2.1.0
+is the format GitHub code scanning reads (see
+[Code scanning](#code-scanning)), and some editors.
+
+```bash
+vendor/bin/regex lint src/ --format=sarif --output=regex.sarif
+```
+
+The report describes every rule of the lint once, with its page of the
+[rule reference](../reference/rules.md), then lists one result per issue.
+This is `if (preg_match('/(?<=a+)b/', $input)) {` on line 3:
+
+```json
+{
+    "ruleId": "regex.lookbehind.unbounded",
+    "level": "error",
+    "message": {
+        "text": "Lookbehind is unbounded. PCRE requires a bounded maximum length.\nLine 1: (?<=a+)b\n        ^\nSuggestion: Use a bounded quantifier instead of \"+\"."
+    },
+    "locations": [
+        {
+            "physicalLocation": {
+                "artifactLocation": {
+                    "uri": "src/Example.php",
+                    "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                    "startLine": 3,
+                    "startColumn": 16,
+                    "endLine": 3,
+                    "endColumn": 40
+                }
+            }
+        }
+    ],
+    "partialFingerprints": {
+        "phpRegexFinding/v1": "31c6dbb22022a758c806384aaa18f900"
+    }
+}
+```
+
+- `level` is `error`, `warning` or `note`, the `info` of the JSON report.
+- `region` runs from the start of the pattern to the end of its line. Its
+  columns count UTF-16 code units, as GitHub and the editors do, where the
+  `column` of the JSON report counts bytes. A pattern whose column is unknown,
+  or whose line is not UTF-8, has its line alone.
+- `uri` is relative to the directory the run started in, `%SRCROOT%`; the
+  report does not say where that is on your machine. A file outside it has an
+  absolute `file://` address.
+- `phpRegexFinding/v1` names the issue by its identifier, its file and the
+  exact pattern, as a [baseline](#baseline) does: it stays the same when the
+  line moves or the message is reworded. GitHub does not read it: it follows
+  an alert by a hash of the line, which its upload action computes.
+- A `{` or a `}` in a message is written twice, `a{{2}}`, as SARIF asks: a
+  single one names an argument of the message.
+
 ---
 
 ## Lint Options
@@ -2781,7 +2841,7 @@ vendor/bin/regex lint src/ --format=junit --output=junit.xml
 | `--exclude <path>`  | Exclude path (repeatable)                          |
 | `--min-savings <n>` | Minimum optimization savings, in characters: a whole number, 0 or more; anything else is a usage error (exit 2) |
 | `-j, --jobs <n>`    | Parallel workers, a whole number of 1 or more (default: the logical CPUs, see [Parallel workers](#parallel-workers)) |
-| `--format <format>` | Output format (console, json, github, checkstyle, junit) |
+| `--format <format>` | Output format (console, json, github, checkstyle, junit, sarif) |
 | `--json`            | Same as `--format=json`                            |
 | `--output <file>`   | Also write the report to a file                    |
 | `--baseline <file>` | Leave out the issues a baseline file lists (see [Baseline](#baseline)); `--baseline=<file>` works too |
@@ -2961,9 +3021,8 @@ Both options take their file after a space or an `=`.
   inserted, not one that moved. An argument built at run time, listed under
   `--report-dynamic`, has no pattern: its entry is compared by the argument
   as the file writes it.
-- **Every format.** A baselined issue is gone from the console, JSON, GitHub,
-  Checkstyle and JUnit reports alike, and the exit code is computed without
-  it.
+- **Every format.** A baselined issue is gone from every report, whatever its
+  format, and the exit code is computed without it.
 - **Paths.** Files are recorded relative to the directory of the baseline
   file, as PHPStan records them: `build/regex-baseline.json` names
   `../src/Form.php`. The baseline then serves a run from any directory, and
@@ -3065,6 +3124,50 @@ jobs:
       - run: vendor/bin/regex lint src/ --format=github
 ```
 {: data-file=".github/workflows/regex-lint.yml" data-copy="" }
+
+#### Code scanning
+
+[Code scanning](https://docs.github.com/en/code-security/code-scanning) keeps
+the issues between two runs: the *Security* tab of the repository lists the
+open ones, and a pull request shows those it adds. It reads the SARIF report,
+which its own action uploads:
+
+```yaml
+name: regex-scanning
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  regex:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: php-regex/php-regex@v2.0.0
+        with:
+          paths: src
+          args: --redos --format=sarif --output=regex.sarif
+      # The lint fails on an error it finds: its report is uploaded all the same
+      - uses: github/codeql-action/upload-sarif@v4
+        if: ${{ !cancelled() }}
+        with:
+          sarif_file: regex.sarif
+          category: regex
+```
+{: data-file=".github/workflows/regex-scanning.yml" data-copy="" }
+
+Run it from the root of the repository, which the paths of the report start
+from. A run that stops before its report (a path that does not exist, a
+`regex.json` it cannot read) writes no file, and the alerts stay as they are.
+GitHub refuses a report of more than 25,000 results, and keeps the 5,000 most
+severe: on a large code base, start from a [baseline](#baseline).
 
 ### GitLab CI
 

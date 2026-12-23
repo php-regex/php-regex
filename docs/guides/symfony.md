@@ -546,7 +546,7 @@ an older console it reads as no `--jobs`.
 
 | Command | Arguments | Options |
 |---|---|---|
-| `regex:lint` | `[paths]...` | `--exclude=...` (default: `exclude`), `--min-savings=1`, `-j`/`--jobs=N`, `--no-routes`, `--no-validators`, `--no-twig`, `--format=console\|json\|github\|checkstyle\|junit` |
+| `regex:lint` | `[paths]...` | `--exclude=...` (default: `exclude`), `--min-savings=1`, `-j`/`--jobs=N`, `--no-routes`, `--no-validators`, `--no-twig`, `--format=console\|json\|github\|checkstyle\|junit\|sarif` |
 | `regex:routes` | | `--show-overlaps` (conflicts are always checked), `--reachability` |
 | `regex:security` | | `--show-overlaps`, `-c`/`--config=<file>...`, `--skip-firewalls`, `--redos-threshold=high` |
 | `regex:validator` | `[classes]...` | `--format=console\|json` |

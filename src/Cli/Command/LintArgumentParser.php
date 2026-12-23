@@ -42,7 +42,7 @@ final class LintArgumentParser
             Option::value('--exclude', '<path>', 'Paths to exclude (repeatable)'),
             Option::value('--min-savings', '<n>', 'Minimum optimization savings'),
             Option::value('--jobs', '<n>', 'Parallel workers for analysis', ['-j']),
-            Option::value('--format', '<format>', 'Output format (console, json, github, checkstyle, junit)'),
+            Option::value('--format', '<format>', 'Output format (console, json, github, checkstyle, junit, sarif)'),
             Option::flag('--json', 'Same as --format=json'),
             Option::value('--output', '<file>', 'Write output to file'),
             Option::value('--baseline', '<file>', 'Leave out the issues a baseline file lists'),
@@ -69,7 +69,7 @@ final class LintArgumentParser
             Option::flag('--debug', 'Show debug information'),
             Option::flag('--quiet', '', ['-q'])->hide(),
             Option::flag('--help', '', ['-h'])->hide(),
-        ], "Usage: regex lint [paths...] [--exclude <path>] [--min-savings <n>] [--jobs <n>] [--format console|json|github|checkstyle|junit] [--json] [--output <file>] [--baseline <file>] [--generate-baseline <file>] [--no-report-unmatched-ignores] [--report-unmatched-ignores] [--report-dynamic] [--no-report-dynamic] [--redos] [--no-redos] [--redos-mode=off|theoretical|confirmed] [--redos-threshold=low|medium|high|critical] [--no-validate] [--no-optimize] [--lint|--no-lint] [--enable-rule <id>] [--disable-rule <id>] [--interop <presets>] [--no-interop] [--no-twig] [--pattern-function <spec>] [--verbose|--debug|--quiet]\n");
+        ], "Usage: regex lint [paths...] [--exclude <path>] [--min-savings <n>] [--jobs <n>] [--format console|json|github|checkstyle|junit|sarif] [--json] [--output <file>] [--baseline <file>] [--generate-baseline <file>] [--no-report-unmatched-ignores] [--report-unmatched-ignores] [--report-dynamic] [--no-report-dynamic] [--redos] [--no-redos] [--redos-mode=off|theoretical|confirmed] [--redos-threshold=low|medium|high|critical] [--no-validate] [--no-optimize] [--lint|--no-lint] [--enable-rule <id>] [--disable-rule <id>] [--interop <presets>] [--no-interop] [--no-twig] [--pattern-function <spec>] [--verbose|--debug|--quiet]\n");
     }
 
     /**

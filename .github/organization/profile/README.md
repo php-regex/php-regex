@@ -22,7 +22,7 @@ your wishes to the <a href="https://github.com/php-regex/php-regex/discussions">
 ## Libraries
 
 - [`regex-parser`](https://github.com/php-regex/regex-parser) — lexer, immutable AST, printers and validators for PCRE-style patterns.
-- [`regex-linter`](https://github.com/php-regex/regex-linter) — lints the regex patterns of a PHP code base; console, JSON, GitHub, Checkstyle and JUnit reports.
+- [`regex-linter`](https://github.com/php-regex/regex-linter) — lints the regex patterns of a PHP code base; console, JSON, GitHub, Checkstyle, JUnit and SARIF reports.
 - [`regex-redos`](https://github.com/php-regex/regex-redos) — finds the patterns that backtrack catastrophically (ReDoS), confirmed against the engine.
 - [`regex-automata`](https://github.com/php-regex/regex-automata) — compares pattern languages through automata: equivalence, intersection, subset.
 - [`regex-optimizer`](https://github.com/php-regex/regex-optimizer) — rewrites patterns into shorter equivalents, checked by language equivalence.

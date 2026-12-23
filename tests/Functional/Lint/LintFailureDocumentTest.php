@@ -13,8 +13,10 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Functional\Lint;
 
+use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Tests\Support\RunsRegexCli;
 use PHPRegex\Tests\Support\TemporaryProject;
+use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresOperatingSystem;
 use PHPUnit\Framework\Attributes\Test;
@@ -40,7 +42,7 @@ final class LintFailureDocumentTest extends TestCase
      */
     public static function provideFailures(): iterable
     {
-        foreach (['checkstyle', 'junit', 'github'] as $format) {
+        foreach (['checkstyle', 'junit', 'github', 'sarif'] as $format) {
             yield $format.', a path that does not exist' => ['format' => $format, 'failure' => 'missing path'];
             yield $format.', a directory it cannot read' => ['format' => $format, 'failure' => 'unreadable directory'];
             yield $format.', a regex.json it cannot take' => ['format' => $format, 'failure' => 'invalid config'];
@@ -80,6 +82,7 @@ final class LintFailureDocumentTest extends TestCase
         match ($format) {
             'checkstyle' => $this->assertCheckstyleFailure($stdout, $message, $file),
             'junit' => $this->assertJunitFailure($stdout, $message),
+            'sarif' => $this->assertSarifFailure($stdout, $message, ['missing path' => 'missing', 'invalid config' => 'regex.json'][$failure] ?? 'var/cache', 'unreadable directory' === $failure ? 'toolExecutionNotifications' : 'toolConfigurationNotifications'),
             default => $this->assertSame('::error file='.$file.'::'.$message."\n", $stdout),
         };
     }
@@ -108,6 +111,25 @@ final class LintFailureDocumentTest extends TestCase
         $failure = $this->element($failures->item(0));
         $this->assertSame('testcase', $this->element($failure->parentNode)->nodeName);
         $this->assertSame($message, $failure->getAttribute('message'));
+    }
+
+    /**
+     * A file is named from the directory of the run, and the document has
+     * no results: an empty list would close the alerts of the last run.
+     */
+    private function assertSarifFailure(string $stdout, string $message, string $uri, string $notifications): void
+    {
+        $run = JsonContract::at(JsonContract::decodeDocument($stdout), 'runs', 0);
+        $this->assertArrayNotHasKey('results', JsonContract::asArray($run));
+        $this->assertSame(Regex::VERSION, JsonContract::at($run, 'tool', 'driver', 'semanticVersion'));
+        $this->assertSame([[
+            'executionSuccessful' => false,
+            $notifications => [[
+                'level' => 'error',
+                'message' => ['text' => strtr($message, ['{' => '{{', '}' => '}}'])],
+                'locations' => [['physicalLocation' => ['artifactLocation' => ['uri' => $uri, 'uriBaseId' => '%SRCROOT%']]]],
+            ]],
+        ]], JsonContract::at($run, 'invocations'));
     }
 
     private function load(string $xml): \DOMDocument

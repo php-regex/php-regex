@@ -34,6 +34,7 @@ final class FormatterRegistry
         $this->register('github', new GithubFormatter());
         $this->register('checkstyle', new CheckstyleFormatter());
         $this->register('junit', new JunitFormatter());
+        $this->register('sarif', new SarifFormatter());
     }
 
     /**
@@ -60,8 +61,9 @@ final class FormatterRegistry
 
     /**
      * The document a failed run writes in the format: the JSON envelope
-     * names the stage, a checkstyle error and a GitHub annotation the file
-     * or directory the failure names, any other format its own error.
+     * names the stage, a checkstyle error, a GitHub annotation and a SARIF
+     * notification the file or directory the failure names, any other format
+     * its own error.
      */
     public function formatFailure(string $name, string $message, string $stage, ?string $file = null): string
     {
@@ -69,6 +71,7 @@ final class FormatterRegistry
 
         return match (true) {
             $formatter instanceof JsonFormatter => $formatter->formatError($message, $stage),
+            $formatter instanceof SarifFormatter => $formatter->formatError($message, $stage, $file),
             $formatter instanceof CheckstyleFormatter, $formatter instanceof GithubFormatter => $formatter->formatError($message, $file),
             default => $formatter->formatError($message),
         };

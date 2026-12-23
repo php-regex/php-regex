@@ -1,0 +1,483 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Lint\Formatter;
+
+use PHPRegex\Linter\Formatter\SarifFormatter;
+use PHPRegex\Linter\LintIssue;
+use PHPRegex\Linter\LintReport;
+use PHPRegex\Linter\LintSeverity;
+use PHPRegex\Linter\Rule\RuleCatalog;
+use PHPRegex\Optimizer\OptimizationResult;
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\JsonContract;
+use PHPRegex\Tests\Support\LintIssueFixtures;
+use PHPRegex\Tests\Support\TemporaryProject;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The SARIF 2.1.0 report, with what GitHub code scanning reads of it: the
+ * rules, one result per finding, the place of each in the file and what
+ * names it from one run to the next.
+ *
+ * @phpstan-import-type LintResult from LintReport
+ */
+final class SarifFormatterTest extends TestCase
+{
+    use TemporaryProject;
+
+    #[Test]
+    public function test_a_report_with_no_finding_is_one_run_with_no_result(): void
+    {
+        $output = (new SarifFormatter('2.0.0'))->format(self::report());
+        $document = JsonContract::decodeDocument($output);
+
+        $this->assertSame('2.1.0', $document['version'] ?? null);
+        $this->assertSame('https://json.schemastore.org/sarif-2.1.0.json', $document['$schema'] ?? null);
+        $this->assertCount(1, JsonContract::asArray($document['runs'] ?? null));
+
+        $run = self::sarifRun($output);
+        $this->assertSame([], $run['results'] ?? null, 'An empty list closes the alerts of the last run.');
+        $this->assertSame('utf16CodeUnits', $run['columnKind'] ?? null);
+        $this->assertSame([['executionSuccessful' => true]], $run['invocations'] ?? null);
+        $this->assertSame(['%SRCROOT%'], array_keys(JsonContract::asArray($run['originalUriBaseIds'] ?? null)));
+
+        $driver = self::driver($run);
+        $this->assertSame('PHPRegex', $driver['name'] ?? null);
+        $this->assertSame('2.0.0', $driver['semanticVersion'] ?? null);
+        $this->assertSame('https://php-regex.com/', $driver['informationUri'] ?? null);
+    }
+
+    #[Test]
+    public function test_the_version_is_left_out_when_it_is_not_given(): void
+    {
+        $this->assertArrayNotHasKey('semanticVersion', self::driver(self::sarifRun((new SarifFormatter())->format(self::report()))));
+    }
+
+    /**
+     * GitHub shows a rule by the texts of its descriptor, and refuses an
+     * empty one or one past 1,024 characters.
+     */
+    #[Test]
+    public function test_the_rules_are_the_whole_catalogue_whatever_the_run_found(): void
+    {
+        $rules = self::rules(self::sarifRun((new SarifFormatter())->format(self::report())));
+
+        $this->assertSame([...array_keys(RuleCatalog::docsUrls()), 'regex.optimization'], array_keys($rules));
+        foreach ($rules as $id => $rule) {
+            foreach (['shortDescription', 'fullDescription', 'help'] as $key) {
+                $text = JsonContract::asArray($rule[$key] ?? null)['text'] ?? null;
+                $this->assertIsString($text, $id.' '.$key);
+                $this->assertNotSame('', $text, $id.' '.$key);
+                $this->assertLessThanOrEqual(1024, \strlen($text), $id.' '.$key);
+            }
+            $this->assertSame(RuleCatalog::docsUrl($id), $rule['helpUri'] ?? null, $id);
+        }
+
+        $nested = $rules['regex.lint.quantifier.nested'];
+        $this->assertSame(['text' => RuleCatalog::description('regex.lint.quantifier.nested')], $nested['shortDescription'] ?? null);
+        $this->assertArrayNotHasKey('properties', $nested);
+        $this->assertSame(['tags' => ['security']], $rules['regex.lint.redos']['properties'] ?? null);
+        $this->assertSame(['tags' => ['security']], $rules['regex.lint.redos.search']['properties'] ?? null);
+    }
+
+    /**
+     * An error code of a pattern that does not compile is no rule of the
+     * catalogue: its descriptor comes with the first result that uses it.
+     */
+    #[Test]
+    public function test_an_error_code_of_the_results_is_described_once_after_the_catalogue(): void
+    {
+        $result = self::linted('a.php', 1, '/a**/', [LintIssueFixtures::invalid(), LintIssueFixtures::invalid()]);
+        $rules = self::rules(self::sarifRun((new SarifFormatter())->format(self::report($result))));
+
+        $this->assertSame([...array_keys(RuleCatalog::docsUrls()), 'regex.optimization', LintIssueFixtures::INVALID_CODE], array_keys($rules));
+        $descriptor = $rules[LintIssueFixtures::INVALID_CODE];
+        $this->assertSame('https://php-regex.com/reference/diagnostics/#error-codes', $descriptor['helpUri'] ?? null);
+        $this->assertStringContainsString('does not compile', self::text($descriptor['shortDescription'] ?? null));
+    }
+
+    /**
+     * A pattern past a limit of the library may well compile: its rule does
+     * not say that it does not.
+     */
+    #[Test]
+    public function test_a_limit_of_the_library_is_not_described_as_a_pattern_that_does_not_compile(): void
+    {
+        $validation = RegexParser::create(['cache' => null, 'max_pattern_length' => 2])->validate('/abc/');
+        $this->assertSame(1, preg_match('/abc/', 'abc'));
+        $code = $validation->errorCode?->value;
+        $this->assertIsString($code);
+
+        $result = self::linted('a.php', 1, '/abc/', [new LintIssue(LintSeverity::Warning, 'Not analyzed: too long.', 'a.php', 1, validation: $validation)]);
+        $rules = self::rules(self::sarifRun((new SarifFormatter())->format(self::report($result))));
+
+        $this->assertStringContainsString('was not judged', self::text($rules[$code]['shortDescription'] ?? null));
+    }
+
+    /**
+     * @return iterable<string, array{severity: LintSeverity, level: string}>
+     */
+    public static function provideLevels(): iterable
+    {
+        yield 'critical' => ['severity' => LintSeverity::Critical, 'level' => 'error'];
+        yield 'error' => ['severity' => LintSeverity::Error, 'level' => 'error'];
+        yield 'warning' => ['severity' => LintSeverity::Warning, 'level' => 'warning'];
+        yield 'style' => ['severity' => LintSeverity::Style, 'level' => 'note'];
+        yield 'perf' => ['severity' => LintSeverity::Perf, 'level' => 'note'];
+        yield 'info' => ['severity' => LintSeverity::Info, 'level' => 'note'];
+    }
+
+    #[Test]
+    #[DataProvider('provideLevels')]
+    public function test_a_result_gives_the_level_of_the_finding(LintSeverity $severity, string $level): void
+    {
+        $result = self::linted('a.php', 1, '/a/', [LintIssueFixtures::finding($severity, 'Message', 'regex.lint.quantifier.nested')]);
+        $results = self::results((new SarifFormatter())->format(self::report($result)));
+
+        $this->assertSame([$level], array_column($results, 'level'));
+        $this->assertSame(['regex.lint.quantifier.nested'], array_column($results, 'ruleId'));
+    }
+
+    /**
+     * The message says what the other reports say, but for the link, which
+     * the rule holds. A brace is doubled: SARIF reads "{1}" as the second
+     * argument of the message.
+     */
+    #[Test]
+    public function test_the_message_holds_the_location_the_snippet_and_the_suggestion(): void
+    {
+        $result = ['location' => 'in route "home"'] + self::linted('a.php', 1, '/a{1}/', [
+            LintIssueFixtures::invalid('Invalid pattern'),
+            LintIssueFixtures::finding(LintSeverity::Warning, 'Useless quantifier {1}.', 'regex.lint.quantifier.useless', 'Write "a" for "a{1}".'),
+        ]);
+        [$invalid, $useless] = self::results((new SarifFormatter())->format(self::report($result)));
+
+        $this->assertSame("Invalid pattern\nLocation: in route \"home\"\nLine 1: a**\n           ^\nSuggestion: ".LintIssueFixtures::INVALID_HINT, self::text($invalid['message'] ?? null));
+        $this->assertSame("Useless quantifier {{1}}.\nLocation: in route \"home\"\nSuggestion: Write \"a\" for \"a{{1}}\".", self::text($useless['message'] ?? null));
+    }
+
+    #[Test]
+    public function test_an_optimization_is_a_note_with_the_rewrite(): void
+    {
+        $result = self::linted('a.php', 3, '/[0-9]/', []);
+        $result['optimizations'] = [['file' => 'a.php', 'line' => 3, 'optimization' => new OptimizationResult('/[0-9]/', '/\d/', ['shorthand']), 'savings' => 3]];
+        $results = self::results((new SarifFormatter())->format(self::report($result)));
+
+        $this->assertCount(1, $results);
+        $this->assertSame('regex.optimization', $results[0]['ruleId'] ?? null);
+        $this->assertSame('note', $results[0]['level'] ?? null);
+        $this->assertSame("Optimization available (saves 3 chars).\nSuggestion: /\\d/", self::text($results[0]['message'] ?? null));
+    }
+
+    /**
+     * @return iterable<string, array{line: string, column: int, startColumn: int, endColumn: int}>
+     */
+    public static function provideColumns(): iterable
+    {
+        // The column is the byte the literal starts on, counted from 1.
+        yield 'ASCII' => ['line' => "preg_match('/a/', \$s);", 'column' => 12, 'startColumn' => 12, 'endColumn' => 23];
+        yield 'after a character of two bytes, one code unit' => ['line' => "f('é', '/a/');", 'column' => 9, 'startColumn' => 8, 'endColumn' => 15];
+        yield 'after a character of three bytes, one code unit' => ['line' => "f('€', '/a/');", 'column' => 10, 'startColumn' => 8, 'endColumn' => 15];
+        yield 'after a character of four bytes, two code units' => ['line' => "f('🚀', '/a/');", 'column' => 11, 'startColumn' => 9, 'endColumn' => 16];
+        yield 'before a character of four bytes' => ['line' => "f('/a/', '🚀');", 'column' => 3, 'startColumn' => 3, 'endColumn' => 16];
+    }
+
+    /**
+     * SARIF counts the columns in characters, in UTF-16 code units here, as
+     * GitHub and the editors do; the finding holds a byte.
+     */
+    #[Test]
+    #[DataProvider('provideColumns')]
+    public function test_the_region_runs_from_the_literal_to_the_end_of_its_line(string $line, int $column, int $startColumn, int $endColumn): void
+    {
+        foreach (["\n", "\r\n"] as $newline) {
+            $this->enterProject(['src/a.php' => '<?php'.$newline.'// é🚀'.$newline.$line.$newline.'// é']);
+
+            $this->assertSame(
+                ['startLine' => 3, 'startColumn' => $startColumn, 'endLine' => 3, 'endColumn' => $endColumn],
+                self::region(self::placed('src/a.php', 3, $column)),
+            );
+        }
+    }
+
+    #[Test]
+    public function test_the_region_of_the_last_line_of_a_file_needs_no_newline(): void
+    {
+        $this->enterProject(['a.php' => "<?php f('/a/');"]);
+
+        $this->assertSame(['startLine' => 1, 'startColumn' => 9, 'endLine' => 1, 'endColumn' => 16], self::region(self::placed('a.php', 1, 9)));
+    }
+
+    /**
+     * The specification leaves a byte order mark out of the columns.
+     */
+    #[Test]
+    public function test_a_byte_order_mark_is_no_column(): void
+    {
+        $this->enterProject(['a.php' => "\xEF\xBB\xBF<?php f('/a/');"]);
+
+        $this->assertSame(['startLine' => 1, 'startColumn' => 9, 'endLine' => 1, 'endColumn' => 16], self::region(self::placed('a.php', 1, 12)));
+    }
+
+    /**
+     * A column that cannot be counted in characters is left out: a viewer
+     * then marks the whole line.
+     */
+    #[Test]
+    public function test_a_column_that_is_not_known_in_characters_is_left_out(): void
+    {
+        $this->enterProject([
+            'latin1.php' => "<?php\nf('\xE9', '/a/');\n",
+            'short.php' => "<?php\n",
+            // PHP counts a line at each lone carriage return, a viewer does not.
+            'classic.php' => "<?php\rf();\n  f('/a/');\n",
+        ]);
+
+        $this->assertSame(['startLine' => 2], self::region(self::placed('latin1.php', 2, 8)), 'A line that is no UTF-8.');
+        $this->assertSame(['startLine' => 2], self::region(self::placed('classic.php', 2, 5)), 'A file whose lines are not the ones of the viewer.');
+        $this->assertSame(['startLine' => 2], self::region(self::placed('gone.php', 2, 8)), 'A file that is gone.');
+        $this->assertSame(['startLine' => 2], self::region(self::placed('short.php', 2, 8)), 'A file that changed since.');
+        $this->assertSame(['startLine' => 2], self::region(self::placed('short.php', 2, null)), 'A finding with no column.');
+        $this->assertSame(['startLine' => 1], self::region(self::placed('Symfony routes', -4, null)), 'A finding with no line.');
+    }
+
+    /**
+     * @return iterable<string, array{file: string, expected: array<string, string>}>
+     */
+    public static function provideFiles(): iterable
+    {
+        yield 'under the directory' => ['file' => 'src/a.php', 'expected' => ['uri' => 'src/a.php', 'uriBaseId' => '%SRCROOT%']];
+        yield 'with characters a URI reserves' => ['file' => 'src/a b#c%20?d:e.php', 'expected' => ['uri' => 'src/a%20b%23c%2520%3Fd%3Ae.php', 'uriBaseId' => '%SRCROOT%']];
+        yield 'with a character past ASCII' => ['file' => 'src/é.php', 'expected' => ['uri' => 'src/%C3%A9.php', 'uriBaseId' => '%SRCROOT%']];
+        yield 'with a byte that is no UTF-8' => ['file' => "src/\xE9.php", 'expected' => ['uri' => 'src/%E9.php', 'uriBaseId' => '%SRCROOT%']];
+        yield 'outside the directory' => ['file' => '/opt/lib a/b.php', 'expected' => ['uri' => 'file:///opt/lib%20a/b.php']];
+        yield 'on another drive' => ['file' => 'D:/lib a/b.php', 'expected' => ['uri' => 'file:///D:/lib%20a/b.php']];
+        yield 'behind a stream wrapper' => ['file' => 'phar:///opt/a b.phar/c.php', 'expected' => ['uri' => 'phar:///opt/a%20b.phar/c.php']];
+    }
+
+    /**
+     * @param array<string, string> $expected
+     */
+    #[Test]
+    #[DataProvider('provideFiles')]
+    public function test_a_file_is_named_by_a_uri(string $file, array $expected): void
+    {
+        $results = self::results((new SarifFormatter())->format(self::report(self::placed($file, 1, null))));
+
+        $this->assertSame($expected, self::physical($results[0])['artifactLocation'] ?? null);
+    }
+
+    /**
+     * The fingerprint is what a baseline names a finding by: a line that
+     * moves and a message reworded leave it as it is.
+     */
+    #[Test]
+    public function test_a_fingerprint_holds_when_the_line_moves_and_the_message_changes(): void
+    {
+        $before = self::fingerprints(self::linted('a.php', 3, '/a/', [LintIssueFixtures::finding(LintSeverity::Warning, 'One', 'regex.lint.x')]));
+        $after = self::fingerprints(self::linted('a.php', 9, '/a/', [LintIssueFixtures::finding(LintSeverity::Error, 'Two', 'regex.lint.x')]));
+
+        $this->assertCount(1, $before);
+        $this->assertSame($before, $after);
+    }
+
+    #[Test]
+    public function test_a_fingerprint_is_unique_in_its_report(): void
+    {
+        $issue = LintIssueFixtures::finding(LintSeverity::Warning, 'One', 'regex.lint.x');
+        $fingerprints = self::fingerprints(
+            self::linted('a.php', 1, '/a/', [$issue, $issue]),
+            self::linted('a.php', 2, '/a/', [$issue]),
+            self::linted('b.php', 1, '/a/', [$issue]),
+            self::linted('a.php', 3, '/b/', [$issue, LintIssueFixtures::finding(LintSeverity::Warning, 'One', 'regex.lint.y')]),
+            self::linted('a.php', 4, null, [$issue], '$x'),
+            self::linted('a.php', 5, null, [$issue], '$y'),
+        );
+
+        $this->assertCount(8, $fingerprints);
+        $this->assertSame($fingerprints, array_values(array_unique($fingerprints)));
+    }
+
+    /**
+     * What a finding quotes is written as the JSON report writes it, a byte
+     * that is no part of a UTF-8 character "\xHH".
+     */
+    #[Test]
+    public function test_a_byte_that_is_no_utf8_is_spelled(): void
+    {
+        $result = self::linted('a.php', 1, "/\xE9/", [LintIssueFixtures::finding(LintSeverity::Warning, "The byte \xE9 and é.", 'regex.lint.x')]);
+        $results = self::results((new SarifFormatter())->format(self::report($result)));
+
+        $this->assertSame('The byte \xE9 and é.', self::text($results[0]['message'] ?? null));
+    }
+
+    /**
+     * A run that stopped found nothing out: with "results" left out, GitHub
+     * keeps the alerts of the last run, which an empty list would close.
+     */
+    #[Test]
+    public function test_a_failed_run_is_a_failed_invocation_with_no_results(): void
+    {
+        $project = $this->enterProject(['var/a.php' => '<?php']);
+
+        $run = self::sarifRun((new SarifFormatter('2.0.0'))->formatError('The directory "{x}" cannot be read.', 'collect', './var'));
+        $this->assertArrayNotHasKey('results', $run);
+        $this->assertSame('2.0.0', self::driver($run)['semanticVersion'] ?? null);
+        $this->assertSame([[
+            'executionSuccessful' => false,
+            'toolExecutionNotifications' => [[
+                'level' => 'error',
+                'message' => ['text' => 'The directory "{{x}}" cannot be read.'],
+                'locations' => [['physicalLocation' => ['artifactLocation' => ['uri' => 'var', 'uriBaseId' => '%SRCROOT%']]]],
+            ]],
+        ]], $run['invocations'] ?? null);
+
+        $run = self::sarifRun((new SarifFormatter())->formatError('Unknown key.', 'config', $project.'/regex.json'));
+        $this->assertSame([[
+            'executionSuccessful' => false,
+            'toolConfigurationNotifications' => [[
+                'level' => 'error',
+                'message' => ['text' => 'Unknown key.'],
+                'locations' => [['physicalLocation' => ['artifactLocation' => ['uri' => 'regex.json', 'uriBaseId' => '%SRCROOT%']]]],
+            ]],
+        ]], $run['invocations'] ?? null);
+
+        $run = self::sarifRun((new SarifFormatter())->formatError('Unknown option.', 'usage'));
+        $this->assertSame([[
+            'executionSuccessful' => false,
+            'toolConfigurationNotifications' => [['level' => 'error', 'message' => ['text' => 'Unknown option.']]],
+        ]], $run['invocations'] ?? null);
+    }
+
+    /**
+     * @param LintResult ...$results
+     */
+    private static function report(array ...$results): LintReport
+    {
+        return new LintReport(array_values($results), ['errors' => 0, 'warnings' => 0, 'optimizations' => 0]);
+    }
+
+    /**
+     * @param list<LintIssue> $issues
+     *
+     * @return LintResult
+     */
+    private static function linted(string $file, int $line, ?string $pattern, array $issues, ?string $expression = null): array
+    {
+        return ['file' => $file, 'line' => $line, 'pattern' => $pattern, 'issues' => $issues, 'optimizations' => [], 'expression' => $expression];
+    }
+
+    /**
+     * @return LintResult
+     */
+    private static function placed(string $file, int $line, ?int $column): array
+    {
+        return ['column' => $column] + self::linted($file, $line, '/a/', [LintIssueFixtures::finding(LintSeverity::Warning, 'Message', 'regex.lint.x')]);
+    }
+
+    /**
+     * @param LintResult $result
+     *
+     * @return array<mixed>
+     */
+    private static function region(array $result): array
+    {
+        return JsonContract::asArray(self::physical(self::results((new SarifFormatter())->format(self::report($result)))[0])['region'] ?? null);
+    }
+
+    /**
+     * @param array<mixed> $result
+     *
+     * @return array<mixed>
+     */
+    private static function physical(array $result): array
+    {
+        $locations = JsonContract::asArray($result['locations'] ?? null);
+        self::assertCount(1, $locations);
+
+        return JsonContract::asArray(JsonContract::asArray($locations[0] ?? null)['physicalLocation'] ?? null);
+    }
+
+    /**
+     * @param LintResult ...$results
+     *
+     * @return list<string>
+     */
+    private static function fingerprints(array ...$results): array
+    {
+        $fingerprints = [];
+        foreach (self::results((new SarifFormatter())->format(self::report(...$results))) as $result) {
+            $partial = JsonContract::asArray($result['partialFingerprints'] ?? null);
+            self::assertSame(['phpRegexFinding/v1'], array_keys($partial));
+            self::assertIsString($partial['phpRegexFinding/v1']);
+            $fingerprints[] = $partial['phpRegexFinding/v1'];
+        }
+
+        return $fingerprints;
+    }
+
+    private static function text(mixed $message): string
+    {
+        $text = JsonContract::asArray($message)['text'] ?? null;
+        self::assertIsString($text);
+
+        return $text;
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private static function sarifRun(string $output): array
+    {
+        return JsonContract::asArray(JsonContract::asArray(JsonContract::decodeDocument($output)['runs'] ?? null)[0] ?? null);
+    }
+
+    /**
+     * @param array<mixed> $run
+     *
+     * @return array<mixed>
+     */
+    private static function driver(array $run): array
+    {
+        return JsonContract::asArray(JsonContract::asArray($run['tool'] ?? null)['driver'] ?? null);
+    }
+
+    /**
+     * @param array<mixed> $run
+     *
+     * @return array<string, array<mixed>> by identifier
+     */
+    private static function rules(array $run): array
+    {
+        $rules = [];
+        foreach (JsonContract::asArray(self::driver($run)['rules'] ?? null) as $rule) {
+            $rule = JsonContract::asArray($rule);
+            self::assertIsString($rule['id'] ?? null);
+            self::assertArrayNotHasKey($rule['id'], $rules, 'A rule is described once.');
+            $rules[$rule['id']] = $rule;
+        }
+
+        return $rules;
+    }
+
+    /**
+     * @return list<array<mixed>>
+     */
+    private static function results(string $output): array
+    {
+        return array_map(static fn (mixed $result): array => JsonContract::asArray($result), array_values(JsonContract::asArray(self::sarifRun($output)['results'] ?? null)));
+    }
+}
