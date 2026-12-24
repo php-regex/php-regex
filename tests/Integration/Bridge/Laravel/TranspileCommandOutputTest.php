@@ -114,7 +114,7 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $status = Artisan::call('regex:transpile', ['pattern' => '/a\Kb/', '--dialect' => 'javascript']);
 
         $this->assertSame(1, $status);
-        $this->assertStringContainsString("      FAIL Transpile failed: \\K is not supported in JavaScript.\n      Offset : 1\n", Newlines::lf(Artisan::output()));
+        $this->assertStringContainsString("      FAIL Transpile failed: \\K is not supported in JavaScript. Capture what follows it and read the group, as \"a(b)\" for \"a\\Kb\".\n      Offset : 1\n", Newlines::lf(Artisan::output()));
     }
 
     #[Test]

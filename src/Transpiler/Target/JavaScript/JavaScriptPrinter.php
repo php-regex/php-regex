@@ -221,11 +221,11 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
             GroupType::LookaheadNegative => '(?!'.$child.')',
             GroupType::LookbehindPositive => $this->compileLookbehind('(?<=', $child, $node),
             GroupType::LookbehindNegative => $this->compileLookbehind('(?<!', $child, $node),
-            GroupType::InlineFlags => $this->unsupported('Inline flags groups are not supported in JavaScript.', $node),
+            GroupType::InlineFlags => $this->unsupported('The inline flags (?'.(string) $node->flags.') cannot be carried into JavaScript.'.(str_contains((string) $node->flags, 'i') ? ' Leave i out and write both cases where it holds, as "[aA]b" for "(?i:a)b".' : ''), $node),
             GroupType::Atomic => $this->inert->isInertAtomic($node->getStartPosition())
                 ? $this->plainCommitment('(?:'.$child.')', 'the atomic group')
                 : $this->unsupported('Atomic groups are not supported in JavaScript.'.$this->commitmentAdvice('"(?=(...))\1" for "(?>...)"'), $node),
-            GroupType::BranchReset => $this->unsupported('Branch reset groups are not supported in JavaScript.', $node),
+            GroupType::BranchReset => $this->unsupported('Branch reset groups are not supported in JavaScript.'.self::INSTEAD_OF_A_BRANCH_RESET, $node),
             GroupType::ScanSubstring => $this->unsupported('Substring scans are not supported in JavaScript.', $node),
         };
     }
@@ -411,14 +411,14 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
             'A' => '^',
             'z' => '$',
             'Z' => $this->unicodeSets ? '$' : '(?=\n?$)',
-            default => $this->unsupported('Unsupported assertion in JavaScript: \\'.$node->value.'.', $node),
+            default => $this->unsupported('\\'.$node->value.' is not supported in JavaScript.'.self::INSTEAD_OF_THE_SEARCH_START, $node),
         };
     }
 
     #[\Override]
     public function visitKeep(KeepNode $node): string
     {
-        return $this->unsupported('\\K is not supported in JavaScript.', $node);
+        return $this->unsupported('\\K is not supported in JavaScript.'.self::INSTEAD_OF_A_KEEP, $node);
     }
 
     #[\Override]
@@ -537,13 +537,13 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitConditional(ConditionalNode $node): string
     {
-        return $this->unsupported('Conditional subpatterns are not supported in JavaScript.', $node);
+        return $this->unsupported('Conditional subpatterns are not supported in JavaScript.'.self::INSTEAD_OF_A_CONDITION, $node);
     }
 
     #[\Override]
     public function visitSubroutine(SubroutineNode $node): string
     {
-        return $this->unsupported('Subroutine calls are not supported in JavaScript.', $node);
+        return $this->refuseACall($node, 'JavaScript');
     }
 
     #[\Override]
@@ -555,7 +555,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitDefine(DefineNode $node): string
     {
-        return $this->unsupported('DEFINE subpatterns are not supported in JavaScript.', $node);
+        return $this->unsupported('DEFINE subpatterns are not supported in JavaScript.'.self::INSTEAD_OF_A_DEFINITION, $node);
     }
 
     #[\Override]

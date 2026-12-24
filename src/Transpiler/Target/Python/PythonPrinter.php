@@ -241,7 +241,7 @@ final class PythonPrinter extends AbstractTargetPrinter
             GroupType::LookbehindPositive => '(?<='.$child.')',
             GroupType::LookbehindNegative => '(?<!'.$child.')',
             GroupType::Atomic => $inert ? $this->plainCommitment('(?:'.$child.')', 'the atomic group') : '(?>'.$child.')',
-            GroupType::BranchReset => $this->unsupported('Branch reset groups are not supported in Python re.', $node),
+            GroupType::BranchReset => $this->unsupported('Branch reset groups are not supported in Python re.'.self::INSTEAD_OF_A_BRANCH_RESET, $node),
             GroupType::ScanSubstring => $this->unsupported('Substring scans are not supported in Python re.', $node),
             default => '(?:'.$child.')',
         };
@@ -422,14 +422,14 @@ final class PythonPrinter extends AbstractTargetPrinter
             'Z' => '(?=\n?\Z)',
             'b' => $this->unicode ? $this->refuseUnicodeWord($node->value, $node) : '\b',
             'B' => $this->unicode ? $this->refuseUnicodeWord($node->value, $node) : '(?:\B|\A\Z)',
-            default => $this->unsupported('\\'.$node->value.' is not supported in Python re.', $node),
+            default => $this->unsupported('\\'.$node->value.' is not supported in Python re.'.self::INSTEAD_OF_THE_SEARCH_START, $node),
         };
     }
 
     #[\Override]
     public function visitKeep(KeepNode $node): string
     {
-        return $this->unsupported('\\K is not supported in Python re.', $node);
+        return $this->unsupported('\\K is not supported in Python re.'.self::INSTEAD_OF_A_KEEP, $node);
     }
 
     #[\Override]
@@ -581,7 +581,7 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitSubroutine(SubroutineNode $node): string
     {
-        return $this->unsupported('Subroutine calls are not supported in Python re.', $node);
+        return $this->refuseACall($node, 'Python re');
     }
 
     #[\Override]
@@ -593,7 +593,7 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitDefine(DefineNode $node): string
     {
-        return $this->unsupported('DEFINE subpatterns are not supported in Python re.', $node);
+        return $this->unsupported('DEFINE subpatterns are not supported in Python re.'.self::INSTEAD_OF_A_DEFINITION, $node);
     }
 
     #[\Override]

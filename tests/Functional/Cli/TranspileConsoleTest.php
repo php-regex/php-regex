@@ -101,7 +101,7 @@ final class TranspileConsoleTest extends TestCase
         [$code, $stdout] = $this->runRegex(['transpile', '/a\Kb/']);
 
         $this->assertSame(1, $code);
-        $this->assertSame("FAIL Transpile failed: \\K is not supported in JavaScript.\nOffset : 1\n", $stdout);
+        $this->assertSame("FAIL Transpile failed: \\K is not supported in JavaScript. Capture what follows it and read the group, as \"a(b)\" for \"a\\Kb\".\nOffset : 1\n", $stdout);
     }
 
     #[Test]

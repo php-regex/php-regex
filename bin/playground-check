@@ -1032,12 +1032,12 @@ async function main() {
   const refused = await ask(main84, { op: 'transpile', regex: '/a(?R)?b/', dialect: 'js' });
   expect(refused.refusal && refused.refusal.message === 'Subroutine calls are not supported in JavaScript.', `The transpiler's refusal came through as ${JSON.stringify(refused.refusal)}.`);
   // Go and Rust, which the Translate tab offers too: the sample reads in
-  // both, and a backreference, which neither engine keeps, is refused.
+  // both, and a lookahead, which neither engine has, is refused.
   for (const [dialect, engine] of [['go', 'Go regexp'], ['rust', 'Rust regex']]) {
     const linear = await ask(main84, { op: 'transpile', regex: data.default.regex, dialect });
     expect(linear.transpile && linear.transpile.dialect === dialect && typeof linear.transpile.literal === 'string' && linear.refusal === null, `The sample has no ${dialect} translation: ${JSON.stringify(linear)}`);
-    const linearRefused = await ask(main84, { op: 'transpile', regex: '/(a)\\1/', dialect });
-    expect(linearRefused.refusal && linearRefused.refusal.message === `Backreferences are not supported in ${engine}, which matches in linear time and keeps no text to match again.`, `The ${dialect} refusal came through as ${JSON.stringify(linearRefused.refusal)}.`);
+    const linearRefused = await ask(main84, { op: 'transpile', regex: '/a(?!b)/', dialect });
+    expect(linearRefused.refusal && linearRefused.refusal.message === `Lookaheads are not supported in ${engine}, which matches in linear time and never looks around.`, `The ${dialect} refusal came through as ${JSON.stringify(linearRefused.refusal)}.`);
   }
 
   const samples = await ask(main84, { op: 'samples', regex: data.default.regex });

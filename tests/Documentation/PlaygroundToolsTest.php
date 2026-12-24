@@ -543,10 +543,10 @@ final class PlaygroundToolsTest extends TestCase
     {
         yield 'a recursion to JavaScript' => ['pattern' => '/a(?R)?b/', 'dialect' => 'js', 'fields' => [], 'message' => 'Subroutine calls are not supported in JavaScript.'];
         yield 'a verb to JavaScript' => ['pattern' => '/a(*SKIP)b/', 'dialect' => 'js', 'fields' => [], 'message' => 'PCRE verbs are not supported in JavaScript.'];
-        yield '\K to JavaScript' => ['pattern' => '/(?<=a)b\K/', 'dialect' => 'js', 'fields' => [], 'message' => '\K is not supported in JavaScript.'];
-        yield 'the end of the last match to Python 3.10' => ['pattern' => '/\Ga/', 'dialect' => 'python', 'fields' => ['pythonVersion' => '3.10'], 'message' => '\G is not supported in Python re.'];
-        yield 'a backreference to Go' => ['pattern' => '/(a)\1/', 'dialect' => 'go', 'fields' => [], 'message' => 'Backreferences are not supported in Go regexp, which matches in linear time and keeps no text to match again.'];
-        yield 'a lookahead to Rust' => ['pattern' => '/a(?=b)/', 'dialect' => 'rust', 'fields' => [], 'message' => 'Lookaheads are not supported in Rust regex, which matches in linear time and never looks around.'];
+        yield 'a grapheme to JavaScript' => ['pattern' => '/(?<=a)b\X/', 'dialect' => 'js', 'fields' => [], 'message' => 'Unsupported character type in JavaScript: \X.'];
+        yield 'a verb to Python 3.10' => ['pattern' => '/a(*SKIP)b/', 'dialect' => 'python', 'fields' => ['pythonVersion' => '3.10'], 'message' => 'PCRE verbs are not supported in Python re.'];
+        yield 'a negative lookbehind to Go' => ['pattern' => '/(?<!a)b/', 'dialect' => 'go', 'fields' => [], 'message' => 'Lookbehinds are not supported in Go regexp, which matches in linear time and never looks around.'];
+        yield 'a negative lookahead to Rust' => ['pattern' => '/a(?!b)/', 'dialect' => 'rust', 'fields' => [], 'message' => 'Lookaheads are not supported in Rust regex, which matches in linear time and never looks around.'];
         yield 'an unknown dialect' => ['pattern' => '/a/', 'dialect' => 'ruby', 'fields' => [], 'message' => 'Unknown transpile dialect: ruby. Expected one of: javascript, js, html_pattern, html-pattern, html, python, py, go, golang, rust, rs.'];
     }
 

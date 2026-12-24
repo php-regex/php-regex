@@ -77,8 +77,8 @@ final class TranspileToolTest extends TestCase
         $result = ToolCatalog::create()->get('regex_transpile')->tool->execute(['pattern' => '/a\Kb/', 'dialect' => 'js']);
 
         $this->assertTrue($result->isError);
-        $this->assertSame('\K is not supported in JavaScript.', $result->text);
-        $this->assertSame(['error' => '\K is not supported in JavaScript.', 'stage' => 'pattern'], $result->structured);
+        $this->assertSame('\K is not supported in JavaScript. Capture what follows it and read the group, as "a(b)" for "a\Kb".', $result->text);
+        $this->assertSame(['error' => '\K is not supported in JavaScript. Capture what follows it and read the group, as "a(b)" for "a\Kb".', 'stage' => 'pattern'], $result->structured);
     }
 
     #[Test]

@@ -399,7 +399,7 @@ final class JavaScriptEngineParityTest extends TestCase
      */
     public static function provideRefusalsAndTheirPositions(): iterable
     {
-        yield 'the start of the match attempt' => ['pattern' => '/\Ga/', 'options' => null, 'expected' => ['Unsupported assertion in JavaScript: \G.', '\Ga/']];
+        yield 'the start of the match attempt' => ['pattern' => '/\Ga/', 'options' => null, 'expected' => ['\G is not supported in JavaScript. Where it opens the pattern, write the A flag instead, as "/a/A" for "/\Ga/".', '\Ga/']];
         yield 'a word boundary under u without lookbehind' => ['pattern' => '/a\b/u', 'options' => new TranspileOptions(allowLookbehind: false), 'expected' => ['Lookbehind is disabled for JavaScript targets: \b under u needs one to read a Unicode word boundary.', '\b/u']];
         // The first construct JavaScript reads otherwise is the one named, and pointed at.
         yield 'a divergence inside a repetition that diverges too' => ['pattern' => '/(?:(a)|b\1)+/', 'options' => null, 'expected' => ['A backreference to a group that may not have matched cannot be carried into JavaScript: there it matches the empty string, where PCRE fails.', '\1)+/']];

@@ -127,6 +127,8 @@ final class LinearTimePrinter extends AbstractTargetPrinter
      */
     private const BYTE_VERTICAL_SPACE_RANGES = [[0x0A, 0x0D], [0x85, 0x85]];
 
+    private const NEVER_LOOKS_AROUND = ', which matches in linear time and never looks around.';
+
     /**
      * Why a commitment is refused, and what to write.
      */
@@ -219,7 +221,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         $limit = $this->engine->repeatLimit();
         $repeat = null === $limit ? null : self::repeatPast($node->pattern, $limit, $limit);
         if (null !== $repeat) {
-            $this->unsupported(\sprintf('%s repeats an item %d times at most, the counts of the repeats it stands in multiplied.', $this->engine->label(), $limit), $repeat);
+            $this->unsupported(\sprintf('%s repeats an item %d times at most, the counts of the repeats it stands in multiplied. Write the repeat as two, as "a{1000}a{500}" for "a{1500}".', $this->engine->label(), $limit), $repeat);
         }
 
         if (true === $this->release?->mayStartAMatchLate()) {
@@ -326,9 +328,11 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
         $inert = $this->inert->isInertAtomic($node->getStartPosition());
         $refusal = match ($node->type) {
-            GroupType::LookaheadPositive, GroupType::LookaheadNegative => 'Lookaheads are not supported in '.$this->engine->label().', which matches in linear time and never looks around.',
-            GroupType::LookbehindPositive, GroupType::LookbehindNegative => 'Lookbehinds are not supported in '.$this->engine->label().', which matches in linear time and never looks around.',
-            GroupType::BranchReset => 'Branch reset groups are not supported in '.$this->engine->label().'.',
+            GroupType::LookaheadPositive => 'Lookaheads are not supported in '.$this->engine->label().self::NEVER_LOOKS_AROUND.' Match what it looks for too, and read the group before it, as "(a)b" for "a(?=b)".',
+            GroupType::LookaheadNegative => 'Lookaheads are not supported in '.$this->engine->label().self::NEVER_LOOKS_AROUND,
+            GroupType::LookbehindPositive => 'Lookbehinds are not supported in '.$this->engine->label().self::NEVER_LOOKS_AROUND.' Match what it looks for too, and read the group after it, as "a(b)" for "(?<=a)b".',
+            GroupType::LookbehindNegative => 'Lookbehinds are not supported in '.$this->engine->label().self::NEVER_LOOKS_AROUND,
+            GroupType::BranchReset => 'Branch reset groups are not supported in '.$this->engine->label().'.'.self::INSTEAD_OF_A_BRANCH_RESET,
             GroupType::ScanSubstring => 'Substring scans are not supported in '.$this->engine->label().'.',
             GroupType::Atomic => $inert || $this->matchesAlikePlain() ? null : 'Atomic groups are not supported in '.$this->engine->label().self::NEVER_COMMITS,
             default => null,
@@ -523,14 +527,14 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
                 return '(?-u:\\'.$node->value.')';
             default:
-                return $this->unsupported('\\'.$node->value.' is not supported in '.$this->engine->label().'.', $node);
+                return $this->unsupported('\\'.$node->value.' is not supported in '.$this->engine->label().'.'.self::INSTEAD_OF_THE_SEARCH_START, $node);
         }
     }
 
     #[\Override]
     public function visitKeep(KeepNode $node): string
     {
-        return $this->unsupported('\\K is not supported in '.$this->engine->label().'.', $node);
+        return $this->unsupported('\\K is not supported in '.$this->engine->label().'.'.self::INSTEAD_OF_A_KEEP, $node);
     }
 
     #[\Override]
@@ -607,7 +611,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitBackref(BackrefNode $node): string
     {
-        return $this->unsupported('Backreferences are not supported in '.$this->engine->label().', which matches in linear time and keeps no text to match again.', $node);
+        return $this->unsupported('Backreferences are not supported in '.$this->engine->label().', which matches in linear time and keeps no text to match again. Write an alternative for each text the group may match, as "aa|bb" for "([ab])\1".', $node);
     }
 
     #[\Override]
@@ -680,13 +684,13 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitConditional(ConditionalNode $node): string
     {
-        return $this->unsupported('Conditional subpatterns are not supported in '.$this->engine->label().'.', $node);
+        return $this->unsupported('Conditional subpatterns are not supported in '.$this->engine->label().'.'.self::INSTEAD_OF_A_CONDITION, $node);
     }
 
     #[\Override]
     public function visitSubroutine(SubroutineNode $node): string
     {
-        return $this->unsupported('Subroutine calls are not supported in '.$this->engine->label().'.', $node);
+        return $this->refuseACall($node, $this->engine->label());
     }
 
     #[\Override]
@@ -698,7 +702,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitDefine(DefineNode $node): string
     {
-        return $this->unsupported('DEFINE subpatterns are not supported in '.$this->engine->label().'.', $node);
+        return $this->unsupported('DEFINE subpatterns are not supported in '.$this->engine->label().'.'.self::INSTEAD_OF_A_DEFINITION, $node);
     }
 
     #[\Override]

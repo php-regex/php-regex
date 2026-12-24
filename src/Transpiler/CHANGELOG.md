@@ -183,6 +183,12 @@ CHANGELOG
    message says what to write. Go and Rust refuse the last under `i` too:
    they wrote `/[\xE9]/i` as the character of that value, `é`, which PCRE
    does not find there.
+ * A refusal says what to write instead, where PCRE has another way to say
+   the same: `\K` asks for a group around what follows it, `/\Ga/` for the
+   `A` flag, `(a)?(?(1)b|c)`, `(?1)`, a `DEFINE` group and `(?|(a)|(b))` for
+   the alternatives or the group written out, `(?i:a)` in JavaScript for
+   `[aA]`, and in Go and Rust a backreference, `a(?=b)` and `(?<=a)b` for a
+   pattern without them. They gave the construct, or the reason, alone.
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * The advice to add `u` looks at the target: where the target refuses the

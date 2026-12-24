@@ -801,8 +801,9 @@ Notes:
   PCRE2 takes for it, 100 ranges at most (`\p{Zs}`, `\p{Han}`, `[\p{Latin}\p{Greek}\p{Cyrillic}]`), with a note that
   names the PCRE2 and the version of Unicode they come from. One of more ranges throws `TranspileException`:
   `\p{L}`, 684 of them, `\p{N}` or `\p{P}`. So does one that takes bytes above 0x7F without `u`.
-- Unsupported PCRE constructs throw `TranspileException`, and so does a construct the target engine would match
-  otherwise and has no way to write: in Python a backreference inside a lookbehind or under `/iu`, or to the group
+- Unsupported PCRE constructs throw `TranspileException`, whose message says what to write instead where another
+  pattern says the same, as `a(b)` for `a\Kb` and `/a/A` for `/\Ga/`; and so does a construct the target engine would
+  match otherwise and has no way to write: in Python a backreference inside a lookbehind or under `/iu`, or to the group
   100 or later (`re` reads `\100` as an octal escape), a lookbehind
   branch whose length in characters varies (`(?<=a{1,3})`, and `(?<=(?:ab|é))` without `u` too; a top-level
   alternation of fixed branches is split, `(?<=ab|c)`), and `\w` or `\b` under `u`; in JavaScript a backreference to a group that may

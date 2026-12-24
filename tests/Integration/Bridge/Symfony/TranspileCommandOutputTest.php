@@ -171,7 +171,7 @@ final class TranspileCommandOutputTest extends TestCase
         [$status, $display] = $this->transpile(['pattern' => '/a\Kb/', '--dialect' => 'javascript']);
 
         $this->assertSame(1, $status);
-        $this->assertStringContainsString('FAIL Transpile failed: \K is not supported in JavaScript.', $display);
+        $this->assertStringContainsString('FAIL Transpile failed: \K is not supported in JavaScript. Capture what follows it and read the group, as "a(b)" for "a\Kb".', $display);
     }
 
     #[Test]

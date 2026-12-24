@@ -33,7 +33,7 @@ Features
 - A Unicode property is written for Python, whose `re` names none, as ranges, `\p{Zs}` as `[\x20\xA0\u1680\u2000-\u200A\u202F\u205F\u3000]`, where 100 ranges or less hold it, with a note that names the version of Unicode; `\p{L}`, 684 ranges, is refused, as is a property that takes bytes above 0x7F without `u`
 - Flags are mapped per target: JavaScript keeps `i`, `s`, `u`, gains `u` when Unicode escapes need it, takes `y` for `/A`, and has `/m`, `/D`, `/x` and `/U` applied while printing; Python keeps `i` and `s`, gains `re.ASCII` without `u`, has `/m`, `/D`, `/x` and `/U` applied while printing, and spells flags inline or as `re` constants; Go and Rust, which have no regex literal, get `m`, `s` and, under `u`, `i` written before the pattern, `(?ims)`; `/A` is `\A` before the pattern in Python, Go and Rust, with a note on a search from an offset; every target drops `/S`, which PHP has ignored since 7.3, with a note
 - Warnings list every rewrite to review, and the first set that takes a byte in PCRE and a character in the target when the pattern has no `u`; notes list the flags applied or dropped
-- A construct the target cannot express without matching otherwise — `\w` under `u` in Python, a backreference to a group that may not have matched in JavaScript, a backreference or a lookaround in Go and Rust, whose engines match in linear time — throws a `TranspileException` carrying the position in the pattern
+- A construct the target cannot express without matching otherwise — `\w` under `u` in Python, a backreference to a group that may not have matched in JavaScript, a backreference or a lookaround in Go and Rust, whose engines match in linear time — throws a `TranspileException` carrying the position in the pattern, the reason, and what to write instead where another pattern says the same
 - A pattern is written for the release it runs on: `pythonVersion` names the oldest Python, `rustRegexVersion` the oldest release of Rust's `regex` crate, and what an older release reads otherwise is written around with a note, or refused with the release that reads it
 - Every target is checked against its own engine: the test suite runs the transpiled patterns in Node, Python, Go's `regexp` and Rust's `regex` crate on the subjects `preg_match()` is run on, and compares the matches and the groups
 
@@ -165,7 +165,7 @@ echo $transpiler->transpile('/\d++px/', 'go')->literal, PHP_EOL; // `\d+px`
 try {
     $transpiler->transpile('/(?<quote>[\'"]).*?\k<quote>/', 'rust');
 } catch (\PHPRegex\Transpiler\Exception\TranspileException $e) {
-    echo $e->getMessage(), PHP_EOL;  // Backreferences are not supported in Rust regex, which matches in linear time and keeps no text to match again.
+    echo $e->getMessage(), PHP_EOL;  // Backreferences are not supported in Rust regex, which matches in linear time and keeps no text to match again. Write an alternative for each text the group may match, as "aa|bb" for "([ab])\1".
 }
 ```
 
@@ -369,7 +369,7 @@ echo $transpiler->transpile('/\p{Han}+/u', 'javascript')->literal, PHP_EOL; // /
 try {
     $transpiler->transpile('/a\Kb/', 'javascript');
 } catch (\PHPRegex\Transpiler\Exception\TranspileException $e) {
-    echo $e->getMessage(), PHP_EOL;  // \K is not supported in JavaScript.
+    echo $e->getMessage(), PHP_EOL;  // \K is not supported in JavaScript. Capture what follows it and read the group, as "a(b)" for "a\Kb".
 }
 ```
 

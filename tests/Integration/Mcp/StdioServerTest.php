@@ -79,8 +79,8 @@ final class StdioServerTest extends TestCase
         $this->assertTrue(self::at($answers, 2, 'result', 'structuredContent', 'validation', 'is_valid'));
 
         $this->assertTrue(self::at($answers, 3, 'result', 'isError'));
-        $this->assertSame('\K is not supported in JavaScript.', self::at($answers, 3, 'result', 'content', '0', 'text'));
-        $this->assertSame(['error' => '\K is not supported in JavaScript.', 'stage' => 'pattern'], self::at($answers, 3, 'result', 'structuredContent'));
+        $this->assertSame('\K is not supported in JavaScript. Capture what follows it and read the group, as "a(b)" for "a\Kb".', self::at($answers, 3, 'result', 'content', '0', 'text'));
+        $this->assertSame(['error' => '\K is not supported in JavaScript. Capture what follows it and read the group, as "a(b)" for "a\Kb".', 'stage' => 'pattern'], self::at($answers, 3, 'result', 'structuredContent'));
     }
 
     /**

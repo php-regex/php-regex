@@ -40,6 +40,7 @@ use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Syntax\Delimiters;
 use PHPRegex\Parser\Text\Ascii;
@@ -79,6 +80,15 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      * What "\v" matches under u, written for a class.
      */
     protected const VERTICAL_SPACES = '\x0A-\x0D\x85\u2028\u2029';
+
+    /**
+     * What a refusal says to write instead of a construct the target lacks.
+     */
+    protected const INSTEAD_OF_A_KEEP = ' Capture what follows it and read the group, as "a(b)" for "a\Kb".';
+    protected const INSTEAD_OF_THE_SEARCH_START = ' Where it opens the pattern, write the A flag instead, as "/a/A" for "/\Ga/".';
+    protected const INSTEAD_OF_A_CONDITION = ' Write each case as an alternative, as "(?:(a)b|c)" for "(a)?(?(1)b|c)".';
+    protected const INSTEAD_OF_A_DEFINITION = ' Write the pattern of each group it defines where the group is called, unless the group calls itself.';
+    protected const INSTEAD_OF_A_BRANCH_RESET = ' Write "(?:(a)|(b))" for "(?|(a)|(b))", and read the group that matched.';
 
     /**
      * The bytes "\h" takes without u, written for a class: a target reading
@@ -743,6 +753,19 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         }
 
         return false;
+    }
+
+    /**
+     * Refuses a call to a group, which no target has. Nothing says a call to
+     * the whole pattern.
+     *
+     * @throws TranspileException
+     */
+    protected function refuseACall(SubroutineNode $node, string $target): string
+    {
+        $instead = \in_array($node->reference, ['R', '0'], true) ? '' : ' Write the pattern of the group in place of the call, as "(a|b)(?:a|b)" for "(a|b)(?1)", unless the group calls itself.';
+
+        return $this->unsupported('Subroutine calls are not supported in '.$target.'.'.$instead, $node);
     }
 
     /**

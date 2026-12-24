@@ -71,7 +71,7 @@ final class QuietFailureTest extends TestCase
 
         yield 'explain' => ['command' => new ExplainCommand(), 'arguments' => ['pattern' => self::REFUSED], 'error' => $unbounded];
         yield 'transpile' => ['command' => new TranspileCommand(), 'arguments' => ['pattern' => self::REFUSED], 'error' => $unbounded];
-        yield 'transpile, a construct the dialect lacks' => ['command' => new TranspileCommand(), 'arguments' => ['pattern' => '/a\Kb/', '--dialect' => 'python'], 'error' => 'Transpile failed: \K is not supported in Python re.'];
+        yield 'transpile, a construct the dialect lacks' => ['command' => new TranspileCommand(), 'arguments' => ['pattern' => '/a\Kb/', '--dialect' => 'python'], 'error' => 'Transpile failed: \K is not supported in Python re. Capture what follows it and read the group, as "a(b)" for "a\Kb".'];
         yield 'compare' => ['command' => new CompareCommand(), 'arguments' => ['pattern1' => self::REFUSED, 'pattern2' => '/b/'], 'error' => 'Pattern 1: '.$unbounded];
         yield 'compare, the answer no' => ['command' => new CompareCommand(), 'arguments' => ['pattern1' => '/a/', 'pattern2' => '/b/', '--method' => 'subset'], 'error' => 'Pattern 1 allows strings that Pattern 2 forbids.'];
     }

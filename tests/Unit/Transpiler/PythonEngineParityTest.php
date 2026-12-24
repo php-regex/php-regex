@@ -189,7 +189,7 @@ final class PythonEngineParityTest extends TestCase
             'subject' => "e\u{301}", 'spans' => null, 'python' => 'finds a boundary before the combining accent',
         ];
         yield 'the start of the match attempt' => [
-            'pattern' => '/\Ga/', 'message' => '\G is not supported in Python re.',
+            'pattern' => '/\Ga/', 'message' => '\G is not supported in Python re. Where it opens the pattern, write the A flag instead, as "/a/A" for "/\Ga/".',
             'subject' => 'ba', 'spans' => null, 'python' => 'has no \G: "bad escape"',
         ];
         yield 'a reference inside its own group' => [

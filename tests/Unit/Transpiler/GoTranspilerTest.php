@@ -728,7 +728,7 @@ final class GoTranspilerTest extends TestCase
             Regex::create(['cache' => null])->transpile($pattern, 'go');
             $this->fail('Transpiled '.$pattern.' to Go.');
         } catch (TranspileException $e) {
-            $this->assertSame('Go regexp repeats an item 1000 times at most, the counts of the repeats it stands in multiplied.', $e->getMessage());
+            $this->assertSame('Go regexp repeats an item 1000 times at most, the counts of the repeats it stands in multiplied. Write the repeat as two, as "a{1000}a{500}" for "a{1500}".', $e->getMessage());
             $this->assertSame($offset, $e->offset);
         }
     }
