@@ -126,6 +126,9 @@ final class BumpStopsTest extends TestCase
         yield 'the block of the profile' => ['path' => self::PROFILE, 'tool' => 'awk', 'words' => ['blank = ', self::PROFILE]];
         yield 'the install story of product.yml' => ['path' => 'docs/_data/product.yml', 'tool' => 'sed', 'words' => ['stable: true']];
         yield 'the version the docs print' => ['path' => 'docs/_data/product.yml', 'tool' => 'sed', 'words' => ['s/^version: ']];
+        yield 'the changelog put in place' => ['path' => 'CHANGELOG.md', 'tool' => 'mv', 'words' => ['CHANGELOG.md']];
+        yield 'the guide put in place' => ['path' => self::GUIDE, 'tool' => 'mv', 'words' => [self::GUIDE]];
+        yield 'the class put in place' => ['path' => 'src/Toolkit/Regex.php', 'tool' => 'mv', 'words' => ['src/Toolkit/Regex.php']];
         yield 'the version the code reports' => ['path' => 'src/Toolkit/Regex.php', 'tool' => 'sed', 'words' => ['s/(public const VERSION']];
     }
 
@@ -137,6 +140,7 @@ final class BumpStopsTest extends TestCase
     public function test_a_rewrite_that_fails_stops_the_bump_before_the_version_moves(string $path, string $tool, array $words): void
     {
         $this->failing($tool, $words);
+        chmod($this->root.'/'.$path, 0o640);
 
         [$code, $output] = $this->bump(['--date', '2026-10-01', '2.0.0'], $this->root.'/fake:');
 
@@ -146,6 +150,8 @@ final class BumpStopsTest extends TestCase
         $files = $this->files();
         $this->assertStringContainsString("VERSION = '2.0.0-DEV'", $files['src/Toolkit/Regex.php']);
         $this->assertStringNotContainsString('cut short', implode('', $files), 'A file whose rewrite failed stays whole.');
+        $this->assertSame([], glob($this->root.'/'.$path.'.*'), 'A rewrite that failed leaves no copy behind.');
+        $this->assertSame(0o640, fileperms($this->root.'/'.$path) & 0o777);
 
         // The same command again, once the rewrite can be made.
         [$code, $output] = $this->bump(['--date', '2026-10-01', '2.0.0']);
@@ -160,6 +166,7 @@ final class BumpStopsTest extends TestCase
             self::GUIDE => "# Upgrading\n\nThe rest of the guide.\n",
             self::PROFILE => "# PHPRegex\n\nThe rest of the profile.\n",
         ], $this->files());
+        $this->assertSame(0o640, fileperms($this->root.'/'.$path) & 0o777, 'A rewritten file keeps its mode.');
     }
 
     private function write(string $path, string $content): void

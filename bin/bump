@@ -174,19 +174,20 @@ if [ "$dry_run" -eq 1 ]; then
     exit 0
 fi
 
-# Write a file as a command prints it, through a temporary copy: a command
-# that fails leaves the file whole, and stops the bump there.
+# Write a file as a command prints it, into a copy beside it that keeps its
+# mode and then takes its place at once: a step that fails leaves the file
+# whole, and stops the bump there.
 rewrite() { # <file> <command> [<argument>...]
     local file=$1 tmp
     shift
-    tmp=$(mktemp)
-    if ! { "$@" "$file" > "$tmp" && cat "$tmp" > "$file"; }; then
+    tmp=$(mktemp "$file.XXXXXX")
+    if ! { cp -p "$file" "$tmp" && "$@" "$file" > "$tmp" && mv -f "$tmp" "$file"; }; then
         rm -f "$tmp"
         echo "${file#"$root/"} could not be rewritten: the version stays $current. Run the bump again." >&2
         exit 1
     fi
-    rm -f "$tmp"
 }
+print_changelog() { printf '%s\n' "$new_changelog"; }
 
 # In this order, the version the code reports last: a run that stops before
 # it is run again as it was, and every step before it leaves a file it
@@ -217,6 +218,6 @@ if [ "$prints" -eq 1 ]; then
     rewrite "$product" sed -E -e "s/^version: .*$/version: $target/"
 fi
 if [ -n "$new_changelog" ]; then
-    printf '%s\n' "$new_changelog" > "$changelog"
+    rewrite "$changelog" print_changelog
 fi
 rewrite "$regex" sed -E -e "s/(public const VERSION = ')[^']+(';)/\1$target\2/" -e "s/(public const VERSION_ID = )[0-9]+;/\1$version_id;/"
