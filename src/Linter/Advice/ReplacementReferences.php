@@ -24,7 +24,7 @@ use PHPRegex\Parser\Engine\LibraryPcre;
  * ("\\$1" is a backslash then group 1, "\$1" the text "$1"). "${name}" and
  * "$name" are no reference, PHP leaves them in the result as written.
  *
- * @phpstan-type GroupReference array{raw: string, group: int|null, name: string|null}
+ * @phpstan-type GroupReference array{raw: string, group: int, name: string|null}
  *
  * @internal
  */
@@ -33,11 +33,11 @@ final class ReplacementReferences
     private function __construct() {}
 
     /**
-     * What is wrong with the references of a replacement, in the order they
-     * are written, each once: a message, and the tip that goes with it. A
-     * reference to a group the pattern does not have, "${name}", and
-     * "$name" where a group of the pattern bears the name: any other text
-     * after a "$" is meant.
+     * What is wrong with the references of a replacement, by the reference
+     * as it is written, in their order: for each pattern it is wrong with,
+     * a message and the tip that goes with it. A reference to a group the
+     * pattern does not have, and "${name}" and "$name" where a group of a
+     * pattern bears the name: any other text after a "$" is meant.
      *
      * @param list<array{string, GroupNumbering|null}> $patterns the patterns the call may read, each with its groups;
      *                                                           null for one that cannot be read, which may define any
@@ -46,60 +46,79 @@ final class ReplacementReferences
      *                                                           only when no pattern defines its group
      * @param string                                   $call     the call as a report names it, "preg_replace()"
      *
-     * @return list<array{string, string|null}>
+     * @return array<string, non-empty-list<array{string, string|null}>>
      */
     public static function mistakes(string $replacement, array $patterns, bool $together, string $call): array
     {
         $mistakes = [];
-        foreach (self::of($replacement) as $reference) {
-            $found = [];
-            foreach ($patterns as [$pattern, $numbering]) {
-                $mistake = null === $numbering ? null : self::mistake($reference, $numbering, $pattern, $call);
-                if (null !== $mistake) {
-                    $found[$mistake[0]] = $mistake;
-                } elseif ($together) {
-                    // One of the patterns defines it.
-                    continue 2;
+        foreach (self::of($replacement) as ['raw' => $raw, 'group' => $group, 'name' => $name]) {
+            if (null !== $name) {
+                $found = self::named($raw, $name, $patterns, $call);
+            } else {
+                $found = [];
+                foreach ($patterns as [$pattern, $numbering]) {
+                    $mistake = null === $numbering ? null : self::undefined($raw, $group, $numbering->maxGroupNumber, $pattern, $call);
+                    if (null !== $mistake) {
+                        $found[] = $mistake;
+                    } elseif ($together) {
+                        // One of the patterns defines it.
+                        continue 2;
+                    }
                 }
             }
 
-            $mistakes += $found;
+            if ([] !== $found) {
+                $mistakes[$raw] = $found;
+            }
         }
 
-        return array_values($mistakes);
+        return $mistakes;
     }
 
     /**
-     * @param GroupReference $reference
+     * What is wrong with "${name}" or "$name": PHP leaves it in the result
+     * whatever the pattern, so one that names a group so is enough. The
+     * number to write is told when it is the same in all that do.
+     *
+     * @param list<array{string, GroupNumbering|null}> $patterns
+     *
+     * @return list<array{string, string|null}>
+     */
+    private static function named(string $raw, string $name, array $patterns, string $call): array
+    {
+        $numbers = [];
+        foreach ($patterns as [, $numbering]) {
+            $number = $numbering?->getNamedGroupNumbers($name)[0] ?? null;
+            if (null !== $number) {
+                $numbers[$number] = $number;
+            }
+        }
+
+        if ([] === $numbers) {
+            return [];
+        }
+
+        return [[
+            \sprintf('Replacement text %s is not a group reference: %s reads group numbers only and leaves it in the result as written.', $raw, $call),
+            1 === \count($numbers) ? \sprintf('Write ${%d}, the number of the group "%s".', array_key_first($numbers), $name) : null,
+        ]];
+    }
+
+    /**
+     * What is wrong with a reference by number, for a pattern of $count
+     * groups; null when it is one of them.
      *
      * @return array{string, string|null}|null
      */
-    private static function mistake(array $reference, GroupNumbering $numbering, string $pattern, string $call): ?array
+    private static function undefined(string $raw, int $group, int $count, string $pattern, string $call): ?array
     {
-        $name = $reference['name'];
-        if (null !== $name) {
-            $numbers = $numbering->getNamedGroupNumbers($name);
-            if ([] === $numbers && !str_starts_with($reference['raw'], '${')) {
-                return null;
-            }
-
-            return [
-                \sprintf('Replacement text %s is not a group reference: %s reads group numbers only and leaves it in the result as written.', $reference['raw'], $call),
-                [] === $numbers
-                    ? \sprintf('%s has no group named "%s" either; refer to a group by its number, as in ${1}.', RedosFinding::displayPattern($pattern), $name)
-                    : \sprintf('Write ${%d}, the number of the group "%s".', $numbers[0], $name),
-            ];
-        }
-
-        $group = (int) $reference['group'];
-        $count = $numbering->maxGroupNumber;
         if ($group <= $count) {
             return null;
         }
 
         $message = \sprintf(
             'Replacement reference %s names group %d, but %s has %s: %s substitutes an empty string.',
-            $reference['raw'],
+            $raw,
             $group,
             RedosFinding::displayPattern($pattern),
             match ($count) {
@@ -111,8 +130,8 @@ final class ReplacementReferences
         );
 
         // "$10" is group 10: group 1 followed by a "0" is written "${1}0".
-        if ($group >= 10 && intdiv($group, 10) <= $count && !str_starts_with($reference['raw'], '${')) {
-            return [$message, \sprintf('Two digits are read after "%1$s": write ${%2$d}%3$d for group %2$d followed by "%3$d".', $reference['raw'][0], intdiv($group, 10), $group % 10)];
+        if ($group >= 10 && intdiv($group, 10) <= $count && !str_starts_with($raw, '${')) {
+            return [$message, \sprintf('Two digits are read after "%1$s": write ${%2$d}%3$d for group %2$d followed by "%3$d".', $raw[0], intdiv($group, 10), $group % 10)];
         }
 
         return [$message, null];
@@ -146,7 +165,7 @@ final class ReplacementReferences
                 }
 
                 if ('$' === $char && 1 === LibraryPcre::match('/\G\$(?:\{([_A-Za-z\x80-\xFF][_A-Za-z0-9\x80-\xFF]*)\}|([_A-Za-z\x80-\xFF][_A-Za-z0-9\x80-\xFF]*))/', $replacement, $match, 0, $offset)) {
-                    $references[] = ['raw' => $match[0], 'group' => null, 'name' => ($match[1] ?? '').($match[2] ?? '')];
+                    $references[] = ['raw' => $match[0], 'group' => 0, 'name' => ($match[1] ?? '').($match[2] ?? '')];
                 }
             }
 

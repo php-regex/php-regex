@@ -51,9 +51,8 @@ final class ReplacementReferencesTest extends TestCase
         yield 'a name in braces' => ['pattern' => '/(?<year>\d+)/', 'subject' => '2026', 'replacement' => '[${year}]', 'result' => '[${year}]', 'expected' => [
             ['Replacement text ${year} is not a group reference: preg_replace() reads group numbers only and leaves it in the result as written.', 'Write ${1}, the number of the group "year".'],
         ]];
-        yield 'a name in braces no group has' => ['pattern' => '/(\d+)/', 'subject' => '2026', 'replacement' => '[${year}]', 'result' => '[${year}]', 'expected' => [
-            ['Replacement text ${year} is not a group reference: preg_replace() reads group numbers only and leaves it in the result as written.', '/(\d+)/ has no group named "year" either; refer to a group by its number, as in ${1}.'],
-        ]];
+        yield 'a name in braces no group has' => ['pattern' => '/^DB_HOST=.*$/m', 'subject' => 'DB_HOST=a', 'replacement' => 'DB_HOST=${DB_HOST}', 'result' => 'DB_HOST=${DB_HOST}', 'expected' => []];
+        yield 'a name in braces, the group under another name' => ['pattern' => '/(?<year>\d+)/', 'subject' => '2026', 'replacement' => '[${Year}]', 'result' => '[${Year}]', 'expected' => []];
         yield 'a name after a dollar' => ['pattern' => '/(?<year>\d+)-(?<month>\d+)/', 'subject' => '2026-12', 'replacement' => '$month/$year', 'result' => '$month/$year', 'expected' => [
             ['Replacement text $month is not a group reference: preg_replace() reads group numbers only and leaves it in the result as written.', 'Write ${2}, the number of the group "month".'],
             ['Replacement text $year is not a group reference: preg_replace() reads group numbers only and leaves it in the result as written.', 'Write ${1}, the number of the group "year".'],
@@ -74,12 +73,13 @@ final class ReplacementReferencesTest extends TestCase
     {
         $this->assertSame($result, preg_replace($pattern, $replacement, $subject));
 
-        $this->assertSame($expected, ReplacementReferences::mistakes($replacement, [[$pattern, self::numbering($pattern)]], false, 'preg_replace()'));
+        $this->assertSame($expected, self::flat(ReplacementReferences::mistakes($replacement, [[$pattern, self::numbering($pattern)]], false, 'preg_replace()')));
     }
 
     /**
      * One replacement meets every pattern; one that varies with the
-     * pattern is wrong only where no pattern defines its group.
+     * pattern is wrong only where no pattern defines its group. Each
+     * reference comes with what is wrong of it for each pattern.
      */
     #[Test]
     public function test_a_replacement_that_varies_with_the_pattern_is_wrong_for_all_of_them_or_not_at_all(): void
@@ -89,10 +89,46 @@ final class ReplacementReferencesTest extends TestCase
 
         $this->assertSame(
             ['Replacement reference $2 names group 2, but /(a)/ has 1 capturing group: preg_replace() substitutes an empty string.'],
-            array_column(ReplacementReferences::mistakes('$2', [$one, $two], false, 'preg_replace()'), 0),
+            array_column(self::flat(ReplacementReferences::mistakes('$2', [$one, $two], false, 'preg_replace()')), 0),
         );
         $this->assertSame([], ReplacementReferences::mistakes('$2', [$one, $two], true, 'preg_replace()'));
-        $this->assertCount(2, ReplacementReferences::mistakes('$3', [$one, $two], true, 'preg_replace()'));
+        $mistakes = ReplacementReferences::mistakes('$3$3', [$one, $two], true, 'preg_replace()');
+        $this->assertSame(['$3'], array_keys($mistakes));
+        $this->assertCount(2, $mistakes['$3']);
+    }
+
+    /**
+     * PHP leaves a name in the result whatever the pattern: that one of
+     * them names no group so does not make it right for the others. The
+     * number to write is told when it is the same for all that have it.
+     */
+    #[Test]
+    #[DataProvider('provideNamesOfSomePatterns')]
+    public function test_a_name_is_wrong_as_soon_as_one_pattern_names_a_group_so(string $other, ?string $hint): void
+    {
+        foreach (['/(?<y>ab)/', $other] as $pattern) {
+            $this->assertSame('${y}', preg_replace($pattern, '${y}', 'ab'));
+        }
+
+        $patterns = [[$other, self::numbering($other)], ['/(?<y>a)/', self::numbering('/(?<y>a)/')]];
+        foreach ([false, true] as $together) {
+            foreach (['${y}', '$y'] as $reference) {
+                $this->assertSame(
+                    [$reference => [['Replacement text '.$reference.' is not a group reference: preg_replace() reads group numbers only and leaves it in the result as written.', $hint]]],
+                    ReplacementReferences::mistakes($reference, $patterns, $together, 'preg_replace()'),
+                );
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{other: string, hint: string|null}>
+     */
+    public static function provideNamesOfSomePatterns(): iterable
+    {
+        yield 'the other names none' => ['other' => '/(a)(b)/', 'hint' => 'Write ${1}, the number of the group "y".'];
+        yield 'the other gives the name the same number' => ['other' => '/(?<y>a)(b)/', 'hint' => 'Write ${1}, the number of the group "y".'];
+        yield 'the other gives the name another number' => ['other' => '/(a)(?<y>b)/', 'hint' => null];
     }
 
     /**
@@ -115,6 +151,16 @@ final class ReplacementReferencesTest extends TestCase
 
         $this->assertSame([], ReplacementReferences::mistakes('$2', [[$pattern, null]], false, 'preg_replace()'));
         $this->assertSame([], ReplacementReferences::mistakes('$2', [[$pattern, null], ['/a/', self::numbering('/a/')]], true, 'preg_replace()'));
+    }
+
+    /**
+     * @param array<string, non-empty-list<array{string, string|null}>> $mistakes
+     *
+     * @return list<array{string, string|null}>
+     */
+    private static function flat(array $mistakes): array
+    {
+        return array_merge(...array_values($mistakes));
     }
 
     /**

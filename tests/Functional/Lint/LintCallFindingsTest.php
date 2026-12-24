@@ -184,6 +184,37 @@ final class LintCallFindingsTest extends TestCase
     }
 
     /**
+     * PHP leaves "${y}" in the result whichever pattern runs, and the group
+     * is named by one of them alone, the one with fewer groups. A name no
+     * pattern gives a group is the text it looks like.
+     */
+    #[Test]
+    public function test_a_name_one_of_several_patterns_gives_a_group_is_reported_once(): void
+    {
+        foreach (['/(?<y>ab)/', '/(a)(b)/'] as $pattern) {
+            $this->assertSame('${y}', self::replaced($pattern, '${y}', 'ab'));
+        }
+
+        $this->assertSame('HOST=${HOST}', preg_replace('/^HOST=.*$/m', 'HOST=${HOST}', 'HOST=a'));
+
+        $this->enterProject(['src/a.php' => "<?php\n\nfunction f(\$c, \$t) {\n    \$t = preg_replace(\$c ? '/(?<y>a)/' : '/(a)(b)/', '\${y}', \$t);\n    \$t = preg_replace(\$c ? '/(a)(b)/' : '/(?<y>a)/', '\$y', \$t);\n    return preg_replace('/^HOST=.*\$/m', 'HOST=\${HOST}', \$t);\n}\n"]);
+
+        [, $stdout] = $this->runRegex(['lint', 'src', '--jobs=1', '--format=json']);
+
+        $found = [];
+        foreach (JsonContract::asArray(JsonContract::decodeDocument($stdout)['results'] ?? null) as $result) {
+            foreach (JsonContract::asArray(JsonContract::asArray($result)['issues']) as $issue) {
+                $issue = JsonContract::asArray($issue);
+                $found[] = [$issue['line'], $issue['message'], $issue['hint']];
+            }
+        }
+        $this->assertSame([
+            [4, 'Replacement text ${y} is not a group reference: preg_replace() reads group numbers only and leaves it in the result as written.', 'Write ${1}, the number of the group "y".'],
+            [5, 'Replacement text $y is not a group reference: preg_replace() reads group numbers only and leaves it in the result as written.', 'Write ${1}, the number of the group "y".'],
+        ], $found);
+    }
+
+    /**
      * A file given twice is read twice, and its finding is one; the counts
      * of the run are those of its patterns.
      */
@@ -197,6 +228,14 @@ final class LintCallFindingsTest extends TestCase
 
         [, $stdout, $stderr] = $this->runRegex(['lint', 'src', '--jobs=1']);
         $this->assertStringContainsString('1 pattern', $stdout.$stderr);
+    }
+
+    /**
+     * What PHP makes of a replacement; the mistake is meant.
+     */
+    private static function replaced(string $pattern, string $replacement, string $subject): ?string
+    {
+        return preg_replace($pattern, $replacement, $subject);
     }
 
     /**

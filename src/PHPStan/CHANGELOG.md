@@ -6,10 +6,12 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
- * `regex.replacement.undefinedGroup` also reports `$name` where a group of
-   the pattern has this name: `preg_replace('/(?<year>\d+)/', '$year', $s)`
-   leaves the text `$year`. Only `${year}` was reported. A `$` before any
-   other word is text.
+ * `regex.replacement.undefinedGroup` reports a name where a group of the
+   pattern has it, written `${name}` or `$name`:
+   `preg_replace('/(?<year>\d+)/', '$year', $s)` leaves the text `$year`,
+   and was not reported. Any other name is text:
+   `preg_replace('/^HOST=.*/m', 'HOST=${HOST}', $s)`, whose pattern names no
+   group, was reported and is not any more.
  * `regex.lint.redos.search` is reported at `preg_match()` given an offset
    whose type may hold anything but `0` or a negative integer, or one a
    spread may hold, where the search from that offset

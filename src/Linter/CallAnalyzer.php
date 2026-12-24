@@ -70,28 +70,24 @@ final class CallAnalyzer
     }
 
     /**
-     * The references of a replacement to a group none of its patterns has,
-     * told against the one with the most groups: which pattern a run reads
-     * is not known, and any that cannot be read may have the group.
+     * The references of a replacement to a group none of its patterns has:
+     * which pattern a run reads is not known, and one that cannot be read
+     * may have the group. Each is told once, against the pattern with the
+     * most groups, the one the reference comes closest to.
      *
      * @return list<LintIssue>
      */
     private function undefinedGroups(PatternOccurrence $call, CallFact $fact): array
     {
-        $most = null;
+        $patterns = [];
         foreach ($fact->patterns as $pattern) {
-            if (!$this->regex->validate($pattern)->isValid) {
-                return [];
-            }
-
-            $numbering = (new GroupNumberingCollector())->collect($this->regex->parse($pattern));
-            if (null === $most || $numbering->maxGroupNumber > $most[1]->maxGroupNumber) {
-                $most = [$pattern, $numbering];
-            }
+            $patterns[] = [$pattern, $this->regex->validate($pattern)->isValid ? (new GroupNumberingCollector())->collect($this->regex->parse($pattern)) : null];
         }
 
+        usort($patterns, static fn (array $one, array $other): int => ($other[1]?->maxGroupNumber ?? 0) <=> ($one[1]?->maxGroupNumber ?? 0));
+
         $issues = [];
-        foreach (null === $most ? [] : ReplacementReferences::mistakes($fact->replacement, [$most], false, $call->source) as [$message, $hint]) {
+        foreach (ReplacementReferences::mistakes($fact->replacement, $patterns, true, $call->source) as [[$message, $hint]]) {
             $issues[] = LintIssue::at($call, LintSeverity::Warning, $message, RuleCatalog::REPLACEMENT_UNDEFINED_GROUP, hint: $hint);
         }
 

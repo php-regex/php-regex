@@ -1,5 +1,5 @@
 ---
-description: "$10 in a preg_replace() replacement is group 10, and ${name} is plain text: the rule reports a reference to a group the pattern does not have."
+description: "$10 in a preg_replace() replacement is group 10, and ${name} is plain text: the rule reports a missing group, and one given by its name."
 head_title: "Undefined group in a preg_replace() replacement"
 parent: /reference/rules/
 rule_category: "Calls"
@@ -12,7 +12,7 @@ rule_ids:
 **Identifier:** `regex.lint.replacement.undefinedGroup`
 
 **When it triggers:** On the replacement of `preg_replace()` or `preg_filter()` when it refers to
-a group its pattern does not have, or writes the name of a group.
+a group its pattern does not have, or writes the name of one of its groups.
 
 PHP reads a reference as `$n`, `${n}` or `\n`, with one or two digits. `$10` is group 10, never
 group 1 followed by a `0`. A group that does not exist gives the empty string, with no warning.
@@ -45,7 +45,8 @@ Nothing is reported when:
 - the pattern or the replacement is not known whole, or reads a constant the project may define
   first, as `defined('DATE_RE') || define('DATE_RE', '/(\d+)/')`;
 - the code chooses between several patterns and one of them has the group;
-- `$name` is written bare and no group of the pattern has this name.
+- no group of the pattern has the name written after the `$`: `'DB_HOST=${DB_HOST}'` is a text
+  PHP keeps as it is.
 
 The rule also reads the replacement of `Preg::replace()` and `Regex::replace()` of composer/pcre,
 `Strings::replace()` of nette/utils, `Regex::replace()` of spatie/regex and Laravel's

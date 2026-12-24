@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\Test;
 /**
  * A constant replacement of preg_replace() or preg_filter() that refers to
  * a group the pattern does not have: PHP substitutes the empty string, or
- * for "${name}" nothing at all. Read after PHP's string escapes ("\1" in
+ * for the name of a group nothing at all. Read after PHP's string escapes ("\1" in
  * double quotes is chr(1), no reference), with "\\" and "\$" escaping the
  * character after them; every member of a constant union; array patterns
  * paired with array replacements by index, a string replacement applying to
@@ -85,7 +85,6 @@ final class RegexPatternRuleReplacementGroupTest extends RuleTestCase
             20 => '$2',
             21 => '$10',
             22 => '${name}',
-            23 => '${name}',
             24 => '\2',
             25 => '\2',
             26 => '$2',
@@ -145,8 +144,10 @@ final class RegexPatternRuleReplacementGroupTest extends RuleTestCase
     #[Test]
     public function test_only_the_undefined_references_are_reported(): void
     {
-        // Lines 38 to 48 refer to defined groups, or hold no reference.
-        $this->assertSame([...range(20, 33), 53], array_keys($this->errorsByLine()));
+        // Line 23 writes "${name}" where no group has this name, a text PHP
+        // keeps; lines 38 to 48 refer to defined groups, or hold no reference.
+        $this->assertSame('[${name}]', \call_user_func('preg_replace', '/(a)/', '[${name}]', 'a'));
+        $this->assertSame([20, 21, 22, ...range(24, 33), 53], array_keys($this->errorsByLine()));
     }
 
     /**

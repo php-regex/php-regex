@@ -485,8 +485,10 @@ final class RegexPatternRule implements Rule
             $together = \count($patterns) > 1 && \count($replacements) > 1;
             $numberings = array_map(fn (string $pattern): array => [$pattern, $this->groupNumbering($pattern)], $patterns);
             foreach ($replacements as $replacement) {
-                foreach (ReplacementReferences::mistakes($replacement, $numberings, $together, $functionName.'()') as [$message, $tip]) {
-                    $errors[$message] ??= ErrorFactory::replacementGroup($message, $tip, $lineNumber);
+                foreach (ReplacementReferences::mistakes($replacement, $numberings, $together, $functionName.'()') as $mistakes) {
+                    foreach ($mistakes as [$message, $tip]) {
+                        $errors[$message] ??= ErrorFactory::replacementGroup($message, $tip, $lineNumber);
+                    }
                 }
             }
         }

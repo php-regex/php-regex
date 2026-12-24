@@ -601,7 +601,7 @@ custom wiring, reads them in any case.
 |---|---|
 | `regex.invalidForTarget` | a pattern the target refuses and the running PHP compiles |
 | `regexp.pattern` | a pattern passed to a parameter marked `#[RegexPattern]` or `#[Language('RegExp')]` that the running PHP refuses; PHPStan core's identifier, which it gives such a pattern in a `preg_*()` call |
-| `regex.replacement.undefinedGroup` | a constant replacement of `preg_replace()` or `preg_filter()` that refers to a group the pattern does not have, or names one (`${name}`, or `$name` for a group of the pattern, which PHP never substitutes); when the pattern and the replacement both vary, only a reference no possible pattern defines; always on |
+| `regex.replacement.undefinedGroup` | a constant replacement of `preg_replace()` or `preg_filter()` that refers to a group the pattern does not have, or writes the name of one of its groups (`${name}` or `$name`, which PHP never substitutes); when the pattern and the replacement both vary, only a reference no possible pattern defines; always on |
 | `regex.lint.redos` | a pattern at or above the ReDoS threshold; the severity is in the tip |
 | `regex.lint.redos.search` | a pattern whose one attempt is proven linear and whose unanchored search is quadratic in PCRE2's interpreter, at the ReDoS threshold `medium` or below |
 | `regex.optimization` | a pattern with a shorter equivalent |
