@@ -366,6 +366,17 @@ final class ItemAutomaton
     }
 
     /**
+     * From which byte to which the pattern writes the one character the item
+     * reads, its quantifier left out.
+     *
+     * @return array{int, int}|null
+     */
+    public function placeOf(int $item): ?array
+    {
+        return $this->pnfa->places[$this->states[$item]] ?? null;
+    }
+
+    /**
      * Whether a final item succeeds whatever comes next: once in the items,
      * every continuation is accepted.
      */

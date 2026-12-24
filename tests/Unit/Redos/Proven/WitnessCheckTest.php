@@ -132,6 +132,52 @@ final class WitnessCheckTest extends TestCase
     }
 
     /**
+     * An item a quantifier repeats is got to once a round. Told where the
+     * item ends, the engine is asked with the group in the quantifier's
+     * reach, in a group of its own with the item after it: "a+" is asked
+     * as "(?:<group>(?:a))+", and the attempt that read one "a" of the run
+     * gets to the item again. Before the quantifier alone, the group is
+     * read once, where the run starts.
+     *
+     * @param list<int> $rest
+     */
+    #[Test]
+    #[DataProvider('provideArrivalsAtARound')]
+    public function test_arrives_at_each_round_of_the_quantifier_on_the_item(string $pattern, string $head, array $rest, int $offset, int $item, int $end, string $asked, bool $arrives, bool $before): void
+    {
+        $subject = $head.implode('', array_map(\chr(...), $rest));
+        $group = '(?(?='.implode('', array_map(static fn (int $character): string => \sprintf('\x{%x}', $character), $rest)).'\z)(*MARK:arrived)(*ACCEPT))';
+        $asked = '/(*NO_JIT)(*NO_START_OPT)'.str_replace('<group>', $group, $asked).'/A';
+        preg_match($asked, $subject, $matches, \PREG_OFFSET_CAPTURE, $offset);
+        $this->assertSame(\PREG_NO_ERROR, preg_last_error(), \sprintf('Oracle: %s runs on %s.', $asked, json_encode($subject)));
+        $this->assertSame($arrives ? ['arrived', \strlen($head)] : [null, null], [$matches['MARK'] ?? null, isset($matches['MARK']) ? $matches[0][1] + \strlen($matches[0][0]) : null], \sprintf('Oracle: the mark %s leaves, and where its match ends.', $asked));
+
+        $check = new WitnessCheck($pattern);
+        $this->assertSame($arrives, $check->arrives($head, $rest, $offset, $item, false, false, $end), $pattern);
+        $this->assertSame($before, $check->arrives($head, $rest, $offset, $item, false, false), $pattern.', the group before the quantifier');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, head: string, rest: list<int>, offset: int, item: int, end: int, asked: string, arrives: bool, before: bool}>
+     */
+    public static function provideArrivalsAtARound(): iterable
+    {
+        yield 'the first round of a run' => ['pattern' => '/^(?=a)a+a+x/', 'head' => '', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 6, 'end' => 7, 'asked' => '^(?=a)(?:<group>(?:a))+a+x', 'arrives' => true, 'before' => true];
+        yield 'the second round of a run' => ['pattern' => '/^(?=a)a+a+x/', 'head' => 'a', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 6, 'end' => 7, 'asked' => '^(?=a)(?:<group>(?:a))+a+x', 'arrives' => true, 'before' => false];
+        yield 'a round past the ones the quantifier asks for' => ['pattern' => '/^(?=a)a{2,}a+x/', 'head' => 'aaa', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 6, 'end' => 7, 'asked' => '^(?=a)(?:<group>(?:a)){2,}a+x', 'arrives' => true, 'before' => false];
+        yield 'a round of a lazy run' => ['pattern' => '/^(?=a)a+?a+x/', 'head' => 'aa', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 6, 'end' => 7, 'asked' => '^(?=a)(?:<group>(?:a))+?a+x', 'arrives' => true, 'before' => false];
+        yield 'a round of a class' => ['pattern' => '/^(?=a)[^b]+a+x/', 'head' => 'aa', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 6, 'end' => 10, 'asked' => '^(?=a)(?:<group>(?:[^b]))+a+x', 'arrives' => true, 'before' => false];
+        yield 'no round, the lookahead failing' => ['pattern' => '/^(?:(?=b)a+a+x|a*)/', 'head' => 'a', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 9, 'end' => 10, 'asked' => '^(?:(?=b)(?:<group>(?:a))+a+x|a*)', 'arrives' => false, 'before' => false];
+        yield 'no round, the quantifier stopping short' => ['pattern' => '/^(?=a)a{1,2}x/', 'head' => 'aa', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 6, 'end' => 7, 'asked' => '^(?=a)(?:<group>(?:a)){1,2}x', 'arrives' => false, 'before' => false];
+        // A quantifier after a quote repeats its last character.
+        yield 'a round of a quoted character' => ['pattern' => '/^(?=a)\Qa\E+a+x/', 'head' => 'aa', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 8, 'end' => 9, 'asked' => '^(?=a)\Q\E(?:<group>\Qa\E)+a+x', 'arrives' => true, 'before' => false];
+        yield 'a round of the last character of a quote' => ['pattern' => '/^(?=a)\Qa.\E+\.+x/', 'head' => 'a..', 'rest' => [0x2E, 0x2E, 0x21], 'offset' => 0, 'item' => 9, 'end' => 10, 'asked' => '^(?=a)\Qa\E(?:<group>\Q.\E)+\.+x', 'arrives' => true, 'before' => false];
+        yield 'the first character of a quote in a loop' => ['pattern' => '/^(?=a)(?:\Qa.\E)+x/', 'head' => 'a.', 'rest' => [0x61, 0x2E, 0x21], 'offset' => 0, 'item' => 11, 'end' => 12, 'asked' => '^(?=a)(?:\Q\E(?:<group>\Qa\E)\Q.\E)+x', 'arrives' => true, 'before' => true];
+        yield 'a character of a quote left open' => ['pattern' => '/^(?=a)\Qa./', 'head' => 'a', 'rest' => [0x2E, 0x21], 'offset' => 0, 'item' => 9, 'end' => 10, 'asked' => '^(?=a)\Qa\E(?:<group>\Q.\E)', 'arrives' => true, 'before' => true];
+        yield 'a round of a run after a quote' => ['pattern' => '/^(?=\Qa\E)a+a+x/', 'head' => 'aa', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 10, 'end' => 11, 'asked' => '^(?=\Qa\E)(?:<group>(?:a))+a+x', 'arrives' => true, 'before' => false];
+    }
+
+    /**
      * The retry after an empty match refuses an empty match where it
      * starts: where the head ends there, the group reads the rest before
      * it ends the match, and the retry itself is asked. With the mark, it

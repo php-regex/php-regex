@@ -241,6 +241,12 @@ final class WitnessCheck
      * the group between two quotes: "\Qab\E" is asked as "\Qa\E", the
      * group, then "\Qb\E".
      *
+     * An item a quantifier repeats is got to at each of its rounds. Told
+     * where the item ends, the pattern is asked with the group and the item
+     * in a group the quantifier repeats: "a+" as "(?:", the group, then
+     * "(?:a))+". Otherwise the group stands before the quantifier, and only
+     * the first round is an arrival.
+     *
      * The retry after an empty match is asked as that retry, which refuses
      * an empty match where it starts. Where the head ends at that start,
      * the group reads the rest before it ends the match, at the end of the
@@ -250,8 +256,10 @@ final class WitnessCheck
      *
      * @param list<int> $rest    the characters after the head
      * @param bool      $retried whether the attempt is the retry after an empty match
+     * @param int|null  $end     where the pattern writes the end of the item, when each round of
+     *                           its quantifier is an arrival
      */
-    public function arrives(string $head, array $rest, int $offset, int $item, bool $unicode, bool $retried): ?bool
+    public function arrives(string $head, array $rest, int $offset, int $item, bool $unicode, bool $retried, ?int $end = null): ?bool
     {
         $pinned = $retried ? $this->retried : $this->pinned;
         $parts = null === $pinned || str_contains($pinned, ':'.self::ARRIVED.')') ? null : NoJit::split($pinned);
@@ -284,11 +292,19 @@ final class WitnessCheck
         // opens it again. The engine says where a quote runs, whatever
         // "\Q" stands in a comment or after a backslash of its own: it
         // refuses a verb it does not know anywhere else.
-        if (str_contains($body, '\Q') && null === $this->engine->compile($open.substr_replace($body, self::UNKNOWN_VERB, $at, 0).$close.$flags)) {
+        $quoted = str_contains($body, '\Q') && null === $this->engine->compile($open.substr_replace($body, self::UNKNOWN_VERB, $at, 0).$close.$flags);
+        $length = 0;
+        if (null !== $end) {
+            $length = $end - $item;
+            $written = substr($body, $at, $length);
+            $group = '(?:'.$group.($quoted ? '\Q'.$written.'\E' : '(?:'.$written.')').')';
+        }
+
+        if ($quoted) {
             $group = '\E'.$group.'\Q';
         }
 
-        $probed = $open.substr_replace($body, $group, $at, 0).$close.$flags;
+        $probed = $open.substr_replace($body, $group, $at, $length).$close.$flags;
         $subject = $head.Utf8::encode($rest, $unicode);
         $match = $this->run($probed, $subject, $offset, \PREG_OFFSET_CAPTURE);
         $error = $match?->pcreError;
