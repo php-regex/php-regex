@@ -199,10 +199,9 @@ final class AmbiguityFinder
     private array $usable = [];
 
     /**
-     * @var array<int, array<int, \Generator<int, array{int, list<string>, bool, bool, bool, int, int|null}>>>
-     *                                                                                                         the links of each pair of components links() met, at the first
+     * @var array<int, string> the classes the items of each cyclic component read
      */
-    private array $furtherLinks = [];
+    private array $alphabets = [];
 
     /**
      * What checkWays() read, to count again sharper (sharpen()): the paths
@@ -3037,7 +3036,6 @@ final class AmbiguityFinder
                 $costly[$from][$to] = $link[0];
                 $degree = ($from === $to ? $this->loopsAtMost($to) : 2) + $this->longestChain($to, $links, $longest);
                 $witnessed = 0;
-                $further = $this->furtherLinks[$from][$to];
                 for ($tried = 1; null !== $link; $tried++) {
                     [$state, $labels, $crosses, $real, $lookaround, $end, $outer] = $link;
                     $inexact = $crosses || !$real;
@@ -3085,8 +3083,7 @@ final class AmbiguityFinder
                         break;
                     }
 
-                    $further->next();
-                    $link = $further->current();
+                    $link = $this->linkBetween($from, $to, [$state, $end]);
                 }
 
                 if ($witnessed < $degree && (null === $unwitnessed || $degree > $unwitnessed[0])) {
@@ -3177,7 +3174,6 @@ final class AmbiguityFinder
             return [];
         }
 
-        $alphabets = [];
         $jumping = [];
         foreach ($this->cyclic as $index => $members) {
             $alphabet = $this->automaton->masks[$members[0]];
@@ -3185,11 +3181,11 @@ final class AmbiguityFinder
                 $alphabet |= $this->automaton->masks[$member];
             }
 
-            $alphabets[$index] = $alphabet;
+            $this->alphabets[$index] = $alphabet;
             $jumping[$index] = $this->jumpsToTheEnd($members);
         }
 
-        $reachable = $this->componentReachability($alphabets);
+        $reachable = $this->componentReachability($this->alphabets);
 
         $links = [];
         for ($from = 0; $from < $count; $from++) {
@@ -3210,16 +3206,9 @@ final class AmbiguityFinder
                     continue;
                 }
 
-                $common = $alphabets[$from] & $alphabets[$to];
-                if (ItemAutomaton::isEmpty($common)) {
-                    continue;
-                }
-
-                $between = $this->linksBetween($this->cyclic[$from], $this->cyclic[$to], $common);
-                $link = $between->current();
+                $link = $this->linkBetween($from, $to);
                 if (null !== $link) {
                     $links[$from][$to] = $link;
-                    $this->furtherLinks[$from][$to] = $between;
                 }
             }
         }
@@ -3452,21 +3441,28 @@ final class AmbiguityFinder
     }
 
     /**
-     * Each state of the first component with a loop on a word, a path on the
+     * A state of the first component with a loop on a word, a path on the
      * same word to a state of the second one, and a loop there on it: the
      * state, the labels of the word, whether a path reads inside an
      * over-approximated atomic body, whether the loops are the pattern's,
      * whether a path crosses a lookaround, the state of the second, and the
-     * outermost loop the first state's path goes back into. Every item on
-     * the way reads a class both loops read.
+     * outermost loop the first state's path goes back into; null when there
+     * is none. Every item on the way reads a class both loops read.
      *
-     * @param list<int> $from
-     * @param list<int> $to
+     * @param array{int, int}|null $after the two states of the link found before; the first link when
+     *                                    null
      *
-     * @return \Generator<int, array{int, list<string>, bool, bool, bool, int, int|null}>
+     * @return array{int, list<string>, bool, bool, bool, int, int|null}|null
      */
-    private function linksBetween(array $from, array $to, string $common): \Generator
+    private function linkBetween(int $first, int $second, ?array $after = null): ?array
     {
+        $common = $this->alphabets[$first] & $this->alphabets[$second];
+        if (ItemAutomaton::isEmpty($common)) {
+            return null;
+        }
+
+        $from = $this->cyclic[$first];
+        $to = $this->cyclic[$second];
         $automaton = $this->automaton;
         $size = $this->size;
         $usable = static fn (int $item): bool => !$automaton->isFinal($item) && !ItemAutomaton::isEmpty($automaton->masks[$item] & $common);
@@ -3503,7 +3499,7 @@ final class AmbiguityFinder
         }
 
         if (!$reached) {
-            return;
+            return null;
         }
 
         // Every item reading a shared class may lie between.
@@ -3533,6 +3529,12 @@ final class AmbiguityFinder
         $inFrom = array_fill_keys($starts, true);
         foreach ($starts as $start) {
             foreach ($targets as $end => $_) {
+                if (null !== $after) {
+                    $after = $after === [$start, $end] ? null : $after;
+
+                    continue;
+                }
+
                 if ($start === $end) {
                     continue;
                 }
@@ -3584,9 +3586,7 @@ final class AmbiguityFinder
                                 $back = $automaton->outerLoops[$x][$xIndex] ?? $outer;
                                 $outermost = null === $outer || null === $back ? $back : min($outer, $back);
                                 if ($next === $target) {
-                                    yield [$start, $this->labels($parents, $target), $crossing, $loop, $looking, $end, $outermost];
-
-                                    continue 5;
+                                    return [$start, $this->labels($parents, $target), $crossing, $loop, $looking, $end, $outermost];
                                 }
 
                                 $queue[] = [$x2, $y2, $z2, $crossing, $loop, $looking, $outermost];
@@ -3596,6 +3596,8 @@ final class AmbiguityFinder
                 }
             }
         }
+
+        return null;
     }
 
     /**

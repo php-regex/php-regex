@@ -219,6 +219,41 @@ final class RedosResourceBoundsTest extends TestCase
     }
 
     /**
+     * What the search for a pair of loops that read one text holds is given
+     * back once the pair is found.
+     */
+    #[Test]
+    #[DataProvider('provideManyLoops')]
+    public function test_loops_that_read_one_text_stay_within_the_memory_bound(string $pattern): void
+    {
+        $this->requiresPhp('8.2', 'The peak memory of an analysis', 'has no memory_reset_peak_usage()');
+
+        // The engine compiles it: preg_match on '' returns 0.
+        $this->assertSame(0, preg_match($pattern, ''));
+
+        $result = self::runIsolated(<<<'PHP_WRAP'
+            $analyzer = new \PHPRegex\Redos\RedosAnalyzer();
+            memory_reset_peak_usage();
+            $before = memory_get_peak_usage();
+            $analysis = $analyzer->analyze($pattern);
+            $result = ['proof' => $analysis->proof->value, 'memory' => memory_get_peak_usage() - $before];
+            PHP_WRAP, $pattern, 30.0);
+
+        $memory = $result['memory'] ?? null;
+        $this->assertIsInt($memory, 'the analysis did not end within 30 s');
+        $this->assertLessThan(self::MEMORY_BOUND_BYTES, $memory, \sprintf('peak memory grew by %.1f MB', $memory / 1048576));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideManyLoops(): iterable
+    {
+        yield 'twenty loops before two references' => ['pattern' => '/^([a-h])([a-d])'.str_repeat('\w+[a-z]*', 10).'\1\2/'];
+        yield 'sixty loops in a row' => ['pattern' => '/^'.str_repeat('[a-z]+=?', 60).'!/'];
+    }
+
+    /**
      * Runs the snippet in a fresh PHP process with $pattern defined, and
      * returns the $result array it builds; an empty array when the process
      * was killed at the deadline or printed nothing usable.
