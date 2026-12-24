@@ -179,36 +179,40 @@ final class PsalmInternalsTest extends TestCase
      * from 7.7 on types the callback of preg_replace_callback() itself,
      * with a provider it registers before any plugin: the plugin's is
      * moved ahead of it. Psalm's own still answers the calls the plugin
-     * leaves to it.
+     * leaves to it. Every provider shares its handlers up to 7.49; from 7.50
+     * on each has its own, and the codebase's is the one Psalm asks.
      */
     #[Test]
     public function test_psalm_internals_ask_the_plugin_first_for_the_callback_parameters(): void
     {
         $handlers = new \ReflectionProperty(FunctionParamsProvider::class, 'handlers');
-        $kept = $handlers->getValue();
+        $provider = PsalmTypes::codebase()->functions->params_provider;
+        $kept = $handlers->getValue($provider);
 
         try {
-            $provider = new FunctionParamsProvider();
-            $psalm = \count(self::handlersOf($handlers));
+            // Psalm's alone: another run may have left the plugin's in the
+            // handlers the providers share.
+            $handlers->setValue($provider, $handlers->getValue(new FunctionParamsProvider()));
+            $psalm = \count(self::handlersOf($handlers, $provider));
             $provider->registerClass(CallbackParameters::class);
 
             $this->assertTrue(PsalmInternals::askFirst('preg_replace_callback', CallbackParameters::class));
-            $askedFor = array_map(static fn (\Closure $handler): ?string => (new \ReflectionFunction($handler))->getClosureScopeClass()?->getName(), self::handlersOf($handlers));
+            $askedFor = array_map(static fn (\Closure $handler): ?string => (new \ReflectionFunction($handler))->getClosureScopeClass()?->getName(), self::handlersOf($handlers, $provider));
             $this->assertSame(CallbackParameters::class, $askedFor[0] ?? null);
             $this->assertCount($psalm + 1, $askedFor);
             $this->assertSame($psalm > 0, PsalmInternals::typesPregReplaceCallback());
             $this->assertFalse(PsalmInternals::askFirst('regex_no_such_function', CallbackParameters::class));
         } finally {
-            $handlers->setValue(null, $kept);
+            $handlers->setValue($provider, $kept);
         }
     }
 
     /**
      * @return list<\Closure>
      */
-    private static function handlersOf(\ReflectionProperty $handlers): array
+    private static function handlersOf(\ReflectionProperty $handlers, FunctionParamsProvider $provider): array
     {
-        $all = $handlers->getValue();
+        $all = $handlers->getValue($provider);
         self::assertIsArray($all);
         $of = $all['preg_replace_callback'] ?? [];
         self::assertIsArray($of);
