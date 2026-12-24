@@ -58,7 +58,34 @@ final class PlainCommitments
      */
     private const MAX_QUESTIONS = 40;
 
+    /**
+     * What a commitment read plain may do, and what to write.
+     */
+    private const GIVES_BACK = 'this may give characters back to what follows. Write what follows so that it starts with none of them.';
+
+    private const TAKES_A_LATER_ALTERNATIVE = 'this may go on to a later alternative. Write alternatives of which one at most matches from any place, as "a" for "a|ab".';
+
+    private const SPLITS_A_LINE_BREAK = 'this may take a "\r" alone and leave its "\n" to what follows. Write what follows so that it does not start with "\n".';
+
+    private const GOES_PAST_ITS_LEAST = 'its lazy repeat may go on past its least. Write the least alone, as "a" for "a+?".';
+
+    private const GOES_PAST_ITS_STOP = 'its lazy repeat may go on past what stops it. Write a repeat that leaves out what stops it, as "[^,\n]*," for ".*?,".';
+
+    private const STOPS_EARLIER = 'this may stop earlier, where what follows reads the text before it.';
+
+    private const FINDS_ANOTHER_MATCH = 'this may find another match.';
+
     private int $questions = 0;
+
+    /**
+     * The commitment the walk stands in, the innermost one.
+     */
+    private ?NodeInterface $commitment = null;
+
+    /**
+     * @var array{NodeInterface|null, string}|null
+     */
+    private ?array $change = null;
 
     /**
      * @var list<GroupNode> the groups that set options around the node read
@@ -76,23 +103,28 @@ final class PlainCommitments
     }
 
     /**
-     * No means that no proof was found. What $inert names is not read
-     * again.
+     * Null where the pattern finds the same matches plain, or a commitment
+     * no proof was found for, null where none is to blame, and what it may
+     * do plain. What $inert names is not read again.
+     *
+     * @return array{NodeInterface|null, string}|null
      */
-    public static function matchAlike(RegexNode $regex, InertCommitments $inert): bool
+    public static function change(RegexNode $regex, InertCommitments $inert): ?array
     {
         // A start option, such as "(*ANYCRLF)", an option set for what
         // follows it and "U" are left out: each reads the parts otherwise
         // than their own text does.
         $source = $regex->source ?? '';
         if (str_contains($regex->flags, 'U') || str_starts_with($source, '(*') || self::holds($regex->pattern, static fn (NodeInterface $node): bool => $node instanceof GroupNode && GroupType::InlineFlags === $node->type && (str_contains((string) $node->flags, 'U') || InlineFlags::setOptionsOnly($source, $node->startPosition)))) {
-            return false;
+            return [null, self::FINDS_ANOTHER_MATCH];
         }
 
+        $commitments = new self($regex, $inert);
+
         try {
-            return (new self($regex, $inert))->read($regex->pattern, [], null);
+            return $commitments->read($regex->pattern, [], null) ? null : $commitments->change;
         } catch (ExceptionInterface) {
-            return false;
+            return [$commitments->commitment, self::FINDS_ANOTHER_MATCH];
         }
     }
 
@@ -121,23 +153,25 @@ final class PlainCommitments
         }
 
         if ($node instanceof QuantifierNode) {
-            return $this->readRepeat($node, $after, $within);
+            return QuantifierType::Possessive === $node->type && !$this->inert->isInertPossessive($node->startPosition)
+                ? $this->readCommitment($node, fn (): bool => $this->readRepeat($node, $after, []))
+                : $this->readRepeat($node, $after, $within);
         }
 
         if ($node instanceof CharTypeNode && 'R' === $node->value && !$this->inert->isInertAtomic($node->startPosition)) {
-            return $this->readAlternatives(self::lineBreaks($node)->alternatives, $after, []);
+            return $this->readCommitment($node, fn (): bool => $this->readAlternatives(self::lineBreaks($node)->alternatives, $after, []));
         }
 
         if (!$node instanceof GroupNode) {
-            return $node instanceof CharClassNode || [] === $node->getChildren();
+            return $node instanceof CharClassNode || [] === $node->getChildren() || $this->mayChange(self::FINDS_ANOTHER_MATCH);
         }
 
         if (!\in_array($node->type, [GroupType::NonCapturing, GroupType::Capturing, GroupType::Named, GroupType::Atomic, GroupType::InlineFlags], true)) {
-            return false;
+            return $this->mayChange(self::FINDS_ANOTHER_MATCH);
         }
 
         if (GroupType::Atomic === $node->type && !$this->inert->isInertAtomic($node->startPosition)) {
-            $within = [];
+            return $this->readCommitment($node, fn (): bool => $this->read($node->child, $after, []));
         }
 
         if (GroupType::InlineFlags !== $node->type) {
@@ -152,19 +186,44 @@ final class PlainCommitments
     }
 
     /**
+     * @param \Closure(): bool $read
+     */
+    private function readCommitment(NodeInterface $node, \Closure $read): bool
+    {
+        $outer = $this->commitment;
+        $this->commitment = $node;
+        $alike = $read();
+        $this->commitment = $outer;
+
+        return $alike;
+    }
+
+    /**
+     * Notes what the commitment the walk stands in may do plain: false, for
+     * the walk to stop.
+     */
+    private function mayChange(string $what): bool
+    {
+        $this->change = [$this->commitment, $what];
+
+        return false;
+    }
+
+    /**
      * @param list<NodeInterface>      $alternatives
      * @param list<NodeInterface>|null $after
      * @param list<NodeInterface>|null $within
      */
     private function readAlternatives(array $alternatives, ?array $after, ?array $within): bool
     {
+        $otherwise = $this->commitment instanceof CharTypeNode ? self::SPLITS_A_LINE_BREAK : self::TAKES_A_LATER_ALTERNATIVE;
         foreach ($alternatives as $later => $alternative) {
             if (!$this->read($alternative, $after, $within)) {
                 return false;
             }
 
             for ($first = 0; null !== $within && $first < $later; $first++) {
-                if (!$this->firstWayLeadsWhereALaterOneDoes([$this->plain($alternatives[$first])], [$this->plain($alternative)], $after, $within)) {
+                if (!$this->firstWayLeadsWhereALaterOneDoes([$this->plain($alternatives[$first])], [$this->plain($alternative)], $after, $within, $otherwise)) {
                     return false;
                 }
             }
@@ -179,28 +238,26 @@ final class PlainCommitments
      */
     private function readRepeat(QuantifierNode $node, ?array $after, ?array $within): bool
     {
-        if (QuantifierType::Possessive === $node->type && !$this->inert->isInertPossessive($node->startPosition)) {
-            $within = [];
-        }
-
         if (null === $within && !self::holds($node->node, self::commits(...))) {
             return true;
         }
 
-        if (null === $node->bounds) {
-            return false;
-        }
-
-        [$min, $max] = [$node->bounds->min, $node->bounds->max];
-        if (1 !== $max && $this->mayMatchNothing($node->node)) {
-            return false;
+        [$min, $max] = [$node->bounds?->min, $node->bounds?->max];
+        if (null === $min || (1 !== $max && $this->mayMatchNothing($node->node))) {
+            return $this->mayChange(self::FINDS_ANOTHER_MATCH);
         }
 
         $item = $this->plain($node->node);
         $rounds = null === $max ? [new QuantifierNode($item, '*', QuantifierType::Greedy, 0, 0)] : [];
-        // A lazy repeat tries to stop first.
-        if (null !== $within && $min !== $max && (QuantifierType::Lazy === $node->type || !$this->firstWayLeadsWhereALaterOneDoes([$item, ...$rounds], [], $after, $within))) {
-            return false;
+        if (null !== $within && $min !== $max) {
+            // A lazy repeat tries to stop first.
+            if (QuantifierType::Lazy === $node->type) {
+                return $this->mayChange([] === $within ? self::GOES_PAST_ITS_LEAST : self::GOES_PAST_ITS_STOP);
+            }
+
+            if (!$this->firstWayLeadsWhereALaterOneDoes([$item, ...$rounds], [], $after, $within, self::GIVES_BACK)) {
+                return false;
+            }
         }
 
         if (1 === $max || (null === $max && $min <= 1)) {
@@ -209,7 +266,8 @@ final class PlainCommitments
 
         // What follows a round depends on how many came before it: only an
         // item with one way to go is read.
-        return !self::holds($node->node, static fn (NodeInterface $inside): bool => self::commits($inside) || $inside instanceof AlternationNode || ($inside instanceof QuantifierNode && $inside->bounds?->min !== $inside->bounds?->max));
+        return !self::holds($node->node, static fn (NodeInterface $inside): bool => self::commits($inside) || $inside instanceof AlternationNode || ($inside instanceof QuantifierNode && $inside->bounds?->min !== $inside->bounds?->max))
+            || $this->mayChange(self::FINDS_ANOTHER_MATCH);
     }
 
     /**
@@ -221,20 +279,26 @@ final class PlainCommitments
      * @param list<NodeInterface>      $later
      * @param list<NodeInterface>|null $after
      * @param list<NodeInterface>      $within
+     * @param string                   $otherwise what the commitment may do plain where it does not
      */
-    private function firstWayLeadsWhereALaterOneDoes(array $first, array $later, ?array $after, array $within): bool
+    private function firstWayLeadsWhereALaterOneDoes(array $first, array $later, ?array $after, array $within, string $otherwise): bool
     {
         if ([] === $after) {
             return true;
         }
 
-        if (null === $after || [] !== array_filter([...$first, ...$within], self::looksBehind(...)) || ++$this->questions > self::MAX_QUESTIONS) {
-            return false;
+        if (null === $after || [] !== array_filter([...$first, ...$within], self::looksBehind(...))) {
+            return $this->mayChange(self::STOPS_EARLIER);
+        }
+
+        if (++$this->questions > self::MAX_QUESTIONS) {
+            return $this->mayChange(self::FINDS_ANOTHER_MATCH);
         }
 
         $canBeTaken = new GroupNode(new SequenceNode([...$first, ...$within], 0, 0), GroupType::LookaheadPositive, null, null, 0, 0);
 
-        return $this->solver->subsetOf($this->fromTheStart([$canBeTaken, ...$later, ...$after]), $this->fromTheStart([...$first, ...$after]), $this->options)->isSubset;
+        return $this->solver->subsetOf($this->fromTheStart([$canBeTaken, ...$later, ...$after]), $this->fromTheStart([...$first, ...$after]), $this->options)->isSubset
+            || $this->mayChange($otherwise);
     }
 
     /**

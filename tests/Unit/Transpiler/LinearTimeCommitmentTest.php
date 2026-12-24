@@ -104,7 +104,7 @@ final class LinearTimeCommitmentTest extends TestCase
         yield 'an alternative that starts another' => ['pattern' => '/(?>a|ab)c/', 'plain' => '/(?:a|ab)c/', 'witness' => 'abc', 'what' => $atomic];
         yield 'a run at the end of an atomic group' => ['pattern' => '/^(?>ba*)a/', 'plain' => '/^(?:ba*)a/', 'witness' => 'ba', 'what' => $atomic];
         yield 'a lazy run in an atomic group' => ['pattern' => '/^(?>a+?)b/', 'plain' => '/^(?:a+?)b/', 'witness' => 'aab', 'what' => $atomic];
-        yield 'a lazy option inside a run' => ['pattern' => '/^(?:(?>a??)c)++/', 'plain' => '/^(?:(?:a??)c)+/', 'witness' => 'ac', 'what' => $possessive];
+        yield 'a lazy option inside a run' => ['pattern' => '/^(?:(?>a??)c)++/', 'plain' => '/^(?:(?:a??)c)+/', 'witness' => 'ac', 'what' => $atomic];
         yield 'an empty branch inside an atomic group' => ['pattern' => '/^(?>(?>a?|b)c)c?/', 'plain' => '/^(?:(?:a?|b)c)c?/', 'witness' => 'bc', 'what' => $atomic];
         yield 'a line break before a newline' => ['pattern' => '/^\R\n/', 'plain' => '/^(?:\r\n|\v)\n/', 'witness' => "\r\n", 'what' => '\R is'];
     }

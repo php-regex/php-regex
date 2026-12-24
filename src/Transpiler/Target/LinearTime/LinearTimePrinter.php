@@ -129,18 +129,20 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
     private const NEVER_LOOKS_AROUND = ', which matches in linear time and never looks around.';
 
-    /**
-     * Why a commitment is refused, and what to write.
-     */
-    private const NEVER_COMMITS = ', which never commits to what it matched: plain, this may give characters back to what follows. Write what follows so that it starts with none of them.';
-
     private const GENERAL_CATEGORIES = '/^(?:C[cfnos]?|L[Clmotu]?|M[cen]?|N[dlo]?|P[cdefios]?|S[ckmo]?|Z[lps]?)$/';
 
     private bool $inCharClass = false;
 
-    private ?RegexNode $regex = null;
+    private RegexNode $regex;
 
-    private ?bool $matchesAlikePlain = null;
+    /**
+     * What the pattern may do with its commitments printed plain, as
+     * PlainCommitments::change() says it, false where it changes nothing,
+     * null until one asks.
+     *
+     * @var array{NodeInterface|null, string}|false|null
+     */
+    private array|false|null $change = null;
 
     private string $source = '';
 
@@ -205,7 +207,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     {
         $this->enterPattern($node);
         $this->regex = $node;
-        $this->matchesAlikePlain = null;
+        $this->change = null;
         $this->source = $node->source ?? '';
         $this->engineFlags = self::engineFlags($node->flags);
         $this->mayReadLines = $this->multiline || str_contains($this->source, '(?');
@@ -334,11 +336,14 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             GroupType::LookbehindNegative => 'Lookbehinds are not supported in '.$this->engine->label().self::NEVER_LOOKS_AROUND,
             GroupType::BranchReset => 'Branch reset groups are not supported in '.$this->engine->label().'.'.self::INSTEAD_OF_A_BRANCH_RESET,
             GroupType::ScanSubstring => 'Substring scans are not supported in '.$this->engine->label().'.',
-            GroupType::Atomic => $inert || $this->matchesAlikePlain() ? null : 'Atomic groups are not supported in '.$this->engine->label().self::NEVER_COMMITS,
             default => null,
         };
         if (null !== $refusal) {
             return $this->unsupported($refusal, $node);
+        }
+
+        if (GroupType::Atomic === $node->type && !$inert) {
+            $this->refuseWhereACommitmentDecides($node);
         }
 
         if (GroupType::Named === $node->type && !$this->engine->namesGroupsPastAscii() && 1 !== LibraryPcre::match('/^\w+$/D', (string) $node->name)) {
@@ -363,8 +368,8 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         $possessive = QuantifierType::Possessive === $node->type;
         $this->lazyRepeats[spl_object_id($node)] = !$possessive && '' !== $this->lazySuffix($node);
         $inert = $possessive && $this->inert->isInertPossessive($node->getStartPosition());
-        if ($possessive && !$inert && !$this->matchesAlikePlain()) {
-            return $this->unsupported('Possessive quantifiers are not supported in '.$this->engine->label().self::NEVER_COMMITS, $node);
+        if ($possessive && !$inert) {
+            $this->refuseWhereACommitmentDecides($node);
         }
 
         $assertion = $this->repeatedAssertion($node);
@@ -459,8 +464,8 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             // follow, the alternation in that order reads the same matches.
             // PCRE refuses it in a class.
             $inert = $this->inert->isInertAtomic($node->getStartPosition());
-            if (!$inert && !$this->matchesAlikePlain()) {
-                return $this->unsupported('\R is not supported in '.$this->engine->label().self::NEVER_COMMITS, $node);
+            if (!$inert) {
+                $this->refuseWhereACommitmentDecides($node);
             }
 
             return $this->withoutCommitment('(?:\r\n|['.self::rangesOf($this->spaces('v')).'])', '\R', $inert);
@@ -734,12 +739,24 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     }
 
     /**
-     * Whether the pattern finds the same match with all its commitments
-     * printed plain, asked where one is not inert.
+     * Refuses the pattern where it may find another match with all its
+     * commitments printed plain, asked at the first one that is not inert.
      */
-    private function matchesAlikePlain(): bool
+    private function refuseWhereACommitmentDecides(NodeInterface $node): void
     {
-        return $this->matchesAlikePlain ??= null !== $this->regex && PlainCommitments::matchAlike($this->regex, $this->inert);
+        $this->change ??= PlainCommitments::change($this->regex, $this->inert) ?? false;
+        if (false === $this->change) {
+            return;
+        }
+
+        [$commitment, $what] = $this->change;
+        $commitment ??= $node;
+        $refused = match (true) {
+            $commitment instanceof QuantifierNode => 'Possessive quantifiers are',
+            $commitment instanceof GroupNode => 'Atomic groups are',
+            default => '\R is',
+        };
+        $this->unsupported($refused.' not supported in '.$this->engine->label().', which never commits to what it matched: plain, '.$what, $commitment);
     }
 
     /**

@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Transpiler;
 
-use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -26,8 +25,6 @@ use PHPUnit\Framework\TestCase;
  */
 final class RefusalAdviceTest extends TestCase
 {
-    use PhpUnitForwardCompat;
-
     private const LABELS = ['javascript' => 'JavaScript', 'html_pattern' => 'JavaScript', 'python' => 'Python re', 'go' => 'Go regexp', 'rust' => 'Rust regex'];
 
     /**
@@ -99,6 +96,26 @@ final class RefusalAdviceTest extends TestCase
             'message' => 'Backreferences are not supported in %s, which matches in linear time and keeps no text to match again. Write an alternative for each text the group may match, as "aa|bb" for "([ab])\1".',
             'subjects' => ['aa', 'abb', 'ab'],
         ];
+        yield 'a run that gives back' => [
+            'pattern' => '/a++[ab]/', 'instead' => '/a+b/', 'group' => 0, 'targets' => ['go', 'rust'],
+            'message' => 'Possessive quantifiers are not supported in %s, which never commits to what it matched: plain, this may give characters back to what follows. Write what follows so that it starts with none of them.',
+            'subjects' => ['aab', 'aa', 'b'],
+        ];
+        yield 'a later alternative' => [
+            'pattern' => '/(?>a|ab)c/', 'instead' => '/(?:a)c/', 'group' => 0, 'targets' => ['go', 'rust'],
+            'message' => 'Atomic groups are not supported in %s, which never commits to what it matched: plain, this may go on to a later alternative. Write alternatives of which one at most matches from any place, as "a" for "a|ab".',
+            'subjects' => ['ac', 'abc', 'aac'],
+        ];
+        yield 'a lazy run that ends its group' => [
+            'pattern' => '/(?>a+?)b/', 'instead' => '/(?:a)b/', 'group' => 0, 'targets' => ['go', 'rust'],
+            'message' => 'Atomic groups are not supported in %s, which never commits to what it matched: plain, its lazy repeat may go on past its least. Write the least alone, as "a" for "a+?".',
+            'subjects' => ['ab', 'aab', 'b'],
+        ];
+        yield 'a lazy run before what stops it' => [
+            'pattern' => '/^(?>.*?,)x/', 'instead' => '/^(?:[^,\n]*,)x/', 'group' => 0, 'targets' => ['go', 'rust'],
+            'message' => 'Atomic groups are not supported in %s, which never commits to what it matched: plain, its lazy repeat may go on past what stops it. Write a repeat that leaves out what stops it, as "[^,\n]*," for ".*?,".',
+            'subjects' => ['a,x', 'a,b,x', ',x', "a\n,x"],
+        ];
         yield 'a lookahead' => [
             'pattern' => '/a(?=b)/', 'instead' => '/(a)b/', 'group' => 1, 'targets' => ['go', 'rust'],
             'message' => 'Lookaheads are not supported in %s, which matches in linear time and never looks around. Match what it looks for too, and read the group before it, as "(a)b" for "a(?=b)".',
@@ -129,11 +146,13 @@ final class RefusalAdviceTest extends TestCase
     public function test_a_refusal_with_nothing_to_write_says_why_alone(string $pattern, string $target, string $message): void
     {
         $this->assertNotFalse(preg_match($pattern, ''));
-        $this->expectException(TranspileException::class);
-        $this->expectExceptionMessageIsOrContains($message);
-        $this->expectExceptionMessageMatches('/(?:JavaScript|around)\.\z/');
 
-        Regex::create()->transpile($pattern, $target);
+        try {
+            Regex::create()->transpile($pattern, $target);
+            $this->fail('Transpiled '.$pattern.' to '.$target.'.');
+        } catch (TranspileException $e) {
+            $this->assertSame($message, $e->getMessage());
+        }
     }
 
     /**
@@ -143,6 +162,8 @@ final class RefusalAdviceTest extends TestCase
     {
         yield 'the whole pattern called inside itself' => ['pattern' => '/a(?R)?b/', 'target' => 'javascript', 'message' => 'Subroutine calls are not supported in JavaScript.'];
         yield 'a negative lookahead' => ['pattern' => '/a(?!b)/', 'target' => 'go', 'message' => 'Lookaheads are not supported in Go regexp, which matches in linear time and never looks around.'];
+        yield 'a run before what reads the text behind' => ['pattern' => '/a++\B/', 'target' => 'go', 'message' => 'Possessive quantifiers are not supported in Go regexp, which never commits to what it matched: plain, this may stop earlier, where what follows reads the text before it.'];
+        yield 'a run under U' => ['pattern' => '/a++a/U', 'target' => 'rust', 'message' => 'Possessive quantifiers are not supported in Rust regex, which never commits to what it matched: plain, this may find another match.'];
         yield 'a negative lookbehind' => ['pattern' => '/(?<!a)b/', 'target' => 'rust', 'message' => 'Lookbehinds are not supported in Rust regex, which matches in linear time and never looks around.'];
     }
 }
