@@ -35,7 +35,7 @@ preg_match('/[\s\b]foo/', 'foo');          // 0
 preg_match('/(?:\s|\b)foo/', 'foo');       // 1
 ```
 
-**Fix:** Write a value in range: `\x{10FFFF}` under `/u`, `\777` under `/u`, or `\377` in byte mode. Move a word boundary out of the class, and write a backspace `\x08`.
+**Fix:** Write a value in range: `\x{10FFFF}` under `/u`, `\777` under `/u`, or `\377` in byte mode. Move a word boundary out of the class, and write a backspace `\x08`. For `[^\b]`, write `\B` where no word boundary may stand, or `[^\x08]` for any character but a backspace.
 
 ---
 

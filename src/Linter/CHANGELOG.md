@@ -35,7 +35,9 @@ CHANGELOG
    `1` of `[1-31]`: both leave those digits to it.
  * `regex.lint.escape.suspicious` reports a `\b` beside other characters in a
    class, `[\s\b]` or `[^\b]`, where it is a backspace and no word boundary.
-   `[\b]`, a list of control characters and `[^\b][\b]` are left alone.
+   `[\b]`, a list of control characters and `[^\b][\b]` are left alone. An
+   escape no character answers to is reported in a class as it is outside
+   one: `[\777]`, `[\x{110000}]`.
  * `regex.lint.literal.unescapedDot`, a warning on by default, reports a dot
    that matches any character where a file name or a host is written:
    `/composer.json$/`, `/^(.*).(tpl|php)$/` and `/^www.example.com$/`. The

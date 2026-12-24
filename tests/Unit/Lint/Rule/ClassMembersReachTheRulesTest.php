@@ -100,6 +100,42 @@ final class ClassMembersReachTheRulesTest extends TestCase
         );
     }
 
+    /**
+     * PCRE2 refuses these patterns, and the validation says so first: this is
+     * the rule on a tree the parser gives all the same.
+     */
+    #[Test]
+    #[DataProvider('provideEscapesNoCharacterAnswersTo')]
+    public function test_an_escape_no_character_answers_to_is_reported_in_a_class(string $pattern, string $message): void
+    {
+        $this->assertFalse(self::compiles($pattern), 'Oracle: PCRE2 refuses the escape.');
+        $this->assertFalse(Regex::create(['cache' => null])->validate($pattern)->isValid);
+
+        $this->assertSame([$message], self::messages($pattern, 'regex.lint.escape.suspicious'));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, message: string}>
+     */
+    public static function provideEscapesNoCharacterAnswersTo(): iterable
+    {
+        yield 'an octal escape' => ['pattern' => '/[\777]/', 'message' => 'Suspicious octal escape "\777" at offset 1 (out of range).'];
+        yield 'the end of a range' => ['pattern' => '/[a-\777]/', 'message' => 'Suspicious octal escape "\777" at offset 3 (out of range).'];
+        yield 'a code point' => ['pattern' => '/[\x{110000}]/u', 'message' => 'Suspicious Unicode escape "\x{110000}" at offset 1 (out of range).'];
+    }
+
+    #[Test]
+    public function test_a_name_no_character_has_is_reported_in_a_class(): void
+    {
+        $this->assertFalse(self::compiles('/[\N{NOT A NAME}]/u'), 'Oracle: PCRE2 refuses the escape.');
+
+        // The names are those of the intl extension.
+        $this->assertSame(
+            \extension_loaded('intl') ? ['Unknown Unicode character name "NOT A NAME" at offset 1.'] : [],
+            self::messages('/[\N{NOT A NAME}]/u', 'regex.lint.escape.suspicious'),
+        );
+    }
+
     #[Test]
     #[DataProvider('provideFindingsOfARuleThatReadsTheClass')]
     public function test_a_rule_that_reads_the_class_reports_a_member_once(string $pattern, string $ruleId): void

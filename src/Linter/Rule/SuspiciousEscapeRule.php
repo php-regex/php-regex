@@ -19,9 +19,13 @@ use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CharLiteralType;
+use PHPRegex\Parser\Node\CharTypeNode;
+use PHPRegex\Parser\Node\ControlCharNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\RangeNode;
+use PHPRegex\Parser\Node\UnicodePropNode;
 
 /**
  * Detects out-of-range Unicode and octal escapes, unknown Unicode character
@@ -46,10 +50,28 @@ final class SuspiciousEscapeRule extends AbstractLintRule
 
     public function check(NodeInterface $node, LintContext $context): array
     {
-        if ($node instanceof CharClassNode) {
-            return self::boundaryInClass($node, $context);
+        if (!$node instanceof CharClassNode) {
+            return self::unreadable($node, $context);
         }
 
+        // A rule that reads a class is not handed its members.
+        $issues = [];
+        foreach (CharClassSets::collectParts($node->expression) as $part) {
+            foreach ($part instanceof RangeNode ? [$part->start, $part->end] : [$part] as $character) {
+                array_push($issues, ...self::unreadable($character, $context));
+            }
+        }
+
+        return [...$issues, ...self::boundaryInClass($node, $context)];
+    }
+
+    /**
+     * An escape that names no character PCRE can read.
+     *
+     * @return list<RuleViolation>
+     */
+    private static function unreadable(NodeInterface $node, LintContext $context): array
+    {
         if (!$node instanceof CharLiteralNode) {
             return [];
         }
@@ -119,7 +141,7 @@ final class SuspiciousEscapeRule extends AbstractLintRule
             }
 
             foreach ($part instanceof RangeNode ? [$part->start, $part->end] : [$part] as $character) {
-                if ((CodePoints::fromNode($character, $context->pattern->unicodeMode) ?? 0x20) < 0x20) {
+                if (self::isControl($character, $context)) {
                     return [];
                 }
             }
@@ -130,8 +152,26 @@ final class SuspiciousEscapeRule extends AbstractLintRule
             'Escape "\b"',
             $boundary->getStartPosition(),
             ' is a backspace in a character class, not a word boundary.',
-            'Write the boundary outside the class, as "(?:\s|\b)", or "\x08" for a backspace.',
+            $class->isNegated
+                ? 'Write "\B" where no word boundary may stand, or "[^\x08]" for any character but a backspace.'
+                : 'Write the boundary outside the class, as "(?:\s|\b)", or "\x08" for a backspace.',
             end: $boundary->getEndPosition(),
         )];
+    }
+
+    /**
+     * Whether the member of a class is a control character, or all of them.
+     */
+    private static function isControl(NodeInterface $member, LintContext $context): bool
+    {
+        $codePoint = $member instanceof ControlCharNode ? $member->codePoint : CodePoints::fromNode($member, $context->pattern->unicodeMode);
+
+        return match (true) {
+            null !== $codePoint => $codePoint < 0x20 || 0x7F === $codePoint,
+            $member instanceof CharTypeNode => 'v' === $member->value,
+            $member instanceof PosixClassNode => 'cntrl' === $member->class,
+            $member instanceof UnicodePropNode => \in_array($member->prop, ['C', '{C}', '{Cc}'], true),
+            default => false,
+        };
     }
 }

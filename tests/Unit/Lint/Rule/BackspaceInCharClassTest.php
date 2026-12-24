@@ -28,7 +28,7 @@ final class BackspaceInCharClassTest extends TestCase
 {
     #[Test]
     #[DataProvider('provideBoundariesWrittenInAClass')]
-    public function test_a_word_boundary_written_in_a_class_is_reported(string $pattern, int $offset): void
+    public function test_a_word_boundary_written_in_a_class_is_reported(string $pattern, int $offset, string $hint): void
     {
         $class = '/'.substr($pattern, (int) strpos($pattern, '['), (int) strpos($pattern, ']') - (int) strpos($pattern, '[') + 1).'/';
         $negated = str_contains($pattern, '[^');
@@ -40,18 +40,34 @@ final class BackspaceInCharClassTest extends TestCase
         $this->assertSame(\sprintf('Escape "\b" at offset %d is a backspace in a character class, not a word boundary.', $offset), $violations[0]->message);
         $this->assertSame($offset, $violations[0]->offset);
         $this->assertSame($offset + 2, $violations[0]->end);
-        $this->assertSame('Write the boundary outside the class, as "(?:\s|\b)", or "\x08" for a backspace.', $violations[0]->hint);
+        $this->assertSame($hint, $violations[0]->hint);
     }
 
     /**
-     * @return iterable<string, array{string, int}>
+     * @return iterable<string, array{pattern: string, offset: int, hint: string}>
      */
     public static function provideBoundariesWrittenInAClass(): iterable
     {
-        yield 'beside a space' => ['/[\s\b]foo/', 3];
-        yield 'before the others' => ['/foo[\b,;]/', 4];
-        yield 'beside letters' => ['/[a-z\b]+/', 4];
-        yield 'everything but a boundary' => ['/^(\d+)\) (.*::[^\b]+)/', 16];
+        $outside = 'Write the boundary outside the class, as "(?:\s|\b)", or "\x08" for a backspace.';
+        $negated = 'Write "\B" where no word boundary may stand, or "[^\x08]" for any character but a backspace.';
+
+        yield 'beside a space' => ['pattern' => '/[\s\b]foo/', 'offset' => 3, 'hint' => $outside];
+        yield 'before the others' => ['pattern' => '/foo[\b,;]/', 'offset' => 4, 'hint' => $outside];
+        yield 'beside letters' => ['pattern' => '/[a-z\b]+/', 'offset' => 4, 'hint' => $outside];
+        yield 'everything but a boundary' => ['pattern' => '/^(\d+)\) (.*::[^\b]+)/', 'offset' => 16, 'hint' => $negated];
+        yield 'neither a letter nor a boundary' => ['pattern' => '/[^a-z\b]+/', 'offset' => 5, 'hint' => $negated];
+    }
+
+    #[Test]
+    public function test_what_the_hints_write_compiles_and_is_not_reported(): void
+    {
+        $this->assertSame(1, preg_match('/(?:\s|\b)foo/', 'foo'));
+        $this->assertSame(0, preg_match('/^(?:\B.)+$/', 'a b'), 'Oracle: "\B" refuses a place with a word boundary.');
+        $this->assertSame([1, 0], [preg_match('/[^\x08]/', 'a'), preg_match('/[^\x08]/', "\x08")]);
+
+        foreach (['/(?:\s|\b)foo/', '/[\s\x08]foo/', '/^(?:\B.)+$/', '/[^\x08]/'] as $pattern) {
+            $this->assertSame([], $this->violationsFor($pattern), $pattern);
+        }
     }
 
     #[Test]
@@ -64,17 +80,23 @@ final class BackspaceInCharClassTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{pattern: string}>
      */
     public static function provideBackspaces(): iterable
     {
-        yield 'alone' => ['/[\b]/'];
-        yield 'beside other control characters' => ['/[^"\f\n\r\t\v\b\s]+/'];
-        yield 'beside one written by its code' => ['/[\x07\b]/'];
-        yield 'beside a range of them' => ['/[\x00-\x07\b]/'];
-        yield 'a character and the backspace that erases it' => ['/[^\b][\b]/'];
-        yield 'written by its code' => ['/[\s\x08]/'];
-        yield 'a boundary outside a class' => ['/\b[\s]/'];
+        yield 'alone' => ['pattern' => '/[\b]/'];
+        yield 'beside other control characters' => ['pattern' => '/[^"\f\n\r\t\v\b\s]+/'];
+        yield 'beside one written by its code' => ['pattern' => '/[\x07\b]/'];
+        yield 'beside a range of them' => ['pattern' => '/[\x00-\x07\b]/'];
+        yield 'beside the delete character' => ['pattern' => '/[\b\x7f]/'];
+        yield 'after the delete character' => ['pattern' => '/[\x7F\b]/'];
+        yield 'beside one written with \c' => ['pattern' => '/[\b\cA]/'];
+        yield 'beside all of them' => ['pattern' => '/[\b[:cntrl:]]/'];
+        yield 'beside the vertical spaces' => ['pattern' => '/[\b\v]/'];
+        yield 'beside their property' => ['pattern' => '/[\p{Cc}\b]/u'];
+        yield 'a character and the backspace that erases it' => ['pattern' => '/[^\b][\b]/'];
+        yield 'written by its code' => ['pattern' => '/[\s\x08]/'];
+        yield 'a boundary outside a class' => ['pattern' => '/\b[\s]/'];
     }
 
     /**
