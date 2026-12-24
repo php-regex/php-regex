@@ -471,10 +471,10 @@ An issue repeats the location of its result, so it can be read alone.
 | `source` | string \| null | As in the result |
 | `validation` | object \| null | For an invalid pattern, why: a [validation](#validation-validation) object; `null` otherwise |
 | `analysis` | object \| null | For a ReDoS issue, the verdict: a [ReDoS analysis](#redos-analysis-redos_analysis), whose `search_cost` holds the attack of a `regex.lint.redos.search` issue, or `every_match_search_cost` for one raised at a call that looks for every match; `null` otherwise |
-| `target` | object \| null | For a pattern valid on the floor and refused by a later PHP of `lint.target.range`, the lowest PHP and PCRE2 that refuse it; for a pattern a guard or a `@regex-target` marker narrows, the version that reported the issue, with the constraint (see [Issue target](#issue-target-lintresultsissuestarget)); `null` for every other issue, which the floor reports |
+| `target` | object \| null | For a pattern valid on the floor and refused by a later PHP of `lint.target.range`, the lowest PHP and PCRE2 that refuse it; for one a later PHP reads otherwise (`regex.lint.compat.meaningChanges`), the lowest that does; for a pattern a guard or a `@regex-target` marker narrows, the version that reported the issue, with the constraint (see [Issue target](#issue-target-lintresultsissuestarget)); `null` for every other issue, which the floor reports |
 
-An issue whose `target` is not `null` has severity `error`, and its
-`validation` is the verdict of that target. A pattern the floor refuses is
+A refusal by a later version has severity `error`, and its `validation` is
+the verdict of its `target`. A pattern the floor refuses is
 reported once, by the floor, and not validated at the other versions. A
 baseline does not match on `target`.
 
@@ -513,6 +513,16 @@ constraint cannot be read as `regex.target.invalid`.
 | `original` | string | The pattern before the rewrite |
 | `optimized` | string | The pattern after the rewrite |
 | `changes` | list of strings | What changed, for people |
+
+### One pattern without a file
+
+The MCP server's `regex_lint` tool answers what the lint finds in one
+pattern. Its structured content holds `pattern`, `issues` and
+`optimizations`, then `target` and `range` as the commands that read one
+pattern print them. An issue is an [issue](#issue-lintresultsissues) of the
+report without the keys that place it in a file (`file`, `line`, `column`,
+`file_offset`, `source`) and without `validation` and `analysis`, which other
+tools answer; an optimization holds `optimization` and `savings`.
 
 ## Analyze
 

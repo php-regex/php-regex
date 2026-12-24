@@ -18,6 +18,7 @@ use PHPRegex\Mcp\Tool\CompareTool;
 use PHPRegex\Mcp\Tool\ExplainTool;
 use PHPRegex\Mcp\Tool\FormatTool;
 use PHPRegex\Mcp\Tool\GenerateTool;
+use PHPRegex\Mcp\Tool\LintTool;
 use PHPRegex\Mcp\Tool\RedosTool;
 use PHPRegex\Mcp\Tool\TranspileTool;
 use PHPRegex\Mcp\Tool\ValidateTool;
@@ -207,6 +208,44 @@ final class ToolCatalog
                     'max_length' => ['type' => 'integer'],
                 ], ['pattern', 'samples', 'encoding', 'near_miss', 'seed', 'min_length', 'max_length']),
                 new GenerateTool($regexes),
+            ))
+            ->with(new ToolDefinition(
+                'regex_lint',
+                'Lint a regex pattern',
+                'What the lint rules find in a PCRE pattern written as in PHP source (/…/flags) that compiles: likely mistakes, parts that do nothing, meanings a later PHP version changes, and shorter forms that match the same. Each finding comes with its severity, its place in the pattern, a suggestion and the page of its rule. A pattern the target refuses is reported with its validation instead.',
+                self::input(),
+                self::output([
+                    'pattern' => ['type' => 'string'],
+                    'issues' => [
+                        'type' => 'array',
+                        'items' => [
+                            'type' => 'object',
+                            'properties' => [
+                                'severity' => ['type' => 'string', 'enum' => ['error', 'warning', 'info']],
+                                'offset' => ['type' => ['integer', 'null'], 'description' => 'Where the finding starts in the body of the pattern, in bytes.'],
+                                'end' => ['type' => ['integer', 'null'], 'description' => 'Where it ends, exclusive.'],
+                                'issue_id' => ['type' => 'string'],
+                                'docs_url' => ['type' => ['string', 'null']],
+                                'message' => ['type' => 'string'],
+                                'hint' => ['type' => ['string', 'null']],
+                                'tip' => ['type' => ['string', 'null']],
+                                'target' => ['type' => ['object', 'null'], 'description' => 'The later version of the range that reports the finding; null for the lowest one.'],
+                            ],
+                            'required' => ['severity', 'offset', 'end', 'issue_id', 'docs_url', 'message', 'hint', 'tip', 'target'],
+                            'additionalProperties' => false,
+                        ],
+                    ],
+                    'optimizations' => [
+                        'type' => 'array',
+                        'items' => [
+                            'type' => 'object',
+                            'properties' => ['optimization' => ['type' => 'object'], 'savings' => ['type' => 'integer', 'description' => 'How many bytes shorter the rewrite is.']],
+                            'required' => ['optimization', 'savings'],
+                            'additionalProperties' => false,
+                        ],
+                    ],
+                ], ['pattern', 'issues', 'optimizations']),
+                new LintTool($regexes),
             ));
     }
 

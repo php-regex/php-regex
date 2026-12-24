@@ -15,6 +15,9 @@ CHANGELOG
    match. It answers the document of `regex generate --json`. A string
    holds 1,000 characters at most, and a pattern longer than 5,000 bytes
    is refused.
+ * New tool, `regex_lint`: what the lint rules find in one pattern, each
+   finding as the JSON report of `regex lint` writes it, and the shorter
+   forms that match the same.
  * The server raises PHP's default `memory_limit` of 128 MB to 512 MB,
    which a long pattern can take, and keeps any other value. Each call
    starts without what the calls before it left in memory.

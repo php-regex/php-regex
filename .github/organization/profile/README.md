@@ -39,7 +39,7 @@ your wishes to the <a href="https://github.com/php-regex/php-regex/discussions">
 - [`regex-phpunit`](https://github.com/php-regex/regex-phpunit) — PHPUnit assertions backed by the parser: exact captures, engine compilation and proven-linear ReDoS verdicts.
 - [`regex-infection`](https://github.com/php-regex/regex-infection) — Infection mutators for regex literals: no mutant the automata prove equivalent, each with the subject that kills it.
 - [`regex-language-server`](https://github.com/php-regex/regex-language-server) — a Language Server for the regex patterns of PHP files: diagnostics, hovers and code actions.
-- [`regex-mcp`](https://github.com/php-regex/regex-mcp) — an MCP server for coding agents: validation, explanations, layout, translation, comparison, example subjects and ReDoS verdicts, read-only, over stdio.
+- [`regex-mcp`](https://github.com/php-regex/regex-mcp) — an MCP server for coding agents: validation, explanations, layout, translation, comparison, example subjects, lint findings and ReDoS verdicts, read-only, over stdio.
 
 ## Integrations
 

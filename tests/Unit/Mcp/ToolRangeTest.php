@@ -85,6 +85,8 @@ final class ToolRangeTest extends TestCase
         yield 'format' => ['tool' => 'regex_format', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
         yield 'redos' => ['tool' => 'regex_redos', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
         yield 'generate' => ['tool' => 'regex_generate', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
+        yield 'lint, refused from 8.5' => ['tool' => 'regex_lint', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
+        yield 'lint, read otherwise from 8.4' => ['tool' => 'regex_lint', 'arguments' => [], 'pattern' => RangePatterns::QUANTIFIER_WITHOUT_MIN];
         // The translator refuses "\K" at any PHP: the warning row only.
         yield 'transpile' => ['tool' => 'regex_transpile', 'arguments' => ['dialect' => 'js'], 'pattern' => RangePatterns::QUANTIFIER_WITHOUT_MIN];
     }
@@ -187,6 +189,7 @@ final class ToolRangeTest extends TestCase
         yield 'format' => ['tool' => 'regex_format', 'arguments' => []];
         yield 'redos' => ['tool' => 'regex_redos', 'arguments' => []];
         yield 'generate' => ['tool' => 'regex_generate', 'arguments' => []];
+        yield 'lint' => ['tool' => 'regex_lint', 'arguments' => []];
         yield 'transpile' => ['tool' => 'regex_transpile', 'arguments' => ['dialect' => 'js']];
     }
 

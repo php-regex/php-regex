@@ -39,7 +39,7 @@ final class ToolCatalogTest extends TestCase
     {
         $names = array_map(static fn (ToolDefinition $tool): string => $tool->name, ToolCatalog::create()->tools());
 
-        $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos', 'regex_compare', 'regex_generate'], $names);
+        $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos', 'regex_compare', 'regex_generate', 'regex_lint'], $names);
     }
 
     /**
@@ -197,6 +197,10 @@ final class ToolCatalogTest extends TestCase
         yield 'generate, matches' => ['tool' => 'regex_generate', 'arguments' => ['pattern' => '/^[a-z]+$/D', 'count' => 3], 'isError' => false];
         yield 'generate, near misses that are no UTF-8' => ['tool' => 'regex_generate', 'arguments' => ['pattern' => '/^\xE9{3}$/D', 'near_miss' => true, 'seed' => 1], 'isError' => false];
         yield 'generate, a refusal' => ['tool' => 'regex_generate', 'arguments' => ['pattern' => '/^a$/D', 'count' => 2], 'isError' => true];
+        yield 'lint, findings and a rewrite' => ['tool' => 'regex_lint', 'arguments' => ['pattern' => '/^[0-9]+(?<year>a+)+$/s'], 'isError' => false];
+        yield 'lint, nothing to say' => ['tool' => 'regex_lint', 'arguments' => ['pattern' => '/^\d+$/D'], 'isError' => false];
+        yield 'lint, a finding of a later version' => ['tool' => 'regex_lint', 'arguments' => ['pattern' => '/a{,3}/', 'php_version' => '>=8.1'], 'isError' => false];
+        yield 'lint, a refusal' => ['tool' => 'regex_lint', 'arguments' => ['pattern' => '/(a/'], 'isError' => true];
         yield 'an unknown target' => ['tool' => 'regex_validate', 'arguments' => ['pattern' => '/a/', 'php_version' => 'eight'], 'isError' => true];
     }
 

@@ -60,7 +60,7 @@ final class StdioServerTest extends TestCase
             $this->assertSame('object', JsonContract::asArray($tool['inputSchema'])['type'] ?? null);
             $this->assertSame('object', JsonContract::asArray($tool['outputSchema'])['type'] ?? null);
         }
-        $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos', 'regex_compare', 'regex_generate'], $names);
+        $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos', 'regex_compare', 'regex_generate', 'regex_lint'], $names);
     }
 
     #[Test]

@@ -5,7 +5,7 @@ head_title: "PHPRegex as an MCP server for a coding agent"
 
 # MCP Server Guide
 
-This guide covers the PHPRegex MCP server, which serves the library's read-only questions about a pattern to any client of the Model Context Protocol: a coding agent that writes a `preg_match()` call can ask whether the pattern compiles on your PHP, what it means, how it lays out, how it reads in JavaScript, HTML, Python, Go or Rust, whether it backtracks catastrophically, how it compares with another one, and which subjects it matches or narrowly refuses.
+This guide covers the PHPRegex MCP server, which serves the library's read-only questions about a pattern to any client of the Model Context Protocol: a coding agent that writes a `preg_match()` call can ask whether the pattern compiles on your PHP, what it means, how it lays out, how it reads in JavaScript, HTML, Python, Go or Rust, whether it backtracks catastrophically, how it compares with another one, which subjects it matches or narrowly refuses, and what the lint rules find in it.
 
 <div class="page-filter">
   <label class="visually-hidden" for="page-filter-input">Filter the MCP guide</label>
@@ -29,6 +29,7 @@ The server speaks the Model Context Protocol over stdin and stdout, one JSON doc
 | `regex_redos` | Does this pattern backtrack catastrophically? With the witness input, the hotspots and the recommendations |
 | `regex_compare` | Do two patterns share a subject, does one match all the other does, do they match the same ones? With a subject that shows it |
 | `regex_generate` | Which strings does this pattern match, and which ones does it refuse by one edit? |
+| `regex_lint` | What do the lint rules find in this pattern? With a suggestion and the page of the rule |
 
 Every tool is read-only and idempotent, and tells the client so. Every tool takes the pattern as written in PHP source, delimiters and flags included (`/^\d+$/i`), and judges it for a PHP version and the PCRE2 release it bundles.
 
@@ -142,7 +143,7 @@ In `.vscode/mcp.json`:
 
 ## The Tools
 
-Each tool answers two things: a text, for a client that reads prose, and a structured document, for one that reads data. The document is the one the CLI prints for the same question with `--json`, so the [JSON output reference](../reference/json-output.md) describes every key.
+Each tool answers two things: a text, for a client that reads prose, and a structured document, for one that reads data. The document is the one the CLI prints for the same question with `--json`, so the [JSON output reference](../reference/json-output.md) describes every key; `regex_lint` answers the issues of the lint report without the keys that place a pattern in a file.
 
 Both travel as JSON, which holds UTF-8 only: a byte of the pattern that no UTF-8 character takes is spelled `\xNN` in the text as in the document, as the CLI's `--json` spells it. Without `u`, `regex_format` laying `/é{2}/` out at a narrow width puts the two bytes of `é` on two lines, and answers them `\xC3` and `\xA9{2}`.
 
@@ -255,6 +256,26 @@ Only 2 different samples matching /^(?:yes|no)$/D were found, 5 were asked for.
 ```
 
 A pattern longer than 5,000 bytes is refused as well: fifty strings of a very long one take minutes. The command has no such limit.
+
+### `regex_lint`
+
+| Argument | Meaning |
+|----------|---------|
+| `pattern` | The pattern |
+| `php_version`, `pcre_version` | The target |
+
+What [`regex lint`](cli.md) finds in one pattern, without a file: `issues`, the findings of the [lint rules](../reference/rules.md), and `optimizations`, the shorter forms that match the same. The document is described in [One pattern without a file](../reference/json-output.md#one-pattern-without-a-file). `/^[a-zA-z0-9_]+$/` reads, as text:
+
+```text
+Warning: Character class "[a-zA-z0-9_]" at offset 1 holds redundant elements. (regex.lint.charclass.redundant)
+Suggestion: Redundant elements: range 'a'-'z' (covered by range 'A'-'z'), '_' (covered by range 'A'-'z')
+Read more: https://php-regex.com/reference/rules/redundant-character-class-elements/
+Warning: Suspicious ASCII range "A-z" at offset 5 includes non-letters between "A" and "z" in ASCII order. (regex.lint.charclass.suspiciousRange)
+Suggestion: Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).
+Read more: https://php-regex.com/reference/rules/suspicious-ascii-ranges/
+```
+
+A pattern with nothing to report reads `No issue found.` The rules run with their defaults. `regex.lint.literal.invisible`, which compares a pattern with the source that writes it, has no source to read. The ReDoS verdict is `regex_redos`'s.
 
 ---
 

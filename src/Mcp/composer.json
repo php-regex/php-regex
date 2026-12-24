@@ -1,7 +1,7 @@
 {
     "name": "php-regex/regex-mcp",
     "type": "library",
-    "description": "An MCP server for coding agents: validate, explain, format, transpile, compare and judge PCRE patterns for ReDoS, and draw subjects that test them, read-only, over stdio.",
+    "description": "An MCP server for coding agents: validate, lint, explain, format, transpile, compare and judge PCRE patterns for ReDoS, and draw subjects that test them, read-only, over stdio.",
     "keywords": [
         "regex",
         "pcre",
