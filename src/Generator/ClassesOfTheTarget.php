@@ -13,6 +13,10 @@ declare(strict_types=1);
 
 namespace PHPRegex\Generator;
 
+use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Parser\Engine\PcreEngine;
+use PHPRegex\Parser\ErrorCode;
+use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Hir\AssertionHir;
 use PHPRegex\Parser\Hir\AssertionKind;
 use PHPRegex\Parser\Hir\CharSet;
@@ -25,6 +29,7 @@ use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
 
 /**
  * A pattern with each class the target's release reads otherwise than the
@@ -70,6 +75,52 @@ final class ClassesOfTheTarget
     ];
 
     private function __construct() {}
+
+    /**
+     * What the samples of a pattern are drawn from and checked with where
+     * the target is another release than the one that runs.
+     *
+     * A class the target reads otherwise than the running engine is checked
+     * as the characters the target puts in it, and drawn from those both put
+     * in it: the running engine checks the pattern as written too.
+     *
+     * @throws SampleGenerationException when a class cannot be written with the characters of the target, or when the
+     *                                   running engine has no name for a property as the target reads it
+     *
+     * @return array{RegexNode, string, string|null} the tree samples are drawn from, the pattern they are checked
+     *                                               with, and the pattern as given where they are checked with it too
+     */
+    public static function spelled(RegexNode $tree, string $regex, RegexParser $parser, PcreEngine $engine): array
+    {
+        $target = $parser->target();
+        $written = self::written($tree, $regex, $target);
+        if (null === $written) {
+            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads a class of it otherwise than PCRE2 %s, and it cannot be written with the characters of that release.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
+        }
+
+        // A property the running engine cannot spell as the target reads
+        // it, in the pattern as given, gives no sample, written as a set
+        // or not.
+        [$theirWay, $bothWays] = $written;
+        $checked = null === ClassSetProvider::spelledFor($regex, $target) ? null : ClassSetProvider::spelledFor($theirWay, $target);
+        if (null === $checked) {
+            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, has no name for a property of it as PCRE2 %s reads it.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
+        }
+
+        $asWritten = $theirWay === $regex || null !== $engine->compile($regex) ? null : $regex;
+
+        try {
+            $drawn = $bothWays === $regex ? $tree : $parser->parse($bothWays);
+        } catch (LimitException) {
+            $drawn = null;
+        }
+
+        if (null === $drawn || (null !== $asWritten && null !== $engine->compile($checked))) {
+            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads a class of it otherwise than PCRE2 %s, and the pattern is too long once written with the characters of that release.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
+        }
+
+        return [$drawn, $checked, $asWritten];
+    }
 
     /**
      * The pattern as the running engine reads it the target's way, then

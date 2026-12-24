@@ -1114,8 +1114,7 @@ final class SampleGenerator extends AbstractNodeVisitor
 
         // PCRE knows which characters are in the set, under "i" too: ask it,
         // when it reads "(?[".
-        $written = $node->accept(PatternPrinter::asWritten());
-        $class = ClassSetProvider::spelledFor($written, $this->target) ?? $written;
+        $class = $this->spelled($node->accept(PatternPrinter::asWritten()));
         $samples = $this->characters()->heldBy($this->caseless ? '(?i)'.$class : $class, $this->unicode);
         if ([] !== $samples) {
             return $this->fitting($this->getRandomChar($samples), $node);
@@ -1170,7 +1169,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $escape = $node->hasBraces
             ? '\\p'.$node->prop
             : ((\strlen($node->prop) > 1 || str_starts_with($node->prop, '^')) ? '\\p{'.$node->prop.'}' : '\\p'.$node->prop);
-        $samples = $this->characters()->heldBy(ClassSetProvider::spelledFor($escape, $this->target) ?? $escape, $this->unicode);
+        $samples = $this->characters()->heldBy($this->spelled($escape), $this->unicode);
         if ([] !== $samples) {
             return $this->fitting($this->getRandomChar($samples), $node);
         }
@@ -1426,48 +1425,22 @@ final class SampleGenerator extends AbstractNodeVisitor
             throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: %s', $regex, (string) $validation->error), null, $validation->errorCode ?? ErrorCode::GenerateNoMatch);
         }
 
+        // The release that runs reads the pattern as the target does where
+        // it is the target, and is given it as written.
         $target = $parser->target();
-        // A class the target reads otherwise than the running engine is
-        // checked as the characters the target puts in it, and drawn from
-        // those both put in it: the running engine checks the pattern as
-        // written too.
-        $written = ClassesOfTheTarget::written($ast, $regex, $target);
-        if (null === $written) {
-            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads a class of it otherwise than PCRE2 %s, and it cannot be written with the characters of that release.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
-        }
-
-        // A property the running engine cannot spell as the target reads
-        // it, in the pattern as given, gives no sample, written as a set
-        // or not.
-        [$theirWay, $bothWays] = $written;
-        $checked = null === ClassSetProvider::spelledFor($regex, $target) ? null : ClassSetProvider::spelledFor($theirWay, $target);
-        if (null === $checked) {
-            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, has no name for a property of it as PCRE2 %s reads it.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
-        }
-
-        $asWritten = $theirWay === $regex || null !== $this->engine->compile($regex) ? null : $regex;
-        $compiles = null === $this->engine->compile($checked);
-
-        try {
-            $drawn = $bothWays === $regex ? $ast : $parser->parse($bothWays);
-        } catch (LimitException) {
-            $drawn = null;
-        }
-
-        if (null === $drawn || (!$compiles && null !== $asWritten)) {
-            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads a class of it otherwise than PCRE2 %s, and the pattern is too long once written with the characters of that release.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
-        }
+        $targetRuns = $target->pcreVersion === PcreTarget::runtime()->pcreVersion;
+        [$drawn, $checked, $asWritten] = $targetRuns ? [$ast, $regex, null] : ClassesOfTheTarget::spelled($ast, $regex, $parser, $this->engine);
 
         $skips = [];
         foreach (null === $asWritten ? [$checked] : [$checked, $asWritten] as $read) {
-            $underTheJit = SkipsUnderTheJit::of($read, $parser);
+            $underTheJit = str_contains($read, '(*SKIP') ? SkipsUnderTheJit::of($read, $parser) : null;
             if (null !== $underTheJit) {
                 $skips[$read] = $underTheJit;
             }
         }
 
         // Only a pattern this PHP cannot compile gets a sample nothing checks.
-        return $this->pattern = new PreparedPattern($drawn, $regex, $checked, $compiles, $target, $asWritten, $skips);
+        return $this->pattern = new PreparedPattern($drawn, $regex, $checked, null === $this->engine->compile($checked), $target, $asWritten, $skips, $targetRuns);
     }
 
     /**
@@ -1831,10 +1804,19 @@ final class SampleGenerator extends AbstractNodeVisitor
                 return null;
             }
 
-            return ClassSetProvider::spelledFor($written, $this->target) ?? $written;
+            return $this->spelled($written);
         };
 
         return null === $this->pattern ? $write() : $this->pattern->text($node, null === $this->target ? 'written' : 'spelled', $write);
+    }
+
+    /**
+     * A set as written, each property the engine reads otherwise spelled as
+     * it reads the target's.
+     */
+    private function spelled(string $set): string
+    {
+        return null === $this->target || false !== $this->pattern?->targetRuns ? $set : ClassSetProvider::spelledFor($set, $this->target) ?? $set;
     }
 
     /**

@@ -139,18 +139,20 @@ final class PreparedPattern
     private ?bool $startsAnchored = null;
 
     /**
-     * @param RegexNode                       $tree      the pattern, as the parser read it, each class the target reads otherwise
-     *                                                   than the running engine written as the characters both put in it
-     * @param string|null                     $regex     the pattern as generate() was given it; null for a tree visited on its own
-     * @param string|null                     $checked   the pattern the engine checks each sample with, spelled as it reads what
-     *                                                   the target means; null for a tree visited on its own
-     * @param bool                            $compiles  whether the running engine compiles the checked pattern
-     * @param PcreTarget|null                 $target    the PCRE2 the samples are drawn for; null for a tree visited on its own,
-     *                                                   read as the running engine reads it
-     * @param string|null                     $asWritten the pattern as given, which the running engine checks each sample with
-     *                                                   too, where a class of it was written for the target; null otherwise
-     * @param array<string, SkipsUnderTheJit> $skips     how the JIT reads the skips of each of the two patterns the
-     *                                                   samples are checked with; none where both read them alike
+     * @param RegexNode                       $tree       the pattern, as the parser read it, each class the target reads otherwise
+     *                                                    than the running engine written as the characters both put in it
+     * @param string|null                     $regex      the pattern as generate() was given it; null for a tree visited on its own
+     * @param string|null                     $checked    the pattern the engine checks each sample with, spelled as it reads what
+     *                                                    the target means; null for a tree visited on its own
+     * @param bool                            $compiles   whether the running engine compiles the checked pattern
+     * @param PcreTarget|null                 $target     the PCRE2 the samples are drawn for; null for a tree visited on its own,
+     *                                                    read as the running engine reads it
+     * @param string|null                     $asWritten  the pattern as given, which the running engine checks each sample with
+     *                                                    too, where a class of it was written for the target; null otherwise
+     * @param array<string, SkipsUnderTheJit> $skips      how the JIT reads the skips of each of the two patterns the
+     *                                                    samples are checked with; none where both read them alike
+     * @param bool                            $targetRuns whether the target is the release that runs, which then reads
+     *                                                    each set as it is written
      */
     public function __construct(
         public readonly RegexNode $tree,
@@ -160,6 +162,7 @@ final class PreparedPattern
         public readonly ?PcreTarget $target = null,
         public readonly ?string $asWritten = null,
         public readonly array $skips = [],
+        public readonly bool $targetRuns = true,
     ) {
         $this->unicode = str_contains($tree->flags, 'u')
             || 1 === LibraryPcre::match('/^(?:\(\*[A-Z_=0-9]+\))*\(\*UTF8?\)/', $tree->source ?? '');
