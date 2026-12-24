@@ -246,7 +246,9 @@ final class UselessBranchRule extends AbstractLintRule
      */
     private static function race(AlternationNode $node, array $order, array $flags, array $texts, bool $nothingFails, LintContext $context): ?string
     {
-        $spelled = \in_array(null, $texts, true) ? LanguageQuestions::spelledFlags($context, $node) : null;
+        // The race runs under PCRE2's own tables: those of another locale
+        // may let another branch win.
+        $spelled = \in_array(null, $texts, true) && CharacterTables::BUILT_IN === $context->target->locale ? LanguageQuestions::spelledFlags($context, $node) : null;
         if (null === $spelled) {
             return null;
         }
