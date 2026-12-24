@@ -15,10 +15,12 @@ rule_ids:
 
 Nothing in a pattern says what a dot was meant for, so the rule reports two shapes only. Both are made of letters, digits, `_` and `-` joined by dots:
 
-- **A file name.** It ends on a known file extension, such as `php`, `json`, `twig` or `png`, or on a group that lists extensions, `(tpl|php)`. Nothing follows it but the end of its part of the pattern, an end anchor or `\b`.
-- **A host.** It ends on `com`, `net` or `org`, after a name of two characters or more, and no letter or digit can follow.
+- **A file name.** It ends on a file extension, or on a group that lists extensions, `(tpl|php)`. Nothing follows it but the end of its part of the pattern, an end anchor or `\b`.
+- **A host.** It ends on `com`, `net` or `org`, after a name of two characters or more, and no letter or digit can follow: `/foo.com(pany)?$/` is no host.
 
-Every other dot is left alone: `/^date.time$/`, an extension that is an English word (`/^change.log$/`), and a media type, where the dot may stand for `/` (`/^text.html$/`).
+The extensions are those of the files a web project holds: `bmp`, `cjs`, `css`, `csv`, `docx`, `eot`, `exe`, `gif`, `gz`, `htm`, `html`, `ico`, `ini`, `jpeg`, `jpg`, `js`, `json`, `jsx`, `latte`, `md`, `mjs`, `mp3`, `mp4`, `neon`, `ogv`, `pdf`, `phar`, `php`, `phpt`, `phtml`, `png`, `pptx`, `rst`, `scss`, `sqlite`, `svg`, `tgz`, `tpl`, `ts`, `tsv`, `tsx`, `ttf`, `twig`, `txt`, `vue`, `webm`, `webp`, `woff`, `woff2`, `xhtml`, `xlsx`, `xml`, `xsd`, `xsl`, `yaml`, `yml`. One that also ends a name of two words is not read, for there the dot may stand for any separator: `log`, `lock`, `sql`, `zip`.
+
+Every other dot is left alone: `/^date.time$/`, `/^change.log$/`, and a media type, where the dot may stand for `/` or `+` (`/^text.html$/`, `/hal.json$/`). A dot after `<`, `=`, `:`, a quote or another dot is no part of the name, and may stand for the sign that follows there, as the `?` of `<?xml` in `/<.xml/`.
 
 **Message:** `Unescaped dot in "composer.json" at offset 0 matches any character.`
 

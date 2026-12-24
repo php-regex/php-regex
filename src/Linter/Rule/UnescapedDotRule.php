@@ -18,9 +18,9 @@ use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Analysis\ByteCharSet;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\AlternationNode;
+use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
-use PHPRegex\Parser\Node\CharClassNode;
-use PHPRegex\Parser\Node\CharTypeNode;
+use PHPRegex\Parser\Node\CommentNode;
 use PHPRegex\Parser\Node\DotNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
@@ -38,8 +38,7 @@ use PHPRegex\Parser\Text\Ascii;
  * reported and no other: letters, digits, "_" and "-" joined by dots that
  * end on a known file extension, last in their sequence but for an end
  * anchor or a boundary; and such labels that end on "com", "org" or "net".
- * An extension that is an English word, as in "change.log", is left out, and
- * so is a media type, "text.html", whose dot may stand for "/".
+ * A media type is left out, "text.html", whose dot may stand for "/".
  *
  * @internal
  */
@@ -47,6 +46,11 @@ final class UnescapedDotRule extends AbstractLintRule
 {
     public const ID = 'regex.lint.literal.unescapedDot';
 
+    /**
+     * Extensions of the files a web project holds, short of those that also
+     * end a name of two words, where the dot may stand for any separator:
+     * "change.log", "my.sql", "file.lock".
+     */
     private const EXTENSIONS = [
         'bmp', 'cjs', 'css', 'csv', 'docx', 'eot', 'exe', 'gif', 'gz', 'htm', 'html', 'ico', 'ini', 'jpeg', 'jpg',
         'js', 'json', 'jsx', 'latte', 'md', 'mjs', 'mp3', 'mp4', 'neon', 'ogv', 'pdf', 'phar', 'php', 'phpt',
@@ -55,12 +59,21 @@ final class UnescapedDotRule extends AbstractLintRule
     ];
 
     /**
-     * What stands before "json", "xml" or "html" in a media type, where a
-     * dot may be written for "/" or "+".
+     * The media types that end on one of EXTENSIONS, "text/html".
      */
     private const MEDIA_TYPES = [
-        'application', 'atom', 'audio', 'font', 'hal', 'image', 'ld', 'problem', 'rss', 'soap', 'svg', 'text', 'video', 'vnd', 'xhtml',
+        'application' => ['json', 'pdf', 'xml'],
+        'audio' => ['mp3', 'mp4', 'webm'],
+        'font' => ['ttf', 'woff', 'woff2'],
+        'image' => ['bmp', 'gif', 'jpeg', 'jpg', 'png', 'svg', 'webp'],
+        'text' => ['css', 'csv', 'html', 'xml'],
+        'video' => ['mp4', 'webm'],
     ];
+
+    /**
+     * What stands before "+json" or "+xml" in a media type: "ld+json".
+     */
+    private const MEDIA_SUFFIXES = ['atom', 'hal', 'ld', 'problem', 'rss', 'soap', 'svg', 'xhtml'];
 
     public function getRuleIds(): array
     {
@@ -90,6 +103,11 @@ final class UnescapedDotRule extends AbstractLintRule
                 $first--;
             }
 
+            // The dot of "<.xml" is no dot of the name: the name starts after it.
+            while (($items[$first] ?? null) instanceof DotNode && self::followsASign($items[$first - 1] ?? null, $context)) {
+                $first++;
+            }
+
             // The labels and the dots between them, up to the last label.
             $name = '';
             $next = $first;
@@ -99,12 +117,25 @@ final class UnescapedDotRule extends AbstractLintRule
             }
 
             $index = $next - 1;
-            $extensions = str_ends_with($name, '.') && self::listsExtensions($items[$next] ?? null) ? $items[$next++] : null;
-            if (!self::namesAFile($name, $extensions, $items[$next] ?? null) && !self::namesAHost($name, $items[$next] ?? null, $context)) {
+            if (!str_contains($name, '.')) {
                 continue;
             }
 
-            $name .= null === $extensions ? '' : SourceQuote::of($extensions, $context);
+            $extensions = str_ends_with($name, '.') ? self::extensionsIn($items[$next] ?? null) : [];
+            $list = [] === $extensions ? null : $items[$next++];
+            if ([] === $extensions) {
+                $extensions = [Ascii::lower(substr((string) strrchr($name, '.'), 1))];
+            }
+
+            if (!self::namesAFile($items, $next, $extensions) && !self::namesAHost($name, $items, $next, $context)) {
+                continue;
+            }
+
+            if (self::namesAMediaType($name, $extensions, $items[$first]->getStartPosition(), $context)) {
+                continue;
+            }
+
+            $name .= null === $list ? '' : SourceQuote::of($list, $context);
             $issues[] = RuleViolation::at(
                 self::ID,
                 \sprintf('Unescaped dot in "%s"', $name),
@@ -124,61 +155,129 @@ final class UnescapedDotRule extends AbstractLintRule
     }
 
     /**
-     * Whether the item is a group of extensions and nothing else: "(tpl|php)".
+     * Whether the item before a dot is another one, or reads nothing but a
+     * sign another sign may follow: the dot stands for the "?" of "<?xml",
+     * the quote of "href='", a "/" of "https://".
      */
-    private static function listsExtensions(?NodeInterface $item): bool
+    private static function followsASign(?NodeInterface $before, LintContext $context): bool
     {
-        if (!$item instanceof GroupNode || !$item->child instanceof AlternationNode || !\in_array($item->type, [GroupType::Capturing, GroupType::NonCapturing, GroupType::Named], true)) {
+        if (null === $before || $before instanceof DotNode) {
+            return null !== $before;
+        }
+
+        $read = $context->lastChars($before);
+        if ($read->isUnknown() || $read->isEmpty()) {
             return false;
         }
 
-        foreach ($item->child->alternatives as $alternative) {
-            $text = '';
-            foreach ($alternative instanceof SequenceNode ? $alternative->children : [$alternative] as $character) {
-                $text .= self::label($character) ?? '.';
-            }
-
-            if (!self::isExtension($text)) {
-                return false;
+        foreach ($read->ranges() as [$start, $end]) {
+            foreach (range($start, $end) as $character) {
+                if (!str_contains('<=:"\'', \chr($character))) {
+                    return false;
+                }
             }
         }
 
         return true;
     }
 
-    private static function namesAFile(string $name, ?NodeInterface $extensions, ?NodeInterface $next): bool
+    /**
+     * The extensions a group lists, "(tpl|php)", none when it holds
+     * anything else.
+     *
+     * @return list<string>
+     */
+    private static function extensionsIn(?NodeInterface $item): array
     {
-        $ends = null === $next || ($next instanceof AssertionNode && 'b' === $next->value) || NodePredicates::isEndAnchorNode($next);
-        $labels = explode('.', Ascii::lower($name));
+        if (!$item instanceof GroupNode || !$item->child instanceof AlternationNode || !\in_array($item->type, [GroupType::Capturing, GroupType::NonCapturing, GroupType::Named], true)) {
+            return [];
+        }
 
-        return $ends
-            && (null !== $extensions || self::isExtension(end($labels)))
-            && [] === array_intersect($labels, self::MEDIA_TYPES);
+        $extensions = [];
+        foreach ($item->child->alternatives as $alternative) {
+            $text = '';
+            foreach ($alternative instanceof SequenceNode ? $alternative->children : [$alternative] as $character) {
+                $text .= self::label($character) ?? '.';
+            }
+
+            $extensions[] = Ascii::lower($text);
+        }
+
+        return [] === array_diff($extensions, self::EXTENSIONS) ? $extensions : [];
     }
 
     /**
-     * A letter or a digit that may follow joins the last label: "foo.comp?"
-     * names no host. What a repeated dot or a group reads does not.
+     * @param list<NodeInterface>    $items
+     * @param non-empty-list<string> $extensions what the name ends on
      */
-    private static function namesAHost(string $name, ?NodeInterface $next, LintContext $context): bool
+    private static function namesAFile(array $items, int $next, array $extensions): bool
     {
-        if (1 !== LibraryPcre::match('/[A-Z0-9-]{2}\.(?:com|net|org)\z/i', $name)) {
-            return false;
-        }
+        $after = $items[$next] ?? null;
 
-        $atom = $next instanceof QuantifierNode ? $next->node : $next;
-        if (!$atom instanceof LiteralNode && !$atom instanceof CharTypeNode && !$atom instanceof CharClassNode) {
+        return [] === array_diff($extensions, self::EXTENSIONS)
+            && (null === $after || ($after instanceof AssertionNode && 'b' === $after->value) || NodePredicates::isEndAnchorNode($after));
+    }
+
+    /**
+     * @param list<NodeInterface> $items
+     */
+    private static function namesAHost(string $name, array $items, int $next, LintContext $context): bool
+    {
+        return 1 === LibraryPcre::match('/[A-Z0-9-]{2}\.(?:com|net|org)\z/i', $name) && !self::mayReadALetter($items, $next, $context);
+    }
+
+    /**
+     * Whether the name may be a media type, with a dot for its "/" or its
+     * "+": "text.html", "application/ld.json", "hal.json".
+     *
+     * @param non-empty-list<string> $extensions what the name ends on
+     */
+    private static function namesAMediaType(string $name, array $extensions, int $offset, LintContext $context): bool
+    {
+        $labels = explode('.', Ascii::lower($name));
+        if ([] !== array_intersect($extensions, self::MEDIA_TYPES[$labels[0]] ?? [])) {
             return true;
         }
 
-        $read = $context->firstChars($atom);
-        $joining = ByteCharSet::fromRange(0x30, 0x39)->union(ByteCharSet::fromRange(0x41, 0x5A))->union(ByteCharSet::fromRange(0x61, 0x7A));
+        $before = substr($context->pattern->source, max(0, $offset - \strlen('application\/')), min($offset, \strlen('application\/')));
 
-        return !$read->isUnknown() && !$read->intersects($joining);
+        return [] !== array_intersect($extensions, ['json', 'xml'])
+            && (\in_array($labels[\count($labels) - 2], self::MEDIA_SUFFIXES, true) || 1 === LibraryPcre::match('~(?:application|image)\\\\?/\z~i', $before));
     }
 
-    private static function isExtension(string $label): bool
+    /**
+     * Whether a letter or a digit may follow, which joins the last label:
+     * "foo.com(pany)?" names no host. What a dot reads does not, nor what
+     * follows an item that reads something else.
+     *
+     * @param list<NodeInterface> $items
+     */
+    private static function mayReadALetter(array $items, int $from, LintContext $context): bool
     {
-        return \in_array(Ascii::lower($label), self::EXTENSIONS, true);
+        $letters = ByteCharSet::fromRange(0x30, 0x39)->union(ByteCharSet::fromRange(0x41, 0x5A))->union(ByteCharSet::fromRange(0x61, 0x7A));
+        for ($index = $from, $count = \count($items); $index < $count; $index++) {
+            $item = $items[$index];
+            $atom = $item instanceof QuantifierNode ? $item->node : $item;
+            if ($atom instanceof DotNode || $atom instanceof AnchorNode || $atom instanceof AssertionNode) {
+                return $atom instanceof AssertionNode && 'B' === $atom->value;
+            }
+
+            $may = match (true) {
+                $atom instanceof CommentNode => false,
+                $atom instanceof GroupNode => (NodePredicates::isTransparentGroup($atom->type) || GroupType::LookaheadPositive === $atom->type) && self::mayReadALetter([$atom->child], 0, $context),
+                $atom instanceof SequenceNode => self::mayReadALetter($atom->children, 0, $context),
+                $atom instanceof AlternationNode => [] !== array_filter($atom->alternatives, static fn (NodeInterface $alternative): bool => self::mayReadALetter([$alternative], 0, $context)),
+                default => $context->firstChars($atom)->intersects($letters),
+            };
+            if ($may) {
+                return true;
+            }
+
+            if (!NodePredicates::canBeEmpty($item)) {
+                return false;
+            }
+        }
+
+        return false;
     }
 }
