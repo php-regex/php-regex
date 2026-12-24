@@ -3067,15 +3067,18 @@ final class AmbiguityFinder
                 for ($tried = 1; null !== $link; $tried++) {
                     [$state, $labels, $crosses, $real, $lookaround, $end, $outer] = $link;
                     $inexact = $crosses || !$real;
-                    // An exact pump wins a tie with an approximated one.
-                    if (($exact && $inexact) || (null !== $best && ($degree < $bestDegree || ($degree === $bestDegree && ($inexact || !$best['approximated']))))) {
+                    if (null !== $best && ($degree < $bestDegree || ($degree === $bestDegree && !$best['approximated']))) {
                         continue 2;
                     }
+
+                    // An exact pump wins a tie with an approximated one, and
+                    // the next link may have one.
+                    $loses = $inexact && ($exact || $degree === $bestDegree);
 
                     // The links of the chain may read different words: a pump
                     // shows the degree of the chain its own word drives, and
                     // the pumps are tried from the highest.
-                    $byDegree = $lookaround ? [] : $this->pumpsByDegree($this->pumps($labels), $end, $degree);
+                    $byDegree = $lookaround || $loses ? [] : $this->pumpsByDegree($this->pumps($labels), $end, $degree);
                     if ([] !== $byDegree && array_key_first($byDegree) < $degree) {
                         $byDegree = $this->withChainedPumps($byDegree, $state, $end, $to, $links, $longest, $degree);
                     }
