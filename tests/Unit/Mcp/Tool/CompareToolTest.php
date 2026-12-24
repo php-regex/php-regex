@@ -112,17 +112,16 @@ final class CompareToolTest extends TestCase
     }
 
     /**
-     * The table of these two patterns doubles with each round: the command
-     * builds it in more memory than PHP allows a script by default, and
-     * running out of memory ends the server.
+     * The table of these two patterns doubles with each round: the tool
+     * stops where the command does.
      */
     #[Test]
-    public function test_a_comparison_too_large_for_a_server_is_refused(): void
+    public function test_a_comparison_too_large_is_refused(): void
     {
-        $result = ToolCatalog::create()->get('regex_compare')->tool->execute(['pattern1' => '/(a|b)*a(a|b){12}/', 'pattern2' => '/(a|b)*b(a|b){12}/', 'method' => 'subset']);
+        $result = ToolCatalog::create()->get('regex_compare')->tool->execute(['pattern1' => '/(a|b)*a(a|b){13}/', 'pattern2' => '/(a|b)*b(a|b){13}/', 'method' => 'subset']);
 
         $this->assertTrue($result->isError, $result->text);
-        $this->assertSame(['error' => 'DFA state limit exceeded (4000).', 'stage' => 'pattern'], $result->structured);
+        $this->assertSame(['error' => 'DFA state limit exceeded (10000).', 'stage' => 'pattern'], $result->structured);
     }
 
     /**

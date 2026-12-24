@@ -227,7 +227,7 @@ The document of [`regex compare --json`](../reference/json-output.md#compare). T
 Both patterns match the whole of "/blog/0".
 ```
 
-A pattern the comparison cannot read, one with a back reference say, is refused with its reason, never approximated. So are two patterns that take more than 4,000 states to compare, where the command goes up to 10,000: the server has to keep serving.
+A pattern the comparison cannot read, one with a back reference say, is refused with its reason, never approximated. So are two patterns that take too many states to compare, where the command stops too.
 
 ### `regex_generate`
 
@@ -253,6 +253,8 @@ A pattern with fewer strings than `count` asks for is refused, and the message n
 ```text
 Only 2 different samples matching /^(?:yes|no)$/D were found, 5 were asked for.
 ```
+
+A pattern longer than 5,000 bytes is refused as well: fifty strings of a very long one take minutes. The command has no such limit.
 
 ---
 
@@ -293,6 +295,10 @@ One JSON line comes back, with `"serverInfo":{"name":"php-regex"}`. A message ab
 ### Stdout must stay clean
 
 The protocol is stdout: a byte of anything else there ends the session. The server sends PHP's warnings and its own log to stderr, where every client shows them. A PHP extension or an `auto_prepend_file` that prints on start-up breaks the channel: run the command by hand, as above, and read what comes before the first `{`.
+
+### The server runs out of memory
+
+A long pattern can take more than the 128 MB PHP gives a script by default, and a PHP that runs out of memory ends the server. The server raises that default to 512 MB. It keeps any other `memory_limit`: raise yours if it is lower.
 
 ### The answers judge the wrong PHP
 

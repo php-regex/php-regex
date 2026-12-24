@@ -153,6 +153,25 @@ final class GenerateToolTest extends TestCase
         $this->assertSame(['error' => $message, 'stage' => 'usage'], $result->structured);
     }
 
+    /**
+     * The work grows with the square of the pattern: fifty strings of one
+     * of 14,000 bytes take more than a minute, and a client has given up
+     * by then.
+     */
+    #[Test]
+    public function test_a_pattern_too_long_to_answer_in_time_is_refused(): void
+    {
+        $tool = ToolCatalog::create()->get('regex_generate')->tool;
+        $longest = '/'.str_repeat('a?', 2499).'/';
+        $this->assertSame(5000, \strlen($longest));
+
+        $this->assertFalse($tool->execute(['pattern' => $longest])->isError);
+
+        $result = $tool->execute(['pattern' => $longest.'i']);
+        $this->assertTrue($result->isError);
+        $this->assertSame(['error' => 'The pattern is 5001 bytes long, more than the 5000 this tool draws from: "regex generate" has no such limit.', 'stage' => 'pattern'], $result->structured);
+    }
+
     #[Test]
     public function test_the_schema_bounds_the_count(): void
     {

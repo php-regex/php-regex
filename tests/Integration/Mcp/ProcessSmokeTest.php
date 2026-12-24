@@ -17,6 +17,7 @@ use Mcp\Client\Builder;
 use Mcp\Client\Transport\StdioTransport;
 use Mcp\Schema\Tool;
 use PHPRegex\Tests\Support\JsonContract;
+use PHPRegex\Tests\Support\ProcessPipes;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -61,7 +62,7 @@ final class ProcessSmokeTest extends TestCase
         $client = (new Builder())->setClientInfo('php-regex tests', Regex::VERSION)->setInitTimeout(30)->setRequestTimeout(30)->build();
         // The SDK is installed for the tests only, beside PHPUnit: the server
         // process reads that autoloader first, as the phar carries its own.
-        $client->connect(new StdioTransport(command: \PHP_BINARY, args: ['-d', 'auto_prepend_file='.self::sdkAutoloader(), ...$command], cwd: \dirname(__DIR__, 3)));
+        $client->connect(new StdioTransport(command: \PHP_BINARY, args: ['-d', 'auto_prepend_file='.self::sdkAutoloader(), '-d', 'memory_limit=128M', ...$command], cwd: \dirname(__DIR__, 3)));
 
         try {
             $tools = array_map(static fn (Tool $tool): string => $tool->name, $client->listTools()->tools);
@@ -78,6 +79,12 @@ final class ProcessSmokeTest extends TestCase
                 $this->assertFalse($answer->isError, $tool);
                 $this->assertArrayHasKey('target', JsonContract::asArray($answer->structuredContent), $tool);
             }
+
+            // The tables of these two take more than the 128 MB PHP gives a
+            // script by default.
+            $answer = $client->callTool('regex_compare', ['pattern1' => '/(a|b)*a(a|b){12}/', 'pattern2' => '/(a|b)*b(a|b){12}/', 'method' => 'subset']);
+            $this->assertFalse($answer->isError);
+            $this->assertSame('aaaaaaaaaaaaa', JsonContract::asArray($answer->structuredContent)['counterexample']);
         } finally {
             $client->disconnect();
         }
@@ -92,6 +99,36 @@ final class ProcessSmokeTest extends TestCase
 
         yield 'regex mcp' => ['command' => [$root.'/bin/regex', 'mcp']];
         yield 'regex-mcp' => ['command' => [$root.'/src/Mcp/bin/regex-mcp']];
+    }
+
+    /**
+     * A hard pattern takes more than the 128 MB PHP gives a script by
+     * default, and running out of memory ends the server. A limit somebody
+     * chose is theirs.
+     */
+    #[Test]
+    #[DataProvider('provideMemoryLimits')]
+    public function test_the_session_raises_the_memory_limit_php_has_by_default(string $limit, string $expected): void
+    {
+        $code = 'require $argv[1]; require $argv[2]; $closed = fopen("php://memory", "r+"); fclose($closed); (new PHPRegex\\Mcp\\Application())->run([], $closed, $closed); echo ini_get("memory_limit");';
+        $process = proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'display_errors=stderr', '-d', 'memory_limit='.$limit, '-r', $code, '--', self::sdkAutoloader(), \dirname(__DIR__, 3).'/vendor/autoload.php'], ProcessPipes::descriptors(), $pipes);
+        $this->assertIsResource($process);
+        [$stdout, $stderr] = ProcessPipes::drain($pipes);
+        array_map(fclose(...), $pipes);
+        proc_close($process);
+
+        $this->assertSame($expected, $stdout, $stderr);
+    }
+
+    /**
+     * @return iterable<string, array{limit: string, expected: string}>
+     */
+    public static function provideMemoryLimits(): iterable
+    {
+        yield 'the default' => ['limit' => '128M', 'expected' => '512M'];
+        yield 'a lower one' => ['limit' => '64M', 'expected' => '64M'];
+        yield 'a higher one' => ['limit' => '1G', 'expected' => '1G'];
+        yield 'none' => ['limit' => '-1', 'expected' => '-1'];
     }
 
     private static function sdkAutoloader(): string

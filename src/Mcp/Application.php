@@ -59,6 +59,12 @@ final class Application
         // where the log goes.
         if (\function_exists('ini_set')) {
             ini_set('display_errors', 'stderr');
+            // PHP's default does not hold what a hard pattern takes, and
+            // running out of memory ends the server, not the call. A limit
+            // set to another value is somebody's choice.
+            if (\function_exists('ini_get') && '128M' === ini_get('memory_limit')) {
+                ini_set('memory_limit', '512M');
+            }
         }
 
         $server = new SdkServer($catalog, $this->logger ?? new StderrLogger());

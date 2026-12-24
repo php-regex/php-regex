@@ -36,11 +36,21 @@ final class GenerateTool extends AbstractTool
      */
     private const MAX_LENGTH = 1000;
 
+    /**
+     * The longest pattern drawn from, in bytes: the time grows with the
+     * square of its length, and MAX_COUNT strings of one of 14,000 bytes
+     * take more than a minute.
+     */
+    private const MAX_BYTES = 5000;
+
     public function execute(array $arguments): ToolResult
     {
         $pattern = self::pattern($arguments);
         if ($pattern instanceof ToolResult) {
             return $pattern;
+        }
+        if (\strlen($pattern) > self::MAX_BYTES) {
+            return ToolResult::failure(\sprintf('The pattern is %d bytes long, more than the %d this tool draws from: "regex generate" has no such limit.', \strlen($pattern), self::MAX_BYTES), 'pattern');
         }
         $nearMiss = $arguments['near_miss'] ?? false;
         if (!\is_bool($nearMiss)) {

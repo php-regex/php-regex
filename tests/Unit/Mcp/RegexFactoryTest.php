@@ -39,6 +39,23 @@ final class RegexFactoryTest extends TestCase
         $this->assertSame(80000, $asInt->target()->phpVersionId);
     }
 
+    /**
+     * What a call leaves in memory would add up over a session until PHP
+     * ends the server: each call starts without it, whatever target the
+     * calls before it named.
+     */
+    #[Test]
+    public function test_a_call_starts_without_what_the_calls_before_it_kept(): void
+    {
+        $factory = new RegexFactory();
+        $first = $factory->for(['php_version' => '8.4']);
+        $kept = $first->validate('/a+/');
+        $this->assertSame($kept, $first->validate('/a+/'), 'One call asks the same question once.');
+
+        $factory->for(['php_version' => '8.2']);
+        $this->assertNotSame($kept, $first->validate('/a+/'));
+    }
+
     #[Test]
     public function test_php_7_3_is_the_oldest_target_judged(): void
     {

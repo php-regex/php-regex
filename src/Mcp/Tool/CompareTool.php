@@ -34,13 +34,6 @@ final class CompareTool extends AbstractTool
 {
     public const METHODS = ['intersection', 'subset', 'equivalence'];
 
-    /**
-     * Fewer than the command's: the tables of 8,000 states take more than
-     * the 128 MB PHP gives a script by default, and running out of memory
-     * ends the server, not the call.
-     */
-    private const MAX_DFA_STATES = 4000;
-
     public function execute(array $arguments): ToolResult
     {
         $pattern1 = self::pattern($arguments, 'pattern1');
@@ -68,7 +61,7 @@ final class CompareTool extends AbstractTool
 
         $floor = $regex->parser();
         $solver = new LanguageSolver($floor);
-        $options = new SolverOptions(maxDfaStates: self::MAX_DFA_STATES);
+        $options = new SolverOptions();
         $start = hrtime(true);
 
         try {
