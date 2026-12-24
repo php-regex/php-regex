@@ -14,9 +14,31 @@ declare(strict_types=1);
 namespace PHPRegex\Psalm;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\BinaryOp;
+use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
+use PhpParser\Node\Expr\BinaryOp\BooleanOr;
+use PhpParser\Node\Expr\BinaryOp\LogicalAnd;
+use PhpParser\Node\Expr\BinaryOp\LogicalOr;
+use PhpParser\Node\Expr\BinaryOp\Pipe;
 use PhpParser\Node\Expr\BooleanNot;
+use PhpParser\Node\Expr\ClassConstFetch;
+use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\Empty_;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\Isset_;
+use PhpParser\Node\Expr\PostDec;
+use PhpParser\Node\Expr\PostInc;
+use PhpParser\Node\Expr\PreDec;
+use PhpParser\Node\Expr\PreInc;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\UnaryMinus;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\Node\Scalar;
 use PhpParser\Node\Stmt\Break_;
 use PhpParser\Node\Stmt\Do_;
 use PhpParser\Node\Stmt\For_;
@@ -47,8 +69,11 @@ use Psalm\Type\Union;
  * may have left either, and the variable holds both beside the type Psalm
  * kept; another preg_* call of the condition that writes the variable may
  * have been the last to run, and the type Psalm gave the variable after it
- * goes beside them. A variable Psalm holds for undefined past the loop
- * stays so, and one no call of the condition is typed for is Psalm's.
+ * goes beside them. Where the call runs each time the condition is read and
+ * writes the variable last, and nothing else leaves the loop, the type
+ * Psalm kept adds nothing, and goes (writesLast()). A variable Psalm holds
+ * for undefined past the loop stays so, and one no call of the condition is
+ * typed for is Psalm's.
  *
  * A throw leaves a loop as a break does, with what its body held, and
  * Psalm gives a catch and a finally what a variable held before the try
@@ -60,6 +85,29 @@ use Psalm\Type\Union;
  */
 final class LoopConditions
 {
+    /**
+     * The nodes of an operand that writes no array.
+     */
+    private const KEEPING_ARRAYS = [
+        ArrayDimFetch::class,
+        BinaryOp::class,
+        BooleanNot::class,
+        ClassConstFetch::class,
+        ConstFetch::class,
+        Empty_::class,
+        Identifier::class,
+        Isset_::class,
+        Name::class,
+        PostDec::class,
+        PostInc::class,
+        PreDec::class,
+        PreInc::class,
+        PropertyFetch::class,
+        Scalar::class,
+        UnaryMinus::class,
+        Variable::class,
+    ];
+
     /**
      * The loops written inside a try statement; null until one is read.
      *
@@ -209,7 +257,7 @@ final class LoopConditions
             }
 
             $last = null;
-            $either = $kept;
+            $either = !$left && 1 === \count($calls) && null !== $condition && self::writesLast($condition, $calls[0][0]) ? null : $kept;
             foreach ($calls as [$call, $written, $whereTrue, $whereFalse]) {
                 $either = Type::combineUnionTypes($either, null === $whereTrue ? $written : Type::combineUnionTypes($whereTrue, $whereFalse, $codebase), $codebase);
                 if ($condition === $call) {
@@ -222,5 +270,45 @@ final class LoopConditions
             // The variable Psalm kept, its data flow included, holding the new types.
             $context->vars_in_scope[$variable] = $kept->setTypes(($left ? $either : $last ?? $either)->getAtomicTypes());
         }
+    }
+
+    /**
+     * Whether the call runs each time the condition is read, as its first
+     * operand, and no operand after it writes anything: what the variable
+     * holds once the condition is false is what the call left.
+     */
+    private static function writesLast(Expr $condition, FuncCall $call): bool
+    {
+        while ($condition !== $call) {
+            if ($condition instanceof BooleanNot) {
+                $condition = $condition->expr;
+            } elseif (($condition instanceof BooleanAnd || $condition instanceof BooleanOr || $condition instanceof LogicalAnd || $condition instanceof LogicalOr) && self::keepsArrays($condition->right)) {
+                $condition = $condition->left;
+            } else {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether evaluating the operand leaves every array as it was: it reads
+     * values, compares them, and counts, as PHP increments no array. A call,
+     * |> included, may write a variable it is not given, through a closure
+     * that takes it by reference, and an assignment may write it through an
+     * alias.
+     */
+    private static function keepsArrays(Expr $operand): bool
+    {
+        return null === (new NodeFinder())->findFirst($operand, static function (Node $node): bool {
+            foreach (self::KEEPING_ARRAYS as $kind) {
+                if ($node instanceof $kind) {
+                    return $node instanceof Pipe;
+                }
+            }
+
+            return true;
+        });
     }
 }

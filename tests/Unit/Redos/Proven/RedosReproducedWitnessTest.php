@@ -115,6 +115,14 @@ final class RedosReproducedWitnessTest extends TestCase
     {
         yield 'a brace the first run reads' => ['pattern' => '/(\.[^{]+)\s*\{\s*([^}]+)\s*}/m', 'lead' => '.}{', 'pump' => ' ', 'after' => '!'];
         yield 'an angle bracket a run between two literals reads' => ['pattern' => '#<img[^>]+src[^=]*=\"\/([^>]*?[^>]*)>#sim', 'lead' => '<img src>="/', 'pump' => ' ', 'after' => '!'];
+        // The run reads whatever stands before the code unit, up to a line
+        // break the dot does not cross, or a quote the class leaves out.
+        yield 'a brace after a line break' => ['pattern' => '/{(field|fieldgroup)\s+(.*?)}/i', 'lead' => '{field', 'pump' => ' ', 'after' => "!\n}"];
+        yield 'a brace after a line break and a character' => ['pattern' => '/\{\s*(.*?)\s*\}/', 'lead' => '{', 'pump' => ' ', 'after' => "!\n!}"];
+        yield 'a parenthesis after a quote and a character' => ['pattern' => '/(\b)url\s*\(\s*[\'"]?([^\'"\)]*)[\'"]?\s*\)/i', 'lead' => 'url(', 'pump' => ' ', 'after' => '!"!)'];
+        // PCRE2 looks for the code unit after the one the match starts with.
+        yield 'a slash the match starts with' => ['pattern' => '~/\*\s*(.*?)\s*\*/~', 'lead' => '/*', 'pump' => ' ', 'after' => '!/'];
+        yield 'a slash the match starts with, lazy by default' => ['pattern' => '~/\*(.*\[VARIABLE[0-9]*\].*)\*/~imsU', 'lead' => '/*', 'pump' => '[VARIABLE]', 'after' => '/'];
     }
 
     /**
