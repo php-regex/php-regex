@@ -285,10 +285,14 @@ CHANGELOG
    alone, and gives `cx` too; `/^(?|(?!)(a)(b)|(c)\g{-1})$/` had no sample, and
    gives `cc`.
  * An optional set that holds no character, as `[^\p{Any}]` or `[^\s\S]`,
-   takes no turn, and neither does an optional group that needs one:
-   `/[^\p{Any}]*+x/u` gave `!x`, whose `!` stands outside the match and is
-   read by nothing; it gives `x`. Asked for three characters, `/[^\s\S]*x/`
-   throws `SampleGenerationException`, as no match of it holds them.
+   takes no turn, and neither does an optional item that needs one, or that
+   needs `(*FAIL)` or `(?!)`, through its groups, its repeats, its calls and
+   every branch of its alternations: `/[^\p{Any}]*+x/u` gave `!x`, whose `!`
+   stands outside the match and is read by nothing; it gives `x`. A
+   condition is not looked into, nor is one branch where another may match:
+   `/(?:\d[^\s\S]|b)?x/` may give `7!x`, whose match is `x`. Asked for
+   three characters, `/[^\s\S]*x/` throws `SampleGenerationException`, as no
+   match of it holds them.
  * A sequence is drawn in time that follows the items it holds where a length
    is asked: `a?` written 2,499 times took over ten times as long as it does,
    what the items after each one hold being added up again for each. A seed
