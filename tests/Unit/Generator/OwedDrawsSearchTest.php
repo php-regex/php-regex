@@ -15,8 +15,9 @@ namespace PHPRegex\Tests\Unit\Generator;
 
 use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Generator\PreparedPattern;
+use PHPRegex\Generator\SampleCheck;
 use PHPRegex\Generator\SampleGenerator;
-use PHPRegex\Parser\Engine\PcreMatch;
+use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -168,9 +169,8 @@ final class OwedDrawsSearchTest extends TestCase
         $generator = new SampleGenerator(seed: 1);
         $prepared = (new \ReflectionMethod(SampleGenerator::class, 'prepared'))->invoke($generator, $pattern);
         $this->assertInstanceOf(PreparedPattern::class, $prepared);
-        $match = (new \ReflectionMethod(SampleGenerator::class, 'checked'))->invoke($generator, (string) $prepared->checked, $subject, 0, 0, null);
+        $match = (new SampleCheck(new PcreEngine(), $prepared))->ofSample((string) $prepared->checked, $subject, 0, null);
 
-        $this->assertInstanceOf(PcreMatch::class, $match);
         $this->assertSame([false === $answer[0] ? null : 1 === $answer[0], $answer[1]], [$match->matched, $match->pcreError]);
     }
 

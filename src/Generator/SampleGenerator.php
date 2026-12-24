@@ -110,13 +110,6 @@ final class SampleGenerator extends AbstractNodeVisitor
     private const MAX_SCAN_DRAWS = 8;
 
     /**
-     * What preg_match() warns of when it is given $matches and "\K" moved
-     * the start of the match past its end: the call fails, and the same
-     * call without $matches answers 1.
-     */
-    private const START_PAST_END = 'Get subpatterns list failed';
-
-    /**
      * What "$" and "\Z" ask of a character drawn after them, by the verb
      * that sets what a newline is: the newline they hold before, its first
      * character where it has two. A line feed where no verb is written.
@@ -193,19 +186,6 @@ final class SampleGenerator extends AbstractNodeVisitor
     private const MAX_BYTES_IN_EITHER_CASE = 64;
 
     /**
-     * How many checks of one sample the engine may give up on, past a
-     * limit of its own, before the search for that sample ends: the check
-     * of a sample, of a text against an assertion or of a padded sample,
-     * each of which costs what the limit lets it.
-     */
-    private const MAX_GIVE_UPS = 8;
-
-    /**
-     * The errors of the engine that are a limit it ran into.
-     */
-    private const LIMIT_ERRORS = [\PREG_BACKTRACK_LIMIT_ERROR, \PREG_RECURSION_LIMIT_ERROR, \PREG_JIT_STACKLIMIT_ERROR];
-
-    /**
      * How many draws a sample takes at least, each way of sharing a
      * length once, and how many at most. Between the two, the draws end
      * once the strings tried held the bytes a search may hold in vain: a
@@ -223,80 +203,20 @@ final class SampleGenerator extends AbstractNodeVisitor
     private const MAX_DRAWS = 32;
 
     /**
-     * How many bytes the strings of one search may hold without bringing
-     * what is searched: the strings the engine was given for a sample not
-     * found yet, the draws in a row that brought a list nothing new, the
-     * samples no near miss was found among. Half of what the longest
-     * sample holds: a search of long strings ends after a few of them,
-     * and one of short strings by the counts of draws. No clock is read:
-     * a seed answers the same on a slow machine. A byte drawn costs one
-     * to nine microseconds, as the pattern nests: the allowance is a
-     * second or two of draws.
-     */
-    private const MAX_IDLE_BYTES = 524288;
-
-    /**
-     * How many steps the engine may take to check one string past the
-     * draws a sample is owed, whatever length is asked: each later draw,
-     * and each draw with text around it. They are shared between
-     * the starts of the string, each of the n + 1 starts of n bytes taking
-     * as many as this over n + 1, and never more than the backtrack limit
-     * lets one. About what that limit lets one start take by default: the
-     * bytes of a draw bound the starts searched, not what each of them
-     * costs, and a pattern the engine searches long at every start took
-     * seconds on each of them. A string the engine needs more on is one it
-     * gave up on. Steps, not a clock: a seed answers the same on a slow
-     * machine.
-     */
-    private const MAX_CHECK_STEPS = 1048576;
-
-    /**
      * How many bytes the edits tried for one near miss may hold. A byte
      * of an edit costs the engine a hundredth of what a byte drawn costs:
-     * the allowance is a hundred and twenty-eight times the one above,
-     * and lets the sixty-four megabytes of edits of a sample as long as
-     * the longest be tried.
+     * the allowance is a hundred and twenty-eight times what the samples
+     * of a search may hold in vain, and lets the sixty-four megabytes of
+     * edits of a sample as long as the longest be tried.
      */
     private const MAX_EDITED_BYTES = 67108864;
 
     /**
-     * How many bytes the starts past the first of the edits tried for one
-     * near miss may read, and those of the strings tried for one sample:
-     * the most each may read, for each start. A second or so of the
-     * interpreter's search.
-     */
-    private const MAX_SEARCHED_BYTES = 1073741824;
-
-    /**
-     * Marks an edit past MAX_SEARCHED_BYTES: the search stopped there, not
-     * the engine, so no limit of the engine is named for it.
+     * Marks an edit past SampleCheck::MAX_SEARCHED_BYTES: the search
+     * stopped there, not the engine, so no limit of the engine is named
+     * for it.
      */
     private const PAST_THE_SEARCHED_BYTES = 'past the searched bytes';
-
-    /**
-     * How many bytes the start of a string past the draws a sample is owed
-     * may read, each of its steps counted as reading the whole string: a
-     * tenth of a second or so. The backtrack limit lets a start take a
-     * million steps, each of which may read a run of 60,000 letters again,
-     * as "[a-z]{60000}+" does. One string of each sample may take more,
-     * under the caller's limits: a long match takes the engine a few steps
-     * for each byte.
-     */
-    private const MAX_START_BYTES = 134217728;
-
-    /**
-     * How many steps the other starts of a draw a sample is owed are given
-     * first, and how many times more those that need more are given next.
-     */
-    private const FIRST_STEPS = 4;
-
-    private const MORE_STEPS = 4;
-
-    /**
-     * How many bytes the engine reads in the time one step takes, whatever
-     * the step reads.
-     */
-    private const BYTES_OF_A_STEP = 32;
 
     /**
      * How many times the bytes of the samples found the draws in a row
@@ -410,57 +330,16 @@ final class SampleGenerator extends AbstractNodeVisitor
     private int $turns = 0;
 
     /**
-     * The checks the engine gave up on, over every draw of one sample, and
-     * the error it gave for the last of them.
+     * What the engine answered for the strings tried for the sample being
+     * drawn; null until one is asked about.
      */
-    private int $gaveUp = 0;
-
-    private string $engineError = '';
+    private ?SampleCheck $check = null;
 
     /**
-     * The strings tried over every draw of one sample, and the bytes they
-     * held: the samples, the texts read against an assertion and the
-     * padded samples the engine was given, and the draws past twice the
-     * most, which it was not. The bytes of those it gave up on are
-     * counted apart: they count twice against what a search may hold.
-     */
-    private int $triedStrings = 0;
-
-    private int $triedBytes = 0;
-
-    private int $givenUpBytes = 0;
-
-    /**
-     * Whether those bytes ended the draws of the sample, not their count.
+     * Whether the bytes of those strings ended the draws of the sample,
+     * not their count.
      */
     private bool $endedByBytes = false;
-
-    /**
-     * The bytes the starts past the first of the strings tried for one
-     * sample may have read, how many strings had theirs left out, as they
-     * would pass MAX_SEARCHED_BYTES, whether the start of the sample in
-     * one took the steps that would read MAX_START_BYTES, and how many
-     * were searched for a pattern that skips to a name.
-     */
-    private int $searchedBytes = 0;
-
-    /**
-     * The bytes the steps given to the other starts of the draws the
-     * sample is owed may have read, past the first steps of each.
-     */
-    private int $readAgain = 0;
-
-    private int $startsUnsearched = 0;
-
-    /**
-     * How many strings the interpreter matched and the JIT refuses, or may
-     * refuse, at a skip the two read otherwise.
-     */
-    private int $refusedByTheJit = 0;
-
-    private bool $longStart = false;
-
-    private int $restartedSearches = 0;
 
     /**
      * The failure of the last text that would pass the longest sample:
@@ -793,7 +672,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $ended = '';
         $this->choices = 0;
         $samples = $this->distinct($count, function (int $idle, array $found, int $idleBytes) use ($pattern, $bounds, &$stalled, &$refused): string {
-            $stalled = $stalled || $idle >= self::IDLE_DRAWS_BEFORE_WIDER || $idleBytes >= intdiv(self::MAX_IDLE_BYTES, self::IDLE_DRAWS_BEFORE_WIDER);
+            $stalled = $stalled || $idle >= self::IDLE_DRAWS_BEFORE_WIDER || $idleBytes >= intdiv(SampleCheck::MAX_IDLE_BYTES, self::IDLE_DRAWS_BEFORE_WIDER);
 
             return $stalled && $refused < self::MAX_REFUSED_WIDER_DRAWS ? $this->drawnWider($pattern, $bounds, $refused) : $this->drawn($pattern, $bounds, true);
         }, $ended, self::IDLE_BYTES_FOR_A_BYTE_FOUND);
@@ -927,7 +806,7 @@ final class SampleGenerator extends AbstractNodeVisitor
 
             try {
                 $nearMiss = $this->nearMiss($pattern, $bounds, $first, $stalled ? $found : null);
-                if ($stalled || !isset($found[$nearMiss]) || $idleBytes + \strlen($nearMiss) < intdiv(self::MAX_IDLE_BYTES, self::IDLE_DRAWS_BEFORE_WIDER)) {
+                if ($stalled || !isset($found[$nearMiss]) || $idleBytes + \strlen($nearMiss) < intdiv(SampleCheck::MAX_IDLE_BYTES, self::IDLE_DRAWS_BEFORE_WIDER)) {
                     return $nearMiss;
                 }
 
@@ -961,7 +840,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         // on its own counts from none, and is read once while it is the
         // tree visited.
         if (null === $this->target) {
-            $this->forgetEmptyRepeats();
+            $this->startASample();
             if (null === $this->pattern || $node !== $this->pattern->tree || null !== $this->pattern->regex) {
                 $this->pattern = new PreparedPattern($node);
                 $this->plan = null;
@@ -1926,7 +1805,7 @@ final class SampleGenerator extends AbstractNodeVisitor
     private function sought(PreparedPattern $pattern, ?array $bounds): ?string
     {
         $this->target = $pattern->target;
-        $this->forgetEmptyRepeats();
+        $this->startASample();
         $this->bounds = $bounds;
         if (null !== $bounds) {
             $this->plan($pattern);
@@ -2012,7 +1891,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $triedBytes = 0;
         $why = static function (int $gaveUp, string $error, int $unsearched) use ($holding): string {
             $engine = \sprintf('the engine gave up checking %d of the strings%s that were tried (%s)', $gaveUp, $holding, $error);
-            $search = \sprintf('the search of the other starts of %d %s would read more than %d bytes', $unsearched, 0 === $gaveUp ? 'of the strings'.$holding.' that were tried' : 'others', self::MAX_SEARCHED_BYTES);
+            $search = \sprintf('the search of the other starts of %d %s would read more than %d bytes', $unsearched, 0 === $gaveUp ? 'of the strings'.$holding.' that were tried' : 'others', SampleCheck::MAX_SEARCHED_BYTES);
 
             return match (true) {
                 0 === $unsearched => $engine,
@@ -2253,7 +2132,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             }
 
             // A length that only ends what was asked is one more sample.
-            if (!$own && $held >= self::MAX_IDLE_BYTES) {
+            if (!$own && $held >= SampleCheck::MAX_IDLE_BYTES) {
                 $cut = true;
 
                 continue;
@@ -2273,7 +2152,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         for ($more = 1; $more < self::SAMPLES_PER_NEAR_MISS; $more++) {
-            if ($held >= self::MAX_IDLE_BYTES) {
+            if ($held >= SampleCheck::MAX_IDLE_BYTES) {
                 $cut = true;
 
                 break;
@@ -2346,7 +2225,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         // search for nothing new costs no more than what was found did;
         // that many times over once a draw had something to choose,
         // which says the next may give another string.
-        $allowed = self::MAX_IDLE_BYTES;
+        $allowed = SampleCheck::MAX_IDLE_BYTES;
         for ($draws = 0; \count($found) < $count && $idle < self::MAX_IDLE_DRAWS && $idleBytes < $allowed && intdiv($draws, self::DRAWS_PER_DISTINCT_SAMPLE) < $count; $draws++) {
             $drawn = $draw($idle, $found, $idleBytes);
             if (null === $drawn) {
@@ -2363,7 +2242,7 @@ final class SampleGenerator extends AbstractNodeVisitor
                 $foundBytes += \strlen($drawn);
             }
 
-            $allowed = max(self::MAX_IDLE_BYTES, ($this->choices > 0 ? $forAByteFound : 1) * $foundBytes);
+            $allowed = max(SampleCheck::MAX_IDLE_BYTES, ($this->choices > 0 ? $forAByteFound : 1) * $foundBytes);
         }
 
         $ended = match (true) {
@@ -2403,7 +2282,6 @@ final class SampleGenerator extends AbstractNodeVisitor
         // verify the sample against the real engine and retry a few times
         // before settling for the last attempt. The engine checks it without
         // the JIT, which crashes PHP on some pattern and subject pairs.
-        $checked = (string) $pattern->checked;
         $ast = $pattern->tree;
         $compiles = $pattern->compiles;
         $attempts = [];
@@ -2427,8 +2305,9 @@ final class SampleGenerator extends AbstractNodeVisitor
         // share of the backtrack limit, and the bytes the starts of a string
         // may read are counted, whatever length is asked.
         $owed = self::MIN_DRAWS;
-        for ($attempt = 0; $attempt < self::MAX_DRAWS && (($attempt < $owed && (0 === $this->gaveUp || $this->waysDiffer)) || !$this->spent()); $attempt++) {
-            $steps = $attempt < $owed && (0 === $this->gaveUp || $this->waysDiffer) ? null : self::MAX_CHECK_STEPS;
+        $check = $this->check();
+        for ($attempt = 0; $attempt < self::MAX_DRAWS && (($attempt < $owed && (0 === $check->gaveUp || $this->waysDiffer)) || !$check->spent()); $attempt++) {
+            $steps = $attempt < $owed && (0 === $check->gaveUp || $this->waysDiffer) ? null : SampleCheck::MAX_STEPS;
             $way = $attempt % 2;
             $shifted = 1 === intdiv($attempt, 2) % 2;
             if (null !== $bounds) {
@@ -2441,7 +2320,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             // is no part of a sample the engine matches without it, as one
             // an empty branch matches: the same answer as with no length.
             $bare = $this->bare;
-            if (null !== $bounds && null !== $bare && $this->fits($bare, $bounds) && true === $this->checked($checked, $bare, 0, 0, null)->matched && $this->matchedByAll($pattern, $bare, 0, null)) {
+            if (null !== $bounds && null !== $bare && $this->fits($bare, $bounds) && true === $check->sample($bare, 0, null, $this->drawnAt[$bare] ?? 0)->matched) {
                 return $bare;
             }
 
@@ -2451,8 +2330,7 @@ final class SampleGenerator extends AbstractNodeVisitor
                 // assertion explains. It is not checked, a check costing
                 // what the pattern makes of its length, and the next draws
                 // of its way are asked the fewest. It counts as tried.
-                $this->triedStrings++;
-                $this->triedBytes += \strlen($sample);
+                $check->tried($sample);
                 if (!$shifted) {
                     $shifts[$way] = $bounds[1] - $length;
                     $owed = 2 * self::MIN_DRAWS;
@@ -2461,10 +2339,7 @@ final class SampleGenerator extends AbstractNodeVisitor
                 continue;
             }
 
-            $match = $this->checked($checked, $sample, 0, 0, $steps);
-            if (true === $match->matched && !$this->matchedByAll($pattern, $sample, 0, $steps)) {
-                $match = new PcreMatch(false);
-            }
+            $match = $check->sample($sample, 0, $steps, $this->drawnAt[$sample] ?? 0);
 
             // Verified, or a pattern this PCRE runtime cannot compile: what
             // we have. A limit or an error it met checks nothing: another try.
@@ -2486,15 +2361,11 @@ final class SampleGenerator extends AbstractNodeVisitor
 
             if (false === $match->matched) {
                 $attempts[$sample] = true;
-            } elseif (!\in_array($match->pcreError, self::LIMIT_ERRORS, true)) {
+            } elseif ($check->gaveUpEnough($match)) {
                 // A sample that matches is found quickly: the samples the
                 // engine gives no answer for are costly misses, and eight
-                // end it. Those a limit ended are counted as they are
-                // checked, with the checks of the assertions.
-                $this->engineError = (string) $match->error;
-                if (++$this->gaveUp >= self::MAX_GIVE_UPS) {
-                    break;
-                }
+                // end it.
+                break;
             }
         }
 
@@ -2514,7 +2385,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             $attempt = (string) $attempt;
             foreach (['a', ' ', "\n"] as $padding) {
                 foreach (self::within(self::MAX_SAMPLE_LENGTH, [$padding, $attempt], [$attempt, $padding], [$padding, $attempt, $padding]) as $layout => $padded) {
-                    if (self::MIN_DRAWS <= $index && $this->spent()) {
+                    if (self::MIN_DRAWS <= $index && $check->spent()) {
                         $this->endedByBytes = true;
 
                         break 3;
@@ -2523,15 +2394,15 @@ final class SampleGenerator extends AbstractNodeVisitor
                     // in the second layout. One that does not hold the
                     // length is not the answer: the engine is not asked.
                     $start = 1 === $layout ? 0 : \strlen($padding);
-                    if ((null === $bounds || $this->fits($padded, $bounds)) && true === $this->checked($checked, $padded, 0, $start)->matched && $this->matchedByAll($pattern, $padded, $start, self::MAX_CHECK_STEPS)) {
+                    if ((null === $bounds || $this->fits($padded, $bounds)) && true === $check->sample($padded, $start, SampleCheck::MAX_STEPS)->matched) {
                         return $padded;
                     }
                 }
             }
         }
 
-        if ($this->gaveUp > 0) {
-            throw $this->gaveUpOn();
+        if ($check->gaveUp > 0) {
+            throw $check->gaveUpOn();
         }
 
         return null;
@@ -2547,9 +2418,10 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private function noneFound(PreparedPattern $pattern, ?array $bounds): SampleGenerationException
     {
-        $unsearched = 0 === $this->startsUnsearched ? '' : \sprintf(' The other starts of %d of the strings tried were not searched, as they may read more than %d bytes.', $this->startsUnsearched, self::MAX_SEARCHED_BYTES);
-        if ($this->refusedByTheJit > 0) {
-            $unsearched .= \sprintf(' The JIT refuses, or may refuse, %d of the strings, which the interpreter matches.', $this->refusedByTheJit);
+        $check = $this->check();
+        $unsearched = 0 === $check->startsUnsearched ? '' : \sprintf(' The other starts of %d of the strings tried were not searched, as they may read more than %d bytes.', $check->startsUnsearched, SampleCheck::MAX_SEARCHED_BYTES);
+        if ($check->refusedByTheJit > 0) {
+            $unsearched .= \sprintf(' The JIT refuses, or may refuse, %d of the strings, which the interpreter matches.', $check->refusedByTheJit);
         }
         if (null === $bounds) {
             return new SampleGenerationException(\sprintf('No sample matching %s was found: the pattern may match nothing, or its assertions ask for more than the samples give.%s', (string) $pattern->regex, $unsearched));
@@ -2561,7 +2433,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             self::lengths($bounds, $pattern->unicode),
             $this->lengthsOfMatches($pattern),
             $pattern->readsAround() ? '' : ', and none of that length was drawn',
-            $this->endedByBytes ? \sprintf(' The search ended once %d strings were tried, %d bytes in all.', $this->triedStrings, $this->triedBytes) : '',
+            $this->endedByBytes ? \sprintf(' The search ended once %d strings were tried, %d bytes in all.', $check->triedStrings, $check->triedBytes) : '',
             $unsearched,
         ));
     }
@@ -3059,7 +2931,7 @@ final class SampleGenerator extends AbstractNodeVisitor
                     }
                     // Each draw is checked, and its text counts: the draws
                     // end with the bytes a search may hold in vain.
-                } while ($this->lookaheadDraws++ < self::MAX_LOOKAHEAD_DRAWS && !$this->spent());
+                } while ($this->lookaheadDraws++ < self::MAX_LOOKAHEAD_DRAWS && !$this->check()->spent());
 
                 return $this->concatenate($text, ...$laidOver);
             }
@@ -3357,7 +3229,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             [$before, $skipped] = ['', 0];
         }
 
-        $match = $this->checked($this->inContext($body, '\\A(?s:.{'.$skipped.'})', ''), $before.$text, \PREG_UNMATCHED_AS_NULL);
+        $match = $this->check()->ofPart($this->inContext($body, '\\A(?s:.{'.$skipped.'})', ''), $before.$text, \PREG_UNMATCHED_AS_NULL);
 
         return true === $match->matched ? $match->groups : null;
     }
@@ -3369,7 +3241,7 @@ final class SampleGenerator extends AbstractNodeVisitor
     private function holds(NodeInterface $body, string $text, string $before, string $after): bool
     {
         // Checked by the engine, as generate() checks its samples.
-        return true === $this->checked($this->inContext($body, $before, $after), $text)->matched;
+        return true === $this->check()->ofPart($this->inContext($body, $before, $after), $text)->matched;
     }
 
     /**
@@ -3392,389 +3264,11 @@ final class SampleGenerator extends AbstractNodeVisitor
     }
 
     /**
-     * What the engine answers for the pattern and the subject, as
-     * preg_match($pattern, $subject) answers it. Where "\K" moves the start
-     * of the match past its end, the call that passes $matches fails and
-     * the call that does not answers 1: that answer is the one given, with
-     * no group.
-     *
-     * @param int-mask<0, \PREG_UNMATCHED_AS_NULL> $flags
-     * @param PcreLimits|null                      $limits the limits it runs under; those of the caller when null
+     * What the engine answered for the strings of the sample being drawn.
      */
-    private function matched(string $pattern, string $subject, int $flags = 0, ?PcreLimits $limits = null): PcreMatch
+    private function check(): SampleCheck
     {
-        $limits = $this->limitsOfASearch($pattern, $subject, $limits);
-        $match = $this->engine->match($pattern, $subject, $flags, 0, $limits);
-        if (null === $match->matched && self::START_PAST_END === $match->error) {
-            return $this->engine->test($pattern, $subject, $limits);
-        }
-
-        return $match;
-    }
-
-    /**
-     * Whether a text drawn for a sample, which the pattern checked matches,
-     * is matched by what else reads it: by the pattern as written, where a
-     * class of it was written as the target reads it, as a sample holds
-     * characters both read alike; and by the JIT, where it reads a skip of
-     * the pattern otherwise.
-     *
-     * The JIT is not given the text. Where the interpreter matches it at
-     * its first start alone, the attempt came back to no skip, and the JIT
-     * makes the same. Otherwise the pattern is asked as the JIT reads its
-     * skips, where none of them may move the search.
-     */
-    private function matchedByAll(PreparedPattern $pattern, string $text, int $start, ?int $steps): bool
-    {
-        if (null !== $pattern->asWritten && !$this->matchedToo($pattern->asWritten, $text, $start, $steps)) {
-            return false;
-        }
-
-        foreach ($pattern->skips as $read => $skips) {
-            if (true === $this->atItsStart($read, $text, 0, 0, null !== $steps)->matched) {
-                continue;
-            }
-            if (!$skips->exact || null === $skips->pattern || !$this->matchedToo($skips->pattern, $text, $start, $steps)) {
-                $this->refusedByTheJit++;
-
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * Whether the running engine matches a text drawn for a sample with a
-     * pattern that stands beside the one checked. It is asked where the
-     * sample starts first, then at the other starts under the steps and
-     * the bytes checked() counts.
-     */
-    private function matchedToo(string $written, string $text, int $start, ?int $steps): bool
-    {
-        if (null === $steps && !$this->skipsToAName($written)) {
-            return true === $this->owed($written, $text)->matched;
-        }
-        if ($this->searchTries($written, $start) && true === $this->atItsStart($written, $text, 0, $start, null !== $steps)->matched) {
-            return true;
-        }
-        if (!$this->maySearch($text)) {
-            $this->startsUnsearched++;
-
-            return false;
-        }
-
-        return true === $this->matched($written, $text, 0, null === $steps ? null : self::limitsWithin($steps, $text))->matched;
-    }
-
-    /**
-     * What the engine answers for a text drawn for a sample: the sample,
-     * a part of it read against an assertion, or the sample with text
-     * around it. A check the engine gives up on, past a limit of its own,
-     * is counted over every draw of the sample: one that many cost what
-     * the limit allows each, and the last a sample may take ends the
-     * search for it. Each string given is counted with its bytes: those
-     * end the search for a sample too, once they are as many as a search
-     * may hold in vain.
-     *
-     * Where $start is given, the string is one a sample is searched among,
-     * and the sample starts at that byte. Past the draws a sample is owed,
-     * it is limited: the engine is asked first whether a match starts
-     * there (see atItsStart()); refused there, the string is searched at
-     * every start, each under its share of $steps, and one that needs more
-     * is given up on as well. The two count as one string tried.
-     *
-     * No limit of the engine bounds the characters the starts read, each
-     * the rest of a long run in a step or two: a string whose other starts
-     * would read past the most those of one sample may is checked where
-     * the sample starts alone.
-     *
-     * @param int-mask<0, \PREG_UNMATCHED_AS_NULL> $flags
-     * @param int|null                             $steps the steps the starts of the string share; null for a
-     *                                                    draw a sample is owed, under the caller's limits
-     *
-     * @throws SampleGenerationException when the engine gave up on as many checks as a sample may take
-     */
-    private function checked(string $pattern, string $subject, int $flags = 0, ?int $start = null, ?int $steps = self::MAX_CHECK_STEPS): PcreMatch
-    {
-        if (null !== $start && null === $steps && !$this->skipsToAName($pattern)) {
-            $match = $this->owed($pattern, $subject);
-        } else {
-            $share = null === $start || null === $steps ? null : self::limitsWithin($steps, $subject);
-            $searched = null === $start || $this->maySearch($subject);
-            $match = null;
-            // A pattern whose search may end before the sample is searched as
-            // preg_match() searches it, or not at all. One that skips to a name
-            // has its start tried alone first, where the skip starts nothing
-            // again: its search is given few steps.
-            if (null !== $start && (null !== $share || !$searched || $this->skipsToAName($pattern)) && $this->searchTries($pattern, $start)) {
-                $match = $this->atItsStart($pattern, $subject, $flags, $start, null !== $steps);
-            }
-            if (true !== $match?->matched) {
-                if ($searched) {
-                    $match = $this->matched($pattern, $subject, $flags, $share);
-                } else {
-                    $this->startsUnsearched++;
-                    $match ??= new PcreMatch(false);
-                }
-            }
-        }
-
-        $this->triedStrings++;
-        $this->triedBytes += \strlen($subject);
-        if (null === $match->matched && \in_array($match->pcreError, self::LIMIT_ERRORS, true)) {
-            // Its bytes count twice: the next string as long is given up
-            // on more often than not, and costs as much to draw.
-            $this->givenUpBytes += \strlen($subject);
-            $this->engineError = (string) $match->error;
-            if (++$this->gaveUp >= self::MAX_GIVE_UPS) {
-                throw $this->gaveUpOn();
-            }
-        }
-
-        return $match;
-    }
-
-    /**
-     * What preg_match() answers for a draw a sample is owed: at its first
-     * start under the caller's limits, as preg_match() runs it, then at
-     * the others, whose reads are counted.
-     */
-    private function owed(string $pattern, string $subject): PcreMatch
-    {
-        $searched = $this->maySearch($subject);
-        $match = $this->atItsStart($pattern, $subject, 0, 0, false);
-        if (true === $match->matched) {
-            return $match;
-        }
-        if (!$searched) {
-            $this->startsUnsearched++;
-
-            return $match;
-        }
-
-        if (false === $match->matched) {
-            return $this->atItsOtherStarts($pattern, $subject);
-        }
-
-        // The engine gave up at the first start, and gives up there again,
-        // unless it passes over it: no match begins with the character
-        // there, which only the text of an assertion puts before a sample.
-        return null === $this->pattern || ($this->pattern->readsAround() && !$this->pattern->startsAnchored())
-            ? $this->matched($pattern, $subject)
-            : $match;
-    }
-
-    /**
-     * What preg_match() answers for a string its first start refuses. The
-     * backtrack limit counts the steps of each start, not the bytes a step
-     * reads, and each may read the rest of the string: the starts of
-     * "a+[a-z]*+xz" read the cube of the length of a run of letters. The
-     * starts are so given few steps, then four times more for those that
-     * need them, and what those steps may read is counted: the starts of
-     * one string may read half of what is left of MAX_SEARCHED_BYTES for
-     * one sample. Past it, two are tried under the caller's limits, the
-     * first undecided and the one the match was drawn at, and the string is
-     * refused where both refuse it.
-     *
-     * All the starts are asked in one call, the engine passing over those
-     * where no match begins, as long as each may be given the steps; one
-     * at a time past that. The few steps given first are not counted: they
-     * read what maySearch() counts a few times over. A pattern that may
-     * read "\G", which holds where the search begins and at no other start,
-     * has its starts asked in one call alone: past the steps that are
-     * counted, that call runs under the caller's limits.
-     */
-    private function atItsOtherStarts(string $pattern, string $subject): PcreMatch
-    {
-        // An empty string has no other start, and the "A" modifier tries
-        // none.
-        if ('' === $subject || str_contains(self::modifiers($pattern), 'A')) {
-            return new PcreMatch(false);
-        }
-
-        $length = \strlen($subject);
-        [$starts, $most] = null === $this->pattern ? [$length, $length] : self::otherStarts($this->pattern, $subject);
-        $unicode = $this->pattern->unicode ?? false;
-        $second = self::widthAt($subject, 0, $unicode);
-        $asOne = str_contains($pattern, '\G');
-        // A verb met at one start may end the search or move it, and under
-        // a newline of two characters the engine passes over the start
-        // between them.
-        $passesOver = $asOne || $this->mayEndTheSearch($pattern) || str_contains($subject, "\r\n");
-        $allowed = intdiv(self::MAX_SEARCHED_BYTES - $this->readAgain, 2);
-
-        $steps = self::FIRST_STEPS;
-        while (true) {
-            $limits = self::limitsOf($steps);
-            $match = $this->engine->match($pattern, $subject, 0, $passesOver ? 0 : $second, $limits);
-            if (null === $limits || \PREG_BACKTRACK_LIMIT_ERROR !== $match->pcreError) {
-                return self::START_PAST_END === $match->error ? $this->matched($pattern, $subject) : $match;
-            }
-
-            $read = $starts * ($most + self::BYTES_OF_A_STEP) * self::MORE_STEPS * $steps;
-            if ($read > intdiv($allowed, 4)) {
-                break;
-            }
-            $this->readAgain += $read;
-            $steps *= self::MORE_STEPS;
-        }
-
-        if ($asOne) {
-            return $this->matched($pattern, $subject);
-        }
-
-        // A start that matches, or that the engine gives up on, is the
-        // answer of the search where every start before it was refused.
-        // Where one is undecided, the search may give up before it: it is
-        // made, as preg_match() makes it.
-        $undecided = self::startsFrom($second, $subject, $unicode);
-        for ($counted = 0; ; $steps *= self::MORE_STEPS) {
-            $limits = self::limitsOf($steps);
-            $left = [];
-            foreach ($undecided as $start) {
-                $read = self::FIRST_STEPS === $steps ? 0 : $steps * (min($most, $length - $start) + self::BYTES_OF_A_STEP);
-                $counted += $read;
-                if ($counted > $allowed) {
-                    break 2;
-                }
-                $this->readAgain += $read;
-                $match = $this->engine->match($pattern.'A', $subject, 0, $start, $limits);
-                if (null !== $limits && \PREG_BACKTRACK_LIMIT_ERROR === $match->pcreError) {
-                    $left[] = $start;
-                } elseif (false !== $match->matched) {
-                    return $passesOver || [] !== $left || self::START_PAST_END === $match->error ? $this->matched($pattern, $subject) : $match;
-                }
-            }
-            if ([] === $left) {
-                return new PcreMatch(false);
-            }
-            $undecided = $left;
-        }
-
-        // Every start before the first undecided was refused: where that
-        // one matches, or the engine gives up on it, so does the search.
-        foreach ([$left[0] ?? $start, $this->drawnAt[$subject] ?? 0] as $start) {
-            if ($start > 0 && false !== $this->engine->match($pattern.'A', $subject, 0, $start)->matched) {
-                return $this->matched($pattern, $subject);
-            }
-        }
-        $this->startsUnsearched++;
-
-        return new PcreMatch(false);
-    }
-
-    /**
-     * The starts a search of the text tries from an offset on, one for
-     * each character, the last at its end.
-     *
-     * @return \Generator<int, int>
-     */
-    private static function startsFrom(int $start, string $text, bool $unicode): \Generator
-    {
-        for ($length = \strlen($text); $start <= $length; $start += self::widthAt($text, $start, $unicode)) {
-            yield $start;
-        }
-    }
-
-    /**
-     * What the engine answers for the string where the sample starts, and
-     * nowhere else, the "A" modifier anchoring the search at that offset:
-     * under the caller's limits for a draw a sample is owed. A limited
-     * string is given the steps that would read MAX_START_BYTES, each
-     * reading the whole string, and the first to need more is checked
-     * again under the caller's limits, where the engine gave up on none
-     * before.
-     *
-     * @param int-mask<0, \PREG_UNMATCHED_AS_NULL> $flags
-     */
-    private function atItsStart(string $pattern, string $subject, int $flags, int $start, bool $limited): PcreMatch
-    {
-        $limits = $limited ? self::limitsWithin(self::MAX_START_BYTES, $subject) : null;
-        $match = $this->engine->match($pattern.'A', $subject, $flags, $start, $limits);
-        if (null !== $limits && !$this->longStart && 0 === $this->gaveUp && \in_array($match->pcreError, self::LIMIT_ERRORS, true)) {
-            $this->longStart = true;
-            $match = $this->engine->match($pattern.'A', $subject, $flags, $start);
-        }
-
-        // Where "\K" moved the start of the match past its end, the match
-        // stands: the call given no $matches answers 1 there.
-        return null === $match->matched && self::START_PAST_END === $match->error ? new PcreMatch(true) : $match;
-    }
-
-    /**
-     * Whether every start of the string may be searched: the bytes those
-     * past the first may read are counted over the strings tried for one
-     * sample, up to MAX_SEARCHED_BYTES. The square of its length bounds
-     * them, and is enough for a short string; a pattern "^" anchors, or
-     * that matches a few characters at most, has them read fewer.
-     */
-    private function maySearch(string $subject): bool
-    {
-        $left = self::MAX_SEARCHED_BYTES - $this->searchedBytes;
-        $reads = \strlen($subject) * \strlen($subject);
-        if ($reads > $left && null !== $this->pattern) {
-            $reads = self::readByTheOtherStarts($this->pattern, $subject);
-        }
-        if ($reads > $left) {
-            return false;
-        }
-        $this->searchedBytes += $reads;
-
-        return true;
-    }
-
-    /**
-     * The bytes the starts of the text past its first may read: for each,
-     * as many as the text holds, or the most a match reads. None where the
-     * "A" modifier, "^" or "\A" anchors the pattern, in a group or not. The
-     * engine tries no start fewer bytes than its shortest match hold remain
-     * after, up to 65,535: PCRE2 keeps that length in two bytes, and learns
-     * none past "(*ACCEPT)" or "(*NO_START_OPT)".
-     */
-    private static function readByTheOtherStarts(PreparedPattern $pattern, string $text): int
-    {
-        [$starts, $most] = self::otherStarts($pattern, $text);
-
-        return $starts * $most;
-    }
-
-    /**
-     * How many starts of the text past its first the engine tries, and the
-     * most bytes a match from one reads, as readByTheOtherStarts() counts
-     * them.
-     *
-     * @return array{0: int, 1: int}
-     */
-    private static function otherStarts(PreparedPattern $pattern, string $text): array
-    {
-        if ('' === $text || str_contains($pattern->tree->flags, 'A') || $pattern->startsAnchored()) {
-            return [0, 0];
-        }
-
-        $checked = (string) $pattern->checked;
-        [$fewest, $most] = $pattern->lengthRange($pattern->tree->pattern);
-        $fewest = str_contains($checked, '(*ACCEPT') || str_contains($checked, '(*NO_START_OPT') ? 0 : min($fewest, 65535);
-        $most = $pattern->readsAround() || null === $most ? \strlen($text) : min(\strlen($text), $most * ($pattern->unicode ? 4 : 1));
-
-        return [max(0, \strlen($text) - self::widthAt($text, 0, $pattern->unicode) + 1 - $fewest), $most];
-    }
-
-    /**
-     * How many bytes the character of the text at the offset holds, as the
-     * pattern reads it: the next start of a search is past them. One at
-     * the end of the text, where the last start is.
-     */
-    private static function widthAt(string $text, int $offset, bool $unicode): int
-    {
-        $lead = $unicode ? \ord($text[$offset] ?? '') : 0;
-
-        return match (true) {
-            $lead < 0xC0 => 1,
-            $lead < 0xE0 => 2,
-            $lead < 0xF0 => 3,
-            default => 4,
-        };
+        return $this->check ??= new SampleCheck($this->engine, $this->pattern);
     }
 
     /**
@@ -3785,10 +3279,10 @@ final class SampleGenerator extends AbstractNodeVisitor
      * engine does not count the characters a step reads, as each of
      * "a{1000}": the bytes the other starts may read, as many as the
      * string holds or the most a match reads, are counted for one near
-     * miss, and an edit past MAX_SEARCHED_BYTES of them is given up on.
-     * Where no length is asked, the other starts are searched, as a
-     * string past the draws a sample is owed, under a share of
-     * MAX_CHECK_STEPS each.
+     * miss, and an edit past SampleCheck::MAX_SEARCHED_BYTES of them is
+     * given up on. Where no length is asked, the other starts are searched,
+     * as a string past the draws a sample is owed, under a share of
+     * SampleCheck::MAX_STEPS each.
      *
      * A pattern the "A" modifier, "^" or "\A" anchors, in a group or not,
      * has no other start;
@@ -3805,9 +3299,9 @@ final class SampleGenerator extends AbstractNodeVisitor
         // No share, where the caller's backtrack limit is lower, leaves the
         // caller's limits: they do not bound the bytes a step reads, which
         // are counted all the same.
-        $share = $shared ? self::limitsWithin(self::MAX_CHECK_STEPS, $text) : null;
+        $share = $shared ? StepLimits::within(SampleCheck::MAX_STEPS, $text) : null;
         $first = $this->engine->match($checked.'A', $text);
-        if (null === $first->matched && self::START_PAST_END === $first->error) {
+        if (null === $first->matched && SampleCheck::START_PAST_END === $first->error) {
             // The match stands, its start moved past its end by "\K".
             return new PcreMatch(true);
         }
@@ -3822,8 +3316,8 @@ final class SampleGenerator extends AbstractNodeVisitor
             return $first;
         }
 
-        $reads = $everyStart ? \strlen($text) * \strlen($text) : self::readByTheOtherStarts($pattern, $text);
-        if ($reads > self::MAX_SEARCHED_BYTES - $searched) {
+        $reads = $everyStart ? \strlen($text) * \strlen($text) : StartsPastTheFirst::mayRead($pattern, $text);
+        if ($reads > SampleCheck::MAX_SEARCHED_BYTES - $searched) {
             return new PcreMatch(null, [], self::PAST_THE_SEARCHED_BYTES);
         }
         $searched += $reads;
@@ -3832,138 +3326,12 @@ final class SampleGenerator extends AbstractNodeVisitor
         // start of a million bytes is no search the engine gives up on.
         $limits = null === $share ? null : new PcreLimits(max(2, $share->backtrackLimit), $share->recursionLimit);
         if (str_contains($checked, '\G') || str_contains($checked, '(*COMMIT') || str_contains($checked, '(*SKIP')) {
-            return $this->matched($checked, $text, 0, $limits);
+            return $this->check()->searched($checked, $text, 0, $limits);
         }
 
-        $rest = $this->engine->match($checked, $text, 0, self::widthAt($text, 0, $pattern->unicode), $limits);
+        $rest = $this->engine->match($checked, $text, 0, StartsPastTheFirst::widthAt($text, 0, $pattern->unicode), $limits);
 
-        return null === $rest->matched && self::START_PAST_END === $rest->error ? new PcreMatch(true) : $rest;
-    }
-
-    /**
-     * Whether preg_match() tries the start at the offset as the "A"
-     * modifier tries it there, whatever the starts before it gave. It does
-     * at the first byte. Past it, not where "\G" may be read, which holds
-     * there and at no other start of preg_match(); nor where the "A"
-     * modifier tries the first start alone, or where a start before the
-     * offset may end the search, failing past "(*COMMIT)", or move it past
-     * the offset, failing past "(*SKIP)". The verbs are those the pattern
-     * read runs; of a pattern it did not read, those its text spells.
-     */
-    private function searchTries(string $pattern, int $start): bool
-    {
-        if (0 === $start) {
-            return true;
-        }
-        if (str_contains($pattern, '\G')) {
-            return false;
-        }
-
-        return !str_contains(self::modifiers($pattern), 'A') && !$this->mayEndTheSearch($pattern);
-    }
-
-    /**
-     * The modifiers of a pattern, which follow the closing delimiter, no
-     * letter: the pattern checked is written again, with no space among
-     * them.
-     */
-    private static function modifiers(string $pattern): string
-    {
-        return substr($pattern, \strlen(rtrim($pattern, 'a..zA..Z')));
-    }
-
-    /**
-     * Whether the pattern runs "(*COMMIT)" or "(*SKIP)": as it was read,
-     * or as its text spells them where it was not.
-     */
-    private function mayEndTheSearch(string $pattern): bool
-    {
-        return null !== $this->pattern && $pattern === $this->pattern->checked
-            ? $this->pattern->mayEndTheSearch()
-            : str_contains($pattern, '(*COMMIT') || str_contains($pattern, '(*SKIP');
-    }
-
-    /**
-     * The limits a string past the draws a sample is owed is checked
-     * under: the caller's recursion limit, and the backtrack limit a start
-     * of it may take. The budget is one of steps, shared between the starts
-     * of the string, or one of the bytes one start reads, each step reading
-     * the whole string: either is divided by as many as the string holds.
-     * Null, the caller's limits, where that is no less than the caller's
-     * backtrack limit, or where the settings cannot be read or changed.
-     */
-    private static function limitsWithin(int $budget, string $subject): ?PcreLimits
-    {
-        return self::limitsOf(intdiv($budget, \strlen($subject) + 1));
-    }
-
-    /**
-     * The limits a search of the subject runs under, those given or, where
-     * the pattern runs "(*SKIP:NAME)", fewer steps: the interpreter starts
-     * an attempt again for each such skip whose mark it does not find, and
-     * the backtrack limit counts each start alone. An attempt may then take
-     * the square of its limit: the squares of all of them stay under
-     * MAX_CHECK_STEPS, or for the first MAX_GIVE_UPS searches of one sample
-     * under MAX_START_BYTES, as a long sample may match only where the skip
-     * is ignored, once its start is read again.
-     */
-    private function limitsOfASearch(string $pattern, string $subject, ?PcreLimits $limits): ?PcreLimits
-    {
-        if (!$this->skipsToAName($pattern)) {
-            return $limits;
-        }
-
-        $squares = ++$this->restartedSearches > self::MAX_GIVE_UPS ? self::MAX_CHECK_STEPS : self::MAX_START_BYTES;
-        $most = self::limitsOf((int) sqrt(intdiv($squares, \strlen($subject) + 1)));
-
-        return null === $most || (null !== $limits && $limits->backtrackLimit <= $most->backtrackLimit) ? $limits : $most;
-    }
-
-    /**
-     * Whether the pattern runs "(*SKIP:NAME)": as it was read, or as its
-     * text spells it where it was not.
-     */
-    private function skipsToAName(string $pattern): bool
-    {
-        return null !== $this->pattern && $pattern === $this->pattern->checked
-            ? $this->pattern->skipsToAName()
-            : str_contains($pattern, '(*SKIP:');
-    }
-
-    /**
-     * The limits that let one start take so many steps, under the caller's
-     * recursion limit; null as limitsWithin() says.
-     */
-    private static function limitsOf(int $share): ?PcreLimits
-    {
-        $backtrack = \function_exists('ini_get') && \function_exists('ini_set') ? ini_get('pcre.backtrack_limit') : false;
-        $recursion = \function_exists('ini_get') ? ini_get('pcre.recursion_limit') : false;
-        if (false === $backtrack || false === $recursion || $share >= (int) $backtrack) {
-            return null;
-        }
-
-        return new PcreLimits(max(1, $share), max(1, (int) $recursion));
-    }
-
-    /**
-     * Whether the strings tried for the sample searched held as many
-     * bytes as a search may hold in vain.
-     */
-    private function spent(): bool
-    {
-        return $this->triedBytes + $this->givenUpBytes >= self::MAX_IDLE_BYTES;
-    }
-
-    /**
-     * The failure of a sample the engine gave up checking.
-     */
-    private function gaveUpOn(): SampleGenerationException
-    {
-        $regex = $this->pattern?->regex;
-
-        return new SampleGenerationException(null === $regex
-            ? \sprintf('No sample was built: the engine gave up checking %d of its parts (%s).', $this->gaveUp, $this->engineError)
-            : \sprintf('No sample matching %s was found: the engine gave up checking %d of the samples (%s).', (string) $regex, $this->gaveUp, $this->engineError));
+        return null === $rest->matched && SampleCheck::START_PAST_END === $rest->error ? new PcreMatch(true) : $rest;
     }
 
     /**
@@ -4268,25 +3636,14 @@ final class SampleGenerator extends AbstractNodeVisitor
 
     /**
      * A sample starts with nothing counted against it: no repeat that
-     * added nothing, no check the engine gave up on, no string tried, no
-     * byte read by its starts, no length shared in a way the other would
-     * not have.
+     * added nothing, no string tried, no length shared in a way the other
+     * would not have.
      */
-    private function forgetEmptyRepeats(): void
+    private function startASample(): void
     {
         $this->emptyRepeats = 0;
         $this->waysDiffer = false;
-        $this->gaveUp = 0;
-        $this->engineError = '';
-        $this->triedStrings = 0;
-        $this->triedBytes = 0;
-        $this->givenUpBytes = 0;
         $this->endedByBytes = false;
-        $this->searchedBytes = 0;
-        $this->readAgain = 0;
-        $this->startsUnsearched = 0;
-        $this->refusedByTheJit = 0;
-        $this->longStart = false;
-        $this->restartedSearches = 0;
+        $this->check = null;
     }
 }

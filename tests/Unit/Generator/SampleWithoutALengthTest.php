@@ -15,8 +15,9 @@ namespace PHPRegex\Tests\Unit\Generator;
 
 use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Generator\PreparedPattern;
+use PHPRegex\Generator\SampleCheck;
 use PHPRegex\Generator\SampleGenerator;
-use PHPRegex\Parser\Engine\PcreMatch;
+use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreGates;
@@ -324,10 +325,8 @@ final class SampleWithoutALengthTest extends TestCase
         $this->assertSame(1, preg_match($pattern, $subject));
         $this->assertFalse(@preg_match($pattern, $subject, $groups));
 
-        $checked = new \ReflectionMethod(SampleGenerator::class, 'checked');
-        $match = $checked->invoke(new SampleGenerator(seed: 1), $pattern, $subject, 0, 1);
+        $match = (new SampleCheck(new PcreEngine(), null))->ofSample($pattern, $subject, 1);
 
-        $this->assertInstanceOf(PcreMatch::class, $match);
         $this->assertTrue($match->matched, (string) $match->error);
     }
 
@@ -349,9 +348,8 @@ final class SampleWithoutALengthTest extends TestCase
         $prepared = (new \ReflectionMethod(SampleGenerator::class, 'prepared'))->invoke($generator, $pattern);
         $this->assertInstanceOf(PreparedPattern::class, $prepared);
         $this->assertNotNull($prepared->checked);
-        $match = (new \ReflectionMethod(SampleGenerator::class, 'checked'))->invoke($generator, $prepared->checked, $subject, 0, 1);
+        $match = (new SampleCheck(new PcreEngine(), $prepared))->ofSample($prepared->checked, $subject, 1);
 
-        $this->assertInstanceOf(PcreMatch::class, $match);
         $this->assertTrue($match->matched, (string) $match->error);
     }
 
@@ -495,12 +493,10 @@ final class SampleWithoutALengthTest extends TestCase
         $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $subject));
         $this->assertSame([false, \PREG_BACKTRACK_LIMIT_ERROR], self::interpreted($pattern, $subject, intdiv(134217728, \strlen($subject) + 1)));
 
-        $generator = new SampleGenerator(seed: 1);
-        $checked = new \ReflectionMethod(SampleGenerator::class, 'checked');
+        $check = new SampleCheck(new PcreEngine(), null);
         $answers = [];
         foreach ([1, 2] as $string) {
-            $match = $checked->invoke($generator, $pattern, $subject, 0, 0);
-            $this->assertInstanceOf(PcreMatch::class, $match);
+            $match = $check->ofSample($pattern, $subject, 0);
             $answers[$string] = [$match->matched, $match->pcreError];
         }
 
