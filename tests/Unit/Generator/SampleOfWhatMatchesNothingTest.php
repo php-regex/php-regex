@@ -93,7 +93,9 @@ final class SampleOfWhatMatchesNothingTest extends TestCase
         yield 'one branch that needs a character no set holds' => ['pattern' => '/(?:b|a[^\s\S])?x/', 'more' => 'bx'];
         yield 'an item left out inside it' => ['pattern' => '/(?:b[^\s\S]*)?x/', 'more' => 'bx'];
         yield 'an item repeated no time inside it' => ['pattern' => '/(?:b(?:a(?!)){0})?x/', 'more' => 'bx'];
-        yield 'a class of a property of none and a letter' => ['pattern' => '/[\P{Any}b]?x/u', 'more' => 'bx'];
+        // A letter past the first 256: beside "\P{Any}", the JIT of PCRE2
+        // 10.44 finds none of those before it.
+        yield 'a class of a property of none and a letter' => ['pattern' => '/[\P{Any}\x{100}]?x/u', 'more' => "\u{100}x"];
         yield 'a lookahead that refuses a letter' => ['pattern' => '/(?:b(?!b))?x/', 'more' => 'bx'];
         yield 'a call of a group that calls itself' => ['pattern' => '/(?(DEFINE)(b(?1)?))(?1)?x/', 'more' => 'bx'];
     }
