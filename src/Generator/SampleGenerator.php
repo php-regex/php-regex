@@ -61,7 +61,6 @@ use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Text\Ascii;
-use PHPRegex\Parser\Text\Bytes;
 
 /**
  * A visitor that generates a random sample string that matches the AST.
