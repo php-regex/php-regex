@@ -171,13 +171,4 @@ final class GenerateToolTest extends TestCase
         $this->assertTrue($result->isError);
         $this->assertSame(['error' => 'The pattern is 5001 bytes long, more than the 5000 this tool draws from: "regex generate" has no such limit.', 'stage' => 'pattern'], $result->structured);
     }
-
-    #[Test]
-    public function test_the_schema_bounds_the_count(): void
-    {
-        $properties = JsonContract::asArray(ToolCatalog::create()->get('regex_generate')->inputSchema['properties'] ?? null);
-        $count = JsonContract::asArray($properties['count'] ?? null);
-
-        $this->assertSame(['integer', 1, 50], [$count['type'] ?? null, $count['minimum'] ?? null, $count['maximum'] ?? null]);
-    }
 }

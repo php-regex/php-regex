@@ -33,10 +33,10 @@ return [
         'PHPRegex\Mcp\Tool\AbstractTool::pattern()' => ['protocol-slot', 1],
         'PHPRegex\Mcp\Tool\AbstractTool::regex()' => ['protocol-slot', 1],
     ],
-    'src/Mcp/ToolCatalog.php' => [
-        'PHPRegex\Mcp\ToolCatalog::input()' => ['protocol-slot', 2],
-        'PHPRegex\Mcp\ToolCatalog::output()' => ['protocol-slot', 2],
-        'PHPRegex\Mcp\ToolCatalog::validation()' => ['protocol-slot', 1],
+    'src/Mcp/Tool/ToolSchema.php' => [
+        'PHPRegex\Mcp\Tool\ToolSchema::input()' => ['protocol-slot', 2],
+        'PHPRegex\Mcp\Tool\ToolSchema::output()' => ['protocol-slot', 2],
+        'PHPRegex\Mcp\Tool\ToolSchema::validation()' => ['protocol-slot', 1],
     ],
     'src/Mcp/ToolDefinition.php' => [
         'PHPRegex\Mcp\ToolDefinition::__construct()' => ['protocol-slot', 2],

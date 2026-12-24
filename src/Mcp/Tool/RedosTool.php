@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Mcp\Tool;
 
+use PHPRegex\Mcp\ToolDefinition;
 use PHPRegex\Mcp\ToolResult;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Redos\RedosMode;
@@ -29,6 +30,21 @@ use PHPRegex\Redos\RedosSeverity;
  */
 final class RedosTool extends AbstractTool
 {
+    public function definition(): ToolDefinition
+    {
+        return new ToolDefinition(
+            'regex_redos',
+            'Judge a regex pattern for ReDoS',
+            'The ReDoS verdict on a PCRE pattern written as in PHP source (/…/flags): severity, complexity, the witness input that pumps the backtracking, the hotspots in the pattern and the recommendations. In confirmed mode the pattern is run on this machine against crafted inputs, under the library\'s own caps, to prove the verdict.',
+            ToolSchema::input([
+                'mode' => ['type' => 'string', 'enum' => ['theoretical', 'confirmed'], 'description' => 'theoretical (default) reads the pattern; confirmed also replays the witness through the engine on this machine, bounded by the library\'s caps.'],
+                'threshold' => ['type' => 'string', 'enum' => ['low', 'medium', 'high', 'critical'], 'description' => 'The lowest severity confirmed mode replays.'],
+            ]),
+            ToolSchema::output(['pattern' => ['type' => 'string'], 'redos' => ['type' => 'object']], ['pattern', 'redos']),
+            $this,
+        );
+    }
+
     public function execute(array $arguments): ToolResult
     {
         $pattern = self::pattern($arguments);

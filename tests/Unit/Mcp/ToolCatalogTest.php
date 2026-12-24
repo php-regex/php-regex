@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Mcp;
 
 use Opis\JsonSchema\Validator;
 use PHPRegex\Mcp\Exception\UnknownToolException;
+use PHPRegex\Mcp\Tool\AbstractTool;
 use PHPRegex\Mcp\ToolCatalog;
 use PHPRegex\Mcp\ToolDefinition;
 use PHPRegex\Tests\Support\JsonContract;
@@ -40,6 +41,22 @@ final class ToolCatalogTest extends TestCase
         $names = array_map(static fn (ToolDefinition $tool): string => $tool->name, ToolCatalog::create()->tools());
 
         $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos', 'regex_compare', 'regex_generate', 'regex_lint'], $names);
+    }
+
+    /**
+     * What a tool is announced as stands beside what it does: the catalog
+     * only lists the definitions the tools give.
+     */
+    #[Test]
+    public function test_each_tool_gives_its_own_definition(): void
+    {
+        foreach (ToolCatalog::create()->tools() as $definition) {
+            $tool = $definition->tool;
+
+            $this->assertInstanceOf(AbstractTool::class, $tool);
+            $this->assertSame($tool, $tool->definition()->tool);
+            $this->assertEquals($definition, $tool->definition());
+        }
     }
 
     /**

@@ -18,6 +18,7 @@ use PHPRegex\Linter\RangeFindings;
 use PHPRegex\Linter\RangePoints;
 use PHPRegex\Mcp\Exception\TargetException;
 use PHPRegex\Mcp\RegexFactory;
+use PHPRegex\Mcp\ToolDefinition;
 use PHPRegex\Mcp\ToolInterface;
 use PHPRegex\Mcp\ToolResult;
 use PHPRegex\Parser\RegexParser;
@@ -40,6 +41,11 @@ use PHPRegex\Toolkit\Regex;
 abstract class AbstractTool implements ToolInterface
 {
     public function __construct(protected readonly RegexFactory $regexes) {}
+
+    /**
+     * The tool as a client lists it.
+     */
+    abstract public function definition(): ToolDefinition;
 
     /**
      * A pattern argument, or the usage failure of a call without it.

@@ -15,6 +15,7 @@ namespace PHPRegex\Mcp\Tool;
 
 use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Generator\SampleGenerator;
+use PHPRegex\Mcp\ToolDefinition;
 use PHPRegex\Mcp\ToolResult;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
@@ -30,7 +31,7 @@ use PHPRegex\Parser\Printer\DisplayEscaper;
  */
 final class GenerateTool extends AbstractTool
 {
-    public const MAX_COUNT = 50;
+    private const MAX_COUNT = 50;
 
     /**
      * The most characters a string holds: a client reads them all.
@@ -43,6 +44,30 @@ final class GenerateTool extends AbstractTool
      * take more than a minute.
      */
     private const MAX_BYTES = 5000;
+
+    public function definition(): ToolDefinition
+    {
+        return new ToolDefinition(
+            'regex_generate',
+            'Draw example subjects for a regex pattern',
+            'Strings a PCRE pattern written as in PHP source (/…/flags) matches, or its near misses: strings it refuses, one edit away from a match, the negative cases of a test. No two are alike, and each one is checked by the PCRE2 that runs the server. A pattern no string is found for is refused with the reason.',
+            ToolSchema::input([
+                'near_miss' => ['type' => 'boolean', 'description' => 'Draw strings the pattern refuses, one edit away from a match. Default false.'],
+                'count' => ['type' => 'integer', 'minimum' => 1, 'maximum' => self::MAX_COUNT, 'description' => 'How many different strings to draw. Default 1. A pattern with fewer is refused, and the reason names how many it has.'],
+                'seed' => ['type' => 'integer', 'description' => 'Draw the same strings on every call. Default: other ones each time.'],
+            ]),
+            ToolSchema::output([
+                'pattern' => ['type' => 'string'],
+                'samples' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'The strings, written as "encoding" says.'],
+                'encoding' => ['type' => 'string', 'description' => '"utf-8" when every string is UTF-8; "hex", two digits a byte, when one is not.'],
+                'near_miss' => ['type' => 'boolean'],
+                'seed' => ['type' => ['integer', 'null']],
+                'min_length' => ['type' => 'integer'],
+                'max_length' => ['type' => 'integer'],
+            ], ['pattern', 'samples', 'encoding', 'near_miss', 'seed', 'min_length', 'max_length']),
+            $this,
+        );
+    }
 
     public function execute(array $arguments): ToolResult
     {
