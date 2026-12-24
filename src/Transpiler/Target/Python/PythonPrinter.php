@@ -163,7 +163,7 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitSequence(SequenceNode $node): string
     {
-        return $this->printSequence($node->children);
+        return $this->printSequence($this->withWholeCharacters($node->children));
     }
 
     #[\Override]
@@ -297,7 +297,7 @@ final class PythonPrinter extends AbstractTargetPrinter
             return $node->value;
         }
 
-        $this->refuseALoneByte($node->value, $node, $this->inCharClass);
+        $this->refuseALoneByte($node);
         if ($this->inCharClass) {
             return $this->escapeString($node->value);
         }
@@ -339,7 +339,7 @@ final class PythonPrinter extends AbstractTargetPrinter
             $this->context->addWarning('Converted Unicode named character to code point escape.');
         }
 
-        $this->refuseAByteEscape($codePoint, $node);
+        $this->refuseALoneByte($node);
 
         if ($this->inCharClass) {
             return $this->formatCodePoint($codePoint);
@@ -445,6 +445,11 @@ final class PythonPrinter extends AbstractTargetPrinter
             }
 
             return $this->listedByPcre($node, $properties);
+        }
+
+        $set = $this->classOfBytes($node);
+        if (null !== $set) {
+            return $this->classOf($set);
         }
 
         $wasInCharClass = $this->inCharClass;

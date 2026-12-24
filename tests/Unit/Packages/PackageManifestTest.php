@@ -445,6 +445,13 @@ final class PackageManifestTest extends TestCase
             // them start apart, as read under the options in force.
             'Parser\Analysis\InertCommitments', 'Parser\Hir\HirTranslator', 'Parser\Hir\Properties',
             'Parser\Syntax\InlineFlags',
+            // Where a class of bytes without u stops in a UTF-8 text, asked
+            // of each item of the pattern: a class is written with every
+            // character past ASCII where that is never inside one.
+            'Parser\Hir\AlternationHir', 'Parser\Hir\AssertionHir', 'Parser\Hir\AssertionKind',
+            'Parser\Hir\AtomicHir', 'Parser\Hir\CaptureHir', 'Parser\Hir\ClassHir', 'Parser\Hir\ConcatHir',
+            'Parser\Hir\EmptyHir', 'Parser\Hir\Greed', 'Parser\Hir\Hir', 'Parser\Hir\LiteralHir',
+            'Parser\Hir\RepetitionHir',
             // The group a relative reference or a condition stands for,
             // numbered as PCRE numbers it.
             'Parser\Analysis\GroupIndex',

@@ -468,9 +468,28 @@ is one inside a lookbehind on a group that has not closed before it, which
 
 JavaScript and Python read characters, where PCRE without `u` reads bytes. A
 multibyte character written whole outside a class (`/café/`) stays that
-character. The rest has no equivalent there and is refused with the advice that
-works: a byte above 0x7F on its own, as an escape (`\xE9`, `[\x80-\xFF]`) or
-as the last byte a quantifier repeats (`/é+/`), asks for `u`; a raw byte of
+character, and so does one spelled by its bytes (`\xC3\xA9` is `\xE9`). A class
+with bytes above 0x7F in it is written where PCRE takes characters whole with
+it: it takes none of these bytes (`[^@\x80-\xFF]`), or it takes them all in a
+repeat that goes to the end of a character, as in `/[\x80-\xFF]+/` and in the
+PHP identifier. The result notes that the two agree on valid UTF-8:
+
+```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
+$result = $transpiler->transpile('/^[a-z_\x80-\xff][\w\x80-\xff]*$/D', 'javascript');
+
+echo $result->literal, PHP_EOL;   // /^[_a-z\x80-\uFFFF][0-9A-Z_a-z\x80-\uFFFF]*$/
+echo $result->notes[0], PHP_EOL;  // Wrote "[a-z_\x80-\xff]" with every character past ASCII for its bytes above 0x7F: the two agree on a subject that is valid UTF-8.
+```
+
+The rest has no equivalent there and is refused with the advice that works: a
+class that may stop inside a character (`/[\x80-\xFF]/`, `/[\x80-\xFF]{2}/`)
+asks to be repeated, or for `u` and the characters to match; a byte above 0x7F
+on its own (`\xE9`), or the last byte of a character that a quantifier repeats
+(`/é+/`), asks for `u`; a raw byte of
 invalid UTF-8 asks to be written as the character, as UTF-8, before `u`, which
 refuses such a pattern; and a multibyte character in a class (`/[é]/`), each of
 whose bytes PCRE reads as a member of its own, asks for `u`. Before advising

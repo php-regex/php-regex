@@ -142,6 +142,15 @@ final class BytesWithoutUtfTest extends TestCase
         }
     }
 
+    #[Test]
+    #[DataProvider('provideTargets')]
+    public function test_the_escapes_of_the_bytes_of_a_character_are_that_character(string $target): void
+    {
+        $this->assertSame(1, preg_match('/caf\xC3\xA9/', 'un café'));
+
+        $this->assertSame('caf\xE9', Regex::create()->transpile('/caf\xC3\xA9/', $target)->pattern);
+    }
+
     /**
      * @return iterable<string, array{target: string}>
      */
@@ -157,7 +166,7 @@ final class BytesWithoutUtfTest extends TestCase
     public static function provideBytes(): iterable
     {
         foreach (['javascript', 'python'] as $target) {
-            yield $target.': hex escapes of a character' => ['pattern' => '/caf\xC3\xA9/', 'target' => $target];
+            yield $target.': a character cut after its first byte' => ['pattern' => '/caf\xC3a\xA9/', 'target' => $target];
             yield $target.': Latin-1 byte escape' => ['pattern' => '/caf\xE9/', 'target' => $target];
             yield $target.': raw byte of invalid UTF-8' => ['pattern' => "/caf\xE9/", 'target' => $target];
             yield $target.': range of bytes' => ['pattern' => '/[\x80-\xFF]/', 'target' => $target];

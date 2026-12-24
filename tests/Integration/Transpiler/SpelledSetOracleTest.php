@@ -54,6 +54,24 @@ final class SpelledSetOracleTest extends TestCase
 
     private const POSIX_CLASSES = ['alnum', 'alpha', 'ascii', 'blank', 'cntrl', 'digit', 'graph', 'lower', 'print', 'punct', 'space', 'upper', 'word', 'xdigit'];
 
+    private const PATTERNS_OF_BYTES = [
+        '/[\x80-\xFF]+/',
+        '/[\x80-\xFF]*/',
+        '/[a\x80-\xFF]+?a/',
+        '/^[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*$/D',
+        '/\$([a-z_\x80-\xff][\w\x80-\xff]*)/i',
+        '/\b([\w\x80-\xff]+)\b/',
+        '/"(?:\\\\.|[^"\\\\]|[\x80-\xFF])*"/',
+        '/(?:\\\\[a-z\x80-\xFF]+)+/i',
+        '/[k\x80-\xFF]+/i',
+        '/^[^k\x80-\xFF]+/i',
+        '/^[^"\x80-\xFF]*[\x80-\xFF]+[^"\x80-\xFF]/',
+        '/(a|[\x80-\xFF]+)?[^\x00-\xFF]?a/',
+        '/^\xEF\xBB\xBF/',
+        '/\xC3\xA9[\x80-\xFF]*|\xF0\x9F\x98\x80/',
+        '/[\x00-\xFF]+a/',
+    ];
+
     /**
      * @param list<string> $refusedUnderU the classes the target has no way to write under u
      */
@@ -111,18 +129,91 @@ final class SpelledSetOracleTest extends TestCase
     }
 
     /**
+     * Without u a class with bytes above 0x7F in it is written where PCRE
+     * takes the characters of a UTF-8 text whole: the match and its groups
+     * are the same, counted in characters.
+     */
+    #[Test]
+    #[DataProvider('provideTargets')]
+    public function test_a_class_of_bytes_takes_the_characters_pcre_takes(string $target): void
+    {
+        $engine = self::engine($target);
+        $this->assertTrue($engine->isAvailable(), 'The '.$engine->name.' oracle needs its engine.');
+        $this->assertNull($engine->buildError());
+
+        $characters = ['a', 'k', '1', '_', '\\', '"', ' ', 'é', 'ж', '漢', '😀', "\u{212A}"];
+        $subjects = ['', 'café', '$été_1', 'un "é\\"漢" !', 'é😀é', "\u{FEFF}a", '1ж', '\\Å\\b1'];
+        foreach ($characters as $first) {
+            foreach ($characters as $second) {
+                array_push($subjects, $first, $first.$second, $first.$second.'a', 'é'.$first.$second, $first.'漢'.$second);
+            }
+        }
+
+        $subjects = array_values(array_unique($subjects));
+        $whole = 'html_pattern' === $target;
+        $cases = [];
+        foreach (self::PATTERNS_OF_BYTES as $pattern) {
+            $result = Regex::create()->transpile($pattern, $target);
+            $cases[] = ['pattern' => $result->pattern, 'flags' => $whole ? 'v' : $result->flags, 'whole' => $whole, 'subjects' => array_map(static fn (string $subject): array => [$subject, 0], $subjects)];
+        }
+
+        $differing = [];
+        foreach ($engine->run($cases) as $index => $outcome) {
+            $pattern = self::PATTERNS_OF_BYTES[$index];
+            $this->assertNull($outcome['error'], $pattern.' for '.$target);
+            foreach ($subjects as $at => $subject) {
+                $expected = 1 === preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL)
+                    ? array_map(static fn (array $group): ?array => null === $group[0] ? null : [self::length($target, substr($subject, 0, $group[1])), self::length($target, substr($subject, 0, $group[1] + \strlen($group[0])))], $matches)
+                    : null;
+                $found = $outcome['results'][$at];
+                if ($whole ? (null === $expected) !== (null === $found) : $expected !== $found) {
+                    $differing[] = $pattern.' as '.$cases[$index]['pattern'].' on '.$subject.': '.json_encode([$expected, $found]);
+                }
+            }
+        }
+
+        $this->assertSame([], \array_slice($differing, 0, 20), \count($differing).' differ');
+    }
+
+    /**
+     * @return iterable<string, array{target: string}>
+     */
+    public static function provideTargets(): iterable
+    {
+        yield 'javascript' => ['target' => 'javascript'];
+        yield 'html_pattern' => ['target' => 'html_pattern'];
+        yield 'python' => ['target' => 'python'];
+        yield 'go' => ['target' => 'go'];
+        yield 'rust' => ['target' => 'rust'];
+    }
+
+    /**
+     * How long a text is to the target: JavaScript counts the units of
+     * UTF-16 without a flag, the others characters.
+     */
+    private static function length(string $target, string $text): int
+    {
+        return 'javascript' === $target ? intdiv(\strlen(mb_convert_encoding($text, 'UTF-16LE', 'UTF-8')), 2) : mb_strlen($text, 'UTF-8');
+    }
+
+    private static function engine(string $target): TargetEngine
+    {
+        return match ($target) {
+            'python' => TargetEngine::python(),
+            'go' => TargetEngine::go(),
+            'rust' => TargetEngine::rust(),
+            default => TargetEngine::node(),
+        };
+    }
+
+    /**
      * @param list<array{string, string}> $sets
      *
      * @return array{int, list<array{string, string}>} how many characters were asked about, and the sets refused
      */
     private function compare(string $target, array $sets, int $last): array
     {
-        $engine = match ($target) {
-            'python' => TargetEngine::python(),
-            'go' => TargetEngine::go(),
-            'rust' => TargetEngine::rust(),
-            default => TargetEngine::node(),
-        };
+        $engine = self::engine($target);
         $this->assertTrue($engine->isAvailable(), 'The '.$engine->name.' oracle needs its engine: TRANSPILER_ORACLE_NODE, TRANSPILER_ORACLE_PYTHON, TRANSPILER_ORACLE_GO and TRANSPILER_ORACLE_CARGO name other binaries.');
         $this->assertNull($engine->buildError());
 

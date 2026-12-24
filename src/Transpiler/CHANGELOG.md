@@ -171,6 +171,18 @@ CHANGELOG
    ranges come from. Every property was refused; those of many ranges
    still are, the letters, `\p{L}`, being 684, and the message says how
    many. So is one that takes bytes above 0x7F without `u`.
+ * Without `u`, a class with bytes above 0x7F in it is written where it
+   takes the characters of a UTF-8 subject whole: the PHP identifier,
+   `/^[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*$/D`, is
+   `/^[A-Z_a-z\x7F-\uFFFF][0-9A-Z_a-z\x7F-\uFFFF]*$/` in JavaScript, with a
+   note that the two agree on valid UTF-8. So are a class that takes no
+   such byte, `/[^@\x80-\xFF]/`, which is `/[\x00-\x3FA-\x7F]/`, and a
+   character spelled by its bytes, `/^\xEF\xBB\xBF/`, which is `/^\uFEFF/`.
+   Every one was refused. `/[\x80-\xFF]/`, which stops inside a character,
+   and a class of some of the bytes, `/[\xC0-\xFF]/`, still are, and the
+   message says what to write. Go and Rust refuse the last under `i` too:
+   they wrote `/[\xE9]/i` as the character of that value, `é`, which PCRE
+   does not find there.
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * The advice to add `u` looks at the target: where the target refuses the

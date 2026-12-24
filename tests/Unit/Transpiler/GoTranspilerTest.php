@@ -289,13 +289,38 @@ final class GoTranspilerTest extends TestCase
     {
         yield 'every byte but the first' => ['pattern' => '/[^\x00]/i', 'expected' => '[^\x00]'];
         yield 'every byte but the last of ASCII' => ['pattern' => '/[^\x7F]/i', 'expected' => '[^\x7F]'];
-        yield 'every byte but the first past ASCII' => ['pattern' => '/[^\x80]/i', 'expected' => '[\x00-\x7F\x81-\xFF]'];
-        yield 'every byte but the last' => ['pattern' => '/[^\xFF]/i', 'expected' => '[\x00-\xFE]'];
-        yield 'a byte past ASCII, which has no other case' => ['pattern' => '/[\xE9]/i', 'expected' => '[\xE9]'];
         yield 'a tilde' => ['pattern' => '/[~a]/i', 'expected' => '[Aa\~]'];
         yield 'a closing bracket' => ['pattern' => '/[\]a]/i', 'expected' => '[A\]a]'];
         yield 'a form feed' => ['pattern' => '/[\fa]/i', 'expected' => '[\fAa]'];
         yield 'a letter by its code' => ['pattern' => '/\x41/i', 'expected' => '[\x41\x61]'];
+    }
+
+    /**
+     * Go reads "\xE9" as the character "é", which no single byte is in a
+     * UTF-8 text.
+     */
+    #[Test]
+    #[DataProvider('provideCaselessClassesOfSomeBytes')]
+    public function test_a_caseless_class_of_some_bytes_is_refused(string $pattern): void
+    {
+        // Oracle: "é" is one character of the set under u, and no byte of the set without.
+        $this->assertSame(0, preg_match('/^'.substr($pattern, 1, -2).'$/i', 'é'));
+        $this->assertSame(1, preg_match('/^'.substr($pattern, 1, -2).'$/iu', 'é'));
+
+        $this->expectException(TranspileException::class);
+        $this->expectExceptionMessageIsOrContains('A byte above 0x7F has no equivalent in this target, which reads characters, not bytes: without the u flag PCRE matches that byte alone. Add u.');
+
+        Regex::create(['cache' => null])->transpile($pattern, 'go');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideCaselessClassesOfSomeBytes(): iterable
+    {
+        yield 'every byte but the first past ASCII' => ['pattern' => '/[^\x80]/i'];
+        yield 'every byte but the last' => ['pattern' => '/[^\xFF]/i'];
+        yield 'a byte past ASCII, which has no other case' => ['pattern' => '/[\xE9]/i'];
     }
 
     /**

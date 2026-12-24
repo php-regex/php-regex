@@ -185,7 +185,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
             return $result;
         }
 
-        return $this->printSequence($children);
+        return $this->printSequence($this->withWholeCharacters($children));
     }
 
     #[\Override]
@@ -269,7 +269,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
             return $node->value;
         }
 
-        $this->refuseALoneByte($node->value, $node, $this->inCharClass);
+        $this->refuseALoneByte($node);
 
         if ($this->spellsCase() && !$this->inCharClass) {
             return $this->caselessLiteral($node->value, $node);
@@ -299,7 +299,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
             $this->context->addWarning('Converted Unicode named character to code point escape.');
         }
 
-        $this->refuseAByteEscape($codePoint, $node);
+        $this->refuseALoneByte($node);
 
         if (CharLiteralType::Octal === $node->type || CharLiteralType::OctalLegacy === $node->type) {
             $this->context->addWarning('Converted octal escape to hex/Unicode escape for JavaScript.');
@@ -424,6 +424,13 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitCharClass(CharClassNode $node): string
     {
+        $set = $this->classOfBytes($node);
+        if (null !== $set) {
+            // The v flag reads a character of two units as one; without a
+            // flag each unit is read on its own, and the class takes both.
+            return '['.$this->classSet($this->unicodeSets ? $set : $set->intersect(CharSet::range(0x00, 0xFFFF))).']';
+        }
+
         $wasInCharClass = $this->inCharClass;
         $this->inCharClass = true;
         $this->warnOfASetPastAscii($node);
@@ -1027,8 +1034,8 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     }
 
     /**
-     * The characters of a set, written inside a v class: ranges joined by
-     * "-", every character outside printable ASCII as an escape, so a
+     * The characters of a set, written inside a class: ranges joined by
+     * "-", a letter, a digit or "_" as itself, any other as an escape, so a
      * Kelvin sign reads "\u212A".
      */
     private function classSet(CharSet $set): string
@@ -1045,14 +1052,12 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     }
 
     /**
-     * One character of a caseless spelling inside a v class: as written when
-     * it is printable ASCII or the given text, escaped otherwise. Only a
-     * cased character comes here, and in ASCII that is a letter, which a v
-     * class takes as is.
+     * One character inside a class: past ASCII as the given text, where
+     * there is one.
      */
     private function classCharacter(int $codePoint, ?string $asWritten = null): string
     {
-        if ($codePoint > 0x20 && $codePoint < 0x7F) {
+        if ($codePoint < 0x80 && ('_' === \chr($codePoint) || Ascii::isAlnum(\chr($codePoint)))) {
             return \chr($codePoint);
         }
 

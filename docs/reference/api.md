@@ -834,7 +834,13 @@ Notes:
 - JavaScript targets may add `/u` when Unicode properties or code point escapes are used.
 - Without `u`, PHP reads the pattern byte by byte where JavaScript and Python read it character by character: a
   multibyte character written whole outside a class, and not cut by a quantifier, stays that character (`/café/`
-  passes through; in `/é+/` the `+` repeats the last byte only). A lone byte above `0x7F`, which matches that byte alone
+  passes through; in `/é+/` the `+` repeats the last byte only), and so does one spelled by its bytes (`/^\xEF\xBB\xBF/`
+  is `/^\uFEFF/`). A class with bytes above `0x7F` in it is written where it takes the characters of a UTF-8 subject
+  whole: `/[^@\x80-\xFF]/`, which takes none of these bytes, by the ASCII characters it takes, and one that takes them
+  all in a repeat that goes to the end of a character with every character past ASCII, as
+  `/^[a-z_\x80-\xff][\w\x80-\xff]*$/D`, which is `/^[_a-z\x80-\uFFFF][0-9A-Z_a-z\x80-\uFFFF]*$/` in JavaScript; a note says
+  that the two agree on valid UTF-8. A class that may stop inside a character (`/[\x80-\xFF]/`, `/[\x80-\xFF]{2}/`) or
+  takes some of these bytes (`/[\xC0-\xFF]/`), a lone byte above `0x7F`, which matches that byte alone
   in PCRE, and a multibyte character in a class (`/[é]/`), whose bytes PCRE reads as separate members, have no character
   equivalent in the targets and are refused: add `u`, after writing a raw byte of invalid UTF-8 as the character it
   stands for, since `u` refuses a pattern that is not valid UTF-8. The advice is checked against the engine: where the

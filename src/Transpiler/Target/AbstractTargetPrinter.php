@@ -21,18 +21,24 @@ use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\Analysis\InertCommitments;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Engine\PcreEngine;
+use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\BackrefNode;
+use PHPRegex\Parser\Node\CharClassNode;
+use PHPRegex\Parser\Node\CharLiteralNode;
+use PHPRegex\Parser\Node\CharLiteralType;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\ClassSetOperationNode;
 use PHPRegex\Parser\Node\ExtendedCharClassNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
+use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
+use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Syntax\Delimiters;
@@ -178,6 +184,12 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     private string $body = '';
 
     /**
+     * Whether the pattern, which has a class of bytes above 0x7F, takes the
+     * characters of a subject whole.
+     */
+    private bool $takesWholeCharacters = false;
+
+    /**
      * Whether the pattern has its warning on a set that takes a byte.
      */
     private bool $warnedOfASet = false;
@@ -256,6 +268,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         $this->root = $node->pattern;
         $this->groupIndex = null;
         $this->inert = InertCommitments::of($node);
+        $this->takesWholeCharacters = !$this->unicode && self::writesAByteInAClass($node->pattern) && WholeCharacters::areTakenBy($node);
 
         // PCRE2 reads the second alternative of a group repeated no time as
         // the item the pattern opens with, where the target skips the group.
@@ -532,36 +545,105 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     /**
      * Without u PCRE reads bytes, where the targets read characters: a
      * multibyte character written whole stays that character, the PHP
-     * string holding it as UTF-8 text. Inside a class its bytes are separate
-     * members, so even valid UTF-8 cannot be carried as characters. A
-     * byte above 0x7F on its own, as an escape or as invalid UTF-8, has
-     * no equivalent there.
+     * string holding it as UTF-8 text. A byte above 0x7F on its own, as an
+     * escape or as invalid UTF-8, has no equivalent there.
      *
      * @throws TranspileException
      */
-    protected function refuseALoneByte(string $text, NodeInterface $node, bool $inCharClass): void
+    protected function refuseALoneByte(LiteralNode|CharLiteralNode $node): void
     {
-        if (str_contains($this->context->sourceFlags, 'u') || 1 !== LibraryPcre::match('/[\x80-\xFF]/', $text)) {
-            return;
-        }
-
-        if ($inCharClass && $this->writesAByteOfACharacter($node)) {
-            $this->unsupported('A multibyte character in a class has no equivalent in this target, which reads characters, not bytes: without the u flag PCRE reads each of its bytes as a member of its own. '.$this->utf8Advice(), $node);
-        }
-
-        if ($inCharClass || !mb_check_encoding($text, 'UTF-8')) {
+        $lone = $node instanceof LiteralNode ? !mb_check_encoding($node->value, 'UTF-8') : $node->codePoint > 0x7F && !self::isSpelledByItsBytes($node);
+        if ($lone && !$this->unicode) {
             $this->refuseByte($node);
         }
     }
 
     /**
-     * @throws TranspileException
+     * The items of a sequence, the bytes written one by one that make a
+     * character, as "\xC2\xA0", read as that character: it is written as an
+     * escape too, unless a target would need more than that for it, a flag
+     * for a character of four bytes or both cases under i.
+     *
+     * @param array<int, NodeInterface> $items
+     *
+     * @return list<NodeInterface>
      */
-    protected function refuseAByteEscape(int $codePoint, NodeInterface $node): void
+    protected function withWholeCharacters(array $items): array
     {
-        if ($codePoint > 0x7F && !str_contains($this->context->sourceFlags, 'u')) {
-            $this->refuseByte($node);
+        $items = array_values($items);
+        if ($this->unicode) {
+            return $items;
         }
+
+        $read = [];
+        for ($index = 0; $index < \count($items); $index++) {
+            $item = $items[$index];
+            $bytes = '';
+            for ($end = $index; $end < $index + 4 && ($items[$end] ?? null) instanceof CharLiteralNode && $items[$end]->codePoint > 0x7F; $end++) {
+                $bytes .= \chr($items[$end]->codePoint);
+                if (mb_check_encoding($bytes, 'UTF-8')) {
+                    $codePoint = mb_ord($bytes, 'UTF-8');
+                    [$from, $to] = [$item->getStartPosition(), $items[$end]->getEndPosition()];
+                    $item = $this->caseless || $codePoint > 0xFFFF
+                        ? new LiteralNode($bytes, $from, $to)
+                        : new CharLiteralNode(substr($this->body, $from, $to - $from), $codePoint, CharLiteralType::Unicode, $from, $to);
+                    $index = $end;
+
+                    break;
+                }
+            }
+
+            $read[] = $item;
+        }
+
+        return $read;
+    }
+
+    /**
+     * What a class with bytes above 0x7F in it takes, in characters, for the
+     * target to write: null where it holds no such byte, or u is on.
+     *
+     * Without u it takes one byte of a character, and the class has an
+     * equivalent where it takes none of them, "[^\x80-\xFF]", and where it
+     * takes them all and the whole pattern takes characters to their end.
+     *
+     * @throws TranspileException where the class has none
+     */
+    protected function classOfBytes(CharClassNode $node): ?CharSet
+    {
+        $byte = $this->unicode ? null : self::byteIn($node);
+        if (null === $byte) {
+            return null;
+        }
+
+        $written = substr($this->body, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition());
+        $set = ClassSetProvider::query($written, false, ($this->caseless ? 'i' : '').($this->extendedMore ? 'xx' : ''));
+        if (null === $set) {
+            return null;
+        }
+
+        $bytes = CharSet::range(0x80, 0xFF);
+        if ($set->intersect($bytes)->isEmpty()) {
+            $this->context->addNote('Wrote "'.$written.'" by the characters it takes, all of them in ASCII.');
+
+            return $set;
+        }
+
+        if (!$bytes->subtract($set)->isEmpty()) {
+            if ($this->writesAByteOfACharacter($byte)) {
+                $this->unsupported('A multibyte character in a class has no equivalent in this target, which reads characters, not bytes: without the u flag PCRE reads each of its bytes as a member of its own. '.$this->utf8Advice(), $byte);
+            }
+
+            $this->refuseByte($byte);
+        }
+
+        if (!$this->takesWholeCharacters) {
+            $this->unsupported('A byte above 0x7F has no equivalent in this target, which reads characters, not bytes: without the u flag "'.$written.'" takes one byte of a character, and the match may stop inside it. '.$this->rangeAdvice().' Or repeat each class that takes bytes above 0x7F, as "'.$written.'+", to take characters whole.', $byte);
+        }
+
+        $this->context->addNote('Wrote "'.$written.'" with every character past ASCII for its bytes above 0x7F: the two agree on a subject that is valid UTF-8.');
+
+        return $set->union(CharSet::range(0x80, 0x10FFFF));
     }
 
     /**
@@ -619,7 +701,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      */
     protected function warnOfASetPastAscii(NodeInterface $node): void
     {
-        if ($this->unicode || $this->warnedOfASet) {
+        if ($this->unicode || $this->warnedOfASet || $this->takesWholeCharacters) {
             return;
         }
 
@@ -775,6 +857,50 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     }
 
     /**
+     * Whether a class of the pattern has a byte above 0x7F written in it.
+     */
+    private static function writesAByteInAClass(NodeInterface $node): bool
+    {
+        if ($node instanceof CharClassNode && null !== self::byteIn($node)) {
+            return true;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            if (self::writesAByteInAClass($child)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The first member of a class without u that has a byte above 0x7F
+     * written in it: the byte, or a range from it or to it.
+     */
+    private static function byteIn(CharClassNode $class): ?NodeInterface
+    {
+        foreach ($class->expression instanceof AlternationNode ? $class->expression->alternatives : [$class->expression] as $member) {
+            foreach ($member instanceof RangeNode ? [$member->start, $member->end] : [$member] as $character) {
+                if (($character instanceof CharLiteralNode && $character->codePoint > 0x7F) || ($character instanceof LiteralNode && 1 === LibraryPcre::match('/[\x80-\xFF]/', $character->value))) {
+                    return $member;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether the node is one withWholeCharacters() made: an escape without
+     * u writes one byte.
+     */
+    private static function isSpelledByItsBytes(CharLiteralNode $node): bool
+    {
+        return strrpos($node->originalRepresentation, '\\') > 0;
+    }
+
+    /**
      * Whether the byte the node writes starts a multibyte character the
      * pattern writes as valid UTF-8: without u the parser reads each byte of
      * it in a class as a member of its own, as PCRE does, the first byte
@@ -793,6 +919,19 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      */
     private function refuseByte(NodeInterface $node): void
     {
-        $this->unsupported('A byte above 0x7F has no equivalent in this target, which reads characters, not bytes: without the u flag PCRE matches that byte alone. '.$this->utf8Advice(), $node);
+        $this->unsupported('A byte above 0x7F has no equivalent in this target, which reads characters, not bytes: without the u flag PCRE matches that byte alone. '.($node instanceof RangeNode ? $this->rangeAdvice() : $this->utf8Advice()), $node);
+    }
+
+    /**
+     * What to write for a range of bytes, which u alone turns into the
+     * characters of the same values.
+     */
+    private function rangeAdvice(): string
+    {
+        $advice = $this->utf8Advice();
+
+        return 'Add u.' === $advice
+            ? 'Add u, and write the characters to match: \x80-\xFF names U+0080 to U+00FF there, and \x{80}-\x{10FFFF} every character past ASCII.'
+            : $advice;
     }
 }

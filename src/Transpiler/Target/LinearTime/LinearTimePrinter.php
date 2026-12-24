@@ -109,6 +109,8 @@ final class LinearTimePrinter extends AbstractTargetPrinter
      */
     private const VERTICAL_SPACE_RANGES = [[0x0A, 0x0D], [0x85, 0x85], [0x2028, 0x2029]];
 
+    private const NO_CHARACTER = '[^\x00-\x{10FFFF}]';
+
     /**
      * What "\s" matches under u.
      */
@@ -253,15 +255,16 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         // Nothing follows the last item inside the sequence: once it is
         // read, what follows is what followed the sequence.
         $outer = $this->textFollows;
-        $after = $this->mayReadLines ? $this->textAfterEach($node->children) : [];
+        $children = $this->withWholeCharacters($node->children);
+        $after = $this->mayReadLines ? $this->textAfterEach($children) : [];
         $result = '';
         $written = [];
-        for ($index = 0; $index < \count($node->children); $index++) {
-            $child = $node->children[$index];
+        for ($index = 0; $index < \count($children); $index++) {
+            $child = $children[$index];
             $this->textFollows = $outer || ($after[$index] ?? false);
             // The assertion that tells a word start from a word end is read
             // with the "\b" before it.
-            $edge = $this->wordEdge($child, $node->children[$index + 1] ?? null, $child);
+            $edge = $this->wordEdge($child, $children[$index + 1] ?? null, $child);
             $printed = $edge ?? $child->accept($this);
             $written[] = [$child, \strlen($result), \strlen($printed)];
             $result .= $printed;
@@ -392,7 +395,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             return $node->value;
         }
 
-        $this->refuseALoneByte($node->value, $node, $this->inCharClass);
+        $this->refuseALoneByte($node);
         if ($this->inCharClass) {
             return $this->escape($node->value);
         }
@@ -421,7 +424,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             $this->context->addWarning('Converted Unicode named character to code point escape.');
         }
 
-        $this->refuseAByteEscape($codePoint, $node);
+        $this->refuseALoneByte($node);
 
         return $this->character($codePoint);
     }
@@ -533,6 +536,15 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitCharClass(CharClassNode $node): string
     {
+        $set = $this->classOfBytes($node);
+        if (null !== $set) {
+            if ($this->caseless) {
+                $this->noteCaseSpelled();
+            }
+
+            return $set->isEmpty() ? self::NO_CHARACTER : '['.self::rangesOf($set->ranges).']';
+        }
+
         $wasInCharClass = $this->inCharClass;
         $this->inCharClass = true;
         $this->warnOfASetPastAscii($node);
@@ -986,7 +998,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             return $left->isEmpty() ? '(?s:.)' : '[^'.self::rangesOf($left->ranges).']';
         }
 
-        return $set->isEmpty() ? '[^\x00-\x{10FFFF}]' : '['.self::rangesOf($set->ranges).']';
+        return $set->isEmpty() ? self::NO_CHARACTER : '['.self::rangesOf($set->ranges).']';
     }
 
     /**
