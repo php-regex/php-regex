@@ -271,7 +271,7 @@ final class ValidatorEdgeCasesTest extends TestCase
     {
         $validator = new Validator();
 
-        (new SubroutineNode('R', 'R', 0, 0))->accept($validator);
+        (new SubroutineNode('R', '', 0, 0))->accept($validator);
 
         $this->expectException(SemanticErrorException::class);
         (new SubroutineNode('R1', 'R1', 0, 0))->accept($validator);

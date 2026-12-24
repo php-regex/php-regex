@@ -373,7 +373,7 @@ final class SampleGeneratorEdgeCasesTest extends TestCase
         $nullNegative = $pattern->called(new SubroutineNode('-1', '-1', 0, 0));
         $this->assertNull($nullNegative);
 
-        $rootReturn = $pattern->called(new SubroutineNode('R', 'R', 0, 0));
+        $rootReturn = $pattern->called(new SubroutineNode('R', '', 0, 0));
         $this->assertSame($root, $rootReturn);
     }
 

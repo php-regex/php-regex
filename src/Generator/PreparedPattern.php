@@ -228,11 +228,11 @@ final class PreparedPattern
      */
     public function called(SubroutineNode $call): ?NodeInterface
     {
-        $reference = $call->reference;
-        if ('R' === $reference || '0' === $reference) {
+        if ($call->callsWholePattern()) {
             return $this->tree->pattern;
         }
 
+        $reference = $call->reference;
         if (Ascii::isDigit($reference)) {
             return $this->groupsByNumber[(int) $reference] ?? null;
         }

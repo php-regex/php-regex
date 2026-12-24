@@ -80,6 +80,8 @@ final class GroupIndexTest extends TestCase
         // PCRE refuses a relative zero (error 126): it names no group.
         yield 'relative zero' => ['pattern' => '/(a)(?+0)(b)/', 'expected' => []];
         yield 'whole-pattern recursion' => ['pattern' => '/(a)(?R)?/', 'expected' => []];
+        yield 'whole-pattern recursion beside a group named R' => ['pattern' => '/(?<R>a)(?R)?/', 'expected' => []];
+        yield 'a group named R' => ['pattern' => '/(?<R>a)(?&R)/', 'expected' => ['(?<R>a)']];
     }
 
     /**
