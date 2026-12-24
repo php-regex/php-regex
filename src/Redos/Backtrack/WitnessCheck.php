@@ -120,6 +120,16 @@ final class WitnessCheck
     private const BACKTRACK_LIMIT = 1_000_000;
 
     /**
+     * The most attempts one check asks about, and for how many counts one
+     * that exhausts the limits, which takes the engine milliseconds: a
+     * pattern whose calls and lookarounds leave thousands of witnesses to
+     * ask about would keep it busy for seconds.
+     */
+    private const MAX_ATTEMPTS = 768;
+
+    private const EXHAUSTED_ATTEMPTS = 32;
+
+    /**
      * The pattern pinned to the offset; null when no delimiter is left for
      * the verbs, and the engine is then not asked.
      */
@@ -142,6 +152,11 @@ final class WitnessCheck
      * pattern stands that much earlier in the one the engine is asked.
      */
     private readonly int $moved;
+
+    /**
+     * The attempts asked about, as MAX_ATTEMPTS counts them.
+     */
+    private int $attempts = 0;
 
     /**
      * @param string      $pattern the pattern as written, its limits included
@@ -407,12 +422,11 @@ final class WitnessCheck
         $probed = $open.substr_replace($body, $group, $at, $length).$close.$flags;
         $subject = $head.Utf8::encode($rest, $unicode);
         $match = $this->run($probed, $subject, $offset, \PREG_OFFSET_CAPTURE);
-        $error = $match?->pcreError;
-        if (\PREG_BACKTRACK_LIMIT_ERROR === $error || \PREG_RECURSION_LIMIT_ERROR === $error) {
+        if (null === $match || \PREG_BACKTRACK_LIMIT_ERROR === $match->pcreError || \PREG_RECURSION_LIMIT_ERROR === $match->pcreError) {
             return false;
         }
 
-        if (null === $match?->matched) {
+        if (null === $match->matched) {
             return null;
         }
 
@@ -517,17 +531,22 @@ final class WitnessCheck
     /**
      * What the engine answers for the pattern on the subject from the
      * offset, under the tables of the locale and the limits PHP sets by
-     * default.
+     * default; null past the most attempts asked about.
      *
      * @param int-mask<0, \PREG_OFFSET_CAPTURE> $flags
      */
     private function run(string $pattern, string $subject, int $offset, int $flags): ?PcreMatch
     {
+        if ($this->attempts >= self::MAX_ATTEMPTS) {
+            return null;
+        }
+
         $match = null;
         $limits = new PcreLimits(self::BACKTRACK_LIMIT, self::RECURSION_LIMIT);
         CharacterTables::under($this->locale ?? CharacterTables::current(), function () use ($pattern, $subject, $offset, $flags, $limits, &$match): void {
             $match = $this->engine->match($pattern, $subject, $flags, $offset, $limits);
         });
+        $this->attempts += \in_array($match?->pcreError, [\PREG_BACKTRACK_LIMIT_ERROR, \PREG_RECURSION_LIMIT_ERROR], true) ? self::EXHAUSTED_ATTEMPTS : 1;
 
         return $match;
     }

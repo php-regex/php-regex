@@ -553,6 +553,37 @@ final class WitnessCheckTest extends TestCase
         yield 'a polynomial of a higher degree' => ['pattern' => '/^b(?:a|b)*?(?:a|b)*?(?:a|b)*?(?:a|b)*?(?:a|b)*?c/', 'degree' => 1, 'outgrows' => true];
     }
 
+    /**
+     * One check asks about 768 attempts at most, and one that exhausts the
+     * limits counts for 32 of them: past that, it says nothing more, and
+     * nothing is proven.
+     */
+    #[Test]
+    #[DataProvider('provideAttemptsAsked')]
+    public function test_attempts_are_asked_a_bounded_number_of_times(string $subject, ?bool $answer, int $asked): void
+    {
+        $exhausted = null === $answer;
+        $this->assertSame($exhausted ? false : 0, @preg_match('/(*NO_JIT)(*NO_START_OPT)(?:a|a)+$/A', $subject), 'Oracle: '.($exhausted ? 'PHP gives up.' : 'the attempt fails.'));
+
+        $check = new WitnessCheck('/(?:a|a)+$/');
+        for ($attempt = 1; $attempt <= $asked; $attempt++) {
+            $this->assertSame($answer, $check->matches($subject, 0, false), 'Attempt '.$attempt);
+        }
+
+        $this->assertNull($check->matches('b', 0, false));
+        $this->assertFalse($check->reaches('a', 0, 1, false));
+        $this->assertFalse($check->arrives('', [97], 0, 1, false, false));
+    }
+
+    /**
+     * @return iterable<string, array{subject: string, answer: bool|null, asked: int}>
+     */
+    public static function provideAttemptsAsked(): iterable
+    {
+        yield 'short attempts' => ['subject' => 'aab', 'answer' => false, 'asked' => 768];
+        yield 'attempts PHP gives up on' => ['subject' => str_repeat('a', 30).'b', 'answer' => null, 'asked' => 24];
+    }
+
     #[Test]
     public function test_pays_nothing_where_no_delimiter_is_left_for_the_verbs(): void
     {

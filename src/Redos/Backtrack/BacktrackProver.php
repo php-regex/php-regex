@@ -1081,26 +1081,26 @@ final class BacktrackProver
      * @param Verdict        $verdict
      * @param list<int>|null $literal the code unit PCRE2 requires, or the first literal every match holds
      * @param string|null    $locale  the locale of the target, whose tables the engine is asked under
+     * @param int            $tried   how many the engine was asked about, over several calls
      *
      * @return Verdict|null
      */
-    private static function reproducing(?string $pattern, array $verdict, ?array $literal, bool $unicode, ?string $locale): ?array
+    private static function reproducing(?string $pattern, array $verdict, ?array $literal, bool $unicode, ?string $locale, int &$tried = 0): ?array
     {
         if (null === $pattern) {
             return null;
         }
 
         $check = new WitnessCheck($pattern, new PcreEngine(), $locale);
-        $tried = 0;
 
         try {
-            foreach (self::repairs($verdict, $literal) as [$prefix, $pump, $suffix]) {
-                if ($check->pays($verdict['complexity'], Utf8::encode($prefix, $unicode), Utf8::encode($pump, $unicode), Utf8::encode($suffix, $unicode), $verdict['withoutMatches'])) {
-                    return 0 === $tried ? $verdict : self::witnessed($verdict, $prefix, $pump, $suffix);
+            foreach (self::repairs($verdict, $literal) as $repair => [$prefix, $pump, $suffix]) {
+                if (++$tried > self::MAX_REPAIRS) {
+                    break;
                 }
 
-                if (++$tried >= self::MAX_REPAIRS) {
-                    break;
+                if ($check->pays($verdict['complexity'], Utf8::encode($prefix, $unicode), Utf8::encode($pump, $unicode), Utf8::encode($suffix, $unicode), $verdict['withoutMatches'])) {
+                    return 0 === $repair ? $verdict : self::witnessed($verdict, $prefix, $pump, $suffix);
                 }
             }
         } catch (InvalidRegexOptionException) {
@@ -1146,9 +1146,11 @@ final class BacktrackProver
             return null;
         }
 
+        $tried = 0;
+
         try {
             foreach ($finder->otherWitnesses($verdict, $literal) as $other) {
-                $paid = self::reproducing($pattern, $other, $literal, $unicode, $locale);
+                $paid = self::reproducing($pattern, $other, $literal, $unicode, $locale, $tried);
                 if (null !== $paid) {
                     return $paid;
                 }
