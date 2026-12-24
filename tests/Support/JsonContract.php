@@ -142,7 +142,7 @@ final class JsonContract
         // regex compare --format=json, and regex:compare in both bridges
         'compare' => [
             'pattern1', 'pattern2', 'method', 'disjoint', 'subset', 'equivalent', 'example', 'counterexample',
-            'left_only_example', 'right_only_example', 'target', 'pattern1_range', 'pattern2_range', 'algorithms', 'elapsed_ms',
+            'left_only_example', 'right_only_example', 'encoding', 'notes', 'target', 'pattern1_range', 'pattern2_range', 'algorithms', 'elapsed_ms',
         ],
         'compare.algorithms' => ['minimizer', 'determinizer'],
     ];

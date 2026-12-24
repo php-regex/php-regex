@@ -15,12 +15,14 @@ namespace PHPRegex\Mcp\Tool;
 
 use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
+use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Solver\IntersectionResult;
 use PHPRegex\Automata\Solver\SubsetResult;
 use PHPRegex\Linter\RangePoints;
 use PHPRegex\Mcp\ToolResult;
 use PHPRegex\Parser\Printer\DisplayEscaper;
+use PHPRegex\Toolkit\Report\Comparison;
 
 /**
  * regex_compare: whether two patterns share a subject, whether the second
@@ -32,8 +34,6 @@ use PHPRegex\Parser\Printer\DisplayEscaper;
  */
 final class CompareTool extends AbstractTool
 {
-    public const METHODS = ['intersection', 'subset', 'equivalence'];
-
     public function execute(array $arguments): ToolResult
     {
         $pattern1 = self::pattern($arguments, 'pattern1');
@@ -45,7 +45,7 @@ final class CompareTool extends AbstractTool
             return $pattern2;
         }
         $method = $arguments['method'] ?? 'intersection';
-        if (!\is_string($method) || !\in_array($method, self::METHODS, true)) {
+        if (!\is_string($method) || !\in_array($method, Comparison::METHODS, true)) {
             return ToolResult::failure('The "method" argument must be intersection, subset or equivalence.', 'usage');
         }
         $judged = $this->regex($arguments);
@@ -60,22 +60,15 @@ final class CompareTool extends AbstractTool
         }
 
         $floor = $regex->parser();
-        $solver = new LanguageSolver($floor);
-        $options = new SolverOptions();
-        $start = hrtime(true);
 
         try {
-            $result = match ($method) {
-                'intersection' => $solver->intersection($pattern1, $pattern2, $options),
-                'subset' => $solver->subsetOf($pattern1, $pattern2, $options),
-                default => $solver->equivalent($pattern1, $pattern2, $options),
-            };
+            $comparison = Comparison::of(new LanguageSolver($floor), $pattern1, $pattern2, $method, new SolverOptions(matchMode: MatchMode::Full));
         } catch (ComplexityException $e) {
             // A valid pattern the automata cannot read, or two too large.
             return ToolResult::failure($e->getMessage(), 'pattern');
         }
-        $elapsed = (hrtime(true) - $start) / 1_000_000;
 
+        $result = $comparison->result;
         // A check that does not pass always comes with its subject.
         $only = static fn (string $one, ?string $subject, string $other): ?string => null === $subject ? null : \sprintf('%s matches the whole of %s, %s does not.', $one, DisplayEscaper::quote($subject), $other);
         $verdict = match (true) {
@@ -94,31 +87,12 @@ final class CompareTool extends AbstractTool
         $later = $target->rangeParsers($floor);
         $text = self::lines(
             $verdict,
+            null === $comparison->note ? null : 'Note: '.$comparison->note,
             self::rangeFinding($floor, $later, $pattern1, 'Pattern 1: '),
             self::rangeFinding($floor, $later, $pattern2, 'Pattern 2: '),
             self::notes($target),
         );
 
-        return ToolResult::document($text, [
-            'pattern1' => $pattern1,
-            'pattern2' => $pattern2,
-            'method' => $method,
-            'disjoint' => null,
-            'subset' => null,
-            'equivalent' => null,
-            'example' => null,
-            'counterexample' => null,
-            'left_only_example' => null,
-            'right_only_example' => null,
-            ...$result->jsonSerialize(),
-            'target' => $target->toArray(),
-            'pattern1_range' => RangePoints::of($floor, $later, $pattern1),
-            'pattern2_range' => RangePoints::of($floor, $later, $pattern2),
-            'algorithms' => [
-                'minimizer' => $options->minimizationAlgorithm->value,
-                'determinizer' => $options->determinizationAlgorithm->value,
-            ],
-            'elapsed_ms' => round($elapsed, 2),
-        ]);
+        return ToolResult::document($text, $comparison->document($target, RangePoints::of($floor, $later, $pattern1), RangePoints::of($floor, $later, $pattern2)));
     }
 }

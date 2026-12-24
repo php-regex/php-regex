@@ -59,7 +59,6 @@ use PHPRegex\Symfony\Security\SecurityAccessControlReport;
 use PHPRegex\Symfony\Security\SecurityConfigExtractor;
 use PHPRegex\Symfony\Security\SecurityFirewallReport;
 use PHPRegex\Symfony\Validator\RegexConstraintAnalyzer;
-use PHPRegex\Toolkit\Console\CompareCommandRunner;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Toolkit\Report\JsonReportFormatter;
 use PHPRegex\Toolkit\Routing\RouteConflictReport;
@@ -116,7 +115,6 @@ final class TypeAliasInventoryTest extends TestCase
         MatchExplorer::class => ['Side', 'Thread'],
         LookaroundProduct::class => ['ProductState', 'PromisePair'],
         AnalyzeCommand::class => ['AnalyzeArguments'],
-        CompareCommandRunner::class => ['Outcome'],
         HelpCommand::class => ['CommandHelp'],
         RedosBenchmark::class => ['BenchResult'],
         CompletionHandler::class => ['CompletionContext', 'CompletionItem'],

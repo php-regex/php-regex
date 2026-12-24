@@ -296,6 +296,7 @@ final class PackageManifestTest extends TestCase
             'Linter\LintService', 'Linter\Source\PatternSourceCollection',
             'Linter\Config\ProjectTarget', 'Linter\RangeFindings', 'Linter\RangePoints',
             'Parser\Json\JsonDocument', 'Parser\Printer\DisplayEscaper',
+            'Toolkit\Report\Comparison',
         ],
         // The modernizer reads (*UCP) among the opening verbs the parser
         // recognises as start options. The possessive rewrite joins the

@@ -19,13 +19,15 @@ use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Minimization\MinimizationAlgorithm;
 use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
+use PHPRegex\Automata\Solver\IntersectionResult;
+use PHPRegex\Automata\Solver\SubsetResult;
 use PHPRegex\Linter\Formatter\CommandLayout;
 use PHPRegex\Linter\Formatter\ConsoleBadge;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Json\JsonDocument;
-use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Toolkit\Report\Comparison;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputOption;
@@ -38,10 +40,6 @@ use Symfony\Component\Console\Input\InputOption;
  * the same strings, with a string that shows it.
  *
  * @internal
- *
- * @phpstan-import-type TargetArray from PcreTarget
- *
- * @phpstan-type Outcome array{passed: bool, badge: ConsoleBadge, sentence: string, rows: list<array{string, string}>, keys: array<string, bool|string|TargetArray|null>}
  */
 final class CompareCommandRunner
 {
@@ -59,8 +57,6 @@ final class CompareCommandRunner
         Lookarounds, \b and anchors are read; backreferences, recursion and atomic
         groups are refused. The command exits 1 when the check does not pass.
         HELP;
-
-    private const METHODS = ['intersection', 'subset', 'equivalence'];
 
     private const FORMATS = ['console', 'json'];
 
@@ -123,8 +119,8 @@ final class CompareCommandRunner
         $determinizer = $determinizerGiven ? (string) $determinizer : $defaultDeterminizer;
 
         $chosen = Ascii::lower(trim($method));
-        if (!\in_array($chosen, self::METHODS, true)) {
-            return CommandResult::usage(CommandScreen::invalidValue('method', $method, CommandScreen::choices(self::METHODS)), $json, $console);
+        if (!\in_array($chosen, Comparison::METHODS, true)) {
+            return CommandResult::usage(CommandScreen::invalidValue('method', $method, CommandScreen::choices(Comparison::METHODS)), $json, $console);
         }
         // An unknown default is a setting to fix, not an option to retype.
         $minimization = MinimizationAlgorithm::tryFrom(Ascii::lower(trim($minimizer)));
@@ -181,14 +177,9 @@ final class CompareCommandRunner
 
         $solver = new LanguageSolver($regex->parser());
         $options = new SolverOptions(matchMode: MatchMode::Full, minimizationAlgorithm: $minimization, determinizationAlgorithm: $determinization);
-        $start = hrtime(true);
 
         try {
-            $outcome = match ($method) {
-                'intersection' => self::intersection($solver, $options, $pattern1, $pattern2, $layout),
-                'subset' => self::subset($solver, $options, $pattern1, $pattern2, $layout),
-                default => self::equivalence($solver, $options, $pattern1, $pattern2, $layout),
-            };
+            $comparison = Comparison::of($solver, $pattern1, $pattern2, $method, $options);
         } catch (ComplexityException $e) {
             // A valid pattern the automata cannot read, a backreference say.
             return self::refused($json, $screen, $layout, 'Comparison not supported: ', $e->getMessage(), PatternDisplay::message($regex, $e->getMessage(), $pattern1, $pattern2), JsonDocument::STAGE_PATTERN, $errors, $notices);
@@ -196,98 +187,59 @@ final class CompareCommandRunner
             // Not reached by patterns the validation let through.
             return self::refused($json, $screen, $layout, 'Comparison failed: ', $e->getMessage(), PatternDisplay::message($regex, $e->getMessage(), $pattern1, $pattern2), JsonDocument::STAGE_INTERNAL, $errors, $notices);
         }
-        $elapsed = (hrtime(true) - $start) / 1_000_000;
 
         $points1 = $range->points($pattern1);
         $points2 = $range->points($pattern2);
         $refused = $report1['refused'] || $report2['refused'] || TargetRange::refusedLater($points1) || TargetRange::refusedLater($points2);
-        $exitCode = $outcome['passed'] && !$refused ? CommandResult::SUCCESS : CommandResult::FAILURE;
+        $exitCode = $comparison->passes && !$refused ? CommandResult::SUCCESS : CommandResult::FAILURE;
 
         if ($json) {
-            // Every key whatever the method, in the same order, null where
-            // the method fills none: the result writes its verdict, and the
-            // target is the range's, the project's, in place of the solver's.
-            return new CommandResult($exitCode, JsonDocument::encode([
-                'pattern1' => $pattern1,
-                'pattern2' => $pattern2,
-                'method' => $method,
-                'disjoint' => null,
-                'subset' => null,
-                'equivalent' => null,
-                'example' => null,
-                'counterexample' => null,
-                'left_only_example' => null,
-                'right_only_example' => null,
-                ...$outcome['keys'],
-                'target' => $range->target->toArray(),
-                'pattern1_range' => $points1,
-                'pattern2_range' => $points2,
-                'algorithms' => ['minimizer' => $minimization->value, 'determinizer' => $determinization->value],
-                'elapsed_ms' => round($elapsed, 2),
-            ]), $errors, $notices, true);
+            return new CommandResult($exitCode, JsonDocument::encode($comparison->document($range->target, $points1, $points2)), $errors, $notices, true);
+        }
+
+        $result = $comparison->result;
+        [$sentence, $rows] = match (true) {
+            $result instanceof IntersectionResult => [
+                $result->isEmpty ? 'No intersection found. These regexes are disjoint.' : 'Conflict detected!',
+                self::example($layout, 'Example', $result->example),
+            ],
+            $result instanceof SubsetResult => [
+                $result->isSubset ? self::subset($solver, $options, $pattern1, $pattern2) : 'Pattern 1 allows strings that Pattern 2 forbids.',
+                self::example($layout, 'Counterexample', $result->counterExample),
+            ],
+            default => [
+                $result->isEquivalent ? 'Patterns are mathematically equivalent.' : 'Patterns are different.',
+                [...self::example($layout, 'Pattern 1 only', $result->leftOnlyExample), ...self::example($layout, 'Pattern 2 only', $result->rightOnlyExample)],
+            ],
+        };
+        if (null !== $comparison->note) {
+            $rows[] = ['Note', $layout->value($comparison->note)];
         }
 
         return new CommandResult(
             $exitCode,
-            $screen.$layout->verdict($outcome['badge'], $outcome['sentence']).$layout->rows($outcome['rows']).$layout->time($elapsed),
+            $screen.$layout->verdict($comparison->passes ? ConsoleBadge::Pass : ConsoleBadge::Fail, $sentence).$layout->rows($rows).$layout->time($comparison->elapsed),
             $errors,
             $notices,
             // A refusal by a later version is in the errors already.
-            failure: $outcome['passed'] ? '' : $outcome['sentence'],
+            failure: $comparison->passes ? '' : $sentence,
         );
     }
 
     /**
-     * @return Outcome
+     * What a first pattern whose subjects are all the second one's is to
+     * it: a subset the other way too is no strict one.
      */
-    private static function intersection(LanguageSolver $solver, SolverOptions $options, string $pattern1, string $pattern2, CommandLayout $layout): array
+    private static function subset(LanguageSolver $solver, SolverOptions $options, string $pattern1, string $pattern2): string
     {
-        $result = $solver->intersection($pattern1, $pattern2, $options);
-
-        return [
-            'passed' => $result->isEmpty,
-            'badge' => $result->isEmpty ? ConsoleBadge::Pass : ConsoleBadge::Fail,
-            'sentence' => $result->isEmpty ? 'No intersection found. These regexes are disjoint.' : 'Conflict detected!',
-            'rows' => self::example($layout, 'Example', $result->example),
-            'keys' => $result->jsonSerialize(),
-        ];
-    }
-
-    /**
-     * @return Outcome
-     */
-    private static function subset(LanguageSolver $solver, SolverOptions $options, string $pattern1, string $pattern2, CommandLayout $layout): array
-    {
-        $result = $solver->subsetOf($pattern1, $pattern2, $options);
-
-        return [
-            'passed' => $result->isSubset,
-            'badge' => $result->isSubset ? ConsoleBadge::Pass : ConsoleBadge::Fail,
-            'sentence' => match (true) {
-                !$result->isSubset => 'Pattern 1 allows strings that Pattern 2 forbids.',
-                // A subset the other way too: the same strings, not a strict one.
-                $solver->subsetOf($pattern2, $pattern1, $options)->isSubset => 'Patterns are equivalent: a subset, not a strict one.',
-                default => 'Pattern 1 is a strict subset of Pattern 2.',
-            },
-            'rows' => self::example($layout, 'Counterexample', $result->counterExample),
-            'keys' => $result->jsonSerialize(),
-        ];
-    }
-
-    /**
-     * @return Outcome
-     */
-    private static function equivalence(LanguageSolver $solver, SolverOptions $options, string $pattern1, string $pattern2, CommandLayout $layout): array
-    {
-        $result = $solver->equivalent($pattern1, $pattern2, $options);
-
-        return [
-            'passed' => $result->isEquivalent,
-            'badge' => $result->isEquivalent ? ConsoleBadge::Pass : ConsoleBadge::Fail,
-            'sentence' => $result->isEquivalent ? 'Patterns are mathematically equivalent.' : 'Patterns are different.',
-            'rows' => [...self::example($layout, 'Pattern 1 only', $result->leftOnlyExample), ...self::example($layout, 'Pattern 2 only', $result->rightOnlyExample)],
-            'keys' => $result->jsonSerialize(),
-        ];
+        try {
+            return $solver->subsetOf($pattern2, $pattern1, $options)->isSubset
+                ? 'Patterns are equivalent: a subset, not a strict one.'
+                : 'Pattern 1 is a strict subset of Pattern 2.';
+        } catch (ComplexityException) {
+            // The question asked has its answer: this one has none.
+            return 'Pattern 1 is a subset of Pattern 2.';
+        }
     }
 
     /**

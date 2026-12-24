@@ -228,6 +228,13 @@ The document of [`regex compare --json`](../reference/json-output.md#compare). T
 Both patterns match the whole of "/blog/0".
 ```
 
+A pattern may match no whole subject at all: `/a(?=b)/` needs a `b` past the end. The check then passes, and a line says why. `/a(?=b)/` and `/c(?=d)/` under `equivalence`:
+
+```text
+The patterns match the same whole subjects.
+Note: Neither pattern matches a subject as a whole: the check passes for that reason alone.
+```
+
 A pattern the comparison cannot read, one with a back reference say, is refused with its reason, never approximated. So are two patterns that take too many states to compare, where the command stops too.
 
 ### `regex_generate`

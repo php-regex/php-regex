@@ -19,6 +19,7 @@ use PHPRegex\Mcp\ToolResult;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
+use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 
 /**
@@ -90,14 +91,12 @@ final class GenerateTool extends AbstractTool
             : (1 === $count ? 'A match:' : $count.' matches:');
         $quoted = array_map(static fn (string $sample): string => DisplayEscaper::quote($sample), $samples);
         [$text, $judgement] = self::overRange(self::lines($heading, ...$quoted), $regex, $target, $pattern);
-        // One string that is not UTF-8 puts them all in hexadecimal, as the
-        // command writes them: JSON holds no other byte.
-        $utf8 = [] === array_filter($samples, static fn (string $sample): bool => !mb_check_encoding($sample, 'UTF-8'));
+        [$samples, $encoding] = JsonDocument::exactStrings($samples);
 
         return ToolResult::document($text, [
             'pattern' => $pattern,
-            'samples' => $utf8 ? $samples : array_map(bin2hex(...), $samples),
-            'encoding' => $utf8 ? 'utf-8' : 'hex',
+            'samples' => $samples,
+            'encoding' => $encoding,
             'near_miss' => $nearMiss,
             'seed' => $seed,
             'min_length' => 0,

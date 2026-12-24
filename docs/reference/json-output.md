@@ -1218,6 +1218,8 @@ when a later version of the range refuses a pattern the floor accepts:
     "counterexample": "ab",
     "left_only_example": "ab",
     "right_only_example": null,
+    "encoding": "utf-8",
+    "notes": [],
     "target": {
         "php": "8.4.27",
         "pcre": "10.49",
@@ -1260,6 +1262,28 @@ when a later version of the range refuses a pattern the floor accepts:
 }
 ```
 
+An example loses no byte: when one of them is not UTF-8, `encoding` is `hex`
+and each is written in hexadecimal, two digits a byte, as the
+[samples of `regex generate`](#generate) are. `/^\xE9$/` and `/^.$/` share
+the byte E9, written `"e9"`; the text `\xE9` is written as it is, with the
+encoding `utf-8`.
+
+Each pattern has to match a whole string, and some match none: `/a(?=b)/`
+needs a `b` past the end of the string. Such a pattern is a subset of any
+other, and shares no string with any. The check passes, and `notes` says why.
+`regex compare '/a(?=b)/' '/c(?=d)/' --method=equivalence --json` gives:
+
+```json
+{
+    "equivalent": true,
+    "notes": [
+        "Neither pattern matches a subject as a whole: the check passes for that reason alone."
+    ]
+}
+```
+
+with the other keys as above.
+
 An unknown `--method`, `--minimizer` or `--determinizer` prints the
 [error envelope](#the-error-envelope), stage `usage`, exit code 2; an
 algorithm Laravel's `config/php-regex.php` names wrong prints it with stage
@@ -1283,6 +1307,8 @@ without `validation`.
 | `counterexample` | string \| null | Under `subset` and `equivalence`: a string that proves the check fails; `null` when it passes or under `intersection` |
 | `left_only_example` | string \| null | Under `equivalence`: a string only `pattern1` matches, or `null` |
 | `right_only_example` | string \| null | Under `equivalence`: a string only `pattern2` matches, or `null` |
+| `encoding` | string | How the examples are written: `utf-8`, as they are, when all of them are UTF-8; `hex`, in hexadecimal, two digits a byte, when one of them is not |
+| `notes` | list of strings | What a verdict leaves unsaid: that the check passes only because a pattern matches no string as a whole. Empty otherwise |
 | `target` | object | The PHP versions the patterns were judged for, as [lint's target](#target-linttarget): the verdict is the floor's |
 | `pattern1_range` | list of objects | The verdict on `pattern1` of each PHP version judged, the floor first: one [range point](#range-point-range_point) each |
 | `pattern2_range` | list of objects | The verdict on `pattern2` of each PHP version judged, the floor first: one [range point](#range-point-range_point) each |

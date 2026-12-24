@@ -22,6 +22,7 @@ use PHPRegex\Mcp\Tool\LintTool;
 use PHPRegex\Mcp\Tool\RedosTool;
 use PHPRegex\Mcp\Tool\TranspileTool;
 use PHPRegex\Mcp\Tool\ValidateTool;
+use PHPRegex\Toolkit\Report\Comparison;
 use PHPRegex\Transpiler\Dialect;
 
 /**
@@ -171,7 +172,7 @@ final class ToolCatalog
                 'Compare two regex patterns',
                 'Whether two PCRE patterns written as in PHP source (/…/flags) share a subject, whether the second matches every subject the first does, or whether both match the same subjects. The answer holds for every subject, not for a sample of them, and comes with a subject both match, or one that only one of them does. Each pattern has to match the whole subject, as if written between \A and \z: /a/ and /^a$/ match the same ones. A pattern the comparison cannot read is refused with its reason, never approximated.',
                 self::input([
-                    'method' => ['type' => 'string', 'enum' => CompareTool::METHODS, 'description' => 'intersection (default): do they share a subject? subset: does pattern2 match every subject pattern1 does? equivalence: do they match the same subjects?'],
+                    'method' => ['type' => 'string', 'enum' => Comparison::METHODS, 'description' => 'intersection (default): do they share a subject? subset: does pattern2 match every subject pattern1 does? equivalence: do they match the same subjects?'],
                 ], ['pattern1', 'pattern2'], ['pattern1' => 'The first pattern', 'pattern2' => 'The second pattern']),
                 self::output([
                     'pattern1' => ['type' => 'string'],
@@ -184,9 +185,11 @@ final class ToolCatalog
                     'counterexample' => ['type' => ['string', 'null']],
                     'left_only_example' => ['type' => ['string', 'null']],
                     'right_only_example' => ['type' => ['string', 'null']],
+                    'encoding' => ['type' => 'string', 'description' => 'How the examples are written: "utf-8" when every one is UTF-8; "hex", two digits a byte, when one is not.'],
+                    'notes' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'What the verdict leaves unsaid: that a check passes only because a pattern matches no whole subject.'],
                     'algorithms' => ['type' => 'object'],
                     'elapsed_ms' => ['type' => 'number'],
-                ], ['pattern1', 'pattern2', 'method', 'disjoint', 'subset', 'equivalent', 'example', 'counterexample', 'left_only_example', 'right_only_example', 'algorithms', 'elapsed_ms'], ['pattern1_range', 'pattern2_range']),
+                ], ['pattern1', 'pattern2', 'method', 'disjoint', 'subset', 'equivalent', 'example', 'counterexample', 'left_only_example', 'right_only_example', 'encoding', 'notes', 'algorithms', 'elapsed_ms'], ['pattern1_range', 'pattern2_range']),
                 new CompareTool($regexes),
             ))
             ->with(new ToolDefinition(

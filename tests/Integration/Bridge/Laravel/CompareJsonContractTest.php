@@ -110,8 +110,10 @@ final class CompareJsonContractTest extends LaravelTestCase
         yield 'not a subset' => ['pattern1' => '/[a-z]+/', 'pattern2' => '/edit/', 'method' => 'subset', 'exitCode' => 1, 'verdict' => ['disjoint' => null, 'subset' => false, 'equivalent' => null, 'example' => null, 'left_only_example' => null, 'right_only_example' => null]];
         yield 'equivalent' => ['pattern1' => '/[0-9]+/', 'pattern2' => '/\d+/', 'method' => 'equivalence', 'exitCode' => 0, 'verdict' => ['disjoint' => null, 'subset' => null, 'equivalent' => true] + $noExample];
         yield 'not equivalent' => ['pattern1' => '/ab?/', 'pattern2' => '/a/', 'method' => 'equivalence', 'exitCode' => 1, 'verdict' => ['disjoint' => null, 'subset' => null, 'equivalent' => false, 'example' => null, 'counterexample' => 'ab', 'left_only_example' => 'ab', 'right_only_example' => null]];
-        // Without u the byte \xFF is a string of its own: the JSON spells it.
-        yield 'a byte that is not UTF-8' => ['pattern1' => "/\xFF/", 'pattern2' => '/a/', 'method' => 'equivalence', 'exitCode' => 1, 'verdict' => ['counterexample' => '\xFF', 'left_only_example' => '\xFF', 'right_only_example' => 'a']];
+        // Without u the byte \xFF is a string of its own: the examples are in
+        // hexadecimal, or they would read as the text that spells it.
+        yield 'a byte that is not UTF-8' => ['pattern1' => "/\xFF/", 'pattern2' => '/a/', 'method' => 'equivalence', 'exitCode' => 1, 'verdict' => ['counterexample' => 'ff', 'left_only_example' => 'ff', 'right_only_example' => '61', 'encoding' => 'hex']];
+        yield 'the text that spells it' => ['pattern1' => '/\\\\xFF/', 'pattern2' => '/a/', 'method' => 'equivalence', 'exitCode' => 1, 'verdict' => ['counterexample' => '\xFF', 'left_only_example' => '\xFF', 'right_only_example' => 'a', 'encoding' => 'utf-8']];
     }
 
     /**

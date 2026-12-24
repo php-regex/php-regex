@@ -88,6 +88,18 @@ Result:
 
 **Equivalence** asks <q>do these patterns accept the exact same set of strings?</q> `regex compare` judges whole strings (`MatchMode::Full`); the playground of [php-regex.com](https://php-regex.com/) compares two patterns the way `preg_match()` searches (`MatchMode::Partial`). A pair can therefore be equivalent for one and different for the other: `/^\d+$/` and `/\d+/` match the same whole strings, yet `"a1"` holds a match of the second alone.
 
+A pattern may match no whole string at all: `/a(?=b)/` needs a `b` past the end of the string. It is then a subset of any other pattern, and equivalent to any other that matches none. The check passes, and a note says why:
+
+```bash
+vendor/bin/regex compare '/a(?=b)/' '/c(?=d)/' --method=equivalence
+```
+
+```
+  [2/2] Comparison
+      PASS Patterns are mathematically equivalent.
+      Note : Neither pattern matches a subject as a whole: the check passes for that reason alone.
+```
+
 ## Use Case 4: Rewrites that Keep $matches (The <q>Match Equivalence</q> Problem)
 
 Two patterns match the same strings, yet one replaces the other only if

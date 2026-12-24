@@ -1388,6 +1388,17 @@
                                 "null"
                             ]
                         },
+                        "encoding": {
+                            "type": "string",
+                            "description": "How the examples are written: \"utf-8\" when every one is UTF-8; \"hex\", two digits a byte, when one is not."
+                        },
+                        "notes": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "What the verdict leaves unsaid: that a check passes only because a pattern matches no whole subject."
+                        },
                         "algorithms": {
                             "type": "object"
                         },
@@ -1549,6 +1560,8 @@
                         "counterexample",
                         "left_only_example",
                         "right_only_example",
+                        "encoding",
+                        "notes",
                         "algorithms",
                         "elapsed_ms",
                         "target",
