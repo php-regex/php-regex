@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Automata\Match;
+
+use PHPRegex\Automata\Support\WorkBudget;
+
+/**
+ * The conditions two automata set on the text around a position, numbered
+ * once for both: two lookarounds whose bodies are written alike, on either
+ * side, set one condition.
+ *
+ * A condition holds where a path from its first state reaches its goal, the
+ * state that ends its body: from the position on, or up to it from some
+ * position behind.
+ *
+ * @internal
+ */
+final class Conditions
+{
+    /**
+     * @var list<array{int, int, bool}> the first state of each condition, its goal, and whether it looks behind
+     */
+    public array $list = [];
+
+    /**
+     * @var list<array{int, int}> the automaton of each goal and the state it is
+     */
+    public array $goals = [];
+
+    /**
+     * @var array<int, int> the conditions that look behind
+     */
+    public array $behind = [];
+
+    /**
+     * @var array<string, int> each condition by how it is written
+     */
+    private array $written = [];
+
+    /**
+     * @var array<string, int> each goal, by its automaton and its state
+     */
+    private array $goalAt = [];
+
+    /**
+     * @var array<string, int> each condition, by its automaton and its two states
+     */
+    private array $between = [];
+
+    /**
+     * @param array{PriorityNfa, PriorityNfa} $automata
+     */
+    public function __construct(public readonly array $automata, private readonly WorkBudget $budget)
+    {
+        // A body that looks behind runs along the subject whoever asks, and
+        // when: each is known before the first character is read.
+        foreach ($automata as $side => $nfa) {
+            foreach (array_keys($nfa->ends) as $state) {
+                if (0 !== ($nfa->looks[$state] & PriorityNfa::BEHIND)) {
+                    $condition = $this->ofLook($side, $state);
+                    $this->behind[$condition] = $condition;
+                }
+            }
+        }
+    }
+
+    /**
+     * The condition a lookaround state sets, whether it holds with it or
+     * against it.
+     */
+    public function ofLook(int $side, int $state): int
+    {
+        $nfa = $this->automata[$side];
+
+        return $this->between($side, $nfa->targets[$state][0], $nfa->ends[$state], 0 !== ($nfa->looks[$state] & PriorityNfa::BEHIND));
+    }
+
+    private function between(int $side, int $start, int $end, bool $behind): int
+    {
+        $between = $side.':'.$start.':'.$end;
+        if (isset($this->between[$between])) {
+            return $this->between[$between];
+        }
+
+        $written = ($behind ? '<' : '>').$this->spelled($this->automata[$side], $start, $end);
+        if (!isset($this->written[$written])) {
+            $goal = $side.':'.$end;
+            if (!isset($this->goalAt[$goal])) {
+                $this->goalAt[$goal] = \count($this->goals);
+                $this->goals[] = [$side, $end];
+            }
+
+            $this->written[$written] = \count($this->list);
+            $this->list[] = [$start, $this->goalAt[$goal], $behind];
+        }
+
+        return $this->between[$between] = $this->written[$written];
+    }
+
+    /**
+     * The automaton from the first state to the last, its states numbered in
+     * the order a walk meets them: two parts spelled alike run alike.
+     */
+    private function spelled(PriorityNfa $nfa, int $start, int $end): string
+    {
+        $numbers = [$end => 0];
+        $numbers[$start] ??= 1;
+        $pending = [$start];
+        $spelled = '';
+        while (null !== $state = array_pop($pending)) {
+            if ($state === $end) {
+                continue;
+            }
+
+            $this->budget->consume();
+            $spelled .= '|'.$numbers[$state].' '.$nfa->kinds[$state].' '.($nfa->looks[$state] ?? '').' '.(isset($nfa->sets[$state]) ? $nfa->sets[$state]->key() : '');
+            foreach ([...$nfa->targets[$state] ?? [], ...isset($nfa->next[$state]) ? [$nfa->next[$state]] : []] as $next) {
+                if (!isset($numbers[$next])) {
+                    $numbers[$next] = \count($numbers);
+                    $pending[] = $next;
+                }
+                $spelled .= '>'.$numbers[$next];
+            }
+        }
+
+        return $spelled;
+    }
+}

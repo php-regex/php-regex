@@ -27,10 +27,10 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The check of a rewrite compares two patterns that hold a lookaround as
- * the match solver builds them, and reads no "m": a possessive quantifier
- * written beside another rewrite, a class for an alternation or a flag
- * dropped, is refused with it, though each is proven alone. Under the
+ * The check of a rewrite compares two patterns that hold a lookaround that
+ * captures as the match solver builds them, and reads no "m": a possessive
+ * quantifier written beside another rewrite, a class for an alternation or a
+ * flag dropped, is refused with it, though each is proven alone. Under the
  * possessive option the rewrite is then made without the possessive step,
  * and the possessive quantifiers are offered again over what ships: there
  * nothing else stands between the two patterns, and each quantifier that
@@ -53,7 +53,8 @@ final class PossessiveOverWhatShipsTest extends TestCase
      */
     #[Test]
     #[DataProvider('providePossessivesRefusedBesideAnotherRewrite')]
-    public function test_a_possessive_refused_beside_another_rewrite_is_made_over_what_ships(string $pattern, string $shipsWithout, string $optimized, array $kinds, string $subject): void
+    #[DataProvider('providePossessivesProvenBesideAnotherRewrite')]
+    public function test_a_possessive_ships_beside_another_rewrite_or_over_what_ships(string $pattern, string $shipsWithout, string $optimized, array $kinds, string $subject, bool $inOneStep): void
     {
         foreach (self::subjects() as $read) {
             $this->assertSame(self::calls($pattern, $read), self::calls($optimized, $read), \sprintf('Oracle: %s and %s differ on %s.', $pattern, $optimized, var_export($read, true)));
@@ -72,7 +73,7 @@ final class PossessiveOverWhatShipsTest extends TestCase
         $check = new RewriteCheck(new LanguageSolver($parser));
 
         $this->assertSame($shipsWithout, $optimizer->optimize($pattern)->optimized, 'Without the possessive option.');
-        $this->assertFalse($check->verify($pattern, $optimized), 'Written beside the other rewrite, the possessive quantifier is not proven.');
+        $this->assertSame($inOneStep, $check->verify($pattern, $optimized), 'Whether the possessive quantifier is proven written beside the other rewrite.');
         $this->assertTrue($check->verify($shipsWithout, $optimized), 'Over what ships, it is.');
 
         $result = $optimizer->optimize($pattern, new OptimizerOptions(possessive: true));
@@ -88,24 +89,35 @@ final class PossessiveOverWhatShipsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, shipsWithout: string, optimized: string, kinds: list<RewriteKind>, subject: string}>
+     * @return iterable<string, array{pattern: string, shipsWithout: string, optimized: string, kinds: list<RewriteKind>, subject: string, inOneStep: bool}>
      */
     public static function providePossessivesRefusedBesideAnotherRewrite(): iterable
     {
         $class = [RewriteKind::AlternationToClass, RewriteKind::GroupRemoved, RewriteKind::Possessive];
 
-        yield 'a class for an alternation, after a lookahead' => ['pattern' => '/(?=x)x(?:a|b)+c/', 'shipsWithout' => '/(?=x)x[ab]+c/', 'optimized' => '/(?=x)x[ab]++c/', 'kinds' => $class, 'subject' => 'xabc'];
-        yield 'after a non-atomic lookahead' => ['pattern' => '/(*napla:x)x(?:a|b)+c/', 'shipsWithout' => '/(?*x)x[ab]+c/', 'optimized' => '/(?*x)x[ab]++c/', 'kinds' => $class, 'subject' => 'xabc'];
-        yield 'after a negative lookahead' => ['pattern' => '/(?!c)(?:a|b)+c/', 'shipsWithout' => '/(?!c)[ab]+c/', 'optimized' => '/(?!c)[ab]++c/', 'kinds' => $class, 'subject' => 'abc'];
-        yield 'after a lookbehind' => ['pattern' => '/(?<=x)(?:a|b)+c/', 'shipsWithout' => '/(?<=x)[ab]+c/', 'optimized' => '/(?<=x)[ab]++c/', 'kinds' => $class, 'subject' => 'xabc'];
-        yield 'after a negative lookbehind' => ['pattern' => '/(?<!x)(?:a|b)+c/', 'shipsWithout' => '/(?<!x)[ab]+c/', 'optimized' => '/(?<!x)[ab]++c/', 'kinds' => $class, 'subject' => 'xabc'];
-        yield 'before a lookahead' => ['pattern' => '/(?:a|b)+(?=c)/', 'shipsWithout' => '/[ab]+(?=c)/', 'optimized' => '/[ab]++(?=c)/', 'kinds' => $class, 'subject' => 'abc'];
-        yield 'in a lookahead' => ['pattern' => '/(?=(?:a|b)+c)[ab]/', 'shipsWithout' => '/(?=[ab]+c)[ab]/', 'optimized' => '/(?=[ab]++c)[ab]/', 'kinds' => $class, 'subject' => 'abc'];
-        yield 'two repetitions, the one that gives back left greedy' => ['pattern' => '/(?=x)x+(?:a|b)+b(?:a|c)+x/', 'shipsWithout' => '/(?=x)x+[ab]+b[ac]+x/', 'optimized' => '/(?=x)x++[ab]+b[ac]++x/', 'kinds' => $class, 'subject' => 'xabcx'];
-        yield 'an m nothing reads' => ['pattern' => '/a+b/m', 'shipsWithout' => '/a+b/', 'optimized' => '/a++b/', 'kinds' => [RewriteKind::UnusedFlag, RewriteKind::Possessive], 'subject' => 'aab'];
-        yield 'an m and an s nothing reads' => ['pattern' => '/a+b/ms', 'shipsWithout' => '/a+b/', 'optimized' => '/a++b/', 'kinds' => [RewriteKind::UnusedFlag, RewriteKind::Possessive], 'subject' => 'aab'];
-        yield 'an m nothing reads, after a lookahead' => ['pattern' => '/(?=x)xa+b/m', 'shipsWithout' => '/(?=x)xa+b/', 'optimized' => '/(?=x)xa++b/', 'kinds' => [RewriteKind::UnusedFlag, RewriteKind::Possessive], 'subject' => 'xaab'];
-        yield 'an m nothing reads, a class written as a shorthand and a repeated group' => ['pattern' => '/[0-9]+(?:,\d\d)*;/m', 'shipsWithout' => '/\d+(?:,\d\d)*;/', 'optimized' => '/\d++(?:,\d\d)*+;/', 'kinds' => [RewriteKind::Digits, RewriteKind::UnusedFlag, RewriteKind::Possessive], 'subject' => '1,11;'];
+        yield 'after a lookahead that captures' => ['pattern' => '/(?=(x))x(?:a|b)+c/', 'shipsWithout' => '/(?=(x))x[ab]+c/', 'optimized' => '/(?=(x))x[ab]++c/', 'kinds' => $class, 'subject' => 'xabc', 'inOneStep' => false];
+        yield 'after a lookbehind that captures' => ['pattern' => '/(?<=(x))(?:a|b)+c/', 'shipsWithout' => '/(?<=(x))[ab]+c/', 'optimized' => '/(?<=(x))[ab]++c/', 'kinds' => $class, 'subject' => 'xabc', 'inOneStep' => false];
+        yield 'an m nothing reads' => ['pattern' => '/a+b/m', 'shipsWithout' => '/a+b/', 'optimized' => '/a++b/', 'kinds' => [RewriteKind::UnusedFlag, RewriteKind::Possessive], 'subject' => 'aab', 'inOneStep' => false];
+        yield 'an m and an s nothing reads' => ['pattern' => '/a+b/ms', 'shipsWithout' => '/a+b/', 'optimized' => '/a++b/', 'kinds' => [RewriteKind::UnusedFlag, RewriteKind::Possessive], 'subject' => 'aab', 'inOneStep' => false];
+        yield 'an m nothing reads, after a lookahead' => ['pattern' => '/(?=x)xa+b/m', 'shipsWithout' => '/(?=x)xa+b/', 'optimized' => '/(?=x)xa++b/', 'kinds' => [RewriteKind::UnusedFlag, RewriteKind::Possessive], 'subject' => 'xaab', 'inOneStep' => false];
+        yield 'an m nothing reads, a class written as a shorthand and a repeated group' => ['pattern' => '/[0-9]+(?:,\d\d)*;/m', 'shipsWithout' => '/\d+(?:,\d\d)*;/', 'optimized' => '/\d++(?:,\d\d)*+;/', 'kinds' => [RewriteKind::Digits, RewriteKind::UnusedFlag, RewriteKind::Possessive], 'subject' => '1,11;', 'inOneStep' => false];
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, shipsWithout: string, optimized: string, kinds: list<RewriteKind>, subject: string, inOneStep: bool}>
+     */
+    public static function providePossessivesProvenBesideAnotherRewrite(): iterable
+    {
+        $class = [RewriteKind::AlternationToClass, RewriteKind::GroupRemoved, RewriteKind::Possessive];
+
+        yield 'a class for an alternation, after a lookahead' => ['pattern' => '/(?=x)x(?:a|b)+c/', 'shipsWithout' => '/(?=x)x[ab]+c/', 'optimized' => '/(?=x)x[ab]++c/', 'kinds' => $class, 'subject' => 'xabc', 'inOneStep' => true];
+        yield 'after a non-atomic lookahead' => ['pattern' => '/(*napla:x)x(?:a|b)+c/', 'shipsWithout' => '/(?*x)x[ab]+c/', 'optimized' => '/(?*x)x[ab]++c/', 'kinds' => $class, 'subject' => 'xabc', 'inOneStep' => true];
+        yield 'after a negative lookahead' => ['pattern' => '/(?!c)(?:a|b)+c/', 'shipsWithout' => '/(?!c)[ab]+c/', 'optimized' => '/(?!c)[ab]++c/', 'kinds' => $class, 'subject' => 'abc', 'inOneStep' => true];
+        yield 'after a lookbehind' => ['pattern' => '/(?<=x)(?:a|b)+c/', 'shipsWithout' => '/(?<=x)[ab]+c/', 'optimized' => '/(?<=x)[ab]++c/', 'kinds' => $class, 'subject' => 'xabc', 'inOneStep' => true];
+        yield 'after a negative lookbehind' => ['pattern' => '/(?<!x)(?:a|b)+c/', 'shipsWithout' => '/(?<!x)[ab]+c/', 'optimized' => '/(?<!x)[ab]++c/', 'kinds' => $class, 'subject' => 'xabc', 'inOneStep' => true];
+        yield 'before a lookahead' => ['pattern' => '/(?:a|b)+(?=c)/', 'shipsWithout' => '/[ab]+(?=c)/', 'optimized' => '/[ab]++(?=c)/', 'kinds' => $class, 'subject' => 'abc', 'inOneStep' => true];
+        yield 'in a lookahead' => ['pattern' => '/(?=(?:a|b)+c)[ab]/', 'shipsWithout' => '/(?=[ab]+c)[ab]/', 'optimized' => '/(?=[ab]++c)[ab]/', 'kinds' => $class, 'subject' => 'abc', 'inOneStep' => true];
+        yield 'two repetitions, the one that gives back left greedy' => ['pattern' => '/(?=x)x+(?:a|b)+b(?:a|c)+x/', 'shipsWithout' => '/(?=x)x+[ab]+b[ac]+x/', 'optimized' => '/(?=x)x++[ab]+b[ac]++x/', 'kinds' => $class, 'subject' => 'xabcx', 'inOneStep' => true];
     }
 
     /**
@@ -185,7 +197,7 @@ final class PossessiveOverWhatShipsTest extends TestCase
      */
     public static function provideFirstStepsNotProven(): iterable
     {
-        yield 'a class for an alternation made without the check' => ['pattern' => '/(?=x)x(?:a|b)+c/', 'verifyWithAutomata' => false, 'shipsWithout' => '/(?=x)x[ab]+c/', 'optimized' => '/(?=x)x[ab]++c/', 'kinds' => [RewriteKind::AlternationToClass, RewriteKind::GroupRemoved, RewriteKind::Possessive]];
+        yield 'a class for an alternation made without the check' => ['pattern' => '/(?=(x))x(?:a|b)+c/', 'verifyWithAutomata' => false, 'shipsWithout' => '/(?=(x))x[ab]+c/', 'optimized' => '/(?=(x))x[ab]++c/', 'kinds' => [RewriteKind::AlternationToClass, RewriteKind::GroupRemoved, RewriteKind::Possessive]];
         yield 'a flag dropped without the check' => ['pattern' => '/a+b/m', 'verifyWithAutomata' => false, 'shipsWithout' => '/a+b/', 'optimized' => '/a++b/', 'kinds' => [RewriteKind::UnusedFlag, RewriteKind::Possessive]];
         // Under "m" the check proves no alternative taken out: the flag
         // goes alone, and the rest is proven over the pattern without it.

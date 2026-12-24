@@ -51,6 +51,7 @@ use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Exception\SemanticErrorException;
@@ -129,6 +130,13 @@ final class LanguageSolver
      * repeat by how the whole pattern is written.
      */
     private const REPEAT_MESSAGE = 'A pattern whose calls run a part that repeats something some number of times is proven alike to no other spelling: PCRE2 makes such a repeat possessive by how the whole pattern is written, and its JIT then misses matches its interpreter finds, /(a+b)c(?1)d/ none in "abcabcabd" where /(?:x){0}(a+b)c(?1)d/ finds "abcabd".';
+
+    /**
+     * Why a subject that tells two patterns apart is not handed back: the
+     * running engine, the one judged, was asked and gave up, or did not find
+     * the difference.
+     */
+    private const UNCONFIRMED_MESSAGE = 'The running engine does not confirm the first subject the match solver tells these patterns apart on, so the solver gives no answer.';
 
     /**
      * Why the match solver reads no pattern that holds a possessive
@@ -268,10 +276,14 @@ final class LanguageSolver
      * part included, and with the JIT "/(?:x){0}(a+b)c(?1)d/" finds
      * "abcabd" in "abcabcabd" where "/(a+b)c(?1)d/" finds nothing.
      *
-     * A lookaround is read and never run: two patterns that hold one are
-     * equivalent where one automaton is built for both, each possessive
-     * quantifier that gives nothing back read as the greedy one,
-     * "/(?=x)xa+b/" and "/(?=x)xa++b/", and are refused otherwise.
+     * A lookaround runs with the pattern, but one that captures a group: two
+     * patterns that hold such a one are equivalent where one automaton is
+     * built for both, each possessive quantifier that gives nothing back
+     * read as the greedy one, "/(?=(x))xa+b/" and "/(?=(x))xa++b/", and are
+     * refused otherwise.
+     *
+     * Where the running engine is the one judged, it runs both patterns on
+     * the counter-example before the result names it.
      *
      * @throws ParserException        When a pattern does not lex or parse
      * @throws SemanticErrorException When the target refuses a pattern
@@ -279,7 +291,12 @@ final class LanguageSolver
      */
     public function matchEquivalent(string $left, string $right, ?SolverOptions $options = null): MatchEquivalenceResult
     {
-        return $this->matchEquivalentIn(MatchRun::Search, $left, $right, $options);
+        $result = $this->matchEquivalentIn(MatchRun::Search, $left, $right, $options);
+        if (null !== $result->counterExample && $result->target->isRunningEngine() && !self::engineTellsApart($left, $right, $result->counterExample)) {
+            throw new ComplexityException(self::UNCONFIRMED_MESSAGE, 0, $left);
+        }
+
+        return $result;
     }
 
     /**
@@ -338,9 +355,9 @@ final class LanguageSolver
 
     /**
      * The runs that prove two patterns write the same results in every
-     * preg_*() call, or null when no run does: a pattern that reads the text
-     * before where a search starts (a lookbehind, "\b", "\B", "^" under /m),
-     * that reports a match start of its own ("\K"), that holds a possessive
+     * preg_*() call, or null when no run does: a pattern that reads a word
+     * boundary or the start of a line ("\b", "\B", "^" under /m), that
+     * reports a match start of its own ("\K"), that holds a possessive
      * quantifier inside a group a call runs, or whose calls run a part that
      * repeats something some number of times, beside another spelling: of
      * such patterns PCRE2's JIT misses matches the interpreter finds (see
@@ -348,11 +365,12 @@ final class LanguageSolver
      *
      * A search from an offset reads the subject from there as one from 0
      * reads what follows, but for "^" and "\A", which never hold past the
-     * start of the subject: a pattern with one needs that search too. A
-     * pattern that may match empty needs the retry calls such as
-     * preg_match_all() make after an empty match. What a "(?(DEFINE)...)"
-     * holds is read too, as a call runs it: "/(?&n)|a(?(DEFINE)(?<n>^.))/"
-     * needs the search past the start.
+     * start of the subject, and for a lookbehind, which reads the text
+     * before: a pattern with one needs that search too. A pattern that may
+     * match empty needs the retry calls such as preg_match_all() make after
+     * an empty match. What a "(?(DEFINE)...)" holds is read too, as a call
+     * runs it: "/(?&n)|a(?(DEFINE)(?<n>^.))/" needs the search past the
+     * start.
      *
      * Two patterns that read alike (see readAlike()) run alike in every
      * call: no run is needed. Nor is one for two patterns that hold a
@@ -419,19 +437,19 @@ final class LanguageSolver
             }
         }
 
-        // No run shows what a lookbehind reads before a search: one
-        // automaton for both patterns runs alike wherever a search starts.
-        if ($lookbehind) {
-            return $this->buildsOneAutomaton($left, $right) ? [] : null;
+        // One automaton for both patterns runs alike wherever a search
+        // starts, whatever a lookbehind reads before it.
+        if ($lookbehind && $this->buildsOneAutomaton($left, $right)) {
+            return [];
         }
 
         $runs = [MatchRun::Search];
-        if ($startAnchored) {
+        if ($startAnchored || $lookbehind) {
             $runs[] = MatchRun::SearchPastSubjectStart;
         }
         if ($empty) {
             $runs[] = MatchRun::EmptyMatchRetry;
-            if ($startAnchored) {
+            if ($startAnchored || $lookbehind) {
                 $runs[] = MatchRun::EmptyMatchRetryPastSubjectStart;
             }
         }
@@ -670,6 +688,25 @@ final class LanguageSolver
         ];
 
         return \hash('sha256', \implode('|', $parts));
+    }
+
+    /**
+     * Whether preg_match() writes other $matches for the two patterns on
+     * the subject; false where the engine gives up on one.
+     */
+    private static function engineTellsApart(string $left, string $right, string $subject): bool
+    {
+        $engine = new PcreEngine();
+        $answers = [];
+        foreach ([$left, $right] as $pattern) {
+            $match = $engine->match($pattern, $subject, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL);
+            if (null === $match->matched) {
+                return false;
+            }
+            $answers[] = $match->groups;
+        }
+
+        return $answers[0] !== $answers[1];
     }
 
     /**

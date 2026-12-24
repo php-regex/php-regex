@@ -24,8 +24,8 @@ use PHPRegex\Parser\Hir\CharSet;
  * whole match, set by whoever runs the automaton.
  *
  * A lookaround is a state that leads to what follows it and holds its body
- * apart, which ends at a state of its own. An automaton that holds one is
- * read, never run.
+ * apart, which ends at a state of its own. An end anchor is one too: a
+ * negative lookahead of what stands where the subject does not end.
  *
  * @internal
  */
@@ -101,20 +101,28 @@ final class PriorityNfa
     public array $slots = [];
 
     /**
-     * What the lookaround each LOOK and LOOK_END state stands for is: BEHIND,
-     * NEGATIVE and NOT_ATOMIC, added up.
+     * What the lookaround each state that opens or ends one stands for is:
+     * BEHIND, NEGATIVE and NOT_ATOMIC, added up.
      *
      * @var array<int, int>
      */
     public array $looks = [];
 
     /**
-     * Where the first lookaround stands, and the pattern that holds it, for
-     * whoever is asked to run the automaton; null when it holds none.
+     * The state that ends the body of the lookaround each state opens.
      *
-     * @var array{int, string}|null
+     * @var array<int, int>
      */
-    public ?array $lookaround = null;
+    public array $ends = [];
+
+    /**
+     * Why the automaton is compared as built and never run, for whoever is
+     * asked to run it: the message, where the first construct it is about
+     * stands and the pattern that holds it. Null when it runs.
+     *
+     * @var array{string, int, string}|null
+     */
+    public ?array $neverRun = null;
 
     public int $start = 0;
 
@@ -147,7 +155,7 @@ final class PriorityNfa
         ksort($this->targets);
         ksort($this->slots);
 
-        return serialize([$this->unicode, $this->groupCount, $this->names, $this->start, $this->kinds, $this->next, $this->targets, $this->slots, $sets, $this->looks]);
+        return serialize([$this->unicode, $this->groupCount, $this->names, $this->start, $this->kinds, $this->next, $this->targets, $this->slots, $sets, $this->looks, $this->ends]);
     }
 
     /**

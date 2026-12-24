@@ -221,10 +221,10 @@ CHANGELOG
    does without the option. The second rewrite runs only on such a refusal.
    The possessive quantifiers are then offered again over what ships, and
    checked there: the check reads no `m`, and compares two patterns that
-   hold a lookaround as the match solver builds them, so that a possessive
-   quantifier written beside a dropped flag or another rewrite was refused
-   with it. `/a+b/m` now becomes `/a++b/`, `/(?=x)x(?:a|b)+c/` becomes
-   `/(?=x)x[ab]++c/` and `/[0-9]+(?:,\d\d)*;/m` becomes
+   hold a lookaround that captures as the match solver builds them, so that
+   a possessive quantifier written beside a dropped flag or another rewrite
+   was refused with it. `/a+b/m` now becomes `/a++b/`, `/(?=(x))x(?:a|b)+c/`
+   becomes `/(?=(x))x[ab]++c/` and `/[0-9]+(?:,\d\d)*;/m` becomes
    `/\d++(?:,\d\d)*+;/`; the three shipped without a possessive.
    Nor does the check prove a group repeated from zero made possessive
    after a repeated character that could give back, PCRE2 making that

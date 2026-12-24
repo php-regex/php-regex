@@ -195,7 +195,7 @@ final class MatchEquivalenceTest extends TestCase
     }
 
     #[Test]
-    public function test_end_anchor_validation_visits_shared_empty_continuations_once(): void
+    public function test_shared_empty_continuations_after_an_end_anchor_are_visited_once(): void
     {
         // Only thirty splits, but walking each path separately visits over
         // a billion continuations before the comparison budget even starts.
@@ -205,6 +205,9 @@ final class MatchEquivalenceTest extends TestCase
         }
 
         $this->assertTrue((new LanguageSolver())->matchEquivalent($pattern, '/$/')->isEquivalent);
+
+        // A letter past the anchor, on a branch beside them, is never read.
+        $this->assertTrue((new LanguageSolver())->matchEquivalent('/$(?:'.str_repeat('(?:|)', 30).'|a)/', '/$/')->isEquivalent);
     }
 
     #[Test]
@@ -349,7 +352,6 @@ final class MatchEquivalenceTest extends TestCase
     public static function provideRefusedPairs(): iterable
     {
         yield 'backreference' => ['left' => '/(a)\1/', 'right' => '/(a)a/', 'reason' => 'Backreferences'];
-        yield 'lookahead' => ['left' => '/a(?=b)/', 'right' => '/a/', 'reason' => 'Lookarounds'];
         yield 'atomic group' => ['left' => '/(?>a+)b/', 'right' => '/a+b/', 'reason' => 'Atomic groups and possessive quantifiers'];
         yield 'possessive before what it would give back' => ['left' => '/a++a/', 'right' => '/a+a/', 'reason' => 'Atomic groups and possessive quantifiers'];
         yield 'possessive whose body gives back' => ['left' => '/(?:ab?)++b/', 'right' => '/(?:ab?)+b/', 'reason' => 'Atomic groups and possessive quantifiers'];
@@ -357,6 +359,7 @@ final class MatchEquivalenceTest extends TestCase
         yield 'possessive over a newline before a dollar' => ['left' => '/[a\n]++$/', 'right' => '/[a\n]+$/', 'reason' => 'Atomic groups and possessive quantifiers'];
         yield 'possessive before a start anchor' => ['left' => '/a*+\Ab/', 'right' => '/a*\Ab/', 'reason' => 'Atomic groups and possessive quantifiers'];
         yield 'possessive before an alternation' => ['left' => '/a++(?:a|b)/', 'right' => '/a+(?:a|b)/', 'reason' => 'Atomic groups and possessive quantifiers'];
+        yield 'a group a lookahead captures' => ['left' => '/(?=(a|ab))ab/', 'right' => '/(?=(ab|a))ab/', 'reason' => 'Lookarounds that capture a group', 'witness' => 'ab'];
         yield 'loop on a body that can match empty' => ['left' => '/(a*)*/', 'right' => '/(a*)/', 'reason' => 'A repeated body that can match empty'];
         yield 'word boundary' => ['left' => '/\ba/', 'right' => '/a/', 'reason' => 'Word boundaries'];
         // PHP 8.4.27 / PCRE2 10.49: on "\tb" the left one of each of the
@@ -368,21 +371,7 @@ final class MatchEquivalenceTest extends TestCase
         yield 'a lookahead in a group repeated no time, in a capture' => ['left' => '/((?:x|(?=a)){0})\w/', 'right' => '/()\w/', 'reason' => 'in a group repeated no time still moves where PCRE2 tries a match'];
         yield 'a callout in a group repeated no time' => ['left' => '/(?:x|(?C1)){0}b/', 'right' => '/b/', 'reason' => 'Backreferences, subroutines, conditionals, callouts and control verbs'];
         yield 'a conditional in a group repeated no time' => ['left' => '/(?:x|(?(?=a)a|b)){0}c/', 'right' => '/c/', 'reason' => 'Backreferences, subroutines, conditionals, callouts and control verbs'];
-        yield 'anchor before more text' => ['left' => '/a$b/', 'right' => '/ab/', 'reason' => 'An end anchor followed by more of the pattern'];
-        yield 'anchor before an optional letter' => ['left' => '/a$(?:b|)/', 'right' => '/a/', 'reason' => 'An end anchor followed by more of the pattern'];
-        // Two reasons hold: the anchor is refused where it is read, the
-        // possessive only once the whole pattern is built.
-        yield 'anchor before more text, after a possessive that gives back' => ['left' => '/a++a$b/', 'right' => '/ab/', 'reason' => 'An end anchor followed by more of the pattern'];
-        // PHP 8.4.27 / PCRE2 10.49: on "a\n" the left one matches "a\n" at
-        // 0, the right one "\n" at 1. A loop that may be skipped reads what
-        // follows it after its body as a loop that may not.
-        yield 'anchor in a loop of at least one' => ['left' => '/(?:a$)+\n/', 'right' => '/\n/', 'reason' => 'An end anchor followed by more of the pattern'];
-        yield 'anchor in a loop of any count' => ['left' => '/(?:a$)*\n/', 'right' => '/\n/', 'reason' => 'An end anchor followed by more of the pattern'];
-        yield 'anchor in a lazy loop of any count' => ['left' => '/(?:a$)*?\n/', 'right' => '/\n/', 'reason' => 'An end anchor followed by more of the pattern'];
-        yield 'anchor in an open count from zero' => ['left' => '/(?:a$){0,}\n/', 'right' => '/\n/', 'reason' => 'An end anchor followed by more of the pattern'];
-        yield 'anchor in a loop that iterates again' => ['left' => '/(?:a$)*/', 'right' => '/(?:a$)?/', 'reason' => 'An end anchor followed by more of the pattern'];
-        yield 'letter on a sibling after shared empty branches' => ['left' => '/$(?:'.str_repeat('(?:|)', 30).'|a)/', 'right' => '/$/', 'reason' => 'An end anchor followed by more of the pattern'];
-        yield 'start anchor after empty branches' => ['left' => '/$'.str_repeat('(?:|)', 30).'\\A/', 'right' => '/$/', 'reason' => 'An end anchor followed by more of the pattern'];
+        yield 'anchor before more text, after a possessive that gives back' => ['left' => '/a++a$b/', 'right' => '/ab/', 'reason' => 'Atomic groups and possessive quantifiers'];
         yield 'multiline flag' => ['left' => '/a/m', 'right' => '/a/', 'reason' => 'Unsupported regex flags for the match solver: m.'];
         yield 'utf mode on one side' => ['left' => '/a/u', 'right' => '/a/', 'reason' => 'Both patterns must read the subject the same way'];
         // On "ab\r\n" the left one captures "\r" in $2 and the right one

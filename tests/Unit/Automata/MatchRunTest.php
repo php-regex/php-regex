@@ -119,14 +119,14 @@ final class MatchRunTest extends TestCase
         yield 'the start of the match moves with it' => ['left' => '/\Ga/', 'right' => '/a/', 'runs' => [MatchRun::Search]];
         yield 'an end anchor looks right only' => ['left' => '/a$/m', 'right' => '/a\z/', 'runs' => [MatchRun::Search]];
         yield 'a lookahead looks right only' => ['left' => '/a(?=b)/', 'right' => '/a/', 'runs' => [MatchRun::Search]];
-        yield 'a lookbehind' => ['left' => '/(?<=a)b/', 'right' => '/b/', 'runs' => null];
-        yield 'a negative lookbehind' => ['left' => '/b/', 'right' => '/(?<!a)b/', 'runs' => null];
-        yield 'a lookbehind inside a lookahead' => ['left' => '/(?=(?<=a))b/', 'right' => '/b/', 'runs' => null];
+        yield 'a lookbehind' => ['left' => '/(?<=a)b/', 'right' => '/b/', 'runs' => [MatchRun::Search, MatchRun::SearchPastSubjectStart]];
+        yield 'a negative lookbehind' => ['left' => '/b/', 'right' => '/(?<!a)b/', 'runs' => [MatchRun::Search, MatchRun::SearchPastSubjectStart]];
+        yield 'a lookbehind inside a lookahead' => ['left' => '/(?=(?<=a))b/', 'right' => '/b/', 'runs' => [MatchRun::Search, MatchRun::SearchPastSubjectStart]];
         yield 'a word boundary' => ['left' => '/\ba/', 'right' => '/a/', 'runs' => null];
         yield 'a word boundary after the match' => ['left' => '/a\b/', 'right' => '/a/', 'runs' => null];
         // In a lookbehind "(?(c)X|)" may be empty where "(?(c)X)" may not:
         // the "|" written keeps the two from reading alike.
-        yield 'a "|" written before an empty "no" branch, in a lookbehind' => ['left' => '/(?<=(?(?=b)bb))c/', 'right' => '/(?<=(?(?=b)bb|))c/', 'runs' => null];
+        yield 'a "|" written before an empty "no" branch, in a lookbehind' => ['left' => '/(?<=(?(?=b)bb))c/', 'right' => '/(?<=(?(?=b)bb|))c/', 'runs' => [MatchRun::Search, MatchRun::SearchPastSubjectStart]];
         yield 'a "|" written on both sides, in a lookbehind' => ['left' => '/(?<=(?(?=b)bb|))c/', 'right' => '/(?<=(?(?=b)bb|))c/', 'runs' => []];
         yield 'no word boundary' => ['left' => '/a\B/', 'right' => '/a/', 'runs' => null];
         yield 'the start of a line' => ['left' => '/^a/m', 'right' => '/a/', 'runs' => null];
@@ -136,12 +136,12 @@ final class MatchRunTest extends TestCase
         yield 'a flag that changes nothing, dropped' => ['left' => '/(?<!x)a/s', 'right' => '/(?<!x)a/', 'runs' => []];
         yield 'a flag that changes nothing, dropped under another' => ['left' => '/^\s*$/sm', 'right' => '/^\s*$/m', 'runs' => []];
         yield 'a flag that changes a start anchor, dropped' => ['left' => '/^a/m', 'right' => '/^a/', 'runs' => null];
-        yield 'a flag that changes a dot, dropped' => ['left' => '/(?<!x)./s', 'right' => '/(?<!x)./', 'runs' => null];
-        yield 'a flag that changes the subject, dropped' => ['left' => '/(?<!x)a/u', 'right' => '/(?<!x)a/', 'runs' => null];
+        yield 'a flag that changes a dot, dropped' => ['left' => '/(?<!x)./s', 'right' => '/(?<!x)./', 'runs' => [MatchRun::Search, MatchRun::SearchPastSubjectStart]];
+        yield 'a flag that changes the subject, dropped' => ['left' => '/(?<!x)a/u', 'right' => '/(?<!x)a/', 'runs' => [MatchRun::Search, MatchRun::SearchPastSubjectStart]];
         yield 'a shorthand for a class' => ['left' => '/(?<=x)[0-9]+/', 'right' => '/(?<=x)\d+/', 'runs' => []];
         yield 'a repeat of one' => ['left' => '/\ba{1}/', 'right' => '/\ba/', 'runs' => []];
-        yield 'a class for an alternation' => ['left' => '/(?<=x)(?:a|b)/', 'right' => '/(?<=x)[ab]/', 'runs' => null];
-        yield 'another newline convention' => ['left' => '/(*CR)(?<=x)a$/', 'right' => '/(*LF)(?<=x)a$/', 'runs' => null];
+        yield 'a class for an alternation' => ['left' => '/(?<=x)(?:a|b)/', 'right' => '/(?<=x)[ab]/', 'runs' => [MatchRun::Search, MatchRun::SearchPastSubjectStart]];
+        yield 'another newline convention' => ['left' => '/(*CR)(?<=x)a$/', 'right' => '/(*LF)(?<=x)a$/', 'runs' => [MatchRun::Search, MatchRun::SearchPastSubjectStart]];
     }
 
     /**

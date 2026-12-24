@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Automata;
 
 use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
+use PHPRegex\Automata\Match\MatchRun;
 use PHPRegex\Automata\Match\PriorityNfaBuilder;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
@@ -190,8 +191,8 @@ final class PossessiveBesideLookaroundTest extends TestCase
     }
 
     #[Test]
-    #[DataProvider('provideLookaroundsThatDiffer')]
-    public function test_two_patterns_that_hold_other_lookarounds_are_not_compared(string $left, string $right, string $holder, int $offset): void
+    #[DataProvider('provideLookaroundsThatCapture')]
+    public function test_two_patterns_whose_lookarounds_capture_apart_are_not_compared(string $left, string $right, string $holder, int $offset): void
     {
         $this->requiresCompile($left);
         $this->requiresCompile($right);
@@ -204,9 +205,9 @@ final class PossessiveBesideLookaroundTest extends TestCase
 
         try {
             $solver->matchEquivalent($left, $right);
-            $this->fail('The match solver ran a lookaround.');
+            $this->fail('The match solver ran a lookaround that captures.');
         } catch (ComplexityException $refusal) {
-            $this->assertSame(PriorityNfaBuilder::LOOKAROUND_MESSAGE, $refusal->getMessage());
+            $this->assertSame(PriorityNfaBuilder::LOOKAROUND_CAPTURE_MESSAGE, $refusal->getMessage());
             $this->assertSame($offset, $refusal->offset);
             $this->assertSame($holder, $refusal->pattern);
         }
@@ -215,17 +216,13 @@ final class PossessiveBesideLookaroundTest extends TestCase
     /**
      * @return iterable<string, array{left: string, right: string, holder: string, offset: int}>
      */
-    public static function provideLookaroundsThatDiffer(): iterable
+    public static function provideLookaroundsThatCapture(): iterable
     {
-        yield 'a lookahead and a negative one' => ['left' => '/(?=a)[ab]/', 'right' => '/(?!a)[ab]/', 'holder' => '/(?=a)[ab]/', 'offset' => 0];
-        yield 'a lookahead and a lookbehind' => ['left' => '/b(?=a)[ab]/', 'right' => '/b(?<=a)[ab]/', 'holder' => '/b(?=a)[ab]/', 'offset' => 1];
-        yield 'a lookbehind and a negative one' => ['left' => '/(?<=a)b/', 'right' => '/(?<!a)b/', 'holder' => '/(?<=a)b/', 'offset' => 0];
         yield 'a lookahead and a non-atomic one' => ['left' => '/(?=(a|ab))ab/', 'right' => '/(?*(a|ab))ab/', 'holder' => '/(?=(a|ab))ab/', 'offset' => 0];
         yield 'a lookbehind and a non-atomic one' => ['left' => '/(?<=(a|ab))b/', 'right' => '/(?<*(a|ab))b/', 'holder' => '/(?<=(a|ab))b/', 'offset' => 0];
-        yield 'two lookaheads of other bodies' => ['left' => '/ab(?=a|b)/', 'right' => '/ab(?=[ab])/', 'holder' => '/ab(?=a|b)/', 'offset' => 2];
-        yield 'a lookahead on the left only' => ['left' => '/(?=a)a/', 'right' => '/a/', 'holder' => '/(?=a)a/', 'offset' => 0];
-        yield 'a lookahead on the right only' => ['left' => '/a/', 'right' => '/b(?=a)a/', 'holder' => '/b(?=a)a/', 'offset' => 1];
-        yield 'the first of two lookaheads' => ['left' => '/x(?=a)(?=[ab])a/', 'right' => '/x(?=a)(?=a|b)a/', 'holder' => '/x(?=a)(?=[ab])a/', 'offset' => 1];
+        yield 'a group on the right only' => ['left' => '/(a)/', 'right' => '/b(?=(a))a/', 'holder' => '/b(?=(a))a/', 'offset' => 1];
+        yield 'a group in the second of two lookaheads' => ['left' => '/x(?=a)(?=([ab]))a/', 'right' => '/x(?=a)(?=(a|b))a/', 'holder' => '/x(?=a)(?=([ab]))a/', 'offset' => 6];
+        yield 'a group in a lookahead a lookahead holds' => ['left' => '/x(?=(?=([ab])))a/', 'right' => '/x(?=(?=(a|b)))a/', 'holder' => '/x(?=(?=([ab])))a/', 'offset' => 1];
     }
 
     /**
@@ -241,10 +238,11 @@ final class PossessiveBesideLookaroundTest extends TestCase
 
         $this->assertNotSame(self::written($left, $witness), self::written($right, $witness), \sprintf('Oracle: %s and %s match alike on "%s".', $left, $right, $witness));
 
-        $this->expectException(ComplexityException::class);
-        $this->expectExceptionMessageIsOrContains(PriorityNfaBuilder::LOOKAROUND_MESSAGE);
-
-        (new LanguageSolver())->matchEquivalent($left, $right);
+        $result = (new LanguageSolver())->matchEquivalent($left, $right);
+        $this->assertFalse($result->isEquivalent);
+        $this->assertNotNull($result->counterExample);
+        $this->assertNotSame(self::written($left, $result->counterExample), self::written($right, $result->counterExample), \sprintf('Oracle: %s and %s match alike on "%s".', $left, $right, $result->counterExample));
+        $this->assertLessThanOrEqual(\strlen($witness), \strlen($result->counterExample));
     }
 
     /**
@@ -259,9 +257,9 @@ final class PossessiveBesideLookaroundTest extends TestCase
     }
 
     /**
-     * No run from the start of a subject shows what a lookbehind reads
-     * before a search from an offset. Two patterns the solver builds one
-     * automaton for run alike wherever a search starts: they need no run.
+     * Two patterns the solver builds one automaton for run alike wherever a
+     * search starts, whatever a lookbehind reads before it: they need no
+     * run.
      */
     #[Test]
     #[DataProvider('provideLookbehindPatternsBuiltAlike')]
@@ -288,29 +286,36 @@ final class PossessiveBesideLookaroundTest extends TestCase
         yield 'a possessive in a group a DEFINE holds, a lookbehind in the pattern' => ['left' => '/(?<=x)b(?(DEFINE)(?<n>a+b))/', 'right' => '/(?<=x)b(?(DEFINE)(?<n>a++b))/'];
     }
 
+    /**
+     * Built otherwise, they need the search past the start of the subject
+     * as well, where a lookbehind reads the text before.
+     *
+     * @param list<MatchRun>|null $runs
+     */
     #[Test]
     #[DataProvider('provideLookbehindPatternsNotBuiltAlike')]
-    public function test_two_patterns_that_hold_a_lookbehind_and_build_other_automata_have_no_run(string $left, string $right, ?string $witness): void
+    public function test_two_patterns_that_hold_a_lookbehind_and_build_other_automata_need_the_search_past_the_start(string $left, string $right, ?string $witness, ?array $runs): void
     {
         if (null !== $witness) {
             $this->assertNotSame(self::written($left, $witness), self::written($right, $witness), \sprintf('Oracle: %s and %s match alike on "%s".', $left, $right, $witness));
         }
 
-        $this->assertNull((new LanguageSolver())->runsOfEveryCall($left, $right));
+        $this->assertSame($runs, (new LanguageSolver())->runsOfEveryCall($left, $right));
     }
 
     /**
-     * @return iterable<string, array{left: string, right: string, witness: string|null}>
+     * @return iterable<string, array{left: string, right: string, witness: string|null, runs: list<MatchRun>|null}>
      */
     public static function provideLookbehindPatternsNotBuiltAlike(): iterable
     {
-        yield 'a possessive that gives back' => ['left' => '/(?<=x)a+a/', 'right' => '/(?<=x)a++a/', 'witness' => 'xaa'];
-        yield 'a possessive before a lookbehind, then the end' => ['left' => '/[ab]+(?<=a)/', 'right' => '/[ab]++(?<=a)/', 'witness' => 'ab'];
-        yield 'another character' => ['left' => '/(?<=x)a/', 'right' => '/(?<=x)b/', 'witness' => 'xa'];
-        // The same matches, yet not built alike: left to the proof that reads each part alone.
-        yield 'a class for an alternation' => ['left' => '/(?<=x)(?:a|b)c/', 'right' => '/(?<=x)[ab]c/', 'witness' => null];
+        $everywhere = [MatchRun::Search, MatchRun::SearchPastSubjectStart];
+
+        yield 'a possessive that gives back' => ['left' => '/(?<=x)a+a/', 'right' => '/(?<=x)a++a/', 'witness' => 'xaa', 'runs' => $everywhere];
+        yield 'a possessive before a lookbehind, then the end' => ['left' => '/[ab]+(?<=a)/', 'right' => '/[ab]++(?<=a)/', 'witness' => 'ab', 'runs' => $everywhere];
+        yield 'another character' => ['left' => '/(?<=x)a/', 'right' => '/(?<=x)b/', 'witness' => 'xa', 'runs' => $everywhere];
+        yield 'a class for an alternation' => ['left' => '/(?<=x)(?:a|b)c/', 'right' => '/(?<=x)[ab]c/', 'witness' => null, 'runs' => $everywhere];
         // The match solver reads no word boundary.
-        yield 'a possessive beside a word boundary' => ['left' => '/(?<=x)\ba+b/', 'right' => '/(?<=x)\ba++b/', 'witness' => null];
+        yield 'a possessive beside a word boundary' => ['left' => '/(?<=x)\ba+b/', 'right' => '/(?<=x)\ba++b/', 'witness' => null, 'runs' => null];
     }
 
     #[Test]
@@ -323,20 +328,17 @@ final class PossessiveBesideLookaroundTest extends TestCase
     }
 
     /**
-     * An end anchor reads where the subject ends: more of the pattern after
-     * it stays refused inside a lookahead as outside one, whatever branch
-     * ends the lookahead first.
+     * An end anchor reads where the subject ends, and more of the pattern
+     * may follow it inside a lookahead as outside one.
      */
     #[Test]
-    public function test_an_end_anchor_before_more_of_a_lookahead_is_refused(): void
+    public function test_an_end_anchor_before_more_of_a_lookahead_is_read(): void
     {
         $this->assertSame(1, preg_match('/(?=a$(?:\n|))a/', "a\n"), 'Oracle: the newline is read past the anchor.');
         $this->assertSame(1, preg_match('/(?=a$(?:\n|))a/', 'a'), 'Oracle: or nothing is.');
 
-        $this->expectException(ComplexityException::class);
-        $this->expectExceptionMessageIsOrContains(PriorityNfaBuilder::TRAILING_ANCHOR_MESSAGE);
-
-        (new LanguageSolver())->matchEquivalent('/(?=a$(?:\n|))a/', '/(?=a$(?:\n|))(?:a)/');
+        $this->assertTrue((new LanguageSolver())->matchEquivalent('/(?=a$(?:\n|))a/', '/(?=a$(?:\n|))(?:a)/')->isEquivalent);
+        $this->assertTrue((new LanguageSolver())->matchEquivalent('/(?=a$(?:\n|))a/', '/a$/')->isEquivalent);
     }
 
     /**

@@ -229,71 +229,30 @@ final class LanguageQuestions
     }
 
     /**
-     * Whether preg_match() writes the same $matches for both patterns on
-     * every subject; null when the automata cannot say.
-     */
-    public static function matchTheSame(string $left, string $right, ?DfaCacheInterface $dfas = null, ?PcreTarget $target = null): ?bool
-    {
-        return self::ask(static fn (LanguageSolver $solver): bool => $solver->matchEquivalent($left, $right, self::options())->isEquivalent, $dfas, $target);
-    }
-
-    /**
      * Whether the linted pattern and the same pattern with the bytes from
      * $start to $end replaced write the same $matches wherever the search
-     * starts. matchTheSame() reads a search from offset 0, where a start
-     * anchor holds; preg_match_all() goes on, and an offset starts, where
-     * none does, so a pattern holding one is asked again with every start
-     * anchor made to fail ("[^\s\S]" reads nothing). Null when the automata
-     * cannot say.
+     * starts. preg_match() searches from offset 0, with nothing before it;
+     * preg_match_all() goes on, and an offset starts, where a start anchor
+     * fails and a lookbehind may hold: each run a call may need is asked.
+     * Null when the automata cannot say.
      */
     public static function matchTheSameFromAnyOffset(LintContext $context, int $start, int $end, string $replacement): ?bool
     {
         $pattern = $context->pattern;
         $wrap = static fn (string $body): string => $pattern->delimiter.$body.Delimiters::closing($pattern->delimiter).$pattern->flags;
-        $edit = [$start, $end, $replacement];
+        $original = $wrap($pattern->source);
+        $edited = $wrap(substr($pattern->source, 0, $start).$replacement.substr($pattern->source, $end));
 
-        $same = self::matchTheSame($wrap($pattern->source), $wrap(self::spliced($pattern->source, [$edit])), $context->dfas, $context->target);
-        $root = $context->parents()[0] ?? null;
-        if (true !== $same || null === $root || !NodePredicates::holdsAStartAnchor($root)) {
-            return $same;
-        }
+        return self::ask(static function (LanguageSolver $solver) use ($original, $edited): ?bool {
+            $runs = $solver->runsOfEveryCall($original, $edited);
+            foreach ($runs ?? [] as $run) {
+                if (!$solver->matchEquivalentIn($run, $original, $edited, self::options())->isEquivalent) {
+                    return false;
+                }
+            }
 
-        $anchors = [];
-        foreach (self::startAnchors($root) as $anchor) {
-            $anchors[] = [$anchor->getStartPosition(), $anchor->getEndPosition(), '[^\s\S]'];
-        }
-        $outside = array_values(array_filter($anchors, static fn (array $anchor): bool => $anchor[1] <= $start || $anchor[0] >= $end));
-
-        return self::matchTheSame($wrap(self::spliced($pattern->source, $anchors)), $wrap(self::spliced($pattern->source, [...$outside, $edit])), $context->dfas, $context->target);
-    }
-
-    /**
-     * @return list<NodeInterface>
-     */
-    private static function startAnchors(NodeInterface $node): array
-    {
-        $found = NodePredicates::isStartAnchorNode($node) ? [$node] : [];
-        foreach ($node->getChildren() as $child) {
-            array_push($found, ...self::startAnchors($child));
-        }
-
-        return $found;
-    }
-
-    /**
-     * The source with each [start, end, replacement] applied; the ranges do
-     * not overlap.
-     *
-     * @param list<array{int, int, string}> $edits
-     */
-    private static function spliced(string $source, array $edits): string
-    {
-        usort($edits, static fn (array $a, array $b): int => $b[0] <=> $a[0]);
-        foreach ($edits as [$start, $end, $replacement]) {
-            $source = substr($source, 0, $start).$replacement.substr($source, $end);
-        }
-
-        return $source;
+            return null === $runs ? null : true;
+        }, $context->dfas, $context->target);
     }
 
     /**
@@ -345,7 +304,7 @@ final class LanguageQuestions
     }
 
     /**
-     * @param \Closure(LanguageSolver): bool $question
+     * @param \Closure(LanguageSolver): (bool|null) $question
      */
     private static function ask(\Closure $question, ?DfaCacheInterface $dfas, ?PcreTarget $target): ?bool
     {

@@ -217,11 +217,26 @@ CHANGELOG
    over a group, capturing or not, keeps a frame of the JIT for each run of
    the call around it, and `/x(?R)?(?:ab)++c/` runs out of the JIT stack
    some 3,000 calls deep where `/x(?R)?(?:ab)+c/` matches.
- * `matchEquivalent()` reads a lookaround, without running it: two patterns
-   that hold one write the same `$matches` where one automaton is built for
-   both, the body of the lookaround included, and are refused otherwise,
-   with a message that says so. A possessive quantifier beside a lookaround
-   is read as the greedy one where it gives nothing back: `/(?=x)xa+b/` and
+ * `matchEquivalent()` runs the lookarounds of a pattern: what stands behind
+   a position was read with the subject, and what comes after it is answered
+   both ways, each answer kept or dropped by the rest of the subject.
+   `/(?!a)b/` and `/b/`, `/^(?=.*\d)\w+$/` and `/^\w*\d\w*$/`, `/(?<=b|ab)c/`
+   and `/(?<=b)c/` are proven to write the same `$matches`, and `/(?=a)b/`
+   and `/c/` are told apart on `c`. An end anchor is one of them, wherever it
+   stands: `/a$\n/` and `/a\n\z/` are proven alike, and `/(?:a$)*\n/` and
+   `/\n/` are told apart on `"a\n"`, where both pairs were refused.
+   Two patterns that hold a lookaround that captures a group are compared
+   only where one automaton is built for both, the body of the lookaround
+   included, and are refused otherwise, with a message that says so.
+ * `matchEquivalent()` runs the subject that tells two patterns apart on the
+   engine before it returns it, when the target is the running engine, and
+   throws a `ComplexityException` where the engine does not confirm it, as
+   when it stops at `pcre.backtrack_limit`.
+ * `runsOfEveryCall()` names the search from past the start of the subject
+   for two patterns that hold a lookbehind, which it named no run for: the
+   match solver reads the text before the search with them.
+ * `matchEquivalent()` reads a possessive quantifier beside a lookaround as
+   the greedy one where it gives nothing back: `/(?=x)xa+b/` and
    `/(?=x)xa++b/`, `/a+(?=b)/` and `/a++(?=b)/`, `/(?=xa+)x/` and
    `/(?=xa++)x/` are proven. Where the quantifier would give back, a
    lookahead reads the character it gave back (`/a++(?=a)/` is refused); a
@@ -426,12 +441,10 @@ CHANGELOG
    a group that may be skipped decides which ones PCRE2 makes possessive:
    a long run of optional items beside such a group, `(?:b)?+a?a?a?…`, took
    the square of its length to translate.
- * `matchEquivalent()` refuses an end anchor inside a loop that may run no
-   time, `*`, `*?` or `{0,}`, as it refuses one inside `+`, when another turn
-   of the loop or what follows it reads more: `/(?:a$)*\n/` was proven
-   to write the `$matches` of `/\n/`, where `preg_match()` takes `a\n` at 0
-   for the one and `\n` at 1 for the other. The optimizer no longer offers
-   such a rewrite.
+ * `matchEquivalent()` no longer proves `/(?:a$)*\n/` to write the
+   `$matches` of `/\n/`, where `preg_match()` takes `a\n` at 0 for the one
+   and `\n` at 1 for the other, and the optimizer no longer offers such a
+   rewrite.
  * `equivalent()`, `intersection()`, `subsetOf()`, `language()` and
    `compile()` read `^` and `$` under `m`, and `$` and `\Z`, under `(*CR)`,
    `(*NUL)`, `(*CRLF)`, `(*ANYCRLF)` and `(*ANY)` as PCRE2 does, where they
@@ -565,9 +578,9 @@ CHANGELOG
    `/^(?:b|a{400})$/` took 6 seconds to find, `a{2000}` more than two
    minutes, and every state it remembered stayed in memory as long as the
    language did.
- * `matchEquivalent()` visits each state once when it checks that nothing
-   but the end follows an end anchor: `/$(?:|)(?:|)…/` with thirty empty
-   alternations answers at once instead of walking 2^30 paths.
+ * `matchEquivalent()` visits each state once past an end anchor:
+   `/$(?:|)(?:|)…/` with thirty empty alternations answers at once instead
+   of walking 2^30 paths.
  * `TrivialMatchClassifier::classify()` stops at 5,000 bytes, as
    `matchedLiteral()` does, while it combines the strings of a sequence: a
    pattern of twenty nested `(?:…){4}` around `a`, 4^20 bytes spelled out, no

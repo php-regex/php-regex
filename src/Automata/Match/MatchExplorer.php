@@ -15,7 +15,6 @@ namespace PHPRegex\Automata\Match;
 
 use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\Support\WorkBudget;
-use PHPRegex\Parser\Hir\CharSet;
 
 /**
  * Runs two priority NFAs side by side on every subject at once, the way a
@@ -29,24 +28,19 @@ use PHPRegex\Parser\Hir\CharSet;
  * renumbered in order of appearance, so the configurations are finitely
  * many and the search ends.
  *
- * An automaton that holds a lookaround is not run: two of them are the
- * same automaton, which runs alike everywhere, or are refused.
+ * A condition on the text around a position is answered where a thread asks
+ * for it. What stands before was read; what comes next is taken both ways, a
+ * configuration for each, which the rest of the subject confirms or drops
+ * (see Answers).
  *
  * @internal
  *
- * @phpstan-type Thread array{0: int, 1: array<int, int>, 2: int|null}
+ * @phpstan-type Thread array{int, array<int, int>}
  * @phpstan-type Side array{t: list<Thread>, b: array<int, int>|null}
+ * @phpstan-type Configuration array{sides: array{Side, Side}, answers: Answers, started: bool, key: string}
  */
 final class MatchExplorer
 {
-    private const NEWLINE = 0x0A;
-
-    /**
-     * @var list<int> one character standing for each class of characters no
-     *                state tells apart
-     */
-    private array $symbols = [];
-
     private readonly WorkBudget $budget;
 
     /**
@@ -69,8 +63,11 @@ final class MatchExplorer
     }
 
     /**
-     * The shortest subject the run treats differently, or null when there
-     * is none.
+     * The shortest subject the run treats differently, or null when there is
+     * none. A run past the start of the subject reads what stands before it
+     * only where a condition looks behind: the subject is then the whole of
+     * it, and otherwise what follows the start of the run, which any
+     * character may stand before.
      *
      * @throws ComplexityException
      */
@@ -81,59 +78,59 @@ final class MatchExplorer
             return null;
         }
 
-        // A lookaround is read to compare two automata as built, never run.
+        // Some automata are built to be compared, not to be run.
         foreach ([$this->left, $this->right] as $nfa) {
-            if (null !== $nfa->lookaround) {
-                throw new ComplexityException(PriorityNfaBuilder::LOOKAROUND_MESSAGE, ...$nfa->lookaround);
+            if (null !== $nfa->neverRun) {
+                throw new ComplexityException(...$nfa->neverRun);
             }
         }
 
         $sameShape = $this->left->hasTheShapeOf($this->right);
-        $this->symbols = $this->alphabet();
+        $symbols = new Symbols([$this->left, $this->right], $this->budget);
+        $conditions = new Conditions([$this->left, $this->right], $this->budget);
+        $readsBefore = !$this->run->atSubjectStart() && [] !== $conditions->behind;
 
-        [$left, $right, $key] = $this->canonical(
-            $this->start($this->left),
-            $this->start($this->right),
-            true,
-        );
-
-        /** @var \SplQueue<array{0: Side, 1: Side, 2: bool, 3: string}> $queue */
+        /** @var \SplQueue<Configuration> $queue */
         $queue = new \SplQueue();
-        $queue->enqueue([$left, $right, true, $key]);
-        /** @var array<string, array{0: string, 1: int}|null> $previous */
-        $previous = [$key => null];
+        /** @var array<string, array{string, int}|null> $previous */
+        $previous = [];
+        $first = fn (array $given): Answers => Answers::first($conditions, $readsBefore || $this->run->atSubjectStart(), $given);
+        foreach ($this->configurations($symbols, 0, null, $first, !$readsBefore) as $configuration) {
+            $previous[$configuration['key']] = null;
+            $queue->enqueue($configuration);
+        }
 
         while (!$queue->isEmpty()) {
-            [$left, $right, , $key] = $queue->dequeue();
+            $from = $queue->dequeue();
+            if ($from['started']) {
+                $differ = $this->differ($from['sides'], $sameShape);
+                if ($differ && $from['answers']->mayEnd()) {
+                    return $this->subject($from['key'], $previous);
+                }
 
-            if ($this->differ($left, $right, $sameShape)) {
-                return $this->subject($key, $previous);
-            }
-
-            // Nothing left to run: both outcomes stay as they are.
-            if ([] === $left['t'] && [] === $right['t']) {
-                continue;
-            }
-
-            $fresh = self::labelCount($left, $right);
-            foreach ($this->symbolsFor($left, $right) as $symbol) {
-                [$nextLeft, $nextRight, $nextKey] = $this->canonical(
-                    $this->step($this->left, $left, $symbol, $fresh),
-                    $this->step($this->right, $right, $symbol, $fresh),
-                    false,
-                    $fresh,
-                );
-
-                if (\array_key_exists($nextKey, $previous)) {
+                // Nothing left to run: both outcomes stay as they are.
+                if (!$differ && $this->isOver($from['sides'][0]) && $this->isOver($from['sides'][1])) {
                     continue;
                 }
+            }
 
-                if (\count($previous) >= $this->maxConfigurations) {
-                    throw new ComplexityException(\sprintf('The match solver explored more than %d configurations for these patterns.', $this->maxConfigurations), 0, $this->pattern, diagnostic: ['phase' => 'match exploration', 'limit' => $this->maxConfigurations]);
+            foreach ($symbols->apart($this->waiting($from)) as $symbol) {
+                $past = static fn (array $given): Answers => $from['answers']->past($symbols, $symbol, $given);
+                // A run that has not started starts here, or further on.
+                foreach ($from['started'] ? [true] : [false, true] as $started) {
+                    foreach ($this->configurations($symbols, $symbol, $from, $past, $started) as $configuration) {
+                        if (\array_key_exists($configuration['key'], $previous)) {
+                            continue;
+                        }
+
+                        if (\count($previous) >= $this->maxConfigurations) {
+                            throw $this->tooManyConfigurations();
+                        }
+
+                        $previous[$configuration['key']] = [$from['key'], $symbol];
+                        $queue->enqueue($configuration);
+                    }
                 }
-
-                $previous[$nextKey] = [$key, $symbol];
-                $queue->enqueue([$nextLeft, $nextRight, false, $nextKey]);
             }
         }
 
@@ -141,69 +138,84 @@ final class MatchExplorer
     }
 
     /**
-     * The characters worth reading here: two characters the waiting threads
-     * read alike lead to the same next configuration, so one of them stands
-     * for both. The newline counts apart wherever "$" waits.
+     * Where both runs stand one character on, or at their first position:
+     * a configuration for each way to answer what comes next.
      *
-     * @param Side $left
-     * @param Side $right
+     * @param Configuration|null            $from    where both stood before the character
+     * @param \Closure(list<bool>): Answers $answers what holds at the position, by the first answers guessed
+     * @param bool                          $started whether the run has started
      *
-     * @return list<int>
+     * @throws ComplexityException
+     *
+     * @return iterable<Configuration>
      */
-    private function symbolsFor(array $left, array $right): array
+    private function configurations(Symbols $symbols, int $symbol, ?array $from, \Closure $answers, bool $started): iterable
     {
-        $sets = [];
-        $newline = false;
-        foreach ([[$this->left, $left], [$this->right, $right]] as [$nfa, $side]) {
-            foreach ($side['t'] as [$state, , $waiting]) {
-                if (null !== $waiting) {
-                    continue;
-                }
+        $fresh = null === $from ? 0 : self::labelCount($from['sides']);
+        $starts = $started && !($from['started'] ?? false);
+        $guesses = [];
+        for ($tried = 0; null !== $guesses; $tried++) {
+            if ($tried >= $this->maxConfigurations) {
+                throw $this->tooManyConfigurations();
+            }
 
-                $kind = $nfa->kinds[$state];
-                if (PriorityNfa::CHAR === $kind) {
-                    $sets[$nfa->sets[$state]->key()] = $nfa->sets[$state];
-                } elseif (PriorityNfa::END_OR_FINAL_NEWLINE === $kind) {
-                    $newline = true;
-                }
+            $here = $answers($guesses);
+            $sides = [];
+            foreach ([$this->left, $this->right] as $side => $nfa) {
+                $sides[] = $started && $here->possible
+                    ? $this->step($nfa, $side, $from['sides'][$side] ?? ['t' => [], 'b' => null], $symbols, $symbol, $fresh, $here, $starts)
+                    : ['t' => [], 'b' => null];
+            }
+            if ($here->possible) {
+                $here->settle();
+            }
+            $guesses = $here->next();
+
+            if ($here->possible) {
+                yield $this->canonical($sides, $here, $started, $fresh);
             }
         }
+    }
 
-        $sets = array_values($sets);
-        $symbols = [];
-        foreach ($this->symbols as $symbol) {
-            $this->budget->consume(\count($sets) + 1);
-            $signature = $newline && self::NEWLINE === $symbol ? 'n' : '';
-            foreach ($sets as $id => $set) {
-                if ($set->contains($symbol)) {
-                    $signature .= ':'.$id;
-                }
-            }
-            $symbols[$signature] ??= $symbol;
-        }
-
-        return array_values($symbols);
+    private function tooManyConfigurations(): ComplexityException
+    {
+        return new ComplexityException(\sprintf('The match solver explored more than %d configurations for these patterns.', $this->maxConfigurations), 0, $this->pattern, diagnostic: ['phase' => 'match exploration', 'limit' => $this->maxConfigurations]);
     }
 
     /**
-     * @param Side $left
-     * @param Side $right
+     * The states that wait for the next character, by automaton.
+     *
+     * @param Configuration $configuration
+     *
+     * @return iterable<array{int, int}>
      */
-    private function differ(array $left, array $right, bool $sameShape): bool
+    private function waiting(array $configuration): iterable
     {
-        $leftOutcome = $this->outcome($this->left, $left);
-        $rightOutcome = $this->outcome($this->right, $right);
-
-        if (!$sameShape) {
-            return null !== $leftOutcome || null !== $rightOutcome;
+        foreach ($configuration['sides'] as $side => $stands) {
+            foreach ($stands['t'] as [$state]) {
+                yield [$side, $state];
+            }
         }
 
-        if (null === $leftOutcome || null === $rightOutcome) {
-            return $leftOutcome !== $rightOutcome;
+        yield from $configuration['answers']->waiting();
+    }
+
+    /**
+     * @param array{Side, Side} $sides
+     */
+    private function differ(array $sides, bool $sameShape): bool
+    {
+        [$left, $right] = [$sides[0]['b'], $sides[1]['b']];
+        if (!$sameShape) {
+            return null !== $left || null !== $right;
+        }
+
+        if (null === $left || null === $right) {
+            return $left !== $right;
         }
 
         for ($slot = 0, $slots = 2 * $this->left->groupCount + 2; $slot < $slots; $slot++) {
-            if (($leftOutcome[$slot] ?? null) !== ($rightOutcome[$slot] ?? null)) {
+            if (($left[$slot] ?? null) !== ($right[$slot] ?? null)) {
                 return true;
             }
         }
@@ -212,67 +224,58 @@ final class MatchExplorer
     }
 
     /**
-     * The threads at the start of the subject.
+     * Whether what the run writes no longer moves: no thread is left, and no
+     * match may start further on.
      *
-     * @return Side
+     * @param Side $side
      */
-    private function start(PriorityNfa $nfa): array
+    private function isOver(array $side): bool
     {
-        $threads = [];
-        $visited = [];
-        $this->add($nfa, $threads, $visited, $nfa->start, [0 => 0], 0, $this->run->atSubjectStart());
-
-        return $this->cut($nfa, ['t' => $threads, 'b' => null], 0);
+        return [] === $side['t'] && (null !== $side['b'] || $this->run->isRetry());
     }
 
     /**
      * Reads one character: label 0 is the position before it, $fresh the
      * one after.
      *
-     * @param Side $side
+     * @param Side $from
+     * @param bool $starts whether the run starts here
      *
      * @return Side
      */
-    private function step(PriorityNfa $nfa, array $side, int $symbol, int $fresh): array
+    private function step(PriorityNfa $nfa, int $side, array $from, Symbols $symbols, int $symbol, int $fresh, Answers $here, bool $starts): array
     {
-        $this->budget->consume(\count($side['t']) + 1);
+        $this->budget->consume(\count($from['t']) + 1);
 
         $threads = [];
         $visited = [];
-        foreach ($side['t'] as [$state, $registers, $waiting]) {
-            if (null !== $waiting) {
-                continue;
-            }
-
-            $kind = $nfa->kinds[$state];
-            if (PriorityNfa::CHAR === $kind && $nfa->sets[$state]->contains($symbol)) {
-                $this->add($nfa, $threads, $visited, $nfa->next[$state], $registers, $fresh, false);
-            } elseif (PriorityNfa::END_OR_FINAL_NEWLINE === $kind && self::NEWLINE === $symbol && !isset($visited['w'.$state])) {
-                // "$" holds here if this newline ends the subject: wait and see.
-                $visited['w'.$state] = true;
-                $threads[] = [$state, $registers, 0];
+        foreach ($from['t'] as [$state, $registers]) {
+            if ($symbols->reads($side, $state, $symbol)) {
+                $this->add($nfa, $side, $threads, $visited, $nfa->next[$state], $registers, $fresh, $here);
             }
         }
 
         // Until a match is found, a match may start at the next position too,
         // after every start tried before it; a retry is anchored where it
         // stands.
-        if (null === $side['b'] && !$this->run->isRetry()) {
-            $this->add($nfa, $threads, $visited, $nfa->start, [0 => $fresh], $fresh, false);
+        if ($starts || (null === $from['b'] && !$this->run->isRetry())) {
+            $this->add($nfa, $side, $threads, $visited, $nfa->start, [0 => $fresh], $fresh, $here);
         }
 
-        return $this->cut($nfa, ['t' => $threads, 'b' => $side['b']], $fresh);
+        return $this->cut($nfa, $threads, $from['b'], $fresh);
     }
 
     /**
      * Follows what reads nothing from a state, in priority order, and lists
-     * the threads that wait on the subject; the first path to a state wins.
+     * the threads that wait on the subject. The first path to a state wins:
+     * what a thread does from there hangs on the state and the position
+     * alone.
      *
-     * @param list<Thread>            $threads
-     * @param array<int|string, true> $visited
-     * @param array<int, int>         $registers
+     * @param list<Thread>     $threads
+     * @param array<int, true> $visited
+     * @param array<int, int>  $registers
      */
-    private function add(PriorityNfa $nfa, array &$threads, array &$visited, int $state, array $registers, int $label, bool $atStart): void
+    private function add(PriorityNfa $nfa, int $side, array &$threads, array &$visited, int $state, array $registers, int $label, Answers $here): void
     {
         if (isset($visited[$state])) {
             return;
@@ -280,26 +283,34 @@ final class MatchExplorer
         $visited[$state] = true;
 
         switch ($nfa->kinds[$state]) {
+            case PriorityNfa::CHAR:
+            case PriorityNfa::MATCH:
+                $threads[] = [$state, $registers];
+
+                return;
             case PriorityNfa::SPLIT:
                 foreach ($nfa->targets[$state] as $target) {
-                    $this->add($nfa, $threads, $visited, $target, $registers, $label, $atStart);
+                    $this->add($nfa, $side, $threads, $visited, $target, $registers, $label, $here);
                 }
 
                 return;
             case PriorityNfa::TAG:
                 $registers[$nfa->slots[$state]] = $label;
-                $this->add($nfa, $threads, $visited, $nfa->next[$state], $registers, $label, $atStart);
 
-                return;
+                break;
             case PriorityNfa::START:
-                if ($atStart) {
-                    $this->add($nfa, $threads, $visited, $nfa->next[$state], $registers, $label, $atStart);
+                if (!$here->atSubjectStart) {
+                    return;
                 }
 
-                return;
+                break;
             default:
-                $threads[] = [$state, $registers, null];
+                if (!$here->passes($side, $state)) {
+                    return;
+                }
         }
+
+        $this->add($nfa, $side, $threads, $visited, $nfa->next[$state], $registers, $label, $here);
     }
 
     /**
@@ -307,16 +318,17 @@ final class MatchExplorer
      * the threads PCRE would have tried after it are gone. A retry refuses
      * an empty match: that thread fails, and the next one is tried.
      *
-     * @param Side $side
+     * @param list<Thread>         $reached
+     * @param array<int, int>|null $best
      *
      * @return Side
      */
-    private function cut(PriorityNfa $nfa, array $side, int $label): array
+    private function cut(PriorityNfa $nfa, array $reached, ?array $best, int $label): array
     {
         $threads = [];
-        foreach ($side['t'] as [$state, $registers, $waiting]) {
+        foreach ($reached as [$state, $registers]) {
             if (PriorityNfa::MATCH !== $nfa->kinds[$state]) {
-                $threads[] = [$state, $registers, $waiting];
+                $threads[] = [$state, $registers];
 
                 continue;
             }
@@ -330,127 +342,53 @@ final class MatchExplorer
             return ['t' => $threads, 'b' => $registers];
         }
 
-        return ['t' => $threads, 'b' => $side['b']];
-    }
-
-    /**
-     * What preg_match() reports if the subject ends here: the first thread
-     * an end anchor lets through, or the match found so far.
-     *
-     * @param Side $side
-     *
-     * @return array<int, int>|null
-     */
-    private function outcome(PriorityNfa $nfa, array $side): ?array
-    {
-        foreach ($side['t'] as [$state, $registers, $waiting]) {
-            if (PriorityNfa::CHAR === $nfa->kinds[$state]) {
-                continue;
-            }
-
-            $outcome = $this->finish($nfa, $nfa->next[$state], $registers, $waiting ?? 0, null !== $waiting);
-            // A retry refuses an empty match: the next thread is tried.
-            if (null !== $outcome && !($this->run->isRetry() && ($outcome[0] ?? null) === $outcome[1])) {
-                return $outcome;
-            }
-        }
-
-        return $side['b'];
-    }
-
-    /**
-     * Follows an end anchor to the end of the pattern in priority order, its
-     * tags taking the position the match ends at. Before the newline that
-     * ends the subject, "\z" fails where "$" holds. What follows an end
-     * anchor reads nothing, as the builder made sure.
-     *
-     * @param array<int, int> $registers
-     *
-     * @return array<int, int>|null
-     */
-    private function finish(PriorityNfa $nfa, int $state, array $registers, int $label, bool $beforeFinalNewline): ?array
-    {
-        $kind = $nfa->kinds[$state];
-        if (PriorityNfa::SPLIT === $kind) {
-            foreach ($nfa->targets[$state] as $target) {
-                $outcome = $this->finish($nfa, $target, $registers, $label, $beforeFinalNewline);
-                if (null !== $outcome) {
-                    return $outcome;
-                }
-            }
-
-            return null;
-        }
-
-        if (PriorityNfa::TAG === $kind) {
-            $registers[$nfa->slots[$state]] = $label;
-        }
-
-        return match ($kind) {
-            PriorityNfa::MATCH => [1 => $label] + $registers,
-            PriorityNfa::CHAR, PriorityNfa::START => null, // never after an end anchor: the builder refuses them there
-            PriorityNfa::END => $beforeFinalNewline ? null : $this->finish($nfa, $nfa->next[$state], $registers, $label, false),
-            default => $this->finish($nfa, $nfa->next[$state], $registers, $label, $beforeFinalNewline),
-        };
+        return ['t' => $threads, 'b' => $best];
     }
 
     /**
      * Renumbers the labels in order of appearance, the current position
      * first, so that two runs that differ only in where they are meet.
      *
-     * @param Side $left
-     * @param Side $right
+     * @param array{Side, Side} $sides
      *
-     * @return array{0: Side, 1: Side, 2: string}
+     * @return Configuration
      */
-    private function canonical(array $left, array $right, bool $atStart, int $position = 0): array
+    private function canonical(array $sides, Answers $answers, bool $started, int $position): array
     {
         $labels = [$position => 0];
-        $relabel = static function (?int $label) use (&$labels): ?int {
-            if (null === $label) {
-                return null;
-            }
-
+        $relabel = static function (int $label) use (&$labels): int {
             return $labels[$label] ??= \count($labels);
         };
 
-        $key = $atStart ? 's' : 'm';
-        $sides = [];
-        foreach ([$left, $right] as $side) {
-            $threads = [];
-            foreach ($side['t'] as [$state, $registers, $waiting]) {
+        $key = $started ? '' : '^';
+        foreach ($sides as $side => $stands) {
+            foreach ($stands['t'] as $index => [$state, $registers]) {
                 ksort($registers);
                 $registers = array_map($relabel, $registers);
-                $waiting = $relabel($waiting);
-                $threads[] = [$state, $registers, $waiting];
-                $key .= '|'.$state.':'.json_encode($registers).':'.($waiting ?? '-');
+                $sides[$side]['t'][$index] = [$state, $registers];
+                $key .= '|'.$state.':'.json_encode($registers);
             }
 
-            $best = $side['b'];
+            $best = $stands['b'];
             if (null !== $best) {
                 ksort($best);
-                $best = array_map($relabel, $best);
+                $sides[$side]['b'] = $best = array_map($relabel, $best);
             }
             $key .= '#'.(null === $best ? '-' : json_encode($best)).'/';
-
-            /** @var Side $canonical */
-            $canonical = ['t' => $threads, 'b' => $best];
-            $sides[] = $canonical;
         }
 
-        return [$sides[0], $sides[1], $key];
+        return ['sides' => $sides, 'answers' => $answers, 'started' => $started, 'key' => $key.$answers->key()];
     }
 
     /**
-     * @param Side $left
-     * @param Side $right
+     * @param array{Side, Side} $sides
      */
-    private static function labelCount(array $left, array $right): int
+    private static function labelCount(array $sides): int
     {
         $highest = 0;
-        foreach ([$left, $right] as $side) {
-            foreach ($side['t'] as [, $registers, $waiting]) {
-                $highest = max($highest, $waiting ?? 0, ...array_values($registers) ?: [0]);
+        foreach ($sides as $side) {
+            foreach ($side['t'] as [, $registers]) {
+                $highest = max($highest, ...array_values($registers) ?: [0]);
             }
             $highest = max($highest, ...array_values($side['b'] ?? []) ?: [0]);
         }
@@ -459,87 +397,18 @@ final class MatchExplorer
     }
 
     /**
-     * @param array<string, array{0: string, 1: int}|null> $previous
+     * The characters read up to a configuration.
+     *
+     * @param array<string, array{string, int}|null> $previous
      */
     private function subject(string $key, array $previous): string
     {
-        $symbols = [];
+        $subject = '';
         while (null !== $previous[$key]) {
             [$key, $symbol] = $previous[$key];
-            $symbols[] = $symbol;
-        }
-
-        $subject = '';
-        foreach (array_reverse($symbols) as $symbol) {
-            $subject .= $this->left->unicode ? mb_chr($symbol, 'UTF-8') : \chr($symbol);
+            $subject = ($this->left->unicode ? mb_chr($symbol, 'UTF-8') : \chr($symbol)).$subject;
         }
 
         return $subject;
-    }
-
-    /**
-     * One character per class of characters that every set of both automata
-     * treats alike, the newline on its own for "$": characters inside the
-     * same sets are one class, however many ranges they spread over.
-     *
-     * @return list<int>
-     */
-    private function alphabet(): array
-    {
-        $universe = CharSet::universe($this->left->unicode);
-        $sets = [CharSet::single(self::NEWLINE)];
-        foreach ([$this->left, $this->right] as $nfa) {
-            foreach ($nfa->sets as $set) {
-                $sets[$set->key()] = $set;
-            }
-        }
-        $sets = array_values($sets);
-
-        $bounds = [];
-        foreach ([$universe, ...$sets] as $set) {
-            foreach ($set->ranges as [$from, $to]) {
-                $this->budget->consume();
-                $bounds[$from] = true;
-                $bounds[$to + 1] = true;
-            }
-        }
-        $bounds = array_keys($bounds);
-        sort($bounds);
-
-        // Reserve the membership work before constructing any signatures.
-        // Sparse signatures retain only the sets a character belongs to;
-        // their total size is bounded by this work as well.
-        $this->budget->consume((\count($bounds) - 1) * \count($sets));
-
-        // The sets a character belongs to name its class; the first printable
-        // character of the class stands for it.
-        $symbols = [];
-        for ($index = 0, $count = \count($bounds) - 1; $index < $count; $index++) {
-            $symbol = CharSet::range($bounds[$index], $bounds[$index + 1] - 1)->intersect($universe)->representative();
-            if (null === $symbol) {
-                continue;
-            }
-
-            $signature = '';
-            foreach ($sets as $id => $set) {
-                if ($set->contains($symbol)) {
-                    $signature .= ':'.$id;
-                }
-            }
-
-            if (!isset($symbols[$signature]) || (!self::printable($symbols[$signature]) && self::printable($symbol))) {
-                $symbols[$signature] = $symbol;
-            }
-        }
-
-        $symbols = array_values($symbols);
-        sort($symbols);
-
-        return $symbols;
-    }
-
-    private static function printable(int $codePoint): bool
-    {
-        return $codePoint >= 0x20 && $codePoint <= 0x7E;
     }
 }

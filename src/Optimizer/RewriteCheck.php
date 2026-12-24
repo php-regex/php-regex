@@ -78,17 +78,16 @@ final class RewriteCheck
      *                             or on the threads it may step
      * @throws ExceptionInterface  when the match solver cannot parse a side
      *
-     * @return bool|null null when no run proves anything: a pattern that
-     *                   reads the text before where the search starts
+     * @return bool|null null when no run proves anything: a pattern the
+     *                   match solver reads in none, as one that holds "\K"
      */
     public function matchCheck(string $original, string $optimized): ?bool
     {
         // A pattern goes to preg_match_all(), preg_replace(), preg_split()
         // and preg_match() from an offset as well: the rewrite must write
-        // what the pattern writes in each. A pattern that reads the text
-        // before where the search starts proves nothing from offset 0, "^"
-        // needs a search past the start of the subject, and an empty match
-        // the retry those calls make after it. Two patterns that read alike
+        // what the pattern writes in each. "^" and a lookbehind need a
+        // search past the start of the subject, and an empty match the
+        // retry those calls make after it. Two patterns that read alike
         // need no run at all.
         $runs = $this->solver->runsOfEveryCall($original, $optimized);
         if (null === $runs) {
@@ -110,8 +109,8 @@ final class RewriteCheck
 
     /**
      * Whether each part the rewrite changed runs alike wherever it stands,
-     * the rest of the pattern untouched: /(?<!\\)(?:_|%)/ into
-     * /(?<!\\)[_%]/, where the lookbehind keeps the match check out.
+     * the rest of the pattern untouched: /x\K(?:_|%)/ into /x\K[_%]/, where
+     * the "\K" keeps the match check out.
      */
     private function provenInPlace(string $original, string $optimized): bool
     {

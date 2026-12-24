@@ -129,10 +129,10 @@ final class Optimizer
      * The possessive quantifiers offered again over a rewrite that ships
      * without them, or null where the check refuses them there too, or
      * nothing is left to make possessive. The check compares two patterns
-     * that hold a lookaround as the match solver builds them, and reads no
-     * "m": a possessive quantifier written beside a class made of an
-     * alternation, or beside a dropped flag, is refused with it,
-     * "/(?=x)x(?:a|b)+c/" into "/(?=x)x[ab]++c/" and "/a+b/m" into
+     * that hold a lookaround that captures as the match solver builds them,
+     * and reads no "m": a possessive quantifier written beside a class made
+     * of an alternation, or beside a dropped flag, is refused with it,
+     * "/(?=(x))x(?:a|b)+c/" into "/(?=(x))x[ab]++c/" and "/a+b/m" into
      * "/a++b/". Over what ships, nothing else stands between the two
      * patterns the check compares, and a rewrite that writes what the
      * shipped one writes, writes what the pattern does wherever the shipped

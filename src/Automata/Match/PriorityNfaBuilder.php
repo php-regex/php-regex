@@ -45,10 +45,11 @@ use PHPRegex\Parser\Node\SubroutineNode;
  * could have to give anything back, no loop over a body that can match
  * empty, anchors only where they test the edges of the subject.
  *
- * A lookaround is read and never run: its body is built apart, between a
- * state that leads to what follows the lookaround and a state that ends the
- * body. Two automata that hold one are compared as built, and a possessive
- * quantifier is checked against what a lookaround beside it may read.
+ * The body of a lookaround is built apart, between a state that leads to
+ * what follows the lookaround and a state that ends the body, and an end
+ * anchor is a negative lookahead. An automaton whose lookaround captures a
+ * group is compared as built and never run. A possessive quantifier is
+ * checked against what a lookaround beside it may read.
  *
  * A call of a group runs the body of the group where the call stands: from
  * PCRE2 10.30 the engine backtracks into it, the groups inside it are given
@@ -72,15 +73,13 @@ final class PriorityNfaBuilder
 
     public const CALL_MESSAGE = 'A call that may run its own group again, that returns groups, or whose group the match solver does not read is not one it runs where it stands.';
 
-    public const LOOKAROUND_MESSAGE = 'Lookarounds look past the match, which the match solver does not run: it compares two patterns that hold one only where it builds the same automaton for both.';
+    public const LOOKAROUND_CAPTURE_MESSAGE = 'Lookarounds that capture a group write text the match does not read, which the match solver does not follow: it compares two patterns that hold one only where it builds the same automaton for both.';
 
     public const ATOMIC_MESSAGE = 'Atomic groups and possessive quantifiers cut the paths PCRE would try, which the match solver does not read.';
 
     public const NULLABLE_LOOP_MESSAGE = 'A repeated body that can match empty is stopped by PCRE after an empty iteration, which the match solver does not read.';
 
     public const ASSERTION_MESSAGE = 'Word boundaries, multiline anchors, \G and \K are conditions the match solver does not read.';
-
-    public const TRAILING_ANCHOR_MESSAGE = 'An end anchor followed by more of the pattern cannot be read by the match solver.';
 
     public const ZERO_REPEAT_ASSERTION_MESSAGE = 'An anchor, an assertion or a lookaround in a group repeated no time still moves where PCRE2 tries a match, which the match solver does not read.';
 
@@ -104,6 +103,8 @@ final class PriorityNfaBuilder
      * The copy of the whole pattern, beside the groups keyed by object id.
      */
     private const WHOLE = -1;
+
+    private const NEWLINE = 0x0A;
 
     private PriorityNfa $nfa;
 
@@ -136,14 +137,11 @@ final class PriorityNfaBuilder
     private array $classes = [];
 
     /**
-     * The end anchors, each with the state that follows it, checked again
-     * once the whole automaton is built: inside a loop, what follows the
-     * body, another iteration or what comes after the loop, is written only
-     * once the body is.
-     *
-     * @var list<array{next: int, position: int}>
+     * Where the lookaround being built that writes what its groups capture
+     * starts, the outermost; false inside a negative one, which writes
+     * nothing, null outside.
      */
-    private array $endAnchors = [];
+    private int|false|null $keptBy = null;
 
     /**
      * The form being built and the tree it was translated from, which
@@ -241,7 +239,7 @@ final class PriorityNfaBuilder
         $this->possessives = [];
         $this->classes = [];
         $this->madePossessive = null;
-        $this->endAnchors = [];
+        $this->keptBy = null;
         $this->form = $hir;
         $this->defined = $defined;
         $this->tree = $tree;
@@ -263,12 +261,6 @@ final class PriorityNfaBuilder
         ksort($this->nfa->names);
 
         $this->assertPossessivesNeverGiveBack();
-
-        foreach ($this->endAnchors as $anchor) {
-            if ($this->readsMore($anchor['next'])) {
-                throw new ComplexityException(self::TRAILING_ANCHOR_MESSAGE, $anchor['position'], $this->pattern);
-            }
-        }
 
         return $this->nfa;
     }
@@ -560,6 +552,9 @@ final class PriorityNfaBuilder
             $state = $this->state($hir->body, $end);
         } else {
             $this->countGroup($hir);
+            if (\is_int($this->keptBy)) {
+                $this->nfa->neverRun = [self::LOOKAROUND_CAPTURE_MESSAGE, $this->keptBy, $this->pattern];
+            }
             $close = $this->tag(2 * $hir->index + 1, $end);
             $state = $this->tag(2 * $hir->index, $this->state($hir->body, $close));
         }
@@ -615,7 +610,6 @@ final class PriorityNfaBuilder
      */
     private function look(LookHir $hir, int $next): int
     {
-        $this->nfa->lookaround = [$hir->startPosition, $this->pattern];
         $look = match ($hir->kind) {
             LookKind::Ahead => 0,
             LookKind::NegativeAhead => PriorityNfa::NEGATIVE,
@@ -623,13 +617,33 @@ final class PriorityNfaBuilder
             LookKind::NegativeBehind => PriorityNfa::BEHIND | PriorityNfa::NEGATIVE,
         } | ($hir->atomic ? 0 : PriorityNfa::NOT_ATOMIC);
 
+        // What a negative lookaround captures, PCRE takes back.
+        $outside = $this->keptBy;
+        $this->keptBy = 0 !== ($look & PriorityNfa::NEGATIVE) || false === $outside ? false : $outside ?? $hir->startPosition;
+        $state = $this->condition(PriorityNfa::LOOK, $look, fn (int $end): int => $this->state($hir->body, $end), $next);
+        $this->keptBy = $outside;
+
+        return $state;
+    }
+
+    /**
+     * The state that lets a path through where the body matches, or where it
+     * does not, and leads to what follows it.
+     *
+     * @param \Closure(int): int $body the first state of the body, by the state that ends it
+     *
+     * @throws ComplexityException
+     */
+    private function condition(int $kind, int $look, \Closure $body, int $next): int
+    {
         $end = $this->add(PriorityNfa::LOOK_END);
         $this->nfa->looks[$end] = $look;
-        $body = $this->state($hir->body, $end);
-        $state = $this->add(PriorityNfa::LOOK);
+        $start = $body($end);
+        $state = $this->add($kind);
         $this->nfa->looks[$state] = $look;
         $this->nfa->next[$state] = $next;
-        $this->nfa->targets[$state] = [$body];
+        $this->nfa->targets[$state] = [$start];
+        $this->nfa->ends[$state] = $end;
 
         return $state;
     }
@@ -648,27 +662,28 @@ final class PriorityNfaBuilder
      */
     private function assertion(AssertionHir $hir, int $next): int
     {
-        $kind = match ($hir->kind) {
-            AssertionKind::SubjectStart => PriorityNfa::START,
-            AssertionKind::SubjectEnd => PriorityNfa::END,
-            AssertionKind::EndOrFinalNewline => PriorityNfa::END_OR_FINAL_NEWLINE,
+        return match ($hir->kind) {
+            AssertionKind::SubjectStart => $this->subjectStart($next),
+            AssertionKind::SubjectEnd => $this->condition(PriorityNfa::END, PriorityNfa::NEGATIVE, fn (int $end): int => $this->char($this->any(), $end), $next),
+            AssertionKind::EndOrFinalNewline => $this->condition(PriorityNfa::END_OR_FINAL_NEWLINE, PriorityNfa::NEGATIVE, fn (int $end): int => $this->split([
+                $this->char($this->any()->subtract(CharSet::single(self::NEWLINE)), $end),
+                $this->char(CharSet::single(self::NEWLINE), $this->char($this->any(), $end)),
+            ]), $next),
             default => throw new ComplexityException(self::ASSERTION_MESSAGE, $hir->startPosition, $this->pattern),
         };
+    }
 
-        // What follows an end anchor must read nothing: it is checked when
-        // the subject ends, or a final newline is all that is left.
-        if (PriorityNfa::START !== $kind) {
-            if ($this->readsMore($next)) {
-                throw new ComplexityException(self::TRAILING_ANCHOR_MESSAGE, $hir->startPosition, $this->pattern);
-            }
-
-            $this->endAnchors[] = ['next' => $next, 'position' => $hir->startPosition];
-        }
-
-        $state = $this->add($kind);
+    private function subjectStart(int $next): int
+    {
+        $state = $this->add(PriorityNfa::START);
         $this->nfa->next[$state] = $next;
 
         return $state;
+    }
+
+    private function any(): CharSet
+    {
+        return CharSet::universe($this->nfa->unicode);
     }
 
     /**
@@ -861,36 +876,5 @@ final class PriorityNfaBuilder
         }
 
         return $ends && $moves ? null : $read;
-    }
-
-    private function readsMore(int $state): bool
-    {
-        $pending = [$state];
-        $seen = [];
-        while (null !== $state = array_pop($pending)) {
-            if (isset($seen[$state])) {
-                continue;
-            }
-            // Share visitation across all branches: empty alternatives can
-            // reach the same continuation through exponentially many paths.
-            $seen[$state] = true;
-
-            switch ($this->nfa->kinds[$state]) {
-                case PriorityNfa::CHAR:
-                case PriorityNfa::START:
-                    return true;
-                case PriorityNfa::MATCH:
-                case PriorityNfa::LOOK_END:
-                    break;
-                case PriorityNfa::SPLIT:
-                    array_push($pending, ...$this->nfa->targets[$state]);
-
-                    break;
-                default:
-                    $pending[] = $this->nfa->next[$state];
-            }
-        }
-
-        return false;
     }
 }
