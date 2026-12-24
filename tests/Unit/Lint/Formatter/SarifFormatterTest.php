@@ -95,6 +95,22 @@ final class SarifFormatterTest extends TestCase
     }
 
     /**
+     * The texts of a rule are messages as those of the results are: a
+     * single brace would name an argument.
+     */
+    #[Test]
+    public function test_the_braces_of_the_text_of_a_rule_are_doubled(): void
+    {
+        $rules = self::rules(self::sarifRun((new SarifFormatter())->format(self::report())));
+
+        $this->assertSame('Warn about useless quantifiers like {1}.', RuleCatalog::description('regex.lint.quantifier.useless'));
+        $rule = $rules['regex.lint.quantifier.useless'];
+        $this->assertSame(['text' => 'Warn about useless quantifiers like {{1}}.'], $rule['shortDescription'] ?? null);
+        $this->assertSame(['text' => 'Warn about useless quantifiers like {{1}}.'], $rule['fullDescription'] ?? null);
+        $this->assertStringStartsWith("Warn about useless quantifiers like {{1}}.\nRead more: ", self::text($rule['help'] ?? null));
+    }
+
+    /**
      * An error code of a pattern that does not compile is no rule of the
      * catalogue: its descriptor comes with the first result that uses it.
      */
@@ -242,17 +258,56 @@ final class SarifFormatterTest extends TestCase
     {
         $this->enterProject([
             'latin1.php' => "<?php\nf('\xE9', '/a/');\n",
-            'short.php' => "<?php\n",
-            // PHP counts a line at each lone carriage return, a viewer does not.
+            'short.php' => "<?php\nf();\n",
+            // PHP counts a line at each lone carriage return, the column of a
+            // finding does not start again there.
             'classic.php' => "<?php\rf();\n  f('/a/');\n",
         ]);
 
         $this->assertSame(['startLine' => 2], self::region(self::placed('latin1.php', 2, 8)), 'A line that is no UTF-8.');
-        $this->assertSame(['startLine' => 2], self::region(self::placed('classic.php', 2, 5)), 'A file whose lines are not the ones of the viewer.');
+        $this->assertSame(['startLine' => 2], self::region(self::placed('classic.php', 2, 5)), 'A file with a lone carriage return.');
         $this->assertSame(['startLine' => 2], self::region(self::placed('gone.php', 2, 8)), 'A file that is gone.');
         $this->assertSame(['startLine' => 2], self::region(self::placed('short.php', 2, 8)), 'A file that changed since.');
         $this->assertSame(['startLine' => 2], self::region(self::placed('short.php', 2, null)), 'A finding with no column.');
         $this->assertSame(['startLine' => 1], self::region(self::placed('Symfony routes', -4, null)), 'A finding with no line.');
+    }
+
+    /**
+     * The entry of a baseline that matches nothing any more keeps the line
+     * it was written for: past the end of a file that got shorter, no line
+     * is marked, and the finding is about the file.
+     */
+    #[Test]
+    #[DataProvider('provideShorterFiles')]
+    public function test_a_line_past_the_end_of_its_file_has_no_region(string $code, int $lines): void
+    {
+        $this->enterProject(['a.php' => $code]);
+
+        $this->assertSame(['startLine' => $lines], self::region(self::placed('a.php', $lines, null)));
+        $this->assertSame(['artifactLocation'], array_keys(self::physical(self::results((new SarifFormatter())->format(self::report(self::placed('a.php', $lines + 1, null))))[0])));
+    }
+
+    /**
+     * @return iterable<string, array{code: string, lines: int}>
+     */
+    public static function provideShorterFiles(): iterable
+    {
+        yield 'with a newline at the end' => ['code' => "<?php\nf();\n", 'lines' => 2];
+        yield 'without one' => ['code' => "<?php\nf();", 'lines' => 2];
+        yield 'with the newlines of Windows' => ['code' => "<?php\r\nf();\r\n", 'lines' => 2];
+        yield 'with lone carriage returns, which PHP counts' => ['code' => "<?php\rf();\r", 'lines' => 2];
+        yield 'empty' => ['code' => '', 'lines' => 1];
+    }
+
+    /**
+     * PHP ends a line at each of the three, a lone carriage return
+     * included, which a reader of the report leaves out unless told.
+     */
+    #[Test]
+    public function test_the_report_says_which_newlines_it_counts(): void
+    {
+        $this->assertSame(["\r\n", "\n", "\r"], self::sarifRun((new SarifFormatter())->format(self::report()))['newlineSequences'] ?? null);
+        $this->assertSame([3, 4], array_column(array_filter(token_get_all("<?php\r\nf();\r'a';\n'b';"), static fn (array|string $token): bool => \is_array($token) && \T_CONSTANT_ENCAPSED_STRING === $token[0]), 2));
     }
 
     /**

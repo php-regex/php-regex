@@ -2823,7 +2823,8 @@ This is `if (preg_match('/(?<=a+)b/', $input)) {` on line 3:
 - `region` runs from the start of the pattern to the end of its line. Its
   columns count UTF-16 code units, as GitHub and the editors do, where the
   `column` of the JSON report counts bytes. A pattern whose column is unknown,
-  or whose line is not UTF-8, has its line alone.
+  or whose line is not UTF-8, has its line alone. An issue past the end of its
+  file, as the entry of a baseline whose code is gone, has no `region`.
 - `uri` is relative to the directory the run started in, `%SRCROOT%`; the
   report does not say where that is on your machine. A file outside it has an
   absolute `file://` address.
@@ -2831,8 +2832,8 @@ This is `if (preg_match('/(?<=a+)b/', $input)) {` on line 3:
   exact pattern, as a [baseline](#baseline) does: it stays the same when the
   line moves or the message is reworded. GitHub does not read it: it follows
   an alert by a hash of the line, which its upload action computes.
-- A `{` or a `}` in a message is written twice, `a{{2}}`, as SARIF asks: a
-  single one names an argument of the message.
+- A `{` or a `}` in a message, or in the text of a rule, is written twice,
+  `a{{2}}`, as SARIF asks: a single one names an argument of the message.
 
 ### GitLab Code Quality
 

@@ -28,7 +28,7 @@ use PHPRegex\Parser\Text\Ascii;
  * @phpstan-type SarifArtifact array{uri: string, uriBaseId?: string}
  * @phpstan-type SarifRegion array{startLine: int, startColumn?: int, endLine?: int, endColumn?: int}
  * @phpstan-type SarifNotification array{level: string, message: array{text: string}, locations?: list<array{physicalLocation: array{artifactLocation: SarifArtifact}}>}
- * @phpstan-type SarifResult array{ruleId: string, level: string, message: array{text: string}, locations: list<array{physicalLocation: array{artifactLocation: SarifArtifact, region: SarifRegion}}>, partialFingerprints: array<string, string>}
+ * @phpstan-type SarifResult array{ruleId: string, level: string, message: array{text: string}, locations: list<array{physicalLocation: array{artifactLocation: SarifArtifact, region?: SarifRegion}}>, partialFingerprints: array<string, string>}
  *
  * @phpstan-import-type LintResult from LintReport
  *
@@ -48,9 +48,9 @@ final class SarifFormatter extends AbstractOutputFormatter
     /**
      * The lines of the file read last: the results come file by file.
      *
-     * @var array{string, list<string>}
+     * @var array{string, list<string|null>|null}
      */
-    private array $source = ['', []];
+    private array $source = ['', null];
 
     /**
      * @param string|null $version the version of the library: code scanning tells by it a result a new release brings from one the code brings
@@ -67,7 +67,11 @@ final class SarifFormatter extends AbstractOutputFormatter
         $results = [];
 
         foreach ($report->results as $result) {
-            $location = ['physicalLocation' => ['artifactLocation' => self::artifact($result['file']), 'region' => $this->region($result)]];
+            $location = ['artifactLocation' => self::artifact($result['file'])];
+            $region = $this->region($result);
+            if (null !== $region) {
+                $location['region'] = $region;
+            }
             foreach (LintReport::problems($result) as $problem) {
                 $id = $problem->id();
                 $rules[$id] ??= \sprintf(DiagnosticType::Limit === $problem->type ? 'The pattern was not judged: it passes a limit of the library (%s).' : 'The pattern does not compile (%s).', $id);
@@ -75,12 +79,12 @@ final class SarifFormatter extends AbstractOutputFormatter
                     'ruleId' => $id,
                     'level' => self::LEVELS[$problem->severity->level()],
                     'message' => self::message(self::describe($problem, $result['location'] ?? null)),
-                    'locations' => [$location],
+                    'locations' => [['physicalLocation' => $location]],
                     'partialFingerprints' => ['phpRegexFinding/v1' => $fingerprints->next($id, $result)],
                 ];
             }
         }
-        $this->source = ['', []];
+        $this->source = ['', null];
 
         return $this->document($rules, ['executionSuccessful' => true], $results);
     }
@@ -123,6 +127,8 @@ final class SarifFormatter extends AbstractOutputFormatter
             'invocations' => [$invocation],
             // Named, not resolved: the report holds no path of the machine.
             'originalUriBaseIds' => [self::BASE => ['description' => ['text' => 'The directory the run started in.']]],
+            // PHP ends a line at a lone carriage return too.
+            'newlineSequences' => ["\r\n", "\n", "\r"],
             'columnKind' => 'utf16CodeUnits',
         ];
         if (null !== $results) {
@@ -148,17 +154,14 @@ final class SarifFormatter extends AbstractOutputFormatter
 
         $rule = [
             'id' => $id,
-            'shortDescription' => ['text' => $description],
-            'fullDescription' => ['text' => $description],
+            'shortDescription' => self::message($description),
+            'fullDescription' => self::message($description),
         ];
         if (null === $url) {
-            $rule['help'] = ['text' => $description];
+            $rule['help'] = self::message($description);
         } else {
             $rule['helpUri'] = $url;
-            $rule['help'] = [
-                'text' => $description."\nRead more: ".$url,
-                'markdown' => \sprintf('[Read more about `%s`](%s)', $id, $url),
-            ];
+            $rule['help'] = self::message($description."\nRead more: ".$url) + ['markdown' => \sprintf('[Read more about `%s`](%s)', $id, $url)];
         }
         if (\in_array($id, self::SECURITY_ISSUES, true)) {
             $rule['properties'] = ['tags' => ['security']];
@@ -210,17 +213,23 @@ final class SarifFormatter extends AbstractOutputFormatter
      * From the start of the pattern to the end of its line, in UTF-16 code
      * units: the finding counts its column in bytes, and does not say where
      * the pattern ends. The line alone when the column is not known, or
-     * cannot be read back in the file.
+     * cannot be read back in the file. Null past the end of the file, where
+     * the entry of a baseline may stand once the file got shorter.
      *
      * @param LintResult $result
      *
-     * @return SarifRegion
+     * @return SarifRegion|null
      */
-    private function region(array $result): array
+    private function region(array $result): ?array
     {
         $line = max(1, $result['line']);
+        $lines = $this->lines($result['file']);
+        if (null !== $lines && $line > \count($lines)) {
+            return null;
+        }
+
         $column = $result['column'] ?? null;
-        $text = null === $column ? null : $this->line($result['file'], $line);
+        $text = $lines[$line - 1] ?? null;
         if (null === $column || null === $text || $column > \strlen($text)) {
             return ['startLine' => $line];
         }
@@ -237,18 +246,29 @@ final class SarifFormatter extends AbstractOutputFormatter
     }
 
     /**
-     * A line of a file, without its newline; null when it cannot be read. A
-     * file with a lone carriage return has none: PHP counts a line there,
-     * where a reader of the report counts none.
+     * The lines of a file, without their newlines; null when it cannot be
+     * read. Each is null in a file with a lone carriage return: a line of
+     * PHP ends there, but the column of a finding does not start again.
+     *
+     * @return list<string|null>|null
      */
-    private function line(string $file, int $line): ?string
+    private function lines(string $file): ?array
     {
         if ($file !== $this->source[0]) {
-            $code = str_replace("\r\n", "\n", is_file($file) ? (string) @file_get_contents($file) : '');
-            $this->source = [$file, str_contains($code, "\r") ? [] : explode("\n", $code)];
+            $code = is_file($file) ? @file_get_contents($file) : false;
+            $lines = null;
+            if (false !== $code) {
+                $code = str_replace("\r\n", "\n", $code);
+                $newlines = strtr($code, "\r", "\n");
+                $lines = explode("\n", str_ends_with($newlines, "\n") ? substr($newlines, 0, -1) : $newlines);
+                if ($newlines !== $code) {
+                    $lines = array_fill(0, \count($lines), null);
+                }
+            }
+            $this->source = [$file, $lines];
         }
 
-        return $this->source[1][$line - 1] ?? null;
+        return $this->source[1];
     }
 
     private static function codeUnits(string $text): int
