@@ -319,6 +319,7 @@ at 0; an info, `style` included, is printed under an `INFO` badge and leaves the
 | Groups      | `regex.lint.group.quantifiedCapture`                                                      | info for an unnamed group, warning for a named one | Repeat a non-capturing group |
 | Alternation | `regex.lint.alternation.duplicateDisjunction`, `.empty`, `.overlap`, `.dotNewline`        | warning  | Simplify or use atomic            |
 | Alternation | `regex.lint.alternation.unreachable`                                                      | warning  | Put the longer branch first       |
+| Alternation | `regex.lint.alternation.redundant` (off by default)                                       | style    | Remove it, unless it helps        |
 | Alternation | `regex.lint.overlap.charset`                                                              | warning  | Use atomic or merge the sets      |
 | Backrefs    | `regex.lint.backref.useless`, `.undefined`                                                | warning  | Move or remove the backreference  |
 | Character   | `regex.lint.charclass.redundant`, `.duplicateChars`, `.suspiciousRange`, `.suspiciousPipe`, `.backrefAsOctal` | warning | Clean up the class |

@@ -213,7 +213,7 @@ final class CaptureWitnessTest extends TestCase
                 }
 
                 $fills = CaptureWitness::fills($context, $node);
-                $same = LanguageQuestions::matchTheSameFromAnyOffset($context, $node->child->getStartPosition(), $node->child->getEndPosition(), '');
+                $same = LanguageQuestions::matchTheSameInEveryCall($context, $node->child->getStartPosition(), $node->child->getEndPosition(), '');
 
                 return [new RuleViolation('test.witness', json_encode([$fills, $same], \JSON_THROW_ON_ERROR))];
             }

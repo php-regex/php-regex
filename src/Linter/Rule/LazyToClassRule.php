@@ -116,7 +116,7 @@ final class LazyToClassRule extends AbstractLintRule
         $end = $node->getEndPosition();
         // Checked wherever a search may start, as preg_match_all() and an
         // offset start one: a start anchor holds at offset 0 only.
-        if (!$this->questions->allows() || true !== LanguageQuestions::matchTheSameFromAnyOffset($context, $start, $end, $class)) {
+        if (!$this->questions->allows() || true !== LanguageQuestions::matchTheSameInEveryCall($context, $start, $end, $class)) {
             return [];
         }
 

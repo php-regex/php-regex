@@ -967,6 +967,16 @@ final class FindingsNameTheirPlaceTest extends TestCase
             ],
         ];
 
+        yield 'branches a later one makes useless' => [
+            'pattern' => '/^(?:core|\d|\w+)$/',
+            'ruleId' => 'regex.lint.alternation.redundant',
+            'messages' => [
+                'Alternation branch "core" at offset 4 changes nothing: without it the pattern gives the same matches.',
+                'Alternation branch "\d" at offset 9 changes nothing: without it the pattern gives the same matches.',
+            ],
+            'rules' => ['alternation.redundant' => true],
+        ];
+
         yield 'quantified lookaheads checked once' => [
             'pattern' => '/(?=a){2}b(?=a){2}c/',
             'ruleId' => 'regex.lint.quantifier.assertion',

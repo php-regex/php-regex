@@ -12,6 +12,11 @@ CHANGELOG
    `templates`, `(\d+\.\d+)` in `/(\d+)|(\d+\.\d+)/`, and `\t` in
    `/(?:\s|\t)+x/`. What follows the alternation is read:
    `/^(temp|templates)$/` takes both branches, and is not reported.
+ * `regex.lint.alternation.redundant`, a style finding off by default, reports
+   a branch the pattern matches alike without, because a later branch matches
+   all it matches: `core` in `/^(core|[a-z][a-z0-9_]+)$/`. The `$matches` of
+   both patterns are compared in every call, so `/(core|[a-z]+)/`, which
+   finds `core` in `corex`, is not reported.
  * `regex.lint.charclass.suspiciousPipe` reports a `|` between two letters,
    digits or sets, and two `|` or more between other characters: `[W|F]`,
    `[1|2]`, `[.jpg|png|gif]` and `[\w|\s]` were not reported, for it asked
@@ -1333,7 +1338,8 @@ CHANGELOG
  * The rules off by default are `anchor.dollarNewline`,
    `unicode.shorthandWithoutU`, `charclass.single`, `literal.multipleSpaces`,
    `quantifier.lazyToClass`, `quantifier.uselessLazy`,
-   `lookaround.edgeQuantifier` and `lookaround.redundant`;
+   `lookaround.edgeQuantifier`, `lookaround.redundant` and
+   `alternation.redundant`;
    `true` for its id in the rules map of `regex.json` turns one on.
  * `regex.lint.quantifier.lazyEnd` also reports a lazy quantifier followed
    only by items that may match nothing and hold no test that can fail,

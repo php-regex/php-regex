@@ -90,7 +90,7 @@ final class LintRuleConfigurationTest extends TestCase
 
         sort($off);
         sort($named);
-        $this->assertSame(['anchor.dollarNewline', 'charclass.single', 'literal.multipleSpaces', 'lookaround.edgeQuantifier', 'lookaround.redundant', 'quantifier.lazyToClass', 'quantifier.uselessLazy', 'unicode.shorthandWithoutU'], $off);
+        $this->assertSame(['alternation.redundant', 'anchor.dollarNewline', 'charclass.single', 'literal.multipleSpaces', 'lookaround.edgeQuantifier', 'lookaround.redundant', 'quantifier.lazyToClass', 'quantifier.uselessLazy', 'unicode.shorthandWithoutU'], $off);
         $this->assertSame($off, $named);
     }
 
@@ -115,6 +115,7 @@ final class LintRuleConfigurationTest extends TestCase
         yield 'compat.jitBackrefRange' => ['key' => 'compat.jitBackrefRange', 'default' => true];
         yield 'compat.jitUnsupported' => ['key' => 'compat.jitUnsupported', 'default' => true];
         yield 'alternation.unreachable' => ['key' => 'alternation.unreachable', 'default' => true];
+        yield 'alternation.redundant' => ['key' => 'alternation.redundant', 'default' => false];
     }
 
     /**

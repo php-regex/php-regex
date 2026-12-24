@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
+use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Linter\Rule\UselessBranchRule;
@@ -23,7 +24,9 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * A branch PCRE never takes: wherever it could match, a branch before it
- * matches first, and nothing after the alternation sends the engine on.
+ * matches first, and nothing after the alternation sends the engine on. And
+ * a branch the pattern matches alike without, a later one matching all it
+ * matches.
  */
 final class UselessBranchRuleTest extends TestCase
 {
@@ -182,6 +185,68 @@ final class UselessBranchRuleTest extends TestCase
         $this->assertSame([4, 13], array_map(static fn (RuleViolation $violation): ?int => $violation->offset, $this->violationsFor('/(up|up\.b|do|down)/')));
     }
 
+    #[Test]
+    #[DataProvider('provideBranchesALaterOneMakesUseless')]
+    public function test_a_branch_a_later_one_makes_useless_is_reported(string $pattern, string $without, string $branch, int $offset): void
+    {
+        foreach (['core', 'corex', 'x', 'ac', 'bc', 'aac', '1', '12', 'foobar', 'fooxbar'] as $subject) {
+            $this->assertSame(self::everyMatch($without, $subject), self::everyMatch($pattern, $subject), 'Oracle: the pattern writes the same matches without the branch.');
+        }
+
+        $violations = $this->violationsFor($pattern, UselessBranchRule::ID_REDUNDANT);
+
+        $this->assertCount(1, $violations, $pattern);
+        $this->assertSame(\sprintf('Alternation branch "%s" at offset %d changes nothing: without it the pattern gives the same matches.', $branch, $offset), $violations[0]->message);
+        $this->assertSame($offset, $violations[0]->offset);
+        $this->assertSame($offset + \strlen($branch), $violations[0]->end);
+        $this->assertSame('Remove it, unless it is there for the reader.', $violations[0]->hint);
+        $this->assertSame(LintSeverity::Style, $violations[0]->severity);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, int}>
+     */
+    public static function provideBranchesALaterOneMakesUseless(): iterable
+    {
+        yield 'a word a class of words holds' => ['/^(core|[a-z][a-z0-9_]+)$/', '/^([a-z][a-z0-9_]+)$/', 'core', 2];
+        yield 'a character a class holds' => ['/(?:a|[ab])c/', '/(?:[ab])c/', 'a', 3];
+        yield 'a repeat a longer one holds' => ['/^(?:\d|\d+)$/', '/^(?:\d+)$/', '\d', 4];
+        yield 'before an optional character' => ['/foo(?:x|x?)bar/', '/foo(?:x?)bar/', 'x', 6];
+    }
+
+    #[Test]
+    #[DataProvider('provideBranchesThatChangeTheMatches')]
+    public function test_a_branch_that_changes_the_matches_is_not_reported_as_useless(string $pattern, string $without, string $subject): void
+    {
+        $this->assertNotSame(self::everyMatch($without, $subject), self::everyMatch($pattern, $subject), 'Oracle: the branch changes the matches.');
+
+        $this->assertSame([], $this->violationsFor($pattern, UselessBranchRule::ID_REDUNDANT));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function provideBranchesThatChangeTheMatches(): iterable
+    {
+        yield 'a word that wins first' => ['/(core|[a-z]+)/', '/([a-z]+)/', 'corex'];
+        yield 'a word with a group of its own' => ['/^(?:(core)|[a-z]+)$/', '/^(?:[a-z]+)$/', 'core'];
+        yield 'a word no other branch matches' => ['/^(core|\d+)$/', '/^(\d+)$/', 'core'];
+        yield 'an empty match found once more' => ['/(?:|a?)/', '/(?:a?)/', 'a'];
+    }
+
+    #[Test]
+    public function test_a_branch_later_ones_make_useless_is_not_reported_beside_one_never_taken(): void
+    {
+        $this->assertSame([], $this->violationsFor('/^(?:foo|FOO)$/i', UselessBranchRule::ID_REDUNDANT));
+        $this->assertSame([], $this->violationsFor('/^(?:foo|foo)$/', UselessBranchRule::ID_REDUNDANT));
+    }
+
+    #[Test]
+    public function test_a_branch_a_later_one_makes_useless_is_not_reported_by_default(): void
+    {
+        $this->assertSame([], (new PatternLinter())->analyze(Regex::create()->parse('/^(core|[a-z][a-z0-9_]+)$/')));
+    }
+
     /**
      * @return array{int|false, array<mixed>}
      */
@@ -193,11 +258,11 @@ final class UselessBranchRuleTest extends TestCase
     /**
      * @return list<RuleViolation>
      */
-    private function violationsFor(string $pattern): array
+    private function violationsFor(string $pattern, string $id = UselessBranchRule::ID_UNREACHABLE): array
     {
         return array_values(array_filter(
-            (new PatternLinter())->analyze(Regex::create()->parse($pattern)),
-            static fn (RuleViolation $violation): bool => UselessBranchRule::ID_UNREACHABLE === $violation->id,
+            (new PatternLinter(rules: [UselessBranchRule::ID_REDUNDANT => true]))->analyze(Regex::create()->parse($pattern)),
+            static fn (RuleViolation $violation): bool => $id === $violation->id,
         ));
     }
 }

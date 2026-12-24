@@ -15,6 +15,7 @@ namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Automata\Transform\NewlineSequencePossession;
+use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Linter\Rule\Support\CaptureWitness;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
@@ -42,8 +43,9 @@ use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
- * Detects an alternation branch PCRE never takes, a branch before it always
- * matching first. Two proofs, both on the strings the branches match:
+ * Detects an alternation branch that does nothing. First one PCRE never
+ * takes, a branch before it always matching first. Two proofs, both on the
+ * strings the branches match:
  *
  * - every string of the branch starts with one the earlier branch matches,
  *   and nothing after the alternation can fail: "templates" in
@@ -60,11 +62,19 @@ use PHPRegex\Parser\Text\Ascii;
  * are asked, only where the running engine sees the earlier branch win on a
  * string built from the later one.
  *
+ * Then a branch the pattern matches alike without, as "core" in
+ * "^(core|[a-z]+)$": PCRE takes it, and a later branch would write the same
+ * $matches. The pattern and the one without the branch are compared in every
+ * call. Such a branch is often there for the reader: that finding is off by
+ * default.
+ *
  * @internal
  */
 final class UselessBranchRule extends AbstractLintRule
 {
     public const ID_UNREACHABLE = 'regex.lint.alternation.unreachable';
+
+    public const ID_REDUNDANT = 'regex.lint.alternation.redundant';
 
     private readonly QuestionBudget $questions;
 
@@ -83,7 +93,7 @@ final class UselessBranchRule extends AbstractLintRule
 
     public function getRuleIds(): array
     {
-        return [self::ID_UNREACHABLE];
+        return [self::ID_UNREACHABLE, self::ID_REDUNDANT];
     }
 
     public function getNodeTypes(): array
@@ -104,7 +114,7 @@ final class UselessBranchRule extends AbstractLintRule
             $texts[] = self::literalText($branch, $flags[$index], $context);
         }
 
-        $race = self::race($node, $flags, $texts, $nothingFails, $context);
+        $race = self::race($node, array_keys($node->alternatives), $flags, $texts, $nothingFails, $context);
         $issues = $places = $lengths = $written = [];
         foreach ($node->alternatives as $index => $branch) {
             $source = $flags[$index]."\0".LanguageQuestions::text($branch, $context);
@@ -122,13 +132,53 @@ final class UselessBranchRule extends AbstractLintRule
                 }
             }
 
-            if (!self::holdsACapture($branch)) {
-                $written[$source] = true;
-            }
+            $written[self::holdsACapture($branch) ? $index : $source] = true;
 
             if (null !== $texts[$index]) {
                 $places[$texts[$index]] ??= $index;
                 $lengths[\strlen($texts[$index])] = true;
+            }
+        }
+
+        // A branch never taken, or written twice, is named by that alone.
+        return [] === $issues && \count($written) === \count($node->alternatives) && $context->isRuleEnabled(self::ID_REDUNDANT)
+            ? $this->redundantBranches($node, $flags, $texts, $context)
+            : $issues;
+    }
+
+    /**
+     * The branches a later one makes useless, asked only where the running
+     * engine sees a later one match a string of the branch whole.
+     *
+     * @param array<string>      $flags the flags each branch is read under
+     * @param array<string|null> $texts the text of each branch
+     *
+     * @return list<RuleViolation>
+     */
+    private function redundantBranches(AlternationNode $node, array $flags, array $texts, LintContext $context): array
+    {
+        // Run backwards, the race names the last branch that matches.
+        $race = self::race($node, array_reverse(array_keys($node->alternatives)), $flags, $texts, false, $context);
+        if (null === $race) {
+            return [];
+        }
+
+        $issues = [];
+        foreach ($node->alternatives as $index => $branch) {
+            $string = ($flags[$index + 1] ?? null) === $flags[$index] ? CaptureWitness::textOf($branch, $context->pattern->unicodeMode) : null;
+            $marked = null === $string ? null : $this->engine->match($race, $string)->groups['MARK'] ?? null;
+            if (\is_string($marked) && (int) $marked > $index && $this->questions->allows()
+                && true === LanguageQuestions::matchTheSameInEveryCall($context, $branch->getStartPosition(), $node->alternatives[$index + 1]->getStartPosition(), '')
+            ) {
+                $issues[] = RuleViolation::at(
+                    self::ID_REDUNDANT,
+                    \sprintf('Alternation branch "%s"', SourceQuote::of($branch, $context)),
+                    $branch->getStartPosition(),
+                    ' changes nothing: without it the pattern gives the same matches.',
+                    'Remove it, unless it is there for the reader.',
+                    LintSeverity::Style,
+                    end: $branch->getEndPosition(),
+                );
             }
         }
 
@@ -186,14 +236,15 @@ final class UselessBranchRule extends AbstractLintRule
     }
 
     /**
-     * The branches that are no literal, in their order, each marked with its
-     * index: run on a string of another branch, it names the first that wins
-     * there. Null without one.
+     * The branches that are no literal, in the order given, each marked with
+     * its index: run on a string of another branch, it names the first that
+     * wins there. Null without one.
      *
+     * @param list<int>          $order the index of each branch
      * @param array<string>      $flags the flags each branch is read under
      * @param array<string|null> $texts the text of each branch
      */
-    private static function race(AlternationNode $node, array $flags, array $texts, bool $nothingFails, LintContext $context): ?string
+    private static function race(AlternationNode $node, array $order, array $flags, array $texts, bool $nothingFails, LintContext $context): ?string
     {
         $spelled = \in_array(null, $texts, true) ? LanguageQuestions::spelledFlags($context, $node) : null;
         if (null === $spelled) {
@@ -201,7 +252,8 @@ final class UselessBranchRule extends AbstractLintRule
         }
 
         $branches = [];
-        foreach ($node->alternatives as $index => $branch) {
+        foreach ($order as $index) {
+            $branch = $node->alternatives[$index];
             if (null === $texts[$index] && self::givesBackEveryString($branch)) {
                 $branches[] = self::scoped($branch, $flags[$index], $spelled, $context)
                     .(self::winsByItsStart($branch, $nothingFails) ? '' : '\z')
