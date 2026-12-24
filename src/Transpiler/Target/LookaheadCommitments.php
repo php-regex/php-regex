@@ -36,6 +36,7 @@ use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\NodeFinder;
 use PHPRegex\Parser\Syntax\InlineFlags;
 
 /**
@@ -117,7 +118,7 @@ final class LookaheadCommitments
     public static function rewrite(RegexNode $regex, InertCommitments $inert): array
     {
         $commitments = new self($regex, $inert);
-        $pattern = $commitments->node($regex->pattern);
+        $pattern = $commitments->rewriteNode($regex->pattern);
 
         return [$pattern, array_keys($commitments->written)];
     }
@@ -125,22 +126,22 @@ final class LookaheadCommitments
     /**
      * The node with each commitment under it that has a form written so.
      */
-    private function node(NodeInterface $node): NodeInterface
+    private function rewriteNode(NodeInterface $node): NodeInterface
     {
         if ($node instanceof SequenceNode) {
-            return new SequenceNode(array_map($this->node(...), $node->children), $node->startPosition, $node->endPosition);
+            return new SequenceNode(array_map($this->rewriteNode(...), $node->children), $node->startPosition, $node->endPosition);
         }
 
         if ($node instanceof AlternationNode) {
-            return new AlternationNode(array_map($this->node(...), $node->alternatives), $node->startPosition, $node->endPosition);
+            return new AlternationNode(array_map($this->rewriteNode(...), $node->alternatives), $node->startPosition, $node->endPosition);
         }
 
         if ($node instanceof QuantifierNode) {
             $form = QuantifierType::Possessive === $node->type && !$this->inert->isInertPossessive($node->startPosition)
-                ? $this->written('the possessive quantifier', $node)
+                ? $this->rewriteCommitment('the possessive quantifier', $node)
                 : null;
 
-            return $form ?? new QuantifierNode($this->node($node->node), $node->quantifier, $node->type, $node->startPosition, $node->endPosition);
+            return $form ?? new QuantifierNode($this->rewriteNode($node->node), $node->quantifier, $node->type, $node->startPosition, $node->endPosition);
         }
 
         if (!$node instanceof GroupNode || self::isLookbehind($node)) {
@@ -148,22 +149,22 @@ final class LookaheadCommitments
         }
 
         if (AbstractTargetPrinter::isBareOptionSetting($node)) {
-            $this->apply($node);
+            $this->applyOptions($node);
 
             return $node;
         }
 
         $form = GroupType::Atomic === $node->type && !$this->inert->isInertAtomic($node->startPosition)
-            ? $this->written('the atomic group', $node)
+            ? $this->rewriteCommitment('the atomic group', $node)
             : null;
 
-        return $form ?? $this->inside($node, $this->node(...), $node->type);
+        return $form ?? $this->withContent($node, $this->rewriteNode(...), $node->type);
     }
 
-    private function written(string $what, QuantifierNode|GroupNode $node): ?NodeInterface
+    private function rewriteCommitment(string $what, QuantifierNode|GroupNode $node): ?NodeInterface
     {
         // What a copy reads must not depend on an option set on the way.
-        $form = self::holds($node, AbstractTargetPrinter::isBareOptionSetting(...)) ? null : $this->exact($node, null);
+        $form = self::holds($node, AbstractTargetPrinter::isBareOptionSetting(...)) ? null : $this->withoutCommitments($node, null);
         if (null !== $form) {
             $this->written[$what] = true;
         }
@@ -181,12 +182,12 @@ final class LookaheadCommitments
      * One way alone is not enough: in "(?>a??)c" only "a" leads to the c of
      * "ac", and PCRE keeps the empty match it tried first.
      */
-    private function exact(NodeInterface $node, ?CharSet $follow): ?NodeInterface
+    private function withoutCommitments(NodeInterface $node, ?CharSet $follow): ?NodeInterface
     {
         if ($node instanceof SequenceNode) {
             $children = [];
             foreach ($node->children as $index => $child) {
-                $written = $this->exact($child, $this->followOf($node, $index, $follow));
+                $written = $this->withoutCommitments($child, $this->followOf($node, $index, $follow));
                 if (null === $written) {
                     return null;
                 }
@@ -200,7 +201,7 @@ final class LookaheadCommitments
         if ($node instanceof AlternationNode) {
             $branches = [];
             foreach ($node->alternatives as $alternative) {
-                $written = $this->exact($alternative, $follow);
+                $written = $this->withoutCommitments($alternative, $follow);
                 if (null === $written) {
                     return null;
                 }
@@ -217,7 +218,7 @@ final class LookaheadCommitments
                 return $this->firstRepeat($node);
             }
 
-            $item = $this->exact($node->node, $this->followOfItem($node, $follow));
+            $item = $this->withoutCommitments($node->node, $this->followOfItem($node, $follow));
 
             return null === $item ? null : new QuantifierNode($item, $node->quantifier, $possessive ? $this->greedy() : $node->type, $node->startPosition, $node->endPosition);
         }
@@ -226,12 +227,12 @@ final class LookaheadCommitments
             return $node;
         }
 
-        return $this->inside(
+        return $this->withContent(
             $node,
             fn (NodeInterface $child): ?NodeInterface => match (true) {
-                self::isAssertion($node) => $this->exact($child, null),
-                GroupType::Atomic === $node->type && (!$this->matchesOneWay($child, $follow) || $this->mayTryAShorterWayFirst($child)) => $this->first($child),
-                default => $this->exact($child, $follow),
+                self::isAssertion($node) => $this->withoutCommitments($child, null),
+                GroupType::Atomic === $node->type && (!$this->matchesOneWay($child, $follow) || $this->mayTryAShorterWayFirst($child)) => $this->firstWay($child),
+                default => $this->withoutCommitments($child, $follow),
             },
         );
     }
@@ -240,10 +241,10 @@ final class LookaheadCommitments
      * A node that matches the first way this one does, and no other, or null
      * where none is known.
      */
-    private function first(NodeInterface $node): ?NodeInterface
+    private function firstWay(NodeInterface $node): ?NodeInterface
     {
         if ($this->matchesOneWay($node, null)) {
-            return $this->exact($node, null);
+            return $this->withoutCommitments($node, null);
         }
 
         if ($node instanceof SequenceNode) {
@@ -251,8 +252,8 @@ final class LookaheadCommitments
             foreach ($node->children as $index => $child) {
                 $follow = $this->followOf($node, $index, null);
                 $written = match (true) {
-                    $this->matchesOneWay($child, $follow) => $this->exact($child, $follow),
-                    self::alwaysMatch(\array_slice($node->children, $index + 1)) => $this->first($child),
+                    $this->matchesOneWay($child, $follow) => $this->withoutCommitments($child, $follow),
+                    self::alwaysMatch(\array_slice($node->children, $index + 1)) => $this->firstWay($child),
                     default => null,
                 };
                 if (null === $written) {
@@ -268,7 +269,7 @@ final class LookaheadCommitments
         return match (true) {
             $node instanceof AlternationNode => $this->firstAlternative($node),
             $node instanceof QuantifierNode => $this->firstRepeat($node),
-            $node instanceof GroupNode => $this->inside($node, $this->first(...)),
+            $node instanceof GroupNode => $this->withContent($node, $this->firstWay(...)),
             default => null,
         };
     }
@@ -281,7 +282,7 @@ final class LookaheadCommitments
         $branches = [];
         $starts = CharSet::empty();
         foreach ($node->alternatives as $index => $alternative) {
-            $branch = $this->first($alternative);
+            $branch = $this->firstWay($alternative);
             if (null === $branch) {
                 return null;
             }
@@ -327,7 +328,7 @@ final class LookaheadCommitments
             return null;
         }
 
-        $body = $this->first($item);
+        $body = $this->firstWay($item);
         if (null === $body) {
             return null;
         }
@@ -398,7 +399,7 @@ final class LookaheadCommitments
             }
 
             $flags = $this->flags;
-            $this->apply($node);
+            $this->applyOptions($node);
             $oneWay = $this->matchesOneWay($node->child, $follow);
             $this->flags = $flags;
 
@@ -467,7 +468,7 @@ final class LookaheadCommitments
         }
 
         $flags = $this->flags;
-        $this->apply($node);
+        $this->applyOptions($node);
         $shorter = $this->mayTryAShorterWayFirst($node->child);
         $this->flags = $flags;
 
@@ -588,7 +589,7 @@ final class LookaheadCommitments
             $children = [];
             for ($index = \count($node->children) - 1; $index >= 0; $index--) {
                 $child = $node->children[$index];
-                $written = [] === $children ? $this->whereMatches($child) : $this->exact($child, $this->followOf($node, $index, null));
+                $written = [] === $children ? $this->whereMatches($child) : $this->withoutCommitments($child, $this->followOf($node, $index, null));
                 if (null === $written) {
                     return null;
                 }
@@ -616,11 +617,11 @@ final class LookaheadCommitments
         }
 
         if ($node instanceof GroupNode && !self::isAssertion($node)) {
-            return $this->inside($node, $this->whereMatches(...));
+            return $this->withContent($node, $this->whereMatches(...));
         }
 
         if (!$node instanceof QuantifierNode || self::isAssertion($node->node) || null === $node->bounds) {
-            return $this->exact($node, null);
+            return $this->withoutCommitments($node, null);
         }
 
         $least = $node->bounds->min;
@@ -628,7 +629,7 @@ final class LookaheadCommitments
             return new SequenceNode([], $node->startPosition, $node->endPosition);
         }
 
-        $item = 1 === $least ? $this->whereMatches($node->node) : $this->exact($node->node, null);
+        $item = 1 === $least ? $this->whereMatches($node->node) : $this->withoutCommitments($node->node, null);
 
         return null === $item ? null : $this->repeat($item, $least, $least, $node);
     }
@@ -656,10 +657,10 @@ final class LookaheadCommitments
      *
      * @return (T is null ? null : GroupNode)
      */
-    private function inside(GroupNode $node, \Closure $rewrite, ?GroupType $type = null): ?GroupNode
+    private function withContent(GroupNode $node, \Closure $rewrite, ?GroupType $type = null): ?GroupNode
     {
         $flags = $this->flags;
-        $this->apply($node);
+        $this->applyOptions($node);
         $child = $rewrite($node->child);
         $this->flags = $flags;
         $type ??= GroupType::Atomic === $node->type ? GroupType::NonCapturing : $node->type;
@@ -716,7 +717,7 @@ final class LookaheadCommitments
         return str_contains($this->flags, 'U');
     }
 
-    private function apply(GroupNode $node): void
+    private function applyOptions(GroupNode $node): void
     {
         if (GroupType::InlineFlags === $node->type) {
             $this->flags = InlineFlags::read((string) $node->flags)?->applyTo($this->flags) ?? $this->flags;
@@ -751,16 +752,6 @@ final class LookaheadCommitments
      */
     private static function holds(NodeInterface $node, \Closure $is): bool
     {
-        if ($is($node)) {
-            return true;
-        }
-
-        foreach ($node->getChildren() as $child) {
-            if (self::holds($child, $is)) {
-                return true;
-            }
-        }
-
-        return false;
+        return null !== NodeFinder::findFirst($node, $is);
     }
 }
