@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Redos\Proven;
 
+use PHPRegex\Cli\Command\RedosArguments;
+use PHPRegex\Cli\Command\RedosInput;
 use PHPRegex\Linter\RedosFinding;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
@@ -20,6 +22,7 @@ use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosWitness;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreInterpreter;
+use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -100,6 +103,28 @@ final class RedosWitnessThroughRequiredCharacterTest extends TestCase
         yield 'an exponential loop, at the start' => ['pattern' => '/^(?:a|[^b])+b/', 'rendered' => '"aa" x n, n >= 2500', 'minRepetitions' => 2_500];
         // The attempt starts after the "0": it counts the length from there.
         yield 'a match that looks at the character before it' => ['pattern' => '/\b\n[^x]+(a*)x/i', 'rendered' => '"0\n" . "A" x n, n >= 4999999', 'minRepetitions' => 4_999_999];
+    }
+
+    /**
+     * The input the command line builds costs what the verdict says: it
+     * holds the pumps from which the text does. Shown whole by "debug", one
+     * of 5,000,000 bytes is no input to read: the attack above it says it.
+     */
+    #[Test]
+    public function test_the_input_built_for_a_pattern_costs_what_its_witness_does(): void
+    {
+        foreach (['/<[\w-]+[^>]*>/' => 5_000_000, '/^<[\w-]+[^>]*>/' => 5_000, '/^(?:a|[^b])+b/' => 5_000] as $pattern => $bytes) {
+            $input = RedosInput::from(new RedosArguments($pattern), Regex::create());
+            $this->assertInstanceOf(RedosInput::class, $input, $pattern);
+            $this->assertSame('auto', $input->source);
+            $this->assertSame($bytes, \strlen($input->subject), $pattern);
+            $counted = PcreAttemptSteps::counted($pattern);
+            $this->assertFalse(PcreAttemptSteps::searchUnderLimit($counted, $input->subject, 1_000), 'Oracle: '.$pattern.' is tried on it.');
+            $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($counted, substr($input->subject, 0, -1), 1_000), 'Oracle: '.$pattern.' stops at once on a byte less.');
+
+            $shown = RedosInput::forAnalysis((new RedosAnalyzer())->analyze($pattern), '');
+            $this->assertSame($bytes > 5_000 ? null : $input->subject, $shown, $pattern);
+        }
     }
 
     /**

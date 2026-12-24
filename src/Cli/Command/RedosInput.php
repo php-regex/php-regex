@@ -45,6 +45,12 @@ final class RedosInput
     private const POLYNOMIAL_PUMPS = 1000;
 
     /**
+     * The most a witness built for a report may weigh, 64 KiB: one that
+     * costs from 5,000,000 bytes on is told by its attack, not printed.
+     */
+    private const MAX_SHOWN_LENGTH = 64 * 1024;
+
+    /**
      * The most the input repeated may weigh, 8 MiB: printed with
      * --show-input, a subject of bytes PHP escapes as \xHH takes four times
      * its size once escaped, and the console copies that line as it lays it
@@ -157,13 +163,16 @@ final class RedosInput
      * The input built for an analysis: its witness when the verdict is
      * proven, which holds the literals every match needs that PCRE2 looks
      * for before it backtracks, else one that makes its culprit backtrack;
-     * null when it has neither.
+     * null when it has neither, or when the pumps the witness costs from
+     * weigh more than the most given.
      */
-    public static function forAnalysis(RedosAnalysis $analysis, string $flags): ?string
+    public static function forAnalysis(RedosAnalysis $analysis, string $flags, int $most = self::MAX_SHOWN_LENGTH): ?string
     {
         $witness = $analysis->witness;
         if (null !== $witness) {
-            return $witness->build(RedosComplexity::Exponential === $analysis->complexity ? self::EXPONENTIAL_PUMPS : self::POLYNOMIAL_PUMPS);
+            $pumps = max($witness->minRepetitions, RedosComplexity::Exponential === $analysis->complexity ? self::EXPONENTIAL_PUMPS : self::POLYNOMIAL_PUMPS);
+
+            return $pumps * \strlen($witness->pump) > $most ? null : $witness->build($pumps);
         }
 
         if (null === $analysis->culpritNode) {
@@ -206,7 +215,7 @@ final class RedosInput
     private static function generate(Regex $regex, string $pattern): array
     {
         try {
-            $generated = self::forAnalysis($regex->redos($pattern), DelimitedPattern::fromDelimited($pattern, $regex->target())->flags);
+            $generated = self::forAnalysis($regex->redos($pattern), DelimitedPattern::fromDelimited($pattern, $regex->target())->flags, self::MAX_REPEATED_LENGTH);
             if (null !== $generated) {
                 return [$generated, 'auto', null];
             }
