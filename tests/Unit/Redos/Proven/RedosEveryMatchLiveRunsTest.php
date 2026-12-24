@@ -218,8 +218,10 @@ final class RedosEveryMatchLiveRunsTest extends TestCase
             'preg_match() again and again' => $analyzer->analyzeMatchLoop($pattern, $confirmed),
         ];
         foreach ($loops as $kind => $loop) {
-            $short = str_repeat($run, 500);
-            $long = str_repeat($run, 2000);
+            // Each call of the loop costs the same beside what it reads: on
+            // shorter runs that part hides the growth of the other.
+            $short = str_repeat($run, 1500);
+            $long = str_repeat($run, 6000);
             $seconds = CpuClock::leastPerRunInTurn([static fn () => $loop($short), static fn () => $loop($long)]);
             $this->assertSame($quadratic, $seconds[1] >= 8 * $seconds[0], \sprintf('Oracle: %s, %s: %.2f then %.2f ms.', $kind, $pattern, 1e3 * $seconds[0], 1e3 * $seconds[1]));
 
