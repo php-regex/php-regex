@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Optimizer;
 
 use PHPRegex\Automata\LanguageSolver;
+use PHPRegex\Automata\Match\MatchRun;
 use PHPRegex\Automata\Model\Dfa;
 use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
@@ -29,6 +30,7 @@ use PHPRegex\Parser\RegexParser;
 use PHPRegex\Redos\Hotspot;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
+use PHPRegex\Tests\Support\MatchRunOracle;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -152,12 +154,21 @@ final class RedosRepairerTest extends TestCase
      * 6, 33 and 120 ms on 5,000, 10,000 and 20,000 "a" and a "!" (PCRE2
      * 10.49, no JIT).
      *
+     * Where the match solver judges, it says what the engine does, in every
+     * call: on the subjects the letters spell, "before" in front of each.
+     *
      * @param list<array{string, bool|null, bool|null}> $repairs
      */
     #[Test]
     #[DataProvider('provideRepairs')]
-    public function test_the_repairs_of_a_pattern_are_kept(string $pattern, array $repairs): void
+    public function test_the_repairs_of_a_pattern_are_kept(string $pattern, array $repairs, string $letters = '', string $before = ''): void
     {
+        foreach ($repairs as [$repair, , $sameMatches]) {
+            if (null !== $sameMatches) {
+                $this->assertSame($sameMatches, self::writesTheSame($pattern, $repair, $letters, $before), \sprintf('Oracle: %s and %s.', $pattern, $repair));
+            }
+        }
+
         $this->assertSame($repairs, array_map(
             static fn (RedosRepair $repair): array => [$repair->pattern, $repair->sameSubjects, $repair->sameMatches],
             (new RedosRepairer())->repair($pattern),
@@ -203,7 +214,7 @@ final class RedosRepairerTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideRepairs')]
-    public function test_the_first_repair_is_the_one_repair_offers_first(string $pattern, array $repairs): void
+    public function test_the_first_repair_is_the_one_repair_offers_first(string $pattern, array $repairs, string $letters = '', string $before = ''): void
     {
         $first = (new RedosRepairer())->firstRepair($pattern);
 
@@ -471,7 +482,7 @@ final class RedosRepairerTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, repairs: list<array{string, bool|null, bool|null}>}>
+     * @return iterable<string, array{pattern: string, repairs: list<array{string, bool|null, bool|null}>, letters?: string, before?: string}>
      */
     public static function provideRepairs(): iterable
     {
@@ -480,19 +491,19 @@ final class RedosRepairerTest extends TestCase
             ['/^(?:a+)++$/', null, true],
             ['/^(?:a++)+$/', null, true],
             ['/^(?:a++)++$/', null, true],
-        ]];
+        ], 'letters' => 'ab'];
         yield 'nested plus in a group' => ['pattern' => '/^(a+)+$/', 'repairs' => [
             ['/^(a+)$/', true, true],
             ['/^(a+)++$/', null, true],
             ['/^(a++)+$/', null, true],
             ['/^(a++)++$/', null, true],
-        ]];
+        ], 'letters' => 'ab'];
         yield 'star around plus, group' => ['pattern' => '/^(\\d+)*$/', 'repairs' => [
             ['/^(\\d*)$/', true, false],
             ['/^(\\d+)*+$/', null, true],
             ['/^(\\d++)*$/', null, true],
             ['/^(\\d++)*+$/', null, true],
-        ]];
+        ], 'letters' => '1a'];
         yield 'star around star' => ['pattern' => '/(?:x*)*y/', 'repairs' => [
             ['/x*y/', true, null],
             ['/(?:x*)*+y/', null, null],
@@ -502,43 +513,43 @@ final class RedosRepairerTest extends TestCase
         yield 'a repeat the automata cannot judge once possessive' => ['pattern' => '/^(\\w+\\s?)+$/', 'repairs' => [
             ['/^(\\w++\\s?)+$/', null, true],
             ['/^(\\w++\\s?)++$/', null, true],
-        ]];
+        ], 'letters' => 'a -'];
         yield 'a possessive run before another' => ['pattern' => '/(x+x+)+y/', 'repairs' => []];
         yield 'a possessive run before the same letter' => ['pattern' => '/^(a*a)+$/', 'repairs' => []];
         yield 'an alternation of the same letter' => ['pattern' => '/^(?:a|a)+$/', 'repairs' => [
             ['/^a+$/', true, true],
             ['/^(?:a|a)++$/', null, true],
-        ]];
+        ], 'letters' => 'ab'];
         yield 'no culprit and no hotspot named' => ['pattern' => '/^a*b?a*$/', 'repairs' => [
             ['/^a*+b?a*$/', null, true],
             ['/^a*+b?a*+$/', null, true],
-        ]];
+        ], 'letters' => 'abc'];
         yield 'a run meeting the next one past a space that may be empty' => ['pattern' => '/^\\s*(?:\\w+\\s*)*$/', 'repairs' => [
             ['/^\\s*(?:\\w++\\s*)*$/', null, true],
             ['/^\\s*+(?:\\w++\\s*+)*+$/', null, true],
-        ]];
+        ], 'letters' => 'a -'];
         yield 'a run before an optional separator, a literal after the repeat' => ['pattern' => '/^([a-zA-Z0-9]+[._-]?)*@x$/', 'repairs' => [
             ['/^([a-zA-Z0-9]++[._-]?)*@x$/', null, true],
             ['/^([a-zA-Z0-9]++[._-]?)*+@x$/', null, true],
-        ]];
+        ], 'letters' => 'a-@x'];
         yield 'a class repeated inside a repeat' => ['pattern' => '/href="([^"]+)*"/', 'repairs' => [
             ['/href="([^"]*)"/', true, false],
             ['/href="([^"]+)*+"/', null, true],
             ['/href="([^"]++)*"/', null, true],
             ['/href="([^"]++)*+"/', null, true],
-        ]];
+        ], 'letters' => '"a', 'before' => 'href="'];
         yield 'quantifiers before the nested repeat' => ['pattern' => '/^\\d+\\s+\\d+\\s+\\d+\\s+(?:\\w+)+$/', 'repairs' => [
             ['/^\\d+\\s+\\d+\\s+\\d+\\s+\\w+$/', true, true],
             ['/^\\d+\\s+\\d+\\s+\\d+\\s+(?:\\w+)++$/', null, true],
             ['/^\\d+\\s+\\d+\\s+\\d+\\s+(?:\\w++)+$/', null, true],
             ['/^\\d++\\s++\\d++\\s++\\d++\\s++(?:\\w++)++$/', null, true],
-        ]];
+        ], 'letters' => '1 a', 'before' => '1 2 3 '];
         yield 'quantifiers no subject reaches' => ['pattern' => '/(?:x+x+x+){0}^(?:a+)+$/', 'repairs' => [
             ['/(?:x+x+x+){0}^a+$/', true, true],
             ['/(?:x+x+x+){0}^(?:a+)++$/', null, true],
             ['/(?:x+x+x+){0}^(?:a++)+$/', null, true],
             ['/(?:x++x++x++){0}^(?:a++)++$/', null, true],
-        ]];
+        ], 'letters' => 'ax'];
         // The automata read neither pattern: there is no subject to put to
         // the engine, and each rewrite proven linear is listed uncertified.
         yield 'a possessive the automata do not read' => ['pattern' => '/^x++(?:a+)+$/', 'repairs' => [
@@ -546,13 +557,13 @@ final class RedosRepairerTest extends TestCase
             ['/^x++(?:a+)++$/', null, true],
             ['/^x++(?:a++)+$/', null, true],
             ['/^x++(?:a++)++$/', null, true],
-        ]];
+        ], 'letters' => 'xa'];
         yield 'an atomic group the automata do not read' => ['pattern' => '/^(?>x+)(?:a+)+$/', 'repairs' => [
             ['/^(?>x+)a+$/', null, true],
             ['/^(?>x+)(?:a+)++$/', null, true],
             ['/^(?>x+)(?:a++)+$/', null, true],
             ['/^(?>x++)(?:a++)++$/', null, true],
-        ]];
+        ], 'letters' => 'xa'];
         yield 'linear' => ['pattern' => '/^\\d{3}-\\d{4}$/', 'repairs' => []];
         yield 'one loop' => ['pattern' => '/^a+b$/', 'repairs' => []];
         yield 'invalid' => ['pattern' => '/(a+/', 'repairs' => []];
@@ -566,5 +577,18 @@ final class RedosRepairerTest extends TestCase
         yield 'linear' => ['pattern' => '/^\d{3}-\d{4}$/'];
         yield 'one loop' => ['pattern' => '/^a+b$/'];
         yield 'invalid' => ['pattern' => '/(a+/'];
+    }
+
+    private static function writesTheSame(string $pattern, string $repair, string $letters, string $before): bool
+    {
+        foreach (MatchRunOracle::subjects($letters, 5) as $subject) {
+            foreach (MatchRun::cases() as $run) {
+                if (MatchRunOracle::differ($run, $pattern, $repair, $before.$subject)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 }
