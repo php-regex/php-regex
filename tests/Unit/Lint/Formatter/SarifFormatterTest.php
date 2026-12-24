@@ -176,13 +176,18 @@ final class SarifFormatterTest extends TestCase
     #[Test]
     public function test_the_message_holds_the_location_the_snippet_and_the_suggestion(): void
     {
+        $refused = LintIssueFixtures::invalid('Invalid pattern');
         $result = ['location' => 'in route "home"'] + self::linted('a.php', 1, '/a{1}/', [
-            LintIssueFixtures::invalid('Invalid pattern'),
+            $refused,
             LintIssueFixtures::finding(LintSeverity::Warning, 'Useless quantifier {1}.', 'regex.lint.quantifier.useless', 'Write "a" for "a{1}".'),
         ]);
         [$invalid, $useless] = self::results((new SarifFormatter())->format(self::report($result)));
 
-        $this->assertSame("Invalid pattern\nLocation: in route \"home\"\nLine 1: a**\n           ^\nSuggestion: ".LintIssueFixtures::INVALID_HINT, self::text($invalid['message'] ?? null));
+        // Where the caret stands, each release of PCRE2 says.
+        $snippet = $refused->validation?->caretSnippet;
+        $this->assertNotNull($snippet);
+        $this->assertMatchesRegularExpression('/^Line 1: a\*\*\n +\^$/D', $snippet);
+        $this->assertSame("Invalid pattern\nLocation: in route \"home\"\n".$snippet."\nSuggestion: ".LintIssueFixtures::INVALID_HINT, self::text($invalid['message'] ?? null));
         $this->assertSame("Useless quantifier {{1}}.\nLocation: in route \"home\"\nSuggestion: Write \"a\" for \"a{{1}}\".", self::text($useless['message'] ?? null));
     }
 
