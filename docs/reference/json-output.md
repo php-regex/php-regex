@@ -1376,7 +1376,7 @@ lint issue. It is the JSON form of `RedosAnalysis`; the
 | `degree` | int \| null | The degree of a polynomial verdict, 2 or more; `null` otherwise |
 | `proof` | string | `proven`, `heuristic`, `budget_exceeded` or `not_analyzed`; an open set |
 | `witness` | object \| null | The attack of a proven vulnerable verdict |
-| `replayed` | bool \| null | Whether the witness made the running PCRE fail; `null` when it was not replayed |
+| `replayed` | bool \| null | Whether the witness made the running PCRE exhaust its backtrack limit; `null` when it was not replayed |
 | `abstractions` | list of strings | What the model analysed differently from the pattern as written |
 | `target` | object | The PHP, the PCRE2 and the locale the verdict was computed for: an [analysis target](#analysis-target-redos_analysistarget) |
 | `runtime` | object | The PHP and the PCRE2 that ran the analysis: an [analysis runtime](#analysis-runtime-redos_analysisruntime); the pattern is read for `target`, which may name another PHP and PCRE2 |
@@ -1466,7 +1466,7 @@ is written as the body of a PHP double-quoted string, so
 | `prefix` | string | What comes before the repeated part |
 | `pump` | string | The part repeated to grow the attack |
 | `suffix` | string | What comes after, to make the match fail |
-| `call` | string | The call of `preg_match()` the attack gives up in: `with_matches`, or `without_matches` for a pattern only `preg_match($pattern, $subject)` runs into the limit, PHP retrying an empty match there |
+| `call` | string | The call of `preg_match()` the attack costs that much in: `with_matches`, or `without_matches` for a pattern only `preg_match($pattern, $subject)` runs into the limit, PHP retrying an empty match there |
 | `min_repetitions` | int | The least number of repetitions the attack costs something from: PCRE2 looks for the last character a match needs first, on a subject of fewer than 5,000 bytes, or 5,000,000 where the match may start anywhere, and stops at once on an attack without it. `0` when the first repetitions show the cost |
 
 ### Search cost: `redos_analysis.search_cost`

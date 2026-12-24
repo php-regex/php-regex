@@ -20,11 +20,12 @@ use PHPRegex\Redos\Backtrack\WitnessRenderer;
  * the pump repeated n times, then the suffix. The parts hold raw bytes;
  * render() and toArray() give them as PHP double-quoted literals, with
  * every character outside printable ASCII escaped. $call is the call of
- * preg_match() the input gives up in: some witnesses need the call without
- * $matches. $minRepetitions is the n the input costs something from: PCRE2
- * looks for the last character a match needs first, on a subject of fewer
- * than 5,000 bytes, or 5,000,000 where the match may start anywhere, and
- * stops at once where the input lacks it.
+ * preg_match() the input costs that much in: some witnesses need the call
+ * without $matches. $minRepetitions is the n the input costs something
+ * from, 0 where the first repetitions show the cost: PCRE2 looks for the
+ * last character a match needs first, on a subject of fewer than 5,000
+ * bytes, or 5,000,000 where the match may start anywhere, and stops at once
+ * where the input lacks it.
  *
  * @api
  *
@@ -35,7 +36,7 @@ final class RedosWitness
     /**
      * @internal built by RedosAnalyzer::analyze(), for RedosAnalysis::$witness
      *
-     * @param WitnessCall $call           the call of preg_match() the input gives up in, the one with $matches unless it needs the other
+     * @param WitnessCall $call           the call of preg_match() the input costs that much in, the one with $matches unless it needs the other
      * @param int         $minRepetitions the repetitions of the pump the cost shows from; 0 when the first ones show it
      */
     public function __construct(
@@ -76,8 +77,8 @@ final class RedosWitness
     }
 
     /**
-     * Each part as the inside of a PHP double-quoted literal, the call the
-     * input gives up in, and the least n.
+     * Each part as the inside of a PHP double-quoted literal, the call that
+     * pays the cost, and the least n.
      *
      * @return WitnessArray
      */

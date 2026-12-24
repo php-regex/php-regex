@@ -502,8 +502,8 @@ var_dump($confirmed->replayed);                                         // bool(
 | `degree`           | int\|null         | Degree of a polynomial verdict (2 or more) |
 | `isLowerBound`     | bool              | Whether the attempt costs the proven degree or more: a worse class was found possible, neither proven nor ruled out |
 | `proof`            | RedosProof         | proven, heuristic, budget_exceeded or not_analyzed |
-| `witness`          | RedosWitness\|null | Attack input of a proven vulnerable verdict: `render()`, `build($n)`, `toArray()`, and `$call`, the `WitnessCall` of `preg_match()` it gives up in (`WithMatches`, or `WithoutMatches` when only the call without `$matches` does), and `$minRepetitions`, the least `$n` it costs something from |
-| `replayed`         | bool\|null        | Whether the witness made the running PCRE fail; `null` when not replayed |
+| `witness`          | RedosWitness\|null | Attack input of a proven vulnerable verdict: `render()`, `build($n)`, `toArray()`, and `$call`, the `WitnessCall` of `preg_match()` it costs that much in (`WithMatches`, or `WithoutMatches` when only the call without `$matches` does), and `$minRepetitions`, the least `$n` it costs something from, or `0` where the first repetitions show the cost |
+| `replayed`         | bool\|null        | Whether the witness made the running PCRE exhaust its backtrack limit; `null` when not replayed |
 | `abstractions`     | list<string>      | What the model analysed differently from the pattern |
 | `target`           | PcreTarget        | The PHP version, the PCRE2 release and the locale the verdict was computed for |
 | `pcreVersion`      | string            | PCRE2 release that ran the analysis: the running engine, which `target` need not be |
