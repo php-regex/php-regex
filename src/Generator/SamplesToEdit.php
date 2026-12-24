@@ -40,21 +40,27 @@ final class SamplesToEdit
     private const PER_NEAR_MISS = 4;
 
     /**
-     * Whether the bytes of the samples ended the draws.
+     * The bytes of the samples given.
      */
-    public bool $cut = false;
+    private int $held = 0;
 
     /**
-     * @param array{0: int, 1: int|null}                              $length the length asked of the near miss
-     * @param \Closure(array{0: int, 1: int|null}|null, bool): string $sample a sample of the length given; the failure
-     *                                                                        names that length where the second argument
-     *                                                                        is true
+     * Whether one of them held the length asked of the near miss.
+     */
+    private bool $oneOfTheLength = false;
+
+    private bool $cut = false;
+
+    /**
+     * @param AskedLength                              $length the length asked of the near miss
+     * @param \Closure(AskedLength|null, bool): string $draw   a sample of the length given; the failure names that length
+     *                                                         where the second argument is true
      */
     public function __construct(
         private readonly PreparedPattern $pattern,
         private readonly LengthPlan $plan,
-        private readonly array $length,
-        private readonly \Closure $sample,
+        private readonly AskedLength $length,
+        private readonly \Closure $draw,
     ) {}
 
     /**
@@ -71,10 +77,10 @@ final class SamplesToEdit
     public function drawn(): \Generator
     {
         // A sample one edit away holds one character more or less at most.
-        $around = [0, null] === $this->length ? null : [max(0, $this->length[0] - 1), null === $this->length[1] ? null : $this->length[1] + 1];
+        $around = $this->length->isAny() ? null : $this->length->oneEditAway();
         $range = $this->plan->range($this->pattern->tree->pattern);
-        $fewest = $around[0] ?? 0;
-        $most = $around[1] ?? \PHP_INT_MAX;
+        $fewest = $around->fewest ?? 0;
+        $most = $around->most ?? \PHP_INT_MAX;
         // Whether the shortest match and the longest are within the
         // lengths: no match is left out where both are, as where no length
         // is asked.
@@ -82,83 +88,73 @@ final class SamplesToEdit
         $longest = null === $range[1] ? \PHP_INT_MAX === $most : $range[1] <= $most;
 
         try {
-            if (null !== $around) {
-                AskedLength::refuseWhereNoMatchHasIt($this->pattern, $this->plan, $around);
-            }
-            $sample = ($this->sample)($around, !$shortest || !$longest);
+            $around?->refuseWhereNoMatchHasIt($this->pattern, $this->plan);
+
+            yield $this->sample($around, !$shortest || !$longest);
         } catch (SampleGenerationException $exception) {
-            if ($shortest && $longest) {
+            if (null === $around || ($shortest && $longest)) {
                 throw $exception;
             }
 
-            throw new SampleGenerationException(\sprintf('No near miss of %s holding %s was found: it is one edit away from a sample, and no sample holding %s was found.', (string) $this->pattern->regex, AskedLength::inWords($this->length, $this->pattern->unicode), AskedLength::inWords($around, $this->pattern->unicode)), $exception, ErrorCode::GenerateNoNearMiss);
+            throw new SampleGenerationException(\sprintf('No near miss of %s holding %s was found: it is one edit away from a sample, and no sample holding %s was found.', (string) $this->pattern->regex, $this->length->inWords(), $around->inWords()), $exception, ErrorCode::GenerateNoNearMiss);
         }
-
-        $held = \strlen($sample);
-        $within = AskedLength::isHeldBy($sample, $this->length, $this->pattern->unicode);
-
-        yield $sample;
 
         foreach ([[max($range[0], $fewest), $shortest], [min($range[1] ?? \PHP_INT_MAX, $most), $longest]] as [$length, $own]) {
-            if ($length > SampleCheck::MAX_SAMPLE_LENGTH) {
-                continue;
-            }
-
             // A length that only ends what was asked is one more sample.
-            if (!$own && $held >= SampleCheck::MAX_IDLE_BYTES) {
-                $this->cut = true;
-
+            if ($length > SampleCheck::MAX_SAMPLE_LENGTH || (!$own && $this->cuts())) {
                 continue;
             }
 
             try {
-                $sample = ($this->sample)([$length, $length], true);
+                yield $this->sample(AskedLength::of($this->pattern, $length, $length));
             } catch (SampleGenerationException) {
                 // No sample of that length was found: the others are edited.
-                continue;
             }
-
-            $held += \strlen($sample);
-            $within = $within || AskedLength::isHeldBy($sample, $this->length, $this->pattern->unicode);
-
-            yield $sample;
         }
 
-        for ($more = 1; $more < self::PER_NEAR_MISS; $more++) {
-            if ($held >= SampleCheck::MAX_IDLE_BYTES) {
-                $this->cut = true;
-
-                break;
-            }
-
-            try {
-                $sample = ($this->sample)($around, true);
-            } catch (SampleGenerationException) {
-                return;
-            }
-
-            $held += \strlen($sample);
-            $within = $within || AskedLength::isHeldBy($sample, $this->length, $this->pattern->unicode);
-
-            yield $sample;
-        }
-
-        if (!$this->cut || $within) {
-            return;
-        }
-
-        // The samples edited all held a character more or less than was
-        // asked for, and their edits were of one kind each, a character
-        // put in or one taken away: the search does not end before one
-        // of the lengths asked for is edited, where a character is changed.
         try {
-            AskedLength::refuseWhereNoMatchHasIt($this->pattern, $this->plan, $this->length);
-            $sample = ($this->sample)($this->length, true);
-        } catch (SampleGenerationException) {
-            // No match of the pattern holds those lengths, or none was drawn.
-            return;
-        }
+            for ($more = 1; $more < self::PER_NEAR_MISS && !$this->cuts(); $more++) {
+                yield $this->sample($around);
+            }
 
-        yield $sample;
+            if ($this->cut && !$this->oneOfTheLength) {
+                // The samples edited all held a character more or less than
+                // was asked for, and their edits were of one kind each, a
+                // character put in or one taken away: the search does not
+                // end before one of the lengths asked for is edited, where
+                // a character is changed.
+                $this->length->refuseWhereNoMatchHasIt($this->pattern, $this->plan);
+
+                yield $this->sample($this->length);
+            }
+        } catch (SampleGenerationException) {
+            // No other sample was drawn, or no match holds those lengths.
+        }
+    }
+
+    /**
+     * Whether the bytes of the samples given ended the draws.
+     */
+    public function wereCut(): bool
+    {
+        return $this->cut;
+    }
+
+    /**
+     * Whether no other sample is to be drawn, as those given held the bytes
+     * a search may hold in vain.
+     */
+    private function cuts(): bool
+    {
+        return $this->cut = $this->cut || $this->held >= SampleCheck::MAX_IDLE_BYTES;
+    }
+
+    private function sample(?AskedLength $length, bool $named = true): string
+    {
+        $sample = ($this->draw)($length, $named);
+        $this->held += \strlen($sample);
+        $this->oneOfTheLength = $this->oneOfTheLength || $this->length->isHeldBy($sample);
+
+        return $sample;
     }
 }

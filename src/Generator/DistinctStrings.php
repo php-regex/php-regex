@@ -31,14 +31,13 @@ use PHPRegex\Parser\ErrorCode;
 final class DistinctStrings
 {
     /**
-     * How many draws in a row bring a list nothing new before it draws
-     * wider, and how many bytes fewer of them may hold: their share of
-     * those that end a search, which would end it before a wider draw was
-     * made.
+     * How many draws in a row bring a list nothing new before it stalls,
+     * and how many bytes fewer of them may hold: their share of those that
+     * end a search, which would end it before a wider draw was made.
      */
-    public const DRAWS_BEFORE_WIDER = 8;
+    private const DRAWS_OF_A_STALL = 8;
 
-    public const BYTES_BEFORE_WIDER = 65536;
+    private const BYTES_OF_A_STALL = 65536;
 
     /**
      * How many strings are drawn, at most, for each different one asked for.
@@ -77,14 +76,18 @@ final class DistinctStrings
     /**
      * @var array<array-key, true> the strings found, as keys
      */
-    public array $found = [];
+    private array $found = [];
 
     /**
      * The draws in a row that brought nothing new, and the bytes they held.
      */
-    public int $idle = 0;
+    private int $idle = 0;
 
-    public int $idleBytes = 0;
+    private int $idleBytes = 0;
+
+    private bool $stalled = false;
+
+    private bool $stalledAgain = false;
 
     /**
      * What ended the search, where the bytes of its draws did: words that
@@ -93,24 +96,33 @@ final class DistinctStrings
     private string $ended = '';
 
     /**
-     * @param string $what what the strings are: "sample", or "near miss"
-     *
+     * The failure of the draw that ended the search, where one did.
+     */
+    private ?SampleGenerationException $failure = null;
+
+    /**
      * @throws SampleGenerationException when the count is negative
      */
     public function __construct(
         private readonly string $regex,
         private readonly int $count,
-        private readonly string $what,
+        private readonly StringKind $kind,
     ) {
         if ($count < 0) {
-            throw new SampleGenerationException(\sprintf('The count of %s of %s cannot be negative: %d was asked for.', $this->plural(), $regex, $count), null, ErrorCode::GenerateInvalidCount);
+            throw new SampleGenerationException(\sprintf('The count of %s of %s cannot be negative: %d was asked for.', $kind->plural(), $regex, $count), null, ErrorCode::GenerateInvalidCount);
         }
     }
 
     /**
-     * @param \Closure(): ?string     $draw  one string, or null where there is no other to draw
+     * Draws until the list holds the strings asked for, or the search ends.
+     * The failure of the first draw is that of the list; a later one that
+     * a list of near misses meets ends it with those found.
+     *
+     * @param \Closure(): string      $draw  one string
      * @param (\Closure(): bool)|null $chose whether a draw had something to choose, which says the next may give
      *                                       another string; null where that is not known
+     *
+     * @throws SampleGenerationException when a draw fails
      */
     public function draw(\Closure $draw, ?\Closure $chose = null): void
     {
@@ -124,14 +136,22 @@ final class DistinctStrings
         $allowedDraws = self::MAX_IDLE_DRAWS;
         $allowedBytes = SampleCheck::MAX_IDLE_BYTES;
         for ($draws = 0; \count($this->found) < $this->count && $this->idle < $allowedDraws && $this->idleBytes < $allowedBytes && intdiv($draws, self::DRAWS_FOR_EACH) < $this->count; $draws++) {
-            $drawn = $draw();
-            if (null === $drawn) {
+            try {
+                $drawn = $draw();
+            } catch (SampleGenerationException $exception) {
+                if ([] === $this->found || StringKind::Sample === $this->kind) {
+                    throw $exception;
+                }
+                $this->failure = $exception;
+
                 break;
             }
 
-            if (isset($this->found[$drawn])) {
+            if ($this->holds($drawn)) {
                 $this->idle++;
                 $this->idleBytes += \strlen($drawn);
+                $this->stalled = $this->stalled || $this->hasIdledFor(1);
+                $this->stalledAgain = $this->stalledAgain || $this->hasIdledFor(2);
             } else {
                 $this->found[$drawn] = true;
                 $this->idle = 0;
@@ -155,37 +175,73 @@ final class DistinctStrings
         };
     }
 
+    public function isEmpty(): bool
+    {
+        return [] === $this->found;
+    }
+
+    public function holds(string $string): bool
+    {
+        return isset($this->found[$string]);
+    }
+
+    /**
+     * Whether eight draws in a row brought nothing new, or fewer that held
+     * 65,536 bytes, once: the draws made so far have few strings left to
+     * give, and are made otherwise from then on.
+     */
+    public function hasStalled(): bool
+    {
+        return $this->stalled;
+    }
+
+    /**
+     * Whether twice as many did.
+     */
+    public function hasStalledAgain(): bool
+    {
+        return $this->stalledAgain;
+    }
+
+    /**
+     * Whether the list would stall by the bytes of a string it holds. It
+     * stalls then: the string is to be drawn again, not counted.
+     */
+    public function stallsWith(string $drawn): bool
+    {
+        return $this->stalled = $this->stalled
+            || ($this->holds($drawn) && $this->idleBytes + \strlen($drawn) >= self::BYTES_OF_A_STALL);
+    }
+
     /**
      * The strings found, as many as asked for.
-     *
-     * @param SampleGenerationException|null $failure the failure of the last draw, where one ended the list
      *
      * @throws SampleGenerationException when fewer were found
      *
      * @return list<string>
      */
-    public function all(?SampleGenerationException $failure = null): array
+    public function all(): array
     {
         $found = \count($this->found);
         if ($found < $this->count) {
             throw new SampleGenerationException(\sprintf(
                 'Only %d %s %s %s %s found, %d were asked for%s.',
                 $found,
-                1 === $found ? $this->what : 'different '.$this->plural(),
-                'sample' === $this->what ? 'matching' : 'of',
+                1 === $found ? $this->kind->value : 'different '.$this->kind->plural(),
+                StringKind::Sample === $this->kind ? 'matching' : 'of',
                 $this->regex,
                 1 === $found ? 'was' : 'were',
                 $this->count,
                 $this->ended,
-            ), $failure, ErrorCode::GenerateTooFew);
+            ), $this->failure, ErrorCode::GenerateTooFew);
         }
 
         // A string of digits alone is a number as a key: a string again.
         return array_map(strval(...), array_keys($this->found));
     }
 
-    private function plural(): string
+    private function hasIdledFor(int $stalls): bool
     {
-        return 'sample' === $this->what ? 'samples' : 'near misses';
+        return $this->idle >= $stalls * self::DRAWS_OF_A_STALL || $this->idleBytes >= $stalls * self::BYTES_OF_A_STALL;
     }
 }

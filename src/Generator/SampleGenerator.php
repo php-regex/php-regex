@@ -18,8 +18,6 @@ use PHPRegex\Parser\AbstractNodeVisitor;
 use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Engine\PcreEngine;
-use PHPRegex\Parser\Engine\PcreLimits;
-use PHPRegex\Parser\Engine\PcreMatch;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
@@ -122,12 +120,6 @@ final class SampleGenerator extends AbstractNodeVisitor
     private const MAX_COUNT = 65535;
 
     /**
-     * How many wider draws the engine may refuse before a list of distinct
-     * samples draws as generate() does again.
-     */
-    private const MAX_REFUSED_WIDER_DRAWS = 8;
-
-    /**
      * How many bytes of a literal a wider draw gives in either case under
      * "i": a longer one has cases enough in those.
      */
@@ -163,13 +155,10 @@ final class SampleGenerator extends AbstractNodeVisitor
     private ?PreparedPattern $pattern = null;
 
     /**
-     * The fewest and most characters the sample being drawn holds, null
-     * for no most: what generate() was asked. Null where no length is
-     * asked for, and the sample is drawn as the tree alone has it.
-     *
-     * @var array{0: int, 1: int|null}|null
+     * The length asked of the sample being drawn. Null where none is, and
+     * the sample is drawn as the tree alone has it.
      */
-    private ?array $bounds = null;
+    private ?AskedLength $length = null;
 
     /**
      * The fewest and most characters the node about to be drawn holds, so
@@ -509,11 +498,17 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     public function generate(string $regex, int $minLength = 0, ?int $maxLength = null): string
     {
-        $bounds = self::bounds($regex, $minLength, $maxLength);
-        $pattern = $this->sampled($regex, $bounds);
+        [$pattern, $length] = $this->asked($regex, $minLength, $maxLength);
         $this->restart();
+        if (!$this->wider) {
+            return $this->drawn($pattern, $length, widerAfter: true);
+        }
 
-        return $this->wider ? $this->drawnWider($pattern, $bounds) : $this->drawn($pattern, $bounds, true);
+        try {
+            return $this->drawn($pattern, $length, wide: true);
+        } catch (SampleGenerationException) {
+            return $this->drawn($pattern, $length);
+        }
     }
 
     /**
@@ -558,41 +553,24 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     public function generateDistinct(string $regex, int $count, int $minLength = 0, ?int $maxLength = null): array
     {
-        $samples = new DistinctStrings($regex, $count, 'sample');
-        $bounds = self::bounds($regex, $minLength, $maxLength);
-        $pattern = $this->sampled($regex, $bounds);
+        $found = new DistinctStrings($regex, $count, StringKind::Sample);
+        [$pattern, $length] = $this->asked($regex, $minLength, $maxLength);
         $this->restart();
 
-        // A list that stalls draws wider from then on: eight draws in a
-        // row that bring nothing new say the draws of generate() have
-        // few strings left to give. Long draws stall it sooner, by the
-        // share of those eight in the bytes that end a search, which
-        // would end it before a wider draw was made.
-        $stalled = $this->wider;
-        $refused = 0;
-        // One that stalls again draws near a length in turn with the
-        // others: parts drawn each on its own give the same few lengths.
-        $lengths = null;
-        $refusedLengths = 0;
-        $last = null;
         $this->choices = 0;
-        $samples->draw(function () use ($pattern, $bounds, $count, $samples, &$stalled, &$refused, &$lengths, &$refusedLengths, &$last): string {
-            $stalled = $stalled || $samples->idle >= DistinctStrings::DRAWS_BEFORE_WIDER || $samples->idleBytes >= DistinctStrings::BYTES_BEFORE_WIDER;
-            if ($samples->idle >= 2 * DistinctStrings::DRAWS_BEFORE_WIDER || $samples->idleBytes >= 2 * DistinctStrings::BYTES_BEFORE_WIDER) {
-                $lengths ??= AskedLength::ofEach($count, $pattern, $this->plan($pattern), $bounds);
-            }
-            if (null !== $lengths && null !== $last && $refusedLengths < self::MAX_REFUSED_WIDER_DRAWS) {
-                $near = $this->drawnNearALength($pattern, $lengths, $last, $refusedLengths);
-                $last = null;
-                if (null !== $near) {
-                    return $near;
-                }
-            }
+        $samples = new SamplesOfAList(
+            $pattern,
+            $this->plan($pattern),
+            $found,
+            $count,
+            $length,
+            $this->wider,
+            fn (?AskedLength $length, bool $wide, bool $widerAfter = false): string => $this->drawn($pattern, $length, $wide, $widerAfter),
+            $this->randomInt(...),
+        );
+        $found->draw($samples->next(...), fn (): bool => $this->choices > 0);
 
-            return $last = $stalled && $refused < self::MAX_REFUSED_WIDER_DRAWS ? $this->drawnWider($pattern, $bounds, $refused) : $this->drawn($pattern, $bounds, true);
-        }, fn (): bool => $this->choices > 0);
-
-        return $samples->all();
+        return $found->all();
     }
 
     /**
@@ -648,12 +626,10 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     public function generateNearMiss(string $regex, int $minLength = 0, ?int $maxLength = null): string
     {
-        $bounds = AskedLength::of($regex, $minLength, $maxLength, 'near miss');
-        $pattern = $this->prepared($regex);
-        AskedLength::refuseFewestTheLongestCannotHold($pattern, $bounds, 'near miss');
+        [$pattern, $length] = $this->askedOfANearMiss($regex, $minLength, $maxLength);
         $this->restart();
 
-        return $this->nearMiss($pattern, $bounds);
+        return $this->nearMiss($pattern, $length);
     }
 
     /**
@@ -691,50 +667,29 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     public function generateNearMisses(string $regex, int $count, int $minLength = 0, ?int $maxLength = null): array
     {
-        $nearMisses = new DistinctStrings($regex, $count, 'near miss');
-        $bounds = AskedLength::of($regex, $minLength, $maxLength, 'near miss');
-        $pattern = $this->prepared($regex);
-        AskedLength::refuseFewestTheLongestCannotHold($pattern, $bounds, 'near miss');
+        $found = new DistinctStrings($regex, $count, StringKind::NearMiss);
+        [$pattern, $length] = $this->askedOfANearMiss($regex, $minLength, $maxLength);
         $this->restart();
 
         // A list that stalls draws wider from then on, as a list of
-        // samples does: eight draws in a row that bring nothing new say
-        // the edits most likely to be refused have few strings left to
-        // give. The near misses found are passed over then, and a draw
-        // that finds no other ends the list. Long draws stall it sooner,
-        // by the share of those eight in the bytes that end a search,
-        // and the draw that reaches it is made again, wider: a draw that
-        // passes over what the list holds brings a new string or ends
-        // it, and so holds no bytes in vain, where one near miss of the
-        // longest drawn twice would end the list.
-        $first = true;
-        $stalled = false;
-        $failure = null;
-        $nearMisses->draw(function () use ($pattern, $bounds, $nearMisses, &$first, &$stalled, &$failure): ?string {
-            $stalled = $stalled || $nearMisses->idle >= DistinctStrings::DRAWS_BEFORE_WIDER;
-
-            try {
-                $nearMiss = $this->nearMiss($pattern, $bounds, $first, $stalled ? $nearMisses->found : null);
-                if ($stalled || !isset($nearMisses->found[$nearMiss]) || $nearMisses->idleBytes + \strlen($nearMiss) < DistinctStrings::BYTES_BEFORE_WIDER) {
+        // samples does. The near misses found are passed over then, and a
+        // draw that finds no other ends the list. The draw whose bytes
+        // stall it is made again, wider: one that passes over what the
+        // list holds brings a new string or ends it, and so holds no bytes
+        // in vain, where one near miss of the longest drawn twice would end
+        // the list.
+        $found->draw(function () use ($pattern, $length, $found): string {
+            if (!$found->hasStalled()) {
+                $nearMiss = $this->nearMiss($pattern, $length, $found->isEmpty());
+                if (!$found->stallsWith($nearMiss)) {
                     return $nearMiss;
                 }
-
-                $stalled = true;
-
-                return $this->nearMiss($pattern, $bounds, false, $nearMisses->found);
-            } catch (SampleGenerationException $exception) {
-                // No near miss at all is told as it is; none after the
-                // first ends the search with those found, and is what
-                // the failure of the list comes with.
-                $failure = $exception;
-
-                return $first ? throw $exception : null;
-            } finally {
-                $first = false;
             }
+
+            return $this->nearMiss($pattern, $length, false, $found);
         });
 
-        return $nearMisses->all($failure);
+        return $found->all();
     }
 
     #[\Override]
@@ -786,7 +741,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         // Note: Flags (like /i) are ignored, as we generate the sample
         // from the literal pattern. The length generate() was asked is
         // asked of the whole pattern.
-        $this->wanted = $this->bounds;
+        $this->wanted = null === $this->length ? null : [$this->length->fewest, $this->length->most];
         $sample = $node->pattern->accept($this);
         $this->wanted = null;
 
@@ -1339,9 +1294,9 @@ final class SampleGenerator extends AbstractNodeVisitor
             && ('b' === $this->boundaryAtStart) !== $this->isWordCharacter($sample);
         $this->nextIsWord = null;
         $this->boundaryAtStart = null;
-        $this->putBefore += null !== $this->bounds && $before ? 1 : 0;
+        $this->putBefore += null !== $this->length && $before ? 1 : 0;
 
-        return null !== $this->bounds && ($after || $before) ? $this->concatenate($before ? 'a' : '', $sample, $after ? 'a' : '') : $sample;
+        return null !== $this->length && ($after || $before) ? $this->concatenate($before ? 'a' : '', $sample, $after ? 'a' : '') : $sample;
     }
 
     /**
@@ -1431,17 +1386,52 @@ final class SampleGenerator extends AbstractNodeVisitor
     }
 
     /**
-     * The lengths asked of a sample: null where none is asked, and the
-     * sample is drawn as the tree alone has it.
+     * The pattern samples are drawn from and the length asked of them,
+     * refused before one is drawn where none can hold it. That length is
+     * null where none is asked, and a sample is drawn as the tree alone has
+     * it.
      *
-     * @throws SampleGenerationException when a length is negative, the most is below the fewest, or the fewest is
-     *                                   past the longest sample drawn
+     * @throws ParserException           when the pattern does not parse
+     * @throws LimitException            when the pattern passes a limit of the parser
+     * @throws SampleGenerationException as prepared() throws it; when the length is one no pattern has, no match of
+     *                                   this one has it, or no sample drawn can
      *
-     * @return array{0: int, 1: int|null}|null
+     * @return array{0: PreparedPattern, 1: AskedLength|null}
      */
-    private static function bounds(string $regex, int $minLength, ?int $maxLength): ?array
+    private function asked(string $regex, int $minLength, ?int $maxLength): array
     {
-        return 0 === $minLength && null === $maxLength ? null : AskedLength::of($regex, $minLength, $maxLength, 'sample');
+        if (0 === $minLength && null === $maxLength) {
+            return [$this->prepared($regex), null];
+        }
+
+        AskedLength::refuseWrong($regex, $minLength, $maxLength, StringKind::Sample);
+        $pattern = $this->prepared($regex);
+        $length = AskedLength::of($pattern, $minLength, $maxLength);
+        $length->refuseWhereNoMatchHasIt($pattern, $this->plan($pattern));
+        $length->refuseFewestTheLongestCannotHold($pattern, StringKind::Sample);
+
+        return [$pattern, $length];
+    }
+
+    /**
+     * The same for near misses, which are asked a length always, any where
+     * none is given.
+     *
+     * @throws ParserException           when the pattern does not parse
+     * @throws LimitException            when the pattern passes a limit of the parser
+     * @throws SampleGenerationException as prepared() throws it; when the length is one no pattern has, or no near miss
+     *                                   can hold it
+     *
+     * @return array{0: PreparedPattern, 1: AskedLength}
+     */
+    private function askedOfANearMiss(string $regex, int $minLength, ?int $maxLength): array
+    {
+        AskedLength::refuseWrong($regex, $minLength, $maxLength, StringKind::NearMiss);
+        $pattern = $this->prepared($regex);
+        $length = AskedLength::of($pattern, $minLength, $maxLength);
+        $length->refuseFewestTheLongestCannotHold($pattern, StringKind::NearMiss);
+
+        return [$pattern, $length];
     }
 
     /**
@@ -1451,28 +1441,6 @@ final class SampleGenerator extends AbstractNodeVisitor
     private function plan(PreparedPattern $pattern): LengthPlan
     {
         return $this->plan ??= new LengthPlan($pattern);
-    }
-
-    /**
-     * The pattern samples are drawn from, a length none of them can hold
-     * refused before one is drawn.
-     *
-     * @param array{0: int, 1: int|null}|null $bounds
-     *
-     * @throws ParserException           when the pattern does not parse
-     * @throws LimitException            when the pattern passes a limit of the parser
-     * @throws SampleGenerationException as prepared() throws it, or when no match of the pattern holds the length, or
-     *                                   no sample drawn can
-     */
-    private function sampled(string $regex, ?array $bounds): PreparedPattern
-    {
-        $pattern = $this->prepared($regex);
-        if (null !== $bounds) {
-            AskedLength::refuseWhereNoMatchHasIt($pattern, $this->plan($pattern), $bounds);
-            AskedLength::refuseFewestTheLongestCannotHold($pattern, $bounds, 'sample');
-        }
-
-        return $pattern;
     }
 
     /**
@@ -1487,20 +1455,45 @@ final class SampleGenerator extends AbstractNodeVisitor
 
     /**
      * One sample of the pattern the engine matches, of the length asked
-     * for, drawn from where the random source stands.
+     * for, drawn from where the random source stands. Drawing is
+     * best-effort (lookaround hints, negated classes, ...): the running
+     * engine is asked about each draw.
      *
-     * @param array{0: int, 1: int|null}|null $bounds
-     * @param bool                            $widerAfter whether every draw refused is followed by wider draws,
-     *                                                    where nothing goes on after a refusal
-     * @param bool                            $named      whether the failure names the length asked for
+     * @param bool $wide       whether it is drawn wider: a set gives any of the printable characters it holds, a letter
+     *                         either case under "i", an alternation each of its branches as often as the others
+     * @param bool $widerAfter whether wider draws follow where every draw was refused
+     * @param bool $named      whether the failure names the length asked for
      *
-     * @throws SampleGenerationException when no sample the running engine matches was found
+     * @throws SampleGenerationException when no sample the running engine matches was found, one could not be built, or
+     *                                   the engine gave up checking the draws
      */
-    private function drawn(PreparedPattern $pattern, ?array $bounds, bool $widerAfter = false, bool $named = true): string
+    private function drawn(PreparedPattern $pattern, ?AskedLength $length, bool $wide = false, bool $widerAfter = false, bool $named = true): string
     {
-        $sought = $this->sought($pattern, $bounds);
-        if (\is_string($sought)) {
-            return $sought;
+        $this->target = $pattern->target;
+        $this->wide = $wide;
+        $this->startASample();
+        $plan = null === $length ? null : $this->plan($pattern);
+        $search = new SampleSearch($pattern, $this->check(), $length, $this->draw(...));
+
+        try {
+            $sample = $search->found();
+        } catch (SampleGenerationException $exception) {
+            if ($exception !== $this->tooLong) {
+                throw $exception;
+            }
+
+            // The sample that would pass the longest: the failure names
+            // the pattern and the lengths asked for, as those of a search do.
+            throw new SampleGenerationException(\sprintf('No sample matching %s%s was built: it would pass %d bytes.', (string) $pattern->regex, null === $length ? '' : ' and holding '.$length->inWords(), SampleCheck::MAX_SAMPLE_LENGTH), $exception);
+        } finally {
+            $this->target = null;
+            $this->length = null;
+            $this->eager = false;
+            $this->wide = false;
+            $this->tooLong = null;
+        }
+        if (null !== $sample) {
+            return $sample;
         }
 
         // Every draw was refused, before their bytes ended the search: a
@@ -1509,139 +1502,30 @@ final class SampleGenerator extends AbstractNodeVisitor
         // "\B$". The draws are made again wider, a set giving any of the
         // printable characters it holds; the samples the first draws give
         // stay what they are, and the failure is that of the first draws.
-        $refused = $sought->noneFound($named && null !== $bounds ? $this->plan($pattern) : null);
-        if (!$widerAfter || $this->wide || $sought->endedByBytes) {
+        $refused = $search->noneFound($named ? $plan : null);
+        if (!$widerAfter || !$search->mayDrawWider()) {
             throw $refused;
         }
 
-        $this->wide = true;
-
         try {
-            $sought = $this->sought($pattern, $bounds);
-
-            return \is_string($sought) ? $sought : throw $refused;
+            return $this->drawn($pattern, $length, wide: true);
         } catch (SampleGenerationException) {
             throw $refused;
-        } finally {
-            $this->wide = false;
-        }
-    }
-
-    /**
-     * One sample of the pattern the engine matches, of the length asked
-     * for, or the search that found none.
-     *
-     * Generation is best-effort (lookaround hints, negated classes, ...):
-     * each draw is verified against the real engine. The first is the
-     * sample nearly always where no length is asked; the search is what
-     * follows it where it is not.
-     *
-     * @param array{0: int, 1: int|null}|null $bounds
-     *
-     * @throws SampleGenerationException when a sample could not be built, or the engine gave up checking the draws
-     */
-    private function sought(PreparedPattern $pattern, ?array $bounds): string|SampleSearch
-    {
-        $this->target = $pattern->target;
-        $this->startASample();
-        if (null !== $bounds) {
-            $this->plan($pattern);
-        }
-
-        try {
-            if (null !== $bounds) {
-                $search = new SampleSearch($pattern, $this->check(), $bounds, $this->draw(...));
-
-                return $search->found() ?? $search;
-            }
-
-            $sample = $pattern->tree->accept($this);
-            $match = $this->check()->sample($sample, 0, null, $this->drawnAt[$sample] ?? 0);
-            if (true === $match->matched) {
-                return $sample;
-            }
-            $search = new SampleSearch($pattern, $this->check(), null, $this->draw(...));
-
-            return $search->foundPast($sample, $match) ?? $search;
-        } catch (SampleGenerationException $exception) {
-            if ($exception !== $this->tooLong || null === $pattern->regex) {
-                throw $exception;
-            }
-
-            // The sample that would pass the longest: the failure names
-            // the pattern and the lengths asked for, as those of a search do.
-            throw new SampleGenerationException(\sprintf('No sample matching %s%s was built: it would pass %d bytes.', $pattern->regex, null === $bounds ? '' : ' and holding '.AskedLength::inWords($bounds, $pattern->unicode), SampleCheck::MAX_SAMPLE_LENGTH), $exception);
-        } finally {
-            $this->target = null;
-            $this->bounds = null;
-            $this->eager = false;
-            $this->tooLong = null;
         }
     }
 
     /**
      * One draw of the pattern samples are drawn from.
      *
-     * @param array{0: int, 1: int|null}|null $bounds
-     * @param bool                            $eager  whether the first part that can takes what is to spare, not the last
+     * @param bool $eager whether the first part that can takes what is to spare, not the last
      */
-    private function draw(?array $bounds, bool $eager): Draw
+    private function draw(?AskedLength $length, bool $eager): Draw
     {
-        $this->bounds = $bounds;
+        $this->length = $length;
         $this->eager = $eager;
         $text = (string) $this->pattern?->tree->accept($this);
 
         return new Draw($text, $this->drawnAt[$text] ?? 0, $this->bare, $this->drawnAt[$this->bare ?? ''] ?? 0, $this->waysDiffer);
-    }
-
-    /**
-     * One sample drawn wider: a set gives any of the printable characters
-     * it holds, a letter either case under "i", an alternation each of its
-     * branches as often as the others. Where the engine refuses what the
-     * wider draws give, the sample is drawn as generate() draws it, and
-     * the refusal is counted.
-     *
-     * @param array{0: int, 1: int|null}|null $bounds
-     *
-     * @throws SampleGenerationException when no sample the running engine matches was found
-     */
-    private function drawnWider(PreparedPattern $pattern, ?array $bounds, int &$refused = 0): string
-    {
-        $this->wide = true;
-
-        try {
-            return $this->drawn($pattern, $bounds);
-        } catch (SampleGenerationException) {
-            $refused++;
-        } finally {
-            $this->wide = false;
-        }
-
-        return $this->drawn($pattern, $bounds);
-    }
-
-    /**
-     * One sample drawn wider and near a length, each of those left as
-     * often as the others: at it, or the next the pattern has past it, away
-     * from the length of the last sample drawn. Null where none was found,
-     * which is counted.
-     *
-     * @param array{0: int, 1: int} $lengths the fewest and most characters a sample may hold
-     */
-    private function drawnNearALength(PreparedPattern $pattern, array $lengths, string $last, int &$refused): ?string
-    {
-        $length = $this->randomInt(...$lengths);
-        $this->wide = true;
-
-        try {
-            return $this->drawn($pattern, $length < $this->textLength($last) ? [$lengths[0], $length] : [$length, $lengths[1]]);
-        } catch (SampleGenerationException) {
-            $refused++;
-
-            return null;
-        } finally {
-            $this->wide = false;
-        }
     }
 
     /**
@@ -1652,30 +1536,29 @@ final class SampleGenerator extends AbstractNodeVisitor
      * a negative lookahead writes: the word a rule forbids is what the
      * rule is tested with.
      *
-     * A list that stalls gives the near misses it holds: they are passed
+     * A list that stalls is given: the near misses it holds are passed
      * over, and the edits are of every character.
      *
-     * @param array{0: int, 1: int|null}  $bounds
-     * @param bool                        $first  whether the near miss is the first of its call
-     * @param array<array-key, true>|null $known  the near misses a list that stalls holds, as keys
+     * @param bool                 $first whether the near miss is the first of its call
+     * @param DistinctStrings|null $known the list, where it stalls
      *
      * @throws SampleGenerationException when the pattern has no sample, or no near miss was found
      */
-    private function nearMiss(PreparedPattern $pattern, array $bounds, bool $first = true, ?array $known = null): string
+    private function nearMiss(PreparedPattern $pattern, AskedLength $length, bool $first = true, ?DistinctStrings $known = null): string
     {
         $edits = $this->edits ??= NearMissEdits::of($pattern, RefusedCharacters::of($pattern, $this->engine));
-        $samples = new SamplesToEdit($pattern, $this->plan($pattern), $bounds, fn (?array $length, bool $named): string => $this->drawn($pattern, $length, named: $named));
-        $check = new EditCheck($pattern, $this->engine, $bounds, fn (string $regex, string $text, ?PcreLimits $limits): PcreMatch => $this->check()->searched($regex, $text, 0, $limits));
+        $samples = new SamplesToEdit($pattern, $this->plan($pattern), $length, fn (?AskedLength $length, bool $named): string => $this->drawn($pattern, $length, named: $named));
+        $check = new EditCheck($pattern, $this->engine, $length);
         foreach ($samples->drawn() as $sample) {
-            $nearMiss = ($first ? $edits->withForbiddenWord($sample, $bounds[0], $bounds[1], $check->matches(...)) : null)
-                ?? $edits->ofSample($sample, $bounds[0], $bounds[1], $this->randomInt(...), $check->matches(...), $known)
-                ?? $edits->withWord($sample, $bounds[0], $bounds[1], $check->matches(...), $known);
+            $nearMiss = ($first ? $edits->withForbiddenWord($sample, $length, $check->matches(...)) : null)
+                ?? $edits->ofSample($sample, $length, $this->randomInt(...), $check->matches(...), $known)
+                ?? $edits->withWord($sample, $length, $check->matches(...), $known);
             if (null !== $nearMiss) {
                 return $nearMiss;
             }
         }
 
-        throw $check->noneFound($samples->cut);
+        throw $check->noneFound($samples->wereCut());
     }
 
     private function generateGroup(GroupNode $node): string
@@ -2234,7 +2117,7 @@ final class SampleGenerator extends AbstractNodeVisitor
                     }
                     // Each draw is checked, and its text counts: the draws
                     // end with the bytes a search may hold in vain.
-                } while ($this->lookaheadDraws++ < self::MAX_LOOKAHEAD_DRAWS && !$this->check()->spent());
+                } while ($this->lookaheadDraws++ < self::MAX_LOOKAHEAD_DRAWS && !$this->check()->isSpent());
 
                 return $this->concatenate($text, ...$laidOver);
             }
@@ -2532,7 +2415,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             [$before, $skipped] = ['', 0];
         }
 
-        $match = $this->check()->ofPart($this->inContext($body, '\\A(?s:.{'.$skipped.'})', ''), $before.$text, \PREG_UNMATCHED_AS_NULL);
+        $match = $this->check()->answerOfPart($this->inContext($body, '\\A(?s:.{'.$skipped.'})', ''), $before.$text, \PREG_UNMATCHED_AS_NULL);
 
         return true === $match->matched ? $match->groups : null;
     }
@@ -2544,7 +2427,7 @@ final class SampleGenerator extends AbstractNodeVisitor
     private function holds(NodeInterface $body, string $text, string $before, string $after): bool
     {
         // Checked by the engine, as generate() checks its samples.
-        return true === $this->check()->ofPart($this->inContext($body, $before, $after), $text)->matched;
+        return true === $this->check()->answerOfPart($this->inContext($body, $before, $after), $text)->matched;
     }
 
     /**

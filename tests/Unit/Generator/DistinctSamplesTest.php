@@ -233,6 +233,25 @@ final class DistinctSamplesTest extends TestCase
         (new SampleGenerator(seed: 1))->generateDistinct('/a|b|c/', 5);
     }
 
+    /**
+     * Nothing says the most a repeat with no end holds: it is drawn as
+     * generate() draws it, to three turns past its fewest, and a length
+     * asked for is what gives the longer ones.
+     */
+    #[Test]
+    public function test_a_list_with_no_most_holds_the_lengths_generate_draws(): void
+    {
+        $generator = new SampleGenerator(seed: 2);
+        $longer = $generator->generateDistinct('/^a*$/', 40, 0, 39);
+        sort($longer);
+
+        $this->assertSame(array_map(static fn (int $length): string => str_repeat('a', $length), range(0, 39)), $longer);
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageMatches('{^Only 4 different samples matching /\^a\*\$/ were found, 40 were asked for\.$}');
+        $generator->generateDistinct('/^a*$/', 40);
+    }
+
     #[Test]
     public function test_a_single_sample_found_is_told_in_the_singular(): void
     {
@@ -553,6 +572,27 @@ final class DistinctSamplesTest extends TestCase
         yield 'a word under i' => ['pattern' => '{^required\b}i', 'count' => 5];
         yield 'a grapheme cluster' => ['pattern' => '/^\X$/u', 'count' => 5];
         yield 'an extended class' => ['pattern' => '/^(?[ [a-f] - [c] ])$/', 'count' => 5];
+    }
+
+    /**
+     * A list draws as generate() does again once its wider draws, and those
+     * near a length, were refused a few times: "[^a]" gives "b" alone there,
+     * the one character this pattern takes, and any other drawn wider.
+     */
+    #[Test]
+    public function test_a_list_whose_wider_draws_are_refused_is_completed_without_them(): void
+    {
+        $pattern = '/^(?!.*[^b])[^a]{4,9}$/';
+        $this->assertSame([0, 1, 1, 0, 0], array_map(static fn (string $subject): int|false => preg_match($pattern, $subject), ['bbb', 'bbbb', 'bbbbbbbbb', 'bbbbbbbbbb', 'bbbbc']));
+
+        $samples = (new SampleGenerator(seed: 1))->generateDistinct($pattern, 6);
+        sort($samples);
+
+        $this->assertSame(['bbbb', 'bbbbb', 'bbbbbb', 'bbbbbbb', 'bbbbbbbb', 'bbbbbbbbb'], $samples);
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageMatches('{^Only 6 different samples matching .+ were found, 7 were asked for\.$}');
+        (new SampleGenerator(seed: 1))->generateDistinct($pattern, 7);
     }
 
     /**

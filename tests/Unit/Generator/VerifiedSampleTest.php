@@ -289,6 +289,33 @@ final class VerifiedSampleTest extends TestCase
         $this->assertSame(\PREG_INTERNAL_ERROR, preg_last_error());
     }
 
+    /**
+     * A call that runs the group it stands in before any character is read
+     * has PCRE2's interpreter end the match with an error, which is no
+     * answer: eight of them end the search, and the message says so.
+     */
+    #[Test]
+    #[DataProvider('providePatternsThatCallThemselvesAtOnce')]
+    public function test_a_recursion_that_reads_nothing_first_has_no_sample(string $pattern): void
+    {
+        $this->assertFalse(@preg_match(PcreInterpreter::pattern($pattern), 'a'));
+        $this->assertSame(\PREG_INTERNAL_ERROR, preg_last_error());
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageIsOrContains('No sample matching '.$pattern.' was found: the engine gave up checking 8 of the samples (Internal error).');
+
+        (new SampleGenerator(seed: 1))->generate($pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function providePatternsThatCallThemselvesAtOnce(): iterable
+    {
+        yield 'anchored' => ['pattern' => '/^((?1)b|a)$/'];
+        yield 'after a boundary, at any start' => ['pattern' => '/\b((?1)|a)/'];
+    }
+
     #[Test]
     public function test_a_pattern_the_parser_judges_invalid_has_no_sample(): void
     {

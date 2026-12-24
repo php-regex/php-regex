@@ -169,7 +169,7 @@ final class OwedDrawsSearchTest extends TestCase
         $generator = new SampleGenerator(seed: 1);
         $prepared = (new \ReflectionMethod(SampleGenerator::class, 'prepared'))->invoke($generator, $pattern);
         $this->assertInstanceOf(PreparedPattern::class, $prepared);
-        $match = (new SampleCheck(new PcreEngine(), $prepared))->ofSample((string) $prepared->checked?->regex, $subject, 0, null);
+        $match = (new SampleCheck(new PcreEngine(), $prepared))->answerOf((string) $prepared->checked?->regex, $subject, 0, null);
 
         $this->assertSame([false === $answer[0] ? null : 1 === $answer[0], $answer[1]], [$match->matched, $match->pcreError]);
     }

@@ -48,14 +48,12 @@ final class StartsPastTheFirst
     private int $read = 0;
 
     /**
-     * @param PreparedPattern|null                $pattern the pattern samples are drawn from; null for a node visited
-     *                                                     on its own
-     * @param \Closure(string, string): PcreMatch $search  searches a string at every start, as preg_match() does
+     * @param PreparedPattern|null $pattern the pattern samples are drawn from; null for a node visited on its own
      */
     public function __construct(
         private readonly PcreEngine $engine,
         private readonly ?PreparedPattern $pattern,
-        private readonly \Closure $search,
+        private readonly WholeSearch $search,
     ) {}
 
     /**
@@ -78,10 +76,9 @@ final class StartsPastTheFirst
      * at no other start, has its starts asked in one call alone: past the
      * steps that are counted, that call runs under the caller's limits.
      *
-     * @param bool $mayEndTheSearch whether a verb met at one start may end the search or move it
-     * @param int  $drawnAt         where the match starts in the string, as it was drawn
+     * @param int $drawnAt where the match starts in the string, as it was drawn
      */
-    public function match(string $pattern, string $subject, bool $mayEndTheSearch, int $drawnAt): ?PcreMatch
+    public function match(string $pattern, string $subject, int $drawnAt): ?PcreMatch
     {
         // An empty string has no other start, and the "A" modifier tries
         // none.
@@ -94,9 +91,10 @@ final class StartsPastTheFirst
         $unicode = $this->pattern->unicode ?? false;
         $second = self::widthAt($subject, 0, $unicode);
         $asOne = str_contains($pattern, '\G');
-        // Under a newline of two characters the engine passes over the
-        // start between them.
-        $passesOver = $asOne || $mayEndTheSearch || str_contains($subject, "\r\n");
+        // A verb met at one start may end the search or move it, and under
+        // a newline of two characters the engine passes over the start
+        // between them.
+        $passesOver = $asOne || $this->search->mayEndEarly($pattern) || str_contains($subject, "\r\n");
         $allowed = intdiv(SampleCheck::MAX_SEARCHED_BYTES - $this->read, 2);
 
         $steps = self::FIRST_STEPS;
@@ -104,7 +102,7 @@ final class StartsPastTheFirst
             $limits = StepLimits::of($steps);
             $match = $this->engine->match($pattern, $subject, 0, $passesOver ? 0 : $second, $limits);
             if (null === $limits || \PREG_BACKTRACK_LIMIT_ERROR !== $match->pcreError) {
-                return SampleCheck::START_PAST_END === $match->error ? ($this->search)($pattern, $subject) : $match;
+                return WholeSearch::START_PAST_END === $match->error ? $this->search->match($pattern, $subject) : $match;
             }
 
             $read = $starts * ($most + self::BYTES_OF_A_STEP) * self::MORE_STEPS * $steps;
@@ -116,7 +114,7 @@ final class StartsPastTheFirst
         }
 
         if ($asOne) {
-            return ($this->search)($pattern, $subject);
+            return $this->search->match($pattern, $subject);
         }
 
         // A start that matches, or that the engine gives up on, is the
@@ -138,7 +136,7 @@ final class StartsPastTheFirst
                 if (null !== $limits && \PREG_BACKTRACK_LIMIT_ERROR === $match->pcreError) {
                     $left[] = $start;
                 } elseif (false !== $match->matched) {
-                    return $passesOver || [] !== $left || SampleCheck::START_PAST_END === $match->error ? ($this->search)($pattern, $subject) : $match;
+                    return $passesOver || [] !== $left || WholeSearch::START_PAST_END === $match->error ? $this->search->match($pattern, $subject) : $match;
                 }
             }
             if ([] === $left) {
@@ -151,7 +149,7 @@ final class StartsPastTheFirst
         // one matches, or the engine gives up on it, so does the search.
         foreach ([$left[0] ?? $start, $drawnAt] as $start) {
             if ($start > 0 && false !== $this->engine->match($pattern.'A', $subject, 0, $start)->matched) {
-                return ($this->search)($pattern, $subject);
+                return $this->search->match($pattern, $subject);
             }
         }
 

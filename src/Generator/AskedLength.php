@@ -17,85 +17,54 @@ use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Parser\ErrorCode;
 
 /**
- * Judges the lengths asked of a sample or of a near miss, before one is
- * drawn: what no string of the pattern can hold is refused, in words that
- * say what its matches hold.
- *
- * A length is its fewest characters, then its most, null for no most.
+ * The length asked of a sample or of a near miss, the fewest characters it
+ * holds and the most, counted as its pattern counts them: under "u" in
+ * characters, in bytes otherwise. What no string of the pattern can hold is
+ * refused before one is drawn, in words that say what its matches hold.
  *
  * @internal
  */
 final class AskedLength
 {
-    private function __construct() {}
+    /**
+     * @param int|null $most         null for no most
+     * @param bool     $inCharacters whether it counts characters, not bytes
+     */
+    private function __construct(
+        public readonly int $fewest,
+        public readonly ?int $most,
+        private readonly bool $inCharacters,
+    ) {}
 
     /**
-     * The lengths asked for, judged before the pattern is read, so in no
-     * unit. One mistake is told, the first of them. A most past the longest
-     * sample is given as that sample's length.
-     *
-     * @param string $what what the lengths are asked of: "sample", or "near miss"
+     * The length asked of a string of the pattern. A most past the longest
+     * sample is that sample's length: no sample holds more, and no length
+     * is counted past it.
+     */
+    public static function of(PreparedPattern $pattern, int $fewest, ?int $most): self
+    {
+        return new self($fewest, null === $most ? null : min($most, SampleCheck::MAX_SAMPLE_LENGTH), $pattern->unicode);
+    }
+
+    /**
+     * Refuses the lengths no pattern has a string of, before the pattern is
+     * read. One mistake is told, the first of them.
      *
      * @throws SampleGenerationException when a length is negative, the most is below the fewest, or the fewest is
      *                                   past the longest sample drawn
-     *
-     * @return array{0: int, 1: int|null}
      */
-    public static function of(string $regex, int $minLength, ?int $maxLength, string $what): array
+    public static function refuseWrong(string $regex, int $fewest, ?int $most, StringKind $kind): void
     {
         $mistake = match (true) {
-            $minLength < 0 => \sprintf('The fewest a %s of %s holds cannot be negative: %d was asked for.', $what, $regex, $minLength),
-            null !== $maxLength && $maxLength < 0 => \sprintf('The most a %s of %s holds cannot be negative: %d was asked for.', $what, $regex, $maxLength),
-            null !== $maxLength && $maxLength < $minLength => \sprintf('The most a %s of %s holds cannot be below the fewest: %d to %d was asked for.', $what, $regex, $minLength, $maxLength),
-            $minLength > SampleCheck::MAX_SAMPLE_LENGTH => \sprintf('The fewest a %s of %s holds cannot pass %d, the bytes of the longest sample drawn: %d was asked for.', $what, $regex, SampleCheck::MAX_SAMPLE_LENGTH, $minLength),
+            $fewest < 0 => \sprintf('The fewest a %s of %s holds cannot be negative: %d was asked for.', $kind->value, $regex, $fewest),
+            null !== $most && $most < 0 => \sprintf('The most a %s of %s holds cannot be negative: %d was asked for.', $kind->value, $regex, $most),
+            null !== $most && $most < $fewest => \sprintf('The most a %s of %s holds cannot be below the fewest: %d to %d was asked for.', $kind->value, $regex, $fewest, $most),
+            $fewest > SampleCheck::MAX_SAMPLE_LENGTH => \sprintf('The fewest a %s of %s holds cannot pass %d, the bytes of the longest sample drawn: %d was asked for.', $kind->value, $regex, SampleCheck::MAX_SAMPLE_LENGTH, $fewest),
             default => null,
         };
         if (null !== $mistake) {
             throw new SampleGenerationException($mistake, null, ErrorCode::GenerateInvalidLength);
         }
-
-        // A most past the longest sample is that sample's length: no sample
-        // holds more, and no length is counted past it.
-        return [$minLength, null === $maxLength ? null : min($maxLength, SampleCheck::MAX_SAMPLE_LENGTH)];
-    }
-
-    /**
-     * How long a text is, as a pattern counts it.
-     */
-    public static function heldBy(string $text, bool $characters): int
-    {
-        return $characters ? mb_strlen($text, 'UTF-8') : \strlen($text);
-    }
-
-    /**
-     * Whether a text holds the length asked for.
-     *
-     * @param array{0: int, 1: int|null} $length
-     */
-    public static function isHeldBy(string $text, array $length, bool $characters): bool
-    {
-        $held = self::heldBy($text, $characters);
-
-        return $held >= $length[0] && (null === $length[1] || $held <= $length[1]);
-    }
-
-    /**
-     * A length in words, in the unit the pattern counts in.
-     *
-     * @param array{0: int, 1: int|null} $length
-     */
-    public static function inWords(array $length, bool $characters): string
-    {
-        $unit = $characters ? 'character' : 'byte';
-        $units = static fn (int $count): string => 1 === $count ? $unit : $unit.'s';
-
-        if (null === $length[1]) {
-            return \sprintf('%d %s or more', $length[0], $units($length[0]));
-        }
-
-        return $length[0] === $length[1]
-            ? \sprintf('%d %s', $length[0], $units($length[0]))
-            : \sprintf('%d to %d %s', $length[0], $length[1], $units($length[1]));
     }
 
     /**
@@ -109,32 +78,68 @@ final class AskedLength
     {
         return \sprintf(
             'its matches hold %s%s',
-            self::inWords($plan->range($pattern->tree->pattern), $pattern->unicode),
+            (new self(...$plan->range($pattern->tree->pattern), inCharacters: $pattern->unicode))->inWords(),
             $pattern->readsAround() ? ', and a sample also holds the text its assertions read around a match' : '',
         );
     }
 
     /**
-     * The fewest and the most characters each sample of a list may hold, of
-     * the length asked for where one is, the list no more in all than the
-     * longest sample: null where they are the same, or where nothing says
-     * the most.
-     *
-     * @param array{0: int, 1: int|null}|null $length
-     *
-     * @return array{0: int, 1: int}|null
+     * Whether no length is asked for, but any.
      */
-    public static function ofEach(int $count, PreparedPattern $pattern, LengthPlan $plan, ?array $length): ?array
+    public function isAny(): bool
     {
-        [$fewest, $most] = $plan->range($pattern->tree->pattern);
-        if (null === $most && null === ($length[1] ?? null)) {
-            return null;
+        return 0 === $this->fewest && null === $this->most;
+    }
+
+    /**
+     * As many characters more, the fewest and the most, or fewer.
+     */
+    public function shifted(int $by): self
+    {
+        return new self(max(0, $this->fewest + $by), null === $this->most ? null : max(0, $this->most + $by), $this->inCharacters);
+    }
+
+    /**
+     * The length of the strings one edit away: a character fewer, or more.
+     */
+    public function oneEditAway(): self
+    {
+        return new self(max(0, $this->fewest - 1), null === $this->most ? null : $this->most + 1, $this->inCharacters);
+    }
+
+    /**
+     * How long a text is.
+     */
+    public function heldBy(string $text): int
+    {
+        return $this->inCharacters ? mb_strlen($text, 'UTF-8') : \strlen($text);
+    }
+
+    public function isHeldBy(string $text): bool
+    {
+        return $this->allows($this->heldBy($text));
+    }
+
+    /**
+     * Whether so many characters are the length asked for.
+     */
+    public function allows(int $held): bool
+    {
+        return $held >= $this->fewest && (null === $this->most || $held <= $this->most);
+    }
+
+    public function inWords(): string
+    {
+        $unit = $this->inCharacters ? 'character' : 'byte';
+        $units = static fn (int $count): string => 1 === $count ? $unit : $unit.'s';
+
+        if (null === $this->most) {
+            return \sprintf('%d %s or more', $this->fewest, $units($this->fewest));
         }
 
-        $fewest = max($fewest, $length[0] ?? 0);
-        $most = min($most ?? \PHP_INT_MAX, $length[1] ?? \PHP_INT_MAX, intdiv(SampleCheck::MAX_SAMPLE_LENGTH, $count));
-
-        return $fewest < $most ? [$fewest, $most] : null;
+        return $this->fewest === $this->most
+            ? \sprintf('%d %s', $this->fewest, $units($this->fewest))
+            : \sprintf('%d to %d %s', $this->fewest, $this->most, $units($this->most));
     }
 
     /**
@@ -144,22 +149,19 @@ final class AskedLength
      * character of its samples takes several bytes. A near miss is an
      * edit of a sample, which may hold one character fewer.
      *
-     * @param array{0: int, 1: int|null} $length
-     * @param string                     $what   what the length is asked of: "sample", or "near miss"
-     *
      * @throws SampleGenerationException when the fewest characters asked for take more bytes than the longest
      *                                   sample holds
      */
-    public static function refuseFewestTheLongestCannotHold(PreparedPattern $pattern, array $length, string $what): void
+    public function refuseFewestTheLongestCannotHold(PreparedPattern $pattern, StringKind $kind): void
     {
         $width = $pattern->fewestBytesOfACharacter();
         if (1 === $width) {
             return;
         }
 
-        $characters = 'sample' === $what ? $length[0] : $length[0] - 1;
+        $characters = StringKind::Sample === $kind ? $this->fewest : $this->fewest - 1;
         if ($characters > intdiv(SampleCheck::MAX_SAMPLE_LENGTH, $width)) {
-            throw new SampleGenerationException(\sprintf('The fewest a %s of %s holds cannot pass the %d bytes of the longest sample drawn: %d characters were asked for, %d bytes or more.', $what, (string) $pattern->regex, SampleCheck::MAX_SAMPLE_LENGTH, $length[0], $characters * $width), null, ErrorCode::GenerateInvalidLength);
+            throw new SampleGenerationException(\sprintf('The fewest a %s of %s holds cannot pass the %d bytes of the longest sample drawn: %d characters were asked for, %d bytes or more.', $kind->value, (string) $pattern->regex, SampleCheck::MAX_SAMPLE_LENGTH, $this->fewest, $characters * $width), null, ErrorCode::GenerateInvalidLength);
         }
     }
 
@@ -169,17 +171,15 @@ final class AskedLength
      * the most where the pattern reads no text around its match, and a
      * subject it matches holds no more than the match.
      *
-     * @param array{0: int, 1: int|null} $length
-     *
      * @throws SampleGenerationException when no match of the pattern has the length
      */
-    public static function refuseWhereNoMatchHasIt(PreparedPattern $pattern, LengthPlan $plan, array $length): void
+    public function refuseWhereNoMatchHasIt(PreparedPattern $pattern, LengthPlan $plan): void
     {
-        $range = $plan->range($pattern->tree->pattern);
-        $below = null !== $length[1] && $length[1] < $range[0];
-        $above = null !== $range[1] && $length[0] > $range[1] && !$pattern->readsAround();
+        [$fewest, $most] = $plan->range($pattern->tree->pattern);
+        $below = null !== $this->most && $this->most < $fewest;
+        $above = null !== $most && $this->fewest > $most && !$pattern->readsAround();
         if ($below || $above) {
-            throw new SampleGenerationException(\sprintf('No sample of %s holding %s can be drawn: %s.', (string) $pattern->regex, self::inWords($length, $pattern->unicode), self::ofMatches($pattern, $plan)));
+            throw new SampleGenerationException(\sprintf('No sample of %s holding %s can be drawn: %s.', (string) $pattern->regex, $this->inWords(), self::ofMatches($pattern, $plan)));
         }
     }
 }

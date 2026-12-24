@@ -665,7 +665,9 @@ final class TestCaseGenerator extends AbstractNodeVisitor
             return [];
         }
 
-        $edits = NearMissEdits::of(new PreparedPattern($checked->tree));
+        $pattern = new PreparedPattern($checked->tree);
+        $edits = NearMissEdits::of($pattern);
+        $anyLength = AskedLength::of($pattern, 0, null);
         $twister = new MersenneTwister(1);
         // A case the heuristics built is no near miss to add: it is read
         // as a match, and the next edit is tried.
@@ -675,7 +677,7 @@ final class TestCaseGenerator extends AbstractNodeVisitor
                 continue;
             }
 
-            $nearMiss = $edits->ofSample($case, 0, null, $twister->between(...), $matches);
+            $nearMiss = $edits->ofSample($case, $anyLength, $twister->between(...), $matches);
             if (null !== $nearMiss) {
                 return [$nearMiss];
             }

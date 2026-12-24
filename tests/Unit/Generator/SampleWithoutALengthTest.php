@@ -325,7 +325,7 @@ final class SampleWithoutALengthTest extends TestCase
         $this->assertSame(1, preg_match($pattern, $subject));
         $this->assertFalse(@preg_match($pattern, $subject, $groups));
 
-        $match = (new SampleCheck(new PcreEngine(), null))->ofSample($pattern, $subject, 1);
+        $match = (new SampleCheck(new PcreEngine(), null))->answerOf($pattern, $subject, 1);
 
         $this->assertTrue($match->matched, (string) $match->error);
     }
@@ -348,7 +348,7 @@ final class SampleWithoutALengthTest extends TestCase
         $prepared = (new \ReflectionMethod(SampleGenerator::class, 'prepared'))->invoke($generator, $pattern);
         $this->assertInstanceOf(PreparedPattern::class, $prepared);
         $this->assertNotNull($prepared->checked);
-        $match = (new SampleCheck(new PcreEngine(), $prepared))->ofSample($prepared->checked->regex, $subject, 1);
+        $match = (new SampleCheck(new PcreEngine(), $prepared))->answerOf($prepared->checked->regex, $subject, 1);
 
         $this->assertTrue($match->matched, (string) $match->error);
     }
@@ -496,7 +496,7 @@ final class SampleWithoutALengthTest extends TestCase
         $check = new SampleCheck(new PcreEngine(), null);
         $answers = [];
         foreach ([1, 2] as $string) {
-            $match = $check->ofSample($pattern, $subject, 0);
+            $match = $check->answerOf($pattern, $subject, 0);
             $answers[$string] = [$match->matched, $match->pcreError];
         }
 

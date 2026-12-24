@@ -49,13 +49,6 @@ final class EditCheck
      */
     private const MAX_EDITED_BYTES = 67108864;
 
-    /**
-     * Marks an edit past SampleCheck::MAX_SEARCHED_BYTES: the search
-     * stopped there, not the engine, so no limit of the engine is named
-     * for it.
-     */
-    private const PAST_THE_SEARCHED_BYTES = 'past the searched bytes';
-
     private int $tried = 0;
 
     private int $triedBytes = 0;
@@ -91,18 +84,18 @@ final class EditCheck
      */
     private readonly string $holding;
 
+    private readonly WholeSearch $search;
+
     /**
-     * @param array{0: int, 1: int|null}                           $length the length asked of the near miss
-     * @param \Closure(string, string, PcreLimits|null): PcreMatch $search searches a string at every start, as
-     *                                                                     preg_match() does
+     * @param AskedLength $length the length asked of the near miss
      */
     public function __construct(
         private readonly PreparedPattern $pattern,
         private readonly PcreEngine $engine,
-        private readonly array $length,
-        private readonly \Closure $search,
+        private readonly AskedLength $length,
     ) {
-        $this->holding = [0, null] === $length ? '' : ' holding '.AskedLength::inWords($length, $pattern->unicode);
+        $this->holding = $length->isAny() ? '' : ' holding '.$length->inWords();
+        $this->search = new WholeSearch($engine, $pattern);
     }
 
     /**
@@ -117,52 +110,41 @@ final class EditCheck
         if ($this->triedBytes >= self::MAX_EDITED_BYTES) {
             throw $this->noneFound(true);
         }
+        $this->tried++;
+        $this->triedBytes += \strlen($text);
 
         $checked = $this->pattern->checked;
         $match = $this->answered((string) $checked?->regex, $text);
-        if (false === $match->matched && null !== $checked?->asWritten) {
+        if (false === $match?->matched && null !== $checked?->asWritten) {
             // A string the running engine matches as written is no
             // near miss, whatever the target makes of it.
             $match = $this->answered($checked->asWritten, $text);
         }
-
-        $this->tried++;
-        $this->triedBytes += \strlen($text);
-        foreach (false === $match->matched ? $checked->underTheJit ?? [] : [] as $underTheJit) {
-            $reads = $underTheJit->reads($text);
-            if ($reads > SampleCheck::MAX_SEARCHED_BYTES - $this->searchedBytes) {
-                $match = new PcreMatch(null, [], self::PAST_THE_SEARCHED_BYTES);
-
-                break;
-            }
-            $this->searchedBytes += $reads;
-            $read = $underTheJit->on($text);
-            if (null === $read) {
-                continue;
-            }
-            $match = null === $read->pattern ? new PcreMatch(true) : $this->answered($read->pattern, $text, $read);
-            if (true === $match->matched) {
+        foreach (false === $match?->matched ? $checked->underTheJit ?? [] : [] as $underTheJit) {
+            $match = $this->answeredByTheJit($underTheJit, $text);
+            if (true === $match?->matched) {
                 $this->matchedByTheJit++;
 
                 return null;
             }
-            if (null === $match->matched) {
+            if (false !== $match?->matched) {
                 break;
             }
         }
-        if (null === $match->matched) {
-            if (self::PAST_THE_SEARCHED_BYTES === $match->error) {
-                $this->unsearched++;
-            } else {
-                $this->engineError = (string) $match->error;
-                $this->gaveUp++;
-            }
-            if ($this->gaveUp + $this->unsearched >= self::MAX_GIVE_UPS) {
-                throw new SampleGenerationException(\sprintf('No near miss of %s was found: %s.', (string) $this->pattern->regex, $this->unanswered()), null, ErrorCode::GenerateNoNearMiss);
-            }
+
+        if (null === $match) {
+            $this->unsearched++;
+        } elseif (null === $match->matched) {
+            $this->engineError = (string) $match->error;
+            $this->gaveUp++;
+        } else {
+            return $match->matched;
+        }
+        if ($this->gaveUp + $this->unsearched >= self::MAX_GIVE_UPS) {
+            throw new SampleGenerationException(\sprintf('No near miss of %s was found: %s.', (string) $this->pattern->regex, $this->unanswered()), null, ErrorCode::GenerateNoNearMiss);
         }
 
-        return $match->matched;
+        return null;
     }
 
     /**
@@ -191,10 +173,10 @@ final class EditCheck
      * engine does not count the characters a step reads, as each of
      * "a{1000}": the bytes the other starts may read, as many as the
      * string holds or the most a match reads, are counted for one near
-     * miss, and an edit past SampleCheck::MAX_SEARCHED_BYTES of them is
-     * given up on. Where no length is asked, the other starts are searched,
-     * as a string past the draws a sample is owed, under a share of
-     * SampleCheck::MAX_STEPS each.
+     * miss, and those of an edit past SampleCheck::MAX_SEARCHED_BYTES of
+     * them are not searched, which null tells. Where no length is asked,
+     * the other starts are searched, as a string past the draws a sample is
+     * owed, under a share of SampleCheck::MAX_STEPS each.
      *
      * A pattern the "A" modifier, "^" or "\A" anchors, in a group or not,
      * has no other start; one that may read "\G", or holds a verb that
@@ -204,14 +186,14 @@ final class EditCheck
      * @param SkipsUnderTheJit|null $underTheJit what holds the pattern checked, where it is the one the near miss is
      *                                           of as the JIT reads it; null for the pattern itself
      */
-    private function answered(string $checked, string $text, ?SkipsUnderTheJit $underTheJit = null): PcreMatch
+    private function answered(string $checked, string $text, ?SkipsUnderTheJit $underTheJit = null): ?PcreMatch
     {
         // No share, where the caller's backtrack limit is lower, leaves the
         // caller's limits: they do not bound the bytes a step reads, which
         // are counted all the same.
-        $share = [0, null] === $this->length ? StepLimits::within(SampleCheck::MAX_STEPS, $text) : null;
+        $share = $this->length->isAny() ? StepLimits::within(SampleCheck::MAX_STEPS, $text) : null;
         $first = $this->engine->match($checked.'A', $text);
-        if (null === $first->matched && SampleCheck::START_PAST_END === $first->error) {
+        if (null === $first->matched && WholeSearch::START_PAST_END === $first->error) {
             // The match stands, its start moved past its end by "\K".
             return new PcreMatch(true);
         }
@@ -225,23 +207,53 @@ final class EditCheck
             // No skip was met that moves the JIT past the first start.
             return $first;
         }
-
-        $reads = $everyStart ? \strlen($text) * \strlen($text) : StartsPastTheFirst::mayRead($this->pattern, $text);
-        if ($reads > SampleCheck::MAX_SEARCHED_BYTES - $this->searchedBytes) {
-            return new PcreMatch(null, [], self::PAST_THE_SEARCHED_BYTES);
+        if (!$this->mayRead($everyStart ? \strlen($text) * \strlen($text) : StartsPastTheFirst::mayRead($this->pattern, $text))) {
+            return null;
         }
-        $this->searchedBytes += $reads;
 
         // A start refused at once costs two steps: "^" under "m" at each
         // start of a million bytes is no search the engine gives up on.
         $limits = null === $share ? null : new PcreLimits(max(2, $share->backtrackLimit), $share->recursionLimit);
         if (str_contains($checked, '\G') || str_contains($checked, '(*COMMIT') || str_contains($checked, '(*SKIP')) {
-            return ($this->search)($checked, $text, $limits);
+            return $this->search->match($checked, $text, 0, $limits);
         }
 
         $rest = $this->engine->match($checked, $text, 0, StartsPastTheFirst::widthAt($text, 0, $this->pattern->unicode), $limits);
 
-        return null === $rest->matched && SampleCheck::START_PAST_END === $rest->error ? new PcreMatch(true) : $rest;
+        return null === $rest->matched && WholeSearch::START_PAST_END === $rest->error ? new PcreMatch(true) : $rest;
+    }
+
+    /**
+     * What the JIT answers for a string the interpreter refuses, or may:
+     * that one is asked for the pattern as the JIT reads it. Null where it
+     * would read too much.
+     */
+    private function answeredByTheJit(PatternUnderTheJit $underTheJit, string $text): ?PcreMatch
+    {
+        if (!$this->mayRead($underTheJit->reads($text))) {
+            return null;
+        }
+        $read = $underTheJit->on($text);
+        if (null === $read) {
+            // It reads the string as the interpreter does.
+            return new PcreMatch(false);
+        }
+
+        return null === $read->pattern ? new PcreMatch(true) : $this->answered($read->pattern, $text, $read);
+    }
+
+    /**
+     * Whether as many bytes may still be read for the near miss, and counts
+     * them where they may.
+     */
+    private function mayRead(int $bytes): bool
+    {
+        if ($bytes > SampleCheck::MAX_SEARCHED_BYTES - $this->searchedBytes) {
+            return false;
+        }
+        $this->searchedBytes += $bytes;
+
+        return true;
     }
 
     /**
