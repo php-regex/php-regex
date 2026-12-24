@@ -115,6 +115,19 @@ final class AutoPossession
     private static ?\WeakMap $whereACallRunsARepeat = null;
 
     /**
+     * Whether PCRE2 may make a repeat of the pattern possessive that gives
+     * back as it is written, for any reason read here: a group it may skip
+     * after it, the byte 0xFF, "\S" or a newline sequence beside it.
+     */
+    public static function runsARepeatOtherwise(RegexNode $regex, PcreTarget $target): bool
+    {
+        return null !== self::repeatBeforeSkippableGroup($regex->pattern)
+            || null !== self::repeatMadePossessiveBesideLastByte($regex, $target)
+            || null !== self::repeatMadePossessiveBesideNonSpace($regex, $target)
+            || null !== NewlineSequencePossession::repeat($regex);
+    }
+
+    /**
      * The first atomic group or possessive repeat of a group that may match
      * nothing and that a character repeated some number of times precedes,
      * or null. Every possessive repeat of a group from zero counts, "*+"
