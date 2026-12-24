@@ -57,6 +57,12 @@ final class AmbiguityFinder
     private const MAX_CONTINUATION_SETS = 64;
 
     /**
+     * The sets of items looked at for what to write before a literal PCRE2
+     * requires, so that the attempt still fails.
+     */
+    private const MAX_SETS_BEFORE_A_LITERAL = 128;
+
+    /**
      * The most witnesses of pumps through a lookaround the engine is asked
      * to pay the cost of, in one search: about 3 ms each where it pays
      * none.
@@ -3784,7 +3790,9 @@ final class AmbiguityFinder
      * still rejects: the classes before the literal, and the literal. Where
      * every way through the literal to the end succeeds, the suffix
      * followed by the literal and a character that rejects: the classes
-     * before the literal, and the literal with that character.
+     * before the literal, and the literal with that character. Where none
+     * of these rejects, the shortest input that does before the literal
+     * (rejectingBefore()).
      *
      * A literal the prefix and the pump already hold needs no repeating.
      *
@@ -3832,12 +3840,57 @@ final class AmbiguityFinder
                 if (!$automaton->acceptsAtEnd($current)) {
                     $found[] = [$candidate, [...$literal, ...$this->representativesOf($then)]];
 
-                    break;
+                    continue 2;
                 }
+            }
+
+            $before = $this->rejectingBefore($items, $classes);
+            if (null !== $before) {
+                $found[] = [$before, $literal];
             }
         }
 
         return $found;
+    }
+
+    /**
+     * The shortest input, as classes, after which the literal, read next,
+     * leaves no item that succeeds, the end of the subject included: a line
+     * break after a character, before the "}" of "/{x\s+(.*?)}/". Null when
+     * there is none, or none among the first sets met.
+     *
+     * @param array<int, true> $items
+     * @param list<int>        $literal classes
+     *
+     * @return list<int>|null
+     */
+    private function rejectingBefore(array $items, array $literal): ?array
+    {
+        $automaton = $this->automaton;
+        $queue = [[$items, []]];
+        $seen = [self::key($items) => true];
+        for ($head = 0; $head < \count($queue) && $head < self::MAX_SETS_BEFORE_A_LITERAL; $head++) {
+            [$current, $word] = $queue[$head];
+            $after = $current;
+            foreach ($literal as $class) {
+                $after = null === $after ? null : $automaton->stepSet($after, $class);
+            }
+
+            if (null !== $after && !$automaton->acceptsAtEnd($after)) {
+                return $word;
+            }
+
+            for ($class = 0; $class < $automaton->classCount(); $class++) {
+                $next = $automaton->stepSet($current, $class);
+                $key = null === $next ? null : self::key($next);
+                if (null !== $key && !isset($seen[$key])) {
+                    $seen[$key] = true;
+                    $queue[] = [$next, [...$word, $class]];
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -1182,3 +1182,11 @@ CHANGELOG
    `"0" . ":000" x n . "!"`. `/^(?:0*[0-9]?[0-9]\.){1,3}x/` was proven
    exponential and is left to the heuristics: each copy ends at a dot, and
    the engine takes 78 steps on 16 or 64 `000.` and `!x`.
+ * A witness holds the character PCRE2 looks for first wherever a short
+   attack can hold it, and so costs what it says: the shortest input on
+   which the attempt still fails with that character after it is looked for,
+   where one character alone was tried, and the character a match starts with
+   no longer counts for the one it needs later. `/\{\s*(.*?)\s*\}/` was
+   published on `"{" . " " x n`, which PCRE2 rejects at once, and is on
+   `"{" . " " x n . "!\n!}"`; `~/\*\s*(.*?)\s*\*/~` on `"/*" . " " x n`, for
+   the `/` of its end.
