@@ -145,6 +145,24 @@ final class RedosTriedBeforeTheEndTest extends TestCase
         yield 'two runs before an assertion' => ['pattern' => '/(?:a(?:a*a*\Bb)?)+/', 'degree' => 3, 'isLowerBound' => false];
         yield 'one loop of two letters' => ['pattern' => '/(?:ab(?:(?:ab)*c)?)+/', 'degree' => 2, 'isLowerBound' => true];
         yield 'two loops of two letters' => ['pattern' => '/(?:ab(?:(?:ab)*(?:ab)*c)?)+/', 'degree' => 3, 'isLowerBound' => true];
+        yield 'one loop of 32 characters' => ['pattern' => '/(?:'.self::word(32).'(?:(?:'.self::word(32).')*!)?)+/', 'degree' => 2, 'isLowerBound' => true];
+    }
+
+    /**
+     * The places the loop around and the one inside read a character at are
+     * paired, 64 of each at most: past that, nothing is proven.
+     */
+    #[Test]
+    public function test_a_loop_of_many_characters_is_left_to_the_heuristics(): void
+    {
+        $word = self::word(33);
+        $pattern = '/(?:'.$word.'(?:(?:'.$word.')*!)?)+/';
+        $counted = PcreAttemptSteps::counted($pattern);
+        $short = PcreAttemptSteps::steps($counted, str_repeat($word, 20));
+        $long = PcreAttemptSteps::steps($counted, str_repeat($word, 40));
+        $this->assertGreaterThan(3.2, $long / $short, \sprintf('Oracle: %d -> %d steps.', $short, $long));
+
+        $this->assertSame(RedosProof::Heuristic, (new RedosAnalyzer())->analyze($pattern)->proof);
     }
 
     /**
@@ -228,5 +246,13 @@ final class RedosTriedBeforeTheEndTest extends TestCase
         yield 'two quotes of two kinds' => ['pattern' => '/^.*\'.*"/'];
         yield 'a second separator that holds the first' => ['pattern' => '/^.*a.*ab/'];
         yield 'an end after the second quote' => ['pattern' => '/^.*\'.*\'x/'];
+    }
+
+    /**
+     * As many characters, each once.
+     */
+    private static function word(int $length): string
+    {
+        return substr(implode('', [...range('a', 'z'), ...range(0, 9)]), 0, $length);
     }
 }

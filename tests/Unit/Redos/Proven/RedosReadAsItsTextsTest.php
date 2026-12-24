@@ -70,6 +70,7 @@ final class RedosReadAsItsTextsTest extends TestCase
         yield 'a group that may read nothing' => ['pattern' => '/^(?:(a)|b)c*c*\1$/', 'degree' => 2];
         yield 'a reference repeated' => ['pattern' => '/^(a|b)\1*\1*$/', 'degree' => 2];
         yield 'a reference in a lookahead' => ['pattern' => '/^(["\'])(?!\1)x*x*$/', 'degree' => 2];
+        yield 'three groups, what follows read 32 times' => ['pattern' => '/^([a-d])([a-d])([ab])\1\2\3!*!*$/', 'degree' => 2];
     }
 
     #[Test]
@@ -117,6 +118,7 @@ final class RedosReadAsItsTextsTest extends TestCase
     {
         yield 'a run' => ['pattern' => '/^(a+)-\1b*b*$/'];
         yield 'a letter' => ['pattern' => '/^([a-z])-\1b*b*$/'];
+        yield 'three groups, what follows read 48 times' => ['pattern' => '/^([a-d])([a-d])([a-c])\1\2\3!*!*$/'];
         yield 'a reference before its group' => ['pattern' => '/^(?:\2b*b*|(a)(c))+$/'];
         yield 'a group of an earlier round' => ['pattern' => '/^(?:(a)?b*b*\1)+$/'];
         yield 'a group in either case' => ['pattern' => '/^((?i)a)-\1b*b*$/'];
