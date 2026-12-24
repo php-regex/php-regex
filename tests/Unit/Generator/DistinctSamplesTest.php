@@ -61,6 +61,83 @@ final class DistinctSamplesTest extends TestCase
     }
 
     /**
+     * Strings that differ by their length alone are all found: optional
+     * items drawn each on its own give lengths near the middle, and where a
+     * length is asked, the nearest to a bound of it. Oracle: the engine
+     * matches a run of "a" of each length named, and those are as many as
+     * asked for.
+     *
+     * @param list<int> $lengths
+     */
+    #[Test]
+    #[DataProvider('providePatternsWhoseMatchesDifferByTheirLength')]
+    public function test_the_matches_of_every_length_are_found(string $pattern, array $lengths, int $min = 0, ?int $max = null): void
+    {
+        foreach ($lengths as $length) {
+            $this->assertSame(1, preg_match($pattern, str_repeat('a', $length)));
+        }
+
+        for ($seed = 1; $seed <= 5; $seed++) {
+            $samples = (new SampleGenerator(seed: $seed))->generateDistinct($pattern, \count($lengths), $min, $max);
+
+            $found = array_map(strlen(...), $samples);
+            sort($found);
+            $this->assertSame($lengths, $found, \sprintf('Seed %d.', $seed));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, lengths: list<int>, min?: int, max?: int}>
+     */
+    public static function providePatternsWhoseMatchesDifferByTheirLength(): iterable
+    {
+        yield 'a hundred optional items' => ['pattern' => '/^'.str_repeat('a?', 100).'$/', 'lengths' => range(0, 100)];
+        yield 'at a fewest near the most they hold' => ['pattern' => '/^'.str_repeat('a?', 250).'$/', 'lengths' => range(247, 250), 'min' => 247];
+        yield 'at a most far below' => ['pattern' => '/^'.str_repeat('a?', 250).'$/', 'lengths' => range(0, 5), 'min' => 0, 'max' => 5];
+        yield 'items of three characters' => ['pattern' => '/^'.str_repeat('(?:aaa)?', 30).'$/', 'lengths' => range(0, 90, 3)];
+    }
+
+    /**
+     * A short sample of a long pattern costs what reading the pattern does,
+     * and a draw that brings nothing new counts for that: the search ends
+     * after few of them, however many samples were asked for. Oracle: the
+     * six runs of "a" of that most are the samples there are.
+     */
+    #[Test]
+    public function test_the_draws_of_a_long_pattern_end_the_search_sooner(): void
+    {
+        $pattern = '/^'.str_repeat('a?', 2400).'$/';
+        for ($length = 0; $length <= 5; $length++) {
+            $this->assertSame(1, preg_match($pattern, str_repeat('a', $length)));
+        }
+
+        try {
+            (new SampleGenerator(seed: 1))->generateDistinct($pattern, 5000, 0, 5);
+            $this->fail('That many samples were drawn.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame(\sprintf('Only 6 different samples matching %s were found, 5000 were asked for: the last 110 draws, each of a pattern of 4804 bytes, brought nothing new.', $pattern), $exception->getMessage());
+        }
+    }
+
+    /**
+     * What a long pattern has is still found whole: the search goes on for
+     * eight times the draws its samples took.
+     */
+    #[Test]
+    public function test_every_branch_of_a_long_pattern_is_found(): void
+    {
+        $words = array_map(static fn (int $word): string => 'word'.$word, range(1000, 1299));
+        $pattern = '/^(?:'.implode('|', $words).')$/';
+
+        for ($seed = 1; $seed <= 3; $seed++) {
+            $samples = (new SampleGenerator(seed: $seed))->generateDistinct($pattern, 300);
+
+            sort($samples);
+            $this->assertSame($words, $samples, \sprintf('Seed %d.', $seed));
+        }
+    }
+
+    /**
      * The first is the sample generate() draws for the seed, and the
      * others go on from it: the same seed draws the same list.
      */

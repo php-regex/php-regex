@@ -284,6 +284,16 @@ CHANGELOG
    is asked: `a?` written 2,499 times took over ten times as long as it does,
    what the items after each one hold being added up again for each. A seed
    gives the samples it gave.
+ * A list of distinct samples that stalls once more after it draws wider
+   draws near a length, one time in two, each length the pattern allows as
+   often as the others: `a?` written a hundred times has 101 samples, of which
+   34 were found, and asked for at most five characters it gave one, the same
+   at each draw. All are found. A list that was found keeps its samples, unless
+   sixteen draws in a row had brought it nothing new. Where fewer were found
+   than asked for, a draw counts for the bytes of the pattern where its sample
+   holds fewer: `a?` written 2,499 times, asked for 5,000 samples of at most
+   five characters, is refused after 105 draws in a row that bring nothing new,
+   where it took 8,192.
  * Where the target is another PCRE2 release than the one that runs, and the
    two read the pattern otherwise, no string is given, and the message says
    so: the running engine, which checks the strings, tells nothing of that

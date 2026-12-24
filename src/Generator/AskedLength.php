@@ -115,6 +115,24 @@ final class AskedLength
     }
 
     /**
+     * The fewest and the most characters a sample may hold, of the length
+     * asked for where one is: null where they are the same, or where
+     * nothing says the most.
+     *
+     * @param array{0: int, 1: int|null}|null $length
+     *
+     * @return array{0: int, 1: int}|null
+     */
+    public static function left(PreparedPattern $pattern, LengthPlan $plan, ?array $length): ?array
+    {
+        [$fewest, $most] = $plan->range($pattern->tree->pattern);
+        $fewest = max($fewest, $length[0] ?? 0);
+        $most = min($most ?? \PHP_INT_MAX, $length[1] ?? \PHP_INT_MAX);
+
+        return $fewest < $most && $most < \PHP_INT_MAX ? [$fewest, min($most, SampleCheck::MAX_SAMPLE_LENGTH)] : null;
+    }
+
+    /**
      * A fewest the longest sample cannot hold is refused before a sample
      * is drawn, as a fewest past the bytes of that sample is: under "u" a
      * length counts characters, and the pattern may tell that each

@@ -524,7 +524,9 @@ final class SampleGenerator extends AbstractNodeVisitor
      * A list that stalls draws wider: once eight draws in a row bring
      * nothing new, or fewer that held 65,536 bytes, a class gives any of
      * the printable characters it holds, a letter either case under "i",
-     * and an alternation each of its branches as often as the others.
+     * and an alternation each of its branches as often as the others. Once
+     * it stalls again, one draw in two is made near a length, each of those
+     * the pattern allows as often as the others.
      *
      * Where fewer were found than asked for, the exception says how many
      * were found, not how many the pattern has: the search ends once
@@ -533,8 +535,9 @@ final class SampleGenerator extends AbstractNodeVisitor
      * the draws in a row that brought nothing new held 524,288 bytes, or
      * as many as the samples found hold where those hold more, eight
      * times as many once a draw had something to choose, and the
-     * message then counts those draws and their bytes. A list that asks
-     * for every long sample a pattern has may still end short of the
+     * message then counts those draws and their bytes. A draw counts for
+     * the bytes of the pattern where its sample holds fewer. A list that
+     * asks for every long sample a pattern has may still end short of the
      * last, at a rare seed.
      * No clock is read: a seed gives the same answer on every machine.
      *
@@ -565,11 +568,26 @@ final class SampleGenerator extends AbstractNodeVisitor
         // would end it before a wider draw was made.
         $stalled = $this->wider;
         $refused = 0;
+        // One that stalls again draws near a length in turn with the
+        // others: parts drawn each on its own give the same few lengths.
+        $lengths = null;
+        $refusedLengths = 0;
+        $last = null;
         $this->choices = 0;
-        $samples->draw(function () use ($pattern, $bounds, $samples, &$stalled, &$refused): string {
+        $samples->draw(function () use ($pattern, $bounds, $samples, &$stalled, &$refused, &$lengths, &$refusedLengths, &$last): string {
             $stalled = $stalled || $samples->idle >= DistinctStrings::DRAWS_BEFORE_WIDER || $samples->idleBytes >= DistinctStrings::BYTES_BEFORE_WIDER;
+            if ($samples->idle >= 2 * DistinctStrings::DRAWS_BEFORE_WIDER || $samples->idleBytes >= 2 * DistinctStrings::BYTES_BEFORE_WIDER) {
+                $lengths ??= AskedLength::left($pattern, $this->plan($pattern), $bounds);
+            }
+            if (null !== $lengths && null !== $last && $refusedLengths < self::MAX_REFUSED_WIDER_DRAWS) {
+                $near = $this->drawnNearALength($pattern, $lengths, $last, $refusedLengths);
+                $last = null;
+                if (null !== $near) {
+                    return $near;
+                }
+            }
 
-            return $stalled && $refused < self::MAX_REFUSED_WIDER_DRAWS ? $this->drawnWider($pattern, $bounds, $refused) : $this->drawn($pattern, $bounds, true);
+            return $last = $stalled && $refused < self::MAX_REFUSED_WIDER_DRAWS ? $this->drawnWider($pattern, $bounds, $refused) : $this->drawn($pattern, $bounds, true);
         }, fn (): bool => $this->choices > 0);
 
         return $samples->all();
@@ -1658,6 +1676,30 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         return $this->drawn($pattern, $bounds);
+    }
+
+    /**
+     * One sample drawn wider and near a length, each of those left as
+     * often as the others: at it, or the next the pattern has past it, away
+     * from the length of the last sample drawn. Null where none was found,
+     * which is counted.
+     *
+     * @param array{0: int, 1: int} $lengths the fewest and most characters a sample may hold
+     */
+    private function drawnNearALength(PreparedPattern $pattern, array $lengths, string $last, int &$refused): ?string
+    {
+        $length = $this->randomInt(...$lengths);
+        $this->wide = true;
+
+        try {
+            return $this->drawn($pattern, $length < $this->textLength($last) ? [$lengths[0], $length] : [$length, $lengths[1]]);
+        } catch (SampleGenerationException) {
+            $refused++;
+
+            return null;
+        } finally {
+            $this->wide = false;
+        }
     }
 
     /**

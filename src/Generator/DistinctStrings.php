@@ -23,7 +23,8 @@ use PHPRegex\Parser\ErrorCode;
  * counted so that no count overflows. Long strings end it sooner: once the
  * draws in a row that brought nothing new held the bytes a search may hold
  * in vain, or as many as the strings found hold, or a number of times as
- * many where a draw had something to choose, which is then told.
+ * many where a draw had something to choose, which is then told. A string
+ * shorter than the pattern counts for the bytes of the pattern.
  *
  * @internal
  */
@@ -105,34 +106,42 @@ final class DistinctStrings
      */
     public function draw(\Closure $draw, ?\Closure $chose = null): void
     {
+        // A draw reads the pattern, and counts for the bytes of it where
+        // the string it gives holds fewer.
+        $patternBytes = \strlen($this->regex);
         $foundBytes = 0;
-        // The bytes the draws in a row that bring nothing new may hold:
-        // as many as the strings found do, where those hold more, so
-        // that the last of a list are met after many met before, and a
+        $idleBytes = 0;
+        // The bytes the draws in a row that bring nothing new may count
+        // for: as many as the strings found do, where those count for more,
+        // so that the last of a list are met after many met before, and a
         // search for nothing new costs no more than what was found did;
         // that many times over once a draw had something to choose.
         $allowed = SampleCheck::MAX_IDLE_BYTES;
-        for ($draws = 0; \count($this->found) < $this->count && $this->idle < self::MAX_IDLE_DRAWS && $this->idleBytes < $allowed && intdiv($draws, self::DRAWS_FOR_EACH) < $this->count; $draws++) {
+        for ($draws = 0; \count($this->found) < $this->count && $this->idle < self::MAX_IDLE_DRAWS && $idleBytes < $allowed && intdiv($draws, self::DRAWS_FOR_EACH) < $this->count; $draws++) {
             $drawn = $draw();
             if (null === $drawn) {
                 break;
             }
 
+            $bytes = max($patternBytes, \strlen($drawn));
             if (isset($this->found[$drawn])) {
                 $this->idle++;
                 $this->idleBytes += \strlen($drawn);
+                $idleBytes += $bytes;
             } else {
                 $this->found[$drawn] = true;
                 $this->idle = 0;
                 $this->idleBytes = 0;
-                $foundBytes += \strlen($drawn);
+                $idleBytes = 0;
+                $foundBytes += $bytes;
             }
 
             $allowed = max(SampleCheck::MAX_IDLE_BYTES, (null !== $chose && $chose() ? self::IDLE_BYTES_FOR_A_BYTE_FOUND : 1) * $foundBytes);
         }
 
         $this->ended = match (true) {
-            $this->idleBytes < $allowed => '',
+            $idleBytes < $allowed => '',
+            $this->idleBytes < $idleBytes => \sprintf(': the last %d draws, each of a pattern of %d bytes, brought nothing new', $this->idle, $patternBytes),
             1 === $this->idle => \sprintf(': the last draw, %d bytes, brought nothing new', $this->idleBytes),
             default => \sprintf(': the last %d draws, %d bytes in all, brought nothing new', $this->idle, $this->idleBytes),
         };
