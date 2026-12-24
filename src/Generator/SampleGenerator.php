@@ -58,6 +58,7 @@ use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Parser\Syntax\VersionCondition;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
@@ -2295,18 +2296,6 @@ final class SampleGenerator extends AbstractNodeVisitor
     }
 
     /**
-     * Whether "(?(VERSION...)" holds on a PCRE2 release.
-     */
-    private static function versionConditionHolds(VersionConditionNode $condition, int $major, int $minor): bool
-    {
-        [$wantedMajor, $wantedMinor] = explode('.', $condition->version.'.0');
-        $tens = 1 === \strlen($wantedMinor) && [$major, $minor] < [10, 47] ? 10 : 1;
-        $running = [$major, $minor] <=> [(int) $wantedMajor, (int) $wantedMinor * $tens];
-
-        return '=' === $condition->operator ? 0 === $running : $running >= 0;
-    }
-
-    /**
      * The text of a call or an assertion: a "(*ACCEPT)" in it ends it, and
      * no more. Laid out as a sequence, a lookahead in it gives its text.
      *
@@ -2678,13 +2667,9 @@ final class SampleGenerator extends AbstractNodeVisitor
             return true;
         }
 
-        // Samples are checked by the running engine: its version decides. From
-        // PCRE2 10.47 the minor is read as a number, "10.5" below "10.49";
-        // before, one digit counts tens, "10.5" is "10.50".
+        // Samples are checked by the running engine: its version decides.
         if ($condition instanceof VersionConditionNode) {
-            [$major, $minor] = array_map(intval(...), explode('.', explode(' ', \PCRE_VERSION)[0].'.0'));
-
-            return self::versionConditionHolds($condition, $major, $minor);
+            return true === VersionCondition::holdsOn($condition->operator, $condition->version, PcreTarget::runtime());
         }
 
         // "(?(R)" holds inside any call, "(?(R2)" and "(?(R&name)" inside a

@@ -37,8 +37,10 @@ use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
-use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\NodeVisitorInterface;
+use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Parser\Syntax\VersionCondition;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -319,8 +321,7 @@ final class SampleGeneratorEdgeCasesTest extends TestCase
     {
         // pcre2test: before 10.47 a one-digit minor counts tens ("10.5" is
         // 10.50, "10.4" is 10.40); from 10.47 it is read whole.
-        $holds = static fn (string $operator, string $version, int $major, int $minor): bool => true === (new \ReflectionMethod(SampleGenerator::class, 'versionConditionHolds'))
-            ->invoke(null, new VersionConditionNode($operator, $version, 0, 0), $major, $minor);
+        $holds = static fn (string $operator, string $version, int $major, int $minor): bool => true === VersionCondition::holdsOn($operator, $version, new PcreTarget(\PHP_VERSION_ID, $major.'.'.$minor));
 
         $this->assertFalse($holds('>=', '10.5', 10, 42));
         $this->assertFalse($holds('>=', '10.5', 10, 46));
@@ -331,6 +332,11 @@ final class SampleGeneratorEdgeCasesTest extends TestCase
         $this->assertFalse($holds('=', '10.4', 10, 47));
         $this->assertTrue($holds('>=', '9.99', 10, 40));
         $this->assertFalse($holds('>=', '11', 10, 49));
+
+        // A sample follows the branch the running engine takes.
+        $pattern = '/^(?(VERSION>=10.5)yes|no)$/';
+        $this->assertSame(1, preg_match($pattern, (new SampleGenerator())->generate($pattern)));
+        $this->assertSame(preg_match($pattern, 'yes') ? 'yes' : 'no', RegexParser::create()->parse($pattern)->accept(new SampleGenerator()));
     }
 
     #[Test]
