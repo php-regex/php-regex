@@ -440,10 +440,11 @@ final class RedosReproducedWitnessTest extends TestCase
     /**
      * Two frames for each of 5,000 letters go past the recursion limit a
      * replay sets, a tenth of PHP's, before they reach its backtrack limit:
-     * PHP fails on either.
+     * the replay says so, and confirms nothing. Under a limit that lets the
+     * backtracks be counted, it confirms.
      */
     #[Test]
-    public function test_a_replay_from_the_least_length_counts_the_recursion_limit(): void
+    public function test_a_replay_the_recursion_limit_stops_confirms_nothing(): void
     {
         $pattern = '/^(?:a|[^b])+b/';
         $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), str_repeat('a', 4_999)), 'Oracle: it stops at once on a byte less.');
@@ -452,15 +453,42 @@ final class RedosReproducedWitnessTest extends TestCase
 
         $analysis = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
 
-        $this->assertTrue($analysis->replayed);
+        $this->assertFalse($analysis->replayed);
+        $this->assertSame(RedosSeverity::Critical, $analysis->severity);
         $sample = $analysis->confirmation?->samples[0];
         $this->assertSame([5_000, \PREG_RECURSION_LIMIT_ERROR], [$sample?->inputLength, $sample?->pregErrorCode]);
-        $this->assertSame(['Attack: "aa" x n, n >= 2500', 'Replayed on PCRE2 '.$analysis->pcreVersion.': preg_match fails from length 5000 (recursion_limit 10000, JIT off).'], RedosVerdict::evidence($analysis));
+        $this->assertSame(['Attack: "aa" x n, n >= 2500', 'Not reproduced on PCRE2 '.$analysis->pcreVersion.': the replay stops at its recursion_limit 10000 first, at length 5000.'], RedosVerdict::evidence($analysis));
 
-        // A text the replay finds past the cap says so too.
-        [$confirmation, $reproduced] = (new WitnessReplayer())->replay($pattern, [new RedosWitness('', 'aaa', '', false)], new ConfirmationOptions(), false);
+        $deeper = new ConfirmationOptions(recursionLimit: 100_000);
+        $analysis = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low, $deeper));
+        $this->assertTrue($analysis->replayed);
+        $this->assertSame(['Attack: "aa" x n, n >= 2500', 'Replayed on PCRE2 '.$analysis->pcreVersion.': preg_match fails from length 5000 (backtrack_limit 100000, JIT off).'], RedosVerdict::evidence($analysis));
+
+        // A text the replay finds past the cap says from which n it costs.
+        [$confirmation, $reproduced] = (new WitnessReplayer())->replay($pattern, [new RedosWitness('', 'aaa', '', false)], $deeper, false);
         $this->assertTrue($confirmation->confirmed);
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $confirmation->samples[0]->pregErrorCode);
         $this->assertSame(1_667, $reproduced?->minRepetitions);
+    }
+
+    /**
+     * A linear loop goes as deep as an exponential one: the recursion limit
+     * stops both, and tells nothing of the cost.
+     */
+    #[Test]
+    public function test_the_recursion_limit_alone_does_not_confirm_a_linear_loop(): void
+    {
+        $pattern = '/^(?:a|b)+c/';
+        foreach ([5_000, 20_000] as $length) {
+            $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), str_repeat('a', $length)), 'Oracle: PHP answers under its default limits.');
+        }
+
+        [$confirmation, $reproduced] = (new WitnessReplayer())->replay($pattern, [new RedosWitness('', 'a', '', false)], new ConfirmationOptions(), false);
+
+        $this->assertFalse($confirmation->confirmed);
+        $this->assertNull($reproduced);
+        $this->assertNull($confirmation->evidence);
+        $this->assertSame([5_000, \PREG_RECURSION_LIMIT_ERROR], [$confirmation->samples[0]->inputLength, $confirmation->samples[0]->pregErrorCode]);
     }
 
     /**

@@ -41,8 +41,12 @@ CHANGELOG
    that number, and 0 for any other witness.
  * `bin/regex redos` builds the input of such a pattern from that number on,
    where it held 1,000 `-` and cost nothing.
- * A replay that reaches the recursion limit counts: `/^(?:a|[^b])+b/`,
-   which PHP gives up on at 5,000 `a`, was `Not reproduced`.
+ * A replay its recursion limit stops says so: `/^(?:a|[^b])+b/`, which PHP
+   gives up on at 5,000 `a`, was `Not reproduced (PCRE's optimisations defuse
+   it)`. It confirms nothing, since a linear loop goes as deep, and
+   `ConfirmationOptions::$recursionLimit` lets it go further.
+ * A long row of groups read again, `(a)(a)...\g{1}\g{2}...`, is analysed in
+   the time and the memory of the same row without references.
  * The witness of `/"(?:[^"]|""|\\.)*"/s` holds the second `"` PCRE2 looks
    for, in a doubled quote: `"""` then `\\\` repeated, which PHP gives up on.
    It was `"` then the same, which PCRE2 rejects at once.

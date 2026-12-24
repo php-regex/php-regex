@@ -82,8 +82,10 @@ final class WitnessReplayer
         $limits = new PcreLimits($options->backtrackLimit, $options->recursionLimit);
         $work = 0;
         $first = null;
-        // A recursion limit one pump reaches says nothing of the attack.
-        $isDeep = true;
+        // A run the recursion limit stops tells nothing of the cost: a
+        // linear loop goes as deep. It is what the replay says of itself
+        // when no candidate reaches the backtrack limit.
+        $stopped = null;
 
         foreach ($candidates as $candidate) {
             $last = null;
@@ -98,9 +100,12 @@ final class WitnessReplayer
                 if (null === $sample) {
                     return [self::unavailable($options), null];
                 }
-                $isDeep = $isDeep && (1 < $repetitions || \PREG_RECURSION_LIMIT_ERROR !== $sample->pregErrorCode);
-                if (self::fails($sample, $isDeep)) {
+                if (\PREG_BACKTRACK_LIMIT_ERROR === $sample->pregErrorCode) {
                     return [$this->confirmation(true, [$sample], $options, $withoutMatches), $candidate];
+                }
+
+                if (\PREG_RECURSION_LIMIT_ERROR === $sample->pregErrorCode) {
+                    $stopped ??= $this->confirmation(false, [$sample], $options, $withoutMatches);
                 }
 
                 $last = $sample;
@@ -124,15 +129,19 @@ final class WitnessReplayer
             if (null === $sample) {
                 return [self::unavailable($options), null];
             }
-            if (self::fails($sample, $isDeep)) {
+            if (\PREG_BACKTRACK_LIMIT_ERROR === $sample->pregErrorCode) {
                 return [
                     $this->confirmation(true, [$sample], $options, $withoutMatches),
                     new RedosWitness($candidate->prefix, $candidate->pump, $candidate->suffix, $candidate->unicode, $candidate->call, $repetitions),
                 ];
             }
+
+            if (\PREG_RECURSION_LIMIT_ERROR === $sample->pregErrorCode) {
+                $stopped ??= $this->confirmation(false, [$sample], $options, $withoutMatches);
+            }
         }
 
-        return [$first ?? $this->confirmation(false, [], $options, $withoutMatches), null];
+        return [$stopped ?? $first ?? $this->confirmation(false, [], $options, $withoutMatches), null];
     }
 
     /**
@@ -156,15 +165,6 @@ final class WitnessReplayer
     public static function unavailable(ConfirmationOptions $options): Confirmation
     {
         return new Confirmation(false, [], null, null, null, 0, $options->timeoutMs, false, Confirmation::LIMITS_UNAVAILABLE);
-    }
-
-    /**
-     * Whether PHP gave up on the input: at the backtrack limit, or at the
-     * recursion limit where fewer pumps do not reach it.
-     */
-    private static function fails(ConfirmationSample $sample, bool $isDeep): bool
-    {
-        return \PREG_BACKTRACK_LIMIT_ERROR === $sample->pregErrorCode || ($isDeep && \PREG_RECURSION_LIMIT_ERROR === $sample->pregErrorCode);
     }
 
     /**
@@ -201,7 +201,7 @@ final class WitnessReplayer
             1,
             $options->timeoutMs,
             false,
-            $reproduced ? (\PREG_RECURSION_LIMIT_ERROR === $samples[0]->pregErrorCode ? 'recursion_limit' : 'backtrack_limit') : null,
+            $reproduced ? 'backtrack_limit' : null,
             $withoutMatches ? self::WITHOUT_MATCHES : null,
             null,
         );

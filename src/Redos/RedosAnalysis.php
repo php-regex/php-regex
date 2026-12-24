@@ -65,7 +65,7 @@ final class RedosAnalysis implements \JsonSerializable
      * @param array<Finding>       $findings
      * @param array<Hotspot>       $hotspots
      * @param int|null             $degree               the degree of a polynomial verdict, 2 or more; null otherwise
-     * @param bool|null            $replayed             whether the witness made the running engine fail; null when no replay was attempted
+     * @param bool|null            $replayed             whether the witness made the running engine exhaust its backtrack limit; null when no replay was attempted
      * @param list<string>         $abstractions         what the model analysed differently from the pattern as written
      * @param string|null          $pcreVersion          the PCRE2 release that ran the analysis; the running one when null
      * @param int|null             $upperBoundDegree     the degree d of a proven bound n^d on the steps of one attempt; null when no polynomial bound is proven
