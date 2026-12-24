@@ -32,6 +32,7 @@ Features
 - The `i`, `s` and `u` flags, character classes and ranges, dot, `^`/`$`, alternation, groups and quantifiers — and POSIX classes, Unicode properties (`\p{...}`), Perl extended classes (`(?[ ... ])`) and `\C`
 - Every character set is asked from the PCRE2 that runs in your PHP, so verdicts follow the engine (bytes without `/u`, code points minus the surrogate block with it)
 - Lookarounds, `(?=...)`, `(?!...)`, `(?<=...)` and `(?<!...)`, read as the regular languages they keep: a password rule `^(?=.*\d)(?=.*[a-z]).{8,}$` compares like any pattern
+- `matchEquivalent()` proves that two patterns write the same `$matches`, or gives the shortest subject that tells them apart; it runs lookarounds, `\b`, atomic groups and possessive quantifiers
 - Backreferences, recursion and other non-regular constructs throw a `ComplexityException` instead of a wrong answer, and a pattern PCRE2 refuses to compile throws its validation error
 - NFA, DFA and transition budgets bound the work on pathological patterns
 - A pluggable DFA cache (`DfaCacheInterface`) reuses compiled automata across questions

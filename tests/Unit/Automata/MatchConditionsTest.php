@@ -620,7 +620,7 @@ final class MatchConditionsTest extends TestCase
                     continue;
                 }
 
-                $this->assertTrue(MatchRunOracle::differ($run, $left, $right, $named) || MatchRunOracle::differ($run, $left, $right, 'a'.$named), \sprintf('%s and %s run alike on %s in the %s run.', $left, $right, json_encode($named), $run->name));
+                $this->assertTrue(self::toldApart($run, $left, $right, $named), \sprintf('%s and %s run alike on %s in the %s run.', $left, $right, json_encode($named), $run->name));
                 if (null !== $witness) {
                     $this->assertLessThanOrEqual(\strlen($witness), \strlen($named));
                 }
@@ -718,7 +718,7 @@ final class MatchConditionsTest extends TestCase
         }
 
         $this->assertFalse($gaveUp, 'Oracle: past the limit the engine gives no answer.');
-        $this->assertSame('The running engine does not confirm the first subject the match solver tells these patterns apart on, so the solver gives no answer.', $refusal?->getMessage());
+        $this->assertSame('The running engine does not confirm that these patterns differ on "ab", the first subject the match solver tells them apart on, so the solver gives no answer.', $refusal?->getMessage());
     }
 
     private static function solverFor(string $pcre): LanguageSolver
@@ -734,6 +734,17 @@ final class MatchConditionsTest extends TestCase
         preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE);
 
         return $matches;
+    }
+
+    /**
+     * Whether the run tells the patterns apart on the subject. One past the
+     * start of the subject may be named what follows its start alone, which
+     * any character may stand before.
+     */
+    private static function toldApart(MatchRun $run, string $left, string $right, string $subject): bool
+    {
+        return MatchRunOracle::differ($run, $left, $right, $subject)
+            || (!$run->atSubjectStart() && MatchRunOracle::differ($run, $left, $right, 'a'.$subject));
     }
 
     /**
@@ -756,8 +767,7 @@ final class MatchConditionsTest extends TestCase
                 $result = $solver->matchEquivalentIn($run, $one, $other);
                 $this->assertSame(null === $witness, $result->isEquivalent, \sprintf('%s and %s in the %s run: the engine says %s, the solver %s.', $one, $other, $run->name, json_encode($witness), json_encode($result->counterExample)));
                 if (null !== $result->counterExample) {
-                    $subject = MatchRun::Search === $run ? $result->counterExample : 'a'.$result->counterExample;
-                    $this->assertTrue(MatchRunOracle::differ($run, $one, $other, $result->counterExample) || MatchRunOracle::differ($run, $one, $other, $subject), \sprintf('%s and %s run alike on %s in the %s run.', $one, $other, json_encode($result->counterExample), $run->name));
+                    $this->assertTrue(self::toldApart($run, $one, $other, $result->counterExample), \sprintf('%s and %s run alike on %s in the %s run.', $one, $other, json_encode($result->counterExample), $run->name));
                     $this->assertLessThanOrEqual(\strlen((string) $witness), \strlen($result->counterExample));
                 }
             }

@@ -89,6 +89,7 @@ use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\NodeWalker;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Bytes;
@@ -96,12 +97,16 @@ use PHPRegex\Parser\TraversalAction;
 
 /**
  * Answers questions about the languages regexes match: whether two overlap,
- * whether one is contained in another, whether they match the same strings.
+ * whether one is contained in another, whether they match the same strings;
+ * and whether two write the same $matches (see matchEquivalent()).
  *
- * Each pattern is compiled to a DFA, so only the regular subset is supported.
- * A plain lookaround is read; backreferences, recursion, a lookaround nested
- * in another, an anchor or a boundary inside one, (*napla:...) and the like
- * throw a ComplexityException instead of an answer that would be wrong.
+ * For the languages each pattern is compiled to a DFA, so only the regular
+ * subset is supported: a plain lookaround is read, and backreferences,
+ * recursion, a lookaround nested in another, an anchor or a boundary inside
+ * one, (*napla:...) and the like are refused. For the $matches a priority
+ * NFA is run, which reads these last four, atomic groups and possessive
+ * quantifiers as well. What is not read throws a ComplexityException instead
+ * of an answer that would be wrong.
  *
  * A pattern is judged before it is read, at the target of the solver's
  * parser: one PCRE2 refuses to compile matches nothing an answer could
@@ -138,7 +143,7 @@ final class LanguageSolver
      * running engine, the one judged, was asked and gave up, or did not find
      * the difference.
      */
-    private const UNCONFIRMED_MESSAGE = 'The running engine does not confirm the first subject the match solver tells these patterns apart on, so the solver gives no answer.';
+    private const UNCONFIRMED_MESSAGE = 'The running engine does not confirm that these patterns differ on "%s", the first subject the match solver tells them apart on, so the solver gives no answer.';
 
     /**
      * Why the match solver reads no pattern that holds a possessive
@@ -290,7 +295,7 @@ final class LanguageSolver
     {
         $result = $this->matchEquivalentIn(MatchRun::Search, $left, $right, $options);
         if (null !== $result->counterExample && $result->target->isRunningEngine() && !self::engineTellsApart($left, $right, $result->counterExample)) {
-            throw new ComplexityException(self::UNCONFIRMED_MESSAGE, 0, $left);
+            throw new ComplexityException(\sprintf(self::UNCONFIRMED_MESSAGE, DisplayEscaper::escapeText($result->counterExample)), 0, $left);
         }
 
         return $result;
@@ -354,12 +359,11 @@ final class LanguageSolver
 
     /**
      * The runs that prove two patterns write the same results in every
-     * preg_*() call, the search from offset 0 first, or null when no run
-     * does: a pattern that reports a
-     * match start of its own ("\K"), that holds a possessive quantifier
-     * inside a group a call runs, or whose calls run a part that repeats
-     * something some number of times, beside another spelling: of such
-     * patterns PCRE2's JIT misses matches the interpreter finds (see
+     * preg_*() call, the search from offset 0 first. Null when no set of
+     * runs does: "\K" moves where a match starts, and of a pattern that holds
+     * a possessive quantifier inside a group a call runs, or whose calls run
+     * a part that repeats something some number of times, beside another
+     * spelling, PCRE2's JIT misses matches its interpreter finds (see
      * matchEquivalent()).
      *
      * A search from an offset reads the subject from there as one from 0
@@ -372,10 +376,9 @@ final class LanguageSolver
      * needs the search past the start.
      *
      * Two patterns that read alike (see readAlike()) run alike in every
-     * call: no run is needed. Nor is one for two patterns that hold a
-     * lookbehind when the match solver builds one automaton for both, each
-     * possessive quantifier that gives nothing back read as the greedy one:
-     * "/(?<=x)a+b/" and "/(?<=x)a++b/".
+     * call: the list is empty. So it is for two that read the text before
+     * the search and are built as one automaton, "/(?<=x)a+b/" and
+     * "/(?<=x)a++b/".
      *
      * @internal the check of a rewrite and the judge of a mutant ask it for each call a pattern may go to
      *

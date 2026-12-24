@@ -25,14 +25,14 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The match solver reads a lookaround without running it: two patterns that
- * hold one are compared as built, and a possessive quantifier beside one is
- * checked against what may follow it. Where it gave back, a lookahead reads
- * the character it gave back, a negative lookahead or a lookbehind may hold
- * where it did not after the last iteration, the end of a lookbehind is
- * followed by nothing the solver knows, and the end of a non-atomic
- * lookahead by what follows it from where it stands, whatever its body
- * matched.
+ * A possessive quantifier beside a lookaround is built as the greedy one
+ * where it gives nothing back, and as an atomic group elsewhere. Where the
+ * greedy one gives back, a lookahead reads the character given back, and a
+ * negative lookahead or a lookbehind may hold where it did not after the
+ * last iteration. What follows the end of a lookbehind is not known: a
+ * possessive quantifier there is refused. What follows the end of a
+ * non-atomic lookahead is read from where the lookahead stands, whatever its
+ * body matched.
  */
 final class PossessiveBesideLookaroundTest extends TestCase
 {

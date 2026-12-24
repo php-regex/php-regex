@@ -133,6 +133,8 @@ final class PackageManifestTest extends TestCase
             // it takes, read with the character sets the optimizer reads
             // what follows a repetition with.
             'Parser\Analysis\ByteCharSet', 'Parser\Analysis\CharSetAnalyzer',
+            // The subject a refusal quotes, its control characters spelled.
+            'Parser\Printer\DisplayEscaper',
         ],
         // The CLI, the PHPStan rule and the Psalm plugin name the directory
         // where the class sets PCRE2 answered are kept between runs. The

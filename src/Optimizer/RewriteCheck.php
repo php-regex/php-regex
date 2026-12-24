@@ -41,7 +41,8 @@ final class RewriteCheck
     private const MATCH_CHECK_STATES = 1_000;
 
     /**
-     * The threads the match check may step in all: a configuration of a
+     * The work of the match check in all: the threads it steps and the
+     * states the bodies of the lookarounds go through. A configuration of a
      * list of hundreds of words holds a thread per word, so a few hundred
      * configurations there cost seconds.
      */
