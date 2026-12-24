@@ -112,12 +112,12 @@ final class SeededOutputsTest extends TestCase
     }
 
     /**
-     * @return array<string, array<string, string|list<string>>> what each call gives, by its kind and what it asks
+     * @return array<string, array<array-key, string|list<string>>> what each call gives, by its kind and what it asks
      */
     private static function given(string $pattern): array
     {
         $parser = RegexParser::create();
-        $given = ['sample' => [], 'wider' => [], 'tree' => []];
+        $given = ['sample' => [], 'wider' => [], 'tree' => [], 'length' => [], 'list' => [], 'near miss' => []];
         foreach ([1, 2, 3, 4, 5, 6] as $seed) {
             $generator = new SampleGenerator($parser, seed: $seed);
             $given['sample']['seed '.$seed] = self::answer(static fn (): string => $generator->generate($pattern));

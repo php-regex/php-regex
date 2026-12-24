@@ -101,18 +101,17 @@ final class SamplesOfAList
      */
     private function nearALength(string $last): ?string
     {
-        $this->lengths ??= $this->lengthsOfAll();
-        if (null === $this->lengths?->most) {
+        $lengths = $this->lengths ??= $this->lengthsOfAll();
+        if (null === $lengths?->most) {
             return null;
         }
 
-        [$fewest, $most] = [$this->lengths->fewest, $this->lengths->most];
-        $length = ($this->between)($fewest, $most);
+        $length = ($this->between)($lengths->fewest, $lengths->most);
 
         try {
-            return ($this->draw)($length < $this->lengths->heldBy($last)
-                ? AskedLength::of($this->pattern, $fewest, $length)
-                : AskedLength::of($this->pattern, $length, $most), true);
+            return ($this->draw)($length < $lengths->heldBy($last)
+                ? AskedLength::of($this->pattern, $lengths->fewest, $length)
+                : AskedLength::of($this->pattern, $length, $lengths->most), true);
         } catch (SampleGenerationException) {
             $this->failedNearALength++;
 
@@ -133,8 +132,9 @@ final class SamplesOfAList
             return null;
         }
 
+        $mosts[] = intdiv(SampleCheck::MAX_SAMPLE_LENGTH, $this->count);
         $fewest = max($fewest, $this->length->fewest ?? 0);
-        $most = min(intdiv(SampleCheck::MAX_SAMPLE_LENGTH, $this->count), ...$mosts);
+        $most = min($mosts);
 
         return $fewest < $most ? AskedLength::of($this->pattern, $fewest, $most) : null;
     }

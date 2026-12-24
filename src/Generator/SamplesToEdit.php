@@ -149,6 +149,9 @@ final class SamplesToEdit
         return $this->cut = $this->cut || $this->held >= SampleCheck::MAX_IDLE_BYTES;
     }
 
+    /**
+     * @throws SampleGenerationException when no sample of the length was found
+     */
     private function sample(?AskedLength $length, bool $named = true): string
     {
         $sample = ($this->draw)($length, $named);
