@@ -99,12 +99,20 @@ final class LookaheadCommitments
      */
     private readonly \SplObjectStorage $properties;
 
+    /**
+     * What startsAfterEach() says of each sequence read.
+     *
+     * @var \SplObjectStorage<SequenceNode, array<int, array{CharSet|null, bool}>>
+     */
+    private readonly \SplObjectStorage $following;
+
     private readonly HirTranslator $translator;
 
     private function __construct(private readonly RegexNode $regex, private readonly InertCommitments $inert)
     {
         $this->flags = $regex->flags;
         $this->properties = new \SplObjectStorage();
+        $this->following = new \SplObjectStorage();
         $this->translator = new HirTranslator();
     }
 
@@ -248,12 +256,17 @@ final class LookaheadCommitments
         }
 
         if ($node instanceof SequenceNode) {
+            $settled = \count($node->children);
+            while ($settled > 0 && self::alwaysMatches($node->children[$settled - 1])) {
+                $settled--;
+            }
+
             $children = [];
             foreach ($node->children as $index => $child) {
                 $follow = $this->followOf($node, $index, null);
                 $written = match (true) {
                     $this->matchesOneWay($child, $follow) => $this->withoutCommitments($child, $follow),
-                    self::alwaysMatch(\array_slice($node->children, $index + 1)) => $this->firstWay($child),
+                    $index + 1 >= $settled => $this->firstWay($child),
                     default => null,
                 };
                 if (null === $written) {
@@ -481,16 +494,30 @@ final class LookaheadCommitments
      */
     private function followOf(SequenceNode $node, int $index, ?CharSet $follow): ?CharSet
     {
-        $starts = CharSet::empty();
-        for ($next = $index + 1, $count = \count($node->children); $next < $count; $next++) {
-            $properties = $this->propertiesOf($node->children[$next]);
-            $starts = self::union($starts, $properties->first);
-            if (null === $starts || false === $properties->nullable) {
-                return $starts;
-            }
+        [$starts, $mayEnd] = ($this->following[$node] ??= $this->startsAfterEach($node))[$index];
+
+        return $mayEnd ? self::union($starts, $follow) : $starts;
+    }
+
+    /**
+     * For each child of a sequence, the characters those after it may start
+     * with, and whether they may all match nothing.
+     *
+     * @return array<int, array{CharSet|null, bool}>
+     */
+    private function startsAfterEach(SequenceNode $node): array
+    {
+        $after = [CharSet::empty(), true];
+        $following = [];
+        for ($index = \count($node->children) - 1; $index >= 0; $index--) {
+            $following[$index] = $after;
+            $properties = $this->propertiesOf($node->children[$index]);
+            $after = false === $properties->nullable
+                ? [$properties->first, false]
+                : [self::union($properties->first, $after[0]), $after[1]];
         }
 
-        return self::union($starts, $follow);
+        return $following;
     }
 
     /**
@@ -532,27 +559,18 @@ final class LookaheadCommitments
     }
 
     /**
-     * Whether the nodes match wherever they stand, as repeats that may be
-     * left out do.
-     *
-     * @param list<NodeInterface> $nodes
+     * Whether the node matches wherever it stands, as a repeat that may be
+     * left out does.
      */
-    private static function alwaysMatch(array $nodes): bool
+    private static function alwaysMatches(NodeInterface $node): bool
     {
-        foreach ($nodes as $node) {
-            $matches = match (true) {
-                $node instanceof QuantifierNode => 0 === $node->bounds?->min || self::alwaysMatch([$node->node]),
-                $node instanceof SequenceNode => self::alwaysMatch($node->children),
-                $node instanceof AlternationNode => [] !== array_filter($node->alternatives, static fn (NodeInterface $alternative): bool => self::alwaysMatch([$alternative])),
-                $node instanceof GroupNode => !self::isAssertion($node) && self::alwaysMatch([$node->child]),
-                default => $node instanceof CommentNode,
-            };
-            if (!$matches) {
-                return false;
-            }
-        }
-
-        return true;
+        return match (true) {
+            $node instanceof QuantifierNode => 0 === $node->bounds?->min || self::alwaysMatches($node->node),
+            $node instanceof SequenceNode => \count($node->children) === \count(array_filter($node->children, self::alwaysMatches(...))),
+            $node instanceof AlternationNode => [] !== array_filter($node->alternatives, self::alwaysMatches(...)),
+            $node instanceof GroupNode => !self::isAssertion($node) && self::alwaysMatches($node->child),
+            default => $node instanceof CommentNode,
+        };
     }
 
     /**

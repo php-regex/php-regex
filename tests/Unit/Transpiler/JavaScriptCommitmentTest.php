@@ -13,10 +13,13 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Transpiler;
 
+use PHPRegex\Parser\Analysis\InertCommitments;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Exception\TranspileException;
+use PHPRegex\Transpiler\Target\LookaheadCommitments;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -33,6 +36,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class JavaScriptCommitmentTest extends TestCase
 {
+    use LinearTimeAssertions;
     use PcreGates;
     use PhpUnitForwardCompat;
 
@@ -280,6 +284,20 @@ final class JavaScriptCommitmentTest extends TestCase
      * Each turn of nested repeats copies its item: past a size, the copies
      * are refused rather than doubled again.
      */
+    /**
+     * Any item of the run may be left out, so what may follow one is read
+     * to the end of the run.
+     */
+    #[Test]
+    public function test_reads_a_run_of_items_that_may_be_left_out_once(): void
+    {
+        $regex = Regex::create(['cache' => null]);
+        $this->assertLinearTime(static function (int $size) use ($regex): void {
+            $ast = $regex->parse('/(?>'.str_repeat('a?b*', $size).')c/');
+            LookaheadCommitments::rewrite($ast, InertCommitments::of($ast));
+        }, 600, 'a?b*');
+    }
+
     #[Test]
     public function test_refuses_a_nest_whose_copies_grow_without_end(): void
     {
