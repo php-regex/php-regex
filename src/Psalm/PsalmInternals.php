@@ -17,6 +17,7 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\FuncCall;
 use Psalm\Context;
 use Psalm\FileSource;
+use Psalm\Internal\Analyzer\ProjectAnalyzer;
 use Psalm\Internal\Analyzer\Statements\Expression\AssertionFinder;
 use Psalm\Internal\Analyzer\Statements\Expression\ExpressionIdentifier;
 use Psalm\Internal\Analyzer\Statements\ExpressionAnalyzer;
@@ -345,10 +346,17 @@ final class PsalmInternals
      */
     public static function askFirst(string $function, string $provider): bool
     {
-        // Every Psalm release the plugin reads keeps them in this property.
-        $property = property_exists(FunctionParamsProvider::class, 'handlers') ? new \ReflectionProperty(FunctionParamsProvider::class, 'handlers') : null;
-        $handlers = $property?->getValue();
-        if (null === $property || !\is_array($handlers) || !\is_array($handlers[$function] ?? null)) {
+        // Every Psalm release the plugin reads keeps them in this property:
+        // all the providers share it up to 7.49, and from 7.50 on each has
+        // its own, the project's being the one the plugins register with.
+        if (!property_exists(FunctionParamsProvider::class, 'handlers') || !isset(ProjectAnalyzer::$instance)) {
+            return false;
+        }
+
+        $property = new \ReflectionProperty(FunctionParamsProvider::class, 'handlers');
+        $asked = ProjectAnalyzer::getInstance()->getCodebase()->functions->params_provider;
+        $handlers = $property->getValue($asked);
+        if (!\is_array($handlers) || !\is_array($handlers[$function] ?? null)) {
             return false;
         }
 
@@ -363,7 +371,7 @@ final class PsalmInternals
         }
 
         $handlers[$function] = [...$first, ...$then];
-        $property->setValue(null, $handlers);
+        $property->setValue($asked, $handlers);
 
         return [] !== $first;
     }
