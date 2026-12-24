@@ -326,21 +326,20 @@ final class StdioServerTest extends TestCase
 
     /**
      * A warning PHP prints on stdout would be read as protocol: the session
-     * sends PHP's own output to stderr.
+     * sends PHP's own output to stderr, and gives the setting back to the
+     * program that serves.
      */
     #[Test]
     public function test_the_session_sends_phps_warnings_to_stderr(): void
     {
         $before = ini_get('display_errors');
-        $closed = fopen('php://memory', 'r+');
-        $this->assertIsResource($closed);
-        fclose($closed);
 
         try {
             ini_set('display_errors', '1');
-            (new Application())->run([], $closed, $closed);
+            $answers = $this->callTool(static fn (): string => (string) ini_get('display_errors'));
 
-            $this->assertSame('stderr', ini_get('display_errors'));
+            $this->assertSame('stderr', self::at($answers, 2, 'result', 'content', '0', 'text'));
+            $this->assertSame('1', ini_get('display_errors'));
         } finally {
             ini_set('display_errors', (string) $before);
         }

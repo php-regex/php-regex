@@ -102,6 +102,8 @@ exit((new Application())->run(['php_version' => '8.2']));
 
 `run()` serves the catalog built for the target; `serve()` serves a `ToolCatalog` built beforehand, as `(new Application())->serve(ToolCatalog::create(['php_version' => '8.2']))`. A minor release may add tools to the catalog.
 
+Until the session ends, both send PHP's own messages to stderr, whatever `display_errors` says, since one on stdout would be read as protocol. `run()` also raises a `memory_limit` of 128M, PHP's default, to 512M: a comparison of two patterns may take 230 MB. `serve()` leaves the limit of your program as it is. Each setting has its former value once the method returns.
+
 The tools run without the protocol: `ToolCatalog::create()` lists them, and each one answers a `ToolResult` from an array of arguments, which is how they are tested.
 
 ```php

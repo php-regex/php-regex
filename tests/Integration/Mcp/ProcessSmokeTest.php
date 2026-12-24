@@ -104,32 +104,56 @@ final class ProcessSmokeTest extends TestCase
 
     /**
      * A hard pattern takes more than the 128 MB PHP gives a script by
-     * default, and running out of memory ends the server. A limit somebody
-     * chose is theirs.
+     * default, and running out of memory ends the server: run() raises that
+     * limit for the session. A limit somebody chose is theirs, and serve()
+     * raises none: the program around it has its own. PHP 8.5 refuses more
+     * than its max_memory_limit, with a warning that stays off the streams.
      */
     #[Test]
     #[DataProvider('provideMemoryLimits')]
-    public function test_the_session_raises_the_memory_limit_php_has_by_default(string $limit, string $expected): void
+    public function test_a_session_run_raises_the_memory_limit_php_has_by_default(string $session, string $limit, string $during, string $maximum): void
     {
-        $code = 'require $argv[1]; require $argv[2]; $closed = fopen("php://memory", "r+"); fclose($closed); (new PHPRegex\\Mcp\\Application())->run([], $closed, $closed); echo ini_get("memory_limit");';
-        $process = proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'display_errors=stderr', '-d', 'memory_limit='.$limit, '-r', $code, '--', self::sdkAutoloader(), \dirname(__DIR__, 3).'/vendor/autoload.php'], ProcessPipes::descriptors(), $pipes);
+        $code = <<<'PHP'
+            require $argv[1];
+            require $argv[2];
+            $logger = new class extends Psr\Log\AbstractLogger {
+                public string $limit = 'nothing logged';
+
+                public function log($level, string|\Stringable $message, array $context = []): void
+                {
+                    $this->limit = ini_get('memory_limit');
+                    if ('512M' === $this->limit) {
+                        // What a hard pattern takes, and gives back.
+                        array_map(static fn (int $i): string => str_repeat('a', 1000).$i, range(1, 160_000));
+                    }
+                }
+            };
+            $application = new PHPRegex\Mcp\Application($logger);
+            $streams = [fopen('php://memory', 'r+'), fopen('php://memory', 'r+')];
+            'run' === $argv[3] ? $application->run([], ...$streams) : $application->serve(PHPRegex\Mcp\ToolCatalog::create(), ...$streams);
+            echo $logger->limit, ', then ', ini_get('memory_limit');
+            PHP;
+        $process = proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'display_errors=stderr', '-d', 'max_memory_limit='.$maximum, '-d', 'memory_limit='.$limit, '-r', $code, '--', self::sdkAutoloader(), \dirname(__DIR__, 3).'/vendor/autoload.php', $session], ProcessPipes::descriptors(), $pipes);
         $this->assertIsResource($process);
         [$stdout, $stderr] = ProcessPipes::drain($pipes);
         array_map(fclose(...), $pipes);
         proc_close($process);
 
-        $this->assertSame($expected, $stdout, $stderr);
+        $this->assertSame('', $stderr);
+        $this->assertSame($during.', then '.$limit, $stdout);
     }
 
     /**
-     * @return iterable<string, array{limit: string, expected: string}>
+     * @return iterable<string, array{session: string, limit: string, during: string, maximum: string}>
      */
     public static function provideMemoryLimits(): iterable
     {
-        yield 'the default' => ['limit' => '128M', 'expected' => '512M'];
-        yield 'a lower one' => ['limit' => '64M', 'expected' => '64M'];
-        yield 'a higher one' => ['limit' => '1G', 'expected' => '1G'];
-        yield 'none' => ['limit' => '-1', 'expected' => '-1'];
+        yield 'the default' => ['session' => 'run', 'limit' => '128M', 'during' => '512M', 'maximum' => '-1'];
+        yield 'a lower one' => ['session' => 'run', 'limit' => '64M', 'during' => '64M', 'maximum' => '-1'];
+        yield 'a higher one' => ['session' => 'run', 'limit' => '1G', 'during' => '1G', 'maximum' => '-1'];
+        yield 'none' => ['session' => 'run', 'limit' => '-1', 'during' => '-1', 'maximum' => '-1'];
+        yield 'the default, under a maximum' => ['session' => 'run', 'limit' => '128M', 'during' => \PHP_VERSION_ID >= 80500 ? '256M' : '512M', 'maximum' => '256M'];
+        yield 'the default, in a program that serves' => ['session' => 'serve', 'limit' => '128M', 'during' => '128M', 'maximum' => '-1'];
     }
 
     private static function sdkAutoloader(): string

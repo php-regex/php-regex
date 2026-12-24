@@ -326,7 +326,7 @@ The protocol is stdout: a byte of anything else there ends the session. The serv
 
 ### The server runs out of memory
 
-A long pattern can take more than the 128 MB PHP gives a script by default, and a PHP that runs out of memory ends the server. The server raises that default to 512 MB. It keeps any other `memory_limit`: raise yours if it is lower.
+A long pattern can take more than the 128 MB PHP gives a script by default, and a PHP that runs out of memory ends the server. The server raises a `memory_limit` of 128M, the default and the value of PHP's sample `php.ini` files, to 512M. It keeps any other one: raise yours if it is lower.
 
 ### The answers judge the wrong PHP
 

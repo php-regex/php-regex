@@ -32,7 +32,8 @@ final class Application
     public function __construct(private readonly ?LoggerInterface $logger = null) {}
 
     /**
-     * Serves the library's catalog, every tool judging for the target.
+     * Serves the library's catalog, every tool judging for the target, with
+     * a memory_limit of 128M raised to 512M until the session ends.
      *
      * @param Target        $target the PHP, PCRE2 and locale every tool judges for unless a call names its own
      * @param resource|null $input  the client's messages; stdin when null
@@ -42,11 +43,31 @@ final class Application
      */
     public function run(array $target = [], $input = null, $output = null): int
     {
-        return $this->serve(ToolCatalog::create($target), $input, $output);
+        // A hard pattern takes more than 128M, and running out of memory ends
+        // the server, not the call. That limit is PHP's own and the one its
+        // sample php.ini files write; any other is somebody's choice. PHP
+        // warns, on stdout maybe, when it refuses a new one: above the
+        // max_memory_limit of PHP 8.5, or below what is in use at the end.
+        $raised = \function_exists('ini_get') && \function_exists('ini_set')
+            && '128M' === ini_get('memory_limit') && false !== @ini_set('memory_limit', '512M');
+
+        try {
+            return $this->serve(ToolCatalog::create($target), $input, $output);
+        } finally {
+            if ($raised) {
+                // What the session freed counts as in use until it is given
+                // back to the system.
+                gc_mem_caches();
+                @ini_set('memory_limit', '128M');
+            }
+        }
     }
 
     /**
-     * Serves the catalog given, as it is.
+     * Serves the catalog given, as it is, under the memory_limit in force:
+     * regex_compare may take 230 MB. PHP's own messages go to stderr until
+     * the session ends, whatever display_errors says: one on stdout would be
+     * read as protocol.
      *
      * @param resource|null $input  the client's messages; stdin when null
      * @param resource|null $output the answers; stdout when null
@@ -55,18 +76,6 @@ final class Application
      */
     public function serve(ToolCatalog $catalog, $input = null, $output = null): int
     {
-        // A warning PHP prints on stdout would be read as protocol: it goes
-        // where the log goes.
-        if (\function_exists('ini_set')) {
-            ini_set('display_errors', 'stderr');
-            // PHP's default does not hold what a hard pattern takes, and
-            // running out of memory ends the server, not the call. A limit
-            // set to another value is somebody's choice.
-            if (\function_exists('ini_get') && '128M' === ini_get('memory_limit')) {
-                ini_set('memory_limit', '512M');
-            }
-        }
-
         $server = new SdkServer($catalog, $this->logger ?? new StderrLogger());
 
         $input ??= \defined('STDIN') ? \STDIN : fopen('php://stdin', 'r');
@@ -77,6 +86,14 @@ final class Application
             return 1;
         }
 
-        return $server->run($input, $output);
+        $displayErrors = \function_exists('ini_set') ? ini_set('display_errors', 'stderr') : false;
+
+        try {
+            return $server->run($input, $output);
+        } finally {
+            if (false !== $displayErrors) {
+                ini_set('display_errors', $displayErrors);
+            }
+        }
     }
 }
