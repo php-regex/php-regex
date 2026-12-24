@@ -34,7 +34,7 @@ trait SinglePatternRange
      * The verdict a version gives a pattern on its own, as a single
      * --php-version judges it: the error a refused pattern is reported with.
      *
-     * @return array{is_valid: bool, error: string|null, error_code: string|null}
+     * @return array{is_valid: bool, error: string|null, error_code: string|null, hint: string|null}
      */
     private static function verdictAt(int $phpVersionId, string $pattern): array
     {
@@ -44,6 +44,7 @@ trait SinglePatternRange
             'is_valid' => $validation->isValid,
             'error' => $validation->isValid ? null : $validation->error,
             'error_code' => $validation->isValid ? null : $validation->errorCode?->value,
+            'hint' => $validation->isValid ? null : $validation->hint,
         ];
     }
 
@@ -122,12 +123,12 @@ trait SinglePatternRange
         foreach ($points as $index => $point) {
             $entry = JsonContract::asArray($range[$index] ?? null);
             $label = 'PHP '.ProjectTarget::phpLabel($point);
-            Assert::assertSame(['php', 'pcre', 'is_valid', 'error', 'error_code', 'parses_differently'], array_keys($entry), $label);
+            Assert::assertSame(['php', 'pcre', 'is_valid', 'error', 'error_code', 'hint', 'parses_differently'], array_keys($entry), $label);
             Assert::assertSame(self::judgedPcre($point), $entry['pcre'], $label);
 
             $valid = $isValid($point);
             Assert::assertSame($valid, $entry['is_valid'], $label);
-            Assert::assertSame(self::verdictAt($point, $pattern), ['is_valid' => $entry['is_valid'], 'error' => $entry['error'], 'error_code' => $entry['error_code']], $label);
+            Assert::assertSame(self::verdictAt($point, $pattern), ['is_valid' => $entry['is_valid'], 'error' => $entry['error'], 'error_code' => $entry['error_code'], 'hint' => $entry['hint']], $label);
             Assert::assertSame($valid && $differs($point), $entry['parses_differently'], $label.': parses_differently');
         }
     }

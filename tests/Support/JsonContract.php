@@ -69,7 +69,7 @@ final class JsonContract
         'benchmark' => ['label', 'result', 'wall_ms', 'avg_ms', 'cpu_ms', 'mem_bytes', 'peak_bytes', 'error', 'error_code', 'iterations'],
         // The verdict of one PHP version of the range a single-pattern
         // command judged, the floor first.
-        'range_point' => ['php', 'pcre', 'is_valid', 'error', 'error_code', 'parses_differently'],
+        'range_point' => ['php', 'pcre', 'is_valid', 'error', 'error_code', 'hint', 'parses_differently'],
 
         // The error envelope.
         'error' => ['error', 'stage', 'validation'],

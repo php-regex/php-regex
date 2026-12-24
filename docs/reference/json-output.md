@@ -721,6 +721,7 @@ ASCII, and agree under `u` for UTF-8 subjects.
             "is_valid": true,
             "error": null,
             "error_code": null,
+            "hint": null,
             "parses_differently": false
         }
     ]
@@ -760,6 +761,7 @@ ASCII, and agree under `u` for UTF-8 subjects.
             "is_valid": true,
             "error": null,
             "error_code": null,
+            "hint": null,
             "parses_differently": false
         }
     ]
@@ -823,6 +825,7 @@ or with `--near-miss` strings it refuses, one edit away from a match.
             "is_valid": true,
             "error": null,
             "error_code": null,
+            "hint": null,
             "parses_differently": false
         }
     ]
@@ -916,6 +919,7 @@ apart, 0 and 1:
             "is_valid": false,
             "error": "Expected ) at end of input (found eof).",
             "error_code": "regex.group.unclosed",
+            "hint": null,
             "parses_differently": false
         }
     ]
@@ -972,6 +976,7 @@ document, for the project's target.
             "is_valid": true,
             "error": null,
             "error_code": null,
+            "hint": null,
             "parses_differently": false
         }
     ]
@@ -1241,6 +1246,7 @@ when a later version of the range refuses a pattern the floor accepts:
             "is_valid": true,
             "error": null,
             "error_code": null,
+            "hint": null,
             "parses_differently": false
         }
     ],
@@ -1251,6 +1257,7 @@ when a later version of the range refuses a pattern the floor accepts:
             "is_valid": true,
             "error": null,
             "error_code": null,
+            "hint": null,
             "parses_differently": false
         }
     ],
@@ -1356,6 +1363,7 @@ alone.
 | `is_valid` | bool | Whether that version accepts the pattern |
 | `error` | string \| null | Why it refuses the pattern; `null` when it accepts it |
 | `error_code` | string \| null | The refusal's error code, as in a [validation](#validation-validation) object; `null` when it accepts the pattern |
+| `hint` | string \| null | How to fix it, for people; `null` when that version accepts the pattern, or has nothing to add to its error. The hint of the document's `validation` is the floor's |
 | `parses_differently` | bool | Whether that version reads the pattern into another tree than the floor, where both accept it; `false` for the floor and for a version that refuses it |
 
 ### Runtime: `runtime`

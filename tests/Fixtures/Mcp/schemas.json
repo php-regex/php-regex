@@ -175,6 +175,12 @@
                                             "null"
                                         ]
                                     },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "parses_differently": {
                                         "type": "boolean"
                                     }
@@ -185,6 +191,7 @@
                                     "is_valid",
                                     "error",
                                     "error_code",
+                                    "hint",
                                     "parses_differently"
                                 ],
                                 "additionalProperties": false
@@ -404,6 +411,12 @@
                                             "null"
                                         ]
                                     },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "parses_differently": {
                                         "type": "boolean"
                                     }
@@ -414,6 +427,7 @@
                                     "is_valid",
                                     "error",
                                     "error_code",
+                                    "hint",
                                     "parses_differently"
                                 ],
                                 "additionalProperties": false
@@ -651,6 +665,12 @@
                                             "null"
                                         ]
                                     },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "parses_differently": {
                                         "type": "boolean"
                                     }
@@ -661,6 +681,7 @@
                                     "is_valid",
                                     "error",
                                     "error_code",
+                                    "hint",
                                     "parses_differently"
                                 ],
                                 "additionalProperties": false
@@ -932,6 +953,12 @@
                                             "null"
                                         ]
                                     },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "parses_differently": {
                                         "type": "boolean"
                                     }
@@ -942,6 +969,7 @@
                                     "is_valid",
                                     "error",
                                     "error_code",
+                                    "hint",
                                     "parses_differently"
                                 ],
                                 "additionalProperties": false
@@ -1185,6 +1213,12 @@
                                             "null"
                                         ]
                                     },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "parses_differently": {
                                         "type": "boolean"
                                     }
@@ -1195,6 +1229,7 @@
                                     "is_valid",
                                     "error",
                                     "error_code",
+                                    "hint",
                                     "parses_differently"
                                 ],
                                 "additionalProperties": false
@@ -1490,6 +1525,12 @@
                                             "null"
                                         ]
                                     },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "parses_differently": {
                                         "type": "boolean"
                                     }
@@ -1500,6 +1541,7 @@
                                     "is_valid",
                                     "error",
                                     "error_code",
+                                    "hint",
                                     "parses_differently"
                                 ],
                                 "additionalProperties": false
@@ -1532,6 +1574,12 @@
                                             "null"
                                         ]
                                     },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "parses_differently": {
                                         "type": "boolean"
                                     }
@@ -1542,6 +1590,7 @@
                                     "is_valid",
                                     "error",
                                     "error_code",
+                                    "hint",
                                     "parses_differently"
                                 ],
                                 "additionalProperties": false
@@ -1811,6 +1860,12 @@
                                             "null"
                                         ]
                                     },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "parses_differently": {
                                         "type": "boolean"
                                     }
@@ -1821,6 +1876,7 @@
                                     "is_valid",
                                     "error",
                                     "error_code",
+                                    "hint",
                                     "parses_differently"
                                 ],
                                 "additionalProperties": false
@@ -2135,6 +2191,12 @@
                                             "null"
                                         ]
                                     },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "parses_differently": {
                                         "type": "boolean"
                                     }
@@ -2145,6 +2207,7 @@
                                     "is_valid",
                                     "error",
                                     "error_code",
+                                    "hint",
                                     "parses_differently"
                                 ],
                                 "additionalProperties": false

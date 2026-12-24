@@ -140,7 +140,8 @@ CHANGELOG
    stdout for what they produce; `compare` starts each line with the pattern
    it is about (`Pattern 1: `, `Pattern 2: `), and `redos --safe` judges the
    safe pattern too. Their JSON gains lint's `target` object and a `range`
-   list, the verdict of each version, with `safe_range` for `redos --safe`;
+   list, the verdict of each version with its error and hint, and
+   `safe_range` for `redos --safe`;
    `transpile` names its dialect `dialect`, which 1.x named `target`. The banner's `Target PHP` line, shown when `--php-version`,
    `--pcre-version` or `--locale` is given, names the target resolved, where
    it came from and the later versions judged, followed by lint's `Note:`

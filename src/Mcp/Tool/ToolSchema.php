@@ -54,8 +54,8 @@ final class ToolSchema
 
     /**
      * The verdict of each version of the range on the pattern, the floor
-     * first: whether it accepts the pattern, its error when it does not, and
-     * whether it reads the pattern into another tree than the floor.
+     * first: whether it accepts the pattern, its error and hint when it does
+     * not, and whether it reads the pattern into another tree than the floor.
      */
     private const RANGE = [
         'type' => 'array',
@@ -67,9 +67,10 @@ final class ToolSchema
                 'is_valid' => ['type' => 'boolean'],
                 'error' => ['type' => ['string', 'null']],
                 'error_code' => ['type' => ['string', 'null']],
+                'hint' => ['type' => ['string', 'null']],
                 'parses_differently' => ['type' => 'boolean'],
             ],
-            'required' => ['php', 'pcre', 'is_valid', 'error', 'error_code', 'parses_differently'],
+            'required' => ['php', 'pcre', 'is_valid', 'error', 'error_code', 'hint', 'parses_differently'],
             'additionalProperties' => false,
         ],
         'minItems' => 1,

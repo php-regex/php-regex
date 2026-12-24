@@ -56,8 +56,8 @@ CHANGELOG
    pattern is checked at every later version where one of the library's
    rules changes. The server reads no file from its working directory.
  * Every structured answer ends with `target`, the PHP versions judged, and
-   `range`, the verdict of each version on the pattern. The output schemas
-   declare both. `regex_transpile` takes its dialect in `dialect`
+   `range`, the verdict of each version on the pattern, with its error and
+   hint. The output schemas declare both. `regex_transpile` takes its dialect in `dialect`
    (`javascript` or `js`, `html_pattern` or `html`, `python` or `py`, `go`
    or `golang`, `rust` or `rs`) and
    names it `dialect` in its answer.
