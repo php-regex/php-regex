@@ -214,18 +214,23 @@ CHANGELOG
    changes a quantifier outside every group a call runs:
    `/a+b(x(?1)?y)/` now becomes `/a++b(x(?1)?y)/`, where the check
    refused it.
+ * The check of a rewrite reads lookarounds, `\b`, `\B`, and `^` and `$`
+   under `m`, in every call a pattern may go to: under the possessive option
+   `/\d+y\b/s` now becomes `/\d++y\b/`, `/^[0-9]+x/m` becomes `/^\d++x/m` and
+   `/a+b/m` becomes `/a++b/`, which shipped without a possessive, and
+   `/(?<!x)((?:_|%))(?1)/` becomes `/(?<!x)([_%])(?1)/`, which shipped as
+   written.
  * Under the possessive option, a rewrite whose possessive quantifiers the
    check of the result refuses is made again without them, and the other
    rewrites ship: the solver proves no possessive in a pattern that holds
-   `\b` or a reference, and `/\d+y\b/s` now loses its useless `s`, as it
+   `\K` or a reference, and `/\d+y\K/s` now loses its useless `s`, as it
    does without the option. The second rewrite runs only on such a refusal.
    The possessive quantifiers are then offered again over what ships, and
-   checked there: the check reads no `m`, and compares two patterns that
-   hold a lookaround that captures as the match solver builds them, so that
-   a possessive quantifier written beside a dropped flag or another rewrite
-   was refused with it. `/a+b/m` now becomes `/a++b/`, `/(?=(x))x(?:a|b)+c/`
-   becomes `/(?=(x))x[ab]++c/` and `/[0-9]+(?:,\d\d)*;/m` becomes
-   `/\d++(?:,\d\d)*+;/`; the three shipped without a possessive.
+   checked there: the check compares two patterns that hold a lookaround
+   that captures as the match solver builds them, so that a possessive
+   quantifier written beside another rewrite was refused with it.
+   `/(?=(x))x(?:a|b)+c/` now becomes `/(?=(x))x[ab]++c/`, and shipped
+   without a possessive.
    Nor does the check prove a group repeated from zero made possessive
    after a repeated character that could give back, PCRE2 making that
    character possessive before `(?:b)?+` as if the group could not be

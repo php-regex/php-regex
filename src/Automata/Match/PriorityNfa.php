@@ -65,6 +65,11 @@ final class PriorityNfa
     public const LOOK_END = 8;
 
     /**
+     * The end of the subject or before a newline: "$" under /m.
+     */
+    public const LINE_END = 9;
+
+    /**
      * What a lookaround is, for the state that opens it and the state that
      * ends its body: it looks behind, it holds where its body does not
      * match, what follows it backtracks into its body.

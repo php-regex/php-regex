@@ -38,10 +38,10 @@ use PHPUnit\Framework\TestCase;
 final class ExtendedRewriteVerificationTest extends TestCase
 {
     /**
-     * Under m the match check does not read the pattern, and the run of x's
-     * spelled as a repeat keeps the rewrite from reading as it does: the
-     * run is proven alone, and the rewrite is suggested. The branches
-     * spelled as a lazy option are not.
+     * The match check gives up on its budget, and the run of x's spelled as
+     * a repeat keeps the rewrite from reading as the pattern does: the run
+     * is proven alone, and the rewrite is suggested. The branches spelled as
+     * a lazy option are not.
      */
     #[Test]
     public function test_a_rewrite_the_language_check_gives_up_on_is_suggested_only_when_its_parts_are_proven_alone(): void
@@ -83,14 +83,32 @@ final class ExtendedRewriteVerificationTest extends TestCase
     }
 
     /**
-     * Under m the match check does not read the pattern, and the part the
-     * rewrite changed, eleven hundred \pL spelled as a repeat, has a state
-     * for each of them: past the states the check of a rewrite may build,
-     * it proves nothing, though the solver's default limits would settle
-     * it.
+     * Beside "\K" the match check does not read the pattern, and the part
+     * the rewrite changed, eleven hundred \pL spelled as a repeat, has a
+     * state for each of them: past the states the check of a rewrite may
+     * build, it proves nothing, though the solver's default limits would
+     * settle it.
      */
     #[Test]
     public function test_a_rewrite_whose_check_outgrows_its_work_is_not_suggested(): void
+    {
+        $pattern = '/[\pL0-9]*0\K'.str_repeat('\pL', 1100).'$/umx';
+        $rewrite = '/[\pL0-9]*0\K\pL{1100}$/umx';
+        foreach (['0'.str_repeat('a', 1100), '0'.str_repeat('a', 1099), 'x0'.str_repeat('é', 1100)."\nz", str_repeat('a', 1101), '0'.str_repeat('a', 1100).'0'] as $subject) {
+            $this->assertSame(self::span($pattern, $subject), self::span($rewrite, $subject), \strlen($subject).' bytes');
+        }
+
+        $this->assertTrue((new LanguageSolver(RegexParser::create(['cache' => null])))->rewritesAlikeInPlace($pattern, $rewrite), 'The default budget settles it.');
+
+        $this->assertSame([], $this->suggestions($pattern, true));
+        $this->assertSame([$rewrite], $this->suggestions($pattern, false), 'Unchecked, the rewrite is suggested.');
+    }
+
+    /**
+     * Without the "\K", the match check proves the same rewrite, under m.
+     */
+    #[Test]
+    public function test_a_long_run_under_m_is_proven_by_the_match_check(): void
     {
         $pattern = '/[\pL0-9]*0'.str_repeat('\pL', 1100).'$/umx';
         $rewrite = '/[\pL0-9]*0\pL{1100}$/umx';
@@ -98,25 +116,26 @@ final class ExtendedRewriteVerificationTest extends TestCase
             $this->assertSame(self::span($pattern, $subject), self::span($rewrite, $subject), \strlen($subject).' bytes');
         }
 
-        $this->assertTrue((new LanguageSolver(RegexParser::create(['cache' => null])))->rewritesAlikeInPlace($pattern, '/[\pL0-9]*0\pL{1100}$/umx'), 'The default budget settles it.');
-
-        $this->assertSame([], $this->suggestions($pattern, true));
-        $this->assertSame(['/[\pL0-9]*0\pL{1100}$/umx'], $this->suggestions($pattern, false), 'Unchecked, the rewrite is suggested.');
+        $this->assertSame([$rewrite], $this->suggestions($pattern, true));
     }
 
     /**
-     * Under m the match check does not read the pattern: the two match the
-     * same strings, which proves no $matches, and "x" begins "xy", so the
-     * part the rewrite changed is not proven alone either: that rewrite is
-     * not proven.
+     * The two match the same strings, which proves no $matches: under m the
+     * match check proves them alike. Beside "\K" it does not read them, and
+     * "x" begins "xy", so the part the rewrite changed is not proven alone
+     * either: that rewrite is not proven.
      */
     #[Test]
     public function test_a_rewrite_only_the_strings_matched_agree_on_is_not_suggested(): void
     {
         $this->assertTrue((new LanguageSolver())->equivalent('/[0-9]*0[0-9]{3}(?:x|xy)$/mx', '/\d*0\d{3}(?:x(?:y)??)$/mx')->isEquivalent, 'The two match the same strings.');
+        foreach (['0000x', '0000xy', "0000xy\n0000x", "0000x\ny", '0000y', '10123xyy'] as $subject) {
+            $this->assertSame(self::span('/[0-9]*0[0-9]{3}(?:x|xy)$/mx', $subject), self::span('/\d*0\d{3}(?:x(?:y)??)$/mx', $subject), 'Oracle: '.json_encode($subject));
+        }
 
-        $this->assertFalse(self::check()->verify('/[0-9]*0[0-9]{3}(?:x|xy)$/mx', '/\d*0\d{3}(?:x(?:y)??)$/mx'));
-        $this->assertSame(['/\d*0\d{3}x{6}$/mx'], $this->suggestions('/[0-9]*0[0-9]{3}xxxxxx$/mx', true), 'A run of x\'s spelled as a repeat is proven alone.');
+        $this->assertTrue(self::check()->verify('/[0-9]*0[0-9]{3}(?:x|xy)$/mx', '/\d*0\d{3}(?:x(?:y)??)$/mx'));
+        $this->assertFalse(self::check()->verify('/[0-9]*0[0-9]{3}\K(?:x|xy)$/mx', '/\d*0\d{3}\K(?:x(?:y)??)$/mx'));
+        $this->assertSame(['/\d*0\d{3}\Kx{6}$/mx'], $this->suggestions('/[0-9]*0[0-9]{3}\Kxxxxxx$/mx', true), 'A run of x\'s spelled as a repeat is proven alone.');
     }
 
     /**
@@ -126,6 +145,7 @@ final class ExtendedRewriteVerificationTest extends TestCase
     #[Test]
     public function test_a_rewrite_reading_alike_is_suggested_where_the_match_check_does_not_read(): void
     {
+        $this->assertSame(['/\d*0\d{3} \K x$/mx'], $this->suggestions('/[0-9]*0[0-9]{3} \K x$/mx', true));
         $this->assertSame(['/\d*0\d{3} x$/mx'], $this->suggestions('/[0-9]*0[0-9]{3} x$/mx', true));
     }
 

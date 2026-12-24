@@ -100,7 +100,8 @@ final class UnusedFlagsTheCallerFoundTest extends TestCase
     public static function provideProvenRewrites(): iterable
     {
         yield 'a word boundary' => ['pattern' => '/[0-9]-\b/i', 'unusedFlags' => 'i', 'possessive' => false, 'optimized' => '/\d-\b/'];
-        yield 'a word boundary, possessive refused' => ['pattern' => '/[0-9]+y\b/sx', 'unusedFlags' => 'x', 'possessive' => true, 'optimized' => '/\d+y\b/'];
+        yield 'a word boundary, possessive' => ['pattern' => '/[0-9]+y\b/sx', 'unusedFlags' => 'x', 'possessive' => true, 'optimized' => '/\d++y\b/'];
+        yield 'a match start reset, possessive refused' => ['pattern' => '/[0-9]+y\K/sx', 'unusedFlags' => 'x', 'possessive' => true, 'optimized' => '/\d+y\K/'];
         yield 'possessive' => ['pattern' => '/[0-9]+-/D', 'unusedFlags' => 'D', 'possessive' => true, 'optimized' => '/\d++-/'];
         yield 'an s the caller names too' => ['pattern' => '/[0-9]+-/sD', 'unusedFlags' => 'sD', 'possessive' => true, 'optimized' => '/\d++-/'];
     }

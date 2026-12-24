@@ -16,6 +16,10 @@ namespace PHPRegex\Tests\Unit\Automata;
 use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Match\MatchRun;
+use PHPRegex\Automata\Match\PriorityNfaBuilder;
+use PHPRegex\Parser\Hir\AssertionHir;
+use PHPRegex\Parser\Hir\AssertionKind;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\MatchRunOracle;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -113,6 +117,80 @@ final class MatchConditionsTest extends TestCase
         yield 'a dollar written as a lookahead' => ['left' => '/a$/', 'right' => '/a(?=\n?\z)/', 'letters' => "ab\n", 'alike' => true];
         yield 'a dollar written as a negative lookahead' => ['left' => '/a\Z/', 'right' => '/a(?!\n?[^\n]|\n\n)/', 'letters' => "ab\n", 'alike' => true];
         yield 'a dollar inside a lookahead, before more of it' => ['left' => '/(?=a$(?:\n|))a/', 'right' => '/a$/', 'letters' => "ab\n", 'alike' => true];
+    }
+
+    #[Test]
+    #[DataProvider('provideWordBoundariesAndLines')]
+    public function test_word_boundaries_and_line_anchors_are_answered_as_the_engine_runs_them(string $left, string $right, string $letters, bool $alike): void
+    {
+        $this->assertAnswersAsTheEngine($left, $right, $letters, $alike);
+    }
+
+    /**
+     * @return iterable<string, array{left: string, right: string, letters: string, alike: bool}>
+     */
+    public static function provideWordBoundariesAndLines(): iterable
+    {
+        yield 'a word between boundaries' => ['left' => '/\bfoo\b/', 'right' => '/(?<!\w)foo(?!\w)/', 'letters' => 'fo-', 'alike' => true];
+        yield 'a boundary before a letter, forgotten' => ['left' => '/\ba/', 'right' => '/a/', 'letters' => 'ab-', 'alike' => false];
+        yield 'a boundary before a word, forgotten' => ['left' => '/\bfoo/', 'right' => '/foo/', 'letters' => 'xfo', 'alike' => false];
+        yield 'a boundary alone' => ['left' => '/\b/', 'right' => '/(?<!\w)(?=\w)|(?<=\w)(?!\w)/', 'letters' => 'ab-', 'alike' => true];
+        yield 'no boundary' => ['left' => '/\B/', 'right' => '/(?!\b)/', 'letters' => 'ab-', 'alike' => true];
+        yield 'a boundary and none' => ['left' => '/\b\Ba?/', 'right' => '/[^\s\S]/', 'letters' => 'ab-', 'alike' => true];
+        yield 'a boundary after a run of word characters' => ['left' => '/\w+\b/', 'right' => '/\w+/', 'letters' => 'ab-', 'alike' => true];
+        yield 'a boundary inside a run of word characters' => ['left' => '/a\Bb/', 'right' => '/ab/', 'letters' => 'ab-', 'alike' => true];
+        yield 'a boundary between a letter and a dash' => ['left' => '/a\b-\ba/', 'right' => '/a-a/', 'letters' => 'ab-', 'alike' => true];
+        yield 'a boundary in a loop' => ['left' => '/(?:\ba-?)+/', 'right' => '/\ba(?:-a)*-?/', 'letters' => 'ab-', 'alike' => true];
+        yield 'a boundary in a lookahead' => ['left' => '/(?=\b)a/', 'right' => '/\ba/', 'letters' => 'ab-', 'alike' => true];
+        yield 'a boundary in a lookbehind' => ['left' => '/(?<=\ba)b/', 'right' => '/(?<=(?<!\w)a)b/', 'letters' => 'ab-', 'alike' => true];
+        yield 'a boundary around a branch' => ['left' => '/\b(?:a|ab)\b/', 'right' => '/\bab?\b/', 'letters' => 'ab-', 'alike' => true];
+        yield 'a line of one letter' => ['left' => '/^a$/m', 'right' => '/(?<![^\n])a(?![^\n])/', 'letters' => "ab\n", 'alike' => true];
+        yield 'a line and a subject' => ['left' => '/^a$/m', 'right' => '/^a$/', 'letters' => "ab\n", 'alike' => false];
+        yield 'the start of a line alone' => ['left' => '/^/m', 'right' => '/\A|(?<=\n)(?=[\s\S])/', 'letters' => "ab\n", 'alike' => true];
+        yield 'the start of a line past the last newline' => ['left' => '/^/m', 'right' => '/(?<![^\n])/', 'letters' => "ab\n", 'alike' => false];
+        yield 'the end of a line alone' => ['left' => '/$/m', 'right' => '/(?![^\n])/', 'letters' => "ab\n", 'alike' => true];
+        yield 'the end of a line and of the subject' => ['left' => '/a$/m', 'right' => '/a$/', 'letters' => "ab\n", 'alike' => false];
+        yield 'two lines' => ['left' => '/a$\n^b/m', 'right' => '/a\nb/', 'letters' => "ab\n", 'alike' => true];
+        yield 'a run of lines' => ['left' => '/(?:^a\n)+/m', 'right' => '/^(?:a\n)+/m', 'letters' => "ab\n", 'alike' => true];
+        yield 'the end of a line after a dot' => ['left' => '/^.*$/m', 'right' => '/^.*/m', 'letters' => "ab\n", 'alike' => true];
+        yield 'the start of a line and of the subject, in one branch' => ['left' => '/^a|b/m', 'right' => '/^a|b/', 'letters' => "ab\n", 'alike' => false];
+        yield 'a run that may be empty between boundaries' => ['left' => '/\ba*\b/', 'right' => '/(?<!\w)a+(?!\w)|\b/', 'letters' => 'a-', 'alike' => true];
+        yield 'a line anchor written inline' => ['left' => '/(?m:^)a/', 'right' => '/^a/m', 'letters' => "ab\n", 'alike' => true];
+        yield 'an m nothing reads' => ['left' => '/a+b/m', 'right' => '/a+b/', 'letters' => 'ab', 'alike' => true];
+    }
+
+    /**
+     * "\b" reads the word characters of the options in force: under "u" a
+     * letter past ASCII is one, under "(?aW)" it is not.
+     */
+    #[Test]
+    public function test_a_word_boundary_reads_the_word_characters_in_force(): void
+    {
+        $solver = new LanguageSolver();
+        $this->assertSame([1, 0], [preg_match("/\\b\u{E9}/u", "a\u{E9} \u{E9}"), preg_match("/\\b\u{E9}/u", "a\u{E9}")], 'Oracle: a letter past ASCII is a word character under "u".');
+        $this->assertTrue($solver->matchEquivalent("/\\b\u{E9}/u", "/(?<!\\w)\u{E9}/u")->isEquivalent);
+        $this->assertSame("a\u{E9}", $solver->matchEquivalent("/\\b\u{E9}/u", "/(?<![a-c])\\b\u{E9}|a\\B\u{E9}/u")->counterExample);
+
+        $this->requiresCompile('/(?aW)\b/u');
+        $this->assertSame([1, 0], [preg_match("/\\b\u{E9}/u", "\u{E9}"), preg_match("/(?aW)\\b\u{E9}/u", "\u{E9}")], 'Oracle: "(?aW)" leaves it out.');
+        $this->assertSame("\u{E9}", $solver->matchEquivalent("/\\b\u{E9}/u", "/(?aW)\\b\u{E9}/u")->counterExample);
+        $this->assertTrue($solver->matchEquivalent("/(?aW)\\b\u{E9}/u", "/(?<=[a-zA-Z0-9_])\u{E9}/u")->isEquivalent);
+    }
+
+    /**
+     * Where the characters "\w" takes for a target are not known, a word
+     * boundary is refused: read against no word character, it would never
+     * hold.
+     */
+    #[Test]
+    public function test_a_word_boundary_whose_characters_are_not_known_is_refused(): void
+    {
+        $tree = RegexParser::create(['cache' => null])->parse('/\b/')->pattern;
+
+        $this->expectException(ComplexityException::class);
+        $this->expectExceptionMessage('The characters "\w" takes for this target are not known, which the match solver needs to read a word boundary.');
+
+        (new PriorityNfaBuilder(100, '/\b/'))->build(new AssertionHir(AssertionKind::WordBoundary), false, $tree, []);
     }
 
     /**

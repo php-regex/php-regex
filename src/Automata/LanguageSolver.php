@@ -302,7 +302,9 @@ final class LanguageSolver
     /**
      * matchEquivalent() for one way the engine runs a pattern: from offset 0,
      * from past the start of the subject, or the anchored retry that refuses
-     * an empty match.
+     * an empty match. The counter-example of a run past the start is what the
+     * search reads from there on, after the text before it that a lookbehind,
+     * a word boundary or the start of a line reads.
      *
      * @internal the check of a rewrite and the judge of a mutant ask it for each call a pattern may go to
      *
@@ -355,22 +357,21 @@ final class LanguageSolver
 
     /**
      * The runs that prove two patterns write the same results in every
-     * preg_*() call, or null when no run does: a pattern that reads a word
-     * boundary or the start of a line ("\b", "\B", "^" under /m), that
-     * reports a match start of its own ("\K"), that holds a possessive
-     * quantifier inside a group a call runs, or whose calls run a part that
-     * repeats something some number of times, beside another spelling: of
-     * such patterns PCRE2's JIT misses matches the interpreter finds (see
+     * preg_*() call, or null when no run does: a pattern that reports a
+     * match start of its own ("\K"), that holds a possessive quantifier
+     * inside a group a call runs, or whose calls run a part that repeats
+     * something some number of times, beside another spelling: of such
+     * patterns PCRE2's JIT misses matches the interpreter finds (see
      * matchEquivalent()).
      *
      * A search from an offset reads the subject from there as one from 0
      * reads what follows, but for "^" and "\A", which never hold past the
-     * start of the subject, and for a lookbehind, which reads the text
-     * before: a pattern with one needs that search too. A pattern that may
-     * match empty needs the retry calls such as preg_match_all() make after
-     * an empty match. What a "(?(DEFINE)...)" holds is read too, as a call
-     * runs it: "/(?&n)|a(?(DEFINE)(?<n>^.))/" needs the search past the
-     * start.
+     * start of the subject, and for what reads the text before: a
+     * lookbehind, "\b", "\B" and "^" under /m. A pattern with one needs that
+     * search too. A pattern that may match empty needs the retry calls such
+     * as preg_match_all() make after an empty match. What a "(?(DEFINE)...)"
+     * holds is read too, as a call runs it: "/(?&n)|a(?(DEFINE)(?<n>^.))/"
+     * needs the search past the start.
      *
      * Two patterns that read alike (see readAlike()) run alike in every
      * call: no run is needed. Nor is one for two patterns that hold a
@@ -411,19 +412,20 @@ final class LanguageSolver
 
         $startAnchored = false;
         $empty = false;
-        $lookbehind = false;
+        $behind = false;
         foreach ($hirs as $side => $hir) {
             $empty = $empty || false !== $hir->properties->nullable;
             // What a DEFINE holds runs where a call runs it.
             $pending = [$hir, ...$defined[$side]];
             while (null !== $node = array_pop($pending)) {
-                $lookbehind = $lookbehind || ($node instanceof LookHir && \in_array($node->kind, [LookKind::Behind, LookKind::NegativeBehind], true));
+                $behind = $behind || ($node instanceof LookHir && \in_array($node->kind, [LookKind::Behind, LookKind::NegativeBehind], true));
 
                 if ($node instanceof AssertionHir) {
-                    if (\in_array($node->kind, [AssertionKind::LineStart, AssertionKind::WordBoundary, AssertionKind::NotWordBoundary, AssertionKind::ResetMatchStart], true)) {
+                    if (AssertionKind::ResetMatchStart === $node->kind) {
                         return null;
                     }
 
+                    $behind = $behind || \in_array($node->kind, [AssertionKind::LineStart, AssertionKind::WordBoundary, AssertionKind::NotWordBoundary], true);
                     $startAnchored = $startAnchored || AssertionKind::SubjectStart === $node->kind;
                 }
 
@@ -438,18 +440,18 @@ final class LanguageSolver
         }
 
         // One automaton for both patterns runs alike wherever a search
-        // starts, whatever a lookbehind reads before it.
-        if ($lookbehind && $this->buildsOneAutomaton($left, $right)) {
+        // starts, whatever it reads before it.
+        if ($behind && $this->buildsOneAutomaton($left, $right)) {
             return [];
         }
 
         $runs = [MatchRun::Search];
-        if ($startAnchored || $lookbehind) {
+        if ($startAnchored || $behind) {
             $runs[] = MatchRun::SearchPastSubjectStart;
         }
         if ($empty) {
             $runs[] = MatchRun::EmptyMatchRetry;
-            if ($startAnchored || $lookbehind) {
+            if ($startAnchored || $behind) {
                 $runs[] = MatchRun::EmptyMatchRetryPastSubjectStart;
             }
         }
@@ -1367,7 +1369,7 @@ final class LanguageSolver
         $ast = $this->parser->parse($pattern);
 
         // These flags change nothing the tree does not already say.
-        $unsupported = array_diff(Bytes::split($ast->flags), ['i', 's', 'u', 'x', 'D', 'U', 'n', 'J', 'S', 'X', 'r']);
+        $unsupported = array_diff(Bytes::split($ast->flags), ['i', 'm', 's', 'u', 'x', 'D', 'U', 'n', 'J', 'S', 'X', 'r']);
         if ([] !== array_filter($unsupported, static fn (string $flag): bool => '' !== $flag)) {
             throw new ComplexityException('Unsupported regex flags for the match solver: '.implode(', ', $unsupported).'.', 0, $pattern);
         }

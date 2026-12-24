@@ -228,13 +228,20 @@ CHANGELOG
    Two patterns that hold a lookaround that captures a group are compared
    only where one automaton is built for both, the body of the lookaround
    included, and are refused otherwise, with a message that says so.
+ * `matchEquivalent()` reads `\b`, `\B`, and `^` and `$` under `m`:
+   `/\bfoo\b/` and `/(?<!\w)foo(?!\w)/` are proven to write the same
+   `$matches`, as `/^a$/m` and `/(?<![^\n])a(?![^\n])/`, and `/\bfoo/` and
+   `/foo/` are told apart on `0foo`. A `^` under `m` does not hold after the
+   newline that ends the subject. `\G` and `\K` are refused, with a message
+   of their own.
  * `matchEquivalent()` runs the subject that tells two patterns apart on the
    engine before it returns it, when the target is the running engine, and
    throws a `ComplexityException` where the engine does not confirm it, as
    when it stops at `pcre.backtrack_limit`.
  * `runsOfEveryCall()` names the search from past the start of the subject
-   for two patterns that hold a lookbehind, which it named no run for: the
-   match solver reads the text before the search with them.
+   for two patterns that hold a lookbehind, `\b`, `\B` or `^` under `m`,
+   which it named no run for: the match solver reads the text before the
+   search with them.
  * `matchEquivalent()` reads a possessive quantifier beside a lookaround as
    the greedy one where it gives nothing back: `/(?=x)xa+b/` and
    `/(?=x)xa++b/`, `/a+(?=b)/` and `/a++(?=b)/`, `/(?=xa+)x/` and

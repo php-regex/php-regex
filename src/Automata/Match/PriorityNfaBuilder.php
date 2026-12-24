@@ -79,7 +79,9 @@ final class PriorityNfaBuilder
 
     public const NULLABLE_LOOP_MESSAGE = 'A repeated body that can match empty is stopped by PCRE after an empty iteration, which the match solver does not read.';
 
-    public const ASSERTION_MESSAGE = 'Word boundaries, multiline anchors, \G and \K are conditions the match solver does not read.';
+    public const ASSERTION_MESSAGE = '"\G" holds where the search starts and "\K" moves where the match does, which the match solver does not read.';
+
+    public const UNKNOWN_WORD_MESSAGE = 'The characters "\w" takes for this target are not known, which the match solver needs to read a word boundary.';
 
     public const ZERO_REPEAT_ASSERTION_MESSAGE = 'An anchor, an assertion or a lookaround in a group repeated no time still moves where PCRE2 tries a match, which the match solver does not read.';
 
@@ -662,15 +664,56 @@ final class PriorityNfaBuilder
      */
     private function assertion(AssertionHir $hir, int $next): int
     {
+        $newline = CharSet::single(self::NEWLINE);
+
         return match ($hir->kind) {
             AssertionKind::SubjectStart => $this->subjectStart($next),
             AssertionKind::SubjectEnd => $this->condition(PriorityNfa::END, PriorityNfa::NEGATIVE, fn (int $end): int => $this->char($this->any(), $end), $next),
             AssertionKind::EndOrFinalNewline => $this->condition(PriorityNfa::END_OR_FINAL_NEWLINE, PriorityNfa::NEGATIVE, fn (int $end): int => $this->split([
-                $this->char($this->any()->subtract(CharSet::single(self::NEWLINE)), $end),
-                $this->char(CharSet::single(self::NEWLINE), $this->char($this->any(), $end)),
+                $this->char($this->any()->subtract($newline), $end),
+                $this->char($newline, $this->char($this->any(), $end)),
             ]), $next),
+            AssertionKind::LineEnd => $this->condition(PriorityNfa::LINE_END, PriorityNfa::NEGATIVE, fn (int $end): int => $this->char($this->any()->subtract($newline), $end), $next),
+            // A line starts after a newline, but not after the last one.
+            AssertionKind::LineStart => $this->split([
+                $this->subjectStart($next),
+                $this->besideA($newline, PriorityNfa::BEHIND, $this->besideA($this->any(), 0, $next)),
+            ]),
+            AssertionKind::WordBoundary, AssertionKind::NotWordBoundary => $this->wordEdge($hir, $next),
             default => throw new ComplexityException(self::ASSERTION_MESSAGE, $hir->startPosition, $this->pattern),
         };
+    }
+
+    /**
+     * A word character on one side of the position and none on the other,
+     * or, where no boundary stands, on both sides or on neither.
+     *
+     * @throws ComplexityException
+     */
+    private function wordEdge(AssertionHir $hir, int $next): int
+    {
+        $word = $hir->wordSet;
+        if (null === $word) {
+            throw new ComplexityException(self::UNKNOWN_WORD_MESSAGE, $hir->startPosition, $this->pattern);
+        }
+
+        $boundary = AssertionKind::WordBoundary === $hir->kind;
+        $negative = PriorityNfa::NEGATIVE;
+
+        return $this->split([
+            $this->besideA($word, PriorityNfa::BEHIND, $this->besideA($word, $boundary ? $negative : 0, $next)),
+            $this->besideA($word, PriorityNfa::BEHIND | $negative, $this->besideA($word, $boundary ? 0 : $negative, $next)),
+        ]);
+    }
+
+    /**
+     * A lookaround of one character of the set, or of none.
+     *
+     * @throws ComplexityException
+     */
+    private function besideA(CharSet $set, int $look, int $next): int
+    {
+        return $this->condition(PriorityNfa::LOOK, $look, fn (int $end): int => $this->char($set, $end), $next);
     }
 
     private function subjectStart(int $next): int
@@ -863,8 +906,9 @@ final class PriorityNfaBuilder
                     // "\A" holds before the first iteration as well as before none.
                     return null;
                 case PriorityNfa::END_OR_FINAL_NEWLINE:
-                    // "$" holds before a final newline the body may have read.
-                    if ($first->contains(0x0A)) {
+                case PriorityNfa::LINE_END:
+                    // "$" holds before a newline the body may have read.
+                    if ($first->contains(self::NEWLINE)) {
                         return null;
                     }
                     $pending[] = $this->nfa->next[$state];

@@ -85,8 +85,8 @@ final class RewriteCheck
     {
         // A pattern goes to preg_match_all(), preg_replace(), preg_split()
         // and preg_match() from an offset as well: the rewrite must write
-        // what the pattern writes in each. "^" and a lookbehind need a
-        // search past the start of the subject, and an empty match the
+        // what the pattern writes in each. "^", "\b" and a lookbehind need
+        // a search past the start of the subject, and an empty match the
         // retry those calls make after it. Two patterns that read alike
         // need no run at all.
         $runs = $this->solver->runsOfEveryCall($original, $optimized);

@@ -25,10 +25,10 @@ use PHPUnit\Framework\TestCase;
  * Under the possessive option, a rewrite whose possessive quantifier the
  * check of the result cannot prove is written again without the
  * possessive step: the solver refuses every possessive in a pattern that
- * holds "\b", a reference or an atomic group, and the other rewrites, the
+ * holds "\K", a reference or an atomic group, and the other rewrites, the
  * "s" nothing reads dropped or "[0-9]" written "\d", ship on their own.
- * Beside a lookaround, a possessive that gives nothing back is proven, and
- * ships with them.
+ * Beside a lookaround or a word boundary, a possessive that gives nothing
+ * back is proven, and ships with them.
  */
 final class RefusedPossessiveTest extends TestCase
 {
@@ -54,20 +54,20 @@ final class RefusedPossessiveTest extends TestCase
      */
     public static function provideRefusedPossessives(): iterable
     {
-        yield 'a word boundary' => ['pattern' => '/\d+y\b/s', 'optimized' => '/\d+y\b/'];
-        yield 'no word boundary' => ['pattern' => '/[0-9]+x\B/', 'optimized' => '/\d+x\B/'];
+        yield 'a match start reset' => ['pattern' => '/\d+y\K/s', 'optimized' => '/\d+y\K/'];
+        yield 'a match start reset, a class written as a shorthand' => ['pattern' => '/[0-9]+x\K/', 'optimized' => '/\d+x\K/'];
         yield 'a reference' => ['pattern' => '/(y)[0-9]+x\1/s', 'optimized' => '/(y)\d+x\1/'];
         yield 'an atomic group' => ['pattern' => '/(?>y)[0-9]+x/s', 'optimized' => '/(?>y)\d+x/'];
-        yield 'a word boundary beside a lookahead' => ['pattern' => '/\b[0-9]+x(?!y)/', 'optimized' => '/\b\d+x(?!y)/'];
+        yield 'a match start reset beside a lookahead' => ['pattern' => '/y?\K[0-9]+x(?!y)/', 'optimized' => '/y?\K\d+x(?!y)/'];
         yield 'a reference beside a lookahead' => ['pattern' => '/(?=(x))\d+y\1?/s', 'optimized' => '/(?=(x))\d+y\1?/'];
-        yield 'two repetitions, both left greedy' => ['pattern' => '/[0-9]+x[0-9]+\b/', 'optimized' => '/\d+x\d+\b/'];
-        yield 'a caseless pattern' => ['pattern' => '/\d+x\b/is', 'optimized' => '/\d+x\b/i'];
-        yield 'an extended pattern, laid out as written' => ['pattern' => '/\d+ x \b /xs', 'optimized' => '/\d+ x \b /x'];
+        yield 'two repetitions, both left greedy' => ['pattern' => '/[0-9]+x\K[0-9]+/', 'optimized' => '/\d+x\K\d+/'];
+        yield 'a caseless pattern' => ['pattern' => '/\d+x\K/is', 'optimized' => '/\d+x\K/i'];
+        yield 'an extended pattern, laid out as written' => ['pattern' => '/\d+ x \K /xs', 'optimized' => '/\d+ x \K /x'];
     }
 
     /**
-     * Beside a lookaround, the check reads what the lookaround may read
-     * where the quantifier would give back: a possessive it proves ships
+     * Beside a lookaround or a word boundary, the check reads what it may
+     * read where the quantifier would give back: a possessive it proves ships
      * with the other rewrites, the rewrite made once.
      *
      * @param list<string> $changes
@@ -99,6 +99,12 @@ final class RefusedPossessiveTest extends TestCase
         yield 'two repetitions, the one before the lookahead left greedy' => ['pattern' => '/[0-9]+x[0-9]+(?!y)/', 'optimized' => '/\d++x\d+(?!y)/', 'changes' => [Rewriter::DIGITS, Rewriter::POSSESSIVE]];
         yield 'a caseless pattern' => ['pattern' => '/\d+x(?!y)/is', 'optimized' => '/\d++x(?!y)/i', 'changes' => [Rewriter::POSSESSIVE, Rewriter::UNUSED_FLAG]];
         yield 'an extended pattern, laid out as written' => ['pattern' => '/\d+ x (?!y) /xs', 'optimized' => '/\d++ x (?!y) /x', 'changes' => [Rewriter::POSSESSIVE, Rewriter::UNUSED_FLAG]];
+        yield 'a word boundary after it' => ['pattern' => '/\d+y\b/s', 'optimized' => '/\d++y\b/', 'changes' => [Rewriter::POSSESSIVE, Rewriter::UNUSED_FLAG]];
+        yield 'no word boundary after it' => ['pattern' => '/[0-9]+x\B/', 'optimized' => '/\d++x\B/', 'changes' => [Rewriter::DIGITS, Rewriter::POSSESSIVE]];
+        yield 'a word boundary before the repetition, a lookahead after it' => ['pattern' => '/\b[0-9]+x(?!y)/', 'optimized' => '/\b\d++x(?!y)/', 'changes' => [Rewriter::DIGITS, Rewriter::POSSESSIVE]];
+        yield 'two repetitions, the one before the word boundary left greedy' => ['pattern' => '/[0-9]+x[0-9]+\b/', 'optimized' => '/\d++x\d+\b/', 'changes' => [Rewriter::DIGITS, Rewriter::POSSESSIVE]];
+        yield 'a caseless pattern that holds a word boundary' => ['pattern' => '/\d+x\b/is', 'optimized' => '/\d++x\b/i', 'changes' => [Rewriter::POSSESSIVE, Rewriter::UNUSED_FLAG]];
+        yield 'an extended pattern that holds a word boundary, laid out as written' => ['pattern' => '/\d+ x \b /xs', 'optimized' => '/\d++ x \b /x', 'changes' => [Rewriter::POSSESSIVE, Rewriter::UNUSED_FLAG]];
         yield 'a repetition in a lookahead' => ['pattern' => '/(?=[0-9]+x)1/', 'optimized' => '/(?=\d++x)1/', 'changes' => [Rewriter::DIGITS, Rewriter::POSSESSIVE]];
         yield 'a repetition ending a negative lookahead' => ['pattern' => '/(?!x[0-9]+)x/', 'optimized' => '/(?!x\d++)x/', 'changes' => [Rewriter::DIGITS, Rewriter::POSSESSIVE]];
     }
@@ -145,7 +151,7 @@ final class RefusedPossessiveTest extends TestCase
 
         // Past the alignment the in-place proof may fill, the rewrite
         // without the possessive is not proven either.
-        $pattern = '/\b'.str_repeat('\\d', 4).str_repeat('b?c?', 600).str_repeat('[e-g]', 4).'[0-9]+x/';
+        $pattern = '/y?\K'.str_repeat('\\d', 4).str_repeat('b?c?', 600).str_repeat('[e-g]', 4).'[0-9]+x/';
         $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
         $this->assertNotSame($pattern, $optimizer->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized, 'Unchecked, the rewrite is made.');
 

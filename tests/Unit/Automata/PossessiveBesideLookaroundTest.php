@@ -283,6 +283,7 @@ final class PossessiveBesideLookaroundTest extends TestCase
         yield 'a possessive after a negative lookbehind' => ['left' => '/(?<!x)a+b/', 'right' => '/(?<!x)a++b/'];
         yield 'a possessive before a lookbehind' => ['left' => '/a+b(?<=ab)/', 'right' => '/a++b(?<=ab)/'];
         yield 'a possessive after the start of the subject and a lookbehind' => ['left' => '/^x*(?<!x)a+b/', 'right' => '/^x*(?<!x)a++b/'];
+        yield 'a possessive after a lookbehind and a word boundary' => ['left' => '/(?<=x)\Ba+b/', 'right' => '/(?<=x)\Ba++b/'];
         yield 'a possessive in a group a DEFINE holds, a lookbehind in the pattern' => ['left' => '/(?<=x)b(?(DEFINE)(?<n>a+b))/', 'right' => '/(?<=x)b(?(DEFINE)(?<n>a++b))/'];
     }
 
@@ -314,8 +315,7 @@ final class PossessiveBesideLookaroundTest extends TestCase
         yield 'a possessive before a lookbehind, then the end' => ['left' => '/[ab]+(?<=a)/', 'right' => '/[ab]++(?<=a)/', 'witness' => 'ab', 'runs' => $everywhere];
         yield 'another character' => ['left' => '/(?<=x)a/', 'right' => '/(?<=x)b/', 'witness' => 'xa', 'runs' => $everywhere];
         yield 'a class for an alternation' => ['left' => '/(?<=x)(?:a|b)c/', 'right' => '/(?<=x)[ab]c/', 'witness' => null, 'runs' => $everywhere];
-        // The match solver reads no word boundary.
-        yield 'a possessive beside a word boundary' => ['left' => '/(?<=x)\ba+b/', 'right' => '/(?<=x)\ba++b/', 'witness' => null, 'runs' => null];
+        yield 'a match start of its own' => ['left' => '/(?<=x)\Ka+b/', 'right' => '/(?<=x)\Ka++b/', 'witness' => null, 'runs' => null];
     }
 
     #[Test]

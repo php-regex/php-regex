@@ -478,12 +478,26 @@ final class EdgeCaseTest extends TestCase
     #[Test]
     public function test_judge_leaves_open_what_no_run_covers(): void
     {
-        // "\b" reads the text before the search: no set of runs covers every
+        // "\K" moves the start of the match: no set of runs covers every
         // call. The verdict stays open, with no subject.
-        $verdict = (new EquivalenceJudge())->judge(Observation::Matches, '/\bfo+/', '/\bfo*/', new Budget());
+        $verdict = (new EquivalenceJudge())->judge(Observation::Matches, '/f\Ko+/', '/f\Ko*/', new Budget());
 
         $this->assertNull($verdict->alike);
         $this->assertSame([], $verdict->subjects);
+    }
+
+    /**
+     * "\b" reads the text before the search, which the runs past the start
+     * read too.
+     */
+    #[Test]
+    public function test_judge_tells_apart_patterns_that_read_the_text_before_the_search(): void
+    {
+        $verdict = (new EquivalenceJudge())->judge(Observation::Matches, '/\bfo+/', '/\bfo*/', new Budget());
+
+        $this->assertFalse($verdict->alike);
+        $this->assertNotSame([], $verdict->subjects);
+        $this->assertSame([0, 1], [preg_match('/\bfo+/', $verdict->subjects[0]), preg_match('/\bfo*/', $verdict->subjects[0])]);
     }
 
     #[Test]

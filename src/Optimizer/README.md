@@ -86,15 +86,16 @@ misses matches its interpreter finds. `/(?:x){0}(a+b)c(?1)d/` keeps its zero
 repeat, as `/(a+b)c(?1)d/` finds nothing in `abcabcabd` with the JIT where
 the pattern finds `abcabd`. A rewrite whose possessive
 quantifiers are not proven is made again without them, and the other rewrites
-ship: the proof reads no possessive quantifier in a pattern that holds `\b`
-or a reference, and under `possessive` `/\d+y\b/s` still becomes `/\d+y\b/`.
+ship: the proof reads no possessive quantifier in a pattern that holds `\K`
+or a reference, and under `possessive` `/\d+y\K/s` still becomes `/\d+y\K/`.
 The possessive quantifiers are then offered again over what ships, and proven
-there: the proof reads no `m`, and compares two patterns that hold a
-lookaround as it builds them, so that a possessive quantifier written beside
-a dropped flag or another rewrite is refused with it. `/a+b/m` becomes
-`/a++b/`, and `/(?=x)x(?:a|b)+c/` becomes `/(?=x)x[ab]++c/`.
-A lookaround is read: `/(?=x)xa+b/` becomes `/(?=x)xa++b/`, `/\d+x(?!y)/s`
-becomes `/\d++x(?!y)/` and `/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`. A
+there: the proof compares two patterns that hold a lookaround that captures as
+it builds them, so that a possessive quantifier written beside another rewrite
+is refused with it. `/(?=(x))x(?:a|b)+c/` becomes `/(?=(x))x[ab]++c/`.
+A lookaround is read, and so are `\b`, `\B` and the `^` and `$` of `m`:
+`/(?=x)xa+b/` becomes `/(?=x)xa++b/`, `/\d+x(?!y)/s` becomes `/\d++x(?!y)/`,
+`/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`, `/\d+y\b/s` becomes `/\d++y\b/` and
+`/^[0-9]+x/m` becomes `/^\d++x/m`. A
 repetition right before a lookaround is made possessive where the lookaround
 cannot hold once the repetition gave back: `/a+(?=b)/` becomes `/a++(?=b)/`,
 the lookahead failing on the `a` given back, and `/a+(?!b)c/` becomes

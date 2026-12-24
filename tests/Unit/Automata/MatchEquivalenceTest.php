@@ -361,7 +361,8 @@ final class MatchEquivalenceTest extends TestCase
         yield 'possessive before an alternation' => ['left' => '/a++(?:a|b)/', 'right' => '/a+(?:a|b)/', 'reason' => 'Atomic groups and possessive quantifiers'];
         yield 'a group a lookahead captures' => ['left' => '/(?=(a|ab))ab/', 'right' => '/(?=(ab|a))ab/', 'reason' => 'Lookarounds that capture a group', 'witness' => 'ab'];
         yield 'loop on a body that can match empty' => ['left' => '/(a*)*/', 'right' => '/(a*)/', 'reason' => 'A repeated body that can match empty'];
-        yield 'word boundary' => ['left' => '/\ba/', 'right' => '/a/', 'reason' => 'Word boundaries'];
+        yield 'the position the search starts at' => ['left' => '/\Ga/', 'right' => '/a/', 'reason' => '"\G" holds where the search starts'];
+        yield 'the match start moved' => ['left' => '/a\Kb/', 'right' => '/(?<=a)b/', 'reason' => '"\K" moves where the match does'];
         // PHP 8.4.27 / PCRE2 10.49: on "\tb" the left one of each of the
         // first four finds no match, the right one "b": PCRE2 reads a group
         // repeated no time to choose where it tries a match.
@@ -372,7 +373,7 @@ final class MatchEquivalenceTest extends TestCase
         yield 'a callout in a group repeated no time' => ['left' => '/(?:x|(?C1)){0}b/', 'right' => '/b/', 'reason' => 'Backreferences, subroutines, conditionals, callouts and control verbs'];
         yield 'a conditional in a group repeated no time' => ['left' => '/(?:x|(?(?=a)a|b)){0}c/', 'right' => '/c/', 'reason' => 'Backreferences, subroutines, conditionals, callouts and control verbs'];
         yield 'anchor before more text, after a possessive that gives back' => ['left' => '/a++a$b/', 'right' => '/ab/', 'reason' => 'Atomic groups and possessive quantifiers'];
-        yield 'multiline flag' => ['left' => '/a/m', 'right' => '/a/', 'reason' => 'Unsupported regex flags for the match solver: m.'];
+        yield 'anchored flag' => ['left' => '/a/A', 'right' => '/a/', 'reason' => 'Unsupported regex flags for the match solver: A.'];
         yield 'utf mode on one side' => ['left' => '/a/u', 'right' => '/a/', 'reason' => 'Both patterns must read the subject the same way'];
         // On "ab\r\n" the left one captures "\r" in $2 and the right one
         // does not match: the dot reads a "\r" alone but not one before a
