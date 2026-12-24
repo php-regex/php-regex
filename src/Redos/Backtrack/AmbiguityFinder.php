@@ -2887,7 +2887,8 @@ final class AmbiguityFinder
             }
         }
 
-        if (!$exact && null !== $best) {
+        // One link follows no other: its cost is the one counted.
+        if (!$exact && null !== $best && array_sum(array_map(\count(...), $costly)) > 1) {
             $known = [];
             foreach (array_keys($costly) as $from) {
                 [$length, $state] = $this->linksInARow($from, $costly, $known);
