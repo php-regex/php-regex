@@ -6,111 +6,78 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
- * A witness that costs nothing on a short subject says so. PCRE2 looks for
-   the last character a match needs first, up to 5,000 bytes, or 5,000,000
-   where the match may start anywhere, and `/<[\w-]+[^>]*>/` matches at once
-   on a text that holds the `>` after the `<`. Its attack is shown as `"<" . "-" x n,
-   n >= 4999999`, where it was `"<" . "-" x n`. The new
-   `RedosWitness::$minRepetitions`, `min_repetitions` in the JSON, holds
-   that number, and 0 for any other witness. The verdict stays proven.
-   `bin/regex redos` builds its input from that number on, and `bin/regex
-   debug` prints none of 5,000,000 bytes, where both held 1,000 `-`.
- * A replay that reaches the recursion limit counts: `/^(?:a|[^b])+b/`,
-   which PHP gives up on at 5,000 `a`, was `Not reproduced`.
- * An attempt is proven slow on a text the engine pays that cost on, and on
+ * A pattern is proven slow on a text the engine pays that cost on, and on
    no other. `/^(?!.{9})(?:\w+)*$/`, which reads eight characters at most,
-   and `/^(?:\d{4}-?)*+(?:\d+)+$/`, whose possessive group reads the digits
-   first, were `Exponential backtracking (proven)` on `"0" x n . "!"`, a
-   text that costs either nothing. Both are left to the heuristics.
+   was `Exponential backtracking (proven)` on `"0" x n . "!"`, a text that
+   costs it nothing, and is left to the heuristics.
  * The degree of a polynomial is the one its text costs: `/^b+.+\w*c/s` was
-   `degree 3 (proven)` on `"bc" . "b" x n`, a text that takes n^2 steps, and
-   has `"b" x n, n >= 5000`, which takes n^3. A higher degree no text was found
-   for is not claimed: the verdict says `degree 2 or more`.
- * A proven degree counts the loops the engine reads for sure. A loop past
-   a lookaround, or past an atomic group that may take another way, was
-   counted: `/^ba*?a*(?!a)a*c/`, quadratic (134, 464 then 1,724 steps on
-   10, 20 then 40 `a`), was of degree 3, and is `Polynomial backtracking,
-   degree 2 or more (proven)`. `/^b(?:ab?)*+(?:a|a)*c/`, whose possessive
-   group reads the whole run, and `/^(?:(?>|)a)+c/`, both linear, were
-   `Exponential backtracking (proven)`, and are left to the heuristics.
- * A possessive run of 64 characters or less before a loop is read as
-   written: `/x.{0,20}+\b(?:a|a)+$/` had the witness `"x!" . "aa" x n . "!"`,
-   which the run reads twenty characters of, three steps whatever n is, and
-   has `"x0000000000000000000!" . "aa" x n . "!"`, whose steps double with
-   each `a`.
- * `/^ba*(?=b)?+a*c/` is no longer `safe (proven)`: PCRE2 leaves `a*` as
-   written before a lookaround it may skip, and the pattern takes 1.2,
-   4.2 then 16 ms on 2,000, 4,000 then 8,000 `a`, `pcre.jit=0`.
+   `degree 3 (proven)` on `"bc" . "b" x n`, which takes n^2 steps, and is on
+   `"b" x n, n >= 5000`, which takes n^3. Where no such text is found, the
+   verdict claims the degree of the one found: `degree 2 or more`.
+ * A loop the engine may never get to adds nothing to a proof.
+   `/^ba*?a*(?!a)a*c/`, quadratic, was of degree 3 and is of `degree 2 or
+   more`; `/^b(?:ab?)*+(?:a|a)*c/`, linear, was `Exponential backtracking
+   (proven)` and is left to the heuristics.
  * An exponential pump through a lookaround, or through an atomic group kept
    with every way through it, is proven where the engine takes more steps
-   than a polynomial of the highest degree the pattern could have: `/^b(?:(?:(?!a)a)*a)*a*a*a*a*a*c/`, whose six loops cost a
-   power of the run each, was `Exponential backtracking (proven)`, and is
-   polynomial, `degree 6 or more`.
- * Two loops that read the same characters are proven linear where the
-   engine never reads the second one for two ways out of the first at once:
-   `/(.*)'(.*)'(.*)/i`, `/field_block:.*:.*:(.*)/` and
-   `/<p>(.*?)<\/p>\s*<p>(.*?)<\/p>/` are `safe (proven)`, a run that meets
-   the next separator matching there. They were `Potential backtracking
+   than any polynomial the pattern could cost.
+   `/^b(?:(?:(?!a)a)*a)*a*a*a*a*a*c/` was `Exponential backtracking
+   (proven)`, and is polynomial, `degree 6 or more`.
+ * `/^ba*(?=b)?+a*c/`, quadratic, is no longer `safe (proven)`: PCRE2 leaves
+   `a*` as written before a lookaround it may skip.
+ * `/(?:ab(?:(?:ab)*c)?)+/`, quadratic, was `safe (proven)` and is
+   `Polynomial backtracking, degree 2 or more (proven)`: a loop of several
+   characters is read again wherever the loop around it gives it up.
+ * A possessive run of 64 characters or less before a loop is read as
+   written. `/x.{0,20}+\b(?:a|a)+$/` is shown slow on
+   `"x0000000000000000000!" . "aa" x n . "!"`, where its former text,
+   `"x!" . "aa" x n . "!"`, cost nothing.
+ * A witness that costs nothing on a short subject says from which n on it
+   does: `/<[\w-]+[^>]*>/` has `"<" . "-" x n, n >= 4999999`, where it had
+   `"<" . "-" x n`, for PCRE2 looks for the `>` first on a shorter subject.
+   `RedosWitness::$minRepetitions`, `min_repetitions` in the JSON, holds
+   that number, and 0 for any other witness.
+ * `bin/regex redos` builds the input of such a pattern from that number on,
+   where it held 1,000 `-` and cost nothing.
+ * A replay that reaches the recursion limit counts: `/^(?:a|[^b])+b/`,
+   which PHP gives up on at 5,000 `a`, was `Not reproduced`.
+ * The witness of `/"(?:[^"]|""|\\.)*"/s` holds the second `"` PCRE2 looks
+   for, in a doubled quote: `"""` then `\\\` repeated, which PHP gives up on.
+   It was `"` then the same, which PCRE2 rejects at once.
+ * The cost of an attempt that matches in the end is proven too:
+   `~^(.*?) *$~m` was `Potential backtracking (heuristic)`, and is
+   `Polynomial backtracking, degree 2 (proven)` on `" " x n . "!"`, which it
+   matches after n^2 steps.
+ * An ambiguity without an input that drives it no longer hides one that has
+   its own: `/<html.*?>.*?<body.*?>/is` was `Potential backtracking
+   (heuristic)`, with no attack, and is `Polynomial backtracking, degree 2 or
+   more (proven)`. `RedosAnalysis::$isLowerBound`, `lower_bound` in the JSON,
+   says that a worse class was neither proven nor ruled out.
+ * Two ambiguities on two words, one after the other, multiply their costs:
+   `/^a*a*bc*c*$/`, which takes n^3 steps on `"a" x n . "b" . "c" x n . "!"`,
+   was `degree 2 (proven)` and is `degree 2 or more (proven)`.
+ * A pattern that holds a construct the model does not read, a recursion for
+   one, is proven slow where an input slows it before that construct:
+   `/\((([^()]*|(?R))*)\)/` was `Potential backtracking (heuristic)`, and is
+   `Exponential backtracking (proven)` on `"(" . "!" x n . "()"`. No such
+   pattern is proven safe.
+ * A backreference to a group that reads eight texts at most, a quote above
+   all, is part of the proof: `/^(["'])(.*?)\1.*;$/` is `Polynomial
+   backtracking, degree 2 (proven)`, and `/^(["'])(.*)\1$/` is `safe
+   (proven)`. Both were `Potential backtracking (heuristic)`.
+ * So is a condition on such a group: `/^(\()?(.*?)(?(1)\))(?:::.+)?$/` was
+   `Potential backtracking (heuristic)`, and is `Polynomial backtracking,
+   degree 2 (proven)`.
+ * `\R` is part of the proof, `\r\n` read as one: `/\R{2,}/u` is `safe
+   (proven)`, and `/^(?:\R|\n)+$/D` is `Exponential backtracking (proven)`.
+   Both were `Potential backtracking (heuristic)`.
+ * Two loops that read the same characters are proven linear where the engine
+   never reads the second one for two ways out of the first at once:
+   `/(.*)'(.*)'(.*)/i` is `safe (proven)`, and was `Potential backtracking
    (heuristic)`.
- * A condition on a group that reads eight texts at most is read as the
-   branch it takes: `/^(\()?(.*?)(?(1)\))(?:::.+)?$/` is `Polynomial
-   backtracking, degree 2 (proven)`, and `/^(x)?(?:(?(1)a|b)|b)+$/`
-   exponential where the `x` is left out. Both were `Potential
-   backtracking (heuristic)`, with no attack.
- * `\R` is read by the model, `\r\n` as one: `/^([^\s]+) under
-   development\R-+\R/m` and `/\R{2,}/u` are `safe (proven)`, and
-   `/^(?:\R|\n)+$/D` is `Exponential backtracking (proven)`, on newlines.
-   All three were `Potential backtracking (heuristic)`.
  * `(?&R)` calls the group named `R`, not the whole pattern:
    `/(?&R)(?(DEFINE)(?<R>a))/` is no longer reported as a recursion PCRE
    stops at its first step.
- * A pattern that holds a recursion, a verb, or another construct the model
-   does not read is proven slow where an input slows it before any path of
-   the attempt gets past the first character of that construct; a call is
-   read one level deep. `/\((([^()]*|(?R))*)\)/` is `Exponential
-   backtracking (proven)` on `"(" . "!" x n . "()"`, which PHP gives up on
-   from 17 `!` with `pcre.jit=0`, and `/^<([a-z]+)\s*\s*>.*<\/\1>$/` is
-   `Polynomial backtracking, degree 2 or more (proven)`. Both were
-   `Potential backtracking (heuristic)`, with no attack. `abstractions`
-   lists each `construct at offset N not read`. No such pattern is proven
-   safe.
- * A backreference to a group that reads eight texts at most, a quote above
-   all, is part of the proof: the group is read as the alternation of its
-   texts, each followed by its own copy of what follows, where the reference
-   reads that text. `/^(["'])(.*?)\1.*;$/` is `Polynomial backtracking,
-   degree 2 (proven)` on `"'" . "''" x n . "\n;"` (4.0 ms for 500 pumps,
-   17 ms for 1,000, `pcre.jit=0`), and `/^(["'])(.*)\1$/` is
-   `safe (proven)`; both were `Potential backtracking (heuristic)`. A
-   reference to any other group, `(\w+)` for one, is judged by the
-   heuristics as before.
- * The text published for a loop that reads the character PCRE2 looks for
-   in pairs goes through one of them: `/"(?:[^"]|""|\\.)*"/s` is shown
-   slow on `"""` then `\\\` repeated, which PHP gives up on. The text was
-   `"` then the same, which PCRE2 rejects at once for want of a second `"`.
- * A loop of several characters inside a loop that gives it up is read as
-   a run of one is: `/(?:ab(?:(?:ab)*c)?)+/`, which reads the rest of
-   `"ab" x n` again at each `ab` (170 steps for 16 of them, 594 for 32,
-   2,210 for 64), was `safe (proven)` and is `Polynomial backtracking,
-   degree 2 or more (proven)`.
- * The cost of an attempt that matches in the end is proven too. A lazy
-   loop tries what follows it at each step, and only those tries have to
-   fail: `~^(.*?) *$~m` is `Polynomial backtracking, degree 2 (proven)` on
-   `" " x n . "!"` and `/<img ([^>]+?)[\/ ]*>/` on `"<img " . "/" x n . "!>"`,
-   both of which match. The first was `Potential backtracking (heuristic)`,
-   and the text published for the second, `"<img " . "/" x n`, cost nothing
-   under 5,000,000 bytes, for want of the `>` that PCRE2 looks for first.
- * An ambiguity found without an input that drives it no longer hides the
-   one below it that has its own: `/<html.*?>.*?<body.*?>/is` and
-   `~1.*hidden.*2.*hidden~` are `Polynomial backtracking, degree 2 or more
-   (proven)`, each with its attack, where the verdict was
-   `Potential backtracking (heuristic)` with none. The new
-   `RedosAnalysis::$isLowerBound`, `lower_bound` in the JSON, says that a
-   worse class was neither proven nor ruled out; the severity is the higher
-   of the proven one and that of the heuristics.
- * Two ambiguities that read two words, one after the other, multiply their
-   costs, and the degree says so: `/^a*a*bc*c*$/`, which takes n^3 steps on
-   `"a" x n . "b" . "c" x n . "!"`, was `degree 2 (proven)` and is `degree
-   2 or more (proven)`.
  * The search of every match is read past the run words, whatever word
    repeats: over what the calls of the loop leave alive at each character,
    in the order PCRE2 tries their paths. `/a(?:b.*c)?/`,
