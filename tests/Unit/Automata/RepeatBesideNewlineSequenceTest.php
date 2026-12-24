@@ -85,6 +85,35 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
     }
 
     /**
+     * Before a dot under s, which takes every character, PCRE2 leaves a
+     * repeat of "\R" as written: "\R" keeps "\r\n" whole there, and the
+     * pattern is refused for that alone.
+     */
+    #[Test]
+    #[DataProvider('provideNewlineSequencesBeforeADotUnderS')]
+    public function test_a_newline_sequence_repeated_before_a_dot_under_s_is_refused_for_its_commitment(string $pattern): void
+    {
+        foreach (self::subjects(['a', "\r", "\n", "\x0B"], 4) as $subject) {
+            $engine = preg_match($pattern, $subject);
+            $this->assertSame($engine, preg_match('/(*NO_JIT)'.substr($pattern, 1), $subject), $pattern.' on '.json_encode($subject).', without the JIT.');
+            $this->assertSame($engine, preg_match('/(*NO_AUTO_POSSESS)'.substr($pattern, 1), $subject), $pattern.' on '.json_encode($subject).', no repeat made possessive.');
+        }
+
+        $refusal = self::refusal(static fn () => (new LanguageSolver())->compile($pattern, new SolverOptions(matchMode: MatchMode::Full)));
+        $this->assertInstanceOf(ComplexityException::class, $refusal, $pattern.' is read.');
+        $this->assertStringContainsString('Atomic groups commit to their first match', $refusal->getMessage());
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideNewlineSequencesBeforeADotUnderS(): iterable
+    {
+        yield 'one or none' => ['pattern' => '/^\R?.\z/s'];
+        yield 'one or more' => ['pattern' => '/^\R+.\z/s'];
+    }
+
+    /**
      * A dot repeated before "\R" runs unlike a class of the same characters
      * repeated there, which PCRE2 leaves as written: the engine tells them
      * apart on the witness, and so do the questions a rewrite is checked
