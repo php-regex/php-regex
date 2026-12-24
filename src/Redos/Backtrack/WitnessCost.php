@@ -291,6 +291,10 @@ final class WitnessCost
     public function outgrows(int $degree, int $filled): bool
     {
         $most = 2 * self::MAX_PUMPS;
+        if (!$this->runs($this->asRun, $this->start, $most, self::MAX_COUNTED_STEPS, self::RUN_BYTES)) {
+            return false;
+        }
+
         $from = $filled;
         do {
             $steps = ++$from > $most ? null : $this->steps($from);

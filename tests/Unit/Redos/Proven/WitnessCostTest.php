@@ -183,6 +183,18 @@ final class WitnessCostTest extends TestCase
     }
 
     /**
+     * Nothing is counted on a text whose 64 pumps take few steps.
+     */
+    #[Test]
+    public function test_outgrows_asks_once_of_a_text_the_engine_reads_at_once(): void
+    {
+        $pattern = '/^b(?:a|e)*c/';
+        $this->assertLessThan(200, PcreAttemptSteps::steps('/(*NO_JIT)'.substr($pattern, 1), 'b'.str_repeat('a', 64).'!c'), 'Oracle.');
+
+        $this->assertFalse(self::cost($pattern, budget: new Budget(200, 1))->on('b', 'a', '!c', false, 0)->outgrows(2, 0));
+    }
+
+    /**
      * PCRE2 looks for the last code unit a match needs before it makes an
      * attempt, up to 5,000 bytes from the start of an anchored search and
      * 5,000,000 of another. One step is enough for a search that makes
