@@ -151,3 +151,7 @@ CHANGELOG
    PHP writes `['a']`, and Psalm reported `'a' === $m[0]` as never true; so
    was `$m[0]` of `preg_match_all('/^|(b)/', $s, $m)`. They are
    `list{''|'1'}`, `list{''|'a'}` and `list<''|'b'>`.
+ * The plugin starts on Psalm 7.50, where every run stopped with "Failed to
+   invoke plugin PHPRegex\Psalm\Plugin": the list of the providers Psalm
+   asks for the parameters of a call, which the plugin puts itself first in,
+   is no longer shared but each provider's own.
