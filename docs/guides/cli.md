@@ -2867,7 +2867,10 @@ The same line 3 gives:
   that stops before its report is a `blocker`.
 - `fingerprint` names the issue by its identifier, its file and the exact
   pattern: it stays the same when the line moves, so a merge request does not
-  show an old issue as new. No two issues of a report share one.
+  show an old issue as new. No two issues of a report share one: when a file
+  holds the same pattern twice, with the same issue, their order in the report
+  tells them apart, so once the first is fixed the second has the fingerprint
+  of the first.
 
 ---
 
