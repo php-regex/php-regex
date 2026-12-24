@@ -97,6 +97,11 @@ final class WitnessCheck
     private const TRIED_LIMIT = 10;
 
     /**
+     * The most bytes of one character.
+     */
+    private const MAX_CHARACTER_BYTES = 4;
+
+    /**
      * pcre.recursion_limit as PHP sets it by default.
      */
     private const RECURSION_LIMIT = 100_000;
@@ -208,7 +213,10 @@ final class WitnessCheck
      * The repetitions of the pump from which PCRE2 tries the pattern on the
      * witness, where it tries nothing on fewer: it looks for the last code
      * unit a match needs first, until the subject is too long for that
-     * (LastCodeUnit::CAP). 0 where it tries the pattern on fewer too.
+     * (LastCodeUnit::CAP), counted from where the attempt starts, which may
+     * be past a character it looks at. 0 where it tries the pattern on fewer
+     * too, and where the length changes nothing: a "\G" after such a
+     * character waits for a search from an offset.
      */
     public function triedFrom(string $prefix, string $pump, string $suffix, bool $withoutMatches): int
     {
@@ -222,8 +230,21 @@ final class WitnessCheck
         $from = 0;
         CharacterTables::under($this->locale ?? CharacterTables::current(), function () use ($regex, $prefix, $pump, $suffix, $withoutMatches, $repetitions, $anchored, &$from): void {
             $tried = fn (int $count): bool => $this->givesUp($regex, $prefix.str_repeat($pump, $count).$suffix, self::TRIED_LIMIT, $withoutMatches);
-            if (!$tried($anchored - 1)) {
-                $from = $tried($anchored) ? $anchored : $repetitions(LastCodeUnit::CAP);
+            if ($tried($anchored - 1)) {
+                return;
+            }
+
+            $counts = [$anchored];
+            for ($start = 0; $start <= min(self::MAX_CHARACTER_BYTES, \strlen($prefix)); $start++) {
+                $counts[] = $repetitions(LastCodeUnit::CAP + $start);
+            }
+
+            foreach (array_unique($counts) as $count) {
+                if ($tried($count)) {
+                    $from = $count;
+
+                    return;
+                }
             }
         });
 
