@@ -774,7 +774,7 @@ final class CiAnswerTest extends TestCase
      */
     private function squash(string $branch, string $pullRequest): string
     {
-        $this->git('merge', '-q', '--squash', $branch);
+        $this->assertStringNotContainsString('fatal', $this->git('-c', 'user.name=t', '-c', 'user.email=t@t', 'merge', '-q', '--squash', $branch));
         $squash = $this->commitFiles([], 'Change (#7)');
         $this->pulls[] = $squash.' 7 '.$pullRequest.' '.$squash;
 
