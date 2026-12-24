@@ -113,16 +113,10 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
     private bool $inCharClass = false;
 
-    private RegexNode $regex;
-
     /**
-     * What the pattern may do with its commitments printed plain, as
-     * PlainCommitments::change() says it, false where it changes nothing,
-     * null until one asks.
-     *
-     * @var array{NodeInterface|null, string}|false|null
+     * The first commitment printed plain that is not inert.
      */
-    private array|false|null $change = null;
+    private ?NodeInterface $commitment = null;
 
     private string $source = '';
 
@@ -186,8 +180,6 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     public function visitRegex(RegexNode $node): string
     {
         $this->enterPattern($node);
-        $this->regex = $node;
-        $this->change = null;
         $this->source = $node->source ?? '';
         $this->engineFlags = self::engineFlags($node->flags);
         $this->mayReadLines = $this->multiline || str_contains($this->source, '(?');
@@ -195,6 +187,12 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         $this->written = [];
 
         $printed = $this->printFromTheStart($node->pattern);
+        // Asked once the rest of the pattern has a form: a lookahead or a
+        // reference has none, whatever is written for a commitment.
+        if (null !== $this->commitment) {
+            $this->refuseWhereACommitmentDecides($node, $this->commitment);
+        }
+
         $divergence = EmptyRepetition::firstDivergence($node, $this->engine, $this->lazyRepeats);
         if (null !== $divergence) {
             $this->unsupported($divergence[0], $divergence[1]);
@@ -323,7 +321,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         }
 
         if (GroupType::Atomic === $node->type && !$inert) {
-            $this->refuseWhereACommitmentDecides($node);
+            $this->commitment ??= $node;
         }
 
         if (GroupType::Named === $node->type && !$this->engine->namesGroupsPastAscii() && 1 !== LibraryPcre::match('/^\w+$/D', (string) $node->name)) {
@@ -349,7 +347,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         $this->lazyRepeats[spl_object_id($node)] = !$possessive && '' !== $this->lazySuffix($node);
         $inert = $possessive && $this->inert->isInertPossessive($node->getStartPosition());
         if ($possessive && !$inert) {
-            $this->refuseWhereACommitmentDecides($node);
+            $this->commitment ??= $node;
         }
 
         $assertion = $this->repeatedAssertion($node);
@@ -445,7 +443,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             // PCRE refuses it in a class.
             $inert = $this->inert->isInertAtomic($node->getStartPosition());
             if (!$inert) {
-                $this->refuseWhereACommitmentDecides($node);
+                $this->commitment ??= $node;
             }
 
             return $this->withoutCommitment('(?:\r\n|['.self::rangesOf($this->spaces('v')).'])', '\R', $inert);
@@ -718,17 +716,17 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
     /**
      * Refuses the pattern where it may find another match with all its
-     * commitments printed plain, asked at the first one that is not inert.
+     * commitments printed plain, at $first where none is to blame.
      */
-    private function refuseWhereACommitmentDecides(NodeInterface $node): void
+    private function refuseWhereACommitmentDecides(RegexNode $regex, NodeInterface $first): void
     {
-        $this->change ??= PlainCommitments::change($this->regex, $this->inert) ?? false;
-        if (false === $this->change) {
+        $change = PlainCommitments::change($regex, $this->inert);
+        if (null === $change) {
             return;
         }
 
-        [$commitment, $what] = $this->change;
-        $commitment ??= $node;
+        [$commitment, $what] = $change;
+        $commitment ??= $first;
         $refused = match (true) {
             $commitment instanceof QuantifierNode => 'Possessive quantifiers are',
             $commitment instanceof GroupNode => 'Atomic groups are',

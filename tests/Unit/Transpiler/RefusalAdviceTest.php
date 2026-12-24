@@ -164,6 +164,9 @@ final class RefusalAdviceTest extends TestCase
         yield 'a negative lookahead' => ['pattern' => '/a(?!b)/', 'target' => 'go', 'message' => 'Lookaheads are not supported in Go regexp, which matches in linear time and never looks around.'];
         yield 'a run before what reads the text behind' => ['pattern' => '/a++\B/', 'target' => 'go', 'message' => 'Possessive quantifiers are not supported in Go regexp, which never commits to what it matched: plain, this may stop earlier, where what follows reads the text before it.'];
         yield 'a run under U' => ['pattern' => '/a++a/U', 'target' => 'rust', 'message' => 'Possessive quantifiers are not supported in Rust regex, which never commits to what it matched: plain, this may find another match.'];
+        // Nothing written for the run makes these run there.
+        yield 'a run around a call to the whole pattern' => ['pattern' => '/\[(?:[^\[\]]|(?R))*+\]/', 'target' => 'go', 'message' => 'Subroutine calls are not supported in Go regexp.'];
+        yield 'a run that gives back before a negative lookahead' => ['pattern' => '/a++a(?!b)/', 'target' => 'rust', 'message' => 'Lookaheads are not supported in Rust regex, which matches in linear time and never looks around.'];
         yield 'a negative lookbehind' => ['pattern' => '/(?<!a)b/', 'target' => 'rust', 'message' => 'Lookbehinds are not supported in Rust regex, which matches in linear time and never looks around.'];
     }
 }
