@@ -21,6 +21,9 @@ use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSeverity;
+use PHPRegex\Redos\RedosWitness;
+use PHPRegex\Redos\WitnessCall;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\Test;
@@ -29,7 +32,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The soundness net: small random patterns from a fixed seed, the same on
  * every PHP version (a hand-rolled linear congruential generator, not
- * mt_rand). Three properties hold for every pattern:
+ * mt_rand). Four properties hold for every pattern:
  *
  * - a pattern judged "safe (proven)" never exhausts the backtrack limit on
  *   a pump attack, with or without $matches;
@@ -39,7 +42,8 @@ use PHPUnit\Framework\TestCase;
  *   a proof at all: "heuristic by design", the day the model grows is the
  *   day this net is re-pointed;
  * - a witness the confirmed replay reports as replayed fails the engine
- *   when built again.
+ *   when built again;
+ * - a pattern proven slow costs the class proven on the witness published.
  *
  * Besides the general grammar, families aim at shapes the model got wrong
  * once or that an adversary pass exploited: a loop whose higher-priority
@@ -93,6 +97,14 @@ final class RedosSoundnessFuzzTest extends TestCase
 
     private const REPETITIONS = [12, 25, 40];
 
+    /**
+     * The pumps a polynomial witness is counted on, the most first, and the
+     * steps the count takes at most.
+     */
+    private const COUNTED_PUMPS = [512, 256, 128, 64, 32, 16, 8];
+
+    private const COUNTED_STEPS = 250_000;
+
     private const DEAD_BRANCH_PATTERNS = 150;
 
     private const WRITTEN_OUT_PATTERNS = 60;
@@ -102,6 +114,14 @@ final class RedosSoundnessFuzzTest extends TestCase
     private const BACKREF_PATTERNS = 60;
 
     private const OUT_OF_MODEL_PATTERNS = 80;
+
+    private const GUARDED_PATTERNS = 200;
+
+    private const CHAINED_PATTERNS = 80;
+
+    private const LOOKAHEAD_PATTERNS = 100;
+
+    private const REFUSED_PATTERNS = 40;
 
     private const IN_MODEL_PATTERNS = 80;
 
@@ -298,6 +318,49 @@ final class RedosSoundnessFuzzTest extends TestCase
         $this->assertSame([], $safe, \sprintf("%d out-of-model patterns are proven safe:\n%s", \count($safe), implode("\n", $safe)));
 
         $this->assertNoFalseSafeVerdict($patterns, static fn (string $pattern): ?string => self::attack($pattern) ?? self::attack($pattern, [''], ["\n", "\r", "\r\n", "a\r\n"], ['', '!', 'b']), false);
+    }
+
+    /**
+     * A pattern proven slow costs its class on the witness published: the
+     * steps of the engine are counted on it, then on more pumps. Those of a
+     * polynomial of degree d are about two to the d times as many on twice
+     * the pumps, and those of an exponential are multiplied as much by each
+     * pump. What stands before a loop and takes the run, or refuses it, from
+     * a few pumps on, a text one loop of a chain does not read, and repeats
+     * of a least length once left proofs that no text pays.
+     */
+    #[Test]
+    public function test_a_pattern_proven_slow_costs_its_class_on_its_witness(): void
+    {
+        $analyzer = new RedosAnalyzer();
+        $counted = [RedosComplexity::Exponential->value => 0, RedosComplexity::Polynomial->value => 0];
+        $hits = [];
+        foreach ([...$this->deadBranchPatterns(), ...$this->guardedPatterns(), ...$this->chainedPatterns(), ...$this->lookaheadPatterns(), ...$this->refusedPatterns()] as $pattern) {
+            $analysis = $analyzer->analyze($pattern);
+            $witness = $analysis->witness;
+            if (RedosProof::Proven !== $analysis->proof || null === $witness || !isset($counted[$analysis->complexity->value])) {
+                continue;
+            }
+
+            // The class of a bounded repeat analysed as unbounded is that of
+            // the model.
+            if (RedosComplexity::Exponential === $analysis->complexity && str_contains(implode("\n", $analysis->abstractions), ' analysed as ')) {
+                continue;
+            }
+
+            // The run of a possessive repeat of one character is one step.
+            if (RedosComplexity::Polynomial === $analysis->complexity && 1 === preg_match('/(?<!\))(?:[*+?]|\{\d*,?\d*\})\+/', $pattern)) {
+                continue;
+            }
+
+            $counted[$analysis->complexity->value]++;
+            if (null === $analysis->degree ? !self::multiplies($pattern, $witness) : !self::costs($pattern, $witness, $analysis->degree)) {
+                $hits[] = $pattern.' is "'.$analysis->headline().'" on '.$witness->render();
+            }
+        }
+
+        $this->assertGreaterThan(40, min($counted), 'the families no longer hold forty proofs of each class');
+        $this->assertSame([], $hits, \sprintf("%d of %d patterns proven slow do not cost their class:\n%s", \count($hits), array_sum($counted), implode("\n", $hits)));
     }
 
     #[Test]
@@ -641,6 +704,86 @@ final class RedosSoundnessFuzzTest extends TestCase
         return null;
     }
 
+    /**
+     * Whether the steps on twice the pumps are two to the degree times as
+     * many, 0.8 of a degree less for what the lower ones add.
+     */
+    private static function costs(string $pattern, RedosWitness $witness, int $degree): bool
+    {
+        foreach (self::COUNTED_PUMPS as $pumps) {
+            $steps = self::steps($pattern, $witness, $pumps, self::COUNTED_STEPS);
+            if (null !== $steps) {
+                return self::exhausts($pattern, $witness, 2 * $pumps, (int) ($steps * 2 ** ($degree - 0.8)));
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether the steps go on being multiplied as they were: on the most
+     * pumps they are counted on, a third of them more multiplies the steps
+     * nearly as much as the last third did. The ratio of the logarithms is
+     * past 0.73, where a power of the pumps gives 0.71 at most. What stands
+     * outside the loop settles late in some: they are counted further.
+     */
+    private static function multiplies(string $pattern, RedosWitness $witness): bool
+    {
+        $pumps = 1;
+        foreach ([self::COUNTED_STEPS, 16 * self::COUNTED_STEPS] as $most) {
+            while ($pumps < self::MAX_PUMPS && !self::exhausts($pattern, $witness, $pumps + 1, $most)) {
+                $pumps++;
+            }
+
+            $third = intdiv($pumps, 3) + 1;
+            $few = self::steps($pattern, $witness, $pumps - $third, $most);
+            $steps = self::steps($pattern, $witness, $pumps, $most);
+            if (null === $few || null === $steps || self::exhausts($pattern, $witness, $pumps + $third, (int) min($steps * ($steps / $few) ** 0.73, 120 * $most))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The steps of the search on the witness: the lowest limit it ends
+     * under; null past the most.
+     */
+    private static function steps(string $pattern, RedosWitness $witness, int $pumps, int $most): ?int
+    {
+        if (self::exhausts($pattern, $witness, $pumps, $most)) {
+            return null;
+        }
+
+        $low = 0;
+        while ($most - $low > 1) {
+            $limit = intdiv($low + $most, 2);
+            if (self::exhausts($pattern, $witness, $pumps, $limit)) {
+                $low = $limit;
+            } else {
+                $most = $limit;
+            }
+        }
+
+        return $most;
+    }
+
+    /**
+     * Whether the search on the witness, each step counted, takes more than
+     * the limit.
+     */
+    private static function exhausts(string $pattern, RedosWitness $witness, int $pumps, int $limit): bool
+    {
+        $counted = PcreAttemptSteps::counted($pattern[0].'(*NO_START_OPT)'.substr($pattern, 1));
+        $subject = $witness->build($pumps);
+        ini_set('pcre.backtrack_limit', (string) $limit);
+        $answer = WitnessCall::WithoutMatches === $witness->call ? @preg_match($counted, $subject) : @preg_match($counted, $subject, $matches);
+        ini_set('pcre.backtrack_limit', '1000000');
+
+        return false === $answer;
+    }
+
     private static function describe(string $prefix, string $pump, string $suffix, int $repetitions, string $call): string
     {
         return \sprintf(
@@ -797,6 +940,96 @@ final class RedosSoundnessFuzzTest extends TestCase
             };
 
             return '/'.$shell.'/'.$flags;
+        });
+    }
+
+    /**
+     * What takes the run of the loops after it, or refuses it, from a few
+     * characters on, before loops that read one text in several ways.
+     *
+     * @return list<string>
+     */
+    private function guardedPatterns(): array
+    {
+        $guards = ['(?!.{%d})', '(?!\w{%d})', '(?=.{0,%d}$)', '(?:\w{%d}-?)*+', '(?:[a-f0]{%d}:?)++', '(?>(?:\w{%d})*)', '(?:0{%d}|1)*+', '(?=0{%d})', ''];
+        $loops = ['(?:\w+)+', '(?:\w+)*', '\w+\w*', '\d+\d*', '(?:[a-f0]+:?)*', '(?:0|\d)*', '\w*\w*', '(?:0+1?)*'];
+
+        $ends = [['^', '$'], ['^', ';'], ['^(["\'])', '\1$'], ['^(0|)', '\1!']];
+
+        return $this->compilable(self::GUARDED_PATTERNS, function () use ($guards, $loops, $ends): string {
+            [$lead, $tail] = $ends[$this->next(\count($ends))];
+
+            return '/'.$lead.\sprintf($this->pick($guards), 2 + $this->next(8)).$this->pick($loops).$tail.'/'.$this->pick(['', '', 'i', 's']);
+        });
+    }
+
+    /**
+     * Three to five loops in a row, over classes that share some characters
+     * and not others: one text rarely drives them all.
+     *
+     * @return list<string>
+     */
+    private function chainedPatterns(): array
+    {
+        $loops = ['a*', 'b+', 'c*', '[^a]*', '[^c]+?', '[^b]+', '.+', '\w*', '\w+?', 'a{6,}', '\w{3,}', '[ab]{4,}?'];
+
+        return $this->compilable(self::CHAINED_PATTERNS, function () use ($loops): string {
+            $chain = '';
+            for ($i = 0, $count = 3 + $this->next(3); $i < $count; $i++) {
+                $chain .= $this->pick($loops);
+            }
+
+            return '/^'.$chain.$this->pick(['a', 'b', 'c', '!', '$']).'/'.$this->pick(['', 's']);
+        });
+    }
+
+    /**
+     * A loop with two ways to read each letter, both of which its lookahead
+     * refuses, before three to six repeats of a least length: a polynomial
+     * that costs nothing until the run fills them.
+     *
+     * @return list<string>
+     */
+    private function refusedPatterns(): array
+    {
+        $loops = ['(?:(?!a)a|(?!a)a)*', '(?:(?:(?!a)a)*a)*', '(?:(?=b)a|(?!a)a)*'];
+        $repeats = ['a{4,}', 'a{6,}', '[ab]{5,}', 'a{9}', 'a*', '[ab]*?', 'a{8,}?'];
+
+        return $this->compilable(self::REFUSED_PATTERNS, function () use ($loops, $repeats): string {
+            $chain = '';
+            for ($i = 0, $count = 3 + $this->next(4); $i < $count; $i++) {
+                $chain .= $this->pick($repeats);
+            }
+
+            return '/^b'.$this->pick($loops).$chain.'c/';
+        });
+    }
+
+    /**
+     * A loop each round of which crosses a lookahead, that lets it by or
+     * not, then up to five repeats that read the run, some of a least
+     * length, some of a few copies of two ways.
+     *
+     * @return list<string>
+     */
+    private function lookaheadPatterns(): array
+    {
+        $ways = ['a', '[ab]', '(?:a|b)', '(?:a|a)', '(?:a|aa)'];
+        $counts = ['', '?', '{0,3}', '{0,15}', '{9}', '{3,}', '{8,}', '*', '+', '*?'];
+        $loops = ['(?:(?!a)a|(?!a)a)*', '(?:%sa|(?!a)a)*', '(?:%1$sa|%1$sa)*', '(?:(?:%sa)*a)*'];
+        $run = function (int $most) use ($ways, $counts): string {
+            $run = '';
+            for ($i = $this->next($most + 1); $i > 0; $i--) {
+                $run .= $this->pick($ways).$this->pick($counts);
+            }
+
+            return $run;
+        };
+
+        return $this->compilable(self::LOOKAHEAD_PATTERNS, function () use ($loops, $run): string {
+            $lookahead = $this->pick(['(?!', '(?=']).$run(3).$this->pick(['', 'x', '!', 'b']).')';
+
+            return '/^b'.\sprintf($this->pick($loops), $lookahead).$run(5).'c/';
         });
     }
 
