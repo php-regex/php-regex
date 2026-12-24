@@ -266,6 +266,11 @@ final class PnfaBuilder
     private int $offset = 0;
 
     /**
+     * Where that node ends.
+     */
+    private int $end = 0;
+
+    /**
      * @var array<int, string> the bounded repeats read as unbounded because
      *                         their copies read the same input in two ways, by offset
      */
@@ -1330,6 +1335,7 @@ final class PnfaBuilder
     private function node(NodeInterface $node, int $next, int $flags, Pnfa $pnfa, int $search): int
     {
         $this->offset = $node->getStartPosition();
+        $this->end = $node->getEndPosition();
 
         return match (true) {
             $node instanceof SequenceNode => $this->sequence($node, $next, $flags, $pnfa, $search),
@@ -1931,10 +1937,10 @@ final class PnfaBuilder
             return true;
         }
 
-        $offset = $this->offset;
+        [$offset, $end] = [$this->offset, $this->end];
         $loop = new Pnfa($this->unicode, $this->budget, $body);
         $loop->start = $this->loop($body, $loop->final, $loop->final, false, true, $flags, $loop, -1);
-        $this->offset = $offset;
+        [$this->offset, $this->end] = [$offset, $end];
 
         return (new AmbiguityFinder(new ItemAutomaton($loop, $this->budget, [ItemAutomaton::CONTEXT_START]), $this->budget))->isAmbiguous();
     }
@@ -1977,6 +1983,7 @@ final class PnfaBuilder
     private function char(Pnfa $pnfa, CharSet $set, int $next): int
     {
         $state = $pnfa->char($set, $next, $this->offset);
+        $pnfa->places[$state] = [$this->offset, $this->end];
         if ($this->approximating > 0 || $set === $this->anyCharacter) {
             $pnfa->approximated[$state] = true;
         }
@@ -2071,8 +2078,16 @@ final class PnfaBuilder
             throw ModelLimitException::outOfModel('A literal that is not UTF-8');
         }
 
+        // Written as it reads, each character has a place of its own.
+        $end = $this->end;
+        $asRead = $end - $this->offset === \strlen($node->value);
         for ($index = \count($characters) - 1; $index >= 0; $index--) {
             $next = $this->char($pnfa, $this->characterSet($characters[$index], $flags), $next);
+            if ($asRead) {
+                $start = $end - \strlen(Utf8::encode([$characters[$index]], $this->unicode));
+                $pnfa->places[$next] = [$start, $end];
+                $end = $start;
+            }
         }
 
         return $next;

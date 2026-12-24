@@ -122,14 +122,16 @@ final class RedosSearchLiveRunsTest extends TestCase
 
     /**
      * Where every run ends on a match within a few characters, the search
-     * stops there, and the proof of safety stands: no run of "a" and "b"
-     * holds none of "aa", "bb", "abab" and "baba" past its fourth
-     * character, and the search of 16,000 "ab" or "aab" ends at once
-     * (0.00 ms).
+     * stops there, and costs nothing: no run of "a" and "b" holds none of
+     * "aa", "bb", "abab" and "baba" past its fourth character, and the
+     * search of 16,000 "ab" or "aab" ends at once (0.00 ms). The proof of
+     * safety stands with it, but where the loop of every match, which goes
+     * on past each of those matches, is quadratic on a run of its own: 1.7
+     * then 24 ms on 1,333 then 5,333 "abb" with preg_match_all().
      */
     #[Test]
     #[DataProvider('provideLoopsEveryRunOfWhichMatches')]
-    public function test_search_stays_proven_safe_where_every_run_ends_on_a_match(string $pattern, string $run): void
+    public function test_search_costs_nothing_where_every_run_ends_on_a_match(string $pattern, string $run, ?string $loop): void
     {
         $engine = PcreInterpreter::pattern($pattern);
         $this->assertSame(1, preg_match($engine, str_repeat($run, 16000)), 'Oracle: '.$pattern.' matches inside the run.');
@@ -137,18 +139,34 @@ final class RedosSearchLiveRunsTest extends TestCase
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $this->assertNull($analysis->searchCost, $pattern);
-        $this->assertTrue($analysis->isProvenSafe(), $pattern);
+        $this->assertNotContains(SearchCostProver::UNREAD_SEARCH, $analysis->abstractions, $pattern);
+        $this->assertSame(null === $loop, $analysis->isProvenSafe(), $pattern);
+        if (null === $loop) {
+            return;
+        }
+
+        $seconds = CpuClock::leastPerRunInTurn([
+            static function () use ($engine, $loop): void {
+                preg_match_all($engine, str_repeat($loop, 500));
+            },
+            static function () use ($engine, $loop): void {
+                preg_match_all($engine, str_repeat($loop, 2000));
+            },
+        ]);
+        $this->assertGreaterThanOrEqual(8 * $seconds[0], $seconds[1], \sprintf('Oracle: the search of every match of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $seconds[0], 1e3 * $seconds[1]));
+        $this->assertInstanceOf(RedosSearchCost::class, $analysis->everyMatchSearchCost, $pattern);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, run: string}>
+     * @return iterable<string, array{pattern: string, run: string, loop: string|null}>
      */
     public static function provideLoopsEveryRunOfWhichMatches(): iterable
     {
-        yield 'two classes alternated' => ['pattern' => '/aa|bb|abab|baba|[ab]+c/', 'run' => 'ab'];
-        yield 'two classes, three characters' => ['pattern' => '/aa|bb|abab|baba|[ab]+c/', 'run' => 'aab'];
-        yield 'each class a branch' => ['pattern' => '/a|b|[ab]+c/', 'run' => 'ab'];
-        yield 'beside a window of three characters' => ['pattern' => '/aa|bb|abab|baba|[ab]+c|e[ef]{3}g/', 'run' => 'ab'];
+        yield 'two classes alternated' => ['pattern' => '/aa|bb|abab|baba|[ab]+c/', 'run' => 'ab', 'loop' => 'abb'];
+        yield 'two classes, three characters' => ['pattern' => '/aa|bb|abab|baba|[ab]+c/', 'run' => 'aab', 'loop' => 'abb'];
+        yield 'each class a branch' => ['pattern' => '/a|b|[ab]+c/', 'run' => 'ab', 'loop' => null];
+        yield 'beside a window of three characters' => ['pattern' => '/aa|bb|abab|baba|[ab]+c|e[ef]{3}g/', 'run' => 'ab', 'loop' => 'abb'];
+        yield 'two classes, one of which a call goes past' => ['pattern' => '/aa|b|[ab]+c/', 'run' => 'aab', 'loop' => 'ab'];
     }
 
     /**

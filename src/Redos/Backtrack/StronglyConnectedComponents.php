@@ -116,4 +116,36 @@ final class StronglyConnectedComponents
 
         return new self($components, $componentOf);
     }
+
+    /**
+     * The nodes of a shortest way from one node to another of its
+     * component, both ends among them, along the edges that stay in it.
+     *
+     * @param array<int, list<int>> $edges the successors of each node, among those of the graph
+     *
+     * @throws ModelLimitException
+     *
+     * @return non-empty-list<int>
+     */
+    public function way(int $source, int $target, array $edges, Budget $budget): array
+    {
+        $previous = [$source => $source];
+        $queue = [$source];
+        for ($head = 0; $head < \count($queue) && !isset($previous[$target]); $head++) {
+            $budget->step();
+            foreach ($edges[$queue[$head]] as $next) {
+                if ($this->componentOf[$next] === $this->componentOf[$source] && !isset($previous[$next])) {
+                    $previous[$next] = $queue[$head];
+                    $queue[] = $next;
+                }
+            }
+        }
+
+        $way = [$target];
+        for ($node = $target; $node !== $source; $node = $previous[$node]) {
+            $way[] = $previous[$node];
+        }
+
+        return array_reverse($way);
+    }
 }

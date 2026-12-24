@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Redos\Proven;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Redos\Backtrack\WitnessCheck;
 use PHPRegex\Redos\RedosComplexity;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreInterpreter;
@@ -117,6 +118,64 @@ final class WitnessCheckTest extends TestCase
         // The lookahead fails on the "!", and the empty branch matches.
         yield 'an empty branch beside a lookahead that fails' => ['pattern' => '/x(?:(?=a*$)(?:a|a)*$|)/', 'head' => 'x', 'rest' => [0x61, 0x61, 0x61, 0x61, 0x21], 'offset' => 0, 'item' => 11, 'asked' => '/(*NO_JIT)(*NO_START_OPT)x(?:(?=a*$)(?(?=\x{61}\x{61}\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$|)/A', 'arrives' => false];
         yield 'an empty branch beside a lookahead that holds' => ['pattern' => '/x(?:(?=a*$)(?:a|a)*$|)/', 'head' => 'x', 'rest' => [0x61, 0x61, 0x61, 0x61], 'offset' => 0, 'item' => 11, 'asked' => '/(*NO_JIT)(*NO_START_OPT)x(?:(?=a*$)(?(?=\x{61}\x{61}\x{61}\x{61}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$|)/A', 'arrives' => true];
+        // Written inside a quote, the group would be read as characters:
+        // "\E" ends the quote before it, and "\Q" opens it again after.
+        yield 'an item after a quote' => ['pattern' => '/(?<=\Qx\E)(?:a|a)*$/', 'head' => 'x', 'rest' => [0x61, 0x61, 0x21], 'offset' => 1, 'item' => 10, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?<=\Qx\E)(?(?=\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$/A', 'arrives' => true];
+        yield 'an item before a quote left open' => ['pattern' => '/(?<=x)a*\Qa$/', 'head' => 'x', 'rest' => [0x61, 0x61, 0x21], 'offset' => 1, 'item' => 6, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?<=x)(?(?=\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))a*\Qa$/A', 'arrives' => true];
+        yield 'the first character of a quote' => ['pattern' => '/(?<=x)\Qa.\E+$/', 'head' => 'x', 'rest' => [0x61, 0x2E, 0x21], 'offset' => 1, 'item' => 8, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?<=x)\Q\E(?(?=\x{61}\x{2e}\x{21}\z)(*MARK:arrived)(*ACCEPT))\Qa.\E+$/A', 'arrives' => true];
+        yield 'the last character of a quote, repeated' => ['pattern' => '/(?<=x)\Qa.\E+$/', 'head' => 'xa', 'rest' => [0x2E, 0x2E, 0x21], 'offset' => 1, 'item' => 9, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?<=x)\Qa\E(?(?=\x{2e}\x{2e}\x{21}\z)(*MARK:arrived)(*ACCEPT))\Q.\E+$/A', 'arrives' => true];
+        yield 'a character of a quote left open' => ['pattern' => '/(?<=x)\Qa./', 'head' => 'xa', 'rest' => [0x2E, 0x21], 'offset' => 1, 'item' => 9, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?<=x)\Qa\E(?(?=\x{2e}\x{21}\z)(*MARK:arrived)(*ACCEPT))\Q./A', 'arrives' => true];
+        // Neither a backslash that is escaped nor a comment opens a quote.
+        yield 'an item after an escaped backslash and a "Q"' => ['pattern' => '/(?<=\\\\Q)(?:a|a)*$/', 'head' => '\\Q', 'rest' => [0x61, 0x61, 0x21], 'offset' => 2, 'item' => 8, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?<=\\\\Q)(?(?=\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$/A', 'arrives' => true];
+        yield 'an item after a comment that holds "\Q"' => ['pattern' => '/(?#\Q)(?<=x)(?:a|a)*$/', 'head' => 'x', 'rest' => [0x61, 0x61, 0x21], 'offset' => 1, 'item' => 12, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?#\Q)(?<=x)(?(?=\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$/A', 'arrives' => true];
+        // The lookahead asks for a quoted "b" the subject does not hold.
+        yield 'an empty branch beside a quoted lookahead that fails' => ['pattern' => '/x(?:(?=\Qb\E)(?:a|a)*$|)/', 'head' => 'x', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 14, 'asked' => '/(*NO_JIT)(*NO_START_OPT)x(?:(?=\Qb\E)(?(?=\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$|)/A', 'arrives' => false];
+    }
+
+    /**
+     * An item a quantifier repeats is got to once a round. Told where the
+     * item ends, the engine is asked with the group in the quantifier's
+     * reach, in a group of its own with the item after it: "a+" is asked
+     * as "(?:<group>(?:a))+", and the attempt that read one "a" of the run
+     * gets to the item again. Before the quantifier alone, the group is
+     * read once, where the run starts.
+     *
+     * @param list<int> $rest
+     */
+    #[Test]
+    #[DataProvider('provideArrivalsAtARound')]
+    public function test_arrives_at_each_round_of_the_quantifier_on_the_item(string $pattern, string $head, array $rest, int $offset, int $item, int $end, string $asked, bool $arrives, bool $before): void
+    {
+        $subject = $head.implode('', array_map(\chr(...), $rest));
+        $group = '(?(?='.implode('', array_map(static fn (int $character): string => \sprintf('\x{%x}', $character), $rest)).'\z)(*MARK:arrived)(*ACCEPT))';
+        $asked = '/(*NO_JIT)(*NO_START_OPT)'.str_replace('<group>', $group, $asked).'/A';
+        preg_match($asked, $subject, $matches, \PREG_OFFSET_CAPTURE, $offset);
+        $this->assertSame(\PREG_NO_ERROR, preg_last_error(), \sprintf('Oracle: %s runs on %s.', $asked, json_encode($subject)));
+        $this->assertSame($arrives ? ['arrived', \strlen($head)] : [null, null], [$matches['MARK'] ?? null, isset($matches['MARK']) ? $matches[0][1] + \strlen($matches[0][0]) : null], \sprintf('Oracle: the mark %s leaves, and where its match ends.', $asked));
+
+        $check = new WitnessCheck($pattern);
+        $this->assertSame($arrives, $check->arrives($head, $rest, $offset, $item, false, false, $end), $pattern);
+        $this->assertSame($before, $check->arrives($head, $rest, $offset, $item, false, false), $pattern.', the group before the quantifier');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, head: string, rest: list<int>, offset: int, item: int, end: int, asked: string, arrives: bool, before: bool}>
+     */
+    public static function provideArrivalsAtARound(): iterable
+    {
+        yield 'the first round of a run' => ['pattern' => '/^(?=a)a+a+x/', 'head' => '', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 6, 'end' => 7, 'asked' => '^(?=a)(?:<group>(?:a))+a+x', 'arrives' => true, 'before' => true];
+        yield 'the second round of a run' => ['pattern' => '/^(?=a)a+a+x/', 'head' => 'a', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 6, 'end' => 7, 'asked' => '^(?=a)(?:<group>(?:a))+a+x', 'arrives' => true, 'before' => false];
+        yield 'a round past the ones the quantifier asks for' => ['pattern' => '/^(?=a)a{2,}a+x/', 'head' => 'aaa', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 6, 'end' => 7, 'asked' => '^(?=a)(?:<group>(?:a)){2,}a+x', 'arrives' => true, 'before' => false];
+        yield 'a round of a lazy run' => ['pattern' => '/^(?=a)a+?a+x/', 'head' => 'aa', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 6, 'end' => 7, 'asked' => '^(?=a)(?:<group>(?:a))+?a+x', 'arrives' => true, 'before' => false];
+        yield 'a round of a class' => ['pattern' => '/^(?=a)[^b]+a+x/', 'head' => 'aa', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 6, 'end' => 10, 'asked' => '^(?=a)(?:<group>(?:[^b]))+a+x', 'arrives' => true, 'before' => false];
+        yield 'no round, the lookahead failing' => ['pattern' => '/^(?:(?=b)a+a+x|a*)/', 'head' => 'a', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 9, 'end' => 10, 'asked' => '^(?:(?=b)(?:<group>(?:a))+a+x|a*)', 'arrives' => false, 'before' => false];
+        yield 'no round, the quantifier stopping short' => ['pattern' => '/^(?=a)a{1,2}x/', 'head' => 'aa', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 6, 'end' => 7, 'asked' => '^(?=a)(?:<group>(?:a)){1,2}x', 'arrives' => false, 'before' => false];
+        // A quantifier after a quote repeats its last character.
+        yield 'a round of a quoted character' => ['pattern' => '/^(?=a)\Qa\E+a+x/', 'head' => 'aa', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 8, 'end' => 9, 'asked' => '^(?=a)\Q\E(?:<group>\Qa\E)+a+x', 'arrives' => true, 'before' => false];
+        yield 'a round of the last character of a quote' => ['pattern' => '/^(?=a)\Qa.\E+\.+x/', 'head' => 'a..', 'rest' => [0x2E, 0x2E, 0x21], 'offset' => 0, 'item' => 9, 'end' => 10, 'asked' => '^(?=a)\Qa\E(?:<group>\Q.\E)+\.+x', 'arrives' => true, 'before' => false];
+        yield 'the first character of a quote in a loop' => ['pattern' => '/^(?=a)(?:\Qa.\E)+x/', 'head' => 'a.', 'rest' => [0x61, 0x2E, 0x21], 'offset' => 0, 'item' => 11, 'end' => 12, 'asked' => '^(?=a)(?:\Q\E(?:<group>\Qa\E)\Q.\E)+x', 'arrives' => true, 'before' => true];
+        yield 'a character of a quote left open' => ['pattern' => '/^(?=a)\Qa./', 'head' => 'a', 'rest' => [0x2E, 0x21], 'offset' => 0, 'item' => 9, 'end' => 10, 'asked' => '^(?=a)\Qa\E(?:<group>\Q.\E)', 'arrives' => true, 'before' => true];
+        yield 'a round of a run after a quote' => ['pattern' => '/^(?=\Qa\E)a+a+x/', 'head' => 'aa', 'rest' => [0x61, 0x61, 0x21], 'offset' => 0, 'item' => 10, 'end' => 11, 'asked' => '^(?=\Qa\E)(?:<group>(?:a))+a+x', 'arrives' => true, 'before' => false];
     }
 
     /**
@@ -248,6 +307,42 @@ final class WitnessCheckTest extends TestCase
         ], $engine, 'Oracle: what PHP answers on each group under each limit.');
 
         $this->assertSame(['pcre.backtrack_limit' => true, 'pcre.recursion_limit' => true, 'a higher backtrack limit' => false], $answers);
+    }
+
+    /**
+     * Whether the item stands in a quote is asked of the engine on the empty
+     * subject, under the same limits: twenty-four groups of two empty
+     * branches before a "b" have it try 2^24 ways there, which a backtrack
+     * limit of 100,000,000 lets it finish.
+     */
+    #[Test]
+    public function test_arrives_asks_where_a_quote_runs_under_the_limits_php_sets_by_default(): void
+    {
+        $pattern = '/(?:|){24}b|\Qa\E(?:a|a)+$/';
+        $limit = ini_get('pcre.backtrack_limit');
+        $engine = [];
+        $answers = [];
+
+        try {
+            foreach (['1000000', '100000000'] as $backtracks) {
+                ini_set('pcre.backtrack_limit', $backtracks);
+                $engine[] = [@preg_match(PcreInterpreter::pattern('/(*NO_START_OPT)(?:|){24}b|\Q(*X)a\E(?:a|a)+$/'), ''), preg_last_error()];
+            }
+
+            $asked = static function (string $backtracks) use ($pattern, &$answers): \Closure {
+                return static function () use ($pattern, $backtracks, &$answers): void {
+                    ini_set('pcre.backtrack_limit', $backtracks);
+                    $answers[$backtracks] = (new WitnessCheck($pattern))->arrives('', [0x61, 0x61, 0x21], 0, 13, false, false);
+                };
+            };
+            $seconds = CpuClock::leastInTurn(['default' => $asked('1000000'), 'higher' => $asked('100000000')]);
+        } finally {
+            ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
+        }
+
+        $this->assertSame([[false, \PREG_BACKTRACK_LIMIT_ERROR], [0, \PREG_NO_ERROR]], $engine, 'Oracle: the default limit alone stops PHP on the empty subject.');
+        $this->assertSame([1000000 => false, 100000000 => false], $answers);
+        $this->assertLessThan(4 * $seconds['default'], $seconds['higher'], \sprintf('%.1f ms under the default limit, %.1f ms under a higher one', 1e3 * $seconds['default'], 1e3 * $seconds['higher']));
     }
 
     /**
