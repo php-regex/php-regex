@@ -11,15 +11,6 @@ then 2.0.0.
 - **A near miss of an anchored `(*SKIP:NAME)` whose mark no `(*MARK:NAME)`
   set may match under the JIT**: it is checked without it, where the skip
   ends the attempt.
-- **The optimizer lists a change it made inside a part it then removed**:
-  `/(?:[0-9]+b){0}c/` becomes `/c/`, and the list says "Wrote [0-9] as \d.".
-- **`regex.lint.quantifier.zero` says `(?:x){0}` can be removed from
-  `/(?=a)(?:x){0}a+/`**, which changes the match before PCRE2 10.50: the
-  optimizer refuses that rewrite for those targets.
-- **`bin/corpus` takes a pull that timed out for a branch gone from the
-  remote**, and moves the checkout to the default branch.
-- **The samples "Pattern 1" and "Pattern 2" of `docs/visitors/README.md`
-  miss two `use` lines**, and stop on an error when copied.
 
 ## Release 2.0.0-RC2
 
@@ -46,12 +37,9 @@ nothing it brought up is open.
    `bin/bump 2.0.0`. It sets `Regex::VERSION` and `Regex::VERSION_ID`,
    dates the CHANGELOG section, sets `stable: true` in
    `docs/_data/product.yml`, and takes the dev-channel install story out
-   of `README.md` and `docs/llms.txt` (the two `composer config` lines,
-   the `:2.x-dev` suffix, the "2.0 is coming" section). Read the diff.
-   Two texts it leaves, to take out by hand: in `UPGRADE-2.0.md`, the
-   paragraph that starts at "Until 2.0.0 is tagged" and the three
-   commands under it; in `.github/organization/profile/README.md`, the
-   "2.0 is coming" line.
+   of `README.md`, `docs/llms.txt`, `UPGRADE-2.0.md` and the
+   organization's profile (the two `composer config` lines, the
+   `:2.x-dev` suffix, the "2.0 is coming" section). Read the diff.
 2. **Rebuild the playground bundle** on the same branch:
    `wasm/pcre2-trace/build.sh`, then `bin/playground-bundle` (it stops
    without the trace module). The bundle in `docs/assets/playground/`
