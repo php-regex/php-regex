@@ -5,39 +5,12 @@ then 2.0.0.
 
 ## Before 2.0.0-RC2
 
-- **On Psalm 7.48, `$matches` is `array<array-key, string>` past a loop its
-  call does not decide alone**, as `while (preg_match('/(x)/', $s, $m) && $i < 2)`,
-  where 7.30 to 7.47 give `array<never, never>|list{'x', 'x'}`: Psalm now
-  keeps what the condition wrote, and `LoopConditions::leave()` adds the two
-  sides to it. Right, but wider: leave out the type Psalm kept where the
-  call always ran last and no `break`, `goto` or throw leaves the loop.
-- **`/[ab](?:aaa|bbb|abab|baba|[ab]+c)?/` is called safe though its search
-  of every match is quadratic**: `preg_match_all()` takes 1.0 then 13 ms on
-  500 then 2,000 `aab`. Documented in the correctness contracts. Reading it
-  needs the order PCRE2 tries the paths of an attempt in, which the sets of
-  attempts do not keep.
 - **The first two draws of a sample are checked under the caller's limits**,
   whatever length is asked: `/a+[a-z]*+xz/` takes 0.8 s on 2,000 `a` and
   `xz`, eight times more on twice as many. Documented in the API reference.
 - **A near miss of an anchored `(*SKIP:NAME)` whose mark no `(*MARK:NAME)`
   set may match under the JIT**: it is checked without it, where the skip
   ends the attempt.
-- **`/a(?:b.*c)?/` is proven safe though its search of every match is
-  quadratic**: `preg_match_all()` takes 44 then 695 ms on 4,000 then 16,000
-  bytes of `ab`. So are `/\w+(?:\(.*\))?/`, `/<!--.*?-->|./s` and the
-  pattern of `Gitignore.php` in Symfony Finder. `SearchCostProver` drops
-  the run of a call that fails where it starts or stops before the end,
-  and still counts the search as read.
-- **`/^(?:(?=b)a*a*x|a*)/` is reported polynomial, and
-  `/(?:(?=\Qb\E)(?:a|a)+$|a*)/` exponential, both proven**: the engine takes
-  0.05 ms on 100,000 `a`, the lookahead never holding there.
-- **Some witnesses lack the character PCRE2 looks for first though a
-  short attack holds it**: `/{(field|fieldgroup)\s+(.*?)}/i` is published on
-  `{FIELD`, spaces and `!field`, which costs nothing, where `!field`, a line
-  break and `}` takes 1.5 then 24 ms on 500 then 2,000 spaces. Only one
-  character is tried before it, and one the prefix starts with counts as
-  held, as the `/` of `/*`. Where no short attack holds it, the witness
-  needs 5,000,000 bytes, as documented.
 - **The optimizer lists a change it made inside a part it then removed**:
   `/(?:[0-9]+b){0}c/` becomes `/c/`, and the list says "Wrote [0-9] as \d.".
 - **`regex.lint.quantifier.zero` says `(?:x){0}` can be removed from
