@@ -115,21 +115,26 @@ final class AskedLength
     }
 
     /**
-     * The fewest and the most characters a sample may hold, of the length
-     * asked for where one is: null where they are the same, or where
-     * nothing says the most.
+     * The fewest and the most characters each sample of a list may hold, of
+     * the length asked for where one is, the list no more in all than the
+     * longest sample: null where they are the same, or where nothing says
+     * the most.
      *
      * @param array{0: int, 1: int|null}|null $length
      *
      * @return array{0: int, 1: int}|null
      */
-    public static function left(PreparedPattern $pattern, LengthPlan $plan, ?array $length): ?array
+    public static function ofEach(int $count, PreparedPattern $pattern, LengthPlan $plan, ?array $length): ?array
     {
         [$fewest, $most] = $plan->range($pattern->tree->pattern);
-        $fewest = max($fewest, $length[0] ?? 0);
-        $most = min($most ?? \PHP_INT_MAX, $length[1] ?? \PHP_INT_MAX);
+        if (null === $most && null === ($length[1] ?? null)) {
+            return null;
+        }
 
-        return $fewest < $most && $most < \PHP_INT_MAX ? [$fewest, min($most, SampleCheck::MAX_SAMPLE_LENGTH)] : null;
+        $fewest = max($fewest, $length[0] ?? 0);
+        $most = min($most ?? \PHP_INT_MAX, $length[1] ?? \PHP_INT_MAX, intdiv(SampleCheck::MAX_SAMPLE_LENGTH, $count));
+
+        return $fewest < $most ? [$fewest, $most] : null;
     }
 
     /**

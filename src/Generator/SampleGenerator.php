@@ -574,10 +574,10 @@ final class SampleGenerator extends AbstractNodeVisitor
         $refusedLengths = 0;
         $last = null;
         $this->choices = 0;
-        $samples->draw(function () use ($pattern, $bounds, $samples, &$stalled, &$refused, &$lengths, &$refusedLengths, &$last): string {
+        $samples->draw(function () use ($pattern, $bounds, $count, $samples, &$stalled, &$refused, &$lengths, &$refusedLengths, &$last): string {
             $stalled = $stalled || $samples->idle >= DistinctStrings::DRAWS_BEFORE_WIDER || $samples->idleBytes >= DistinctStrings::BYTES_BEFORE_WIDER;
             if ($samples->idle >= 2 * DistinctStrings::DRAWS_BEFORE_WIDER || $samples->idleBytes >= 2 * DistinctStrings::BYTES_BEFORE_WIDER) {
-                $lengths ??= AskedLength::left($pattern, $this->plan($pattern), $bounds);
+                $lengths ??= AskedLength::ofEach($count, $pattern, $this->plan($pattern), $bounds);
             }
             if (null !== $lengths && null !== $last && $refusedLengths < self::MAX_REFUSED_WIDER_DRAWS) {
                 $near = $this->drawnNearALength($pattern, $lengths, $last, $refusedLengths);

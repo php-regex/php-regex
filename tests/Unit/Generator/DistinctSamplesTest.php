@@ -100,13 +100,13 @@ final class DistinctSamplesTest extends TestCase
     /**
      * A short sample of a long pattern costs what reading the pattern does,
      * and a draw that brings nothing new counts for that: the search ends
-     * after few of them, however many samples were asked for. Oracle: the
+     * after fewer of them, however many samples were asked for. Oracle: the
      * six runs of "a" of that most are the samples there are.
      */
     #[Test]
     public function test_the_draws_of_a_long_pattern_end_the_search_sooner(): void
     {
-        $pattern = '/^'.str_repeat('a?', 2400).'$/';
+        $pattern = '/^'.str_repeat('a?', 300).'$/';
         for ($length = 0; $length <= 5; $length++) {
             $this->assertSame(1, preg_match($pattern, str_repeat('a', $length)));
         }
@@ -115,8 +115,51 @@ final class DistinctSamplesTest extends TestCase
             (new SampleGenerator(seed: 1))->generateDistinct($pattern, 5000, 0, 5);
             $this->fail('That many samples were drawn.');
         } catch (SampleGenerationException $exception) {
-            $this->assertSame(\sprintf('Only 6 different samples matching %s were found, 5000 were asked for: the last 110 draws, each of a pattern of 4804 bytes, brought nothing new.', $pattern), $exception->getMessage());
+            $this->assertSame(\sprintf('Only 6 different samples matching %s were found, 5000 were asked for: the last 1024 draws, each of a pattern of 604 bytes, brought nothing new.', $pattern), $exception->getMessage());
         }
+    }
+
+    /**
+     * How long a pattern is says nothing of how often it gives each of its
+     * strings: "y" and the empty string come once in three draws here, each
+     * of the others once in seventy-eight. Oracle: the engine matches the
+     * twenty-eight strings.
+     */
+    #[Test]
+    public function test_a_string_seldom_drawn_from_a_long_pattern_is_found(): void
+    {
+        $pattern = '/^(?:x[a-z]|y)?$(?#'.str_repeat('x', 2500).')/';
+        $strings = ['', 'y', ...array_map(static fn (string $letter): string => 'x'.$letter, range('a', 'z'))];
+        foreach ($strings as $string) {
+            $this->assertSame(1, preg_match($pattern, $string));
+        }
+        sort($strings);
+
+        foreach ([20, 1, 2, 3, 4, 5] as $seed) {
+            $samples = (new SampleGenerator(seed: $seed))->generateDistinct($pattern, 28);
+
+            sort($samples);
+            $this->assertSame($strings, $samples, \sprintf('Seed %d.', $seed));
+        }
+    }
+
+    /**
+     * The lengths a list draws near are those a list of as many samples can
+     * be given in the time one sample of the longest takes: the most asked
+     * for here allows forty samples of half a million characters each.
+     */
+    #[Test]
+    public function test_the_samples_drawn_near_a_length_hold_what_one_sample_may(): void
+    {
+        $samples = (new SampleGenerator(seed: 1))->generateDistinct('/^a*$/', 40, 0, 1048576);
+
+        $this->assertCount(40, array_unique($samples));
+        $this->assertLessThanOrEqual(1048576, array_sum(array_map(strlen(...), $samples)));
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageMatches('~^Only \d+ (?:different samples|sample) matching /\^a\*\$/ (?:was|were) found, 40 were asked for: ~');
+
+        (new SampleGenerator(seed: 1))->generateDistinct('/^a*$/', 40, 1000000, 1048576);
     }
 
     /**

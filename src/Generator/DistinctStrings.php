@@ -23,8 +23,8 @@ use PHPRegex\Parser\ErrorCode;
  * counted so that no count overflows. Long strings end it sooner: once the
  * draws in a row that brought nothing new held the bytes a search may hold
  * in vain, or as many as the strings found hold, or a number of times as
- * many where a draw had something to choose, which is then told. A string
- * shorter than the pattern counts for the bytes of the pattern.
+ * many where a draw had something to choose, which is then told. A long
+ * pattern ends it after fewer draws, each of which reads the pattern.
  *
  * @internal
  */
@@ -55,16 +55,24 @@ final class DistinctStrings
     private const MAX_IDLE_DRAWS = 8192;
 
     /**
-     * How many times the bytes of the strings found the draws in a row
-     * that bring a list nothing new may hold, where the draws had
-     * something to choose: the last of the samples a pattern has is met
-     * after many met before, as many as it has on average, and the
-     * second of two after eight draws but once in 256 lists. Four times
-     * left one list of two in sixteen short of the second. A list whose
-     * draws chose nothing is given the same string again: once what was
-     * found, or the bytes above, is enough to tell.
+     * How many of them a long pattern may take at the least, where the
+     * draws had something to choose: its length says nothing of how seldom
+     * it gives one of its strings. One given once in 78 draws is missed by
+     * two searches in a million.
      */
-    private const IDLE_BYTES_FOR_A_BYTE_FOUND = 8;
+    private const IDLE_DRAWS_OF_A_LONG_PATTERN = 1024;
+
+    /**
+     * How many times the strings found the draws in a row that bring a
+     * list nothing new may be, and hold, where the draws had something to
+     * choose: the last of the samples a pattern has is met after many met
+     * before, as many as it has on average, and the second of two after
+     * eight draws but once in 256 lists. Four times left one list of two
+     * in sixteen short of the second. A list whose draws chose nothing is
+     * given the same string again: once what was found, or the bytes a
+     * search may hold in vain, is enough to tell.
+     */
+    private const IDLE_FOR_ONE_FOUND = 8;
 
     /**
      * @var array<array-key, true> the strings found, as keys
@@ -106,44 +114,44 @@ final class DistinctStrings
      */
     public function draw(\Closure $draw, ?\Closure $chose = null): void
     {
-        // A draw reads the pattern, and counts for the bytes of it where
-        // the string it gives holds fewer.
         $patternBytes = \strlen($this->regex);
         $foundBytes = 0;
-        $idleBytes = 0;
-        // The bytes the draws in a row that bring nothing new may count
-        // for: as many as the strings found do, where those count for more,
-        // so that the last of a list are met after many met before, and a
-        // search for nothing new costs no more than what was found did;
-        // that many times over once a draw had something to choose.
-        $allowed = SampleCheck::MAX_IDLE_BYTES;
-        for ($draws = 0; \count($this->found) < $this->count && $this->idle < self::MAX_IDLE_DRAWS && $idleBytes < $allowed && intdiv($draws, self::DRAWS_FOR_EACH) < $this->count; $draws++) {
+        // What the draws in a row that bring nothing new may be, and hold:
+        // as many as the strings found, where those are more, so that the
+        // last of a list are met after many met before, and a search for
+        // nothing new costs no more than what was found did; that many
+        // times over once a draw had something to choose.
+        $allowedDraws = self::MAX_IDLE_DRAWS;
+        $allowedBytes = SampleCheck::MAX_IDLE_BYTES;
+        for ($draws = 0; \count($this->found) < $this->count && $this->idle < $allowedDraws && $this->idleBytes < $allowedBytes && intdiv($draws, self::DRAWS_FOR_EACH) < $this->count; $draws++) {
             $drawn = $draw();
             if (null === $drawn) {
                 break;
             }
 
-            $bytes = max($patternBytes, \strlen($drawn));
             if (isset($this->found[$drawn])) {
                 $this->idle++;
                 $this->idleBytes += \strlen($drawn);
-                $idleBytes += $bytes;
             } else {
                 $this->found[$drawn] = true;
                 $this->idle = 0;
                 $this->idleBytes = 0;
-                $idleBytes = 0;
-                $foundBytes += $bytes;
+                $foundBytes += \strlen($drawn);
             }
 
-            $allowed = max(SampleCheck::MAX_IDLE_BYTES, (null !== $chose && $chose() ? self::IDLE_BYTES_FOR_A_BYTE_FOUND : 1) * $foundBytes);
+            [$fewest, $times] = null !== $chose && $chose() ? [self::IDLE_DRAWS_OF_A_LONG_PATTERN, self::IDLE_FOR_ONE_FOUND] : [1, 1];
+            $allowedBytes = max(SampleCheck::MAX_IDLE_BYTES, $times * $foundBytes);
+            // A draw reads the pattern, and costs that where the string it
+            // gives is shorter.
+            $allowedDraws = min(self::MAX_IDLE_DRAWS, max($fewest, $times * \count($this->found), intdiv(SampleCheck::MAX_IDLE_BYTES, $patternBytes)));
         }
 
         $this->ended = match (true) {
-            $idleBytes < $allowed => '',
-            $this->idleBytes < $idleBytes => \sprintf(': the last %d draws, each of a pattern of %d bytes, brought nothing new', $this->idle, $patternBytes),
-            1 === $this->idle => \sprintf(': the last draw, %d bytes, brought nothing new', $this->idleBytes),
-            default => \sprintf(': the last %d draws, %d bytes in all, brought nothing new', $this->idle, $this->idleBytes),
+            $this->idleBytes >= $allowedBytes => 1 === $this->idle
+                ? \sprintf(': the last draw, %d bytes, brought nothing new', $this->idleBytes)
+                : \sprintf(': the last %d draws, %d bytes in all, brought nothing new', $this->idle, $this->idleBytes),
+            $this->idle >= $allowedDraws && $allowedDraws < self::MAX_IDLE_DRAWS => \sprintf(': the last %d draws, each of a pattern of %d bytes, brought nothing new', $this->idle, $patternBytes),
+            default => '',
         };
     }
 

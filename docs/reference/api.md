@@ -1181,7 +1181,9 @@ characters it holds, a letter either case under `i`, and an alternation each
 of its branches as often as the others. Where it stalls again, one draw in two
 is made near a length, each of those the pattern allows as often as the
 others: the 101 samples of `a?` written a hundred times are found, where parts
-drawn each on its own give the same few lengths.
+drawn each on its own give the same few lengths. Those lengths stop where as
+many samples as asked for would hold more than 1,048,576 characters in all:
+forty samples of `/^a*$/` of at most a million hold 26,214 each at most.
 
 Where fewer different samples were found than asked for, it throws
 `SampleGenerationException` with the error code `regex.generate.tooFew`,
@@ -1198,10 +1200,11 @@ among those of an alternation: the last sample a pattern has is met after
 many met before, and the ten samples of 100,001 bytes of
 `/^\d(?:c{50000}){2}$/` are found, where a rare seed may still end a list
 short of the last. A search for nothing new so costs no more than eight
-times what was found did. A draw reads the pattern, and counts for the bytes of
-it where its sample holds fewer: a short sample of a long pattern is not
-searched for longer than a long sample is, and the message then counts the
-draws and the bytes of the pattern.
+times what was found did. A draw reads the pattern, so a long one ends the
+search after fewer draws than 8,192, once those that brought nothing new read
+524,288 bytes of it: after 1,024 of them at least, and eight times the samples
+found, where a draw had something to choose. The message then counts the draws
+and the bytes of the pattern.
 
 ```php
 use PHPRegex\Generator\Exception\SampleGenerationException;

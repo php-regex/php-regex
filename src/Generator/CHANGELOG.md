@@ -293,11 +293,12 @@ CHANGELOG
    draws near a length, one time in two, each length the pattern allows as
    often as the others: `a?` written a hundred times has 101 samples, of which
    34 were found, and asked for at most five characters it gave one, the same
-   at each draw. All are found. A list that was found keeps its samples, unless
-   sixteen draws in a row had brought it nothing new. Where fewer were found
-   than asked for, a draw counts for the bytes of the pattern where its sample
-   holds fewer: `a?` written 2,499 times, asked for 5,000 samples of at most
-   five characters, is refused after 105 draws in a row that bring nothing new,
+   at each draw. All are found. The lengths stop where as many samples as
+   asked for would hold more than 1,048,576 characters in all. A list that was
+   found keeps its samples, unless sixteen draws in a row had brought it nothing
+   new. Where fewer were found than asked for, a long pattern ends the search
+   sooner: `a?` written 2,499 times, asked for 5,000 samples of at most five
+   characters, is refused after 1,024 draws in a row that bring nothing new,
    where it took 8,192.
  * Where the target is another PCRE2 release than the one that runs, and the
    two read the pattern otherwise, no string is given, and the message says

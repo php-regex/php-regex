@@ -141,15 +141,16 @@ negative one throws with the code `regex.generate.invalidCount`. The first sampl
 a list that stalls, eight draws in a row bringing nothing new, or fewer that held 65,536 bytes, draws wider, a
 class then giving any of the printable characters it holds, a letter either case under `i`, and an alternation each
 of its branches as often as the others; once it stalls again, one draw in two is made near a length, each of those the
-pattern allows as often as the others. Where fewer different samples were found than asked for,
+pattern allows as often as the others, up to where as many samples as asked for would hold 1,048,576 characters in
+all. Where fewer different samples were found than asked for,
 `SampleGenerationException` with the code `regex.generate.tooFew` says how many were found, not how many the
 pattern has: the search ends once 8,192 draws in a row bring no new sample, and after thirty-two draws for each
 sample asked for, so it ends whatever the count. Long samples end it sooner, once the draws in a row that brought
 nothing new held 524,288 bytes, half of what the longest sample holds, or as many as the samples found hold where
-those hold more, and the message then counts those draws and their bytes; a draw counts for the bytes of the pattern
-where its sample holds fewer. Once a draw had something to choose, a
-character among those of a set or a branch among those of an alternation, those draws may hold eight times what the
-samples found do: the last sample a pattern has is met after many met before, and the ten samples of 100,001 bytes
+those hold more, and the message then counts those draws and their bytes. A long pattern ends it after fewer draws
+than 8,192, once those that brought nothing new read 524,288 bytes of it, or were as many as the samples found. Once a
+draw had something to choose, a character among those of a set or a branch among those of an alternation, those draws
+may be, and hold, eight times what the samples found do, and those of a long pattern are 1,024 at least: the last sample a pattern has is met after many met before, and the ten samples of 100,001 bytes
 of `/^\d(?:c{50000}){2}$/` are found, where a rare seed may still end a list short of the last. A search for nothing
 new so costs no more than eight times what was found did, and no more than what was found did where the draws had
 nothing to choose, as `/^a+$/` asked for a million bytes.
