@@ -253,7 +253,7 @@
             },
             "charclass.suspiciousRange": {
               "type": "boolean",
-              "description": "Warn about suspicious character ranges like [A-z] or [+-^].",
+              "description": "Warn about suspicious character ranges like [A-z] or [+-^], and about a range of numbers in a class, as [1-12], which matches one digit.",
               "default": true
             },
             "charclass.suspiciousPipe": {
@@ -363,7 +363,7 @@
             },
             "escape.suspicious": {
               "type": "boolean",
-              "description": "Warn about suspicious escape sequences.",
+              "description": "Warn about an escape out of range, as \\x{110000}, and about \\b beside other characters in a class, as [\\s\\b], where it is a backspace.",
               "default": true
             },
             "range.useless": {

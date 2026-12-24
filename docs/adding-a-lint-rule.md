@@ -116,7 +116,10 @@ final class ZeroQuantifierRule extends AbstractLintRule
   constants.
 - `getRuleIds()` lists every id the rule reports.
 - `getNodeTypes()` lists the node classes the rule inspects. The linter walks
-  the tree once and calls `check()` on each node of those classes.
+  the tree once and calls `check()` on each node of those classes. The members
+  of a character class are nodes too: a rule on `UnicodePropNode` is called for
+  the `\p{L}` of `[\p{L}_]`. A rule that lists `CharClassNode` as well reads the
+  members itself, and is not called for them.
 - `check()` returns a list of `RuleViolation`: the id, the message, the byte
   offset where the finding starts in the pattern body, a hint, the severity
   (`LintSeverity::Warning` when none is given) and `end:`, where the finding
