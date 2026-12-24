@@ -419,6 +419,36 @@ final class SampleOfLengthTest extends TestCase
     }
 
     /**
+     * A sequence is drawn in time that follows the items it holds: sixteen
+     * times as many take about sixteen times as long, where adding up for
+     * each what those after it hold took over a hundred. The limit is
+     * between the two.
+     */
+    #[Test]
+    public function test_a_long_sequence_is_drawn_in_time_that_follows_its_items(): void
+    {
+        $short = '/^'.str_repeat('a?', 150).'$/';
+        $long = '/^'.str_repeat('a?', 2400).'$/';
+        $generators = [$short => new SampleGenerator(seed: 1), $long => new SampleGenerator(seed: 1)];
+        $sample = '';
+        $seconds = CpuClock::leastInTurn([
+            'short' => static function () use ($generators, $short): void {
+                for ($draw = 0; $draw < 4; $draw++) {
+                    $generators[$short]->generate($short, 1);
+                }
+            },
+            'long' => static function () use ($generators, $long, &$sample): void {
+                for ($draw = 0; $draw < 4; $draw++) {
+                    $sample = $generators[$long]->generate($long, 1);
+                }
+            },
+        ]);
+
+        $this->assertSame(1, preg_match($long, $sample));
+        $this->assertLessThan(48 * $seconds['short'], $seconds['long'], \sprintf('%.4f s for 150 items, %.4f s for 2,400', $seconds['short'], $seconds['long']));
+    }
+
+    /**
      * Where a most is asked, the text a lookahead reads is drawn at its
      * fewest first: it lies over what follows, and counts in the sample.
      * Each row names a subject of the length the engine matches.

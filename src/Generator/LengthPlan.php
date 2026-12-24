@@ -79,6 +79,33 @@ final class LengthPlan
     }
 
     /**
+     * What the parts of a sequence after each one add together, the
+     * references aside, and those references by where they stand: what one
+     * adds is known once its group was drawn.
+     *
+     * @param list<NodeInterface> $parts
+     *
+     * @return array{0: array<int, array{0: int, 1: int|null}>, 1: array<int, BackrefNode>}
+     */
+    public function after(array $parts): array
+    {
+        $after = [];
+        $references = [];
+        $rest = [0, 0];
+        for ($index = \count($parts) - 1; $index >= 0; $index--) {
+            $after[$index] = $rest;
+            $part = $parts[$index];
+            if ($part instanceof BackrefNode) {
+                $references[$index] = $part;
+            } else {
+                $rest = self::sum($rest, $this->range($part));
+            }
+        }
+
+        return [$after, $references];
+    }
+
+    /**
      * What one part may hold so that the whole holds the length asked for:
      * no less than what the parts after it cannot make up for, no more than
      * what they leave it.

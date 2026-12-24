@@ -280,6 +280,10 @@ CHANGELOG
    `/[^\p{Any}]*+x/u` gave `!x`, whose `!` stands outside the match and is
    read by nothing; it gives `x`. Asked for three characters, `/[^\s\S]*x/`
    throws `SampleGenerationException`, as no match of it holds them.
+ * A sequence is drawn in time that follows the items it holds where a length
+   is asked: `a?` written 2,499 times took over ten times as long as it does,
+   what the items after each one hold being added up again for each. A seed
+   gives the samples it gave.
  * Where the target is another PCRE2 release than the one that runs, and the
    two read the pattern otherwise, no string is given, and the message says
    so: the running engine, which checks the strings, tells nothing of that

@@ -2121,37 +2121,34 @@ final class SampleGenerator extends AbstractNodeVisitor
      * that captured adds its text, and one to the child itself, a group
      * about to capture, adds what the child will hold.
      *
-     * @param list<NodeInterface>        $children
+     * @param array{0: int, 1: int|null} $rest       the fewest and most characters the children after it add, those
+     *                                               references aside
+     * @param array<int, BackrefNode>    $references the references after it
      * @param array{0: int, 1: int|null} $wanted
      *
      * @return array{0: int, 1: int|null}
      */
-    private function shareOf(array $children, int $index, array $wanted, int $done): array
+    private function shareOf(NodeInterface $child, array $rest, array $references, array $wanted, int $done): array
     {
-        $child = $children[$index];
         $times = 1;
-        $restMin = 0;
-        $restMax = 0;
-        for ($next = $index + 1, $count = \count($children); $next < $count; $next++) {
-            $after = $children[$next];
+        [$restMin, $restMax] = $rest;
+        foreach ($references as $reference) {
+            if ([$child] === $this->pattern?->groupsReferenced($reference)) {
+                $times++;
+
+                continue;
+            }
+
             $range = null;
-            if ($after instanceof BackrefNode) {
-                if ([$child] === $this->pattern?->groupsReferenced($after)) {
-                    $times++;
+            foreach ($this->pattern?->numbersReferenced($reference) ?? [] as $number) {
+                if (isset($this->captures[$number])) {
+                    $range = [$this->textLength($this->captures[$number]), $this->textLength($this->captures[$number])];
 
-                    continue;
-                }
-
-                foreach ($this->pattern?->numbersReferenced($after) ?? [] as $number) {
-                    if (isset($this->captures[$number])) {
-                        $range = [$this->textLength($this->captures[$number]), $this->textLength($this->captures[$number])];
-
-                        break;
-                    }
+                    break;
                 }
             }
 
-            $range ??= $this->plan?->range($after) ?? [0, null];
+            $range ??= $this->plan?->range($reference) ?? [0, null];
             $restMin += $range[0];
             $restMax = null === $restMax || null === $range[1] ? null : $restMax + $range[1];
         }
@@ -2179,7 +2176,9 @@ final class SampleGenerator extends AbstractNodeVisitor
         $starts = [];
         $boundary = null;
         $asksBoundary = true;
+        [$rests, $references] = null === $wanted || null === $this->plan ? [[], []] : $this->plan->after($children);
         foreach ($children as $index => $child) {
+            unset($references[$index]);
             $this->textAhead = $ahead;
             $starts[$index] = \strlen($text);
             if ($child instanceof GroupNode && GroupType::LookaheadPositive === $child->type) {
@@ -2250,7 +2249,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             if (null === $wanted) {
                 $piece = $child->accept($this);
             } else {
-                $this->wanted = $this->shareOf($children, $index, $wanted, $this->textLength($text));
+                $this->wanted = $this->shareOf($child, $rests[$index] ?? [0, null], $references, $wanted, $this->textLength($text));
                 $piece = $child->accept($this);
                 $this->wanted = null;
             }
