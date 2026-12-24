@@ -628,12 +628,15 @@ final class AutoPossession
             }
         }
 
-        $places = self::places($pattern);
-        foreach ($skippable as $skipped) {
-            foreach ($repeats as $repeat) {
-                if (self::beside($repeat, $skipped, $ancestors, $places) && ($repeat === $made || self::beside($repeat, $group, $ancestors, $places))) {
-                    return true;
-                }
+        if ([] === $repeats || [] === $skippable) {
+            return false;
+        }
+
+        $skipped = self::beside($pattern, $skippable);
+        $brackets = self::beside($pattern, [$group]);
+        foreach ($repeats as $repeat) {
+            if (isset($skipped[$repeat]) && ($repeat === $made || isset($brackets[$repeat]))) {
+                return true;
             }
         }
 
@@ -680,46 +683,15 @@ final class AutoPossession
             return null;
         }
 
+        $beside = self::beside($pattern, $skippable);
         $ancestors = self::ancestors($pattern);
         $places = self::places($pattern);
-        // The groups under a node stand together in the list, in the order
-        // the pattern writes them: the first and the last of them.
-        /** @var \WeakMap<NodeInterface, array{int, int}> $under */
-        $under = new \WeakMap();
-        foreach ($skippable as $index => $skipped) {
-            foreach ([...$ancestors[$skipped], $skipped] as $above) {
-                $under[$above] = [isset($under[$above]) ? $under[$above][0] : $index, $index];
-            }
-        }
-
         $inForce = null;
         foreach ($repeats as $repeat) {
-            // The first part read from the repeat on that holds a group
-            // decides whether the group stands beside it (see beside());
-            // the first group of the pattern beside it is named.
-            $named = null;
-            $decided = [];
-            foreach (self::partsReadAfter($repeat, $ancestors, $places) as $part) {
-                if (!isset($under[$part])) {
-                    continue;
-                }
-
-                [$first, $last] = $under[$part];
-                for ($index = $first; $index <= $last && (null === $named || $index < $named); $index++) {
-                    if (isset($decided[$index])) {
-                        continue;
-                    }
-
-                    $decided[$index] = true;
-                    if (self::readFromItsStart($part, $skippable[$index], $ancestors)) {
-                        $named = $index;
-                    }
-                }
-            }
-
-            // What follows the repeat decides for every group beside it.
-            if (null !== $named && self::mayGiveBack($pattern, $repeat, $ancestors, $places, $inForce ??= CharSetAnalyzer::forRegex($regex, true)->inForce($pattern))) {
-                return [$repeat, $skippable[$named]];
+            // What follows the repeat decides for every group beside it: the
+            // first one the pattern writes is named.
+            if (isset($beside[$repeat]) && self::mayGiveBack($pattern, $repeat, $ancestors, $places, $inForce ??= CharSetAnalyzer::forRegex($regex, true)->inForce($pattern))) {
+                return [$repeat, $skippable[$beside[$repeat]]];
             }
         }
 
@@ -1364,9 +1336,11 @@ final class AutoPossession
 
     /**
      * The names itemsReadFromItsStart() finds in the parts PCRE2 reads
-     * after the repeat (see partsReadAfter()), each its own key. Read once
-     * for each sequence and each part, so that a long run of repeats is
-     * read in linear time.
+     * after the repeat (see beside()), each its own key: each item after it
+     * up to the first that must take a character, then those after each
+     * group around it, and the body of each repeat around it that may run
+     * again. Read once for each sequence and each part, so that a long run
+     * of repeats is read in linear time.
      *
      * @param \WeakMap<NodeInterface, list<NodeInterface>>                $ancestors
      * @param \WeakMap<NodeInterface, array{array<string, string>, bool}> $after        what stands after each item
@@ -1431,11 +1405,10 @@ final class AutoPossession
 
     /**
      * The names (see nameOf()) of the items PCRE2 may read from the start of
-     * the part (see readFromItsStart()), each its own key: those that
-     * nothing before them, in the part, must take a character to reach, nor,
-     * where the analyzers in force are given, for "\S" repeated before the
-     * part, may take one "\S" takes whatever the tables (see
-     * takesNoSpace()).
+     * the part (see beside()), each its own key: those that nothing before
+     * them, in the part, must take a character to reach, nor, where the
+     * analyzers in force are given, for "\S" repeated before the part, may
+     * take one "\S" takes whatever the tables (see takesNoSpace()).
      *
      * @param \SplObjectStorage<NodeInterface, CharSetAnalyzer>|null $nonSpace the analyzer in force at each
      *                                                                         node, where "\S" repeated
@@ -1699,103 +1672,74 @@ final class AutoPossession
     }
 
     /**
-     * Whether PCRE2, judging the repeat against what stands after it, may
-     * read as far as where the node starts: it reads on through each item
-     * that may match nothing, into each group and out of it, and stops at
-     * the first item that must take a character. "(?:b)?+" stands beside
-     * "a+" in "/a+c?(?:b)?+a/", which finds nothing in "aa", and not in
-     * "/a+x(?:b)?+a/". A group repeated more than once is compiled once
-     * per round, so that a repeat stands before what opens the next round:
-     * "/(?:(?>(?:b)?)a+){2}/" finds nothing in "aa", where
-     * "/(?:(?>b?)a+){2}/" finds it, with and without the JIT, from PCRE2
-     * 10.39 to 10.50.
+     * For each node of the pattern, the place in the list of the first of
+     * the nodes wanted that stands beside it: PCRE2, judging a repeat
+     * against what stands after it, may read as far as where that one
+     * starts. It reads on through each item that may match nothing, into
+     * each group and out of it, and stops at the first item that must take
+     * a character. "(?:b)?+" stands beside "a+" in "/a+c?(?:b)?+a/", which
+     * finds nothing in "aa", and not in "/a+x(?:b)?+a/". A group repeated
+     * more than once is compiled once per round, so that a repeat stands
+     * before what opens the next round: "/(?:(?>(?:b)?)a+){2}/" finds
+     * nothing in "aa", where "/(?:(?>b?)a+){2}/" finds it, with and without
+     * the JIT, from PCRE2 10.39 to 10.50.
      *
      * Read wider than the engine reads: whatever may match nothing is read
      * through, and every repeat of a group that may run twice is read
      * again, "(?:...)+" too, which PCRE2 compiles once.
      *
-     * @param \WeakMap<NodeInterface, list<NodeInterface>> $ancestors
-     * @param \WeakMap<NodeInterface, int>                 $places
+     * Every node is answered at once: reading again, for each repeat, what
+     * follows it took the square of the length of a long run of them.
+     *
+     * @param list<NodeInterface> $wanted
+     *
+     * @return \WeakMap<NodeInterface, int>
      */
-    private static function beside(QuantifierNode $repeat, NodeInterface $node, \WeakMap $ancestors, \WeakMap $places): bool
+    private static function beside(NodeInterface $pattern, array $wanted): \WeakMap
     {
-        $lineage = [...$ancestors[$node], $node];
-        foreach (self::partsReadAfter($repeat, $ancestors, $places) as $part) {
-            if (\in_array($part, $lineage, true)) {
-                return self::readFromItsStart($part, $node, $ancestors);
-            }
+        // The first one read from the start of each node, itself included:
+        // the nodes in it are answered before it.
+        /** @var \WeakMap<NodeInterface, int> $within */
+        $within = new \WeakMap();
+        foreach ($wanted as $place => $node) {
+            $within[$node] = $place;
         }
 
-        return false;
-    }
+        $nodes = self::nodes($pattern);
+        foreach (array_reverse($nodes) as $node) {
+            foreach ($node->getChildren() as $child) {
+                if (isset($within[$child])) {
+                    $within[$node] = min($within[$node] ?? $within[$child], $within[$child]);
+                }
 
-    /**
-     * The parts PCRE2, judging the repeat against what stands after it,
-     * reads from their start, in the order it reads them (see beside()):
-     * each item after the repeat up to the first that must take a
-     * character, then those after each group around it, and the body of
-     * each repeat around it that may run again.
-     *
-     * @param \WeakMap<NodeInterface, list<NodeInterface>> $ancestors
-     * @param \WeakMap<NodeInterface, int>                 $places
-     *
-     * @return list<NodeInterface>
-     */
-    private static function partsReadAfter(QuantifierNode $repeat, \WeakMap $ancestors, \WeakMap $places): array
-    {
-        $parts = [];
-        $from = $repeat;
-        foreach (array_reverse($ancestors[$repeat]) as $parent) {
-            if ($parent instanceof SequenceNode) {
-                for ($place = $places[$from] + 1, $count = \count($parent->children); $place < $count; $place++) {
-                    $parts[] = $next = $parent->children[$place];
-                    if (!self::mayMatchNothing($next)) {
-                        return $parts;
-                    }
+                if ($node instanceof SequenceNode && !self::mayMatchNothing($child)) {
+                    break;
                 }
             }
-
-            if ($parent instanceof QuantifierNode && self::runsMoreThanOnce($parent)) {
-                $parts[] = $parent->node;
-            }
-
-            $from = $parent;
         }
 
-        return $parts;
-    }
-
-    /**
-     * Whether PCRE2, reading the part from its start, may read as far as
-     * where the node in it starts: nothing before the node, in the part,
-     * must take a character.
-     *
-     * @param \WeakMap<NodeInterface, list<NodeInterface>> $ancestors
-     */
-    private static function readFromItsStart(NodeInterface $part, NodeInterface $node, \WeakMap $ancestors): bool
-    {
-        $inner = $node;
-        foreach (array_reverse($ancestors[$node]) as $parent) {
-            if ($inner === $part) {
-                break;
+        // Then the first one read after each, from the node around it down.
+        /** @var \WeakMap<NodeInterface, int> $after */
+        $after = new \WeakMap();
+        foreach ($nodes as $node) {
+            $next = $after[$node] ?? null;
+            if ($node instanceof QuantifierNode && self::runsMoreThanOnce($node) && isset($within[$node->node])) {
+                $next = min($next ?? $within[$node->node], $within[$node->node]);
             }
 
-            if ($parent instanceof SequenceNode) {
-                foreach ($parent->children as $before) {
-                    if ($before === $inner) {
-                        break;
-                    }
+            foreach (array_reverse($node->getChildren()) as $child) {
+                if (null !== $next) {
+                    $after[$child] = $next;
+                }
 
-                    if (!self::mayMatchNothing($before)) {
-                        return false;
-                    }
+                if ($node instanceof SequenceNode) {
+                    $first = $within[$child] ?? null;
+                    $next = null === $next || !self::mayMatchNothing($child) ? $first : min($next, $first ?? $next);
                 }
             }
-
-            $inner = $parent;
         }
 
-        return true;
+        return $after;
     }
 
     /**

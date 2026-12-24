@@ -415,6 +415,10 @@ CHANGELOG
    properties of one kind, `\P{L}+\P{N}`. `readAlike()` no longer reads
    alike two patterns that write otherwise an end where such an item
    stands, `[\w]+` and `\w+` under `u`.
+ * What follows each repeat of a pattern is read once for all of them where
+   a group that may be skipped decides which ones PCRE2 makes possessive:
+   a long run of optional items beside such a group, `(?:b)?+a?a?a?…`, took
+   the square of its length to translate.
  * `matchEquivalent()` refuses an end anchor inside a loop that may run no
    time, `*`, `*?` or `{0,}`, as it refuses one inside `+`, when another turn
    of the loop or what follows it reads more: `/(?:a$)*\n/` was proven
