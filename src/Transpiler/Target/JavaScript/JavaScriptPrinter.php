@@ -877,6 +877,10 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
         $separator = strcspn($prop, ':=');
         if ($separator === \strlen($prop)) {
             $property = JavaScriptProperties::javaScriptName($prop);
+            if ('Bidi_Mirrored' === $property) {
+                return $this->unsupported('PCRE2 reads \p{Bidi_Mirrored} as the characters that have a mirror image, and JavaScript as all that are mirrored, "∑" among them: write the characters to match.', $node);
+            }
+
             if (null !== $property) {
                 return $property;
             }

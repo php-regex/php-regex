@@ -205,6 +205,10 @@ CHANGELOG
    the characters: `/\p{L}/iu` takes U+0345 in JavaScript, the iota below,
    and not in PCRE. A set that holds every case, `\w`, `\p{N}`,
    `\p{Latin}`, goes without one.
+ * JavaScript and the HTML pattern attribute refuse `\p{Bidi_Mirrored}`,
+   which PCRE2 reads as the characters that have a mirror image, `(` and
+   `<`, and JavaScript as all that are mirrored, `∑` among them. It was
+   written as it stands.
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * The advice to add `u` looks at the target: where the target refuses the
