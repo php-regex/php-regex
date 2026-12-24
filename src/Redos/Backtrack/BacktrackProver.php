@@ -120,23 +120,57 @@ final class BacktrackProver
         $budget = $this->budget();
         $builder = new PnfaBuilder($regex, $budget, $this->boundedRepeatCutoff, $target);
         $stepBound = null;
-        $search = null;
+        $finder = null;
 
         try {
-            $result = $this->attempt($regex, $pattern, $builder, $budget, $stepBound, $search, $target);
+            $result = $this->attempt($regex, $pattern, $builder, $budget, $stepBound, $finder, $target);
         } catch (ModelLimitException $limit) {
-            if (!$limit->unwitnessed) {
+            $proven = null;
+            if ($limit->unwitnessed) {
+                $widest = $builder->widestBound();
+                $proven = (null !== $widest && $widest <= self::MAX_WRITTEN_BOUND ? $this->written($regex, $pattern, $widest, $target) : null)
+                    ?? $this->linearAsWritten($regex, $target);
+            }
+
+            if (null !== $proven) {
+                return $proven;
+            }
+
+            $search = null === $finder ? null : [$finder->automaton, $budget];
+            $result = null === $finder || $builder->hasApproximatedSets() ? null : self::lowerBound($regex, $pattern, $finder, $target);
+            if (null === $result) {
                 return ProofOutcome::limited($limit, $builder->abstractions(), $stepBound, $search);
             }
 
-            $widest = $builder->widestBound();
-
-            return (null !== $widest && $widest <= self::MAX_WRITTEN_BOUND ? $this->written($regex, $pattern, $widest, $target) : null)
-                ?? $this->linearAsWritten($regex, $target)
-                ?? ProofOutcome::limited($limit, $builder->abstractions(), $stepBound, $search);
+            return ProofOutcome::proven($result, [...$builder->abstractions(), ...(null === $limit->abstraction ? [] : [$limit->abstraction])], $stepBound, $search);
         }
 
-        return ProofOutcome::proven($result, $builder->abstractions(), $stepBound, $search);
+        return ProofOutcome::proven($result, $builder->abstractions(), $stepBound, null === $finder ? null : [$finder->automaton, $budget]);
+    }
+
+    /**
+     * The polynomial that stands below the ambiguity the proof stopped at,
+     * on a witness the engine pays its cost on: the attempt costs that
+     * degree or more. Null when there is none, or when no pattern is given
+     * to ask the engine about.
+     */
+    private static function lowerBound(RegexNode $regex, ?string $pattern, AmbiguityFinder $finder, ?PcreTarget $target): ?ProofResult
+    {
+        try {
+            $verdict = $finder->lowerBound();
+        } catch (ModelLimitException) {
+            return null;
+        }
+
+        if (null === $verdict) {
+            return null;
+        }
+
+        $unicode = str_contains($regex->flags, 'u');
+        $literal = self::requiredLiterals($regex->pattern, $finder->automaton->pnfa->unicode, LastCodeUnit::of($regex, $target))[0] ?? null;
+        $paid = self::reproducing($pattern, $verdict, $literal, $unicode, $target?->locale);
+
+        return null === $paid ? null : self::result($paid, $unicode, true);
     }
 
     /**
@@ -187,32 +221,30 @@ final class BacktrackProver
         $budget = $this->budget();
         $builder = new PnfaBuilder($regex, $budget, $cutoff, $target);
         $stepBound = null;
-        $search = null;
+        $finder = null;
 
         try {
-            $result = $this->attempt($regex, $pattern, $builder, $budget, $stepBound, $search, $target);
+            $result = $this->attempt($regex, $pattern, $builder, $budget, $stepBound, $finder, $target);
         } catch (ModelLimitException) {
             return null;
         }
 
-        return RedosComplexity::Linear === $result->complexity ? null : ProofOutcome::proven($result, $builder->abstractions(), $stepBound, $search);
+        return RedosComplexity::Linear === $result->complexity ? null : ProofOutcome::proven($result, $builder->abstractions(), $stepBound, null === $finder ? null : [$finder->automaton, $budget]);
     }
 
     /**
      * The proof itself. What a caller reads whichever way it ends is handed
      * back as soon as it is known: the bound once every search was read, the
-     * pattern's own search once it was built. The pattern is the one the
-     * engine is asked about, as written: each check leaves its limits out
-     * (WitnessCheck::withoutLimits()).
-     *
-     * @param array{ItemAutomaton, Budget}|null $search
+     * finder of the pattern's own search once it was searched. The pattern
+     * is the one the engine is asked about, as written: each check leaves
+     * its limits out (WitnessCheck::withoutLimits()).
      *
      * @param-out int|null $stepBound
-     * @param-out array{ItemAutomaton, Budget}|null $search
+     * @param-out AmbiguityFinder|null $own
      *
      * @throws ModelLimitException
      */
-    private function attempt(RegexNode $regex, ?string $pattern, PnfaBuilder $builder, Budget $budget, ?int &$stepBound, ?array &$search, ?PcreTarget $target): ProofResult
+    private function attempt(RegexNode $regex, ?string $pattern, PnfaBuilder $builder, Budget $budget, ?int &$stepBound, ?AmbiguityFinder &$own, ?PcreTarget $target): ProofResult
     {
         $searches = $builder->build();
         // A possessive or atomic run PCRE2 moves to the end of the subject in
@@ -302,7 +334,7 @@ final class BacktrackProver
                 ? self::throughLookarounds($pattern, $words, $finder, $contexts, $budget, $literals, $target?->locale)
                 : $finder->find($literals, null === $pnfa->parent && null !== $pattern && $pnfa->looksBehindStart ? new WitnessCheck($pattern, new PcreEngine(), $target?->locale) : null);
             if (null === $pnfa->parent) {
-                $search = [$automaton, $budget];
+                $own = $finder;
             }
 
             // Past the margin of the paths tried at once, a search found
@@ -418,26 +450,35 @@ final class BacktrackProver
         // it on is published, the verdict as it is. A witness PHP gave up
         // on at its default limits needs none.
         if (!$bestInside && !$best['abstracted']) {
-            $best = self::reproducing($pattern, $best, $literal, $unicode, $target?->locale);
+            $best = self::reproducing($pattern, $best, $literal, $unicode, $target?->locale) ?? $best;
         }
 
+        return self::result($best, $unicode);
+    }
+
+    /**
+     * @param Verdict $verdict one with a witness
+     */
+    private static function result(array $verdict, bool $unicode, bool $isLowerBound = false): ProofResult
+    {
         $others = [];
-        foreach ([$best['suffix'], ...$best['alternatives']] as $suffix) {
-            if ($suffix !== $best['published']) {
+        foreach ([$verdict['suffix'], ...$verdict['alternatives']] as $suffix) {
+            if ($suffix !== $verdict['published']) {
                 $others[] = Utf8::encode($suffix, $unicode);
             }
         }
 
         return new ProofResult(
-            $best['complexity'],
-            $best['degree'],
-            Utf8::encode($best['prefix'], $unicode),
-            Utf8::encode($best['pump'], $unicode),
-            Utf8::encode($best['published'], $unicode),
+            $verdict['complexity'],
+            $verdict['degree'],
+            Utf8::encode($verdict['prefix'], $unicode),
+            Utf8::encode($verdict['pump'], $unicode),
+            Utf8::encode($verdict['published'], $unicode),
             array_values(array_unique($others)),
             $unicode,
-            $best['withoutMatches'],
-            $best['loop'],
+            $verdict['withoutMatches'],
+            $verdict['loop'],
+            $isLowerBound,
         );
     }
 
@@ -954,19 +995,19 @@ final class BacktrackProver
      * place where a loop before the pump reads it, as the "}" of
      * "/(\.[^{]+)\s*\{\s*([^}]+)\s*}/" in ".}!{", or after which the
      * attempt still fails. Then the pumps one copy of a bounded repeat may
-     * hold (copyPumps()). The verdict is kept as it is where the engine
-     * pays none of them, or when no pattern is given to ask it about.
+     * hold (copyPumps()). Null where the engine pays none of them, or when
+     * no pattern is given to ask it about.
      *
      * @param Verdict        $verdict
      * @param list<int>|null $literal the code unit PCRE2 requires, or the first literal every match holds
      * @param string|null    $locale  the locale of the target, whose tables the engine is asked under
      *
-     * @return Verdict
+     * @return Verdict|null
      */
-    private static function reproducing(?string $pattern, array $verdict, ?array $literal, bool $unicode, ?string $locale): array
+    private static function reproducing(?string $pattern, array $verdict, ?array $literal, bool $unicode, ?string $locale): ?array
     {
         if (null === $pattern) {
-            return $verdict;
+            return null;
         }
 
         $check = new WitnessCheck($pattern, new PcreEngine(), $locale);
@@ -987,7 +1028,7 @@ final class BacktrackProver
             // be asked under them.
         }
 
-        return $verdict;
+        return null;
     }
 
     /**

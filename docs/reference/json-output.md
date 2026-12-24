@@ -1384,6 +1384,7 @@ lint issue. It is the JSON form of `RedosAnalysis`; the
 | `search_cost` | object \| null | The cost of an unanchored search whose every attempt is proven linear: a [search cost](#search-cost-redos_analysissearch_cost); `null` when no witness was found, which does not prove the search linear |
 | `upper_bound_degree` | int \| null | The degree `d` of a proven bound `n^d` on the steps of one attempt, with or without an attack; `null` when no polynomial bound is proven. A ceiling, not the verdict: it may be above 1 next to a linear one |
 | `every_match_search_cost` | object \| null | The cost of the search of the functions that look for every match, through PHP's retry after an empty match or the attempt that finds each short match, when `search_cost` is `null`: a [search cost](#every-match-search-cost-redos_analysisevery_match_search_cost); `null` when no witness was found |
+| `lower_bound` | bool | Whether the attempt costs the proven `degree` or more: a worse ambiguity was found, neither proven nor ruled out |
 
 ### Finding: `redos_analysis.findings[]`
 

@@ -132,6 +132,7 @@ The status says how the work grows with the length of the input, and how PHPRege
 | `safe (proven)` | No input makes a match attempt do more work than the length of the input. | `safe` |
 | `Polynomial backtracking, degree 2 (proven)` | An input costs n² steps: ten times longer, a hundred times slower. | `medium` |
 | `Polynomial backtracking, degree 3 (proven)` | n³ steps, or worse. | `high` |
+| `Polynomial backtracking, degree 2 or more (proven)` | The attack shown costs n² steps, and another input may cost more: nothing proves it, nothing rules it out. | the check of its shape, `medium` at least |
 | `Exponential backtracking (proven)` | 2ⁿ steps: each extra character doubles the work. | `critical` |
 | `Potential backtracking (heuristic)` | The pattern uses a feature the proof does not cover, such as a backreference `\1`, and a check of its shape found a risk. | from that check |
 | `no risk found (heuristic)` | Same, and the check of its shape found nothing. This is not a proof. | `safe` or `low` |

@@ -6,6 +6,14 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * An ambiguity found without an input that drives it no longer hides the
+   one below it that has its own: `/<html.*?>.*?<body.*?>/is` and
+   `~1.*hidden.*2.*hidden~` are `Polynomial backtracking, degree 2 or more
+   (proven)`, each with its attack, where the verdict was
+   `Potential backtracking (heuristic)` with none. The new
+   `RedosAnalysis::$isLowerBound`, `lower_bound` in the JSON, says that a
+   worse class was neither proven nor ruled out; the severity is the higher
+   of the proven one and that of the heuristics.
  * The search of every match is read past the run words, whatever word
    repeats: over what the calls of the loop leave alive at each character,
    in the order PCRE2 tries their paths. `/a(?:b.*c)?/`,

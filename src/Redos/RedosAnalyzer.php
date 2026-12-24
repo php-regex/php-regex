@@ -197,8 +197,11 @@ final class RedosAnalyzer
             // only guess at a risk it rules out, or name another part than
             // the one its attack pumps, so they do not run, and the result
             // carries none of their findings. A proven risk names the loop
-            // the proof found, and one advice for its class.
-            if (null === $proof) {
+            // the proof found, and one advice for its class. A lower bound
+            // settles what the attack costs, not what a worse one would:
+            // there the heuristics raise the severity, and nothing else.
+            $severity = null === $proof ? RedosSeverity::Safe : self::provenSeverity($proof);
+            if (null === $proof || $proof->isLowerBound) {
                 // The sets hold the bytes above ASCII the pattern writes and
                 // those a complement takes. Another locale's tables than
                 // PCRE2's own may put any byte in a type or a case: the sets
@@ -211,11 +214,12 @@ final class RedosAnalyzer
                 );
                 $ast->accept($profiler);
                 $heuristics = $profiler->getResult();
-                $severity = $heuristics['severity'];
+                $severity = $heuristics['severity']->rank() > $severity->rank() ? $heuristics['severity'] : $severity;
                 $culprit = $profiler->getCulpritNode();
                 $hotspots = $profiler->getHotspots();
-            } else {
-                $severity = self::provenSeverity($proof);
+            }
+
+            if (null !== $proof) {
                 [$heuristics, $culprit, $hotspots] = self::proven($proof, $severity, $ast);
             }
 
@@ -278,6 +282,7 @@ final class RedosAnalyzer
                 searchCost: $searchCost,
                 everyMatchSearchCost: $everyMatchSearchCost,
                 target: $parser->target(),
+                isLowerBound: $proof->isLowerBound ?? false,
             );
 
             if (RedosMode::Confirmed !== $mode || !$analysis->exceedsThreshold($threshold)) {

@@ -20,8 +20,9 @@ use PHPRegex\Redos\RedosComplexity;
  * witness as raw bytes, with the other suffixes that also reject (one with a
  * character to read, one ending with a literal every match needs) for the
  * replay, whether the witness needs the call without $matches (PHP
- * retries an empty match there, refusing it), and where the pattern writes
- * the loop the pump goes round.
+ * retries an empty match there, refusing it), where the pattern writes
+ * the loop the pump goes round, and whether the degree is a lower bound: a
+ * worse ambiguity was found, neither witnessed nor disproved.
  *
  * @internal
  */
@@ -41,5 +42,6 @@ final class ProofResult
         public readonly bool $unicode,
         public readonly bool $withoutMatches = false,
         public readonly ?array $loop = null,
+        public readonly bool $isLowerBound = false,
     ) {}
 }

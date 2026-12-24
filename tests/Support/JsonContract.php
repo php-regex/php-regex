@@ -51,6 +51,7 @@ final class JsonContract
             'trigger', 'false_positive_risk', 'suggested_rewrite', 'recommendations', 'error', 'findings',
             'hotspots', 'confirmation', 'complexity', 'degree', 'proof', 'witness', 'replayed', 'abstractions',
             'target', 'runtime', 'analysis_version', 'search_cost', 'upper_bound_degree', 'every_match_search_cost',
+            'lower_bound',
         ],
         'redos_analysis.target' => ['php', 'pcre', 'locale'],
         'redos_analysis.runtime' => ['php', 'pcre'],

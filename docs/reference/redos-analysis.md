@@ -51,6 +51,7 @@ Every consumer prints the same headline, from `RedosAnalysis::headline()`. It ne
 |---|---|
 | `safe (proven)` | proven linear |
 | `Polynomial backtracking, degree 3 (proven)` | proven polynomial, with its degree |
+| `Polynomial backtracking, degree 2 or more (proven)` | proven polynomial of that degree at least: a worse ambiguity was found, neither proven nor ruled out |
 | `Polynomial backtracking (proven)` | proven polynomial, degree not determined |
 | `Exponential backtracking (proven)` | proven exponential |
 | `Potential backtracking (heuristic)` | the heuristics found a risk, inside or over the budget |
@@ -85,8 +86,11 @@ word the witness pumps. In `/^[!a]*.*a*b$/` the three loops read `a`, so the
 witness is `"a" x n . "\nb"`, cubic (2.7, 13.3 and 149 ms on 250, 500 and
 1,000 `a` without the JIT), where `"!" x n . "\nb"` would be quadratic. In
 `/^[!]*[!a]*a*b$/` the first link reads `!` alone and the second `a` alone:
-no pump drives the three loops, so degree 3 has no witness and the
-heuristics decide, though `"!" x n . "a" x n . "\nb"` is cubic. Where every
+no pump drives the three loops, so degree 3 has no witness, though
+`"!" x n . "a" x n . "\nb"` is cubic. The first two loops both read `!`, and
+`"!" x n . "\"b"` is quadratic: the verdict is
+`Polynomial backtracking, degree 2 or more (proven)`, with that witness (see
+[A lower bound](#a-lower-bound)). Where every
 loop reads the words of all the links, the witness pumps them one after the
 other: in `/^.*a.*b.*c$/` the first link reads `a` and the second `b`, and
 `"aabb" x n . "\nc"` is cubic (3.9 then 30 ms on 50 then 100 pumps without
@@ -463,6 +467,30 @@ With the default budget, the same pattern is `Exponential backtracking (proven)`
 
 `Regex::redos()` uses the default budget. The configuration files have no key for it in 2.0.
 
+## A lower bound
+
+The model may find an ambiguity and no input that drives it, above another one that has its
+witness. The one with a witness is then proven, and the verdict says "or more":
+
+```php
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Redos\RedosAnalyzer;
+
+$analysis = (new RedosAnalyzer(RegexParser::create()))->analyze('/<html.*?>.*?<body.*?>/is');
+
+$analysis->headline();     // Polynomial backtracking, degree 2 or more (proven)
+$analysis->isLowerBound;   // true
+$analysis->abstractions;   // ["ambiguity without witness at offset 5"]
+```
+
+What is proven is the cost of the published witness: n² steps, or more. Whether another
+input costs n³, or 2ⁿ, stays open, so the severity is the higher of the proven one and the
+one the heuristics give: an alert is never quieter for being proven. The engine is asked
+first: a lower bound is published only where it pays the cost on the witness, counted
+at n and 2n pumps. Where it does not, the heuristics decide, as before.
+
+The JSON carries it as `lower_bound`.
+
 ## A ceiling without a witness
 
 A verdict says what an attack costs, from the input that mounts it. When the model finds an
@@ -503,6 +531,7 @@ Next to `severity`, `score`, `confidence`, `findings`, `hotspots`, `recommendati
 |---|---|---|
 | `complexity` | `RedosComplexity` | `linear`, `polynomial`, `exponential`, or `unknown` when nothing was proven |
 | `degree` | `?int` | the degree of a polynomial verdict, 2 or more; `null` otherwise |
+| `isLowerBound` | `bool` | whether the attempt costs the proven degree or more: a worse ambiguity was found, neither proven nor ruled out |
 | `proof` | `RedosProof` | `proven`, `heuristic`, `budget_exceeded` or `not_analyzed` |
 | `witness` | `?RedosWitness` | the attack of a proven vulnerable verdict |
 | `replayed` | `?bool` | whether the witness made the running PCRE fail; `null` when no replay was attempted |
@@ -512,7 +541,7 @@ Next to `severity`, `score`, `confidence`, `findings`, `hotspots`, `recommendati
 | `analysisVersion` | `string` | `RedosAnalyzer::ANALYSIS_VERSION`, raised when the model changes |
 | `searchCost` | `?RedosSearchCost` | the witness of a quadratic unanchored search, looked for when one attempt is proven linear; `null` when none was found, never a proof of a linear search |
 
-`severity` comes from the proof when there is one, from the structural heuristics otherwise, and so do `findings` and `hotspots`: the heuristics speak only without a proof. A proof that one attempt is linear settles the verdict, so the result carries none of their output: no `findings`, `hotspots` or `recommendations`, and no `vulnerablePart`, `trigger`, `falsePositiveRisk`, `suggestedRewrite` or `culpritNode`. `/a+/` and `/^(?:a|ab)+c/`, which the heuristics alone call `medium` and `critical`, are `safe (proven)` with none of them, so `analyze` and `debug` print no hotspot, culprit or finding and generate no attack subject. A proven vulnerable verdict names the loop its attack pumps: `vulnerablePart`, the one hotspot and `culpritNode` are that repeat, the outermost one whose rounds read the pump in more than one way, or the first loop of a polynomial chain, and `recommendations` holds one advice for its class, to make it possessive or atomic. `findings`, `trigger`, `falsePositiveRisk` and `suggestedRewrite` stay empty. `/^(a+)+$/` names `(a+)+` at 1-6, the loop whose rounds split the run of `a`, where the heuristics name `a+`; on `/^\[([^]]+)\]: *(\S+(?: +(?:"(?:[^"]|\\.)*"|'(?:[^']|\\.)*'|\((?:[^()]|\\.)*\)))?)\s*\Z/m` the attack `"[\n]:! (" . "\n\\!" x n` pumps `(?:[^()]|\\.)*` at 61-75, the third of three alike loops, the one in parentheses. Making that loop possessive, or atomic, stops the attack. A heuristic verdict keeps the heuristics' output: it points at the loop at fault.
+`severity` comes from the proof when there is one, from the structural heuristics otherwise (from the higher of the two for [a lower bound](#a-lower-bound)), and so do `findings` and `hotspots`: the heuristics speak only without a proof. A proof that one attempt is linear settles the verdict, so the result carries none of their output: no `findings`, `hotspots` or `recommendations`, and no `vulnerablePart`, `trigger`, `falsePositiveRisk`, `suggestedRewrite` or `culpritNode`. `/a+/` and `/^(?:a|ab)+c/`, which the heuristics alone call `medium` and `critical`, are `safe (proven)` with none of them, so `analyze` and `debug` print no hotspot, culprit or finding and generate no attack subject. A proven vulnerable verdict names the loop its attack pumps: `vulnerablePart`, the one hotspot and `culpritNode` are that repeat, the outermost one whose rounds read the pump in more than one way, or the first loop of a polynomial chain, and `recommendations` holds one advice for its class, to make it possessive or atomic. `findings`, `trigger`, `falsePositiveRisk` and `suggestedRewrite` stay empty. `/^(a+)+$/` names `(a+)+` at 1-6, the loop whose rounds split the run of `a`, where the heuristics name `a+`; on `/^\[([^]]+)\]: *(\S+(?: +(?:"(?:[^"]|\\.)*"|'(?:[^']|\\.)*'|\((?:[^()]|\\.)*\)))?)\s*\Z/m` the attack `"[\n]:! (" . "\n\\!" x n` pumps `(?:[^()]|\\.)*` at 61-75, the third of three alike loops, the one in parentheses. Making that loop possessive, or atomic, stops the attack. A heuristic verdict keeps the heuristics' output: it points at the loop at fault.
 
 `isSafe()` keeps its meaning (`safe` or `low`); `isProvenSafe()` is true only for a proven linear attempt whose search has no quadratic witness. A witness of the search of `preg_match()`, or of that of every match, that the model does not read exactly, and that no replay confirms, leaves that search unread: `isSearchRead()`, or `isEveryMatchSearchRead()`, is then false and so is `isProvenSafe()`, and `abstractions` lists `unanchored search not read exactly`, or `search of every match not read exactly`, while `proof`, `severity` and the headline keep the verdict of the attempt (see [The cost of an unanchored search](#the-cost-of-an-unanchored-search) and [The search of the functions that look for every match](#the-search-of-the-functions-that-look-for-every-match)). `hasQuadraticSearch()` says whether `searchCost` or `everyMatchSearchCost` holds one; `severity` and `headline()` speak of one attempt:
 

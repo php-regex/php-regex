@@ -455,31 +455,27 @@ final class AmbiguityFinder
             return $this->unwitnessed(RedosComplexity::Exponential, null, $unwitnessed);
         }
 
-        // Chains across the components a certain success separates, then
-        // the polynomial search over every item: the loops of a branch PCRE
-        // tries and abandons before a certain success count toward the degree.
-        $split = $this->polynomial();
-        $separated = $this->cyclic;
-        $this->cyclic = $cyclic;
-        $this->component = $component;
-        if ($separated === $cyclic) {
-            return $split;
-        }
+        return $this->polynomials($cyclic, $component);
+    }
 
-        // Only a component a certain success split or removed holds anything
-        // new: the links touching it, a branch tried and abandoned around it.
-        $kept = array_fill_keys(array_map(static fn (array $members): string => implode(',', $members), $separated), true);
-        $this->onlyWithin = [];
-        foreach ($cyclic as $index => $members) {
-            if (!isset($kept[implode(',', $members)])) {
-                $this->onlyWithin[$index] = true;
-            }
-        }
+    /**
+     * The exact polynomial of the highest degree that has a witness, below
+     * a worse ambiguity the last search left without one, or with one that
+     * proves nothing: the attempt costs that degree or more. Null when there
+     * is none.
+     *
+     * @throws ModelLimitException
+     *
+     * @return Verdict|null
+     */
+    public function lowerBound(): ?array
+    {
+        $this->components(false);
+        $cyclic = $this->cyclic;
+        $component = $this->component;
+        $this->components(true);
 
-        $whole = $this->polynomial();
-        $this->onlyWithin = null;
-
-        return self::worse($split, $whole);
+        return $this->polynomials($cyclic, $component, true);
     }
 
     /**
@@ -2733,9 +2729,51 @@ final class AmbiguityFinder
     }
 
     /**
+     * The worst polynomial, the components a certain success separates set:
+     * chains across them, then the search over every item, whose components
+     * are given: the loops of a branch PCRE tries and abandons before a
+     * certain success count toward the degree.
+     *
+     * @param list<list<int>> $cyclic
+     * @param array<int, int> $component
+     * @param bool            $exact     whether only an exact pump with a witness counts
+     *
+     * @throws ModelLimitException
+     *
      * @return Verdict|null
      */
-    private function polynomial(): ?array
+    private function polynomials(array $cyclic, array $component, bool $exact = false): ?array
+    {
+        $split = $this->polynomial($exact);
+        $separated = $this->cyclic;
+        $this->cyclic = $cyclic;
+        $this->component = $component;
+        if ($separated === $cyclic) {
+            return $split;
+        }
+
+        // Only a component a certain success split or removed holds anything
+        // new: the links touching it, a branch tried and abandoned around it.
+        $kept = array_fill_keys(array_map(static fn (array $members): string => implode(',', $members), $separated), true);
+        $this->onlyWithin = [];
+        foreach ($cyclic as $index => $members) {
+            if (!isset($kept[implode(',', $members)])) {
+                $this->onlyWithin[$index] = true;
+            }
+        }
+
+        $whole = $this->polynomial($exact);
+        $this->onlyWithin = null;
+
+        return self::worse($split, $whole);
+    }
+
+    /**
+     * @param bool $exact whether only an exact pump with a witness counts
+     *
+     * @return Verdict|null
+     */
+    private function polynomial(bool $exact): ?array
     {
         $links = $this->links();
         $longest = [];
@@ -2746,6 +2784,10 @@ final class AmbiguityFinder
             foreach ($targets as $to => [$state, $labels, $crosses, $real, $lookaround, $end, $outer]) {
                 $degree = 2 + $this->longestChain($to, $links, $longest);
                 $inexact = $crosses || !$real;
+                if ($exact && $inexact) {
+                    continue;
+                }
+
                 // An exact pump wins a tie with an approximated one.
                 if (null !== $best && ($degree < $bestDegree || ($degree === $bestDegree && ($inexact || !$best['approximated'])))) {
                     continue;
@@ -2789,7 +2831,7 @@ final class AmbiguityFinder
             }
         }
 
-        if (null !== $unwitnessed && (null === $best || $unwitnessed[0] > $bestDegree)) {
+        if (!$exact && null !== $unwitnessed && (null === $best || $unwitnessed[0] > $bestDegree)) {
             return $this->unwitnessed(RedosComplexity::Polynomial, $unwitnessed[0], $unwitnessed[1]);
         }
 

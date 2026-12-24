@@ -47,6 +47,8 @@ final class RedosJsonShapeTest extends TestCase
         'upper_bound_degree',
         // The search cost of the functions that look for every match.
         'every_match_search_cost',
+        // Whether the degree is a lower bound.
+        'lower_bound',
     ];
 
     /**
