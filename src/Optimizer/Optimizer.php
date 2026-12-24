@@ -108,7 +108,10 @@ final class Optimizer
 
         // A refused rewrite takes with it the "s" or the "m" nothing in
         // the pattern reads: the flag goes on its own, the rest as written.
-        if (null !== $result || !\in_array(Rewriter::POSSESSIVE, $optimizer->changes(), true)) {
+        // One that made no quantifier possessive is refused again without
+        // the step, unless it was checked for the step alone.
+        $made = \in_array(Rewriter::POSSESSIVE, $optimizer->changes(), true);
+        if (null !== $result || (!$made && (!$options->possessive || $options->verifyWithAutomata))) {
             return $result ?? $this->withoutUselessFlags($regex, $ast);
         }
 
