@@ -21,18 +21,22 @@ use PHPRegex\Redos\Backtrack\WitnessRenderer;
  * render() and toArray() give them as PHP double-quoted literals, with
  * every character outside printable ASCII escaped. $call is the call of
  * preg_match() the input gives up in: some witnesses need the call without
- * $matches.
+ * $matches. $minRepetitions is the n the input costs something from: PCRE2
+ * looks for the last character a match needs first, on a subject of fewer
+ * than 5,000 bytes, or 5,000,000 where the match may start anywhere, and
+ * stops at once where the input lacks it.
  *
  * @api
  *
- * @phpstan-type WitnessArray array{prefix: string, pump: string, suffix: string, call: value-of<WitnessCall>}
+ * @phpstan-type WitnessArray array{prefix: string, pump: string, suffix: string, call: value-of<WitnessCall>, min_repetitions: int}
  */
 final class RedosWitness
 {
     /**
      * @internal built by RedosAnalyzer::analyze(), for RedosAnalysis::$witness
      *
-     * @param WitnessCall $call the call of preg_match() the input gives up in, the one with $matches unless it needs the other
+     * @param WitnessCall $call           the call of preg_match() the input gives up in, the one with $matches unless it needs the other
+     * @param int         $minRepetitions the repetitions of the pump the cost shows from; 0 when the first ones show it
      */
     public function __construct(
         public readonly string $prefix,
@@ -40,6 +44,7 @@ final class RedosWitness
         public readonly string $suffix,
         public readonly bool $unicode,
         public readonly WitnessCall $call = WitnessCall::WithMatches,
+        public readonly int $minRepetitions = 0,
     ) {}
 
     /**
@@ -52,7 +57,8 @@ final class RedosWitness
 
     /**
      * The canonical form, e.g. "aaa" . "a" x n . "!"; an empty prefix or
-     * suffix is left out.
+     * suffix is left out, and the least n is said where the first ones cost
+     * nothing: "<" . "-" x n, n >= 4999.
      */
     public function render(): string
     {
@@ -66,12 +72,12 @@ final class RedosWitness
             $parts[] = '"'.WitnessRenderer::literal($this->suffix, $this->unicode).'"';
         }
 
-        return implode(' . ', $parts);
+        return implode(' . ', $parts).(0 === $this->minRepetitions ? '' : ', n >= '.$this->minRepetitions);
     }
 
     /**
-     * Each part as the inside of a PHP double-quoted literal, and the call
-     * the input gives up in.
+     * Each part as the inside of a PHP double-quoted literal, the call the
+     * input gives up in, and the least n.
      *
      * @return WitnessArray
      */
@@ -82,6 +88,7 @@ final class RedosWitness
             'pump' => WitnessRenderer::literal($this->pump, $this->unicode),
             'suffix' => WitnessRenderer::literal($this->suffix, $this->unicode),
             'call' => $this->call->value,
+            'min_repetitions' => $this->minRepetitions,
         ];
     }
 }

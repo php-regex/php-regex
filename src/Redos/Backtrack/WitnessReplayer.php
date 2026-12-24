@@ -51,13 +51,6 @@ final class WitnessReplayer
     private const MAX_PUMPS = 64;
 
     /**
-     * The subject length, in code units, from which PCRE2 (10.49) no longer
-     * looks for the code unit an anchored pattern requires before it tries
-     * the pattern; 5,000,000 for an unanchored one.
-     */
-    private const REQUIRED_UNIT_CAP = 5000;
-
-    /**
      * The work every call of one replay may take together, in subject
      * bytes times the backtrack limit.
      */
@@ -116,7 +109,7 @@ final class WitnessReplayer
         // anchored pattern requires before it backtracks: each candidate
         // once more, past it.
         foreach ($pastTheCap ? $candidates : [] as $candidate) {
-            $repetitions = max(1, (int) ceil((self::REQUIRED_UNIT_CAP - \strlen($candidate->build(0))) / max(1, \strlen($candidate->pump))));
+            $repetitions = max(1, (int) ceil((LastCodeUnit::ANCHORED_CAP - \strlen($candidate->build(0))) / max(1, \strlen($candidate->pump))));
             $input = $candidate->build($repetitions);
             $work += \strlen($input) * $options->backtrackLimit;
             if ($work > self::MAX_WORK) {

@@ -6,6 +6,13 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * A witness that costs nothing on a short subject says so. PCRE2 looks for
+   the last character a match needs first, up to 5,000 bytes, or 5,000,000
+   where the match may start anywhere, and `/<[\w-]+[^>]*>/` matches at once
+   on a text that holds the `>` after the `<`. Its attack is shown as `"<" . "-" x n,
+   n >= 4999999`, where it was `"<" . "-" x n`. The new
+   `RedosWitness::$minRepetitions`, `min_repetitions` in the JSON, holds
+   that number, and 0 for any other witness. The verdict stays proven.
  * Two loops that read the same characters are proven linear where the
    engine never reads the second one for two ways out of the first at once:
    `/(.*)'(.*)'(.*)/i`, `/field_block:.*:.*:(.*)/` and

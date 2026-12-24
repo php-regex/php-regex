@@ -102,7 +102,7 @@ final class RedosWitnessRenderingTest extends TestCase
         $witness = new RedosWitness('aaa', 'a', '!', false);
 
         $this->assertSame('"aaa" . "a" x n . "!"', $witness->render());
-        $this->assertSame(['prefix' => 'aaa', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches'], $witness->toArray());
+        $this->assertSame(['prefix' => 'aaa', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0], $witness->toArray());
         $this->assertSame('aaaaaaa!', $witness->build(4));
     }
 
@@ -125,13 +125,13 @@ final class RedosWitnessRenderingTest extends TestCase
      */
     public static function provideCanonicalForms(): iterable
     {
-        yield 'empty prefix' => [new RedosWitness('', 'a', '!', false), '"a" x n . "!"', ['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches']];
-        yield 'empty suffix' => [new RedosWitness('aaa', 'a', '', false), '"aaa" . "a" x n', ['prefix' => 'aaa', 'pump' => 'a', 'suffix' => '', 'call' => 'with_matches']];
-        yield 'pump only' => [new RedosWitness('', 'a', '', false), '"a" x n', ['prefix' => '', 'pump' => 'a', 'suffix' => '', 'call' => 'with_matches']];
-        yield 'nul byte before a digit' => [new RedosWitness('', "\0", '1', false), '"\x00" x n . "1"', ['prefix' => '', 'pump' => '\x00', 'suffix' => '1', 'call' => 'with_matches']];
-        yield 'code point under u' => [new RedosWitness('', "\u{202E}", '!', true), '"\u{202E}" x n . "!"', ['prefix' => '', 'pump' => '\u{202E}', 'suffix' => '!', 'call' => 'with_matches']];
-        yield 'high byte without u' => [new RedosWitness('', "\xFF", "\n", false), '"\xFF" x n . "\n"', ['prefix' => '', 'pump' => '\xFF', 'suffix' => '\n', 'call' => 'with_matches']];
-        yield 'characters a php literal escapes' => [new RedosWitness('$', '"', '\\', false), '"\$" . "\"" x n . "\\\\"', ['prefix' => '\$', 'pump' => '\"', 'suffix' => '\\\\', 'call' => 'with_matches']];
+        yield 'empty prefix' => [new RedosWitness('', 'a', '!', false), '"a" x n . "!"', ['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0]];
+        yield 'empty suffix' => [new RedosWitness('aaa', 'a', '', false), '"aaa" . "a" x n', ['prefix' => 'aaa', 'pump' => 'a', 'suffix' => '', 'call' => 'with_matches', 'min_repetitions' => 0]];
+        yield 'pump only' => [new RedosWitness('', 'a', '', false), '"a" x n', ['prefix' => '', 'pump' => 'a', 'suffix' => '', 'call' => 'with_matches', 'min_repetitions' => 0]];
+        yield 'nul byte before a digit' => [new RedosWitness('', "\0", '1', false), '"\x00" x n . "1"', ['prefix' => '', 'pump' => '\x00', 'suffix' => '1', 'call' => 'with_matches', 'min_repetitions' => 0]];
+        yield 'code point under u' => [new RedosWitness('', "\u{202E}", '!', true), '"\u{202E}" x n . "!"', ['prefix' => '', 'pump' => '\u{202E}', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0]];
+        yield 'high byte without u' => [new RedosWitness('', "\xFF", "\n", false), '"\xFF" x n . "\n"', ['prefix' => '', 'pump' => '\xFF', 'suffix' => '\n', 'call' => 'with_matches', 'min_repetitions' => 0]];
+        yield 'characters a php literal escapes' => [new RedosWitness('$', '"', '\\', false), '"\$" . "\"" x n . "\\\\"', ['prefix' => '\$', 'pump' => '\"', 'suffix' => '\\\\', 'call' => 'with_matches', 'min_repetitions' => 0]];
     }
 
     #[Test]
@@ -158,7 +158,7 @@ final class RedosWitnessRenderingTest extends TestCase
         $decoded = json_decode($json, true, 512, \JSON_THROW_ON_ERROR);
         $this->assertIsArray($decoded);
         $this->assertIsArray($decoded['witness']);
-        $this->assertSame(['prefix', 'pump', 'suffix', 'call'], array_keys($decoded['witness']));
+        $this->assertSame(['prefix', 'pump', 'suffix', 'call', 'min_repetitions'], array_keys($decoded['witness']));
         $this->assertIsString($decoded['witness']['pump']);
         $this->assertStringNotContainsString($rawPump, (string) $decoded['witness']['pump']);
         $this->assertStringStartsWith($escapedPump, $decoded['witness']['pump']);

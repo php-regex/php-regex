@@ -21,8 +21,10 @@ use PHPRegex\Redos\RedosComplexity;
  * character to read, one ending with a literal every match needs) for the
  * replay, whether the witness needs the call without $matches (PHP
  * retries an empty match there, refusing it), where the pattern writes
- * the loop the pump goes round, and whether the degree is a lower bound: a
- * worse ambiguity was found, neither witnessed nor disproved.
+ * the loop the pump goes round, whether the degree is a lower bound: a
+ * worse ambiguity was found, neither witnessed nor disproved, and the
+ * repetitions of the pump the engine tries the witness from
+ * (WitnessCheck::triedFrom()).
  *
  * @internal
  */
@@ -43,5 +45,6 @@ final class ProofResult
         public readonly bool $withoutMatches = false,
         public readonly ?array $loop = null,
         public readonly bool $isLowerBound = false,
+        public readonly int $minRepetitions = 0,
     ) {}
 }

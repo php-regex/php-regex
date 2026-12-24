@@ -443,7 +443,8 @@ vendor/bin/regex analyze '/(a+)+$/' --format=json
         "prefix": "",
         "pump": "a",
         "suffix": "!",
-        "call": "with_matches"
+        "call": "with_matches",
+        "min_repetitions": 0
     },
     "replayed": null,
     "abstractions": [],

@@ -91,6 +91,12 @@ final class WitnessCheck
     private const POLYNOMIAL_GROWTH = 3;
 
     /**
+     * The match limit any attempt on a witness of thousands of bytes
+     * exhausts, and a search that ends before it tries one does not.
+     */
+    private const TRIED_LIMIT = 10;
+
+    /**
      * pcre.recursion_limit as PHP sets it by default.
      */
     private const RECURSION_LIMIT = 100_000;
@@ -196,6 +202,32 @@ final class WitnessCheck
         });
 
         return $paid;
+    }
+
+    /**
+     * The repetitions of the pump from which PCRE2 tries the pattern on the
+     * witness, where it tries nothing on fewer: it looks for the last code
+     * unit a match needs first, until the subject is too long for that
+     * (LastCodeUnit::CAP). 0 where it tries the pattern on fewer too.
+     */
+    public function triedFrom(string $prefix, string $pump, string $suffix, bool $withoutMatches): int
+    {
+        if (null === $this->interpreted) {
+            return 0;
+        }
+
+        $regex = substr_replace($this->interpreted, self::NO_AUTO_POSSESS, 1 + \strlen(NoJit::VERB), 0);
+        $repetitions = static fn (int $length): int => max(1, (int) ceil(($length - \strlen($prefix.$suffix)) / \strlen($pump)));
+        $anchored = $repetitions(LastCodeUnit::ANCHORED_CAP);
+        $from = 0;
+        CharacterTables::under($this->locale ?? CharacterTables::current(), function () use ($regex, $prefix, $pump, $suffix, $withoutMatches, $repetitions, $anchored, &$from): void {
+            $tried = fn (int $count): bool => $this->givesUp($regex, $prefix.str_repeat($pump, $count).$suffix, self::TRIED_LIMIT, $withoutMatches);
+            if (!$tried($anchored - 1)) {
+                $from = $tried($anchored) ? $anchored : $repetitions(LastCodeUnit::CAP);
+            }
+        });
+
+        return $from;
     }
 
     /**

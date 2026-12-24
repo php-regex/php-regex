@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Redos\Proven;
+
+use PHPRegex\Linter\RedosFinding;
+use PHPRegex\Redos\RedosAnalyzer;
+use PHPRegex\Redos\RedosWitness;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * PCRE2 looks for the last code unit a match needs before it tries the
+ * pattern, on a subject under 5,000 code units, 5,000,000 where the match may
+ * start anywhere: "/<[\w-]+[^>]*>/" costs nothing on "<" . "-" x n until
+ * then, and no text that holds the ">" is slow. The witness says from which n
+ * on it is an attack.
+ */
+final class RedosMinRepetitionsTest extends TestCase
+{
+    #[Test]
+    #[DataProvider('provideTextsPastTheCap')]
+    public function test_a_text_without_the_last_code_unit_says_from_when_it_costs(string $pattern, string $rendered, int $minRepetitions): void
+    {
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $witness = $analysis->witness;
+        $this->assertInstanceOf(RedosWitness::class, $witness, $pattern);
+
+        $counted = PcreAttemptSteps::counted($pattern);
+        $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($counted, $witness->build($minRepetitions - 1), 1_000), 'Oracle: '.$pattern.' stops at once, one repetition short.');
+        $this->assertFalse(PcreAttemptSteps::searchUnderLimit($counted, $witness->build($minRepetitions), 1_000), 'Oracle: '.$pattern.' is tried from there on.');
+
+        $this->assertSame($rendered, $witness->render());
+        $this->assertSame($minRepetitions, $witness->minRepetitions);
+        $this->assertSame($minRepetitions, $witness->toArray()['min_repetitions']);
+        $this->assertSame('Attack: '.str_replace('<', '\x3C', $rendered), RedosFinding::details($analysis, null)[1]);
+        $this->assertFalse($analysis->isSafe(), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, rendered: string, minRepetitions: int}>
+     */
+    public static function provideTextsPastTheCap(): iterable
+    {
+        yield 'a tag, anywhere' => ['pattern' => '/<[\w-]+[^>]*>/', 'rendered' => '"<" . "-" x n, n >= 4999999', 'minRepetitions' => 4_999_999];
+        yield 'a rule, with a text after the spaces' => ['pattern' => '/@media[\s]+([^\{]*)\{/i', 'rendered' => '"@MEDIA" . " " x n . "!@media", n >= 4999987', 'minRepetitions' => 4_999_987];
+        yield 'a tag, at the start' => ['pattern' => '/^<[\w-]+[^>]*>/', 'rendered' => '"<" . "-" x n, n >= 4999', 'minRepetitions' => 4_999];
+        yield 'an exponential loop, at the start' => ['pattern' => '/^(?:a|[^b])+b/', 'rendered' => '"aa" x n, n >= 2500', 'minRepetitions' => 2_500];
+    }
+
+    #[Test]
+    #[DataProvider('provideTextsThatCostAtOnce')]
+    public function test_any_other_text_costs_from_the_first_repetitions(string $pattern): void
+    {
+        $witness = (new RedosAnalyzer())->analyze($pattern)->witness;
+
+        $this->assertInstanceOf(RedosWitness::class, $witness, $pattern);
+        $this->assertSame(0, $witness->minRepetitions, $pattern);
+        $this->assertStringNotContainsString(', n >=', $witness->render());
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideTextsThatCostAtOnce(): iterable
+    {
+        yield 'no code unit required' => ['pattern' => '/(a+)+$/'];
+        yield 'the code unit in the text' => ['pattern' => '/^a*a*b/'];
+        yield 'an attempt that matches in the end' => ['pattern' => '/<img ([^>]+?)[\/ ]*>/'];
+    }
+}

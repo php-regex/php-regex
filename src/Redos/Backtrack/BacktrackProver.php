@@ -494,19 +494,21 @@ final class BacktrackProver
         // pastes: where the engine does not pay its cost on it, one it pays
         // it on is published, the verdict as it is. A witness PHP gave up
         // on at its default limits needs none.
+        $minRepetitions = 0;
         if (!$bestInside && !$best['abstracted']) {
-            $best = self::reproducing($pattern, $best, $literal, $unicode, $target?->locale)
-                ?? (null !== $own && $best === $ownVerdict ? self::reproducingAnother($pattern, $best, $own, $literal, $unicode, $target?->locale) : null)
-                ?? $best;
+            $paid = self::reproducing($pattern, $best, $literal, $unicode, $target?->locale)
+                ?? (null !== $own && $best === $ownVerdict ? self::reproducingAnother($pattern, $best, $own, $literal, $unicode, $target?->locale) : null);
+            $minRepetitions = null === $paid ? self::triedFrom($pattern, $best, $unicode, $target?->locale) : 0;
+            $best = $paid ?? $best;
         }
 
-        return self::result($best, $unicode);
+        return self::result($best, $unicode, minRepetitions: $minRepetitions);
     }
 
     /**
      * @param Verdict $verdict one with a witness
      */
-    private static function result(array $verdict, bool $unicode, bool $isLowerBound = false): ProofResult
+    private static function result(array $verdict, bool $unicode, bool $isLowerBound = false, int $minRepetitions = 0): ProofResult
     {
         $others = [];
         foreach ([$verdict['suffix'], ...$verdict['alternatives']] as $suffix) {
@@ -526,6 +528,7 @@ final class BacktrackProver
             $verdict['withoutMatches'],
             $verdict['loop'],
             $isLowerBound,
+            $minRepetitions,
         );
     }
 
@@ -1076,6 +1079,26 @@ final class BacktrackProver
         }
 
         return null;
+    }
+
+    /**
+     * The repetitions from which the engine tries the witness published, for
+     * one it pays nothing on before (WitnessCheck::triedFrom()); 0 when it
+     * tries it at once, or cannot be asked.
+     *
+     * @param Verdict $verdict
+     */
+    private static function triedFrom(?string $pattern, array $verdict, bool $unicode, ?string $locale): int
+    {
+        if (null === $pattern) {
+            return 0;
+        }
+
+        try {
+            return (new WitnessCheck($pattern, new PcreEngine(), $locale))->triedFrom(Utf8::encode($verdict['prefix'], $unicode), Utf8::encode($verdict['pump'], $unicode), Utf8::encode($verdict['published'], $unicode), $verdict['withoutMatches']);
+        } catch (InvalidRegexOptionException) {
+            return 0;
+        }
     }
 
     /**

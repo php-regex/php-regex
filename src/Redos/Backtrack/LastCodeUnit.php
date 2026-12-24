@@ -80,6 +80,15 @@ use PHPRegex\Parser\Text\Bytes;
  */
 final class LastCodeUnit
 {
+    /**
+     * The subject length, in code units, from which PCRE2 (10.39 to 10.50)
+     * no longer looks for it, and tries the pattern at once; and the one for
+     * a pattern whose match starts at one place only.
+     */
+    public const CAP = 5_000_000;
+
+    public const ANCHORED_CAP = 5_000;
+
     private const UNSET = -1;
 
     private const NONE = -2;

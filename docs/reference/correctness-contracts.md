@@ -56,7 +56,7 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   checked on the running PCRE2 instead, on a few pumps: its attempt fails, and the lookarounds on its way to the loop
   hold. An exponential pump whose paths run through a lookaround is proven only where the engine's search on its
   witness exhausts a match limit of 10,000 within 32 pumps, and one eight times as high four pumps later. A witness may need a subject past PCRE2's cap on its search for a required code unit (5,000 code units
-  anchored, 5,000,000 unanchored) before its cost shows;
+  anchored, 5,000,000 unanchored) before its cost shows, and then says the least n;
   `{m,n}` above 16, and a bounded repeat whose copies can read the same input in two ways, are analysed as `{m,}`; an
   atomic body that is more than one run over one set, or than an alternation of one-character branches, is kept as written. Each abstraction is listed in
   `abstractions`. Verdicts are deterministic per analysis version and PCRE2 release.
