@@ -1568,6 +1568,31 @@ final class RedosSearchCostTest extends TestCase
     }
 
     /**
+     * After a retry that finds nothing, the loop goes one character on,
+     * under u, and that character may be the last of the subject: no byte is
+     * asked for past it, as ord('') is, which PHP 8.6 deprecates. A run the
+     * analysis replays holds 256 bytes or more, all of them after the last
+     * retry it follows: only an empty run leads there.
+     */
+    #[Test]
+    #[DataProvider('provideLastCharacters')]
+    public function test_replay_of_a_later_call_reads_no_byte_past_the_last_character(string $character): void
+    {
+        $this->assertSame(2, preg_match_all('/b?/u', $character), 'Oracle: an empty match before the character, and one after it.');
+
+        $this->assertFalse((new SearchCostReplayer())->replaysLaterCall('/b?/u', $character, '', ''));
+    }
+
+    /**
+     * @return iterable<string, array{character: string}>
+     */
+    public static function provideLastCharacters(): iterable
+    {
+        yield 'one byte' => ['character' => 'a'];
+        yield 'two bytes' => ['character' => "\u{E9}"];
+    }
+
+    /**
      * Anything else is a bug: it surfaces.
      */
     #[Test]
