@@ -6,6 +6,23 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The search of every match is read past the run words, whatever word
+   repeats: over what the calls of the loop leave alive at each character,
+   in the order PCRE2 tries their paths. `/a(?:b.*c)?/`,
+   `/\w+(?:\(.*\))?/` and `/<!--.*?-->|./s` (695, 697 and 337 ms through
+   `preg_match_all()` on 16,000 bytes of `ab`, `a(` and `<!--`,
+   `pcre.jit=0`), whose calls find no match at some characters of the run
+   and go on to the next, and `/[ab](?:aaa|bbb|abab|baba|[ab]+c)?/` (13 ms
+   on 2,000 `aab`), whose run goes round several cycles of a loop in turn,
+   were proven safe and are reported. A run found through a lookaround or
+   an atomic body, as `a1` for `/(?:a(?=1\w*z))?/`, is reported once
+   confirmed mode replays it, and leaves the search unread otherwise. So
+   does a loop past 1,024 states, or 20,000 steps among them. Where the
+   first attempt of a call fails, the replay of short matches follows that
+   call to its match. The loop of a lazy `Strings::matchAll()` is read for a
+   pattern holding `\K` too: `/a\K(?:a+\d)?/` (2.5 ms on 4,000 `a`,
+   `pcre.jit=0`), which was proven safe there without being read, is
+   reported once replayed.
  * The characters two branches share are those the target's release reads:
    `/^(?:\w|\x{301})+$/u` is safe on PCRE2 10.42, where `\w` holds no mark,
    and `/^(?:\p{Lu}|(?-i:a))+$/iu` on 10.44, where `\p{Lu}` under `i` holds
@@ -325,26 +342,25 @@ CHANGELOG
    read over every way on from the attempts it leaves alive, and a run no
    breaker ends costs nothing. The reading stops at 256 sets of attempts,
    20,000 states among them and 512 ways on for a breaker, past which the
-   search goes unread, as beside `e[ef]{9}g`. The search of every match
-   keeps to the run words. An attempt of it that went through an atomic
-   body kept with every way through it, then matched or read on, proves
-   nothing where no witness is found, as the engine keeps the first way
-   through: `/a++(?>[^b]++\w)?/`, whose every match is one `a` found once
-   the rest of a run of `ac` is read (2.1 then 32 ms through
-   `preg_match_all()` on 2,000 then 8,000 `ac`, `pcre.jit=0`), was proven
-   safe, and its search of every match goes unread, as does that of the
-   linear `/a++(?>bc|bd)?/`. Read again in place, a lookaround's `\B`
+   search goes unread, as beside `e[ef]{9}g`. An attempt of the search of
+   every match that went through an atomic body kept with every way through
+   it, then matched or read on, proves nothing where no witness is
+   confirmed, as the engine keeps the first way through:
+   `/a++(?>[^b]++\w)?/`, whose every match is one `a` found once the rest
+   of a run of `ac` is read (2.1 then 32 ms through `preg_match_all()` on
+   2,000 then 8,000 `ac`, `pcre.jit=0`), was proven safe, and its search of
+   every match goes unread in theoretical mode, as does that of the linear
+   `/a++(?>bc|bd)?/` in both. Read again in place, a lookaround's `\B`
    looks at the character before each attempt: `/(?=\Ba*!)\w/` (16 ms on
    8,000 `a`) was proven safe.
    `/(?! +)[^x]/`, `/(?i:a)*+x!\d/` and
    `/(?:a{1,300}b)*!/` (16, 32 and 162 ms on 8,000 spaces, 2,000 `a` and
    `x!`, and 4,000 `ab` and `a!`, `pcre.jit=0`) were proven safe; so are no
    longer linear patterns such as `/(?=a+)/` and `/a+(?=a|$)/`. The search
-   of every match goes unread where a match reads past 64 run words or an
-   attempt went round a repeat above 64, and no witness is found, and where
-   the model meets its limits: `/a(?:a+\d|a{1,64})?/` and
-   `/a(?:a+\d|a{1,100})?/` (4.0 and 2.5 ms through `preg_match_all()` on
-   32,000 `a`, `pcre.jit=0`) were proven safe. So does the search of a lazy
+   of every match goes unread where an attempt went round a repeat above 64
+   and no witness is found, and where the model meets its limits:
+   `/a(?:a+\d|a{1,100})?/` (2.5 ms through `preg_match_all()` on 32,000
+   `a`, `pcre.jit=0`) was proven safe. So does the search of a lazy
    `Strings::matchAll()` with no witness behind a lookaround, whose short
    matches it does not read: `/(?=a)a(?:a+\d)?/A` (67 ms on 16,000 `a`)
    was proven safe for that loop.

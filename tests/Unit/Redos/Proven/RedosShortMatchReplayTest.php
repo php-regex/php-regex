@@ -23,7 +23,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * The replay of a short match on the subject the prefix, 256 run words and
  * the breaker make: the attempts pinned 64 and 128 run words into the run
- * each match past their start within 64 run words, a retry after a match
+ * each match past their start within 64 run words, or fail there and leave
+ * the match to the next attempts of their call, a retry after a match
  * "\K" leaves empty reads no further, and the attempt pinned at 64 takes one
  * more step at least per run word than the one pinned at 128.
  */
@@ -51,7 +52,14 @@ final class RedosShortMatchReplayTest extends TestCase
         // The run starts after the prefix: on "ab" alone the attempts would
         // start on a "b".
         yield 'run after a prefix' => ['pattern' => '/ab(?:(?:ab)+\d)?/', 'prefix' => 'a', 'run' => 'ab', 'breaker' => '', 'replays' => true];
-        yield 'run word the pattern does not start' => ['pattern' => '/b(?:(?:ab)+\d)?/', 'prefix' => '', 'run' => 'ab', 'breaker' => '', 'replays' => false];
+        // The call started on the "a" goes on to the "b", whose attempt
+        // reads the run.
+        yield 'run word the pattern does not start' => ['pattern' => '/b(?:(?:ab)+\d)?/', 'prefix' => '', 'run' => 'ab', 'breaker' => '', 'replays' => true];
+        yield 'attempt that reads the run and fails before a match on the next character' => ['pattern' => '/ab[ab]*c|b/', 'prefix' => '', 'run' => 'ab', 'breaker' => '', 'replays' => true];
+        yield 'attempts that fail before a match 64 run words further' => ['pattern' => '/a(?:.*c)|(?<=^a{128}|^a{192})a/', 'prefix' => '', 'run' => 'a', 'breaker' => '', 'replays' => false];
+        yield 'call that matches nowhere' => ['pattern' => '/a[ab]*c/', 'prefix' => '', 'run' => 'ab', 'breaker' => '', 'replays' => false];
+        yield 'call tied to its start that matches nowhere' => ['pattern' => '/\Gab[ab]*c|\Gb/', 'prefix' => '', 'run' => 'ab', 'breaker' => '', 'replays' => false];
+        yield 'call that goes on past a cheap failure' => ['pattern' => '/ab[ab]c|b/', 'prefix' => '', 'run' => 'ab', 'breaker' => '', 'replays' => false];
         yield 'same run started where the pattern starts' => ['pattern' => '/b(?:(?:ab)+\d)?/', 'prefix' => 'a', 'run' => 'ba', 'breaker' => '', 'replays' => true];
         // The bound counts run words, not characters.
         yield 'match of four run words' => ['pattern' => '/abababab(?:(?:ab)+\d)?/', 'prefix' => '', 'run' => 'ab', 'breaker' => '', 'replays' => true];
@@ -95,10 +103,10 @@ final class RedosShortMatchReplayTest extends TestCase
     }
 
     /**
-     * What the engine shows of the witness: each pinned attempt matches past
-     * its start within 64 run words, the retry after a kept empty match
-     * reads no further, and the first attempt takes a step at least per run
-     * word more than the second.
+     * What the engine shows of the witness: each pinned attempt, or the
+     * call started there when it fails, matches past its start within 64
+     * run words, the retry after a kept empty match reads no further, and
+     * the first takes a step at least per run word more than the second.
      */
     private static function engineShows(string $pattern, string $prefix, string $run, string $breaker): bool
     {
@@ -111,8 +119,9 @@ final class RedosShortMatchReplayTest extends TestCase
         $steps = [];
         foreach ([1, 2] as $quarters) {
             $start = \strlen($prefix) + $quarters * self::QUARTER * \strlen($run);
-            $steps[] = PcreAttemptSteps::steps($counted, $subject, $start);
-            if (1 !== preg_match($pinned, $subject, $matches, \PREG_OFFSET_CAPTURE, $start)) {
+            $fails = 0 === preg_match($pinned, $subject, $matches, 0, $start);
+            $steps[] = PcreAttemptSteps::steps($fails ? substr($counted, 0, -1) : $counted, $subject, $start);
+            if (1 !== preg_match($fails ? substr($pinned, 0, -1) : $pinned, $subject, $matches, \PREG_OFFSET_CAPTURE, $start)) {
                 $short = false;
 
                 continue;
