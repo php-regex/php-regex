@@ -26,6 +26,8 @@ use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\PcreTarget;
 
 /**
  * A lookbehind whose body the JIT and the interpreter of PCRE2 read apart.
@@ -40,11 +42,45 @@ use PHPRegex\Parser\Node\RegexNode;
  * "/(*naplb:\w{0,2})(?!a)/" finds "a" in "aa" at 1, and the empty match at 2
  * without the JIT; such a lookbehind is never read.
  *
+ * The interpreter of 10.43 and 10.44 misreads a branch of more than one
+ * length after a first one of one length: "/(?<=x|b{1,2})b/" finds nothing
+ * in "bb" without the JIT, where "/(?<=b{1,2}|x)b/" finds the second "b", as
+ * does "/(?<=(?:x|b{1,2}))b/", the group being one branch.
+ *
  * @internal
  */
 final class VaryingLookbehind
 {
     public const MESSAGE = 'In a lookbehind with a branch of more than one length, the JIT of PCRE2 takes the subject as ending where it stands: a boundary, an end anchor or a lookahead in it, or after a non-atomic one, finds nothing further on, which the solvers do not read.';
+
+    public const AFTER_ONE_LENGTH_MESSAGE = 'Before PCRE2 10.46, without the JIT, a lookbehind branch of more than one length may read nothing after a first branch of one length: "/(?<=x|b{1,2})b/" finds nothing in "bb", which the solvers do not read.';
+
+    /**
+     * The first lookbehind of the pattern the interpreter of the PCRE2
+     * judged misreads, or null.
+     */
+    public static function misread(RegexNode $regex, PcreTarget $target): ?GroupNode
+    {
+        if (!$target->supports(PcreFeature::VariableLengthLookbehind) || $target->supports(PcreFeature::LookbehindBranchReadAfterOneOfOneLength)) {
+            return null;
+        }
+
+        $lengths = new LengthRangeCalculator($regex->isUnicode());
+        $pending = [$regex->pattern];
+        while (null !== $node = array_pop($pending)) {
+            if (self::isLookbehind($node)) {
+                $branches = self::branches($node);
+                $first = array_shift($branches);
+                if (!self::varies($first, $lengths) && array_filter($branches, static fn (NodeInterface $branch): bool => self::varies($branch, $lengths))) {
+                    return $node;
+                }
+            }
+
+            array_push($pending, ...array_reverse($node->getChildren()));
+        }
+
+        return null;
+    }
 
     /**
      * The first such lookbehind of the pattern that reads past where it
@@ -105,10 +141,9 @@ final class VaryingLookbehind
      */
     private static function collectVarying(NodeInterface $node, LengthRangeCalculator $lengths, array &$varying): void
     {
-        if ($node instanceof GroupNode && \in_array($node->type, [GroupType::LookbehindPositive, GroupType::LookbehindNegative], true)) {
-            foreach ($node->child instanceof AlternationNode ? $node->child->alternatives : [$node->child] as $branch) {
-                [$shortest, $longest] = $branch->accept($lengths);
-                if ($shortest !== $longest) {
+        if (self::isLookbehind($node)) {
+            foreach (self::branches($node) as $branch) {
+                if (self::varies($branch, $lengths)) {
                     $varying[$node->startPosition] = true;
 
                     break;
@@ -119,6 +154,32 @@ final class VaryingLookbehind
         foreach ($node->getChildren() as $child) {
             self::collectVarying($child, $lengths, $varying);
         }
+    }
+
+    /**
+     * @phpstan-assert-if-true GroupNode $node
+     */
+    private static function isLookbehind(NodeInterface $node): bool
+    {
+        return $node instanceof GroupNode && \in_array($node->type, [GroupType::LookbehindPositive, GroupType::LookbehindNegative], true);
+    }
+
+    /**
+     * @return non-empty-list<NodeInterface>
+     */
+    private static function branches(GroupNode $lookbehind): array
+    {
+        return $lookbehind->child instanceof AlternationNode && [] !== $lookbehind->child->alternatives ? array_values($lookbehind->child->alternatives) : [$lookbehind->child];
+    }
+
+    /**
+     * Whether the branch may match more than one length.
+     */
+    private static function varies(NodeInterface $branch, LengthRangeCalculator $lengths): bool
+    {
+        [$shortest, $longest] = $branch->accept($lengths);
+
+        return $shortest !== $longest;
     }
 
     private static function readsAhead(Hir $hir): bool

@@ -357,16 +357,19 @@ CHANGELOG
    calls run no repeat is modernized as before: `/(?:a)+b(?1)(c)/` becomes
    `/a+b(?1)(c)/`.
  * For a target before PCRE2 10.44, or none, `Modernizer` leaves a pattern
-   that holds an atomic group a branch of which, after the first, may
-   match nothing as written, whole, and keeps the group around a capture a
-   possessive quantifier repeats. The JIT of 10.39 to 10.42, which PHP 8.1
-   to 8.3 bundle, enters that branch again once an earlier one matched with
-   a repeated character in it, and keeps what such a capture took at an
-   earlier start: it wrote `/(?>(?:b)*+..+|)b/` as `/(?>b*+..+|)b/`, which
+   that holds an atomic group, or a group repeated by `{1}+`, `{1,2}+` or
+   `{2,}+`, with one character repeated without an upper bound in it as
+   written, whole, and keeps the group around a capture a possessive
+   quantifier repeats. The JIT of 10.39 to 10.42, which PHP 8.1 to 8.3
+   bundle, may go on through a branch of such a group it never tried, or
+   miss a match, and keeps what such a capture took at an earlier start: it
+   wrote `/(?>(?:b)*+..+|)b/` as `/(?>b*+..+|)b/`, which
    finds `b` in `bbaa` with that JIT where the pattern finds nothing, and
    `/a(?:(a))*+b/` as `/a(a)*+b/`, which leaves `a` in group 1 on `aacab`
-   where the pattern leaves it unset. For 10.44 and later it writes them as
-   before.
+   where the pattern leaves it unset. The optimizer writes no such repeat
+   into an atomic group there either: `/(?>(?:a|b)+c|b)a/`, which finds
+   nothing in `abac`, became `/(?>[ab]+c|b)a/`, which finds `ba`. For 10.44
+   and later they are written as before.
  * `OptimizerOptions` exports `OptimizerOptionsArray`, the closed shape of
    the array `optimize()` takes, so PHPStan checks each key and value.
  * `RedosRepairer` tries the rewrites of the quantifiers the analysis blames

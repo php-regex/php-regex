@@ -45,6 +45,7 @@ use PHPRegex\Automata\Transform\LastByteLookedForAlone;
 use PHPRegex\Automata\Transform\LocaleBoundClasses;
 use PHPRegex\Automata\Transform\NewlineSequencePossession;
 use PHPRegex\Automata\Transform\RegularSubsetValidator;
+use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Automata\Transform\SearchStarts;
 use PHPRegex\Automata\Transform\VaryingLookbehind;
 use PHPRegex\Automata\Unicode\CodePointHelper;
@@ -539,6 +540,7 @@ final class LanguageSolver
         if (!self::sameSettings($leftAst, $rightAst) || AutoPossession::shape($leftAst->pattern, false) !== AutoPossession::shape($rightAst->pattern, false)
             || self::holdsRepeatMadePossessiveAmiss($this->parser->target(), $leftAst, $rightAst)
             || null !== NewlineSequencePossession::repeat($leftAst) || null !== NewlineSequencePossession::repeat($rightAst)
+            || null !== self::misread($this->parser->target(), $leftAst) || null !== self::misread($this->parser->target(), $rightAst)
             || self::holdsLookaheadLookedForAmiss($this->parser->target(), $leftAst, $rightAst)
             || self::namesLastByteLookedForAlone($this->parser->target(), $leftAst, $rightAst)) {
             return false;
@@ -547,7 +549,8 @@ final class LanguageSolver
         $translator = new HirTranslator($this->parser->target());
         $leftHir = $translator->translate($leftAst);
         $rightHir = $translator->translate($rightAst);
-        if (self::enters($leftHir) || self::enters($rightHir) || !self::triesTheSameStarts($leftAst, $leftHir, $rightAst, $rightHir)) {
+        if (self::enters($leftHir) || self::enters($rightHir) || !self::triesTheSameStarts($leftAst, $leftHir, $rightAst, $rightHir)
+            || !VaryingLookbehind::readAlike($leftAst, $leftHir, $rightAst, $rightHir)) {
             return false;
         }
 
@@ -921,7 +924,8 @@ final class LanguageSolver
      * dot takes, which a dot written in a group or as a class escapes (see
      * NewlineSequencePossession). A group is all that tells a lookbehind the
      * JIT hides what follows from, "(?<=(?:\b|xy))", from one it does not,
-     * "(?<=\b|xy)" (see VaryingLookbehind).
+     * "(?<=\b|xy)" (see VaryingLookbehind). So it is, for some releases, of
+     * what they misread as written (see misread()).
      * And under (*CRLF), (*ANYCRLF) or (*ANY) the starts a search tries
      * hang on what each pattern spells (see triesTheSameStarts()).
      */
@@ -934,6 +938,7 @@ final class LanguageSolver
             && !self::holdsRepeatMadePossessiveAmiss($target, $leftAst, $rightAst)
             && null === NewlineSequencePossession::repeat($leftAst) && null === NewlineSequencePossession::repeat($rightAst)
             && VaryingLookbehind::readAlike($leftAst, $leftHir, $rightAst, $rightHir)
+            && null === self::misread($target, $leftAst, $spliced) && null === self::misread($target, $rightAst, $spliced)
             && !self::holdsLookaheadLookedForAmiss($target, $leftAst, $rightAst)
             && (!$spliced || (!AutoPossession::meetsLastByteWhereSpliced($leftAst, $target) && !AutoPossession::meetsLastByteWhereSpliced($rightAst, $target)
                 && !AutoPossession::meetsNonSpaceWhereSpliced($leftAst, $target) && !AutoPossession::meetsNonSpaceWhereSpliced($rightAst, $target)
@@ -961,11 +966,37 @@ final class LanguageSolver
     }
 
     /**
+     * The part of the pattern the PCRE2 judged reads otherwise than it is
+     * written, where a later release does not, with the refusal it meets:
+     * before 10.44 a run in an atomic group (see RunInAtomicGroup), and
+     * before 10.46 a lookbehind branch of more than one length after a first
+     * one of one length (see VaryingLookbehind).
+     *
+     * @param bool $spliced whether the pattern may stand after other text, spliced into a larger one
+     *
+     * @return array{NodeInterface, string}|null
+     */
+    private static function misread(PcreTarget $target, RegexNode $ast, bool $spliced = false): ?array
+    {
+        if (!$target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched)) {
+            $atomic = RunInAtomicGroup::misread($ast->pattern, $ast->flags, spliced: $spliced);
+            if (null !== $atomic) {
+                return [$atomic, RunInAtomicGroup::MESSAGE];
+            }
+        }
+
+        $lookbehind = VaryingLookbehind::misread($ast, $target);
+
+        return null === $lookbehind ? null : [$lookbehind, VaryingLookbehind::AFTER_ONE_LENGTH_MESSAGE];
+    }
+
+    /**
      * Refuses a pattern whose matches the target's PCRE2 may miss, looking
      * for the character a lookahead opening it asserts in the wrong place:
      * its language holds every match the engine finds, and some it does
      * not (see AssertedFirstCharacter). A pattern that spells no positive
      * lookahead, "(?=", "(?*" or a verb "(*", is not parsed again for it.
+     * Nor is one read that the target misreads as written (see misread()).
      *
      * @throws ParserException
      * @throws ComplexityException
@@ -983,6 +1014,13 @@ final class LanguageSolver
                 if (null !== $lastByte) {
                     throw new ComplexityException(LastByteLookedForAlone::MESSAGE, $lastByte->startPosition, $pattern);
                 }
+            }
+
+            // Every atomic group, group repeated possessively and lookbehind
+            // opens with a bracket.
+            $misread = str_contains($pattern, '(') ? self::misread($target, $this->parser->parse($pattern)) : null;
+            if (null !== $misread) {
+                throw new ComplexityException($misread[1], $misread[0]->getStartPosition(), $pattern);
             }
 
             if (!str_contains($pattern, '(?=') && !str_contains($pattern, '(?*') && !str_contains($pattern, '(*')) {
@@ -1383,6 +1421,12 @@ final class LanguageSolver
             throw new ComplexityException(PriorityNfaBuilder::NEWLINE_SEQUENCE_MESSAGE, $besideNewlineSequence->getStartPosition(), $pattern);
         }
 
+        // Older releases read some patterns otherwise than they are written.
+        $misread = self::misread($target, $ast);
+        if (null !== $misread) {
+            throw new ComplexityException($misread[1], $misread[0]->getStartPosition(), $pattern);
+        }
+
         $translator = new HirTranslator($target);
         $form = $translator->translate($ast);
 
@@ -1418,15 +1462,16 @@ final class LanguageSolver
         }
 
         // The JIT of PCRE2 10.39 to 10.42 keeps the groups of a possessive
-        // repeat from an earlier start. A target that names no locale but C
-        // may run under any: without "u" the tables a class is read under
-        // past ASCII are not known.
+        // repeat from an earlier start, and 10.33 ignores a possessive
+        // "{1}+". A target that names no locale but C may run under any:
+        // without "u" the tables a class is read under past ASCII are not
+        // known.
         $builder = new PriorityNfaBuilder(
             $options->maxNfaStates,
             $pattern,
             groupsOfPossessivesCleared: $target->supports(PcreFeature::PossessiveRepeatGroupsClearedEachStart),
             localeBound: LocaleBoundClasses::of($ast, $target),
-            lazyRunsStartedAgain: $target->pcreAtLeast('10.44'),
+            possessiveOnceIsAtomic: $target->supports(PcreFeature::PossessiveRepeatOnceIsAtomic),
         );
         $nfa = $builder->build($form, $ast->isUnicode(), $ast->pattern, $translator->defined(), $throughCalls);
 

@@ -869,39 +869,19 @@ final class AutoPossession
     }
 
     /**
-     * Whether the pattern holds an atomic group in which a branch, after
-     * the first of its alternation, may match nothing. The JIT of PCRE2
-     * 10.39 to 10.42 enters that branch once an earlier one has matched
-     * with a repeated character in it and what follows the group fails,
-     * where the group gives nothing back: "/(?>b*+..+|)b/" finds "b" in
-     * "bbaa", where its interpreter, the JIT of 10.44 and
-     * "/(?>(?:b)*+..+|)b/" find nothing. Taking a group out there, or
-     * rewriting what stands there, may change what that JIT finds.
-     *
-     * Read wider than the JIT misreads: every such alternation counts,
-     * however deep in the atomic group, whatever its branches hold.
+     * Whether PCRE2 compiles the node as one character, a class or a type,
+     * whose repeat stands in no brackets.
      */
-    public static function atomicGroupWithALaterBranchThatMayMatchNothing(NodeInterface $pattern): bool
+    public static function oneCharacter(NodeInterface $node): bool
     {
-        // Each node once, with whether an atomic group holds it.
-        $pending = [[$pattern, false]];
-        while (null !== $next = array_pop($pending)) {
-            [$node, $atomic] = $next;
-            if ($atomic && $node instanceof AlternationNode) {
-                foreach (\array_slice($node->alternatives, 1) as $alternative) {
-                    if (self::mayMatchNothing($alternative)) {
-                        return true;
-                    }
-                }
-            }
-
-            $atomic = $atomic || ($node instanceof GroupNode && GroupType::Atomic === $node->type);
-            foreach ($node->getChildren() as $child) {
-                $pending[] = [$child, $atomic];
-            }
-        }
-
-        return false;
+        return ($node instanceof LiteralNode && '' !== $node->value)
+            || $node instanceof CharLiteralNode
+            || $node instanceof ControlCharNode
+            || $node instanceof CharClassNode
+            || $node instanceof CharTypeNode
+            || $node instanceof DotNode
+            || $node instanceof UnicodePropNode
+            || $node instanceof ExtendedCharClassNode;
     }
 
     /**
@@ -2215,18 +2195,6 @@ final class AutoPossession
     private static function isClass(NodeInterface $node): bool
     {
         return $node instanceof CharClassNode || $node instanceof ExtendedCharClassNode;
-    }
-
-    private static function oneCharacter(NodeInterface $node): bool
-    {
-        return ($node instanceof LiteralNode && '' !== $node->value)
-            || $node instanceof CharLiteralNode
-            || $node instanceof ControlCharNode
-            || $node instanceof CharClassNode
-            || $node instanceof CharTypeNode
-            || $node instanceof DotNode
-            || $node instanceof UnicodePropNode
-            || $node instanceof ExtendedCharClassNode;
     }
 
     /**

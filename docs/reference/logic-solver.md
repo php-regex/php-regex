@@ -366,8 +366,22 @@ and the solver refuses them:
   subject as ending where the lookbehind stands. `/(?<=(?:\b|xy))a/` finds the `a` of `a` without
   the JIT and nothing with it. `/(?<=\b|xy)a/`, whose branches have one length each, finds it
   either way, and is read;
-- for a PCRE2 before 10.44, a lazy quantifier in an atomic group: `/(?>a+?)b/` finds `ab` in `aab`
-  without the JIT and nothing with it.
+- for a PCRE2 before 10.44, one character repeated without an upper bound, `b*`, `b++` or `b{2,}`, in
+  an atomic group or in a group repeated by `{1}+`, `{1,2}+` or `{2,}+`: the JIT may go on through a
+  branch the group never tried, or miss a match. `/(?>b+|)b/` finds `b` in `bb` with the JIT and nothing
+  without it, and `/(?>a+?)b/` finds `ab` in `aab` without the JIT and nothing with it. Read are a repeat
+  with an upper bound, one written as a group, `/(?>(?:b)+|)b/`, one in a group repeated by `*+`, `++` or
+  `?+`, and a group nothing takes a character before whose last branch, the only one with such a repeat,
+  is made of characters and possessive repeats up to its last repeat: `/(?>a+)b/`, `/(?>|b*+a.+)b/`;
+- for PCRE2 10.43 to 10.45, a lookbehind with a branch of more than one length after a first one of one
+  length: without the JIT, `/(?<=x|b{1,2})b/` finds nothing in `bb` on 10.43 and 10.44, where
+  `/(?<=b{1,2}|x)b/` and `/(?<=(?:x|b{1,2}))b/` find the second `b`. 10.46 reads the three alike; 10.45
+  is not checked.
+
+The automata solvers refuse the last two for such a target as well, and `readAlike()` and
+`rewritesAlikeInPlace()` prove nothing of them. Before PCRE2 10.34 a possessive `{1}+` on a group is
+ignored, as `{1}` is, and a group that may give back is refused with it: `/(?:a|ab){1}+c/` finds `abc`
+there, and nothing from 10.34.
 
 Any other call of a group, `(?1)`, `(?-1)`, `(?+1)`, `(?&n)`, `(?P>n)` or `\g<n>`, runs the
 body of the group where the call stands, as PCRE2 runs it from 10.30 on, older than any

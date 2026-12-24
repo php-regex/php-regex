@@ -292,11 +292,14 @@ repeat, becomes `/a+b(?1)(c)/`.
 
 The JIT of PCRE2 10.39 to 10.42, which PHP 8.1 to 8.3 bundle, reads two more
 shapes otherwise than its interpreter, and the Modernizer keeps them for a target
-before 10.44, or without one. In an atomic group a branch of which, after the
-first, may match nothing, that JIT enters the branch again once an earlier one
-matched with a repeated character in it: `/(?>b*+..+|)b/` finds `b` in `bbaa`,
-where `/(?>(?:b)*+..+|)b/` finds nothing, so a pattern that holds such a group
-stays as written, whole. And it keeps what a capture repeated possessively took
+before 10.44, or without one. In an atomic group, or a group repeated by `{1}+`,
+`{1,2}+` or `{2,}+`, that holds one character repeated without an upper bound,
+that JIT may go on through a branch the group never tried, or miss a match:
+`/(?>b*+..+|)b/` finds `b` in `bbaa`, where `/(?>(?:b)*+..+|)b/` finds nothing.
+A pattern that holds such a group, a repeated `(?:b)` read as `b`, stays as
+written, whole, but for the groups that JIT reads as its interpreter does (see
+[Logic solver](../reference/logic-solver.md)): `/(?>(?:a)+)b/` becomes
+`/(?>a+)b/`. And it keeps what a capture repeated possessively took
 at an earlier start: `/a(a)*+b/` leaves `a` in group 1 on `aacab`, so
 `/a(?:(a))*+b/` keeps its group. `new Modernizer($parser->target())` names the
 release; for 10.44 and later both are modernized.

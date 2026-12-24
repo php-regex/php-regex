@@ -76,6 +76,7 @@ final class PcreFeatureTest extends TestCase
         // "Allocation of JIT memory failed" under pcre.jit=1; 10.45 compiles
         // it with the JIT.
         yield 'cut verbs in a non-atomic assertion compiled by the JIT' => [PcreFeature::JitCompilesCutVerbsInNonAtomicAssertions, '10.44', '10.45'];
+        yield 'a lookbehind branch of several lengths after one of one length' => [PcreFeature::LookbehindBranchReadAfterOneOfOneLength, '10.45', '10.46'];
         yield 'group list errors' => [PcreFeature::GroupListErrors, '10.46', '10.47'];
         yield 'substring scan listing each group once' => [PcreFeature::ScanSubstringListsEachGroupOnce, '10.46', '10.47'];
         yield 'offsets past the fault' => [PcreFeature::ErrorOffsetPastTheFault, '10.46', '10.47'];

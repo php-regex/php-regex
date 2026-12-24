@@ -539,9 +539,10 @@ CHANGELOG
    run no such repeat each rule reports as before.
  * For a target before PCRE2 10.44, `regex.lint.group.redundant` and
    `regex.lint.group.empty` report no group of a pattern that holds an
-   atomic group a branch of which, after the first, may match nothing: the
-   JIT of 10.39 to 10.42, which PHP 8.1 to 8.3 bundle, enters that branch
-   again once an earlier one matched with a repeated character in it.
+   atomic group, or a group repeated by `{1}+`, `{1,2}+` or `{2,}+`, with one
+   character repeated without an upper bound in it: the JIT of 10.39 to
+   10.42, which PHP 8.1 to 8.3 bundle, may go on through a branch the group
+   never tried.
    `(?:b)` was reported in `/(?>(?:b)*+..+|)b/`, yet `/(?>b*+..+|)b/` finds
    `b` in `bbaa` with that JIT, where the pattern finds nothing. From
    10.44 such groups are reported as before.

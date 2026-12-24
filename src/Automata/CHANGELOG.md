@@ -254,10 +254,23 @@ CHANGELOG
    the end of one, stays refused, as the JIT and the interpreter read it
    apart: `/(?<=xa{1,3}+)a/` finds the `a` at offset 4 of `xaaaa` without the
    JIT and the one at offset 2 with it.
- * `matchEquivalent()` refuses an atomic group that holds a lazy quantifier
-   for a target before PCRE2 10.44, whose JIT misses matches of it:
-   `/(?>a+?)b/` finds nothing in `aab` with the JIT of 10.39 to 10.42, and
-   `ab` without it.
+ * For a target before PCRE2 10.44, a pattern with one character repeated
+   without an upper bound in an atomic group, or in a group repeated by
+   `{1}+`, `{1,2}+` or `{2,}+`, is refused, and reads like no other: the JIT
+   of 10.39 to 10.42 may go on through a branch the group never tried, or
+   miss a match. `/(?>b+|)b/` finds `b` in `bb` with that JIT and nothing
+   without it, and was said to read like `/(?>(?:b)+|)b/`, which finds
+   nothing with either; `/(?>a+?)b/` finds nothing in `aab` with it, and
+   `ab` without. The groups that JIT reads right are read: `/(?>a+)b/`,
+   `/(?>(?:b)+|)b/`.
+ * For a target before PCRE2 10.46, a lookbehind with a branch of more than
+   one length after a first one of one length is refused, and reads like no
+   other: without the JIT, `/(?<=x|b{1,2})b/` finds nothing in `bb` on 10.43
+   and 10.44, where `/(?<=(?:x|b{1,2}))b/`, said to read like it, finds the
+   second `b`. 10.45 is not checked.
+ * For a target before PCRE2 10.34, which ignores a possessive `{1}+` on a
+   group, `matchEquivalent()` refuses one that may give back:
+   `/(?:a|ab){1}+c/` finds `abc` there.
  * From PCRE2 10.43 a lookbehind may hold a branch of more than one length.
    With one, the JIT takes the subject as ending where the lookbehind
    stands, for all its branches: `/(?<=(?:\b|xy))a/` finds nothing in `a`

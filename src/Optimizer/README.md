@@ -277,7 +277,7 @@ locale is `C` or `POSIX`, `new Modernizer($parser->target())`: without `u`, most
 locales give `\s` the no-break space, byte `0xA0`, which the class does not hold. The
 release of the target counts as well: before PCRE2 10.44, or without a target, the
 Modernizer keeps the shapes the JIT of 10.39 to 10.42 reads otherwise than its
-interpreter, such as an atomic group with an empty last branch, `/(?>(?:b)*+..+|)b/`.
+interpreter, such as an atomic group with a repeated character in it, `/(?>(?:b)*+..+|)b/`.
 
 Documentation
 -------------

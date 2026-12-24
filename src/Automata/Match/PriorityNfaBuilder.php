@@ -93,7 +93,7 @@ final class PriorityNfaBuilder
 
     public const SKIPPED_GROUP_MESSAGE = 'PCRE2 makes a character repeated before a possessive or atomic group that may match nothing possessive, as if the group could not be skipped, which the match solver does not read.';
 
-    public const LAZY_IN_ATOMIC_MESSAGE = 'Before PCRE2 10.44 the JIT may miss a match where an atomic group holds a lazy quantifier, which the match solver does not read.';
+    public const POSSESSIVE_ONCE_MESSAGE = 'Before PCRE2 10.34 a possessive "{1}+" on a group is ignored, as "{1}" is, and the group gives back what it matched, which the match solver does not read.';
 
     public const POSSESSIVE_CAPTURE_MESSAGE = 'Before PCRE2 10.44 the JIT may leave a group of a possessive repeat set from an earlier start of the match, which the match solver does not read.';
 
@@ -256,16 +256,16 @@ final class PriorityNfaBuilder
      *                                                            tables of an unknown locale decide; null when
      *                                                            the tables read are the ones the pattern
      *                                                            runs under
-     * @param bool                    $lazyRunsStartedAgain       whether the JIT of the PCRE2 judged runs a lazy
-     *                                                            repeat of an atomic group anew from each start
-     *                                                            of the match, as it does from 10.44
+     * @param bool                    $possessiveOnceIsAtomic     whether the PCRE2 judged keeps what a group
+     *                                                            repeated by "{1}+" matched, as it does from
+     *                                                            10.34
      */
     public function __construct(
         private readonly int $maxStates,
         private readonly string $pattern,
         private readonly bool $groupsOfPossessivesCleared = true,
         private readonly ?LocaleBoundClasses $localeBound = null,
-        private readonly bool $lazyRunsStartedAgain = true,
+        private readonly bool $possessiveOnceIsAtomic = true,
     ) {}
 
     /**
@@ -591,14 +591,6 @@ final class PriorityNfaBuilder
      */
     private function repetition(RepetitionHir $hir, int $next): int
     {
-        // The JIT of PCRE2 10.39 to 10.42 takes a lazy repeat that failed
-        // from one start to fail from the next one too, which is only so
-        // where it may take more: with "a+?" in an atomic group before "b",
-        // it finds nothing in "aab".
-        if (Greed::Lazy === $hir->greed && null !== $this->commitEnd && !$this->lazyRunsStartedAgain) {
-            throw new ComplexityException(self::LAZY_IN_ATOMIC_MESSAGE, $hir->startPosition, $this->pattern);
-        }
-
         // A possessive quantifier writes what the greedy one writes when the
         // greedy one never has to give anything back: its body goes one
         // fixed way, and nothing after it can start where an iteration
@@ -613,6 +605,10 @@ final class PriorityNfaBuilder
 
             $first = self::fixedFirst($hir->body);
             if (null === $first || isset($this->committed[$hir->startPosition])) {
+                if (1 === $hir->min && 1 === $hir->max && !$this->possessiveOnceIsAtomic) {
+                    throw new ComplexityException(self::POSSESSIVE_ONCE_MESSAGE, $hir->startPosition, $this->pattern);
+                }
+
                 return $this->atomic($hir->startPosition, fn (int $end): int => $this->repeat($hir, $end), $next);
             }
 

@@ -275,6 +275,9 @@ final class PackageManifestTest extends TestCase
             // A group whose brackets decide which repeats PCRE2 makes
             // possessive is never called redundant.
             'Automata\Transform\AutoPossession',
+            // Nor is one of a pattern whose atomic group an older JIT reads
+            // by those brackets.
+            'Automata\Transform\RunInAtomicGroup',
             // A repeat of no copies, or a group, in a pattern where PCRE2
             // reads a later alternative of such a repeat as its start is
             // never called removable.
@@ -315,6 +318,8 @@ final class PackageManifestTest extends TestCase
             // A rewrite of the brackets that decide which repeats PCRE2
             // makes possessive is checked, and the Modernizer keeps them.
             'Automata\Transform\AutoPossession',
+            // So is one of a pattern an older release misreads as written.
+            'Automata\Transform\RunInAtomicGroup', 'Automata\Transform\VaryingLookbehind',
             // A pattern where PCRE2 reads a later alternative of a repeat of
             // no copies as its start is left as written.
             'Automata\Transform\ZeroRepeatReading',
