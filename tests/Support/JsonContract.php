@@ -307,6 +307,20 @@ final class JsonContract
     }
 
     /**
+     * The value under a path of keys, which must be there.
+     */
+    public static function at(mixed $value, int|string ...$path): mixed
+    {
+        foreach ($path as $key) {
+            $value = self::asArray($value, 'No list or object under '.$key.'.');
+            Assert::assertArrayHasKey($key, $value);
+            $value = $value[$key];
+        }
+
+        return $value;
+    }
+
+    /**
      * Check that stdout holds one JSON document and nothing else: it ends
      * with exactly one newline and decodes as a whole.
      *
