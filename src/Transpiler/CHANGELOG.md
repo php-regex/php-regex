@@ -190,6 +190,12 @@ CHANGELOG
    the alternatives or the group written out, `(?i:a)` in JavaScript for
    `[aA]`, and in Go and Rust a backreference, `a(?=b)` and `(?<=a)b` for a
    pattern without them. They gave the construct, or the reason, alone.
+ * Python from 3.11.5 gets a possessive quantifier that repeats a group
+   twice or more as an atomic group: `/(?:a|ab){2}+/` is
+   `(?>(?:a|ab){2})`, which matches `aba` as PCRE does. It was written
+   `(?:a|ab){2}+`, which Python reads without ever going back into the
+   first copy, and which finds nothing there. A group repeated from zero or
+   from one, and a single character, keep the possessive quantifier.
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * The advice to add `u` looks at the target: where the target refuses the

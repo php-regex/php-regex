@@ -280,10 +280,13 @@ final class PythonPrinter extends AbstractTargetPrinter
         // Python's own goes wrong: before 3.11.5 one inside another runs
         // past its end, and from 3.11 to 3.12.7 and in 3.13.0 one over a
         // group loses what an earlier repetition captured ("(?:(a)|b)*+c"
-        // on "abc" gives group 1 the span (1, 1)).
-        $version = (string) $this->context->options->pythonVersion;
+        // on "abc" gives group 1 the span (1, 1)). In every version it
+        // never goes back into a copy to reach the least it repeats:
+        // "(?:a|ab){2}+" finds nothing in "aba".
+        $goesBack = ($node->bounds->min ?? 0) > 1 && ($node->node instanceof GroupNode || $node->node instanceof ConditionalNode);
+        $native = version_compare((string) $this->context->options->pythonVersion, '3.11.5', '>=') && !$goesBack && !self::holdsCapture($node->node);
 
-        return version_compare($version, '3.11.5', '>=') && !self::holdsCapture($node->node) ? $repeated.'+' : '(?>'.$repeated.')';
+        return $native ? $repeated.'+' : '(?>'.$repeated.')';
     }
 
     #[\Override]

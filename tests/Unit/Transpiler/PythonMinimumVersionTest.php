@@ -36,7 +36,9 @@ use PHPUnit\Framework\TestCase;
  * ("\A(?:[^\"]++|\"(?:[^\"]*+|\"\")*+\")++" matches all of 'aa"'), and from
  * 3.11 to 3.12.7, and in 3.13.0, one over a group loses the capture an
  * earlier repetition made ("(?:(a)|b)*+c" on "abc" gives group 1 the span
- * (1, 1)) or raises SystemError ("(?:(a)|b|c)++" on "abc").
+ * (1, 1)) or raises SystemError ("(?:(a)|b|c)++" on "abc"). In every version
+ * two copies of a group or more keep the first way of each
+ * ("(?:a|ab){2}+" finds nothing in "aba").
  */
 final class PythonMinimumVersionTest extends TestCase
 {
@@ -85,6 +87,12 @@ final class PythonMinimumVersionTest extends TestCase
         // Before 3.11.5 a possessive repetition inside another runs past its end.
         yield 'a possessive repetition inside another' => ['pattern' => '/\A(?:[^"]++|"(?:[^"]*+|"")*+")++/', 'before3115' => '\A(?>(?:(?>[^"]+)|"(?>(?:(?>[^"]*)|"")*)")+)', 'python' => '\A(?:[^"]++|"(?:[^"]*+|"")*+")++', 'subject' => 'aa"', 'spans' => [[0, 2]]];
         yield 'a possessive quantifier under U' => ['pattern' => '/a++/U', 'before3115' => '(?>a+)', 'python' => 'a++', 'subject' => 'aaa', 'spans' => [[0, 3]]];
+        // Two copies of a group or more: Python's own keeps the first way of each, PCRE the first way of them all.
+        yield 'a possessive count over a group of two ways' => ['pattern' => '/(?:a|ab){2}+/', 'before3115' => '(?>(?:a|ab){2})', 'python' => '(?>(?:a|ab){2})', 'subject' => 'aba', 'spans' => [[0, 3]]];
+        yield 'a possessive open range over a group of two ways' => ['pattern' => '/(?:a|ab){2,}+/', 'before3115' => '(?>(?:a|ab){2,})', 'python' => '(?>(?:a|ab){2,})', 'subject' => 'aba', 'spans' => [[0, 3]]];
+        yield 'a possessive range over a repeat in a group' => ['pattern' => '/(?:b?+a+){2,3}+c/', 'before3115' => '(?>(?:(?>b?)a+){2,3})c', 'python' => '(?>(?:b?+a+){2,3})c', 'subject' => 'aac', 'spans' => [[0, 3]]];
+        yield 'a possessive count over a condition' => ['pattern' => '/(b)?(?(1)c|(?:a|ab)){2}+/', 'before3115' => '(b)?(?>(?(1)c|(?:a|ab)){2})', 'python' => '(b)?(?>(?(1)c|(?:a|ab)){2})', 'subject' => 'aba', 'spans' => [[0, 3], null]];
+        yield 'a possessive range from one copy of a group' => ['pattern' => '/(?:a|ab){1,2}+/', 'before3115' => '(?>(?:a|ab){1,2})', 'python' => '(?:a|ab){1,2}+', 'subject' => 'aba', 'spans' => [[0, 1]]];
         // A group under a possessive quantifier: the atomic group around the greedy repetition.
         yield 'a possessive star over a group' => ['pattern' => '/(?:(a)|b)*+c/', 'before3115' => '(?>(?:(a)|b)*)c', 'python' => '(?>(?:(a)|b)*)c', 'subject' => 'abc', 'spans' => [[0, 3], [0, 1]]];
         yield 'a possessive plus over a group' => ['pattern' => '/(?:(a)|b|c)++/', 'before3115' => '(?>(?:(a)|b|c)+)', 'python' => '(?>(?:(a)|b|c)+)', 'subject' => 'abc', 'spans' => [[0, 3], [0, 1]]];

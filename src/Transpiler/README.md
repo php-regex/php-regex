@@ -74,7 +74,9 @@ echo $result->literal, PHP_EOL; /* r'(?a)\d++(?>px|em)' */
 
 A possessive quantifier is the atomic group around the greedy repetition to PCRE, and is written so where Python's
 own goes wrong: before 3.11.5, where a possessive repetition inside another runs past its end (`a++` is `(?>a+)` for
-`'3.11'`), and over a group, which Python 3.11 to 3.12.7 and 3.13.0 lose the capture of (`(a|b)++` is `(?>(a|b)+)`).
+`'3.11'`), over a group that captures, which Python 3.11 to 3.12.7 and 3.13.0 lose the capture of (`(a|b)++` is
+`(?>(a|b)+)`), and over two copies of a group or more, where no Python goes back into the first copy (`(?:a|ab){2}+` is
+`(?>(?:a|ab){2})`).
 
 Usage
 -----

@@ -907,8 +907,9 @@ Notes:
   default `null`, another form that matches the same is written, `/a++a/` as `a+(?!a)a`, and where there is none they
   are refused. A possessive quantifier is the atomic group around the greedy repetition to PCRE,
   and is written so where Python's own goes wrong: before 3.11.5, where a possessive repetition inside another runs
-  past its end (`/a++/` is `(?>a+)` for `'3.11'`, `a++` for `'3.11.5'`), and over a group, which Python 3.11 to 3.12.7
-  and 3.13.0 lose the capture of (`/(a|b)++/` is `(?>(a|b)+)`).
+  past its end (`/a++/` is `(?>a+)` for `'3.11'`, `a++` for `'3.11.5'`), over a group that captures, which Python 3.11
+  to 3.12.7 and 3.13.0 lose the capture of (`/(a|b)++/` is `(?>(a|b)+)`), and over two copies of a group or more, where
+  no Python goes back into the first copy (`/(?:a|ab){2}+/` is `(?>(?:a|ab){2})`).
 - `TranspileOptions(rustRegexVersion: '1.10')` names the oldest release of Rust's `regex` crate the pattern runs on
   (`'1.10'` or `'1.13.2'`, from 1.9 on; a string of another shape, a release before 1.9 and another major throw
   `InvalidRegexOptionException`). The default `null` is 1.9, and a release above the newest one known, 1.13.2, reads
