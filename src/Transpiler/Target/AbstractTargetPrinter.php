@@ -215,9 +215,10 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     private bool $takesWholeCharacters = false;
 
     /**
-     * Whether the pattern has its warning on a set that takes a byte.
+     * Whether the pattern has its warning on a set that takes a byte, or
+     * its note where it takes characters whole.
      */
-    private bool $warnedOfASet = false;
+    private bool $saidOfASet = false;
 
     /**
      * The tree being printed, whose groups a relative reference counts.
@@ -673,6 +674,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
             $this->unsupported('A byte above 0x7F has no equivalent in this target, which reads characters, not bytes: without the u flag "'.$written.'" takes one byte of a character, and the match may stop inside it. '.$this->rangeAdvice().' Or repeat each class that takes bytes above 0x7F, as "'.$written.'+", to take characters whole.', $byte);
         }
 
+        $this->saidOfASet = true;
         $this->context->addNote('Wrote "'.$written.'" with every character past ASCII for its bytes above 0x7F: the two agree on a subject that is valid UTF-8.');
 
         return $set->union(CharSet::range(0x80, 0x10FFFF));
@@ -733,7 +735,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      */
     protected function warnOfASetPastAscii(NodeInterface $node): void
     {
-        if ($this->unicode || $this->warnedOfASet || $this->takesWholeCharacters) {
+        if ($this->unicode || $this->saidOfASet) {
             return;
         }
 
@@ -745,7 +747,13 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
             return;
         }
 
-        $this->warnedOfASet = true;
+        $this->saidOfASet = true;
+        if ($this->takesWholeCharacters) {
+            $this->context->addNote(\sprintf('Read "%s" at offset %d by characters, each of which the pattern takes whole: the two agree on a subject that is valid UTF-8.', $written, $node->getStartPosition()));
+
+            return;
+        }
+
         $this->context->addLastWarning(\sprintf('Without the u flag "%s" at offset %d takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. %s', $written, $node->getStartPosition(), $this->utf8Advice()));
     }
 

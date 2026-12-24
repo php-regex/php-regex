@@ -147,9 +147,29 @@ final class WholeCharactersTest extends TestCase
     }
 
     /**
-     * In each subject PCRE finds something else than the pattern that takes
-     * characters does.
+     * A dot takes a byte that starts no character, where a subject read as
+     * characters has none.
      */
+    #[Test]
+    public function test_a_set_beside_a_class_of_ascii_bytes_is_noted_too(): void
+    {
+        $this->assertSame(1, preg_match('/^[^\x80-\xFF].*$/', "a\xFF"));
+        $this->assertFalse(@preg_match('/^[\x00-\x7F].*$/u', "a\xFF"));
+
+        $this->assertSame(
+            [
+                'Wrote "[^\x80-\xFF]" by the characters it takes, all of them in ASCII.',
+                'Read "." at offset 12 by characters, each of which the pattern takes whole: the two agree on a subject that is valid UTF-8.',
+            ],
+            Regex::create()->transpile('/[^\x80-\xFF].\D*/', 'go')->notes,
+        );
+        // Said of a class with its bytes, it is not said again.
+        $this->assertSame(
+            ['Wrote "[\x80-\xFF]" with every character past ASCII for its bytes above 0x7F: the two agree on a subject that is valid UTF-8.'],
+            Regex::create()->transpile('/[\x80-\xFF]+.*/', 'go')->notes,
+        );
+    }
+
     /**
      * Go gets no "i", as it folds Unicode where PCRE folds ASCII without u.
      */
@@ -162,6 +182,10 @@ final class WholeCharactersTest extends TestCase
         $this->assertContains('Spelled /i out: each letter is written with every case it matches, as [aA]. Without u PCRE folds the ASCII letters alone, where Go regexp folds Unicode; under u both do, and "(?i)" is written.', $result->notes);
     }
 
+    /**
+     * In each subject PCRE finds something else than the pattern that takes
+     * characters does.
+     */
     #[Test]
     #[DataProvider('provideRefusedClasses')]
     public function test_a_class_that_stops_inside_a_character_is_refused(string $pattern, string $alike, string $subject): void
