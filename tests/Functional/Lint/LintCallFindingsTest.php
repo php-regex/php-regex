@@ -47,6 +47,30 @@ final class LintCallFindingsTest extends TestCase
                 'expression' => 'preg_quote($q)',
             ],
         ];
+        yield 'a group the pattern does not have' => [
+            'code' => "<?php\n\nfunction f(\$s) {\n    return preg_replace(\n        '/(\\d+)px/',\n        '$10%',\n        \$s,\n    );\n}\n",
+            'expected' => [
+                'line' => 6,
+                'column' => 9,
+                'issueId' => 'regex.lint.replacement.undefinedGroup',
+                'message' => 'Replacement reference $10 names group 10, but /(\d+)px/ has 1 capturing group: preg_replace() substitutes an empty string.',
+                'hint' => 'Two digits are read after "$": write ${1}0 for group 1 followed by "0".',
+                'pattern' => null,
+                'expression' => '\'$10%\'',
+            ],
+        ];
+        yield 'a group named in the replacement' => [
+            'code' => "<?php\n\nfunction f(\$s) {\n    return preg_replace('/(?<amount>\\d+)px/', '\${amount}em', \$s);\n}\n",
+            'expected' => [
+                'line' => 4,
+                'column' => 47,
+                'issueId' => 'regex.lint.replacement.undefinedGroup',
+                'message' => 'Replacement text ${amount} is not a group reference: preg_replace() reads group numbers only and leaves it in the result as written.',
+                'hint' => 'Write ${1}, the number of the group "amount".',
+                'pattern' => null,
+                'expression' => '\'${amount}em\'',
+            ],
+        ];
     }
 
     /**
@@ -115,6 +139,25 @@ final class LintCallFindingsTest extends TestCase
         [$exitCode, $stdout] = $this->runRegex(['lint', 'src', '--jobs=1', '--format=json', '--baseline=baseline.json']);
         $this->assertSame([], self::issueIds($stdout));
         $this->assertSame(0, $exitCode);
+    }
+
+    /**
+     * A replacement a pattern the code may choose defines the group of is
+     * right there; one no pattern defines it of is named once, against the
+     * pattern with the most groups.
+     */
+    #[Test]
+    public function test_a_replacement_given_for_one_of_several_patterns_is_wrong_when_none_defines_its_group(): void
+    {
+        $this->enterProject(['src/a.php' => "<?php\n\nfunction f(\$c, \$s) {\n    \$re = \$c ? '/a/' : '/(b)/';\n    \$s = preg_replace(\$re, '$1', \$s);\n    return preg_replace(\$re, '$2', \$s);\n}\n"]);
+
+        [, $stdout] = $this->runRegex(['lint', 'src', '--jobs=1', '--format=json']);
+
+        $results = JsonContract::asArray(JsonContract::decodeDocument($stdout)['results'] ?? null);
+        $this->assertCount(1, $results, $stdout);
+        $issues = JsonContract::asArray(JsonContract::asArray($results[0])['issues']);
+        $this->assertCount(1, $issues);
+        $this->assertSame([6, 'Replacement reference $2 names group 2, but /(b)/ has 1 capturing group: preg_replace() substitutes an empty string.'], [JsonContract::asArray($issues[0])['line'], JsonContract::asArray($issues[0])['message']]);
     }
 
     /**

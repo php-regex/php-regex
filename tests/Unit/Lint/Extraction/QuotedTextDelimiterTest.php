@@ -118,6 +118,8 @@ final class QuotedTextDelimiterTest extends TestCase
             'offset' => strpos($code, 'preg_quote'),
             'source' => 'preg_quote()',
             'delimiter' => '/',
+            'patterns' => [],
+            'replacement' => '',
         ]], $this->callFactsReadByBoth($code));
     }
 

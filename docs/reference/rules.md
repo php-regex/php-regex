@@ -353,6 +353,7 @@ at 0; an info, `style` included, is printed under an `INFO` badge and leaves the
 | Targets     | `regex.lint.compat.jitUnsupported`                                                        | warning  | Start the pattern with `(*NO_JIT)` |
 | ReDoS       | `regex.lint.redos.search` (in PHPStan too)                                                | warning in every mode; ReDoS severity `medium`, shown from `--redos-threshold=medium` | Anchor the pattern or bound the run |
 | Calls       | `regex.lint.quote.missingDelimiter`                                                       | warning  | Pass the delimiter to `preg_quote()` |
+| Calls       | `regex.lint.replacement.undefinedGroup`                                                   | warning  | Refer to a group the pattern has, by its number |
 | Sources     | `regex.lint.source.unreadable`                                                       | error    | A source file could not be read, so its patterns were not linted — fix what the message names: raise `memory_limit`, or exclude the file |
 | Sources     | `regex.lint.source.dynamic` (under `--report-dynamic`)                               | info     | The pattern comes from elsewhere: validate it where it enters the program |
 | Sources     | `regex.lint.source.dynamicPart` (under `--report-dynamic`)                           | info     | Quote a text with `preg_quote()`, or validate the pattern where it is built |

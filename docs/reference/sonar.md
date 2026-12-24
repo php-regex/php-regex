@@ -38,7 +38,7 @@ by `regex lint`, the language server and the Symfony and Laravel commands only.
 | S6035 | single-character alternatives a class would replace | the optimization suggestions of `regex lint` and PHPStan `regex.optimization` | out of scope as a lint rule: the optimizer reports the shorter pattern |
 | S6323 | an empty alternative | `regex.lint.alternation.empty` | covered |
 | S6326 | several spaces in a row | `regex.lint.literal.multipleSpaces` (off by default) | covered |
-| S6328 | a replacement that refers to a group the pattern does not have | PHPStan `regex.replacement.undefinedGroup` | covered in PHPStan only: `regex lint` reads patterns, not the replacement argument |
+| S6328 | a replacement that refers to a group the pattern does not have | `regex.lint.replacement.undefinedGroup`, PHPStan `regex.replacement.undefinedGroup` | covered |
 | S6331 | an empty group | `regex.lint.group.empty` | partial: `(?:)` and `(?>)`; an empty capturing group `()` is a placeholder that numbers a group and is not reported, nor is a group a quantifier repeats (`a(?:)?` is not `a?`) or one that keeps an escape from a digit (`\1(?:)0`) or braces from a count (`a{(?:)2}`) |
 | S6353 | a quantifier or class written longer than needed | the optimization suggestions of `regex lint` and PHPStan `regex.optimization` | out of scope as a lint rule: the optimizer reports the shorter pattern |
 | S6393 | a pattern without valid delimiters | the validation every entry point runs | covered |

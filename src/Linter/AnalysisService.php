@@ -176,7 +176,7 @@ final class AnalysisService
      */
     public function lintCalls(array $calls): array
     {
-        return $this->lintEnabled ? (new CallAnalyzer($this->lintRules))->analyze($calls) : [];
+        return $this->lintEnabled ? (new CallAnalyzer($this->regex, $this->lintRules))->analyze($calls) : [];
     }
 
     /**

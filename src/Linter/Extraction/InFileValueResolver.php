@@ -1193,6 +1193,61 @@ final class InFileValueResolver
     }
 
     /**
+     * What a call replaces the matches with, each text with the patterns
+     * it goes with, when the file proves them all where the call reads
+     * them, and the text may refer to a group. PHP gives the pattern at a
+     * rank of an array the replacement at the same rank, whatever their
+     * keys, and one string to every pattern; past the end of the
+     * replacements it is the empty string, which refers to nothing.
+     *
+     * @return list<CallFact>
+     */
+    public function replacements(ValueExpr $pattern, ValueExpr $replacement, PatternFunction $function): array
+    {
+        $this->settleCalls();
+
+        $patterns = $this->values($pattern);
+        $texts = $this->values($replacement);
+        $pairs = [[$patterns, $texts]];
+        if (1 === \count($patterns) && ValueExpr::ARRAY === $patterns[0]->kind) {
+            $ranks = 1 === \count($texts) && ValueExpr::ARRAY === $texts[0]->kind ? $texts[0]->items : null;
+            $pairs = [];
+            // An array whose keys are the patterns holds the replacements.
+            foreach ($function->keysArePatterns ? [] : $patterns[0]->items as $rank => [, $item]) {
+                $pairs[] = [self::alternativesOf($item), null === $ranks ? $texts : (isset($ranks[$rank]) ? self::alternativesOf($ranks[$rank][1]) : [])];
+            }
+        }
+
+        $facts = [];
+        foreach ($pairs as [$patterns, $texts]) {
+            $known = [];
+            foreach ($patterns as $value) {
+                if (ValueExpr::LITERAL !== $value->kind) {
+                    continue 2;
+                }
+
+                $known[] = $value->value.$function->patternSuffix;
+            }
+
+            foreach ($texts as $text) {
+                if ([] !== $known && ValueExpr::LITERAL === $text->kind && false !== strpbrk($text->value, '$\\')) {
+                    $facts[] = CallFact::replacement($known, $text->value);
+                }
+            }
+        }
+
+        return $facts;
+    }
+
+    /**
+     * @return list<ValueExpr>
+     */
+    private static function alternativesOf(ValueExpr $value): array
+    {
+        return ValueExpr::SET === $value->kind ? $value->alternatives : [$value];
+    }
+
+    /**
      * Notes the preg_quote() calls of a pattern that leave its delimiter:
      * one PHP escapes only when the call names it, which the call does not.
      * Nothing is read past what closes the pattern: modifiers follow.

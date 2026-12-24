@@ -12,6 +12,12 @@ CHANGELOG
    early. PHP escapes `#`, `!` and every bracket by itself, so a text in
    `#...#` is not reported, nor is one known to hold no delimiter. The
    finding stands at the call. Nothing was reported.
+ * `regex.lint.replacement.undefinedGroup`, on by default, warns about the
+   replacement of `preg_replace()`, `preg_filter()` or a wrapper that refers
+   to a group its pattern does not have: `$10` for `/(\d+)/`, which PHP reads
+   as group 10 and replaces with nothing. It warns about `${name}` too, and
+   `$name` for a group of the pattern: PHP leaves both as text. Both the
+   pattern and the replacement must be known. Only PHPStan reported it.
  * `regex.lint.unicode.shorthandWithoutU` reports a shorthand an option of
    `a` keeps to ASCII under `/u`, as it does under `(*UCP)`: `/(?aW)\w/u`,
    which does not match `é`, was not reported. Where the option alone

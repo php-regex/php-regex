@@ -136,6 +136,19 @@ final class PregFunctions
     }
 
     /**
+     * The position and name of the text that replaces each match; null for
+     * a function taking none.
+     *
+     * @return array{int, string}|null
+     */
+    public static function replacement(string $function): ?array
+    {
+        $position = array_search('replacement', self::PARAMETERS[$function] ?? [], true);
+
+        return false === $position ? null : [$position, 'replacement'];
+    }
+
+    /**
      * The position and name of the offset preg_match() and
      * preg_match_all() start their search at; null for any other function.
      *

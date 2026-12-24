@@ -44,7 +44,7 @@ use PHPRegex\Parser\Resolution\ArgumentState;
  * @phpstan-type Read array{pattern: string, line: int, offset: int|null, source: string, location: string|null}
  * @phpstan-type ExpectedArgument array{state: string, expression: string, at?: string, source?: string, file?: string}
  * @phpstan-type Argument array{state: string, expression: string, line: int, column: int|null, offset: int|null, source: string, file: string}
- * @phpstan-type Fact array{kind: string, expression: string, line: int, column: int|null, offset: int|null, source: string, delimiter: string}
+ * @phpstan-type Fact array{kind: string, expression: string, line: int, column: int|null, offset: int|null, source: string, delimiter: string, patterns: list<string>, replacement: string}
  */
 trait ExtractsWithBothStrategies
 {
@@ -207,7 +207,7 @@ trait ExtractsWithBothStrategies
      * order of their positions, each where its expression starts in the
      * code.
      *
-     * @return list<array{kind: string, expression: string, line: int, column: int|null, offset: int|null, source: string, delimiter: string}>
+     * @return list<array{kind: string, expression: string, line: int, column: int|null, offset: int|null, source: string, delimiter: string, patterns: list<string>, replacement: string}>
      */
     private function callFactsReadByBoth(string $code, ?PatternFunctionRegistry $registry = null): array
     {
@@ -226,7 +226,7 @@ trait ExtractsWithBothStrategies
     /**
      * @param list<string> $paths
      *
-     * @return list<array{kind: string, expression: string, line: int, column: int|null, offset: int|null, source: string, delimiter: string}>
+     * @return list<array{kind: string, expression: string, line: int, column: int|null, offset: int|null, source: string, delimiter: string, patterns: list<string>, replacement: string}>
      */
     private function callFactsWith(ExtractorInterface $strategy, array $paths, string $code): array
     {
@@ -257,10 +257,12 @@ trait ExtractsWithBothStrategies
                 'offset' => $occurrence->fileOffset,
                 'source' => $occurrence->source,
                 'delimiter' => $call->delimiter,
+                'patterns' => $call->patterns,
+                'replacement' => $call->replacement,
             ];
         }
 
-        usort($facts, static fn (array $a, array $b): int => [$a['offset'], $a['source']] <=> [$b['offset'], $b['source']]);
+        usort($facts, static fn (array $a, array $b): int => [$a['offset'], $a['kind'], $a['replacement'], $a['patterns']] <=> [$b['offset'], $b['kind'], $b['replacement'], $b['patterns']]);
 
         return $facts;
     }

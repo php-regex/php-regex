@@ -1,0 +1,52 @@
+---
+description: "$10 in a preg_replace() replacement is group 10, and ${name} is plain text: the rule reports a reference to a group the pattern does not have."
+head_title: "Undefined group in a preg_replace() replacement"
+parent: /reference/rules/
+rule_category: "Calls"
+rule_order: 2
+rule_ids:
+  - regex.lint.replacement.undefinedGroup
+---
+# Replacement Without Its Group
+
+**Identifier:** `regex.lint.replacement.undefinedGroup`
+
+**When it triggers:** On the replacement of `preg_replace()` or `preg_filter()` when it refers to
+a group its pattern does not have, or writes the name of a group.
+
+PHP reads a reference as `$n`, `${n}` or `\n`, with one or two digits. `$10` is group 10, never
+group 1 followed by a `0`. A group that does not exist gives the empty string, with no warning.
+There is no reference by name: PHP leaves `${name}` and `$name` in the result as written.
+
+**Message:** one of
+- `Replacement reference $10 names group 10, but /(\d+) euros?/ has 1 capturing group: preg_replace() substitutes an empty string.`
+- `Replacement text ${year} is not a group reference: preg_replace() reads group numbers only and leaves it in the result as written.`
+
+**Example:**
+```php
+// WARNING: group 10 does not exist
+echo preg_replace('/(\d+) euros?/', '$10 euros', '12 euros'), PHP_EOL;         // " euros"
+
+// WARNING: the names stay in the result
+echo preg_replace('/(?<year>\d{4})-(?<month>\d\d)/', '${month}/${year}', '2026-12'), PHP_EOL; // ${month}/${year}
+```
+
+**Fix:** Close the number with braces, and refer to a named group by its number:
+
+```php
+echo preg_replace('/(\d+) euros?/', '${1}0 euros', '12 euros'), PHP_EOL;       // 120 euros
+echo preg_replace('/(?<year>\d{4})-(?<month>\d\d)/', '${2}/${1}', '2026-12'), PHP_EOL; // 12/2026
+```
+
+To write the text itself, put a backslash before the dollar sign: `\${year}`, in single quotes.
+
+Nothing is reported when:
+
+- the pattern or the replacement is not known whole;
+- the code chooses between several patterns and one of them has the group;
+- `$name` is written bare and no group of the pattern has this name.
+
+The rule also reads the replacement of `Preg::replace()` and `Regex::replace()` of composer/pcre,
+`Strings::replace()` of nette/utils, `Regex::replace()` of spatie/regex and Laravel's
+`Str::replaceMatches()`. PHPStan reports the calls of `preg_replace()` and `preg_filter()` with the
+types it knows, as `regex.replacement.undefinedGroup`.

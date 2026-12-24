@@ -67,10 +67,16 @@ final class RuleCatalog
     public const QUOTE_MISSING_DELIMITER = 'regex.lint.quote.missingDelimiter';
 
     /**
+     * A replacement that refers to a group its pattern does not have, or
+     * to one by its name.
+     */
+    public const REPLACEMENT_UNDEFINED_GROUP = 'regex.lint.replacement.undefinedGroup';
+
+    /**
      * The issues of a call around the pattern it reads: no reading of the
      * pattern alone reports one.
      */
-    public const CALL_ISSUES = [self::QUOTE_MISSING_DELIMITER];
+    public const CALL_ISSUES = [self::QUOTE_MISSING_DELIMITER, self::REPLACEMENT_UNDEFINED_GROUP];
 
     /**
      * Every lint rule, in full: what it reports, whether it runs when
@@ -143,6 +149,7 @@ final class RuleCatalog
         RedosVerdict::SEARCH_ISSUE_ID => ['Report the quadratic cost of an unanchored search whose every attempt is proven linear. It runs under the ReDoS check and is medium: a threshold of medium or low shows it.', true, 'https://php-regex.com/reference/rules/quadratic-search/'],
         self::MEANING_CHANGES => ['Warn when a later PHP of the project range parses the pattern into another meaning, as "a{,3}" (text before PCRE2 10.43, a quantifier from it).', true, 'https://php-regex.com/reference/rules/meaning-that-changes-across-php-versions/'],
         self::QUOTE_MISSING_DELIMITER => ['Warn when a preg_quote() text in a pattern leaves the delimiter of that pattern unescaped, as preg_quote($text) in "/.../".', true, 'https://php-regex.com/reference/rules/quoted-text-without-its-delimiter/'],
+        self::REPLACEMENT_UNDEFINED_GROUP => ['Warn when a replacement refers to a group its pattern does not have, as "$2" for "/(a)/", or writes a group name, as "${name}", which PHP leaves as text.', true, 'https://php-regex.com/reference/rules/replacement-without-its-group/'],
     ];
 
     /**

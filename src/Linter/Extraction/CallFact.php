@@ -33,16 +33,33 @@ final class CallFact
     public const QUOTING = 'quoting';
 
     /**
-     * @param string $kind      one of the constants above
-     * @param string $delimiter the delimiter a quoted text may hold
+     * A text, $replacement, given for the matches of one of $patterns.
+     */
+    public const REPLACEMENT = 'replacement';
+
+    /**
+     * @param string       $kind        one of the constants above
+     * @param string       $delimiter   the delimiter a quoted text may hold
+     * @param list<string> $patterns    the patterns the call may read
+     * @param string       $replacement what replaces the matches
      */
     private function __construct(
         public readonly string $kind,
         public readonly string $delimiter = '',
+        public readonly array $patterns = [],
+        public readonly string $replacement = '',
     ) {}
 
     public static function quoting(string $delimiter): self
     {
         return new self(self::QUOTING, $delimiter);
+    }
+
+    /**
+     * @param non-empty-list<string> $patterns
+     */
+    public static function replacement(array $patterns, string $replacement): self
+    {
+        return new self(self::REPLACEMENT, patterns: $patterns, replacement: $replacement);
     }
 }

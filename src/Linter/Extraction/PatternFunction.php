@@ -195,6 +195,19 @@ final class PatternFunction
     }
 
     /**
+     * The position and the name of the text the call replaces each match
+     * with: where preg_replace() takes it, unless a wrapper that also takes
+     * a closure there says otherwise; null for a call that replaces
+     * nothing. Asked before a limit bounds the call, see bounded().
+     *
+     * @return array{int, string}|null
+     */
+    public function replacementArgument(): ?array
+    {
+        return $this->callbackArgument ?? PregFunctions::replacement($this->everyMatch ?? '');
+    }
+
+    /**
      * The same function, reading the values of an array argument.
      */
     public function readingValues(): self

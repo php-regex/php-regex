@@ -121,6 +121,27 @@ final class RegexPatternRuleReplacementGroupTest extends RuleTestCase
         $this->assertStringContainsString('${1}', (string) $errors[22]->getTip());
     }
 
+    /**
+     * "$year" is text to PHP, and meant as a reference where a group of the
+     * pattern is named "year".
+     */
+    #[Test]
+    public function test_the_name_of_a_group_after_a_dollar_is_reported(): void
+    {
+        // Called by its name: the rule would report the call of the test.
+        $this->assertSame('$year', \call_user_func('preg_replace', '/(?<year>\d+)/', '$year', '2026'));
+
+        $errors = array_values(array_filter(
+            $this->gatherAnalyserErrors([__DIR__.'/Fixtures/ReplacementGroupNameFixture.php']),
+            static fn (Error $error): bool => RegexPatternRule::IDENTIFIER_REPLACEMENT_UNDEFINED_GROUP === $error->getIdentifier(),
+        ));
+
+        $this->assertCount(1, $errors);
+        $this->assertSame(20, $errors[0]->getLine());
+        $this->assertSame('Replacement text $year is not a group reference: preg_replace() reads group numbers only and leaves it in the result as written.', $errors[0]->getMessage());
+        $this->assertSame('Write ${1}, the number of the group "year".', $errors[0]->getTip());
+    }
+
     #[Test]
     public function test_only_the_undefined_references_are_reported(): void
     {

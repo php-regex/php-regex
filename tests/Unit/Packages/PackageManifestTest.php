@@ -310,6 +310,8 @@ final class PackageManifestTest extends TestCase
             'Automata\Transform\ZeroRepeatReading',
         ],
         'PHPStan' => [
+            // What is wrong with a replacement, in the words of the lint.
+            'Linter\Advice\ReplacementReferences',
             'Linter\AnalysisService', 'Linter\Config\JudgedRange', 'Linter\Config\ProjectTarget',
             'Linter\Config\TargetConstraint',
             'Linter\Extraction\InteropPresets', 'Linter\Extraction\PatternFunction',
