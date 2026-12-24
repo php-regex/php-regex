@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `OptimizationResult::$changes` and `$kinds` no longer name a rewrite
+   made inside an item repeated zero times, which then goes whole:
+   `/(?:[0-9]+b){0}c/` becomes `/c/`, and the list said `Wrote [0-9] as
+   \d.`, a change nothing of the result shows.
  * For a target of PCRE2 10.50 or later, a pattern that calls itself whole
    is rewritten as any other by the `Modernizer` given that target, and by
    the optimizer given `verifyWithAutomata: false`: 10.50 leaves a repeat

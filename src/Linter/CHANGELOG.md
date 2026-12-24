@@ -6,6 +6,12 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.quantifier.zero` no longer says an item repeated zero times
+   can be removed where it decides which character PCRE2 looks for after a
+   lookahead: before PCRE2 10.45 `/(?=a)(?:x){0}a+/` finds nothing in `a`,
+   where `/(?=a)a+/` finds it. From 10.45 on it finds it too, and the item is
+   reported, as before. `/(?=a)(?:x){0}A/i` finds nothing in `a` in any
+   release, where `/(?=a)A/i` finds it, and is never reported.
  * `regex.lint.quote.missingDelimiter`, on by default, warns about a
    `preg_quote()` call that leaves the delimiter of its pattern as it is:
    `'/\b' . preg_quote($word) . '\b/'`, which a word such as `km/h` ends

@@ -428,6 +428,13 @@ final class Rewriter extends AbstractNodeVisitor
     #[\Override]
     public function visitQuantifier(QuantifierNode $node): NodeInterface
     {
+        // An item that goes is not rewritten first: the changes made in it
+        // would be named with nothing of them left, "/(?:[0-9]+b){0}c/"
+        // being "/c/".
+        if ($this->repeatRewrites->isRemovedRepeat($node)) {
+            return $this->repeatRewrites->normalizeQuantifier($node);
+        }
+
         $written = $node;
         // The group a quantifier repeats keeps its parentheses however deep
         // a quantifier of its own sits inside it: the flag comes back to
