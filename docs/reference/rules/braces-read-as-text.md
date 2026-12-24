@@ -13,7 +13,7 @@ rule_ids:
 
 **When it triggers:** Two counts stand in braces without a comma between them, after something that can be repeated: `\d{1-3}`. PCRE accepts the pattern and reads the braces as text. Nothing is repeated: `/^\d{1-3}$/` matches `1{1-3}`, and neither `1` nor `12`.
 
-`{1-3}`, `{1.3}`, `{1..3}` and `{1;3}` are reported after a character class, a type such as `\d`, a dot, a Unicode property or a group. The rule stays silent after a letter, as in `a{1-3}`, where the braces may be the text to find, when the brace is escaped, and when the first count is the larger one. `{,3}` and `{1, 3}`, which PCRE2 reads as quantifiers from 10.43 on, belong to [Meaning That Changes Across PHP Versions](meaning-that-changes-across-php-versions.md).
+`{1-3}`, `{1.3}`, `{1..3}` and `{1;3}` are reported after a character class, a type such as `\d`, a dot, a Unicode property or a group. The rule stays silent after a letter, as in `a{1-3}`, where the braces may be the text to find, when the brace is escaped, when the first count is the larger one, and when PCRE could not repeat that often: a quantifier counts to 65535, and a group repeated thousands of times is too large to compile. `{,3}` and `{1, 3}`, which PCRE2 reads as quantifiers from 10.43 on, belong to [Meaning That Changes Across PHP Versions](meaning-that-changes-across-php-versions.md).
 
 **Message:** `Braces "{1-3}" at offset 3 are no quantifier: PCRE reads them as text.`
 
@@ -26,7 +26,7 @@ preg_match('/^\d{1-3}$/', $input);
 preg_match('/^\d{1,3}$/', $input);
 ```
 
-**Fix:** Write a comma between the counts, `{1,3}`. To match the braces, escape the first one, `\{1-3}`.
+**Fix:** Write a comma between the counts, `{1,3}`, and no second count past 65535: `{1,}` for `{1-99999}`. To match the braces, escape the first one, `\{1-3}`.
 
 ---
 

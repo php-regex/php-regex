@@ -37,6 +37,17 @@ final class LiteralBracesRule extends AbstractLintRule
 {
     public const ID = 'regex.lint.quantifier.literalBraces';
 
+    /**
+     * The largest count PCRE reads in a quantifier.
+     */
+    private const MOST_COPIES = 65535;
+
+    /**
+     * PCRE writes each copy of a group out, and refuses a pattern that grows
+     * too large: "(?:ab){1,9999}".
+     */
+    private const MOST_COPIES_OF_A_GROUP = 999;
+
     public function getRuleIds(): array
     {
         return [self::ID];
@@ -55,7 +66,8 @@ final class LiteralBracesRule extends AbstractLintRule
 
         $issues = [];
         foreach ($node->children as $index => $brace) {
-            if (!$brace instanceof LiteralNode || '{' !== $brace->value || !self::mayBeRepeated($node->children[$index - 1] ?? null)) {
+            $repeated = $node->children[$index - 1] ?? null;
+            if (!$brace instanceof LiteralNode || '{' !== $brace->value || !self::mayBeRepeated($repeated)) {
                 continue;
             }
 
@@ -65,12 +77,18 @@ final class LiteralBracesRule extends AbstractLintRule
                 continue;
             }
 
+            // A count PCRE refuses was never meant as one.
+            $most = (int) $braces[$repeated instanceof GroupNode ? 2 : 1];
+            if ($most > ($repeated instanceof GroupNode ? self::MOST_COPIES_OF_A_GROUP : self::MOST_COPIES)) {
+                continue;
+            }
+
             $issues[] = RuleViolation::at(
                 self::ID,
                 \sprintf('Braces "%s"', $braces[0]),
                 $start,
                 ' are no quantifier: PCRE reads them as text.',
-                \sprintf('Write "{%s,%s}" to repeat, or "\%s" to match the text.', $braces[1], $braces[2], $braces[0]),
+                \sprintf('Write "{%s,%s}" to repeat, or "\%s" to match the text.', $braces[1], (int) $braces[2] > self::MOST_COPIES ? '' : $braces[2], $braces[0]),
                 end: $start + \strlen($braces[0]),
             );
         }

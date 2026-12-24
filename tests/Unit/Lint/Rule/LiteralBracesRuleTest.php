@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\LiteralBracesRule;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -48,17 +49,30 @@ final class LiteralBracesRuleTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, string, string, string, int, string}>
+     * @return iterable<string, array{pattern: string, twice: string, text: string, braces: string, offset: int, quantifier: string}>
      */
     public static function provideBracesThatAreNoQuantifier(): iterable
     {
-        yield 'a dash' => ['/^\d{1-3}$/', '12', '1{1-3}', '{1-3}', 3, '{1,3}'];
-        yield 'a dot' => ['/^\w{2.4}$/', 'abc', 'a{2.4}', '{2.4}', 3, '{2,4}'];
-        yield 'two dots' => ['/^[a-z]{2..4}$/', 'abc', 'a{2..4}', '{2..4}', 6, '{2,4}'];
-        yield 'a semicolon' => ['/^(?:ab){1;2}$/', 'abab', 'ab{1;2}', '{1;2}', 7, '{1,2}'];
-        yield 'after a dot' => ['/^.{1-3}$/', 'ab', 'a{1-3}', '{1-3}', 2, '{1,3}'];
-        yield 'after a property' => ['/^\p{L}{1-3}$/u', 'ab', 'a{1-3}', '{1-3}', 6, '{1,3}'];
-        yield 'counts of two digits' => ['/^\d{10-12}$/', '12345678901', '1{10-12}', '{10-12}', 3, '{10,12}'];
+        yield 'a dash' => ['pattern' => '/^\d{1-3}$/', 'twice' => '12', 'text' => '1{1-3}', 'braces' => '{1-3}', 'offset' => 3, 'quantifier' => '{1,3}'];
+        yield 'a dot' => ['pattern' => '/^\w{2.4}$/', 'twice' => 'abc', 'text' => 'a{2.4}', 'braces' => '{2.4}', 'offset' => 3, 'quantifier' => '{2,4}'];
+        yield 'two dots' => ['pattern' => '/^[a-z]{2..4}$/', 'twice' => 'abc', 'text' => 'a{2..4}', 'braces' => '{2..4}', 'offset' => 6, 'quantifier' => '{2,4}'];
+        yield 'a semicolon' => ['pattern' => '/^(?:ab){1;2}$/', 'twice' => 'abab', 'text' => 'ab{1;2}', 'braces' => '{1;2}', 'offset' => 7, 'quantifier' => '{1,2}'];
+        yield 'after a dot' => ['pattern' => '/^.{1-3}$/', 'twice' => 'ab', 'text' => 'a{1-3}', 'braces' => '{1-3}', 'offset' => 2, 'quantifier' => '{1,3}'];
+        yield 'after a property' => ['pattern' => '/^\p{L}{1-3}$/u', 'twice' => 'ab', 'text' => 'a{1-3}', 'braces' => '{1-3}', 'offset' => 6, 'quantifier' => '{1,3}'];
+        yield 'counts of two digits' => ['pattern' => '/^\d{10-12}$/', 'twice' => '12345678901', 'text' => '1{10-12}', 'braces' => '{10-12}', 'offset' => 3, 'quantifier' => '{10,12}'];
+        yield 'as many as PCRE counts' => ['pattern' => '/^\d{1-65535}$/', 'twice' => '12', 'text' => '1{1-65535}', 'braces' => '{1-65535}', 'offset' => 3, 'quantifier' => '{1,65535}'];
+        yield 'more than PCRE counts' => ['pattern' => '/^\d{1-99999}$/', 'twice' => '12', 'text' => '1{1-99999}', 'braces' => '{1-99999}', 'offset' => 3, 'quantifier' => '{1,}'];
+    }
+
+    #[Test]
+    public function test_a_count_the_quantifier_cannot_hold_is_not_suggested(): void
+    {
+        $this->assertFalse(EngineProbe::compiles('/\d{1,99999}/'), 'Oracle: PCRE2 counts to 65535.');
+        $this->assertFalse(EngineProbe::compiles('/(?:ab){1,9999}/'), 'Oracle: the repeated group is too large.');
+        $this->assertSame(1, preg_match('/^\d\{1-99999}$/', '1{1-99999}'), 'Oracle: the escaped braces match the text.');
+
+        $this->assertSame('Write "{1,}" to repeat, or "\{1-99999}" to match the text.', $this->violationsFor('/\d{1-99999}/')[0]->hint);
+        $this->assertSame([], $this->violationsFor('/\d\{1-99999}/'));
     }
 
     #[Test]
@@ -71,28 +85,30 @@ final class LiteralBracesRuleTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{pattern: string}>
      */
     public static function provideOtherBraces(): iterable
     {
-        yield 'a quantifier' => ['/\d{1,3}/'];
-        yield 'one count' => ['/\d{3}/'];
-        yield 'an escaped brace' => ['/\d\{1-3}/'];
-        yield 'after a letter' => ['/a{1-3}/'];
-        yield 'at the start' => ['/{1-3}/'];
-        yield 'after a space' => ['/\d {1-3}/'];
-        yield 'after a quantifier' => ['/\d+{1-3}/'];
-        yield 'after an anchor' => ['/^{1-3}/'];
-        yield 'after an assertion' => ['/(?=a){1-3}/'];
-        yield 'after an option setting' => ['/(?i){1-3}/'];
-        yield 'after an empty group' => ['/(?:){1-3}/'];
-        yield 'a placeholder' => ['/\w{0:1}/'];
-        yield 'counts that go down' => ['/\d{3-1}/'];
-        yield 'a word' => ['/\w{a-b}/'];
-        yield 'one count and a dash' => ['/\d{1-}/'];
-        yield 'nothing' => ['/\d{}/'];
-        yield 'in a class' => ['/[\d{1-3}]/'];
-        yield 'counts another version reads' => ['/\d{1, 3}/'];
+        yield 'a quantifier' => ['pattern' => '/\d{1,3}/'];
+        yield 'one count' => ['pattern' => '/\d{3}/'];
+        yield 'an escaped brace' => ['pattern' => '/\d\{1-3}/'];
+        yield 'after a letter' => ['pattern' => '/a{1-3}/'];
+        yield 'at the start' => ['pattern' => '/{1-3}/'];
+        yield 'after a space' => ['pattern' => '/\d {1-3}/'];
+        yield 'after a quantifier' => ['pattern' => '/\d+{1-3}/'];
+        yield 'after an anchor' => ['pattern' => '/^{1-3}/'];
+        yield 'after an assertion' => ['pattern' => '/(?=a){1-3}/'];
+        yield 'after an option setting' => ['pattern' => '/(?i){1-3}/'];
+        yield 'after an empty group' => ['pattern' => '/(?:){1-3}/'];
+        yield 'a placeholder' => ['pattern' => '/\w{0:1}/'];
+        yield 'counts that go down' => ['pattern' => '/\d{3-1}/'];
+        yield 'a word' => ['pattern' => '/\w{a-b}/'];
+        yield 'one count and a dash' => ['pattern' => '/\d{1-}/'];
+        yield 'nothing' => ['pattern' => '/\d{}/'];
+        yield 'in a class' => ['pattern' => '/[\d{1-3}]/'];
+        yield 'counts another version reads' => ['pattern' => '/\d{1, 3}/'];
+        yield 'no count PCRE reads' => ['pattern' => '/\d{70000-99999}/'];
+        yield 'a group repeated past what PCRE compiles' => ['pattern' => '/(?:ab){1-9999}/'];
     }
 
     /**
