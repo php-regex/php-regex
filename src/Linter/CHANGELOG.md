@@ -10,8 +10,11 @@ CHANGELOG
    `preg_quote()` call that leaves the delimiter of its pattern as it is:
    `'/\b' . preg_quote($word) . '\b/'`, which a word such as `km/h` ends
    early. PHP escapes `#`, `!` and every bracket by itself, so a text in
-   `#...#` is not reported, nor is one known to hold no delimiter. The
-   finding stands at the call. Nothing was reported.
+   `#...#` is not reported. The text is one the code writes the delimiter
+   in, an item of the request, as `$_GET['q']`, or a parameter with no type
+   or a string one that the function names nowhere else: `$word` is not
+   reported once the function calls `ctype_alnum($word)` or `trim($word)`.
+   The finding stands at the call. Nothing was reported.
  * `regex.lint.replacement.undefinedGroup`, on by default, warns about the
    replacement of `preg_replace()`, `preg_filter()` or a wrapper that refers
    to a group its pattern does not have: `$10` for `/(\d+)/`, which PHP reads

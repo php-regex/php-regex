@@ -18,6 +18,7 @@ use PHPRegex\Linter\Extraction\ArgumentAwareInterface;
 use PHPRegex\Linter\Extraction\ExtractorInterface;
 use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\PhpParserExtractionStrategy;
+use PHPRegex\Linter\Extraction\QuotedTextFact;
 use PHPRegex\Linter\Extraction\ReplacementFact;
 use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Linter\PatternOccurrence;
@@ -121,6 +122,21 @@ final class ResolutionLimitsTest extends TestCase
             $large = min(array_map(fn (): float => $this->timeReading($strategy, 4000), range(1, 3)));
 
             $this->assertLessThan(24 * $small, $large, \sprintf('%s: %.3fs for 500 calls, %.3fs for 4000.', $name, $small, $large));
+        }
+    }
+
+    /**
+     * The same for a variable whose text each call quotes, and for a
+     * parameter each of them quotes too.
+     */
+    #[Test]
+    public function test_a_quoted_variable_assigned_many_times_is_read_in_linear_time(): void
+    {
+        foreach ($this->strategies() as $name => $strategy) {
+            $small = min(array_map(fn (): float => $this->timeQuoting($strategy, 500), range(1, 3)));
+            $large = min(array_map(fn (): float => $this->timeQuoting($strategy, 4000), range(1, 3)));
+
+            $this->assertLessThan(24 * $small, $large, \sprintf('%s: %.3fs for 500 assignments, %.3fs for 4000.', $name, $small, $large));
         }
     }
 
@@ -452,6 +468,22 @@ final class ResolutionLimitsTest extends TestCase
         $patterns = CpuClock::timed(static fn () => self::patterns($strategy, $file), $elapsed);
 
         $this->assertCount($calls, $patterns);
+
+        return max($elapsed, 0.001);
+    }
+
+    private function timeQuoting(ExtractorInterface $strategy, int $assignments): float
+    {
+        $code = "<?php\n\nfunction f(\$s, string \$q)\n{\n";
+        for ($i = 0; $i < $assignments; $i++) {
+            $code .= \sprintf("    \$x = 'b%1\$d'; preg_match('/a%1\$d' . preg_quote(\$x) . preg_quote(\$q) . '/', \$s);\n", $i);
+        }
+        $file = $this->makeProject(['quoted.php' => $code."}\n"]).'/quoted.php';
+
+        $this->assertInstanceOf(ArgumentAwareInterface::class, $strategy);
+        $occurrences = CpuClock::timed(static fn () => $strategy->extractWithArguments([$file]), $elapsed);
+
+        $this->assertCount($assignments, array_filter($occurrences, static fn (PatternOccurrence $occurrence): bool => $occurrence->call instanceof QuotedTextFact));
 
         return max($elapsed, 0.001);
     }

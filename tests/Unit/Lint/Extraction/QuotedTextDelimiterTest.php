@@ -49,7 +49,7 @@ final class QuotedTextDelimiterTest extends TestCase
             $this->assertSame(1, @preg_match($delimiter.preg_quote('a'.$delimiter.'b', $delimiter).$delimiter, 'a'.$delimiter.'b'));
 
             $literal = var_export($delimiter, true);
-            $facts = $this->callFactsReadByBoth('<?php preg_match('.$literal.' . preg_quote($q) . '.$literal.', $s);');
+            $facts = $this->callFactsReadByBoth('<?php function f($q, $s) { return preg_match('.$literal.' . preg_quote($q) . '.$literal.', $s); }');
             $this->assertSame($breaks ? [$delimiter] : [], array_column($facts, 'delimiter'), \sprintf('Around "%s".', $delimiter));
             $left[] = $breaks ? $delimiter : null;
         }
@@ -62,31 +62,53 @@ final class QuotedTextDelimiterTest extends TestCase
      */
     public static function provideCallsThatLeaveTheDelimiter(): iterable
     {
-        yield 'a call in the argument' => ['code' => '<?php preg_match(\'/^\' . preg_quote($q) . \'$/i\', $s);', 'calls' => ['preg_quote($q)']];
-        yield 'white space before the delimiter' => ['code' => '<?php preg_match("\n /" . preg_quote($q) . \'/\', $s);', 'calls' => ['preg_quote($q)']];
-        yield 'a fully qualified name, in a namespace' => ['code' => '<?php namespace App; preg_match(\'/\' . \preg_quote($q) . \'/\', $s);', 'calls' => ['\preg_quote($q)']];
-        yield 'a name of the namespace nobody declares' => ['code' => '<?php namespace App; preg_match(\'/\' . PREG_quote( $q ) . \'/\', $s);', 'calls' => ['PREG_quote( $q )']];
-        yield 'a named argument' => ['code' => '<?php preg_match(\'/\' . preg_quote(str: $q) . \'/\', $s);', 'calls' => ['preg_quote(str: $q)']];
-        yield 'another delimiter' => ['code' => '<?php preg_match(\'/\' . preg_quote($q, \'#\') . \'/\', $s);', 'calls' => ['preg_quote($q, \'#\')']];
-        yield 'an empty delimiter' => ['code' => '<?php preg_match(\'/\' . preg_quote($q, \'\') . \'/\', $s);', 'calls' => ['preg_quote($q, \'\')']];
-        yield 'null as the delimiter' => ['code' => '<?php preg_match(\'/\' . preg_quote($q, null) . \'/\', $s);', 'calls' => ['preg_quote($q, null)']];
+        yield 'a call in the argument' => ['code' => '<?php function f($q, $s) { return preg_match(\'/^\' . preg_quote($q) . \'$/i\', $s); }', 'calls' => ['preg_quote($q)']];
+        yield 'white space before the delimiter' => ['code' => '<?php function f($q, $s) { return preg_match("\\n /" . preg_quote($q) . \'/\', $s); }', 'calls' => ['preg_quote($q)']];
+        yield 'a fully qualified name, in a namespace' => ['code' => '<?php namespace App; function f($q, $s) { return preg_match(\'/\' . \\preg_quote($q) . \'/\', $s); }', 'calls' => ['\\preg_quote($q)']];
+        yield 'a name of the namespace nobody declares' => ['code' => '<?php namespace App; function f($q, $s) { return preg_match(\'/\' . PREG_quote( $q ) . \'/\', $s); }', 'calls' => ['PREG_quote( $q )']];
+        yield 'a named argument' => ['code' => '<?php function f($s) { return preg_match(\'/\' . preg_quote(str: \'a/b\') . \'/\', $s); }', 'calls' => ['preg_quote(str: \'a/b\')']];
+        yield 'another delimiter' => ['code' => '<?php function f($q, $s) { return preg_match(\'/\' . preg_quote($q, \'#\') . \'/\', $s); }', 'calls' => ['preg_quote($q, \'#\')']];
+        yield 'an empty delimiter' => ['code' => '<?php function f($q, $s) { return preg_match(\'/\' . preg_quote($q, \'\') . \'/\', $s); }', 'calls' => ['preg_quote($q, \'\')']];
+        yield 'null as the delimiter' => ['code' => '<?php function f($q, $s) { return preg_match(\'/\' . preg_quote($q, null) . \'/\', $s); }', 'calls' => ['preg_quote($q, null)']];
         yield 'a pattern held by a variable' => ['code' => '<?php function f($q, $s) { $re = \'~\' . preg_quote($q) . \'~\'; return preg_match($re, $s); }', 'calls' => ['preg_quote($q)']];
-        yield 'a quoted text held by a variable' => ['code' => '<?php function f($q, $s) { $word = preg_quote($q); return preg_match("/\b$word\b/", $s); }', 'calls' => ['preg_quote($q)']];
-        yield 'a format' => ['code' => '<?php preg_match(sprintf(\'/^%s$/\', preg_quote($q)), $s);', 'calls' => ['preg_quote($q)']];
-        yield 'an item of an array' => ['code' => '<?php preg_replace([\'/\' . preg_quote($a) . \'/\', \'#\' . preg_quote($b) . \'#\'], \'\', $s);', 'calls' => ['preg_quote($a)']];
-        yield 'beside a part that is not quoted' => ['code' => '<?php preg_match(\'/\' . $prefix . preg_quote($q) . \'/\', $s);', 'calls' => ['preg_quote($q)']];
-        yield 'each of two calls' => ['code' => '<?php preg_match(\'/\' . preg_quote($a) . \':\' . preg_quote($b) . \'/\', $s);', 'calls' => ['preg_quote($a)', 'preg_quote($b)']];
-        yield 'the one of two calls that lacks it' => ['code' => '<?php preg_match(\'/\' . preg_quote($a, \'/\') . \':\' . preg_quote($b) . \'/\', $s);', 'calls' => ['preg_quote($b)']];
-        yield 'an escaped delimiter before the call' => ['code' => '<?php preg_match(\'/a\/\' . preg_quote($q) . \'/\', $s);', 'calls' => ['preg_quote($q)']];
-        yield 'a text that holds the delimiter' => ['code' => '<?php preg_match(\'/\' . preg_quote(\'a/b\') . \'/\', $s);', 'calls' => ["preg_quote('a/b')"]];
+        yield 'a quoted text held by a variable' => ['code' => '<?php function f($q, $s) { $word = preg_quote($q); return preg_match("/\\b$word\\b/", $s); }', 'calls' => ['preg_quote($q)']];
+        yield 'a format' => ['code' => '<?php function f($q, $s) { return preg_match(sprintf(\'/^%s$/\', preg_quote($q)), $s); }', 'calls' => ['preg_quote($q)']];
+        yield 'an item of an array' => ['code' => '<?php function f($a, $b, $s) { return preg_replace([\'/\' . preg_quote($a) . \'/\', \'#\' . preg_quote($b) . \'#\'], \'\', $s); }', 'calls' => ['preg_quote($a)']];
+        yield 'beside a part that is not quoted' => ['code' => '<?php function f($q, $s) { return preg_match(\'/\' . PREFIX . preg_quote($q) . \'/\', $s); }', 'calls' => ['preg_quote($q)']];
+        yield 'each of two calls' => ['code' => '<?php function f($a, $b, $s) { return preg_match(\'/\' . preg_quote($a) . \':\' . preg_quote($b) . \'/\', $s); }', 'calls' => ['preg_quote($a)', 'preg_quote($b)']];
+        yield 'the one of two calls that lacks it' => ['code' => '<?php function f($a, $b, $s) { return preg_match(\'/\' . preg_quote($a, \'/\') . \':\' . preg_quote($b) . \'/\', $s); }', 'calls' => ['preg_quote($b)']];
+        yield 'an escaped delimiter before the call' => ['code' => '<?php function f($q, $s) { return preg_match(\'/a\\/\' . preg_quote($q) . \'/\', $s); }', 'calls' => ['preg_quote($q)']];
+        yield 'a delimiter held by a constant' => ['code' => '<?php const D = \'/\'; function f($q, $s) { return preg_match(D . preg_quote($q) . D, $s); }', 'calls' => ['preg_quote($q)']];
+        yield 'one text in two patterns, one delimiter named' => ['code' => '<?php function f($q, $s) { $word = preg_quote($q, \'~\'); return preg_match("~$word~", $s) || preg_match("/$word/", $s); }', 'calls' => ['preg_quote($q, \'~\')']];
+    }
+
+    /**
+     * What can be anything, and what holds the delimiter: whoever calls the
+     * code or the request gives it, and the code says nothing more of it,
+     * or writes the delimiter in it.
+     *
+     * @return iterable<string, array{code: string, calls: list<string>}>
+     */
+    public static function provideTextsThatMayHoldTheDelimiter(): iterable
+    {
+        yield 'a parameter with no type' => ['code' => '<?php function f($q, $s) { return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); }', 'calls' => ['preg_quote($q)']];
+        yield 'a string' => ['code' => '<?php function f(string $q, string $s) { return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); }', 'calls' => ['preg_quote($q)']];
+        yield 'a string or null' => ['code' => '<?php function f(?string $q, $s) { return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); } function g(string|null $q, $s) { return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); } function h(null|string $q, $s) { return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); }', 'calls' => ['preg_quote($q)', 'preg_quote($q)', 'preg_quote($q)']];
+        yield 'a parameter of a method' => ['code' => '<?php abstract class A { /** @param string $q */ #[Pure] final protected static function f(#[\\SensitiveParameter] string $q, $s): bool { return 1 === preg_match(\'/\' . preg_quote($q) . \'/\', $s); } }', 'calls' => ['preg_quote($q)']];
+        yield 'a documented string' => ['code' => '<?php /**
+ * @param string      $q what is looked for
+ * @param string|null $r see {@see g()}
+ * @param int $s
+ */
+function f($q, $r, $s) { return preg_match(\'/^\' . preg_quote($q) . preg_quote($r) . \'$/\', $s); }', 'calls' => ['preg_quote($q)', 'preg_quote($r)']];
+        yield 'in several calls, each quoting it' => ['code' => '<?php function f(string $q, $s) { return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s) || preg_match(\'~\' . \\preg_quote( $q , \'~\') . \'~\', $s) || preg_match(\'#\' . preg_quote($q) . \'#\', $s); }', 'calls' => ['preg_quote($q)']];
+        yield 'in an arrow function' => ['code' => '<?php function f($q, $s) { return array_filter($s, fn ($line) => preg_match(\'/\' . preg_quote($q) . \'/\', $line)); }', 'calls' => ['preg_quote($q)']];
+        yield 'one variable of several functions' => ['code' => '<?php function f($q, $s) { return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); } class A { function g($s) { $q = explode(\'/\', $s)[0]; return $q; } }', 'calls' => ['preg_quote($q)']];
+        yield 'an item of the request' => ['code' => '<?php preg_match(\'/\' . preg_quote($_GET[\'q\']) . \'/\', $s); preg_match(\'/\' . preg_quote($_POST[\'a\']) . \'/\', $s); preg_match(\'/\' . preg_quote($_COOKIE["c"]) . \'/\', $s); function f($k, $s) { return preg_match(\'/\' . preg_quote($_REQUEST[$k]) . \'/\', $s); }', 'calls' => ['preg_quote($_GET[\'q\'])', 'preg_quote($_POST[\'a\'])', 'preg_quote($_COOKIE["c"])', 'preg_quote($_REQUEST[$k])']];
+        yield 'a text that holds the delimiter' => ['code' => '<?php preg_match(\'/\' . preg_quote(\'a/b\') . \'/\', $s);', 'calls' => ['preg_quote(\'a/b\')']];
         yield 'a constant that holds the delimiter' => ['code' => '<?php final class A { private const PATH = \'a/b\'; function f($s) { return preg_match(\'/\' . preg_quote(self::PATH) . \'/\', $s); } }', 'calls' => ['preg_quote(self::PATH)']];
         yield 'a text that ends with the delimiter' => ['code' => '<?php preg_match(\'/^\' . preg_quote($dir . \'/\') . \'/\', $s);', 'calls' => ['preg_quote($dir . \'/\')']];
-        yield 'what a function returns' => ['code' => '<?php preg_match(\'/\' . preg_quote(trim($q)) . \'/\', $s);', 'calls' => ['preg_quote(trim($q))']];
-        yield 'the path of a file' => ['code' => '<?php preg_match(\'/\' . preg_quote(__DIR__) . preg_quote(dirname($p)) . preg_quote(pathinfo($p, PATHINFO_DIRNAME)) . \'/\', $s);', 'calls' => ['preg_quote(__DIR__)', 'preg_quote(dirname($p))', 'preg_quote(pathinfo($p, PATHINFO_DIRNAME))']];
-        yield 'the name of a file, in a delimiter it may hold' => ['code' => '<?php preg_match(\'~\' . preg_quote(basename($p)) . \'~\', $s);', 'calls' => ['preg_quote(basename($p))']];
-        yield 'a constant beside a variable' => ['code' => '<?php preg_match(\'/\' . preg_quote(Separator::PATH . $q) . \'/\', $s);', 'calls' => ['preg_quote(Separator::PATH . $q)']];
-        yield 'a function of the file under a name of PHP' => ['code' => '<?php namespace App; function basename($p) { return $p; } preg_match(\'/\' . preg_quote(basename($p)) . \'/\', $s);', 'calls' => ['preg_quote(basename($p))']];
-        yield 'one text in two patterns, one delimiter named' => ['code' => '<?php function f($q, $s) { $word = preg_quote($q, \'~\'); return preg_match("~$word~", $s) || preg_match("/$word/", $s); }', 'calls' => ['preg_quote($q, \'~\')']];
+        yield 'one of several texts that holds the delimiter' => ['code' => '<?php preg_match(\'/\' . preg_quote($c ? \',\' : \'/\') . \'/\', $s);', 'calls' => ['preg_quote($c ? \',\' : \'/\')']];
     }
 
     /**
@@ -94,6 +116,7 @@ final class QuotedTextDelimiterTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideCallsThatLeaveTheDelimiter')]
+    #[DataProvider('provideTextsThatMayHoldTheDelimiter')]
     public function test_the_call_is_read_where_it_is_written(string $code, array $calls): void
     {
         $facts = $this->callFactsReadByBoth($code);
@@ -108,7 +131,7 @@ final class QuotedTextDelimiterTest extends TestCase
     #[Test]
     public function test_the_place_is_that_of_the_call(): void
     {
-        $code = "<?php\n\npreg_match(\n    '/^'\n        . preg_quote(\$q)\n        . '$/',\n    \$s,\n);\n";
+        $code = "<?php\n\nfunction f(\$q, \$s) { return preg_match(\n    '/^'\n        . preg_quote(\$q)\n        . '$/',\n    \$s,\n); }\n";
 
         $this->assertSame([[
             'kind' => 'quoting',
@@ -128,31 +151,122 @@ final class QuotedTextDelimiterTest extends TestCase
      */
     public static function provideCallsThatAreRight(): iterable
     {
-        yield 'the delimiter given' => ['code' => '<?php preg_match(\'/\' . preg_quote($q, \'/\') . \'/\', $s);'];
-        yield 'the delimiter given by name' => ['code' => '<?php preg_match(\'/\' . preg_quote($q, delimiter: \'/\') . \'/\', $s);'];
-        yield 'the first character of what is given' => ['code' => '<?php preg_match(\'/\' . preg_quote($q, \'/x\') . \'/\', $s);'];
-        yield 'a delimiter PHP escapes by itself' => ['code' => '<?php preg_match(\'#\' . preg_quote($q) . \'#\', $s);'];
-        yield 'brackets' => ['code' => '<?php preg_match(\'{\' . preg_quote($q) . \'}\', $s); preg_match(\'<\' . preg_quote($q) . \'>\', $s);'];
-        yield 'a delimiter known at run time' => ['code' => '<?php preg_match(\'/\' . preg_quote($q, $delimiter) . \'/\', $s);'];
-        yield 'arguments known at run time' => ['code' => '<?php preg_match(\'/\' . preg_quote(...$args) . \'/\', $s); preg_match(\'/\' . preg_quote($q, ...$rest) . \'/\', $s);'];
-        yield 'a pattern whose delimiter is not known' => ['code' => '<?php preg_match($open . preg_quote($q) . \'/\', $s); preg_match(preg_quote($q), $s);'];
+        yield 'the delimiter given' => ['code' => '<?php function f($q, $s) { return preg_match(\'/\' . preg_quote($q, \'/\') . \'/\', $s); }'];
+        yield 'the delimiter given by name' => ['code' => '<?php function f($q, $s) { return preg_match(\'/\' . preg_quote($q, delimiter: \'/\') . \'/\', $s) + preg_match(\'/\' . preg_quote(delimiter: \'/\', str: $q) . \'/\', $s); }'];
+        yield 'the first character of what is given' => ['code' => '<?php function f($q, $s) { return preg_match(\'/\' . preg_quote($q, \'/x\') . \'/\', $s); }'];
+        yield 'the delimiter given another way' => ['code' => '<?php const D = \'/\'; function f($q, $s) { return preg_match(\'/\' . preg_quote($q, "\\x2f") . preg_quote($q, (\'/\')) . preg_quote($q, \'/\' ?? null) . preg_quote($q, D) . \'/\', $s); }'];
+        yield 'a delimiter PHP escapes by itself' => ['code' => '<?php function f($q, $s) { return preg_match(\'#\' . preg_quote($q) . \'#\', $s); }'];
+        yield 'brackets' => ['code' => '<?php function f($q, $s) { return preg_match(\'{\' . preg_quote($q) . \'}\', $s) + preg_match(\'<\' . preg_quote($q) . \'>\', $s) + preg_match(\'(\' . preg_quote($q) . \')\', $s); }'];
+        yield 'a delimiter known at run time' => ['code' => '<?php function f($q, $s, $delimiter) { return preg_match(\'/\' . preg_quote($q, $delimiter) . \'/\', $s); }'];
+        yield 'arguments known at run time' => ['code' => '<?php function f($q, $s, $args, $rest) { return preg_match(\'/\' . preg_quote(...$args) . \'/\', $s) + preg_match(\'/\' . preg_quote($q, ...$rest) . \'/\', $s) + preg_match(\'/\' . preg_quote(...[$q]) . \'/\', $s); }'];
+        yield 'a pattern whose delimiter is not known' => ['code' => '<?php function f($q, $s, $open) { return preg_match($open . preg_quote($q) . \'/\', $s) + preg_match(preg_quote($q), $s); }'];
+        yield 'modifiers, after the pattern' => ['code' => '<?php function f($q, $s) { return preg_match(\'/a/\' . preg_quote($q), $s); }'];
+        yield 'a function of the namespace' => ['code' => '<?php namespace App; function preg_quote($s) { return \\preg_quote($s, \'/\'); } function f($q, $s) { return preg_match(\'/\' . preg_quote($q) . \'/\', $s); }'];
+        yield 'a closure of the function' => ['code' => '<?php function f($q, $s) { return preg_match(\'/\' . preg_quote(...) . \'/\', $s); }'];
+        yield 'a quoted text no pattern holds' => ['code' => '<?php function f($q) { echo \'/\' . preg_quote($q) . \'/\'; }'];
+        yield 'the delimiter escaped after the call' => ['code' => '<?php function f($q, $s) { $e = preg_quote($q); $e = str_replace(\'/\', \'\\/\', $e); return preg_match(\'/\' . $e . \'/\', $s) + preg_match(\'/\' . str_replace(\'/\', \'\\/\', preg_quote($q)) . \'/\', $s) + preg_match(\'/\' . addcslashes(preg_quote($q), \'/\') . \'/\', $s) + preg_match(\'/\' . strtr(preg_quote($q), [\'/\' => \'\\/\']) . \'/\', $s); }'];
+        yield 'the delimiter escaped by a second call' => ['code' => '<?php function f($q, $s) { return preg_match(\'/\' . preg_quote(preg_quote($q, \'/\')) . \'/\', $s); }'];
+    }
+
+    /**
+     * What the code settles, or says enough of to leave the delimiter out:
+     * a value it writes, a number, a name, what is left once the delimiter
+     * is named, a text a test let through; what it says nothing of; and a text
+     * the reading would have to follow from one place to another.
+     *
+     * @return iterable<string, array{code: string}>
+     */
+    public static function provideTextsNotToldFree(): iterable
+    {
         yield 'a text without the delimiter' => ['code' => '<?php preg_match(\'/\' . preg_quote(\'a::b\') . \'/\', $s);'];
-        yield 'a constant without the delimiter' => ['code' => '<?php final class A { private const SEPARATOR = \'::\'; function f($s) { return preg_match(\'/\' . preg_quote(self::SEPARATOR) . \'/\', $s); } }'];
-        yield 'a text the delimiter is taken from' => ['code' => '<?php preg_match(\'/\' . preg_quote(str_replace(\'/\', \'\\\\\', $path)) . \'/\', $s);'];
-        yield 'the delimiter taken from a variable' => ['code' => '<?php function f($path, $s) { $path = str_replace(\'/\', \'.\', $path); return preg_match(\'/^\' . preg_quote($path) . \'/\', $s); }'];
+        yield 'a constant without the delimiter' => ['code' => '<?php final class A { private const SEPARATOR = \'::\'; function f($s) { return preg_match(\'/\' . preg_quote(self::SEPARATOR) . preg_quote(static::SEPARATOR) . \'/\', $s); } }'];
         yield 'a constant of another file' => ['code' => '<?php preg_match(\'/\' . preg_quote(Separator::PATH . SEPARATOR) . \'/\', $s);'];
-        yield 'constants of another file in a variable' => ['code' => '<?php function f($s) { $both = Separator::ALL . \'|\' . SEPARATOR; return preg_match(\'/\' . preg_quote($both) . \'/\', $s); }'];
-        yield 'the name of a class' => ['code' => '<?php class A { function f($s) { return preg_match(\'/\' . preg_quote(__CLASS__) . \'/\', $s) + preg_match(\'/\' . preg_quote(B::class) . \'/\', $s) + preg_match(\'/\' . preg_quote(static::class) . \'/\', $s) + preg_match(\'/\' . preg_quote(__NAMESPACE__) . \'/\', $s); } }'];
-        yield 'the name of a file' => ['code' => '<?php preg_match(\'/\' . preg_quote(basename($p)) . \'/\', $s); preg_match(\'/\' . preg_quote(\\pathinfo($p, PATHINFO_FILENAME)) . \'/\', $s);'];
-        yield 'the extension of a file in a variable' => ['code' => '<?php function f($p, $s) { $ext = pathinfo($p, PATHINFO_EXTENSION); $ext = ".$ext"; return preg_match(\'/\' . preg_quote($ext) . \'$/\', $s); }'];
-        yield 'modifiers, after the pattern' => ['code' => '<?php preg_match(\'/a/\' . preg_quote($q), $s);'];
-        yield 'a function of the namespace' => ['code' => '<?php namespace App; function preg_quote($s) { return \preg_quote($s, \'/\'); } preg_match(\'/\' . preg_quote($q) . \'/\', $s);'];
-        yield 'a closure of the function' => ['code' => '<?php preg_match(\'/\' . preg_quote(...) . \'/\', $s);'];
-        yield 'a quoted text no pattern holds' => ['code' => '<?php echo \'/\' . preg_quote($q) . \'/\';'];
+        yield 'constants of another file in a variable' => ['code' => '<?php function f($s) { $both = Separator::ALL . \'|\' . SEPARATOR; return preg_match(\'/^\' . preg_quote($both) . \'$/\', $s); }'];
+        yield 'a constant of PHP' => ['code' => '<?php preg_match(\'/\' . preg_quote(PHP_EOL) . preg_quote(PHP_VERSION) . preg_quote(__LINE__) . \'/\', $s);'];
+        yield 'one of several texts' => ['code' => '<?php function f($s, $k) { $m = [\'a\' => \',\', \'b\' => \';\']; preg_match(\'/\' . preg_quote($k ? \',\' : \';\') . preg_quote(match ($k) { 1 => \',\', default => \';\' }) . preg_quote([\'a\' => \',\', \'b\' => \';\'][$k]) . preg_quote($m[$k]) . \'/\', $s); }'];
+        yield 'the items of a list' => ['code' => '<?php function f($s) { foreach ([\'a\' => \',\', \'b\' => \';\'] as $k => $v) { preg_match(\'/\' . preg_quote($k) . preg_quote($v) . \'/\', $s); } foreach (str_split(\'.,;\') as $c) { preg_match(\'/\' . preg_quote($c) . \'/\', $s); } foreach (range(\'a\', \'z\') as $l) { preg_match(\'/\' . preg_quote($l) . \'/\', $s); } }'];
+        yield 'a parameter assigned a text' => ['code' => '<?php function f($q, $s) { $q = \'abc\'; return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); }'];
+        yield 'a property' => ['code' => '<?php class A { private string $separator = \',\'; public function __construct(private readonly int $year, private string $name) {} function f($s) { return preg_match(\'/\' . preg_quote($this->separator) . preg_quote((string) $this->year) . preg_quote($this->name) . preg_quote(self::$all) . \'/\', $s); } }'];
+        yield 'a value of an enum' => ['code' => '<?php enum Sep: string { case Comma = \',\'; } function f(Sep $sep, $s) { return preg_match(\'/\' . preg_quote(Sep::Comma->value) . preg_quote($sep->value) . \'/\', $s); }'];
+
+        yield 'a number' => ['code' => '<?php function f(int $q, float $r, $s) { return preg_match(\'/\' . preg_quote($q) . preg_quote((string) $q) . preg_quote((string) $r) . preg_quote(1.5) . preg_quote($s + 1) . \'/\', $s); }'];
+        yield 'a text made a number' => ['code' => '<?php function f($q, $s) { return preg_match(\'/^\' . preg_quote((string) (int) $q) . \'$/\', $s); } function g($q, $s) { $n = (int) $q; return preg_match(\'/\' . preg_quote($n) . \'/\', $s); } function h($q, $s) { $q = (int) $q; return preg_match(\'/\' . preg_quote($q) . \'/\', $s); }'];
+        yield 'a documented number' => ['code' => '<?php /** @param int $q */ function f($q, $s) { return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); }'];
+        yield 'a documented value of a list' => ['code' => '<?php /**
+ * @param \'a\'|\'b\' $q
+ * @phpstan-param class-string $r
+ */
+function f($q, string $r, $s) { return preg_match(\'/\' . preg_quote($q) . preg_quote($r) . \'/\', $s); }'];
+        yield 'a variable documented in the body' => ['code' => '<?php function f($q, $s) { /** @var positive-int $q */ $s = trim($s); return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); }'];
+        yield 'a count, a date, a digest' => ['code' => '<?php function f($q, $s) { return preg_match(\'/\' . preg_quote((string) count($q)) . preg_quote(date(\'Y-m-d\')) . preg_quote(md5($q)) . preg_quote(uniqid()) . preg_quote(dechex($q)) . preg_quote(number_format($q)) . \'/\', $s); }'];
+        yield 'a counter' => ['code' => '<?php function f($s) { for ($i = 0; $i < 9; $i++) { preg_match(\'/\' . preg_quote($i) . \'/\', $s); } }'];
+        yield 'a parameter of another type' => ['code' => '<?php function f(array|string $q, Stringable $r, bool $t, string|int $u, string ...$v) { return preg_match(\'/\' . preg_quote($q) . preg_quote($r) . preg_quote($t) . preg_quote($u) . preg_quote($v) . \'/\', \'\'); }'];
+        yield 'a parameter of a private method' => ['code' => '<?php class A { public function f($s) { return $this->g(\'charset\', $s) || self::h(\'boundary\', $s); } private function g(string $q, $s) { return preg_match(\'/\' . preg_quote($q) . \'/\', $s); } static private function h($q, $s) { $r = trim($q); return preg_match(\'/\' . preg_quote($r) . \'/\', $s); } }'];
+        yield 'a parameter whose comment names what it takes' => ['code' => '<?php
+/**
+ * @param string|null $q which table: `self::NUMERIC` or
+ *                       `self::BLOB`, null for both
+ * @param string      $r "blob" or "numeric"
+ * @param string $t      one of \'a\', \'b\'
+ */
+function f($q, string $r, $t, $s) { return preg_match(\'/\' . preg_quote($q) . preg_quote($r) . preg_quote($t) . \'/\', $s); }'];
+        yield 'a parameter that has a value of its own' => ['code' => '<?php function f(string $q = \',\', string $r = self::SEPARATOR, $t = false, $s = \'\') { return preg_match(\'/\' . preg_quote($q) . preg_quote($r) . preg_quote($t) . \'/\', $s); }'];
+
+        yield 'the name of a class' => ['code' => '<?php class A { function f($o, $s) { return preg_match(\'/\' . preg_quote(__CLASS__) . preg_quote(B::class) . preg_quote(static::class) . preg_quote(__NAMESPACE__) . preg_quote(__METHOD__) . preg_quote(__FUNCTION__) . preg_quote($o::class) . preg_quote(get_class($o)) . \'/\', $s); } }'];
+        yield 'a name reflection gives' => ['code' => '<?php function f(\\ReflectionParameter $p, \\ReflectionMethod $m, $c, $s) { return preg_match(\'/\' . preg_quote($p->name) . preg_quote($m->getName()) . preg_quote((new \\ReflectionClass($c))->getShortName()) . preg_quote($m->getDeclaringClass()->getNamespaceName()) . \'/\', $s); }'];
+        yield 'a namespace' => ['code' => '<?php function f(string $q, $s) { $r = $q; return preg_match(\'/^\' . preg_quote($q . \'\\\\\') . \'/\', $s) + preg_match(\'/^\' . preg_quote(\'\\\\\' . $r) . \'/\', $s) + preg_match(\'/^\' . preg_quote("$r\\\\Tests") . \'/\', $s); }'];
+        yield 'a namespace, one step before' => ['code' => '<?php function f(string $q, $s) { $prefix = $q . \'\\\\\'; return preg_match(\'/^\' . preg_quote($prefix) . \'$/\', $s); }'];
+        yield 'the name of a file' => ['code' => '<?php function f($p, \\SplFileInfo $i, $s) { return preg_match(\'/\' . preg_quote(basename($p)) . preg_quote(\\pathinfo($p, PATHINFO_FILENAME)) . preg_quote(pathinfo($p)[\'filename\']) . preg_quote($i->getFilename()) . preg_quote($i->getBasename(\'.php\')) . \'/\', $s); }'];
+        yield 'the name of a file, in several steps' => ['code' => '<?php function f($p, $s) { $name = basename($p, \'.php\'); $prefix = strtolower($name); $parts = pathinfo($p); $ext = pathinfo($p, PATHINFO_EXTENSION); $ext = ".$ext"; return preg_match(\'/\' . preg_quote($prefix) . preg_quote(strtolower(basename($p))) . preg_quote(basename($p) . \'.bak\') . preg_quote(\'.\' . basename($p) . uniqid()) . preg_quote($parts[\'filename\']) . preg_quote($ext) . \'/\', $s); }'];
+        yield 'the name of a file, in another delimiter' => ['code' => '<?php function f($p, $s) { return preg_match(\'~\' . preg_quote(basename($p)) . preg_quote(__DIR__) . \'~\', $s); }'];
+
+        yield 'the delimiter taken from it' => ['code' => '<?php function f($q, $s) { return preg_match(\'/^\' . preg_quote(str_replace(\'/\', \'.\', $q)) . \'$/\', $s); } function g($q, $s) { $q = str_replace(\'/\', \'-\', $q); $q = trim($q); return preg_match(\'/\' . preg_quote($q) . \'/\', $s); } function h($q, $s) { $clean = str_replace(\'/\', \'-\', $q); $r = trim($clean); return preg_match(\'/\' . preg_quote($r) . \'/\', $s); }'];
+        yield 'the delimiter trimmed' => ['code' => '<?php function f($q, $s) { return preg_match(\'/\' . preg_quote(trim($q, \'/\')) . preg_quote(rtrim($q, DIRECTORY_SEPARATOR)) . \'/\', $s); }'];
+        yield 'what a pattern leaves of it' => ['code' => '<?php function f($q, $s) { $clean = preg_replace(\'~\\W+~\', \'\', $q); return preg_match(\'/\' . preg_quote($clean) . \'/\', $s); }'];
+        yield 'an item of what it separates' => ['code' => '<?php function f($p, $s) { foreach (explode(\'/\', $p) as $part) { preg_match(\'/\' . preg_quote($part) . \'/\', $s); } $parts = explode(\'/\', $p); $last = array_pop($parts); [$vendor, $name] = explode(\'/\', $p); list($first) = explode(\'/\', $p, 2); return preg_match(\'/\' . preg_quote($parts[0]) . preg_quote($last) . preg_quote($vendor) . preg_quote($first) . preg_quote(explode(\'/\', $p)[0]) . preg_quote(strtok($p, \'/\')) . \'/\', $s); }'];
+        yield 'what stands before it' => ['code' => '<?php function f($p, $s) { $pos = strpos($p, \'/\'); return preg_match(\'/\' . preg_quote(substr($p, 0, $pos)) . preg_quote(substr($p, 0, strpos($p, \'/\'))) . preg_quote(substr($p, 0, 1)) . \'/\', $s); }'];
+        yield 'a text asked for the delimiter' => ['code' => '<?php function f($q, $s) { if (str_contains($q, \'/\')) { return false; } return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); } function g($q, $s) { if (!str_contains($q, \'/\')) { return preg_match(\'/\' . preg_quote($q) . \'/\', $s); } } function h($q, $s) { $pos = strpos($q, DIRECTORY_SEPARATOR); return preg_match(\'/\' . preg_quote($q) . \'/\', $s); }'];
+
+        yield 'a text of letters and digits' => ['code' => '<?php function f($q, $s) { if (!ctype_alnum($q)) { return false; } return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); }'];
+        yield 'a text a pattern was asked for' => ['code' => '<?php function f($q, $s) { if (preg_match(\'/^\\w+$/\', $q)) { return preg_match(\'/\' . preg_quote($q) . \'/\', $s); } } function g($q, $s) { if (!preg_match(\'/^\\w+$/D\', $q)) { throw new \\InvalidArgumentException(); } return preg_match(\'/\' . preg_quote($q) . \'/\', $s); }'];
+        yield 'a text of a list' => ['code' => '<?php function f($q, $s) { if (!in_array($q, [\',\', \';\'], true)) { return 0; } return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); } function g($q, $s) { if (!isset(self::ALL[$q])) { return 0; } return preg_match(\'/\' . preg_quote($q) . \'/\', $s); }'];
+        yield 'a text compared with others' => ['code' => '<?php function f($q, $s) { if (\'.\' !== $q && \',\' !== $q) { return 0; } return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); } function g($q, $s) { switch ($q) { case \',\': return preg_match(\'/\' . preg_quote($q) . \'/\', $s); } } function h($q, $s) { return match ($q) { \',\' => preg_match(\'/\' . preg_quote($q) . \'/\', $s) }; } function i($q, $s) { return $s === $q && preg_match(\'/\' . preg_quote($q) . \'/\', $s); }'];
+        yield 'a number that was tested' => ['code' => '<?php function f($q, $s) { if (!is_numeric($q)) { return 0; } return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); } function g($q, $s) { if ($q > 0) { return preg_match(\'/\' . preg_quote($q) . \'/\', $s); } }'];
+        yield 'a text a function of the project was given' => ['code' => '<?php function f($q, $s) { self::assertName($q); return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); } function g($q, $s) { $this->check([\'name\' => $q]); return preg_match(\'/\' . preg_quote($q) . \'/\', $s); } function h($q, $s) { new Name("x$q"); return preg_match(\'/\' . preg_quote($q) . \'/\', $s); } function i($q, $s) { check(trim($q)); return preg_match(\'/\' . preg_quote($q) . \'/\', $s); }'];
+        yield 'a text whose first character was read' => ['code' => '<?php function f($q, $s) { if (\'/\' === $q[0]) { return 0; } return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); }'];
+        yield 'a text written out of sight' => ['code' => '<?php function f($q, $s) { extract($s); return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); } function g($q, $s) { $r = &$q; return preg_match(\'/\' . preg_quote($q) . \'/\', $s); } function h(&$q, $s) { return preg_match(\'/\' . preg_quote($q) . \'/\', $s); } function i($q, $s) { foreach ($s as $q) {} return preg_match(\'/\' . preg_quote($q) . \'/\', $s); } function j($q, $s) { $$s = 1; return preg_match(\'/\' . preg_quote($q) . \'/\', $s); } function k($s) { global $q; return preg_match(\'/\' . preg_quote($q) . \'/\', $s); }'];
+
+        yield 'a variable nothing assigns' => ['code' => '<?php preg_match(\'/\' . preg_quote($q) . \'/\', $s);'];
+        yield 'the parameter of a closure' => ['code' => '<?php array_map(function ($q) { return preg_match(\'/\' . preg_quote($q) . \'/\', \'\'); }, $s); array_map(fn (string $q) => preg_match(\'/\' . preg_quote($q) . \'/\', \'\'), $s); array_map(fn ($q) => preg_quote($q), $s);'];
+        yield 'what an unknown call returns' => ['code' => '<?php function f($q, $s) { return preg_match(\'/\' . preg_quote(slug($q)) . preg_quote($s->name()) . preg_quote(A::name($q)) . preg_quote(trim()) . preg_quote(localeconv()[\'decimal_point\']) . \'/\', $s); }'];
+        yield 'a function of the file under a name of PHP' => ['code' => '<?php namespace App; function trim($p) { return \'\'; } function f($q, $s) { return preg_match(\'/\' . preg_quote(trim($q)) . \'/\', $s); }'];
+        yield 'one of several functions imported under names of PHP' => ['code' => '<?php namespace App; use function App\\Text\\{words, trim}; use function slug as strtolower; function f($q, $s) { return preg_match(\'/\' . preg_quote(trim($q)) . preg_quote(strtolower($q)) . \'/\', $s); }'];
+        yield 'a function of another file under a name of PHP' => ['code' => '<?php namespace App; use function App\\Text\\trim; function f($q, $s) { return preg_match(\'/\' . preg_quote(trim($q)) . \'/\', $s); }'];
+        yield 'a variable of another function' => ['code' => '<?php function f($q) { return $q; } function g($s) { return preg_match(\'/\' . preg_quote($q) . \'/\', $s); }'];
+        yield 'what is made of an item of the request' => ['code' => '<?php preg_match(\'/\' . preg_quote($_GET[\'page\'] + 1) . preg_quote($_GET[\'q\']->name) . preg_quote($_GET) . \'/\', $s);'];
+        yield 'a variable of the file written by its name' => ['code' => '<?php $q = $_GET[\'q\']; function f() { $GLOBALS[\'q\'] = \',\'; } f(); preg_match(\'/\' . preg_quote($q) . \'/\', $s);'];
+        yield 'a parameter left out' => ['code' => '<?php function f($s, $q = \'\') { return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); } function g($s, string $q = "") { return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); } function h($s, ?string $q = null) { return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); }'];
+        yield 'a text of the request in a variable of the file' => ['code' => '<?php $q = trim($_GET[\'q\'] ?? \'\'); if (\'\' !== $q) { preg_match(\'/\' . preg_quote($q) . \'/\', $s); }'];
+        yield 'what a file holds' => ['code' => '<?php preg_match(\'/\' . preg_quote(file_get_contents($f)) . \'/\', $s); while (true) { $line = fgets($h); preg_match(\'/\' . preg_quote($line) . \'/\', $s); }'];
+        yield 'what a function that keeps the text returns' => ['code' => '<?php function f($q, $s) { return preg_match(\'/^\' . preg_quote(strtolower(trim($q, \' \'))) . \'$/\', $s); }'];
+        yield 'a function of PHP imported by its name' => ['code' => '<?php namespace App; use function trim, strtolower; use function App\\Text\\words as ucwords; function f($q, $s) { return preg_match(\'/\' . preg_quote(strtolower(trim($q))) . preg_quote(ucwords($s)) . \'/\', $s); }'];
+        yield 'such a text held by variables' => ['code' => '<?php function f(string $q, $s) { $q = trim($q); $word = mb_strtolower($q); return preg_match(\'/^\' . preg_quote($word) . \'$/\', $s); }'];
+        yield 'beside other text' => ['code' => '<?php function f(string $q, $s) { return preg_match(\'/^\' . preg_quote($q . \'.php\') . \'$/\', $s); } function g(string $q, $s) { return preg_match(\'/^\' . preg_quote("v$q-{$q}") . \'$/\', $s); }'];
+        yield 'the path of a file' => ['code' => '<?php function f($p, $s) { return preg_match(\'/\' . preg_quote(__DIR__) . preg_quote(dirname($p)) . preg_quote(\\dirname(__FILE__, 2)) . preg_quote(realpath($p)) . preg_quote(getcwd()) . \'/\', $s); }'];
+        yield 'after tests that say nothing of the delimiter' => ['code' => '<?php function f(?string $q, $s) { if (null === $q || $q === \'\' || !$q || empty($q)) { return false; } if (strlen($q) > 80 || str_contains($q, \'#\') || !is_string($q)) { return $q; } return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); }'];
+        yield 'after it is passed on with others' => ['code' => '<?php function f(string $q, $s): (Countable&Traversable)|array|bool { $a = [\'q\' => $q, $s]; $b = array(\'q\' => $q); return 1 === preg_match(\'/\' . preg_quote($q) . \'/\', $s) ? $a : $b; }'];
+        yield 'after a part is added to it' => ['code' => '<?php function f(string $q, $s) { $q .= \'.php\'; return preg_match(\'/^\' . preg_quote($q) . \'$/\', $s); }'];
+        yield 'in a closure that uses it' => ['code' => '<?php function f($q, $s) { return array_filter($s, function ($line) use ($q) { return preg_match(\'/\' . preg_quote($q) . \'/\', $line); }) + array_filter($s, fn ($line) => preg_match(\'/\' . preg_quote($q) . \'/\', $line)); }'];
+        yield 'an item of the request with another value' => ['code' => '<?php preg_match(\'/\' . preg_quote($_POST[\'a\'] ?? \'\') . preg_quote((int) $_GET[\'b\']) . preg_quote(trim($_GET[\'c\'])) . \'/\', $s);'];
+        yield 'a parameter named in a string' => ['code' => '<?php function f($q, $s) { log("asked for ${q}"); return preg_match(\'/\' . preg_quote($q) . \'/\', $s); } function g($q, $s) { log("asked for $q"); return preg_match(\'/\' . preg_quote($q) . \'/\', $s); }'];
+        yield 'a parameter of a function with no body' => ['code' => '<?php interface A { public function f(string $q); } preg_match(\'/\' . preg_quote($q) . \'/\', $s);'];
+        yield 'an item of a parameter' => ['code' => '<?php function f(array $q, $r, $s) { return preg_match(\'/\' . preg_quote($q[\'a\']) . preg_quote($r[\'b\']) . preg_quote($r->c) . \'/\', $s); }'];
+        yield 'a constant beside a variable' => ['code' => '<?php function f($q, $s) { return preg_match(\'/^\' . preg_quote(Separator::PATH . $q) . \'$/\', $s); }'];
     }
 
     #[Test]
     #[DataProvider('provideCallsThatAreRight')]
+    #[DataProvider('provideTextsNotToldFree')]
     public function test_a_call_that_is_right_is_left_out(string $code): void
     {
         $this->assertSame([], $this->callFactsReadByBoth($code));

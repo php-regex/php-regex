@@ -56,8 +56,6 @@ use PhpParser\Node\Scalar\DNumber;
 use PhpParser\Node\Scalar\Encapsed;
 use PhpParser\Node\Scalar\EncapsedStringPart;
 use PhpParser\Node\Scalar\LNumber;
-use PhpParser\Node\Scalar\MagicConst\Class_ as MagicClass;
-use PhpParser\Node\Scalar\MagicConst\Namespace_ as MagicNamespace;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Block;
@@ -400,10 +398,6 @@ final class AstValueCollector extends NodeVisitorAbstract
 
         if ($expr instanceof ConstFetch) {
             return $this->constant($expr->name);
-        }
-
-        if ($expr instanceof MagicClass || $expr instanceof MagicNamespace) {
-            return ValueExpr::settled();
         }
 
         if ($expr instanceof Variable) {
@@ -756,7 +750,7 @@ final class AstValueCollector extends NodeVisitorAbstract
 
         $joins = isset(InFileValueResolver::JOINING[$name]);
         if (InFileValueResolver::FORMATTING !== $name && !$joins) {
-            return [] === $names || $call->isFirstClassCallable() ? ValueExpr::unknown() : ValueExpr::returned($names, max(0, $call->getStartFilePos()), $call->getEndFilePos() + 1);
+            return ValueExpr::unknown();
         }
 
         $arguments = [];
@@ -1357,12 +1351,8 @@ final class AstValueCollector extends NodeVisitorAbstract
 
     private function classConstant(ClassConstFetch $fetch): ValueExpr
     {
-        if (!$fetch->class instanceof Name || !$fetch->name instanceof Identifier) {
+        if (!$fetch->class instanceof Name || !$fetch->name instanceof Identifier || 'class' === $fetch->name->toLowerString()) {
             return ValueExpr::unknown();
-        }
-
-        if ('class' === $fetch->name->toLowerString()) {
-            return ValueExpr::settled();
         }
 
         $original = $fetch->class->getAttribute('originalName');

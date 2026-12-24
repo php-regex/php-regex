@@ -11,8 +11,9 @@ rule_ids:
 
 **Identifier:** `regex.lint.quote.missingDelimiter`
 
-**When it triggers:** On a `preg_quote()` call whose text goes into a pattern, when the call
-does not name the delimiter of that pattern and PHP does not escape it by itself.
+**When it triggers:** On a `preg_quote()` call whose text goes into a pattern, when the text can
+hold the delimiter of that pattern, the call does not name it, and PHP does not escape it by
+itself.
 
 `preg_quote()` always escapes `# $ ( ) * + - . : < = > ? [ \ ] ^ { | }`, `!` and the NUL
 byte, so a text in `#...#` or `{...}` needs no second argument. It leaves
@@ -38,12 +39,22 @@ every text.
 return 1 === preg_match('/\b' . preg_quote($word, '/') . '\b/', $text);
 ```
 
-The call may stand in the pattern, in a `sprintf()` argument, or in a variable first. Nothing is
-reported when:
+The call may stand in the pattern, in a `sprintf()` argument, or in a variable first. The text
+is reported when it is:
 
-- the start of the pattern, and so its delimiter, is not known;
-- the second argument is not a literal;
-- the text is known and holds no delimiter, as `preg_quote('::')`;
-- the text comes from a constant whose value is not known, or is the name of a class;
-- the code handles the delimiter itself, as `preg_quote(str_replace('/', '\\', $path))`, or
-  the text is the name of a file, as `preg_quote(basename($path))` in `/.../`.
+- a text the code writes with the delimiter in it, as `preg_quote('a/b')`, or a constant that
+  holds it;
+- an item of `$_GET`, `$_POST`, `$_REQUEST` or `$_COOKIE`, as `preg_quote($_GET['q'])`;
+- a parameter with no type or with a string one, that the function names nowhere else than in
+  `preg_quote()` calls.
+
+Any other text is left alone, as `preg_quote(trim($word))` or `preg_quote($file->getName())`: the
+code may know that it does not hold the delimiter. So is a parameter the function does anything
+else with, as `ctype_alnum($word)` or `$word = basename($word)`, one with a value of its own, as
+`$separator = ','`, one its comment gives another type or a list of values, and one of a closure
+or of a private method.
+
+Nor is anything reported when the start of the pattern, and so its delimiter, is not known, or
+when the second argument is a variable, a constant or a call.
+
+Only `regex lint` reports this rule: the editor and the PHPStan extension do not.

@@ -367,6 +367,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
             }
         }
 
+        $quoted = $arguments && null !== $resolver ? new QuotedTexts($resolver) : null;
         $occurrences = [];
         foreach ($found as $item) {
             if ($item instanceof PatternOccurrence) {
@@ -397,6 +398,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
             $place = self::argumentPlace($tokens, $tokenOffsets, $closers, $start, $end);
             if (null !== $resolver && null !== $value) {
                 array_push($occurrences, ...$item->occurrences($resolver, $value, $file, $content, self::span($tokens, $tokenOffsets, $start, $end), $place[1] ?? null));
+                $quoted?->read($value, $item->function);
             }
 
             if (!$arguments) {
@@ -409,9 +411,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
             }
         }
 
-        if ($arguments && null !== $resolver) {
-            array_push($occurrences, ...$resolver->quotings($file, $content));
-        }
+        array_push($occurrences, ...$quoted?->occurrences($file, $content, $tokens, $tokenOffsets) ?? []);
 
         // A literal several calls read is reported at the first, with the
         // loops over every match of the others.

@@ -253,6 +253,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
         }
 
         $values = $collector?->values();
+        $quoted = $arguments && null !== $values ? new QuotedTexts($values) : null;
 
         $occurrences = [];
         foreach ($found as $index => $item) {
@@ -283,6 +284,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
             $expression = $expressions[$index] ?? null;
             if (null !== $values && null !== $expression) {
                 array_push($occurrences, ...$item->occurrences($values, $expression, $file, $content, [$offset, $length], $offset));
+                $quoted?->read($expression, $item->function);
             }
 
             if ($arguments) {
@@ -291,9 +293,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
             }
         }
 
-        if ($arguments && null !== $values) {
-            array_push($occurrences, ...$values->quotings($file, $content));
-        }
+        array_push($occurrences, ...$quoted?->occurrences($file, $content) ?? []);
 
         // A literal several calls read is reported at the first, with the
         // loops over every match of the others.

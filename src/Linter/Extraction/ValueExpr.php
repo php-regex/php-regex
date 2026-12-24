@@ -59,17 +59,11 @@ final class ValueExpr
     public const VALUES = 'values';
 
     /**
-     * A hole whose text the code settles.
-     */
-    public const SETTLED = 'settled';
-
-    /**
      * @param string                             $kind         one of the constants above
      * @param string                             $value        the literal's value, the name of the constant,
      *                                                         variable or property, the operator of a
-     *                                                         fallback, "?:" or "??", what a loop takes of an
-     *                                                         array, its keys or its values, or that a hole is
-     *                                                         settled
+     *                                                         fallback, "?:" or "??", or what a loop takes of
+     *                                                         an array, its keys or its values
      * @param int                                $offset       where the expression starts in the file
      * @param int                                $line         the line it starts on
      * @param list<self>                         $parts        the operands of a concatenation; the two sides of a
@@ -291,28 +285,6 @@ final class ValueExpr
     public static function quotedText(?string $delimiter, array $names, ?self $text, int $offset, int $line, int $end): self
     {
         return new self(self::HOLE, offset: $offset, line: $line, parts: null === $text ? [] : [$text], names: $names, quoted: true, delimiter: $delimiter, end: $end);
-    }
-
-    /**
-     * What any other function returns: known at run time only.
-     *
-     * @param list<string> $names the lowercase functions the call may reach, in the order PHP tries them
-     * @param int          $end   where the call ends, past its last byte
-     */
-    public static function returned(array $names, int $offset, int $end): self
-    {
-        return new self(self::HOLE, offset: $offset, names: $names, end: $end);
-    }
-
-    /**
-     * A text the code settles, though it is not read here: the value of a
-     * constant of another file, the name of a class.
-     */
-    public static function settled(): self
-    {
-        static $settled = null;
-
-        return $settled ??= new self(self::HOLE, self::SETTLED);
     }
 
     /**
