@@ -1223,5 +1223,6 @@ CHANGELOG
    where one character alone was tried, and the character a match starts with
    no longer counts for the one it needs later. `/\{\s*(.*?)\s*\}/` was
    published on `"{" . " " x n`, which PCRE2 rejects at once, and is on
-   `"{" . " " x n . "!\n!}"`; `~/\*\s*(.*?)\s*\*/~` on `"/*" . " " x n`, for
-   the `/` of its end.
+   `"{" . " " x n . "!\n!}"`; `~/\*\s*(.*?)\s*\*/~` was on
+   `"/*" . " " x n`, which holds no `/` past its first, and is on
+   `"/*" . " " x n . "!\n!*/"`.
