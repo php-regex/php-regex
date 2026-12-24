@@ -203,4 +203,43 @@ final class RedosPossessifiedRepeatTest extends TestCase
         yield 'an unbounded possessive repeat of a group' => ['pattern' => '/^(?:\n|\n)+\n*(?:y|z)*+[\s\S]/'];
         yield 'a character that must be read between' => ['pattern' => '/^(?:\n|\n)+\n*\n(?>(?:y|z)*)[\s\S]/'];
     }
+
+    /**
+     * The engine takes the first way through an atomic body that matches,
+     * and gives nothing back. The model keeps every way: through the others,
+     * a loop looks read in two ways, a second one looks reached, or a degree
+     * looks one higher. Nothing is proven from them.
+     *
+     * @param array{int, int} $steps on 16, then on 32 "a"
+     */
+    #[Test]
+    #[DataProvider('provideWaysTheEngineNeverTakes')]
+    public function test_a_way_through_a_body_the_engine_never_takes_proves_nothing(string $pattern, string $prefix, int $offset, array $steps): void
+    {
+        $counted = PcreAttemptSteps::counted($pattern);
+        $this->assertSame($steps, [
+            PcreAttemptSteps::steps($counted, $prefix.str_repeat('a', 16).'!c'),
+            PcreAttemptSteps::steps($counted, $prefix.str_repeat('a', 32).'!c'),
+        ], 'Oracle: the steps of '.$pattern.'.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame([RedosProof::Heuristic, RedosComplexity::Unknown], [$analysis->proof, $analysis->complexity], $pattern.' is "'.$analysis->headline().'".');
+        $this->assertContains('atomic group at offset '.$offset.' over-approximated', $analysis->abstractions, $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, prefix: string, offset: int, steps: array{int, int}}>
+     */
+    public static function provideWaysTheEngineNeverTakes(): iterable
+    {
+        yield 'two empty ways' => ['pattern' => '/^(?:(?>|)a)+$/', 'prefix' => '', 'offset' => 4, 'steps' => [35, 67]];
+        yield 'an empty way before an optional character' => ['pattern' => '/^(?:(?>|x?)a)+$/', 'prefix' => '', 'offset' => 4, 'steps' => [35, 67]];
+        yield 'a lookahead the engine may skip, in a loop after another' => ['pattern' => '/^ba*?(?:(?>(?=a)?)a)+c/', 'prefix' => 'b', 'offset' => 8, 'steps' => [614, 2246]];
+        yield 'a possessive lookahead, in a loop after another' => ['pattern' => '/^ba*?(?:(?=a)*+.)+?c/', 'prefix' => 'b', 'offset' => 8, 'steps' => [71, 135]];
+        yield 'a possessive lookahead between two loops' => ['pattern' => '/^ba*(?=b)?+a*c/', 'prefix' => 'b', 'offset' => 4, 'steps' => [205, 661]];
+        yield 'a lookahead the engine may skip, between two loops' => ['pattern' => '/^ba*(?>x|(?=b)?)a*c/', 'prefix' => 'b', 'offset' => 4, 'steps' => [222, 694]];
+        yield 'a run read whole before a loop read in two ways' => ['pattern' => '/^b(?:ab?)*+(?:a|a)*c/', 'prefix' => 'b', 'offset' => 2, 'steps' => [21, 37]];
+        yield 'the same run in an atomic group' => ['pattern' => '/^b(?>(?:ab?)*)(?:a|a)*c/', 'prefix' => 'b', 'offset' => 2, 'steps' => [22, 38]];
+        yield 'a run read whole before two loops' => ['pattern' => '/^b(?:ab?)*+a*a*c/', 'prefix' => 'b', 'offset' => 2, 'steps' => [19, 35]];
+    }
 }
