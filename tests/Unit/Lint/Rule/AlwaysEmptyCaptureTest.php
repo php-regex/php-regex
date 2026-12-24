@@ -121,16 +121,70 @@ final class AlwaysEmptyCaptureTest extends TestCase
     }
 
     /**
-     * An empty body is a marker, not a capture gone wrong; a pattern that
-     * may match the empty string is tried again by preg_match_all() for a
-     * non-empty match, where another path may fill the group; a group a
+     * A pattern that may match nothing is read in the retry too, the one
+     * preg_match_all() makes for a non-empty match after an empty one.
+     */
+    #[Test]
+    #[DataProvider('provideStarvedGroupsOfPatternsThatMayMatchNothing')]
+    public function test_a_group_the_retry_leaves_empty_is_reported(string $pattern, string $group, int $number): void
+    {
+        foreach (['', 'a', 'aa', 'ab', 'ba', "a\n", "ab\nb", "\n", "\na", 'baab', "a\n\n"] as $subject) {
+            $this->assertNotFalse(preg_match_all($pattern, $subject, $all));
+            $this->assertSame([], array_filter($all[$number], static fn (string $text): bool => '' !== $text), $pattern.' on '.json_encode($subject));
+        }
+
+        $this->assertSame(
+            [$group.' never captures any text: it is empty or unset wherever the pattern matches.'],
+            $this->messages($pattern),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, group: string, number: int}>
+     */
+    public static function provideStarvedGroupsOfPatternsThatMayMatchNothing(): iterable
+    {
+        yield 'a run after the same run' => ['pattern' => '/a*(a*)/', 'group' => 'Capturing group 1 "(a*)"', 'number' => 1];
+        yield 'a run inside runs' => ['pattern' => '/^(.*(.*(.*)))/', 'group' => 'Capturing group 3 "(.*)"', 'number' => 3];
+        yield 'any run after the end' => ['pattern' => '/^.*$(.*)/', 'group' => 'Capturing group 1 "(.*)"', 'number' => 1];
+        yield 'letters after the end' => ['pattern' => '/^a*\Z([a-z]*)/', 'group' => 'Capturing group 1 "([a-z]*)"', 'number' => 1];
+        yield 'a named group after the end' => ['pattern' => '/b$(?<rest>.*)/', 'group' => 'Named group "(?<rest>.*)"', 'number' => 1];
+        yield 'any run after the very end' => ['pattern' => '/^a*\z(.*)/s', 'group' => 'Capturing group 1 "(.*)"', 'number' => 1];
+    }
+
+    /**
+     * "$" also matches before a final newline, which the group may read.
+     */
+    #[Test]
+    #[DataProvider('provideGroupsAfterAnEndThatReadANewline')]
+    public function test_a_group_that_reads_the_final_newline_is_not_reported(string $pattern, string $subject, string $captured): void
+    {
+        $this->assertSame(1, preg_match($pattern, $subject, $matches));
+        $this->assertSame($captured, $matches[1] ?? null);
+
+        $this->assertSame([], $this->messages($pattern));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, captured: string}>
+     */
+    public static function provideGroupsAfterAnEndThatReadANewline(): iterable
+    {
+        yield 'spaces' => ['pattern' => '/^a*$(\s*)/', 'subject' => "a\n", 'captured' => "\n"];
+        yield 'any run under s' => ['pattern' => '/^a*$(.*)/s', 'subject' => "a\n", 'captured' => "\n"];
+        yield 'an optional newline' => ['pattern' => '/^a*\Z(\n?)/', 'subject' => "a\n", 'captured' => "\n"];
+        yield 'the lines after, under m' => ['pattern' => '/^a*$((?:\nb)*)/m', 'subject' => "a\nb", 'captured' => "\nb"];
+        yield 'any run where a newline is a carriage return' => ['pattern' => '/(*CR)^a*$([\r]?)/', 'subject' => "a\r", 'captured' => "\r"];
+    }
+
+    /**
+     * An empty body is a marker, not a capture gone wrong; a group a
      * reference reads is beyond the automata.
      */
     #[Test]
     public function test_a_group_the_rule_cannot_judge_is_not_reported(): void
     {
         $this->assertSame([], $this->messages('/a+()/'));
-        $this->assertSame([], $this->messages('/a*(a*)/'));
         $this->assertSame([], $this->messages('/a+(a*)\1/'));
         // In a branch reset the proof reads the slot, which another
         // alternative may fill: "x12y" puts "12" in $1 through "(\d*)".

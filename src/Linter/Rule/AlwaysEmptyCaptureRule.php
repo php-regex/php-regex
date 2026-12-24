@@ -28,6 +28,7 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
@@ -37,10 +38,12 @@ use PHPRegex\Parser\Text\Ascii;
  * The proof: the pattern with the group's body removed writes the same
  * $matches on every subject. That pattern keeps exactly the paths through
  * an empty group, in the same order, so the first path that matches is the
- * same in both exactly when it went through an empty group. Never in a
- * pattern that may match the empty string: after an empty match,
- * preg_match_all() tries again for a non-empty one, where another path may
- * fill the group.
+ * same in both exactly when it went through an empty group. It is asked of
+ * every call: after an empty match, preg_match_all() tries again for a
+ * non-empty one, where another path may fill the group.
+ *
+ * A group right after an end anchor, "/^.*$(.*)/", needs no proof: nothing
+ * is left to read there but the newline that ends the subject.
  *
  * The automata are asked only when no subject shows otherwise: a subject
  * built from the pattern on which the engine fills the group is a subject
@@ -54,12 +57,6 @@ final class AlwaysEmptyCaptureRule extends AbstractLintRule
     public const ID = 'regex.lint.group.alwaysEmptyCapture';
 
     private readonly QuestionBudget $questions;
-
-    /**
-     * Whether the pattern being linted may match nothing, read once for all
-     * its groups.
-     */
-    private ?bool $patternCanBeEmpty = null;
 
     /**
      * Whether the group always stays empty, by target, pattern and group.
@@ -76,7 +73,6 @@ final class AlwaysEmptyCaptureRule extends AbstractLintRule
     public function begin(LintContext $context): void
     {
         $this->questions->reset();
-        $this->patternCanBeEmpty = null;
     }
 
     public function getRuleIds(): array
@@ -96,9 +92,9 @@ final class AlwaysEmptyCaptureRule extends AbstractLintRule
         }
 
         // A body that reads nothing is a marker, "()", not a capture gone
-        // wrong.
+        // wrong; one that must read a character captures it.
         $body = LanguageQuestions::text($node->child, $context);
-        if ('' === $body || !NodePredicates::isConsuming($node->child)) {
+        if ('' === $body || !NodePredicates::isConsuming($node->child) || !NodePredicates::canBeEmpty($node->child)) {
             return [];
         }
 
@@ -109,13 +105,11 @@ final class AlwaysEmptyCaptureRule extends AbstractLintRule
             return [];
         }
 
-        $root = $context->parents()[0] ?? null;
-        $canBeEmpty = null === $root ? NodePredicates::canBeEmpty($node) : $this->patternCanBeEmpty ??= self::mayMatchNothing($root, $context);
-        if ($canBeEmpty || self::anotherRuleExplains($node, $context) || !$this->questions->allows()) {
+        if (self::anotherRuleExplains($node, $context)) {
             return [];
         }
 
-        if (!self::alwaysEmpty($node, $context)) {
+        if (!self::standsAtTheEnd($node, $context) && (!$this->questions->allows() || !self::alwaysEmpty($node, $context))) {
             return [];
         }
 
@@ -155,15 +149,30 @@ final class AlwaysEmptyCaptureRule extends AbstractLintRule
     }
 
     /**
-     * Whether the pattern may match the empty string. A reference or a call
-     * may read a group that matched nothing: "/(x|)(?:(?1)|(a))/" may, and
-     * preg_match_all() then puts "a" in $2 on "a" where preg_match() never
-     * does.
+     * Whether the group stands right after an end anchor and cannot read the
+     * newline "$" and "\Z" also match before. One that is called runs
+     * elsewhere too.
      */
-    private static function mayMatchNothing(NodeInterface $root, LintContext $context): bool
+    private static function standsAtTheEnd(GroupNode $group, LintContext $context): bool
     {
-        return NodePredicates::canBeEmpty($root)
-            || (new EndOfLineTail($context->charSetAnalyzer, "\n", $context->groups->pcre ?? PcreGroups::empty()))->canMatchNothingAnywhere($root);
+        $parents = $context->parents();
+        $sequence = array_pop($parents);
+        $place = $sequence instanceof SequenceNode ? array_search($group, $sequence->children, true) : false;
+        $anchor = $sequence instanceof SequenceNode && \is_int($place) ? $sequence->children[$place - 1] ?? null : null;
+        if (null === $anchor || $anchor instanceof GroupNode || !NodePredicates::isEndAnchorNode($anchor) || $context->groups->recurses || [] !== $context->groups->subroutineTargets) {
+            return false;
+        }
+
+        if ('z' === $anchor->value) {
+            return true;
+        }
+
+        $flags = $context->activeFlags();
+        if (('$' === $anchor->value && str_contains($flags, 'm')) || 'LF' !== StartOptions::newline($context->pattern->source)) {
+            return false;
+        }
+
+        return !(new EndOfLineTail($context->charSetAnalyzer, "\n", $context->groups->pcre ?? PcreGroups::empty()))->canMatchTheLastNewline([$group->child], str_contains($flags, 's'));
     }
 
     /**

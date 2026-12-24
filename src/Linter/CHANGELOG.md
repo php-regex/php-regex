@@ -12,6 +12,10 @@ CHANGELOG
    `templates`, `(\d+\.\d+)` in `/(\d+)|(\d+\.\d+)/`, and `\t` in
    `/(?:\s|\t)+x/`. What follows the alternation is read:
    `/^(temp|templates)$/` takes both branches, and is not reported.
+ * `regex.lint.group.alwaysEmptyCapture` reads patterns that may match
+   nothing, the retry of `preg_match_all()` after an empty match included:
+   `/a*(a*)/` and the last group of `/^(.*(.*(.*)))/` were not reported.
+   It also reports a group right after an end anchor, `/^.*$(.*)/`.
  * `regex.lint.quantifier.literalBraces`, a warning on by default, reports
    two counts in braces that are no quantifier: `\d{1-3}`, which matches the
    text `1{1-3}` and not `12`. `{1.3}`, `{1..3}` and `{1;3}` are read too,
