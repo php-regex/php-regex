@@ -219,8 +219,10 @@ default — the ASCII-only shorthands.
 
 ## Calls
 
-The pattern may be right and the call around it wrong. These are reported where the code to
-change stands, in the files `regex lint` reads.
+The pattern may be right and the call around it wrong. `regex lint` reports each of these where
+the code to change stands: the `preg_quote()` call, the replacement, or the pattern of the test.
+The [editor](../guides/lsp.md) reports the last one only. PHPStan reports the second only, as
+`regex.replacement.undefinedGroup`.
 
 <ul class="rule-index">
 {%- assign rule_pages = site.pages | where: "rule_category", "Calls" | sort: "rule_order" -%}

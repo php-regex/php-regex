@@ -407,8 +407,8 @@ rule ran on; `--report-dynamic` lists each of them as a result (see
 | `column` | int \| null | The column of the pattern, 1-based, in bytes; `null` when unknown |
 | `file_offset` | int \| null | The byte offset of the pattern in the file, 0-based; `null` when unknown |
 | `source` | string \| null | What the pattern was read from: the call, as `preg_match()` or `Preg::match()`; a constructor, as `new RegexIterator()` or `new Regex()`; an attribute, as `#[Regex]`; a framework source, as `route:<name>:<parameter>`; or `twig:matches` for the operator of a Twig template |
-| `pattern` | string \| null | The pattern as written; `null` for a result no pattern holds: an inline marker or a baseline entry that silences nothing (`regex.ignore.unmatched`), or a pattern argument built at run time, listed under `--report-dynamic` |
-| `expression` | string \| null | For a pattern argument built at run time, the argument as the file writes it, byte for byte (`'/^' . $prefix . '\d+$/'`), the result's `line`, `column` and `file_offset` being those of its first byte; `null` for every other result |
+| `pattern` | string \| null | The pattern as written; `null` for a result no pattern holds: an inline marker or a baseline entry that silences nothing (`regex.ignore.unmatched`), a pattern argument built at run time, listed under `--report-dynamic`, or a mistake beside the pattern (`regex.lint.quote.missingDelimiter`, `regex.lint.replacement.undefinedGroup`) |
+| `expression` | string \| null | For a pattern argument built at run time, the argument as the file writes it, byte for byte (`'/^' . $prefix . '\d+$/'`); for a mistake beside the pattern, the `preg_quote()` call (`preg_quote($word)`) or the replacement (`'$10'`), written the same way; the result's `line`, `column` and `file_offset` being those of its first byte; `null` for every other result |
 | `location` | string \| null | How the pattern was reached when the file and line do not say it alone: a route's name and controller, or, for a pattern a call reads through a name, `via ` and that name as the first call writes it (`via self::RE`, `via static::RE`, `via Patterns::RE`, `via RE`, `via $re`, `via $this->re`); `null` for a pattern written in the call |
 | `issues` | list of objects | The issues found in the pattern, possibly empty |
 | `optimizations` | list of objects | The optimizations suggested for the pattern, possibly empty |
@@ -1613,7 +1613,7 @@ entries included, is a usage error (exit code 2, `stage: "usage"`).
 | `message` | string | As in the issue, for people |
 | `severity` | string | As in the issue |
 | `pattern` | string | The pattern of the issue's result, for people; `""` for an entry that has an `expression` |
-| `expression` | string \| null | For an issue on a pattern argument built at run time, the argument as the file writes it; `null` for every other entry |
+| `expression` | string \| null | As in the issue's result: the argument built at run time, the `preg_quote()` call or the replacement the issue is about; `null` for every other entry |
 | `pattern_hash` | string | A hash of the exact bytes of the pattern, or of the `expression` of an entry that has one; what a baseline matches on |
 
 A baseline written before `expression` existed has no such key: it is read

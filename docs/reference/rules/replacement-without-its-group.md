@@ -48,7 +48,8 @@ Nothing is reported when:
 - no group of the pattern has the name written after the `$`: `'DB_HOST=${DB_HOST}'` is a text
   PHP keeps as it is.
 
-The rule also reads the replacement of `Preg::replace()` and `Regex::replace()` of composer/pcre,
-`Strings::replace()` of nette/utils, `Regex::replace()` of spatie/regex and Laravel's
-`Str::replaceMatches()`. PHPStan reports the calls of `preg_replace()` and `preg_filter()` with the
-types it knows, as `regex.replacement.undefinedGroup`.
+`regex lint` also reads the replacement of `Safe\preg_replace()`, of `Preg::replace()` and
+`Regex::replace()` of composer/pcre, of `Strings::replace()` of nette/utils, of `Regex::replace()`
+of spatie/regex and of Laravel's `Str::replaceMatches()`. The editor does not report this rule.
+PHPStan does for `preg_replace()` and `preg_filter()`, `Safe\preg_replace()` included, with the
+types it knows and under its own identifier, `regex.replacement.undefinedGroup`.

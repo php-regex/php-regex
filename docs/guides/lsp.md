@@ -304,8 +304,10 @@ reports it; `@regex-ignore` on that line silences it, and a marker on the
 call does not. A ternary or a `match` whose arms are literals is
 diagnosed at each arm. A pattern built at the call from several parts, a
 concatenation or an interpolated string, is not diagnosed in the editor:
-`regex lint` reads it, and reports [the mistakes of the call](../reference/rules.md#calls)
-around a pattern, which the editor does not. A class constant, an enum case or a global constant
+`regex lint` reads it. Two [mistakes of the call](../reference/rules.md#calls)
+are left to `regex lint` too: a `preg_quote()` call that does not name the
+delimiter, and a replacement that refers to a group the pattern does not
+have. A class constant, an enum case or a global constant
 (`const` or `define()`) of another file of the workspace, or of `vendor/`,
 holding a pattern, `preg_match(Patterns::BROKEN, $s)`,
 is read as `regex lint` reads it, an open document standing for its file;

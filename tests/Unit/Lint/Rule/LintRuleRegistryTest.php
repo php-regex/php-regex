@@ -92,7 +92,7 @@ final class LintRuleRegistryTest extends TestCase
     }
 
     #[Test]
-    public function test_all_55_rule_ids_are_covered(): void
+    public function test_each_rule_id_is_registered_once(): void
     {
         $ids = [];
         foreach ((new LintRuleRegistry())->all() as $rule) {
