@@ -418,6 +418,7 @@
             "search_cost": null,
             "upper_bound_degree": 0,
             "every_match_search_cost": null,
+            "lower_bound": false,
             "replay_error": null,
             "linear": true,
             "attack": null
