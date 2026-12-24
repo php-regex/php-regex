@@ -60,6 +60,8 @@ final class ItemAutomaton
 
     public const EDGE_WIDENED = 16;
 
+    public const EDGE_ATOMIC = 32;
+
     /**
      * @var list<int> the item's state in the pNFA
      */
@@ -86,9 +88,11 @@ final class ItemAutomaton
     public array $successors = [];
 
     /**
-     * @var list<array{context: int, items: list<int>, marks: list<int>}> the
-     *                                                                    attempt starts: the subject's start, and when the pattern looks at the
-     *                                                                    character before, a later start after each kind of character
+     * The attempt starts: the subject's start, and when the pattern looks at
+     * the character before, a later start after each kind of character. What
+     * the path to each item went through is as in $edges.
+     *
+     * @var list<array{context: int, items: list<int>, marks: list<int>, edges: list<int>}>
      */
     public array $initials = [];
 
@@ -143,10 +147,10 @@ final class ItemAutomaton
      * successor: EDGE_LOOP when it went back into a loop of the pattern,
      * EDGE_ABSTRACTED back into a loop the model abstracted (a bounded repeat
      * read as unbounded), EDGE_LOOKAROUND past a lookaround, EDGE_KEEP past
-     * "\K", EDGE_WIDENED through an atomic body kept with every way
-     * through it, one the engine can fail neither in nor after set apart
-     * (succeedsFrom()), or into a further round of a loop the model
-     * abstracted.
+     * "\K", EDGE_ATOMIC through an atomic body kept with every way through
+     * it, and EDGE_WIDENED through such a body, one the engine can fail
+     * neither in nor after set apart (succeedsFrom()), or into a further
+     * round of a loop the model abstracted.
      *
      * @var array<int, list<int>>
      */
@@ -260,7 +264,7 @@ final class ItemAutomaton
         $this->splitsContext = null !== $pnfa->wordSet || $pnfa->hasLineStart;
         $this->keeps = \in_array(Pnfa::KEEP, $pnfa->kinds, true);
         foreach ($startContexts as $context) {
-            [$items, $marks, , $routes, $dead, $passes] = $this->closure($pnfa->start, $context, false, true);
+            [$items, $marks, $edges, $routes, $dead, $passes] = $this->closure($pnfa->start, $context, false, true);
             if ([] !== $routes) {
                 $this->initialRoutes[\count($this->initials)] = $routes;
             }
@@ -273,7 +277,7 @@ final class ItemAutomaton
                 $this->initialMarkRoutes[\count($this->initials)] = $passes;
             }
 
-            $this->initials[] = ['context' => $context, 'items' => $items, 'marks' => $marks];
+            $this->initials[] = ['context' => $context, 'items' => $items, 'marks' => $marks, 'edges' => $edges];
         }
 
         for ($item = 0; $item < \count($this->states); $item++) {
@@ -868,8 +872,8 @@ final class ItemAutomaton
             // An atomic body kept with every way through it widens the path,
             // unless the engine, which gets here whatever comes next, cannot
             // miss the success from here on.
-            if (isset($pnfa->keptWhole[$current]) && !(null === $peek && $end && $this->succeedsFrom($current))) {
-                $edge |= self::EDGE_WIDENED;
+            if (isset($pnfa->keptWhole[$current])) {
+                $edge |= null === $peek && $end && $this->succeedsFrom($current) ? self::EDGE_ATOMIC : self::EDGE_ATOMIC | self::EDGE_WIDENED;
             }
 
             switch ($pnfa->kinds[$current]) {

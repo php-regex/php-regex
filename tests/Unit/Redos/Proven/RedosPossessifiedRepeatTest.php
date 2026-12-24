@@ -16,6 +16,8 @@ namespace PHPRegex\Tests\Unit\Redos\Proven;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosProof;
+use PHPRegex\Redos\RedosWitness;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -87,7 +89,7 @@ final class RedosPossessifiedRepeatTest extends TestCase
      * A bounded repeat past the cutoff is read as unbounded. Possessive, or
      * alone in an atomic group, it would read every character of the set
      * and leave nothing to what follows, where the engine stops at the
-     * bound: after twenty "!", the loop reads the run of "a" and fails on
+     * bound: after as many "!", the loop reads the run of "a" and fails on
      * the last "!" every way it splits it. Such a run is kept with every way
      * through it.
      */
@@ -95,7 +97,7 @@ final class RedosPossessifiedRepeatTest extends TestCase
     #[DataProvider('providePossessiveRunsPastTheCutoff')]
     public function test_a_possessive_run_read_as_unbounded_is_kept_whole(string $pattern, int $offset): void
     {
-        $subject = 'x'.str_repeat('!', 20).str_repeat('a', 30).'!';
+        $subject = 'x'.str_repeat('!', 200).str_repeat('a', 30).'!';
         $this->assertFalse(@preg_match(PcreInterpreter::pattern($pattern), $subject), 'Oracle: '.$pattern.' on '.$subject.'.');
         $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error(), 'Oracle: '.$pattern.' on '.$subject.'.');
 
@@ -109,8 +111,40 @@ final class RedosPossessifiedRepeatTest extends TestCase
      */
     public static function providePossessiveRunsPastTheCutoff(): iterable
     {
-        yield 'a possessive run' => ['pattern' => '/x.{0,20}+\b(?:a|a)+$/', 'offset' => 1];
-        yield 'a run alone in an atomic group' => ['pattern' => '/x(?>.{0,20})\b(?:a|a)+$/', 'offset' => 4];
+        yield 'a possessive run' => ['pattern' => '/x.{0,200}+\b(?:a|a)+$/', 'offset' => 1];
+        yield 'a run alone in an atomic group' => ['pattern' => '/x(?>.{0,200})\b(?:a|a)+$/', 'offset' => 4];
+    }
+
+    /**
+     * A bound of 64 or less is read as written where the unbounded reading
+     * leaves the loop without a witness: the run reads twenty characters of
+     * the text, "x!" and a run of "a" costs three steps, however long, and
+     * the text proven fills the run first.
+     */
+    #[Test]
+    #[DataProvider('providePossessiveRunsReadAsWritten')]
+    public function test_a_possessive_run_of_a_short_bound_is_read_as_written(string $pattern): void
+    {
+        $counted = PcreAttemptSteps::pinned($pattern);
+        $this->assertLessThan(5, PcreAttemptSteps::steps($counted, 'x!'.str_repeat('a', 60).'!'), 'Oracle: '.$pattern.' reads the start of the run of "a".');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $witness = $analysis->witness;
+        $this->assertInstanceOf(RedosWitness::class, $witness);
+        $steps = [PcreAttemptSteps::steps($counted, $witness->build(4)), PcreAttemptSteps::steps($counted, $witness->build(8))];
+        $this->assertGreaterThan(100 * $steps[0], $steps[1], \sprintf('Oracle: %s takes %d then %d steps on 4 then 8 pumps of %s.', $pattern, $steps[0], $steps[1], $witness->render()));
+
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Exponential], [$analysis->proof, $analysis->complexity], $pattern.' is "'.$analysis->headline().'".');
+        $this->assertSame([], $analysis->abstractions);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function providePossessiveRunsReadAsWritten(): iterable
+    {
+        yield 'a possessive run' => ['pattern' => '/x.{0,20}+\b(?:a|a)+$/'];
+        yield 'a run alone in an atomic group' => ['pattern' => '/x(?>.{0,20})\b(?:a|a)+$/'];
     }
 
     /**

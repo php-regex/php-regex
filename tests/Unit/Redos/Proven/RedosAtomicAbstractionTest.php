@@ -21,6 +21,7 @@ use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosProfiler;
 use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSeverity;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -64,6 +65,18 @@ final class RedosAtomicAbstractionTest extends TestCase
         yield 'ambiguous loop inside an atomic group after a literal' => ['/x(?>(a|aa)+)$/', 1];
         // a…a! never fails up to 60 "a": each atomic step reads one "a", one way.
         yield 'atomic alternation repeated' => ['/(?>a|aa)+$/', 0];
+        // The engine commits to the first empty way: 103 then 203 steps on
+        // "a" x 50 and 100, then "!".
+        yield 'two empty ways through an atomic group' => ['/^(?:(?>|)a)+$/', 4];
+        yield 'an empty way before an optional character' => ['/^(?:(?>|x?)a)+$/', 4];
+        // The square of the run, 614 then 2,246 steps on "b" . "a" x 16 and
+        // 32 . "!", where the ways through the body make it look a cube.
+        yield 'a lookahead the engine may skip, in a loop after another' => ['/^ba*?(?:(?>(?=a)?)a)+c/', 8];
+        yield 'a possessive lookahead, in a loop after another' => ['/^ba*?(?:(?=a)*+.)+?c/', 8];
+        // The square of the run too, as PCRE2 gives the characters of "a*"
+        // back before a lookaround it may skip.
+        yield 'a possessive lookahead between two loops' => ['/^ba*(?=b)?+a*c/', 4];
+        yield 'an atomic group that ends with a lookahead it may skip' => ['/^ba*(?>x|(?=b)?)a*c/', 4];
     }
 
     /**
@@ -91,6 +104,33 @@ final class RedosAtomicAbstractionTest extends TestCase
     {
         yield 'possessive alternation' => ['/(a|aa)++$/', 0];
         yield 'possessive alternation after a literal' => ['/x(a|aa)++$/', 1];
+    }
+
+    /**
+     * The possessive group reads the whole run and gives nothing back: the
+     * loop after it reads nothing, though the model has a way to it that
+     * skips the group.
+     */
+    #[Test]
+    #[DataProvider('provideLoopsTheEngineNeverGetsTo')]
+    public function test_a_loop_the_engine_never_gets_to_is_not_proven(string $pattern): void
+    {
+        $counted = PcreAttemptSteps::counted($pattern);
+        $short = PcreAttemptSteps::steps($counted, 'b'.str_repeat('a', 16).'!c');
+        $long = PcreAttemptSteps::steps($counted, 'b'.str_repeat('a', 32).'!c');
+        $this->assertLessThan(2.2, $long / $short, \sprintf('Oracle: %d -> %d steps.', $short, $long));
+
+        $this->assertSame(RedosProof::Heuristic, (new RedosAnalyzer())->analyze($pattern)->proof, $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideLoopsTheEngineNeverGetsTo(): iterable
+    {
+        yield 'a loop read in two ways' => ['pattern' => '/^b(?:ab?)*+(?:a|a)*c/'];
+        yield 'a loop read in two ways, after an atomic group' => ['pattern' => '/^b(?>(?:ab?)*)(?:a|a)*c/'];
+        yield 'two loops' => ['pattern' => '/^b(?:ab?)*+a*a*c/'];
     }
 
     /**

@@ -522,6 +522,37 @@ final class WitnessCheckTest extends TestCase
      * No delimiter is left for the verb that turns the JIT off: the engine
      * is not asked, and no cost is said to be paid, though PHP gives up.
      */
+    /**
+     * The steps the search takes on the pumps where it first takes 1,000,
+     * and on twelve pumps more, beside those a polynomial of the degree
+     * could take there.
+     */
+    #[Test]
+    #[DataProvider('provideCostsBesideADegree')]
+    public function test_outgrows_a_polynomial_of_the_degree_where_the_steps_do(string $pattern, int $degree, bool $outgrows): void
+    {
+        $counted = '/(*NO_JIT)'.substr($pattern, 1);
+        $pumps = 0;
+        do {
+            $steps = PcreAttemptSteps::steps($counted, 'b'.str_repeat('a', ++$pumps).'!c');
+        } while ($steps < 1_000);
+        $later = PcreAttemptSteps::steps($counted, 'b'.str_repeat('a', $pumps + 12).'!c');
+        $this->assertSame($outgrows, $later > 2 * $steps * (($pumps + 12) / $pumps) ** $degree, \sprintf('Oracle: %d steps on %d pumps, %d on 12 more.', $steps, $pumps, $later));
+
+        $this->assertSame($outgrows, (new WitnessCheck($pattern))->outgrows($degree, 'b', 'a', '!c', false));
+        $this->assertFalse((new WitnessCheck($pattern))->outgrows($degree, 'b', 'a', '', false), 'PCRE2 finds no "c" and tries nothing.');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, degree: int, outgrows: bool}>
+     */
+    public static function provideCostsBesideADegree(): iterable
+    {
+        yield 'an exponential' => ['pattern' => '/^b(?:a|a)*c/', 'degree' => 2, 'outgrows' => true];
+        yield 'a polynomial of that degree' => ['pattern' => '/^b[ab]*?(?:a|b)*?(?:a|b)*?(?:a|b)*?c/', 'degree' => 4, 'outgrows' => false];
+        yield 'a polynomial of a higher degree' => ['pattern' => '/^b(?:a|b)*?(?:a|b)*?(?:a|b)*?(?:a|b)*?(?:a|b)*?c/', 'degree' => 1, 'outgrows' => true];
+    }
+
     #[Test]
     public function test_pays_nothing_where_no_delimiter_is_left_for_the_verbs(): void
     {

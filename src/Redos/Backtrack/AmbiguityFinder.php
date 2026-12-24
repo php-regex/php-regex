@@ -349,28 +349,7 @@ final class AmbiguityFinder
             }
         }
 
-        // The most cyclic components a path crosses, over the components in
-        // topological order, the last first.
-        $edges = $this->edges([]);
-        $strong = StronglyConnectedComponents::of($edges, $this->budget);
-        $components = $strong->components;
-        $of = $strong->componentOf;
-
-        $longest = array_fill(0, \count($components), 0);
-        for ($index = \count($components) - 1; $index >= 0; $index--) {
-            $after = 0;
-            foreach ($components[$index] as $member) {
-                foreach ($edges[$member] as $next) {
-                    if ($of[$next] !== $index) {
-                        $after = max($after, $longest[$of[$next]]);
-                    }
-                }
-            }
-
-            $longest[$index] = $after + (isset($this->component[$components[$index][0]]) ? 1 : 0);
-        }
-
-        return [] === $longest ? 0 : max($longest);
+        return $this->mostCyclic(false);
     }
 
     /**
@@ -397,12 +376,14 @@ final class AmbiguityFinder
      * @param list<list<int>> $ahead    what a lookahead asks to read after it
      * @param list<list<int>> $refuting what the body of a negative lookahead
      *                                  reads, which makes it fail
+     * @param int             $looped   the characters written in lookarounds
+     *                                  that hold a loop
      *
      * @throws ModelLimitException
      *
      * @return Verdict|null
      */
-    public function find(array $literals = [], ?WitnessCheck $check = null, array $leads = [], array $ahead = [], array $refuting = []): ?array
+    public function find(array $literals = [], ?WitnessCheck $check = null, array $leads = [], array $ahead = [], array $refuting = [], int $looped = 0): ?array
     {
         $this->literals = $literals;
         $this->check = $check;
@@ -420,18 +401,19 @@ final class AmbiguityFinder
         // only when no exact pump of the same class exists.
         $approximated = null;
         $unwitnessed = null;
-        // The pumps that cross a lookaround the model leaves undecided, each
-        // with its labels and loop: their witnesses are candidates the
-        // engine settles, asked only when no pump is witnessed exactly.
-        $throughLookarounds = [];
+        // The pumps that cross a lookaround the model leaves undecided, or
+        // an atomic body kept with every way through it, each with its
+        // labels and loop: their witnesses are candidates the engine
+        // settles, asked only when no pump is witnessed exactly.
+        $candidates = [];
         foreach ($this->cyclic as $members) {
             foreach ($this->exponentialCandidates($members) as [$state, $labels, $crosses, $real, $lookaround, $outer]) {
                 $inexact = $crosses || !$real;
-                if ($lookaround) {
-                    if (!$inexact) {
-                        $throughLookarounds[] = [$state, $labels, $outer];
-                    }
+                if ($real && ($crosses || $lookaround)) {
+                    $candidates[] = [$state, $labels, $outer];
+                }
 
+                if ($lookaround) {
                     $unwitnessed ??= $state;
 
                     continue;
@@ -459,7 +441,7 @@ final class AmbiguityFinder
             }
         }
 
-        $paid = $this->paidThroughLookarounds($throughLookarounds);
+        $paid = $this->paidOnTheEngine($candidates, $looped);
         if (null !== $paid) {
             return $paid;
         }
@@ -869,6 +851,37 @@ final class AmbiguityFinder
         }
 
         return true;
+    }
+
+    /**
+     * The most cyclic components a path crosses, or the most items they
+     * hold.
+     */
+    private function mostCyclic(bool $items): int
+    {
+        // Over the components in topological order, the last first.
+        $edges = $this->edges([]);
+        $strong = StronglyConnectedComponents::of($edges, $this->budget);
+        $components = $strong->components;
+        $of = $strong->componentOf;
+
+        $longest = array_fill(0, \count($components), 0);
+        for ($index = \count($components) - 1; $index >= 0; $index--) {
+            $after = 0;
+            foreach ($components[$index] as $member) {
+                foreach ($edges[$member] as $next) {
+                    if ($of[$next] !== $index) {
+                        $after = max($after, $longest[$of[$next]]);
+                    }
+                }
+            }
+
+            $count = \count($components[$index]);
+            $cyclic = $count > 1 || \in_array($components[$index][0], $edges[$components[$index][0]], true);
+            $longest[$index] = $after + ($cyclic ? ($items ? $count : 1) : 0);
+        }
+
+        return [] === $longest ? 0 : max($longest);
     }
 
     /**
@@ -2526,21 +2539,26 @@ final class AmbiguityFinder
 
     /**
      * The exponential verdict of the first pump whose paths cross a
-     * lookaround on whose witness the engine pays the cost of its class
-     * (WitnessCheck::pays()), with the first suffix it pays it on to
-     * publish; null when it pays none, or when no engine is asked. The
-     * model reads each lookaround as holding wherever the pump goes: its
-     * witness is a candidate only, the engine's count of the steps of the
-     * whole search the proof. A few distinct witnesses are asked at most,
-     * each run within the match limits of the check.
+     * lookaround, or an atomic body kept with every way through it, on whose
+     * witness the engine pays the cost of its class, with the first suffix
+     * it pays it on to publish; null when it pays none, or when no engine is
+     * asked. The model reads each lookaround as holding wherever the pump
+     * goes, and each body every way: its witness is a candidate only. Where
+     * the engine leaves no pump two ways, each item read in a loop adds one
+     * to the degree at most, those of the lookarounds too: its count of the
+     * steps of the whole search is the proof once it is past what a
+     * polynomial of that degree could take (WitnessCheck::outgrows()).
+     * A few distinct witnesses are asked at most, each run within the match
+     * limits of the check.
      *
      * @param list<array{int, list<string>, int|null}> $candidates each pump's state, labels and outermost loop
+     * @param int                                      $looped     the characters written in lookarounds that hold a loop
      *
      * @throws ModelLimitException
      *
      * @return Verdict|null
      */
-    private function paidThroughLookarounds(array $candidates): ?array
+    private function paidOnTheEngine(array $candidates, int $looped): ?array
     {
         $check = $this->check;
         if (null === $check || [] === $candidates) {
@@ -2548,6 +2566,7 @@ final class AmbiguityFinder
         }
 
         $unicode = $this->automaton->pnfa->unicode;
+        $degree = $this->mostCyclic(true) + $looped;
         $asked = [];
         // The witness the model builds, its lookarounds taken to hold: the
         // engine is asked about the whole search, not about each attempt.
@@ -2573,7 +2592,7 @@ final class AmbiguityFinder
                     }
 
                     $asked[$key] = true;
-                    if ($check->pays(RedosComplexity::Exponential, $prefix, $pump, Utf8::encode($suffix, $unicode), $witness['withoutMatches'])) {
+                    if ($check->outgrows($degree, $prefix, $pump, Utf8::encode($suffix, $unicode), $witness['withoutMatches'])) {
                         $witness['published'] = $suffix;
 
                         return $this->verdict(RedosComplexity::Exponential, null, $state, $witness, false, $outer);
@@ -2931,7 +2950,7 @@ final class AmbiguityFinder
 
                     $parents[$next] = [$key, $label];
                     $bounded[$next] = $bounded[$key] || 0 !== ($edge & ItemAutomaton::EDGE_ABSTRACTED);
-                    $crossing = $crosses || $automaton->isApproximated($nextLeft) || $automaton->isApproximated($nextRight);
+                    $crossing = $crosses || 0 !== ($edge & ItemAutomaton::EDGE_ATOMIC) || $automaton->isApproximated($nextLeft) || $automaton->isApproximated($nextRight);
                     $looking = $lookaround || 0 !== ($edge & ItemAutomaton::EDGE_LOOKAROUND);
                     $outermost = self::outermost(self::outermost($outer, $automaton->outerLoops[$left][$leftIndex] ?? null), $automaton->outerLoops[$right][$rightIndex] ?? null);
                     if ($next === $target) {
@@ -3385,14 +3404,18 @@ final class AmbiguityFinder
     }
 
     /**
-     * The reading items the word leads to from the items, on any path.
+     * The reading items the word leads to from the items, on the paths the
+     * engine takes for sure unless told otherwise: none past a lookaround,
+     * which may fail, nor through an atomic body kept with every way
+     * through it, where the engine takes the first.
      *
      * @param array<int, true> $items
-     * @param list<int>        $word  classes
+     * @param list<int>        $word    classes
+     * @param int              $avoided what no path goes through (ItemAutomaton::EDGE_*)
      *
      * @return array<int, true>
      */
-    private function read(array $items, array $word): array
+    private function read(array $items, array $word, int $avoided = ItemAutomaton::EDGE_LOOKAROUND | ItemAutomaton::EDGE_ATOMIC): array
     {
         $automaton = $this->automaton;
         foreach ($word as $class) {
@@ -3403,8 +3426,10 @@ final class AmbiguityFinder
                     continue;
                 }
 
-                foreach ($automaton->successors[$item] as $successor) {
-                    $next[$successor] = true;
+                foreach ($automaton->successors[$item] as $index => $successor) {
+                    if (0 === ($automaton->edges[$item][$index] & $avoided)) {
+                        $next[$successor] = true;
+                    }
                 }
             }
 
@@ -3539,7 +3564,7 @@ final class AmbiguityFinder
                                 }
 
                                 $parents[$next] = [$key, $label];
-                                $crossing = $crosses || $automaton->isApproximated($x2)
+                                $crossing = $crosses || 0 !== ($edge & ItemAutomaton::EDGE_ATOMIC) || $automaton->isApproximated($x2)
                                     || $automaton->isApproximated($y2) || $automaton->isApproximated($z2);
                                 $loop = $real || 0 !== ($loops & ItemAutomaton::EDGE_LOOP);
                                 $looking = $lookaround || 0 !== ($edge & ItemAutomaton::EDGE_LOOKAROUND);
@@ -3717,8 +3742,10 @@ final class AmbiguityFinder
     {
         $automaton = $this->automaton;
         $threads = array_values(array_unique($initial));
-        // Whether the way to the ambiguity may cross a lookaround.
-        $crosses = [] !== $lead;
+        // Whether the way to the ambiguity may cross a lookaround, or goes
+        // through an atomic body kept with every way through it, where the
+        // engine may take another.
+        $crosses = [] !== $lead || ([] !== $automaton->pnfa->keptWhole && !$this->avoidsAtomicBodies($context, $prefix, $state));
         foreach ($automaton->initials as $start) {
             $crosses = $crosses || ($start['context'] === $context && [] !== $start['marks']);
         }
@@ -3850,6 +3877,28 @@ final class AmbiguityFinder
         }
 
         return $this->checked($this->check, $found, \count($before), $after, $crosses, $undecided, $refusing, $crosses ? $automaton->placeOf($state) : null, $words);
+    }
+
+    /**
+     * Whether a path of the attempt gets to the state on the prefix through
+     * no atomic body kept with every way through it.
+     *
+     * @param list<int> $prefix classes
+     */
+    private function avoidsAtomicBodies(int $context, array $prefix, int $state): bool
+    {
+        $starts = [];
+        foreach ($this->automaton->initials as $start) {
+            if ($start['context'] === $context) {
+                foreach ($start['items'] as $index => $item) {
+                    if (0 === ($start['edges'][$index] & ItemAutomaton::EDGE_ATOMIC)) {
+                        $starts[$item] = true;
+                    }
+                }
+            }
+        }
+
+        return isset($this->read($starts, $prefix, ItemAutomaton::EDGE_ATOMIC)[$state]);
     }
 
     /**

@@ -29,10 +29,10 @@ use PHPUnit\Framework\TestCase;
  * An exponential pump whose two paths cross a lookaround: the model does
  * not decide the lookaround, so it proves nothing alone. The witness it
  * builds is a candidate the engine settles: the search preg_match() runs on
- * it must exhaust a match limit of 10,000 within 32 pumps, and one eight
- * times as high four pumps later. Only then is the verdict proven; where the
- * engine stays flat, the ambiguity stays without witness and the heuristics
- * decide, as before.
+ * it must take twice the steps a polynomial of the highest degree the
+ * pattern could have would take, from the pumps that take 1,000 steps to a
+ * few more. Only then is the verdict proven; where the engine stays flat,
+ * the ambiguity stays without witness and the heuristics decide, as before.
  *
  * Engine, PHP 8.4 with PCRE2 10.49 (and 10.44), the interpreter, the start
  * optimizations off: the steps of one search on 4 then 8 units and "!".
@@ -134,6 +134,35 @@ final class RedosPumpThroughLookaroundTest extends TestCase
         $this->assertNull($analysis->witness, $pattern);
         $this->assertNotSame([], array_values(array_filter($analysis->abstractions, static fn (string $reason): bool => str_starts_with($reason, 'ambiguity without witness'))), $pattern);
         $this->assertFalse($analysis->isProvenSafe(), $pattern);
+    }
+
+    #[Test]
+    #[DataProvider('providePolynomialsOfAHighDegree')]
+    public function test_a_polynomial_of_a_high_degree_is_not_taken_for_an_exponential(string $pattern, string $unit): void
+    {
+        $counted = PcreAttemptSteps::counted($pattern);
+        $short = PcreAttemptSteps::steps($counted, 'b'.str_repeat($unit, 6).'!c');
+        $long = PcreAttemptSteps::steps($counted, 'b'.str_repeat($unit, 18).'!c');
+        $this->assertLessThan(3 ** 7, $long / $short, \sprintf('Oracle: %d -> %d steps on three times the units, an exponential takes 4,096 times as many at least.', $short, $long));
+
+        $this->assertNotSame(RedosComplexity::Exponential, (new RedosAnalyzer())->analyze($pattern)->complexity, $pattern);
+    }
+
+    /**
+     * The lookahead refuses what stands after it, so the loop around it
+     * reads each unit in one way; the loops after it cost a power of the
+     * run each, more than eight times the steps on four units more.
+     *
+     * @return iterable<string, array{pattern: string, unit: string}>
+     */
+    public static function providePolynomialsOfAHighDegree(): iterable
+    {
+        yield 'five loops of one letter' => ['pattern' => '/^b(?:(?:(?!a)a)*a)*a*a*a*a*a*c/', 'unit' => 'a'];
+        yield 'four loops of two letters' => ['pattern' => '/^b(?:(?:(?!ab)ab)*ab)*(?:ab)*(?:ab)*(?:ab)*(?:ab)*c/', 'unit' => 'ab'];
+        // The lookahead costs a cube of the run each time, and never holds.
+        yield 'loops in the lookahead' => ['pattern' => '/^b(?:(?:(?=a*a*a*b)a)*a)*c/', 'unit' => 'a'];
+        // PCRE2 finds no "c" and stops at once, up to 5,000 bytes.
+        yield 'a run without the last character' => ['pattern' => '/^b?.*(?<=a)(?:(?:(?<=b)a)*a)*c/', 'unit' => 'a'];
     }
 
     /**

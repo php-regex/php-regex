@@ -13,9 +13,26 @@ CHANGELOG
    n >= 4999999`, where it was `"<" . "-" x n`. The new
    `RedosWitness::$minRepetitions`, `min_repetitions` in the JSON, holds
    that number, and 0 for any other witness. The verdict stays proven.
+ * A proven degree counts the loops the engine reads for sure. A loop past
+   a lookaround, or past an atomic group that may take another way, was
+   counted: `/^ba*?a*(?!a)a*c/`, quadratic (134, 464 then 1,724 steps on
+   10, 20 then 40 `a`), was of degree 3, and is `Polynomial backtracking,
+   degree 2 or more (proven)`. `/^b(?:ab?)*+(?:a|a)*c/`, whose possessive
+   group reads the whole run, and `/^(?:(?>|)a)+c/`, both linear, were
+   `Exponential backtracking (proven)`, and are left to the heuristics.
+ * A possessive run of 64 characters or less before a loop is read as
+   written: `/x.{0,20}+\b(?:a|a)+$/` had the witness `"x!" . "aa" x n . "!"`,
+   which the run reads twenty characters of, three steps whatever n is, and
+   has `"x0000000000000000000!" . "aa" x n . "!"`, whose steps double with
+   each `a`.
  * `/^ba*(?=b)?+a*c/` is no longer `safe (proven)`: PCRE2 leaves `a*` as
    written before a lookaround it may skip, and the pattern takes 1.2,
    4.2 then 16 ms on 2,000, 4,000 then 8,000 `a`, `pcre.jit=0`.
+ * An exponential pump through a lookaround, or through an atomic group kept
+   with every way through it, is proven where the engine takes more steps
+   than a polynomial of the highest degree the pattern could have: `/^b(?:(?:(?!a)a)*a)*a*a*a*a*a*c/`, whose six loops cost a
+   power of the run each, was `Exponential backtracking (proven)`, and is
+   polynomial, `degree 6 or more`.
  * Two loops that read the same characters are proven linear where the
    engine never reads the second one for two ways out of the first at once:
    `/(.*)'(.*)'(.*)/i`, `/field_block:.*:.*:(.*)/` and
@@ -120,8 +137,7 @@ CHANGELOG
    proven where the engine pays its cost: the model, which does not decide
    the lookaround, builds the witness with it taken to hold, and the
    search `preg_match()` runs on that witness in the interpreter must
-   exhaust a match limit of 10,000 within 32 pumps, and one eight times as
-   high four pumps later. Such an ambiguity had no witness, and the
+   grow as an exponential does. Such an ambiguity had no witness, and the
    heuristics decided: `/(?: [[:<:]]{1,2}a)*b/` (78 then 1,278 steps on 4
    then 8 ` a` and a `!`), `/(?:(?=a)+a)*b/`, `/(?:a|a(?!c))*$/` and
    `/(?:(?<=a)a|a)*d/` are critical (proven), their witness replayed in

@@ -128,6 +128,38 @@ final class RedosLowerBoundTest extends TestCase
     }
 
     /**
+     * The model reads each way through an atomic group, where the engine
+     * takes the first, and takes no lookaround for sure: a loop reached
+     * through one may never run, and counts for nothing in what is proven.
+     */
+    #[Test]
+    #[DataProvider('provideLoopsTheEngineMayNeverRun')]
+    public function test_a_loop_the_engine_may_never_run_is_not_counted(string $pattern): void
+    {
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame('Polynomial backtracking, degree 2 or more (proven)', $analysis->headline(), $pattern);
+
+        $witness = $analysis->witness;
+        $this->assertInstanceOf(RedosWitness::class, $witness, $pattern);
+        $counted = PcreAttemptSteps::counted($pattern);
+        $short = PcreAttemptSteps::steps($counted, $witness->build(40));
+        $long = PcreAttemptSteps::steps($counted, $witness->build(80));
+        $this->assertGreaterThan(3.2, $long / $short, \sprintf('Oracle: %s on %s: %d -> %d steps.', $pattern, $witness->render(), $short, $long));
+        $this->assertLessThan(4.8, $long / $short, \sprintf('Oracle: %s on %s: %d -> %d steps.', $pattern, $witness->render(), $short, $long));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideLoopsTheEngineMayNeverRun(): iterable
+    {
+        yield 'a lookahead that refuses the run' => ['pattern' => '/^ba*?a*(?!a)a*c/'];
+        yield 'a lookbehind for another letter' => ['pattern' => '/^ba*?a*(?<=b)a*c/'];
+        yield 'a lookahead for another letter, in the loop' => ['pattern' => '/^ba*?a*(?:(?=b)a)*c/'];
+        yield 'an atomic group that reads nothing' => ['pattern' => '/^ba*?a*(?>(?:a|b)*?)c/'];
+    }
+
+    /**
      * A verdict whose degree is the whole of the cost is no lower bound:
      * nor is a linear one, nor one the heuristics decide.
      */

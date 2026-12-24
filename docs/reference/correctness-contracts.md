@@ -54,8 +54,11 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   costs up to n^(k+1) steps over an unanchored search. When one attempt is proven linear, the search cost is looked for
   apart (below). Lookaround constraints are not evaluated (a lookaround may fail); a witness through one is
   checked on the running PCRE2 instead, on a few pumps: its attempt fails, and the lookarounds on its way to the loop
-  hold. An exponential pump whose paths run through a lookaround is proven only where the engine's search on its
-  witness exhausts a match limit of 10,000 within 32 pumps, and one eight times as high four pumps later. A witness may need a subject past PCRE2's cap on its search for a required code unit (5,000 code units
+  hold. An exponential pump whose paths run through a lookaround, or through an
+  atomic body kept as written, is proven only where the engine's search on its
+  witness takes twice the steps a polynomial of the highest degree the pattern could have would take. A loop past a
+  lookaround, or past an atomic body kept as written, adds nothing to a proven degree, which is then a lower bound
+  (`or more`). A witness may need a subject past PCRE2's cap on its search for a required code unit (5,000 code units
   anchored, 5,000,000 unanchored) before its cost shows, and then says the least n;
   `{m,n}` above 16, and a bounded repeat whose copies can read the same input in two ways, are analysed as `{m,}`; an
   atomic body that is more than one run over one set, or than an alternation of one-character branches, is kept as written. Each abstraction is listed in

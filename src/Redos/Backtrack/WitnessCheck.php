@@ -79,6 +79,14 @@ final class WitnessCheck
     private const LATER_GROWTH = 8;
 
     /**
+     * The steps the first count outgrows() starts from takes at least, and
+     * the match limit it goes up to.
+     */
+    private const COUNTED_STEPS = 1_000;
+
+    private const MAX_OUTGROWN_LIMIT = 1_000_000;
+
+    /**
      * The pumps a polynomial witness is counted on first, the steps they may
      * take at most, fewer pumps being counted past them, and how many times
      * as many steps twice the pumps must take: a cost that grows as the
@@ -207,6 +215,45 @@ final class WitnessCheck
         });
 
         return $paid;
+    }
+
+    /**
+     * Whether the steps of the search grow with the pumps more than those of
+     * a polynomial of the degree could: on q pumps such a polynomial takes at
+     * most (q / p)^degree times the steps it takes on p, and twice that is
+     * asked. pays() leaves a high degree out: the sixth power of four pumps
+     * more is more than eight times the steps too.
+     */
+    public function outgrows(int $degree, string $prefix, string $pump, string $suffix, bool $withoutMatches): bool
+    {
+        $interpreted = $this->interpreted;
+        if (null === $interpreted) {
+            return false;
+        }
+
+        $outgrown = false;
+        CharacterTables::under($this->locale ?? CharacterTables::current(), function () use ($interpreted, $degree, $prefix, $pump, $suffix, $withoutMatches, &$outgrown): void {
+            $from = 0;
+            do {
+                $steps = $this->steps($interpreted, $prefix.str_repeat($pump, ++$from).$suffix, $withoutMatches);
+            } while (null !== $steps && $steps < self::COUNTED_STEPS && $from < self::MAX_PUMPS);
+
+            // A search that ends at once shows no cost, however long it is.
+            if (null === $steps || $steps < self::COUNTED_STEPS) {
+                return;
+            }
+
+            for ($pumps = $from + self::LATER_PUMPS; !$outgrown && $pumps <= 2 * self::MAX_PUMPS; $pumps += self::LATER_PUMPS) {
+                $limit = 2 * $steps * ($pumps / $from) ** $degree;
+                if ($limit > self::MAX_OUTGROWN_LIMIT) {
+                    return;
+                }
+
+                $outgrown = $this->givesUp($interpreted, $prefix.str_repeat($pump, $pumps).$suffix, (int) $limit, $withoutMatches);
+            }
+        });
+
+        return $outgrown;
     }
 
     /**

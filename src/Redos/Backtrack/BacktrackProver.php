@@ -202,8 +202,10 @@ final class BacktrackProver
 
             $pnfa = $searches[0];
             $jumps = $pnfa->holdsPossessive ? SearchCostProver::jumpsOf($regex, $searches, $target ?? PcreTarget::runtime()) : [];
-            $finder = new AmbiguityFinder(new ItemAutomaton($pnfa, $budget, self::startContexts($pnfa)), $budget, $jumps);
-            $verdict = $finder->find(self::requiredLiterals($regex->pattern, $pnfa->unicode, LastCodeUnit::of($regex, $target)));
+            $contexts = self::startContexts($pnfa);
+            $finder = new AmbiguityFinder(new ItemAutomaton($pnfa, $budget, $contexts), $budget, $jumps);
+            $literals = self::requiredLiterals($regex->pattern, $pnfa->unicode, LastCodeUnit::of($regex, $target));
+            $verdict = self::asked($pattern, self::lookaroundWords($finder->automaton, $searches, 0), $finder, $contexts, $budget, $literals, $target?->locale);
             if (null !== $verdict && null !== $verdict['unwitnessed']) {
                 $verdict = $finder->lowerBound();
             }
@@ -371,12 +373,9 @@ final class BacktrackProver
                 $literals = self::requiredLiterals($pnfa->body, $pnfa->unicode);
             }
 
-            // A pattern that looks at the character before its start has
-            // witnesses whose retry starts after one: it runs only where the
-            // attempts before fail, which the engine is asked.
-            $verdict = null === $pnfa->parent && null !== $pattern && [] !== $pnfa->marks
-                ? self::throughLookarounds($pattern, $words, $finder, $contexts, $budget, $literals, $target?->locale)
-                : $finder->find($literals, null === $pnfa->parent && null !== $pattern && $pnfa->looksBehindStart ? new WitnessCheck($pattern, new PcreEngine(), $target?->locale) : null);
+            $verdict = null === $pnfa->parent && null !== $pattern
+                ? self::asked($pattern, $words, $finder, $contexts, $budget, $literals, $target?->locale)
+                : $finder->find($literals);
             if (null === $pnfa->parent) {
                 $own = $finder;
                 $ownVerdict = $verdict;
@@ -573,23 +572,29 @@ final class BacktrackProver
      * attempt, each as the shortest word its body reads: the words of the
      * lookbehinds at the attempt's start, which it needs read before it;
      * those of its positive lookaheads, read after it; and those of its
-     * negative lookarounds, which make them fail.
+     * negative lookarounds, which make them fail. Then the most characters
+     * the pattern writes in lookarounds that hold a loop.
      *
      * @param list<Pnfa> $searches
      *
-     * @return array{list<list<int>>, list<list<int>>, list<list<int>>}
+     * @return array{list<list<int>>, list<list<int>>, list<list<int>>, int}
      */
     private static function lookaroundWords(ItemAutomaton $automaton, array $searches, int $index): array
     {
         $leads = [];
         $ahead = [];
         $refuting = [];
+        $looped = 0;
         $atStart = [];
         foreach ($automaton->initials as $start) {
             $atStart += array_fill_keys($start['marks'], true);
         }
 
         foreach ($searches as $search => $sub) {
+            if ($index !== $search && [] !== $sub->loops) {
+                $looped += \count(array_keys($sub->kinds, Pnfa::CHAR, true));
+            }
+
             if ($index !== $sub->parent) {
                 continue;
             }
@@ -608,7 +613,32 @@ final class BacktrackProver
             }
         }
 
-        return [$leads, $ahead, $refuting];
+        return [$leads, $ahead, $refuting, $looped];
+    }
+
+    /**
+     * The verdict of the pattern's own search, its witnesses asked of the
+     * engine where the model cannot vouch for them: past a lookaround, past
+     * an atomic body kept with every way through it, and for a pattern that
+     * looks at the character before its start, whose witnesses are for a
+     * retry that starts after one, and runs only where the attempts before
+     * it fail.
+     *
+     * @param array{list<list<int>>, list<list<int>>, list<list<int>>, int} $words    as for throughLookarounds()
+     * @param list<int>                                                     $contexts
+     * @param list<list<int>>                                               $literals
+     *
+     * @throws ModelLimitException
+     *
+     * @return Verdict|null
+     */
+    private static function asked(string $pattern, array $words, AmbiguityFinder $finder, array $contexts, Budget $budget, array $literals, ?string $locale): ?array
+    {
+        $pnfa = $finder->automaton->pnfa;
+
+        return [] !== $pnfa->marks
+            ? self::throughLookarounds($pattern, $words, $finder, $contexts, $budget, $literals, $locale)
+            : $finder->find($literals, $pnfa->looksBehindStart || [] !== $pnfa->keptWhole ? new WitnessCheck($pattern, new PcreEngine(), $locale) : null);
     }
 
     /**
@@ -621,10 +651,10 @@ final class BacktrackProver
      * That search only ever proves a class; a verdict it finds linear stays
      * unwitnessed.
      *
-     * @param array{list<list<int>>, list<list<int>>, list<list<int>>} $words    what the lookarounds of the search ask of the subject (lookaroundWords())
-     * @param list<int>                                                $contexts
-     * @param list<list<int>>                                          $literals
-     * @param string|null                                              $locale   the locale of the target, whose tables the engine is asked under
+     * @param array{list<list<int>>, list<list<int>>, list<list<int>>, int} $words    what the lookarounds of the search ask of the subject (lookaroundWords())
+     * @param list<int>                                                     $contexts
+     * @param list<list<int>>                                               $literals
+     * @param string|null                                                   $locale   the locale of the target, whose tables the engine is asked under
      *
      * @throws ModelLimitException
      *
@@ -635,8 +665,8 @@ final class BacktrackProver
         $automaton = $finder->automaton;
         $pnfa = $automaton->pnfa;
         $check = new WitnessCheck($pattern, new PcreEngine(), $locale);
-        [$leads, $ahead, $refuting] = $words;
-        $verdict = $finder->find($literals, $check, $leads, $ahead, $refuting);
+        [$leads, $ahead, $refuting, $looped] = $words;
+        $verdict = $finder->find($literals, $check, $leads, $ahead, $refuting, $looped);
         $item = null === $verdict || null === $verdict['unwitnessed'] ? null : $finder->unwitnessedItem($verdict['unwitnessed']);
         if (null === $verdict || null === $item) {
             return $verdict;
@@ -655,7 +685,7 @@ final class BacktrackProver
             return $verdict;
         }
 
-        $again = (new AmbiguityFinder(new ItemAutomaton($pnfa, $budget, $contexts, $held), $budget, $finder->jumps))->find($literals, $check, $leads, $ahead, $refuting);
+        $again = (new AmbiguityFinder(new ItemAutomaton($pnfa, $budget, $contexts, $held), $budget, $finder->jumps))->find($literals, $check, $leads, $ahead, $refuting, $looped);
         if (null === $again || null !== $again['unwitnessed'] || self::outranks($verdict['complexity'], $verdict['degree'], $again['complexity'], $again['degree'])) {
             return $verdict;
         }

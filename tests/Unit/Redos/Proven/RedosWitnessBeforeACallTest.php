@@ -125,6 +125,26 @@ final class RedosWitnessBeforeACallTest extends TestCase
         yield 'loops no subject makes slow' => ['pattern' => '/^(\d+)a+b+\1$/'];
     }
 
+    /**
+     * The model takes no success past a lookaround for sure: the engine is
+     * asked whether the attempt fails on the witness. Here it matches at a
+     * "b" of the last pump, after the square of the subject, though two ways
+     * lead round the loop on each pump.
+     */
+    #[Test]
+    public function test_a_success_past_a_lookaround_is_asked_of_the_engine(): void
+    {
+        $pattern = '/((?2)a*b(c|b(?!b))([bc]*?))*(){0,2}(c|.+bb)*+b/';
+        $subject = static fn (int $pumps): string => 'b'.str_repeat('abccb'.str_repeat('c', 32), $pumps);
+        $counted = PcreAttemptSteps::counted($pattern);
+        $short = PcreAttemptSteps::steps($counted, $subject(6));
+        $long = PcreAttemptSteps::steps($counted, $subject(12));
+        $this->assertSame(1, preg_match($pattern, $subject(12)), 'Oracle: the attempt matches.');
+        $this->assertLessThan(5, $long / $short, \sprintf('Oracle: %d -> %d steps.', $short, $long));
+
+        $this->assertNotSame(RedosComplexity::Exponential, (new RedosAnalyzer())->analyze($pattern)->complexity, $pattern);
+    }
+
     #[Test]
     public function test_a_call_that_reads_the_run_first_ends_the_attempt(): void
     {
