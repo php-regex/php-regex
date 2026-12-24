@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\PatternUse;
+use PHPRegex\Linter\Rule\AlwaysTrueTestRule;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Parser\PcreTarget;
@@ -53,6 +55,7 @@ final class FindingsNameTheirPlaceTest extends TestCase
         'regex.lint.flag.useless.m' => ['a modifier of the pattern', '/a(?:b)/m'],
         'regex.lint.flag.useless.s' => ['a modifier of the pattern', '/a(?:b)/s'],
         'regex.lint.flag.useless.x' => ['a modifier of the pattern', '/a(?:b)/x'],
+        AlwaysTrueTestRule::ID => ['the whole pattern', '/[0-9]*|a?/'],
     ];
 
     /**
@@ -1178,8 +1181,11 @@ final class FindingsNameTheirPlaceTest extends TestCase
     public function test_a_rule_without_a_place_reports_once_per_pattern(): void
     {
         foreach (self::ONCE_PER_PATTERN as $id => [$why, $pattern]) {
-            $this->assertSame(0, preg_match($pattern, ''), 'Oracle: PCRE2 compiles '.$pattern.'.');
-            $this->assertCount(1, self::violations($pattern, $id), $id.', '.$why.', reports '.$pattern.' once.');
+            // A test that is always true matches the empty subject too, and
+            // is reported for a call that reads the answer alone.
+            $isTest = AlwaysTrueTestRule::ID === $id;
+            $this->assertSame($isTest ? 1 : 0, preg_match($pattern, ''), 'Oracle: PCRE2 compiles '.$pattern.'.');
+            $this->assertCount(1, self::violations($pattern, $id, use: $isTest ? PatternUse::Test : PatternUse::Unknown), $id.', '.$why.', reports '.$pattern.' once.');
         }
     }
 
@@ -1441,14 +1447,15 @@ final class FindingsNameTheirPlaceTest extends TestCase
      *
      * @param array<string, bool> $rules
      * @param string|null         $pcre  the PCRE2 the pattern is judged for; the running one when null
+     * @param PatternUse          $use   what the call does with the pattern
      *
      * @return list<RuleViolation>
      */
-    private static function violations(string $pattern, string $ruleId, array $rules = [], ?string $pcre = null): array
+    private static function violations(string $pattern, string $ruleId, array $rules = [], ?string $pcre = null, PatternUse $use = PatternUse::Unknown): array
     {
         $target = null === $pcre ? null : new PcreTarget(\PHP_VERSION_ID, $pcre);
         $violations = array_values(array_filter(
-            (new PatternLinter($target, $rules))->analyze(Regex::create(null === $pcre ? ['cache' => null] : ['cache' => null, 'pcre_version' => $pcre])->parse($pattern)),
+            (new PatternLinter($target, $rules))->analyze(Regex::create(null === $pcre ? ['cache' => null] : ['cache' => null, 'pcre_version' => $pcre])->parse($pattern), $use),
             static fn (RuleViolation $violation): bool => $ruleId === $violation->id,
         ));
         usort($violations, static fn (RuleViolation $one, RuleViolation $other): int => ($one->offset ?? -1) <=> ($other->offset ?? -1));

@@ -920,6 +920,14 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
             $patternFunction = $patternFunction->givenAnOffset();
         }
 
+        // preg_match() read as a yes or a no, its groups left out.
+        if (null !== $patternFunction->offsetArgument && isset($closers[$startIndex - 1]) && false === CallArguments::given($tokens, $startIndex, $totalTokens, PregFunctions::MATCHES, $closers)) {
+            $name = PhpTokens::previousSignificant($tokens, $startIndex - 2);
+            if (null !== $name && TokenConditions::readsAnswer($tokens, $closers, $name, $closers[$startIndex - 1])) {
+                $patternFunction = $patternFunction->answeringATest();
+            }
+        }
+
         // filter_var() compiles the option only under FILTER_VALIDATE_REGEXP.
         if (null !== $patternFunction->filterArgument) {
             [$index, $parameter, $constant] = $patternFunction->filterArgument;

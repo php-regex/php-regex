@@ -1,0 +1,169 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Lint\Extraction;
+
+use PhpParser\ParserFactory;
+use PHPRegex\Linter\Extraction\ExtractorInterface;
+use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
+use PHPRegex\Linter\Extraction\PhpParserExtractionStrategy;
+use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
+use PHPRegex\Linter\PatternUse;
+use PHPRegex\Tests\Support\TemporaryProject;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * A preg_match() whose result alone is read, as a yes or a no: the call
+ * stands where PHP reads a boolean, or is compared with the 0 or the 1 it
+ * returns, and takes neither the groups nor an offset.
+ */
+final class YesOrNoCallTest extends TestCase
+{
+    use TemporaryProject;
+
+    /**
+     * @return iterable<string, array{code: string}>
+     */
+    public static function provideTests(): iterable
+    {
+        yield 'if' => ['code' => 'if (preg_match(\'/a*/\', $s)) {}'];
+        yield 'if, qualified and spaced' => ['code' => 'if ( /* a */ \preg_match(\'/a*/\', $s) ) {}'];
+        yield 'if, in more parentheses' => ['code' => 'if ((( preg_match(\'/a*/\', $s) ))) {}'];
+        yield 'if, a trailing comma' => ['code' => 'if (preg_match(\'/a*/\', $s,)) {}'];
+        yield 'if, named arguments' => ['code' => 'if (preg_match(subject: $s, pattern: \'/a*/\')) {}'];
+        yield 'elseif' => ['code' => 'if ($s) {} elseif (preg_match(\'/a*/\', $s)) {}'];
+        yield 'else if' => ['code' => 'if ($s) {} else if (preg_match(\'/a*/\', $s)) {}'];
+        yield 'the alternative syntax' => ['code' => 'if (preg_match(\'/a*/\', $s)): endif;'];
+        yield 'while' => ['code' => 'while (preg_match(\'/a*/\', $s)) {}'];
+        yield 'do while' => ['code' => 'do {} while (preg_match(\'/a*/\', $s));'];
+        yield 'a ternary' => ['code' => '$x = preg_match(\'/a*/\', $s) ? 1 : 2;'];
+        yield 'a ternary in an argument' => ['code' => 'f(1, preg_match(\'/a*/\', $s) ? 1 : 2);'];
+        yield 'a ternary returned' => ['code' => 'function g($s) { return preg_match(\'/a*/\', $s) ? 1 : 2; }'];
+        yield 'a ternary in parentheses' => ['code' => '$x = (preg_match(\'/a*/\', $s)) ? 1 : 2;'];
+        yield 'not' => ['code' => '$x = !preg_match(\'/a*/\', $s);'];
+        yield 'not, in parentheses' => ['code' => 'f(!(preg_match(\'/a*/\', $s)));'];
+        yield 'a cast to bool' => ['code' => '$x = (bool) preg_match(\'/a*/\', $s);'];
+        yield 'a cast to boolean' => ['code' => '$x = (boolean) preg_match(\'/a*/\', $s);'];
+        yield 'the left of &&' => ['code' => '$x = preg_match(\'/a*/\', $s) && $y;'];
+        yield 'the right of &&' => ['code' => 'if ($y && preg_match(\'/a*/\', $s)) {}'];
+        yield 'the right of &&, as a statement' => ['code' => '$y && preg_match(\'/a*/\', $s);'];
+        yield 'the middle of ||' => ['code' => 'if ($y || preg_match(\'/a*/\', $s) || $z) {}'];
+        yield 'between && and ||' => ['code' => 'return $y || preg_match(\'/a*/\', $s) && $z;'];
+        yield 'an item of an array' => ['code' => '$x = [\'k\' => preg_match(\'/a*/\', $s) && $y];'];
+        yield 'an arrow function' => ['code' => '$f = fn ($s) => preg_match(\'/a*/\', $s) && $y;'];
+        yield 'and' => ['code' => 'if ($y and preg_match(\'/a*/\', $s)) {}'];
+        yield 'or, as a statement' => ['code' => '$x = 1; preg_match(\'/a*/\', $s) or exit();'];
+        yield 'xor' => ['code' => 'if ($y xor preg_match(\'/a*/\', $s)) {}'];
+        yield 'returns 1' => ['code' => 'function g($s) { return 1 === preg_match(\'/a*/\', $s); }'];
+        yield 'compared with 1' => ['code' => '$x = preg_match(\'/a*/\', $s) === 1;'];
+        yield 'compared with 1, loosely' => ['code' => 'if (preg_match(\'/a*/\', $s) == 1) {}'];
+        yield 'not 1' => ['code' => 'if (1 !== preg_match(\'/a*/\', $s)) {}'];
+        yield 'compared with 0' => ['code' => 'if (0 === preg_match(\'/a*/\', $s) && $y) {}'];
+        yield 'not 0' => ['code' => 'if ($y || preg_match(\'/a*/\', $s) != 0) {}'];
+        yield 'more than 0' => ['code' => 'if (preg_match(\'/a*/\', $s) > 0) {}'];
+        yield 'less than 1' => ['code' => 'if (preg_match(\'/a*/\', $s) < 1) {}'];
+        yield 'a pattern in a constant' => ['code' => 'const P = \'/a*/\'; if (preg_match(P, $s)) {}'];
+        yield 'a pattern in a variable' => ['code' => '$p = \'/a*/\'; if (preg_match($p, $s)) {}'];
+        yield 'a pattern another call reads its groups from' => ['code' => 'const P = \'/a*/\'; preg_match(P, $s, $m); if (preg_match(P, $s)) {}'];
+        yield 'a variable another call replaces with' => ['code' => 'function g($s) { $p = \'/a*/\'; preg_replace($p, \'\', $s); if (preg_match($p, $s)) {} }'];
+        yield 'a variable another call splits with' => ['code' => 'function g($s) { $p = \'/a*/\'; preg_split($p, $s); if (preg_match($p, $s)) {} }'];
+        yield 'a match arm' => ['code' => '$x = match (true) { !preg_match(\'/a*/\', $s) => 1, default => 2 };'];
+    }
+
+    /**
+     * @return iterable<string, array{code: string}>
+     */
+    public static function provideOtherCalls(): iterable
+    {
+        yield 'the groups are read' => ['code' => 'if (preg_match(\'/a*/\', $s, $m)) {}'];
+        yield 'the groups are read by name' => ['code' => 'if (preg_match(\'/a*/\', $s, matches: $m)) {}'];
+        yield 'an offset is given' => ['code' => 'if (preg_match(\'/a*/\', $s, offset: 2)) {}'];
+        yield 'a spread may hold the groups' => ['code' => 'if (preg_match(\'/a*/\', $s, ...$more)) {}'];
+        yield 'a statement' => ['code' => 'preg_match(\'/a*/\', $s);'];
+        yield 'assigned' => ['code' => '$x = preg_match(\'/a*/\', $s);'];
+        yield 'assigned in a condition' => ['code' => 'if ($x = preg_match(\'/a*/\', $s)) {}'];
+        yield 'returned' => ['code' => 'function g($s) { return preg_match(\'/a*/\', $s); }'];
+        yield 'an argument' => ['code' => 'f(preg_match(\'/a*/\', $s));'];
+        yield 'an argument in parentheses' => ['code' => 'f((preg_match(\'/a*/\', $s)));'];
+        yield 'an error looked for' => ['code' => 'if (false === preg_match(\'/a*/\', $s)) {} if (preg_match(\'/a*/\', $s) !== false) {}'];
+        yield 'an error silenced' => ['code' => 'if (@preg_match(\'/a*/\', $s)) {}'];
+        yield 'empty' => ['code' => 'if (empty(preg_match(\'/a*/\', $s))) {}'];
+        yield 'a short ternary' => ['code' => '$x = preg_match(\'/a*/\', $s) ?: 2;'];
+        yield 'a branch of a ternary' => ['code' => '$x = $y ? preg_match(\'/a*/\', $s) : 2; $x = $y ? 2 : preg_match(\'/a*/\', $s);'];
+        yield 'a sum compared' => ['code' => 'if (1 + preg_match(\'/a*/\', $s) === 1) {} if (preg_match(\'/a*/\', $s) + 1 > 1) {}'];
+        yield 'compared with a sum' => ['code' => 'if (preg_match(\'/a*/\', $s) === 1 + $y) {}'];
+        yield 'compared with 2' => ['code' => 'if (preg_match(\'/a*/\', $s) === 2) {}'];
+        yield 'a sum tested' => ['code' => 'if ($y + preg_match(\'/a*/\', $s)) {} $x = 1 + preg_match(\'/a*/\', $s) && $y;'];
+        yield 'a text tested' => ['code' => '$x = $y && preg_match(\'/a*/\', $s) . \'b\';'];
+        yield 'the default of a value, tested' => ['code' => '$x = $y ?? preg_match(\'/a*/\', $s) ? 1 : 2;'];
+        yield 'assigned before and' => ['code' => '$x = preg_match(\'/a*/\', $s) and $y;'];
+        yield 'a switch' => ['code' => 'switch (preg_match(\'/a*/\', $s)) {}'];
+        yield 'the condition of a for' => ['code' => 'for (; preg_match(\'/a*/\', $s);) {}'];
+        yield 'a branch of a match' => ['code' => '$x = match (true) { $y => preg_match(\'/a*/\', $s) };'];
+        yield 'one of several patterns' => ['code' => '$p = $y ? \'/a*/\' : \'/b/\'; if (preg_match($p, $s)) {}'];
+        yield 'one of several patterns, written in the call' => ['code' => 'if (preg_match($y ? \'/a*/\' : \'/b/\', $s)) {}'];
+        yield 'every item of a list' => ['code' => 'foreach ([\'/a*/\', \'/b/\'] as $p) { if (preg_match($p, $s)) {} }'];
+        yield 'preg_match_all' => ['code' => 'if (preg_match_all(\'/a*/\', $s)) {}'];
+        yield 'preg_grep' => ['code' => 'if (preg_grep(\'/a*/\', $s)) {}'];
+        yield 'a function of the same name' => ['code' => 'if ($s->preg_match(\'/a*/\', $s)) {}'];
+    }
+
+    #[Test]
+    #[DataProvider('provideTests')]
+    public function test_a_call_read_as_a_yes_or_a_no_is_a_test(string $code): void
+    {
+        $this->assertSame([['/a*/', PatternUse::Test]], $this->usesOf('/a*/', $code));
+    }
+
+    #[Test]
+    #[DataProvider('provideOtherCalls')]
+    public function test_a_call_read_otherwise_is_no_test(string $code): void
+    {
+        $uses = $this->usesOf('/a*/', $code);
+        $this->assertNotContains(['/a*/', PatternUse::Test], $uses);
+    }
+
+    /**
+     * What each strategy says of the pattern, both saying the same.
+     *
+     * @return list<array{string, PatternUse}>
+     */
+    private function usesOf(string $pattern, string $code): array
+    {
+        $file = $this->makeProject(['subject.php' => '<?php '.$code]).'/subject.php';
+        $fromTokens = $this->usesWith(new TokenBasedExtractionStrategy([], PatternFunctionRegistry::native()), $file, $pattern);
+        if (class_exists(ParserFactory::class)) {
+            $this->assertSame($fromTokens, $this->usesWith(new PhpParserExtractionStrategy([], PatternFunctionRegistry::native()), $file, $pattern));
+        }
+
+        return $fromTokens;
+    }
+
+    /**
+     * @return list<array{string, PatternUse}>
+     */
+    private function usesWith(ExtractorInterface $strategy, string $file, string $pattern): array
+    {
+        $uses = [];
+        foreach ($strategy->extract([$file]) as $occurrence) {
+            $this->assertNull($occurrence->parserFallback, 'The parser refused the file: '.($occurrence->parserFallback ?? ''));
+            if ($pattern === $occurrence->pattern) {
+                $uses[] = [$occurrence->pattern, $occurrence->use];
+            }
+        }
+
+        return $uses;
+    }
+}

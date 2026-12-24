@@ -112,6 +112,29 @@ final class LintCallFindingsTest extends TestCase
     }
 
     /**
+     * The same pattern is a mistake where the answer alone is read, and
+     * has a use where the match is.
+     */
+    #[Test]
+    public function test_a_test_every_subject_passes_is_reported_where_the_answer_alone_is_read(): void
+    {
+        $this->assertSame([1, 1], [preg_match('/[0-9]*/', 'abc'), preg_match('/[0-9]*/', '')]);
+
+        $this->enterProject([
+            'src/a.php' => "<?php\nfunction f(\$s) {\n    if (preg_match('/[0-9]*/', \$s)) {\n        return 'a number';\n    }\n}\n",
+            'src/b.php' => "<?php\nfunction g(\$s) {\n    if (preg_match('/[0-9]*/', \$s, \$m)) {\n        return \$m[0];\n    }\n}\n",
+        ]);
+
+        [$exitCode, $stdout] = $this->runRegex(['lint', 'src', '--jobs=1', '--format=json']);
+        $this->assertSame(['regex.lint.test.alwaysTrue'], self::issueIds($stdout));
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString('a.php', $stdout);
+
+        [, $stdout] = $this->runRegex(['lint', 'src', '--jobs=1', '--format=json', '--disable-rule=test.alwaysTrue']);
+        $this->assertSame([], self::issueIds($stdout));
+    }
+
+    /**
      * @param array{line: int, column: int, issueId: string, message: string, hint: string, pattern: string|null, expression: string|null} $expected
      */
     #[Test]

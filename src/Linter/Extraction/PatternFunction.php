@@ -281,6 +281,16 @@ final class PatternFunction
     }
 
     /**
+     * The same function, its answer read as a yes or a no and its groups
+     * left out: a test, for preg_match() searching from the start of the
+     * subject.
+     */
+    public function answeringATest(): self
+    {
+        return null !== $this->offsetArgument && null === $this->everyMatch ? $this->with(use: PatternUse::Test) : $this;
+    }
+
+    /**
      * The same function, appending a suffix to every pattern it reads.
      */
     public function withPatternSuffix(string $suffix): self

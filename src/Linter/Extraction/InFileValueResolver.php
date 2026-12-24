@@ -1029,9 +1029,11 @@ final class InFileValueResolver
      *
      * A call that looks for every match runs in its loop the patterns it
      * reads where it stands, "loops" says which: through a variable, only
-     * the literals of the assignment it reads (see literalsOf()).
+     * the literals of the assignment it reads (see literalsOf()). "use"
+     * says what it does with the pattern: a call that chooses between
+     * several tests with none of them alone.
      *
-     * @return list<array{pattern: string, offset: int, line: int, location: string|null, file: string|null, column: int|null, guard: TargetConstraint|null, variant: string|null, loops: bool}> each with the file, the column and the guard of its literal when it is another file's, and what it says of a constant of PHP whose value depends on the system
+     * @return list<array{pattern: string, offset: int, line: int, location: string|null, file: string|null, column: int|null, guard: TargetConstraint|null, variant: string|null, loops: bool, use: PatternUse}> each with the file, the column and the guard of its literal when it is another file's, and what it says of a constant of PHP whose value depends on the system
      */
     public function patterns(ValueExpr $expr, PatternFunction $function): array
     {
@@ -1042,11 +1044,11 @@ final class InFileValueResolver
 
         // A variable read again the same way gives the patterns its first
         // read reported: none is new, but the call runs those it reads in
-        // its own loop. One read by its place holds other values at
-        // another read.
+        // its own loop, and a call of another use adds its own. One read by
+        // its place holds other values at another read.
         $key = null;
         if (ValueExpr::VARIABLE === $expr->kind && !$this->readsByPlace($expr)) {
-            $key = ($expr->scope ?? -1).'|'.$expr->value.'|'.$function->patternSuffix.'|'.implode("\0", $function->optionPath).'|'.(int) $function->optionPathRequired.'|'.(int) \in_array($function->label, PregFunctions::PATTERN_LISTS, true);
+            $key = ($expr->scope ?? -1).'|'.$expr->value.'|'.$function->patternSuffix.'|'.implode("\0", $function->optionPath).'|'.(int) $function->optionPathRequired.'|'.(int) \in_array($function->label, PregFunctions::PATTERN_LISTS, true).'|'.$function->use->value;
             if (isset($this->variablesRead[$key])) {
                 foreach ($looped ?? [] as $place => $_) {
                     $this->loopsAgain($place, $function);
@@ -1066,6 +1068,7 @@ final class InFileValueResolver
                 }
             }
 
+            $use = PatternUse::Test === $function->use && \count($alternatives) > 1 ? PatternUse::Match : $function->use;
             foreach ($alternatives as [$literal, $location]) {
                 if ('' === $literal->value) {
                     continue;
@@ -1076,7 +1079,7 @@ final class InFileValueResolver
                 $place = ($literal->file ?? '')."\0".$literal->offset."\0".$pattern;
                 $loops = null === $looped || isset($looped[$place]);
                 if ($literal->offset < 0 && null === $literal->file) {
-                    $patterns[] = ['pattern' => $pattern, 'offset' => -1, 'line' => 0, 'location' => null, 'file' => null, 'column' => null, 'guard' => null, 'variant' => $variant, 'loops' => $loops];
+                    $patterns[] = ['pattern' => $pattern, 'offset' => -1, 'line' => 0, 'location' => null, 'file' => null, 'column' => null, 'guard' => null, 'variant' => $variant, 'loops' => $loops, 'use' => $use];
                     // The next argument naming the variable reports it too.
                     if (null !== $key) {
                         unset($this->variablesRead[$key]);
@@ -1095,13 +1098,13 @@ final class InFileValueResolver
                     }
 
                     $elsewhere = $this->usesElsewhere[$literal->file ?? ''][$literal->offset][$pattern] ?? null;
-                    $this->usesElsewhere[$literal->file ?? ''][$literal->offset][$pattern] = $elsewhere?->with($function->use) ?? $function->use;
+                    $this->usesElsewhere[$literal->file ?? ''][$literal->offset][$pattern] = $elsewhere?->with($use) ?? $use;
 
                     continue;
                 }
 
                 $this->reported[$literal->file ?? ''][$literal->offset][$pattern] = $literal;
-                $patterns[] = ['pattern' => $pattern, 'offset' => $literal->offset, 'line' => $literal->line, 'location' => $location, 'file' => $literal->file, 'column' => $literal->column, 'guard' => $literal->guard, 'variant' => $variant, 'loops' => $loops];
+                $patterns[] = ['pattern' => $pattern, 'offset' => $literal->offset, 'line' => $literal->line, 'location' => $location, 'file' => $literal->file, 'column' => $literal->column, 'guard' => $literal->guard, 'variant' => $variant, 'loops' => $loops, 'use' => $use];
             }
         }
 
@@ -1567,9 +1570,9 @@ final class InFileValueResolver
      * each place keeping its rank among the others: the patterns an
      * argument composes are listed the same way on every run.
      *
-     * @param list<array{pattern: string, offset: int, line: int, location: string|null, file: string|null, column: int|null, guard: TargetConstraint|null, variant: string|null, loops: bool}> $patterns
+     * @param list<array{pattern: string, offset: int, line: int, location: string|null, file: string|null, column: int|null, guard: TargetConstraint|null, variant: string|null, loops: bool, use: PatternUse}> $patterns
      *
-     * @return list<array{pattern: string, offset: int, line: int, location: string|null, file: string|null, column: int|null, guard: TargetConstraint|null, variant: string|null, loops: bool}>
+     * @return list<array{pattern: string, offset: int, line: int, location: string|null, file: string|null, column: int|null, guard: TargetConstraint|null, variant: string|null, loops: bool, use: PatternUse}>
      */
     private static function inByteOrder(array $patterns): array
     {

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\PatternUse;
 use PHPRegex\Linter\Rule\LintRuleRegistry;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Toolkit\Regex;
@@ -86,6 +87,7 @@ final class LintRuleExamplesTest extends TestCase
         'regex.lint.quantifier.uselessLazy' => ['/a+?b/', '/a+?a/'],
         'regex.lint.quantifier.zero' => ['/a{0}/', '/a{1,}/'],
         'regex.lint.range.useless' => ['/[a-a]/', '/[a-f]/'],
+        'regex.lint.test.alwaysTrue' => ['/[0-9]*/', '/[0-9]+/'],
         'regex.lint.unicode.bracedHexWithoutU' => ['/\x{100}/', '/\x{100}/u'],
         'regex.lint.unicode.multibyteInClassWithoutU' => ['/[é]/', '/[é]/u'],
         'regex.lint.unicode.propertyWithoutU' => ['/\p{L}/', '/\p{L}/u'],
@@ -100,6 +102,13 @@ final class LintRuleExamplesTest extends TestCase
     private const TARGETS = [
         'regex.lint.compat.jitBackrefRange' => '10.49',
         'regex.lint.compat.jitCrash' => '10.49',
+    ];
+
+    /**
+     * What the call does with a rule's examples, where the rule asks.
+     */
+    private const USES = [
+        'regex.lint.test.alwaysTrue' => PatternUse::Test,
     ];
 
     /**
@@ -183,7 +192,7 @@ final class LintRuleExamplesTest extends TestCase
         $pcre = self::TARGETS[$ruleId] ?? null;
         $target = null === $pcre ? null : new PcreTarget(\PHP_VERSION_ID, $pcre);
         $visitor = new PatternLinter($target, self::ENABLE_ALL);
-        $issues = $visitor->analyze(Regex::create(null === $pcre ? [] : ['pcre_version' => $pcre])->parse($pattern));
+        $issues = $visitor->analyze(Regex::create(null === $pcre ? [] : ['pcre_version' => $pcre])->parse($pattern), self::USES[$ruleId] ?? PatternUse::Unknown);
 
         return array_values(array_map(static fn (object $issue): string => $issue->id, $issues));
     }

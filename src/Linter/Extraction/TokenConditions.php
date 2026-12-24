@@ -137,6 +137,82 @@ final class TokenConditions
     ) {}
 
     /**
+     * Whether the call the tokens in [$first, $last] write is read as a yes
+     * or a no: the condition of an if, a loop or a ternary, an operand of
+     * "!", "&&", "||", "and", "or" or "xor", a cast to bool, or one side of
+     * a comparison with the literal 0 or 1.
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     * @param array<int, int>                            $closers the closing index of each bracket
+     */
+    public static function readsAnswer(array $tokens, array $closers, int $first, int $last): bool
+    {
+        $total = \count($tokens);
+        $id = static fn (?int $index): int|string => null === $index ? '' : (\is_array($tokens[$index]) ? $tokens[$index][0] : $tokens[$index]);
+
+        // The parentheses around the whole of it change nothing.
+        while (true) {
+            $before = PhpTokens::previousSignificant($tokens, $first - 1);
+            $after = PhpTokens::nextSignificant($tokens, $last + 1, $total);
+            if (null === $before || null === $after || '(' !== $tokens[$before] || ($closers[$before] ?? null) !== $after) {
+                break;
+            }
+
+            if (\in_array($id(PhpTokens::previousSignificant($tokens, $before - 1)), [\T_IF, \T_ELSEIF, \T_WHILE], true)) {
+                return true;
+            }
+
+            [$first, $last] = [$before, $after];
+        }
+
+        if (null === $before || null === $after) {
+            return false;
+        }
+
+        $previous = $id($before);
+        $next = $id($after);
+        if ('!' === $previous || \T_BOOL_CAST === $previous) {
+            return true;
+        }
+
+        // What an operand may start after, the head of a statement and the
+        // block before it included, and what may end it.
+        $openings = ['(' => true, '[' => true, '{' => true, ')' => true, '}' => true];
+        $closings = [')' => true, ']' => true, '}' => true];
+        $booleans = [\T_BOOLEAN_AND => true, \T_BOOLEAN_OR => true];
+        $lowBooleans = [\T_LOGICAL_AND => true, \T_LOGICAL_OR => true, \T_LOGICAL_XOR => true];
+        $starts = self::ENDS_A_BOOLEAN_OPERAND + $booleans + $openings;
+        $ends = self::ENDS_A_RIGHT_BOOLEAN_OPERAND + $booleans + $closings;
+
+        $isAnswer = static fn (int $index): bool => \is_array($tokens[$index]) && \T_LNUMBER === $tokens[$index][0] && \in_array(PhpTokens::integerValue($tokens[$index][1]), [0, 1], true);
+        $comparisons = self::EQUALITIES + self::ORDERINGS;
+        if (isset($comparisons[$next])) {
+            $number = PhpTokens::nextSignificant($tokens, $after + 1, $total);
+
+            return null !== $number && $isAnswer($number) && isset(($starts + self::BITWISE)[$previous], ($ends + self::BITWISE)[$id(PhpTokens::nextSignificant($tokens, $number + 1, $total))]);
+        }
+
+        if (isset($comparisons[$previous])) {
+            $number = PhpTokens::previousSignificant($tokens, $before - 1);
+
+            return null !== $number && $isAnswer($number) && isset(($starts + self::BITWISE)[$id(PhpTokens::previousSignificant($tokens, $number - 1))], ($ends + self::BITWISE)[$next]);
+        }
+
+        if (isset($booleans[$previous]) || isset($booleans[$next])) {
+            return isset($starts[$previous], $ends[$next]);
+        }
+
+        // "?:" gives the answer itself back, and "??" binds tighter than
+        // the ternary.
+        if ('?' === $next) {
+            return \T_COALESCE !== $previous && isset($starts[$previous]) && ':' !== $id(PhpTokens::nextSignificant($tokens, $after + 1, $total));
+        }
+
+        return (isset($lowBooleans[$previous]) || isset($lowBooleans[$next]))
+            && isset((self::ENDS_A_LOW_OPERAND + $lowBooleans + $openings)[$previous], (self::ENDS_A_RIGHT_LOW_OPERAND + $lowBooleans + $closings)[$next]);
+    }
+
+    /**
      * The condition the tokens in [$first, $last] write.
      *
      * @param \Closure(string): non-empty-list<string> $functions the lowercase functions a call by the name may reach, in the order PHP tries them

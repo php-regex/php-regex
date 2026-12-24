@@ -1,0 +1,49 @@
+---
+description: "if (preg_match('/[0-9]*/', $s)) is always true: the pattern matches the empty string in every subject. The rule reports such a test, and how to fix it."
+head_title: "A preg_match() test that is always true"
+parent: /reference/rules/
+rule_category: "Calls"
+rule_order: 3
+rule_ids:
+  - regex.lint.test.alwaysTrue
+---
+# Test That Is Always True
+
+**Identifier:** `regex.lint.test.alwaysTrue`
+
+**When it triggers:** On a `preg_match()` read only as a yes or a no, when its pattern matches
+every subject.
+
+`*` and `?` accept nothing at all, so `[0-9]*` matches the empty string at the start of any text.
+The test never fails, and never tells anything.
+
+**Message:** `The pattern matches every subject, the empty one included: preg_match() returns 1 whatever it is given.`
+
+**Example:**
+```php
+if (preg_match('/[0-9]*/', $reference)) {       // true for "abc" and for ""
+    return 'a number';
+}
+```
+
+**Fix:** Ask for what must be there:
+
+```php
+echo preg_match('/[0-9]+/', 'abc'), PHP_EOL;     // 0: a digit somewhere
+echo preg_match('/^[0-9]+$/', 'a1'), PHP_EOL;    // 0: digits from start to end
+echo preg_match('/^[0-9]+$/', '12'), PHP_EOL;    // 1
+```
+
+The call is read as a yes or a no in the condition of an `if`, a `while` or a ternary, under `!`
+or `(bool)`, beside `&&`, `||`, `and`, `or` or `xor`, and in a comparison with `0` or `1`.
+
+Nothing is reported when:
+
+- the call takes `$matches` or an offset: the match itself has a use;
+- its result is assigned, returned, passed on, or compared with `false`;
+- the pattern has the modifier `u`: `preg_match('//u', $text)` checks that the text is UTF-8, and
+  returns `false` when it is not;
+- the pattern is one of several the code chooses from, as `$strict ? '/^\d+$/' : '/.*/'`.
+
+`regex lint` and the editor read how the call is used. The PHPStan, Psalm and Rector packages see
+the call alone and do not report this rule.

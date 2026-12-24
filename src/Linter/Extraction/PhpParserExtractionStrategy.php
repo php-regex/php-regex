@@ -299,11 +299,12 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
 
     /**
      * @param list<PatternOccurrence|PendingPattern<Node>|PendingReplacement<Expr>> $found
+     * @param bool                                                                  $answers whether the node around reads the call as a yes or a no
      */
-    private function extractFromNode(Node $node, string $file, string $content, array &$found): void
+    private function extractFromNode(Node $node, string $file, string $content, array &$found, bool $answers = false): void
     {
         if ($node instanceof FuncCall) {
-            array_push($found, ...$this->extractFromFuncCall($node, $file, $content));
+            array_push($found, ...$this->extractFromFuncCall($node, $file, $content, $answers));
         } else {
             $match = $this->patternCall($node);
             if (null !== $match) {
@@ -315,7 +316,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
         foreach ($node->getSubNodeNames() as $subNodeName) {
             $subNode = $node->{$subNodeName};
             if ($subNode instanceof Node) {
-                $this->extractFromNode($subNode, $file, $content, $found);
+                $this->extractFromNode($subNode, $file, $content, $found, $subNode instanceof FuncCall && PhpParserConditions::readsAnswer($node, $subNodeName));
             } elseif (\is_array($subNode)) {
                 foreach ($subNode as $item) {
                     if ($item instanceof Node) {
@@ -331,12 +332,12 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
      *
      * @return list<PatternOccurrence|PendingPattern<Node>|PendingReplacement<Expr>>
      */
-    private function extractFromFuncCall(FuncCall $funcCall, string $file, string $content): array
+    private function extractFromFuncCall(FuncCall $funcCall, string $file, string $content, bool $answers = false): array
     {
         $found = [];
         $match = $this->patternCall($funcCall);
         if (null !== $match) {
-            $this->extractFromArgs($match[1], $match[0], $file, $content, $found);
+            $this->extractFromArgs($match[1], $match[0], $file, $content, $found, $answers);
         }
 
         return $found;
@@ -430,8 +431,9 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
     /**
      * @param array<Arg>                                                            $args
      * @param list<PatternOccurrence|PendingPattern<Node>|PendingReplacement<Expr>> $found
+     * @param bool                                                                  $answers whether the call is read as a yes or a no
      */
-    private function extractFromArgs(array $args, PatternFunction $patternFunction, string $file, string $content, array &$found): void
+    private function extractFromArgs(array $args, PatternFunction $patternFunction, string $file, string $content, array &$found, bool $answers = false): void
     {
         $read = [];
         foreach ($patternFunction->eachArgument() as $function) {
@@ -513,6 +515,11 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
                 if (null === $offset || ($offset instanceof Expr && (null === $literal || $literal > 0))) {
                     $function = $function->givenAnOffset();
                 }
+            }
+
+            // preg_match() read as a yes or a no, its groups left out.
+            if ($answers && false === self::given($args, PregFunctions::MATCHES)) {
+                $function = $function->answeringATest();
             }
 
             // filter_var() compiles the option only under FILTER_VALIDATE_REGEXP.

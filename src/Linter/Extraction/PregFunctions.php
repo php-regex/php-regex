@@ -80,6 +80,11 @@ final class PregFunctions
     public const OFFSET_LOOP = 'preg_match_all offset';
 
     /**
+     * The position and the name of the groups preg_match() gives back.
+     */
+    public const MATCHES = [2, 'matches'];
+
+    /**
      * The modes of RegexIterator and RecursiveRegexIterator under which
      * accept() looks for every match, each with the function whose loop it
      * runs, without a limit (ext/spl/spl_iterators.c): ALL_MATCHES that of
