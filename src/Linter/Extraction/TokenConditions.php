@@ -125,6 +125,32 @@ final class TokenConditions
         \T_CLOSE_TAG => true, \T_INLINE_HTML => true,
     ];
 
+    private const COMPARISONS = self::EQUALITIES + self::ORDERINGS;
+
+    private const BOOLEANS = [\T_BOOLEAN_AND => true, \T_BOOLEAN_OR => true];
+
+    private const LOW_BOOLEANS = [\T_LOGICAL_AND => true, \T_LOGICAL_OR => true, \T_LOGICAL_XOR => true];
+
+    /**
+     * The brackets an operand may start after: the head of a statement and
+     * the block before it end with one of the closing ones.
+     */
+    private const BEFORE_AN_OPERAND = ['(' => true, '[' => true, '{' => true, ')' => true, '}' => true];
+
+    private const CLOSERS = [')' => true, ']' => true, '}' => true];
+
+    /**
+     * What an operand of "&&", "||" or a ternary may start after, and what
+     * may end it; then an operand of "and", "or" or "xor"; then the
+     * operands of a comparison.
+     */
+    private const STARTS_AN_ANSWER = self::ENDS_A_BOOLEAN_OPERAND + self::BOOLEANS + self::BEFORE_AN_OPERAND;
+    private const ENDS_AN_ANSWER = self::ENDS_A_RIGHT_BOOLEAN_OPERAND + self::BOOLEANS + self::CLOSERS;
+    private const STARTS_A_LOW_ANSWER = self::ENDS_A_LOW_OPERAND + self::LOW_BOOLEANS + self::BEFORE_AN_OPERAND;
+    private const ENDS_A_LOW_ANSWER = self::ENDS_A_RIGHT_LOW_OPERAND + self::LOW_BOOLEANS + self::CLOSERS;
+    private const STARTS_A_COMPARISON = self::STARTS_AN_ANSWER + self::BITWISE;
+    private const ENDS_A_COMPARISON = self::ENDS_AN_ANSWER + self::BITWISE;
+
     /**
      * @param array<int, array{int, string, int}|string> $tokens
      * @param array<int, int>                            $closers the closing index of each bracket
@@ -175,41 +201,33 @@ final class TokenConditions
             return true;
         }
 
-        // What an operand may start after, the head of a statement and the
-        // block before it included, and what may end it.
-        $openings = ['(' => true, '[' => true, '{' => true, ')' => true, '}' => true];
-        $closings = [')' => true, ']' => true, '}' => true];
-        $booleans = [\T_BOOLEAN_AND => true, \T_BOOLEAN_OR => true];
-        $lowBooleans = [\T_LOGICAL_AND => true, \T_LOGICAL_OR => true, \T_LOGICAL_XOR => true];
-        $starts = self::ENDS_A_BOOLEAN_OPERAND + $booleans + $openings;
-        $ends = self::ENDS_A_RIGHT_BOOLEAN_OPERAND + $booleans + $closings;
-
         $isAnswer = static fn (int $index): bool => \is_array($tokens[$index]) && \T_LNUMBER === $tokens[$index][0] && \in_array(PhpTokens::integerValue($tokens[$index][1]), [0, 1], true);
-        $comparisons = self::EQUALITIES + self::ORDERINGS;
-        if (isset($comparisons[$next])) {
+        if (isset(self::COMPARISONS[$next])) {
             $number = PhpTokens::nextSignificant($tokens, $after + 1, $total);
 
-            return null !== $number && $isAnswer($number) && isset(($starts + self::BITWISE)[$previous], ($ends + self::BITWISE)[$id(PhpTokens::nextSignificant($tokens, $number + 1, $total))]);
+            return null !== $number && $isAnswer($number)
+                && isset(self::STARTS_A_COMPARISON[$previous], self::ENDS_A_COMPARISON[$id(PhpTokens::nextSignificant($tokens, $number + 1, $total))]);
         }
 
-        if (isset($comparisons[$previous])) {
+        if (isset(self::COMPARISONS[$previous])) {
             $number = PhpTokens::previousSignificant($tokens, $before - 1);
 
-            return null !== $number && $isAnswer($number) && isset(($starts + self::BITWISE)[$id(PhpTokens::previousSignificant($tokens, $number - 1))], ($ends + self::BITWISE)[$next]);
+            return null !== $number && $isAnswer($number)
+                && isset(self::STARTS_A_COMPARISON[$id(PhpTokens::previousSignificant($tokens, $number - 1))], self::ENDS_A_COMPARISON[$next]);
         }
 
-        if (isset($booleans[$previous]) || isset($booleans[$next])) {
-            return isset($starts[$previous], $ends[$next]);
+        if (isset(self::BOOLEANS[$previous]) || isset(self::BOOLEANS[$next])) {
+            return isset(self::STARTS_AN_ANSWER[$previous], self::ENDS_AN_ANSWER[$next]);
         }
 
         // "?:" gives the answer itself back, and "??" binds tighter than
         // the ternary.
         if ('?' === $next) {
-            return \T_COALESCE !== $previous && isset($starts[$previous]) && ':' !== $id(PhpTokens::nextSignificant($tokens, $after + 1, $total));
+            return \T_COALESCE !== $previous && isset(self::STARTS_AN_ANSWER[$previous]) && ':' !== $id(PhpTokens::nextSignificant($tokens, $after + 1, $total));
         }
 
-        return (isset($lowBooleans[$previous]) || isset($lowBooleans[$next]))
-            && isset((self::ENDS_A_LOW_OPERAND + $lowBooleans + $openings)[$previous], (self::ENDS_A_RIGHT_LOW_OPERAND + $lowBooleans + $closings)[$next]);
+        return (isset(self::LOW_BOOLEANS[$previous]) || isset(self::LOW_BOOLEANS[$next]))
+            && isset(self::STARTS_A_LOW_ANSWER[$previous], self::ENDS_A_LOW_ANSWER[$next]);
     }
 
     /**
