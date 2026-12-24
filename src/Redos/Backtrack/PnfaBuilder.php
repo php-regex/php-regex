@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Redos\Backtrack;
 
+use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassSetProvider;
@@ -20,6 +21,7 @@ use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
+use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CharTypeNode;
@@ -61,6 +63,13 @@ use PHPRegex\Redos\Nullability;
  * constraint on the end of the subject, "^", "\A" and "\G" theirs on its
  * start; "\b", "\B" and "^" under /m are not kept. A bounded repeat is
  * unrolled up to the cutoff and read as unbounded past it.
+ *
+ * A group that reads a few texts only, and that what follows it in its
+ * sequence refers to, is read as the alternation of those texts, in the
+ * order PCRE tries them, each followed by its own copy of what follows, where
+ * the reference reads that text: "(['"])(.*?)\1" is "(?:"(.*?)"|'(.*?)')". A
+ * reference to a group that did not match fails. Any other reference is
+ * outside the model.
  *
  * Built with its lookarounds in place, the search reads a lookaround's body
  * where it stands, as a branch tried first that ends nowhere: what the body
@@ -239,9 +248,52 @@ final class PnfaBuilder
     private const NEWLINES = [0x0A, 0x0B, 0x0C, 0x0D, 0x85, 0x2028, 0x2029];
 
     /**
+     * The texts read at most of a group a reference reads again, and the
+     * copies at most of what follows such groups, one in another.
+     */
+    private const MAX_TEXTS = 8;
+
+    private const MAX_COPIES = 32;
+
+    /**
      * @var list<Pnfa>
      */
     private array $searches = [];
+
+    /**
+     * @var list<BackrefNode>
+     */
+    private array $references = [];
+
+    /**
+     * @var array<int, int|null> the number of the group each reference reads,
+     *                           null for more than one or none, by object id
+     */
+    private array $referenced = [];
+
+    /**
+     * @var list<array{int, int, int}> the number of a group a reference
+     *                                 reads, where the group starts and
+     *                                 where the reference does
+     */
+    private array $readAgain = [];
+
+    /**
+     * @var array<int, list<CharSet>|null> what each group read, by number,
+     *                                     where what follows it is built,
+     *                                     null for a group left out
+     */
+    private array $captured = [];
+
+    /**
+     * How many copies of what is being built the groups before it make.
+     */
+    private int $copies = 1;
+
+    /**
+     * Whether what is being built is repeated.
+     */
+    private bool $repeated = false;
 
     /**
      * @var list<string>
@@ -544,6 +596,7 @@ final class PnfaBuilder
         }
 
         $this->exposures($this->regex->pattern, false);
+        $this->resolveReferences();
 
         $main = new Pnfa($this->unicode, $this->budget, $this->regex->pattern);
         foreach ($this->possessedRepeats as $repeat) {
@@ -1347,6 +1400,7 @@ final class PnfaBuilder
             $node instanceof AnchorNode, $node instanceof AssertionNode => $this->anchor($node, $next, $flags, $pnfa),
             $this->refusesEmpty && 0 === $search && $node instanceof KeepNode => $pnfa->keep($next),
             $node instanceof KeepNode, $node instanceof CommentNode => $next,
+            $node instanceof BackrefNode => $this->reference($node, $next, $flags, $pnfa),
             // An option the pattern opens with, which reads nothing: no other
             // node ends inside their run.
             0 !== $this->startEnd && $node->getEndPosition() <= $this->startEnd => $next,
@@ -1358,14 +1412,310 @@ final class PnfaBuilder
     private function sequence(SequenceNode $node, int $next, int $flags, Pnfa $pnfa, int $search): int
     {
         $states = [];
-        foreach ($node->children as $index => $child) {
-            $states[$index] = $flags;
+        foreach ($node->children as $child) {
+            $states[] = $flags;
             $flags = $this->flagsAfter($child, $flags);
         }
 
-        [$children, $states] = $this->normalized($node->children, $states);
+        return $this->inOrder($node->children, $states, $next, $pnfa, $search);
+    }
+
+    /**
+     * The children one after the other: up to the first one that holds a
+     * group a later one refers to, where that child reads a few texts only,
+     * then each of those texts with its own copy of what follows it.
+     *
+     * @param list<NodeInterface> $children
+     * @param list<int>           $states   the options in force before each child
+     *
+     * @throws ModelLimitException
+     */
+    private function inOrder(array $children, array $states, int $next, Pnfa $pnfa, int $search): int
+    {
+        foreach ([] === $this->readAgain ? [] : $children as $index => $child) {
+            $numbers = $this->readAfter($child, \array_slice($children, $index + 1));
+            $texts = [] === $numbers ? null : $this->texts($child, $states[$index]);
+            if (null === $texts) {
+                continue;
+            }
+
+            [$captured, $copies] = [$this->captured, $this->copies];
+            $this->copies *= \count($texts);
+            if ($this->copies > self::MAX_COPIES) {
+                throw ModelLimitException::outOfModel('What follows groups that read many texts');
+            }
+
+            $entries = [];
+            foreach ($texts as [$text, $read]) {
+                foreach ($numbers as $number) {
+                    // PCRE keeps what an earlier round read.
+                    if (!isset($read[$number]) && $this->repeated) {
+                        throw ModelLimitException::outOfModel('A reference to a group a round leaves out');
+                    }
+
+                    $this->captured[$number] = $read[$number] ?? null;
+                }
+
+                $entry = $this->inOrder(\array_slice($children, $index + 1), \array_slice($states, $index + 1), $next, $pnfa, $search);
+                [$this->offset, $this->end] = [$child->getStartPosition(), $child->getEndPosition()];
+                foreach (array_reverse($text) as $set) {
+                    $entry = $this->char($pnfa, $set, $entry);
+                }
+
+                $entries[] = $entry;
+            }
+
+            [$this->captured, $this->copies] = [$captured, $copies];
+            $next = 1 === \count($entries) ? $entries[0] : $pnfa->epsilon($entries);
+            $children = \array_slice($children, 0, $index);
+            $states = \array_slice($states, 0, $index);
+
+            break;
+        }
+
+        [$children, $states] = $this->normalized($children, $states);
         for ($index = \count($children) - 1; $index >= 0; $index--) {
             $next = $this->node($children[$index], $next, $states[$index], $pnfa, $search);
+        }
+
+        return $next;
+    }
+
+    /**
+     * Finds the group each reference reads.
+     */
+    private function resolveReferences(): void
+    {
+        if ([] === $this->references) {
+            return;
+        }
+
+        $groups = GroupIndex::of($this->regex->pattern);
+        foreach ($this->references as $reference) {
+            $numbers = [];
+            foreach ($groups->groupsReferencedBy($reference) as $group) {
+                $number = $groups->numberOf($group);
+                if (null !== $number) {
+                    $numbers[$number] = true;
+                    $this->readAgain[] = [$number, $group->getStartPosition(), $reference->getStartPosition()];
+                }
+            }
+
+            $this->referenced[spl_object_id($reference)] = 1 === \count($numbers) ? array_key_first($numbers) : null;
+        }
+    }
+
+    /**
+     * The groups the child holds that the ones after it refer to.
+     *
+     * @param list<NodeInterface> $after
+     *
+     * @return list<int>
+     */
+    private function readAfter(NodeInterface $child, array $after): array
+    {
+        if ([] === $after) {
+            return [];
+        }
+
+        $numbers = [];
+        $from = $after[0]->getStartPosition();
+        $to = $after[\count($after) - 1]->getEndPosition();
+        foreach ($this->readAgain as [$number, $group, $reference]) {
+            if ($group >= $child->getStartPosition() && $group < $child->getEndPosition() && $reference >= $from && $reference < $to) {
+                $numbers[$number] = $number;
+            }
+        }
+
+        return array_values($numbers);
+    }
+
+    /**
+     * The texts the node reads, one for each way through it, in the order
+     * PCRE tries them, each as the characters it reads, with those each
+     * group read: a character read in either case is the set of its cases.
+     * Null where it reads more than a few, or anything but characters.
+     *
+     * @throws ModelLimitException
+     *
+     * @return list<array{list<CharSet>, array<int, list<CharSet>>}>|null
+     */
+    private function texts(NodeInterface $node, int $flags): ?array
+    {
+        if ($node instanceof SequenceNode) {
+            $texts = [[[], []]];
+            foreach ($node->children as $child) {
+                $texts = self::followedBy($texts, $this->texts($child, $flags));
+                if (null === $texts) {
+                    return null;
+                }
+
+                $flags = $this->flagsAfter($child, $flags);
+            }
+
+            return $texts;
+        }
+
+        if ($node instanceof AlternationNode) {
+            $texts = [];
+            foreach ($node->alternatives as $alternative) {
+                $read = $this->texts($alternative, $flags);
+                if (null === $read || \count($texts) + \count($read) > self::MAX_TEXTS) {
+                    return null;
+                }
+
+                $texts = [...$texts, ...$read];
+                $flags = $this->flagsAfter($alternative, $flags);
+            }
+
+            return $texts;
+        }
+
+        if ($node instanceof GroupNode) {
+            return $this->textsOfGroup($node, $flags);
+        }
+
+        if ($node instanceof QuantifierNode) {
+            return $this->textsOfRepeat($node, $flags);
+        }
+
+        if ($node instanceof CommentNode) {
+            return [[[], []]];
+        }
+
+        if ($node instanceof LiteralNode) {
+            $text = [];
+            foreach (Utf8::decode($node->value, $this->unicode) ?? throw ModelLimitException::outOfModel('A literal that is not UTF-8') as $codePoint) {
+                $text[] = $this->characterSet($codePoint, $flags);
+            }
+
+            return [[$text, []]];
+        }
+
+        $characters = self::isCharacter($node) && !$this->readsLineCharacter($node, $flags) ? $this->runSet($node, $flags) : null;
+        if (null === $characters) {
+            return null;
+        }
+
+        $texts = [];
+        foreach ($characters->ranges as [$from, $to]) {
+            for ($codePoint = $from; $codePoint <= $to; $codePoint++) {
+                if (\count($texts) >= self::MAX_TEXTS) {
+                    return null;
+                }
+
+                $set = $this->characterSet($codePoint, $flags);
+                $texts[$set->key()] = [[$set], []];
+            }
+        }
+
+        return array_values($texts);
+    }
+
+    /**
+     * @throws ModelLimitException
+     *
+     * @return list<array{list<CharSet>, array<int, list<CharSet>>}>|null
+     */
+    private function textsOfGroup(GroupNode $node, int $flags): ?array
+    {
+        if (!\in_array($node->type, [GroupType::Capturing, GroupType::Named, GroupType::NonCapturing, GroupType::BranchReset, GroupType::InlineFlags], true)) {
+            return null;
+        }
+
+        if ($this->compilesToNothing($node)) {
+            return [[[], []]];
+        }
+
+        $texts = $this->texts($node->child, $this->innerFlags($node, $flags));
+        if (null === $texts) {
+            return null;
+        }
+
+        foreach ($this->readAgain as [$number, $group]) {
+            if ($group === $node->getStartPosition()) {
+                $texts = array_map(static fn (array $text): array => [$text[0], [$number => $text[0]] + $text[1]], $texts);
+            }
+        }
+
+        return $texts;
+    }
+
+    /**
+     * @throws ModelLimitException
+     *
+     * @return list<array{list<CharSet>, array<int, list<CharSet>>}>|null
+     */
+    private function textsOfRepeat(QuantifierNode $node, int $flags): ?array
+    {
+        $bounds = $node->bounds;
+        if (null === $bounds || null === $bounds->max || $bounds->max > self::MAX_TEXTS || QuantifierType::Possessive === $node->type || isset($this->possessedRepeats[spl_object_id($node)])) {
+            return null;
+        }
+
+        $body = $this->texts($node->node, $flags);
+        $texts = [[[], []]];
+        for ($copy = $bounds->max; $copy > 0 && null !== $texts; $copy--) {
+            $texts = null === $body ? null : self::followedBy($body, $texts);
+            if ($copy > $bounds->min && null !== $texts) {
+                $texts = $this->isLazy($node, $flags) ? [[[], []], ...$texts] : [...$texts, [[], []]];
+            }
+        }
+
+        return null === $texts || \count($texts) > self::MAX_TEXTS ? null : $texts;
+    }
+
+    /**
+     * Each of the first texts followed by each of the others.
+     *
+     * @param list<array{list<CharSet>, array<int, list<CharSet>>}>      $first
+     * @param list<array{list<CharSet>, array<int, list<CharSet>>}>|null $then
+     *
+     * @return list<array{list<CharSet>, array<int, list<CharSet>>}>|null
+     */
+    private static function followedBy(array $first, ?array $then): ?array
+    {
+        if (null === $then || \count($first) * \count($then) > self::MAX_TEXTS) {
+            return null;
+        }
+
+        $texts = [];
+        foreach ($first as [$text, $read]) {
+            foreach ($then as [$rest, $after]) {
+                $texts[] = [[...$text, ...$rest], $after + $read];
+            }
+        }
+
+        return $texts;
+    }
+
+    /**
+     * What the group read, read again, in either case under i; nothing it
+     * reads where the group was left out.
+     *
+     * @throws ModelLimitException
+     */
+    private function reference(BackrefNode $node, int $next, int $flags, Pnfa $pnfa): int
+    {
+        $number = $this->referenced[spl_object_id($node)] ?? null;
+        if (null === $number || !\array_key_exists($number, $this->captured)) {
+            throw ModelLimitException::outOfModel('A reference to a group that may read many texts');
+        }
+
+        $text = $this->captured[$number];
+        if (null === $text) {
+            return $pnfa->epsilon();
+        }
+
+        foreach (array_reverse($text) as $set) {
+            $again = $this->characterSet($set->ranges[0][0], $flags);
+            // Read in either case, then in the one case it was given; or in
+            // one, by the tables of a locale.
+            if ($set->key() !== $again->key() && ($this->localeTables || [] !== $this->lettersOfOneCase || $set->ranges[0][0] !== $set->ranges[\count($set->ranges) - 1][1])) {
+                throw ModelLimitException::outOfModel('A reference that reads another case than its group');
+            }
+
+            $next = $this->char($pnfa, $again, $next);
         }
 
         return $next;
@@ -1691,6 +2041,21 @@ final class PnfaBuilder
      */
     private function repeat(QuantifierNode $node, NodeInterface $body, int $min, ?int $max, int $next, int $leave, bool $greedy, int $flags, Pnfa $pnfa, int $search): int
     {
+        $repeated = $this->repeated;
+        $this->repeated = $repeated || null === $max || $max > 1;
+
+        try {
+            return $this->copies($node, $body, $min, $max, $next, $leave, $greedy, $flags, $pnfa, $search);
+        } finally {
+            $this->repeated = $repeated;
+        }
+    }
+
+    /**
+     * @param QuantifierNode $node as for repeat()
+     */
+    private function copies(QuantifierNode $node, NodeInterface $body, int $min, ?int $max, int $next, int $leave, bool $greedy, int $flags, Pnfa $pnfa, int $search): int
+    {
         if (null === $max) {
             $entry = $this->loop($body, $next, $leave, 0 === $min, $greedy, $flags, $pnfa, $search, $node);
             for ($copy = 1; $copy < $min; $copy++) {
@@ -1999,10 +2364,15 @@ final class PnfaBuilder
      * On the way, the repeats of one character the scan reads are counted
      * (scanRepeat()): one compared with what follows it, or one of a class,
      * whose name may ask the engine for its set. Each repeated group that
-     * holds one is marked: the copies of any other are not scanned.
+     * holds one is marked: the copies of any other are not scanned. The
+     * references are listed.
      */
     private function collectAbstractions(NodeInterface $node): void
     {
+        if ($node instanceof BackrefNode) {
+            $this->references[] = $node;
+        }
+
         if ($node instanceof QuantifierNode) {
             $bounds = $node->bounds;
             if (null !== $bounds && null !== $bounds->max && $bounds->max > $this->boundedRepeatCutoff && $bounds->max !== $bounds->min) {

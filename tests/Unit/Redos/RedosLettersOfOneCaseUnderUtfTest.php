@@ -50,8 +50,8 @@ use PHPUnit\Framework\TestCase;
  * "(?:i+I)+$" on "iI" (3,194 then 7,049,156 under C), 1, 1 then 1 for
  * "i+I+$" on "I" (30, 122 then 498 under C), and 89 then 4,181 for
  * "(?:[^i]+I)+$" on "I" (2, 2 then 2 under C); after "x", 1,024 steps on 8
- * then more than ten times as many on 16 for "^(x)(?:[ij]|I)+\1$" on "I",
- * and 32, 124 then 500 for "^(x)[ij]+I+\1$" on "I". macOS's kk_KZ.PT154,
+ * then more than ten times as many on 16 for "^([m-y])(?:[ij]|I)+\1$" on "I",
+ * and 32, 124 then 500 for "^([m-y])[ij]+I+\1$" on "I". macOS's kk_KZ.PT154,
  * whose tables pair no letter, reads every letter but "k" and "s" so with
  * PHP 8.4.28 and PCRE2 10.49, "(?:j|J)+$" among them.
  */
@@ -224,16 +224,16 @@ final class RedosLettersOfOneCaseUnderUtfTest extends TestCase
     public static function provideHeuristicLoopsTheEngineDecides(): iterable
     {
         $rows = [
-            'a small and a capital i, as branches' => ['/^(x)(?:i|I)+\1$/iu', 'i'],
-            'a class of a small i alone and a capital I, as branches' => ['/^(x)(?:[i]|I)+\1$/iu', 'i'],
-            'a range of a small i alone and a capital I, as branches' => ['/^(x)(?:[i-i]|I)+\1$/iu', 'i'],
-            'a class of two letters and a capital I, as branches' => ['/^(x)(?:[ij]|I)+\1$/iu', 'I'],
-            'a range of two letters and a capital I, as branches' => ['/^(x)(?:[i-j]|I)+\1$/iu', 'I'],
-            'a small and a capital k, as branches' => ['/^(x)(?:k|K)+\1$/iu', 'k'],
-            'a class of two letters and a capital K, as branches' => ['/^(x)(?:[jk]|K)+\1$/iu', 'K'],
-            'a run of two letters, then a run of capital I' => ['/^(x)[ij]+I+\1$/iu', 'I'],
-            'a run of small i, then a run of two capitals' => ['/^(x)i+[IJ]+\1$/iu', 'i'],
-            'a run of small k, then a run of capitals' => ['/^(x)k+K+\1$/iu', 'K'],
+            'a small and a capital i, as branches' => ['/^([m-y])(?:i|I)+\1$/iu', 'i'],
+            'a class of a small i alone and a capital I, as branches' => ['/^([m-y])(?:[i]|I)+\1$/iu', 'i'],
+            'a range of a small i alone and a capital I, as branches' => ['/^([m-y])(?:[i-i]|I)+\1$/iu', 'i'],
+            'a class of two letters and a capital I, as branches' => ['/^([m-y])(?:[ij]|I)+\1$/iu', 'I'],
+            'a range of two letters and a capital I, as branches' => ['/^([m-y])(?:[i-j]|I)+\1$/iu', 'I'],
+            'a small and a capital k, as branches' => ['/^([m-y])(?:k|K)+\1$/iu', 'k'],
+            'a class of two letters and a capital K, as branches' => ['/^([m-y])(?:[jk]|K)+\1$/iu', 'K'],
+            'a run of two letters, then a run of capital I' => ['/^([m-y])[ij]+I+\1$/iu', 'I'],
+            'a run of small i, then a run of two capitals' => ['/^([m-y])i+[IJ]+\1$/iu', 'i'],
+            'a run of small k, then a run of capitals' => ['/^([m-y])k+K+\1$/iu', 'K'],
         ];
 
         foreach (self::LOCALES as $locale) {

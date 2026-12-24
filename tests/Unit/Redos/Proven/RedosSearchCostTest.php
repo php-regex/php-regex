@@ -1215,7 +1215,7 @@ final class RedosSearchCostTest extends TestCase
     {
         yield 'quadratic attempt' => ['pattern' => '/a*a*$/', 'mode' => RedosMode::Theoretical, 'proof' => RedosProof::Proven];
         yield 'exponential attempt' => ['pattern' => '/(a+)+$/', 'mode' => RedosMode::Theoretical, 'proof' => RedosProof::Proven];
-        yield 'back reference, heuristic' => ['pattern' => '/(a)\1+/', 'mode' => RedosMode::Theoretical, 'proof' => RedosProof::Heuristic];
+        yield 'back reference, heuristic' => ['pattern' => '/(a+)\1+/', 'mode' => RedosMode::Theoretical, 'proof' => RedosProof::Heuristic];
         yield 'analysis off' => ['pattern' => '/\s+$/', 'mode' => RedosMode::Off, 'proof' => RedosProof::NotAnalyzed];
         yield 'start option outside the model' => ['pattern' => '/(*CR).*[xy]$/', 'mode' => RedosMode::Theoretical, 'proof' => RedosProof::Heuristic];
     }
@@ -1426,7 +1426,7 @@ final class RedosSearchCostTest extends TestCase
     {
         yield 'anchored' => ['pattern' => '/^a+b/', 'mode' => RedosMode::Theoretical];
         yield 'exponential' => ['pattern' => '/(a+)+$/', 'mode' => RedosMode::Theoretical];
-        yield 'heuristic' => ['pattern' => '/(a)\1+/', 'mode' => RedosMode::Theoretical];
+        yield 'heuristic' => ['pattern' => '/(a+)\1+/', 'mode' => RedosMode::Theoretical];
         yield 'not analyzed' => ['pattern' => '/\s+$/', 'mode' => RedosMode::Off];
     }
 

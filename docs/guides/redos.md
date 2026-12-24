@@ -134,7 +134,7 @@ The status says how the work grows with the length of the input, and how PHPRege
 | `Polynomial backtracking, degree 3 (proven)` | n³ steps, or worse. | `high` |
 | `Polynomial backtracking, degree 2 or more (proven)` | The attack shown costs n² steps, and another input may cost more: nothing proves it, nothing rules it out. | the check of its shape, `medium` at least |
 | `Exponential backtracking (proven)` | 2ⁿ steps: each extra character doubles the work. | `critical` |
-| `Potential backtracking (heuristic)` | The pattern uses a feature the proof does not cover, such as a backreference `\1`, and a check of its shape found a risk. | from that check |
+| `Potential backtracking (heuristic)` | The pattern uses a feature the proof does not cover, such as recursion or a backreference to a group of many texts (`(\w+)\1`), and a check of its shape found a risk. | from that check |
 | `no risk found (heuristic)` | Same, and the check of its shape found nothing. This is not a proof. | `safe` or `low` |
 
 `(proven)` is a proof: PHPRegex builds a model of how PCRE backtracks through the pattern, and computes the answer from it. `(heuristic)` is an educated guess from the shape of the pattern: a reason to look, not a verdict. `not analyzed` means the check was off, or could not run. [The guarantee](../reference/redos-analysis.md#the-guarantee) says exactly what `safe (proven)` covers, and where it stops.

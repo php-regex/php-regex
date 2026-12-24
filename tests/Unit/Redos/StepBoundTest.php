@@ -115,7 +115,7 @@ final class StepBoundTest extends TestCase
         yield 'three loops in a row' => ['pattern' => '/a*a*a*$/', 'bound' => 3];
         yield 'loops that cannot overlap still count' => ['pattern' => '/^(?:a|b)*c+d*$/', 'bound' => 3];
         yield 'two paths back to a state' => ['pattern' => '/(a+)+$/', 'bound' => null];
-        yield 'out of the model' => ['pattern' => '/(a)\1/', 'bound' => null];
+        yield 'out of the model' => ['pattern' => '/(a+)\1/', 'bound' => null];
     }
 
     /**

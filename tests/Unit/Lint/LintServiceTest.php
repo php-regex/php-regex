@@ -523,7 +523,7 @@ final class LintServiceTest extends TestCase
         yield 'nested, proven exponential' => ['pattern' => '/^(a+)+$/', 'heuristic' => 'regex.lint.quantifier.nested', 'redos' => true, 'proof' => RedosProof::Proven, 'kept' => true];
         yield 'overlap, proven exponential' => ['pattern' => '/(?:[a-m]|[a-z])+$/', 'heuristic' => 'regex.lint.overlap.charset', 'redos' => true, 'proof' => RedosProof::Proven, 'kept' => true];
         // A backreference is outside the model: the heuristics decided.
-        yield 'nested, heuristic verdict' => ['pattern' => '/(x)(a+)+\1$/', 'heuristic' => 'regex.lint.quantifier.nested', 'redos' => true, 'proof' => RedosProof::Heuristic, 'kept' => true];
+        yield 'nested, heuristic verdict' => ['pattern' => '/([m-y])(a+)+\1$/', 'heuristic' => 'regex.lint.quantifier.nested', 'redos' => true, 'proof' => RedosProof::Heuristic, 'kept' => true];
         yield 'nested, budget exceeded' => ['pattern' => '/^(?:(?:a{16}){16}){16}(c?)+$/', 'heuristic' => 'regex.lint.quantifier.nested', 'redos' => true, 'proof' => RedosProof::BudgetExceeded, 'kept' => true];
         // No analysis, nothing proven, nothing dropped.
         yield 'nested, ReDoS off' => ['pattern' => '/(c?)+$/', 'heuristic' => 'regex.lint.quantifier.nested', 'redos' => false, 'proof' => null, 'kept' => true];

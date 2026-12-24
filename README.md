@@ -39,7 +39,7 @@ integration, and the reference pages behind each verdict the library prints.
 > **How to read the verdicts.** Every ReDoS verdict carries a label.
 > `(proven)` means the analysis checked a model of how PCRE retries the
 > pattern, one match attempt at a time; `(heuristic)` means the pattern uses a
-> feature that model does not cover (a backreference, for example), so
+> feature that model does not cover (recursion, for example), so
 > conservative structural rules decided instead. The parser follows
 > PCRE closely (see the [conformance page](https://php-regex.com/reference/pcre2-conformance/))
 > without covering every edge of the engine. Treat findings as leads to
@@ -130,7 +130,7 @@ PHPRegex separates what it can guarantee from what is heuristic:
 - Guaranteed: parsing and AST structure for the targeted PHP/PCRE version.
 - Measured: syntax validation and error offsets follow PHP's engine; the [PCRE2 conformance page](https://php-regex.com/reference/pcre2-conformance/) publishes how closely, case by case.
 - Proven: a ReDoS verdict marked `(proven)` holds for one match attempt on a model of PCRE's backtracking; `safe (proven)` means no input can make that attempt take more than a number of steps proportional to the input's length (a linear number): matching time grows with the text, never faster. The [ReDoS analysis reference](https://php-regex.com/reference/redos-analysis/#the-guarantee) lists its limits.
-- Heuristic: patterns outside that model (backreferences, conditionals, recursion, …) are judged by structural rules, marked `(heuristic)`; treat those as potential risk unless confirmed.
+- Heuristic: patterns outside that model (conditionals, recursion, a backreference to a group of many texts, …) are judged by structural rules, marked `(heuristic)`; treat those as potential risk unless confirmed.
 - Context matters: PCRE version, JIT, and backtrack/recursion limits change practical impact.
 
 ### Tested against the real engine

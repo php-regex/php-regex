@@ -97,7 +97,7 @@ final class RedosAnalysisTargetTest extends TestCase
         yield 'a pattern left out' => ['pattern' => '/(a+)+$/', 'mode' => RedosMode::Theoretical, 'ignored' => ['(a+)+$'], 'proof' => RedosProof::NotAnalyzed];
         yield 'a pattern the target refuses' => ['pattern' => '/a{2,1}/', 'mode' => RedosMode::Theoretical, 'ignored' => [], 'proof' => RedosProof::NotAnalyzed];
         yield 'a pattern that does not parse' => ['pattern' => '/(/', 'mode' => RedosMode::Theoretical, 'ignored' => [], 'proof' => RedosProof::NotAnalyzed];
-        yield 'a heuristic verdict' => ['pattern' => '/(a)\1+/', 'mode' => RedosMode::Theoretical, 'ignored' => [], 'proof' => RedosProof::Heuristic];
+        yield 'a heuristic verdict' => ['pattern' => '/(a+)\1+/', 'mode' => RedosMode::Theoretical, 'ignored' => [], 'proof' => RedosProof::Heuristic];
     }
 
     /**

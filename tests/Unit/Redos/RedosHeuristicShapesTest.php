@@ -64,7 +64,7 @@ final class RedosHeuristicShapesTest extends TestCase
      */
     public static function provideUnmodelledBodies(): iterable
     {
-        yield 'a reference to a group of the body' => ['pattern' => '/((a?)\2+)+/'];
+        yield 'a reference to a group of the body' => ['pattern' => '/((a+)\2+)+/'];
         // The engine reads it in a constant number of steps: the heuristic
         // over-reports, and calls it no more than potential.
         yield 'a condition on the group itself' => ['pattern' => '/((?(1)|b))+/'];
@@ -94,7 +94,7 @@ final class RedosHeuristicShapesTest extends TestCase
 
         $this->assertGreaterThan(2 * $steps[0], $steps[1]);
         $this->assertGreaterThan(2 * $steps[1], $steps[2]);
-        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos('/((a?)\2+)+/')->severity);
+        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos('/((a?)\2+)+!/')->severity);
     }
 
     /**
@@ -104,7 +104,7 @@ final class RedosHeuristicShapesTest extends TestCase
      * included: the engine gives the iterations back one at a time.
      * Doubling the unit repeated before "!" doubles the steps (1 000 ->
      * 2 000 -> 4 000 units): 3 004 -> 6 004 -> 12 004 for the PCRE2
-     * manual's "(a|b\1)+", 4 005 -> 8 005 -> 16 005 for "((a|b)\2)+",
+     * manual's "(a|b\1)+", 4 005 -> 8 005 -> 16 005 for "(([a-z])\2)+",
      * and 3 004 -> 6 004 -> 12 004 again with a class, a dot, a property,
      * a POSIX class, a control character, an anchor, an assertion, a
      * comment, a fixed count or a possessive repeat in a branch. A script
@@ -118,7 +118,7 @@ final class RedosHeuristicShapesTest extends TestCase
     public static function provideReferencesInALoopReadOneWay(): iterable
     {
         yield 'reference in a branch of its own group' => ['pattern' => '/^(a|b\1)+$/', 'unit' => 'a'];
-        yield 'reference after a group of disjoint branches' => ['pattern' => '/^((a|b)\2)+$/', 'unit' => 'aa'];
+        yield 'reference after a group of disjoint branches' => ['pattern' => '/^(([a-z])\2)+$/', 'unit' => 'aa'];
         yield 'class in a branch' => ['pattern' => '/^([ac]|b\1)+$/', 'unit' => 'a'];
         yield 'dot in a branch' => ['pattern' => '/^(a.|b\1)+$/', 'unit' => 'ax'];
         yield 'property in a branch' => ['pattern' => '/^(a\pL|b\1)+$/', 'unit' => 'ax'];
@@ -681,7 +681,7 @@ final class RedosHeuristicShapesTest extends TestCase
     public function test_a_verb_past_a_lookahead_that_may_fail_keeps_a_nested_loop_safe(): void
     {
         $steps = [];
-        foreach (['/^(x)(?:a+(?=a)(*COMMIT)b?)+\1$/', '/^(x)(?:a+(?=a)b?)+\1$/'] as $pattern) {
+        foreach (['/^([m-y])(?:a+(?=a)(*COMMIT)b?)+\1$/', '/^([m-y])(?:a+(?=a)b?)+\1$/'] as $pattern) {
             $unoptimized = PcreInterpreter::pattern($pattern[0].'(*NO_START_OPT)'.substr($pattern, 1));
             $steps[] = array_map(static fn (int $units): int => self::steps($unoptimized, 'x'.str_repeat('a', $units).'!'), [8, 12]);
         }
@@ -689,8 +689,8 @@ final class RedosHeuristicShapesTest extends TestCase
         $this->assertSame($steps[0][0], $steps[0][1], 'Oracle: past the verb the engine ends the attempt at once.');
         $this->assertGreaterThan(8 * $steps[1][0], $steps[1][1], 'Oracle: without the verb the engine goes exponential.');
 
-        $this->assertSame(RedosSeverity::Safe, Regex::create(['cache' => null])->redos('/^(x)(?:a+(?=a)(*COMMIT)b?)+\1$/')->severity);
-        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos('/^(x)(?:a+(?=a)b?)+\1$/')->severity);
+        $this->assertSame(RedosSeverity::Safe, Regex::create(['cache' => null])->redos('/^([m-y])(?:a+(?=a)(*COMMIT)b?)+\1$/')->severity);
+        $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos('/^([m-y])(?:a+(?=a)b?)+\1$/')->severity);
     }
 
     /**
@@ -888,17 +888,17 @@ final class RedosHeuristicShapesTest extends TestCase
      * does not depend on the order the branches are written in. The engine
      * reads each letter both ways, whichever comes first: 1 535 -> 24 575
      * -> 393 215 steps on 8 -> 12 -> 16 letters for "a" beside "\1" over
-     * "(a)", 1 024 -> 16 384 -> 262 144 for "[a-z]" beside "\p{Ll}" after a
+     * "([a-z])", 1 024 -> 16 384 -> 262 144 for "[a-z]" beside "\p{Ll}" after a
      * quote.
      *
      * @return iterable<string, array{pattern: string, prefix: string}>
      */
     public static function provideBranchesOfUnknownFirstCharacters(): iterable
     {
-        yield 'a letter before a reference to it' => ['pattern' => '/^(a)(?:a|\1)+$/', 'prefix' => 'a'];
-        yield 'a reference before the letter it reads' => ['pattern' => '/^(a)(?:\1|a)+$/', 'prefix' => 'a'];
-        yield 'a class before a property' => ['pattern' => '/^(["\'])(?:[a-z]|\p{Ll})+\1$/u', 'prefix' => '"'];
-        yield 'a property before a class' => ['pattern' => '/^(["\'])(?:\p{Ll}|[a-z])+\1$/u', 'prefix' => '"'];
+        yield 'a letter before a reference to it' => ['pattern' => '/^([a-z])(?:a|\1)+$/', 'prefix' => 'a'];
+        yield 'a reference before the letter it reads' => ['pattern' => '/^([a-z])(?:\1|a)+$/', 'prefix' => 'a'];
+        yield 'a class before a property' => ['pattern' => '/^([!-\/])(?:[a-z]|\p{Ll})+\1$/u', 'prefix' => '"'];
+        yield 'a property before a class' => ['pattern' => '/^([!-\/])(?:\p{Ll}|[a-z])+\1$/u', 'prefix' => '"'];
     }
 
     #[Test]
@@ -1387,7 +1387,7 @@ final class RedosHeuristicShapesTest extends TestCase
     public function test_each_loop_is_put_to_the_proof_once_for_all_its_alternations(): void
     {
         $loop = '(?:'.str_repeat('(?:a|ab)c', 50).')+';
-        $pattern = '/^(x)'.$loop.'-'.$loop.'\1$/';
+        $pattern = '/^([m-y])'.$loop.'-'.$loop.'\1$/';
         $this->assertNotFalse(@preg_match($pattern, ''), 'Oracle: PCRE compiles the two loops.');
 
         $tree = Regex::create(['cache' => null])->parse($pattern);
@@ -1399,7 +1399,7 @@ final class RedosHeuristicShapesTest extends TestCase
         });
         $tree->accept($profiler);
 
-        $this->assertSame([4, 5 + \strlen($loop)], $asked);
+        $this->assertSame([8, 9 + \strlen($loop)], $asked);
     }
 
     /**
@@ -1412,7 +1412,7 @@ final class RedosHeuristicShapesTest extends TestCase
     public function test_a_loop_holding_an_assertion_is_read_for_it_once(): void
     {
         $this->assertLinearTime(static function (int $units): void {
-            Regex::create(['cache' => null])->redos('/^(x)(?:'.str_repeat('(?:a|ab)c', $units).'(?=c))+\1$/');
+            Regex::create(['cache' => null])->redos('/^([m-y])(?:'.str_repeat('(?:a|ab)c', $units).'(?=c))+\1$/');
         }, 400, 'a loop holding a lookahead and alternations whose branches start alike');
     }
 
@@ -1516,7 +1516,7 @@ final class RedosHeuristicShapesTest extends TestCase
     #[Test]
     public function test_a_run_of_loops_that_may_match_empty_is_read_in_bounded_work(): void
     {
-        $pattern = '/^(x)'.str_repeat('a*', 200).'\1$/';
+        $pattern = '/^([m-y])'.str_repeat('a*', 200).'\1$/';
         $this->assertNotFalse(@preg_match($pattern, ''), 'Oracle: PCRE compiles the run.');
 
         $analysis = Regex::create(['cache' => null])->redos($pattern);
@@ -1550,14 +1550,14 @@ final class RedosHeuristicShapesTest extends TestCase
     #[Test]
     public function test_a_loop_meets_the_first_loop_past_the_items_it_is_read_past(): void
     {
-        $pattern = '/^(x)(?:ba+c?d?e?f?g?h?i?j?k?a+z)+\1$/';
-        foreach (['/^(x)(?:ba+a+z)+\1$/', $pattern] as $oracle) {
+        $pattern = '/^([m-y])(?:ba+c?d?e?f?g?h?i?j?k?a+z)+\1$/';
+        foreach (['/^([m-y])(?:ba+a+z)+\1$/', $pattern] as $oracle) {
             [$four, $six] = array_map(static fn (int $units): int => self::steps(PcreInterpreter::pattern($oracle), 'x'.str_repeat('baaaz', $units).'!'), [4, 6]);
             $this->assertGreaterThanOrEqual(3 * $four, $six, 'Oracle: the work of '.$oracle.' grows fourfold with two more units.');
         }
 
         $this->assertSame(RedosSeverity::High, Regex::create(['cache' => null])->redos($pattern)->severity);
-        $this->assertSame(RedosSeverity::High, Regex::create(['cache' => null])->redos('/^(x)(?:ba+c?d?e?f?g?h?a+z)+\1$/')->severity);
+        $this->assertSame(RedosSeverity::High, Regex::create(['cache' => null])->redos('/^([m-y])(?:ba+c?d?e?f?g?h?a+z)+\1$/')->severity);
     }
 
     /**
@@ -1571,10 +1571,10 @@ final class RedosHeuristicShapesTest extends TestCase
     public function test_a_run_of_loops_that_never_meet_is_read_in_bounded_work(): void
     {
         $this->assertLinearTime(static function (int $units): void {
-            Regex::create(['cache' => null])->redos('/^(x)'.str_repeat('(?:ba)*', $units).'\1$/');
+            Regex::create(['cache' => null])->redos('/^([m-y])'.str_repeat('(?:ba)*', $units).'\1$/');
         }, 200, 'a run of loops that never meet');
 
-        $this->assertSame(RedosSeverity::Medium, Regex::create(['cache' => null])->redos('/^(x)'.str_repeat('(?:ba)*', 400).'\1$/')->severity);
+        $this->assertSame(RedosSeverity::Medium, Regex::create(['cache' => null])->redos('/^([m-y])'.str_repeat('(?:ba)*', 400).'\1$/')->severity);
     }
 
     /**
@@ -1595,7 +1595,7 @@ final class RedosHeuristicShapesTest extends TestCase
             );
         }
 
-        $analysis = Regex::create(['cache' => null])->redos('/^(x)'.str_repeat('(?:ba)*', 400).'c+c+\1$/');
+        $analysis = Regex::create(['cache' => null])->redos('/^([m-y])'.str_repeat('(?:ba)*', 400).'c+c+\1$/');
         $named = array_values(array_filter($analysis->findings, static fn ($finding): bool => str_starts_with($finding->message, 'Adjacent quantified tokens')));
 
         $this->assertCount(1, $named);
@@ -1618,9 +1618,9 @@ final class RedosHeuristicShapesTest extends TestCase
      */
     public static function provideLoopsPastTheSpentPairs(): iterable
     {
-        yield 'a lone loop before 1 032 optional items and a delimiter' => ['pattern' => '/^(x)a+'.str_repeat('b?', 1032).'!\1$/', 'twin' => '/^(x)a+'.str_repeat('b?', 8).'!\1$/', 'unread' => false];
-        yield 'a lone loop before 2 048 optional items and a delimiter' => ['pattern' => '/^(x)a+'.str_repeat('b?', 2048).'!\1$/', 'twin' => '/^(x)a+'.str_repeat('b?', 8).'!\1$/', 'unread' => false];
-        yield 'a loop past 2 048 optional items' => ['pattern' => '/^(x)a+'.str_repeat('b?', 2048).'a+\1$/', 'twin' => '/^(x)a+a+\1$/', 'unread' => true];
+        yield 'a lone loop before 1 032 optional items and a delimiter' => ['pattern' => '/^([m-y])a+'.str_repeat('b?', 1032).'!\1$/', 'twin' => '/^([m-y])a+'.str_repeat('b?', 8).'!\1$/', 'unread' => false];
+        yield 'a lone loop before 2 048 optional items and a delimiter' => ['pattern' => '/^([m-y])a+'.str_repeat('b?', 2048).'!\1$/', 'twin' => '/^([m-y])a+'.str_repeat('b?', 8).'!\1$/', 'unread' => false];
+        yield 'a loop past 2 048 optional items' => ['pattern' => '/^([m-y])a+'.str_repeat('b?', 2048).'a+\1$/', 'twin' => '/^([m-y])a+a+\1$/', 'unread' => true];
     }
 
     #[Test]

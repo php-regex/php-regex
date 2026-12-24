@@ -54,7 +54,7 @@ final class RedosProofFallbackTest extends TestCase
      */
     public static function provideOutOfModelPatterns(): iterable
     {
-        yield 'backreference' => ['/(a)\1+/'];
+        yield 'backreference' => ['/(a+)\1+/'];
         // A bare (?(1)a|b) is refused by PCRE ("reference to non-existent subpattern"):
         // the group is defined here so the pattern compiles.
         yield 'conditional' => ['/(a)?(?(1)a|b)/'];

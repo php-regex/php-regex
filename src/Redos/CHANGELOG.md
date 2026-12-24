@@ -6,6 +6,15 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * A backreference to a group that reads eight texts at most, a quote above
+   all, is part of the proof: the group is read as the alternation of its
+   texts, each followed by its own copy of what follows, where the reference
+   reads that text. `/^(["'])(.*?)\1.*;$/` is `Polynomial backtracking,
+   degree 2 (proven)` on `"'" . "''" x n . "\n;"` (4.0 ms for 500 pumps,
+   17 ms for 1,000, `pcre.jit=0`), and `/^(["'])(.*)\1$/` is
+   `safe (proven)`; both were `Potential backtracking (heuristic)`. A
+   reference to any other group, `(\w+)` for one, is judged by the
+   heuristics as before.
  * The text published for a loop that reads the character PCRE2 looks for
    in pairs goes through one of them: `/"(?:[^"]|""|\\.)*"/s` is shown
    slow on `"""` then `\\\` repeated, which PHP gives up on. The text was
@@ -974,7 +983,7 @@ CHANGELOG
    past 1,024 such pairs in one sequence the loops further are taken to
    meet, so that a run of loops that may all match empty costs work and
    findings that grow with its length, not with its square: in
-   `/^(x)(?:ba+c?d?e?f?g?h?i?j?k?a+z)+\1$/` the two `a+` still meet, and
+   `/^([m-y])(?:ba+c?d?e?f?g?h?i?j?k?a+z)+\1$/` the two `a+` still meet, and
    the pattern is high, as with fewer items between them.
  * Without a proof of the whole pattern, a loop whose branches start alike
    is critical only where the loop, read alone before an end that never

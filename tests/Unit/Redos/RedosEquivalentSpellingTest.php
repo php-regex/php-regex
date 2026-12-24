@@ -81,19 +81,20 @@ final class RedosEquivalentSpellingTest extends TestCase
         yield 'a control escape and its hexadecimal escape, captured and repeated' => ['written' => '/^(?:(\cA)\1)+$/', 'equivalent' => '/^(?:(\x01)\1)+$/'];
         yield 'a control escape and its hexadecimal escape, unanchored at the end' => ['written' => '/^(?:(\cA)\1)+/', 'equivalent' => '/^(?:(\x01)\1)+/'];
         yield 'a control escape and its octal escape' => ['written' => '/^(?:(\cA)\1)+$/', 'equivalent' => '/^(?:(\001)\1)+$/'];
+        yield 'a control escape and its hexadecimal escape, after a letter of many' => ['written' => '/^(?:([a-z]\cA)\1)+$/', 'equivalent' => '/^(?:([a-z]\x01)\1)+$/'];
 
         // "\R" is one or two characters: the line break sequences it stands for.
         yield 'a line break escape and its sequences' => ['written' => '/^(?:(\R)\1)+$/', 'equivalent' => '/^(?:((?>\r\n|[\n\x0b\f\r\x85]))\1)+$/'];
 
         // A script run of one character is that character.
-        yield 'a script run of one letter, captured' => ['written' => '/^(?:((*sr:a))\1)+$/', 'equivalent' => '/^(?:(a)\1)+$/'];
-        yield 'a script run of one letter, repeated' => ['written' => '/(?:(*sr:a))*a(c)\1/', 'equivalent' => '/(?:a)*a(c)\1/'];
-        yield 'a script run around a capture of two lengths and its reference, repeated' => ['written' => '/^(?:(*sr:(a|bc)\1))*$/', 'equivalent' => '/^(?:(?:(a|bc)\1))*$/'];
-        yield 'an empty script run, repeated' => ['written' => '/(?:(*sr:))*a(c)\1/', 'equivalent' => '/(?:)*a(c)\1/'];
+        yield 'a script run of one character, captured' => ['written' => '/^(?:((*sr:[a-z]))\1)+$/', 'equivalent' => '/^(?:([a-z])\1)+$/'];
+        yield 'a script run of one letter, repeated' => ['written' => '/(?:(*sr:a))*a([c-z])\1/', 'equivalent' => '/(?:a)*a([c-z])\1/'];
+        yield 'a script run around a capture of two lengths and its reference, repeated' => ['written' => '/^(?:(*sr:(a|b[a-z])\1))*$/', 'equivalent' => '/^(?:(?:(a|b[a-z])\1))*$/'];
+        yield 'an empty script run, repeated' => ['written' => '/(?:(*sr:))*a([c-z])\1/', 'equivalent' => '/(?:)*a([c-z])\1/'];
         yield 'a script run around a capture and its reference' => ['written' => '/^(?:(*sr:(a+)\1))+$/', 'equivalent' => '/^(?:(?:(a+)\1))+$/'];
 
         // A condition that picks between two characters reads one.
-        yield 'a lookahead condition between two letters' => ['written' => '/^(?:((?(?=a)a|b))\1)+$/', 'equivalent' => '/^(?:((?:a|b))\1)+$/'];
+        yield 'a lookahead condition between two letters' => ['written' => '/^(?:((?(?=a)a|[b-z]))\1)+$/', 'equivalent' => '/^(?:((?:a|[b-z]))\1)+$/'];
 
         // A DEFINE group matches nothing where it stands.
         yield 'a DEFINE group inside a capture and after the pattern' => ['written' => '/^(?:((?(DEFINE)(?<x>a+))b)\1)+$/', 'equivalent' => '/^(?:(b)\1)+$(?(DEFINE)(?<x>a+))/'];

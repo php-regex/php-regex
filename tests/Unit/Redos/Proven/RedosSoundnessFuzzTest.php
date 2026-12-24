@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Redos\Proven;
 
 use PHPRegex\Redos\Confirmation;
+use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosMode;
@@ -250,27 +251,28 @@ final class RedosSoundnessFuzzTest extends TestCase
         );
     }
 
+    /**
+     * A reference is read by the model where its group reads a few texts
+     * only: such a pattern may be proven safe, and the pump attacks apply to
+     * it. One to a group that reads more texts may be proven slow, never
+     * safe.
+     */
     #[Test]
-    public function test_backreference_shapes_never_get_a_proven_verdict(): void
+    public function test_backreference_shapes_proven_safe_survive_pump_attacks(): void
     {
         $analyzer = new RedosAnalyzer();
         $patterns = $this->backrefPatterns();
         $this->assertGreaterThan(self::BACKREF_PATTERNS / 2, \count($patterns));
 
-        $proven = [];
+        $safe = [];
         foreach ($patterns as $pattern) {
-            if (RedosProof::Proven === $analyzer->analyze($pattern)->proof) {
-                $proven[] = $pattern;
+            if (1 === preg_match('/\((?:\\\\w|\[a-z\]|\\\\d|\.|\[\^x\])\)/', $pattern) && self::isProvenLinear($analyzer->analyze($pattern))) {
+                $safe[] = $pattern;
             }
         }
 
-        // A backreference is outside the model: heuristic by design, so no
-        // (x)\1+-style shape may carry "proven" until the day the model
-        // learns backrefs (verified on ~2,200 of them at build time).
-        $this->assertSame([], $proven, \sprintf("%d patterns with a backreference carry a proof:\n%s", \count($proven), implode("\n", $proven)));
-
-        // And the day it does, the pump attacks apply to them unchanged.
-        $this->assertNoFalseSafeVerdict($patterns, static fn (string $pattern): ?string => self::attack($pattern), false);
+        $this->assertSame([], $safe, \sprintf("%d patterns with a reference to a group of many texts are proven safe:\n%s", \count($safe), implode("\n", $safe)));
+        $this->assertNoFalseSafeVerdict($patterns, static fn (string $pattern): ?string => self::attack($pattern));
     }
 
     #[Test]
@@ -562,6 +564,11 @@ final class RedosSoundnessFuzzTest extends TestCase
         $this->assertSame([], $hits, \sprintf("%d replayed witnesses do not reproduce:\n%s", \count($hits), implode("\n", $hits)));
     }
 
+    private static function isProvenLinear(RedosAnalysis $analysis): bool
+    {
+        return RedosProof::Proven === $analysis->proof && RedosComplexity::Linear === $analysis->complexity;
+    }
+
     /**
      * @param list<string>              $patterns
      * @param \Closure(string): ?string $attack
@@ -573,8 +580,7 @@ final class RedosSoundnessFuzzTest extends TestCase
         $hits = [];
 
         foreach ($patterns as $pattern) {
-            $analysis = $analyzer->analyze($pattern);
-            if (RedosProof::Proven !== $analysis->proof || RedosComplexity::Linear !== $analysis->complexity) {
+            if (!self::isProvenLinear($analyzer->analyze($pattern))) {
                 continue;
             }
             $attacked++;

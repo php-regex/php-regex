@@ -34,14 +34,14 @@ use PHPUnit\Framework\TestCase;
  * under the row's locale on "x" and 8, 16 and 32 times the byte, or the
  * letter under u.
  *
- * Engine: PHP 8.4.28 / PCRE2 10.49 on macOS, "/^(x)[^a]+\xC3+\1$/" with a
+ * Engine: PHP 8.4.28 / PCRE2 10.49 on macOS, "/^([m-y])[^a]+\xC3+\1$/" with a
  * raw 0xC3 takes 31, 123 and 499 steps under C and under fr_FR.ISO8859-1;
- * "/^(x)\w+\xE9+\1$/" with a raw 0xE9 takes a few steps under C, where
+ * "/^([m-y])\w+\xE9+\1$/" with a raw 0xE9 takes a few steps under C, where
  * "\w" leaves 0xE9 out, and grows the same way under the Latin-1 tables,
- * where "/^(x)\W+\xE9+\1$/" takes 3 steps whatever the run; the same loops
- * bounded at 999, "/^(x)\w{1,999}\xE9{1,999}\1$/", take 31, 123 and 499
+ * where "/^([m-y])\W+\xE9+\1$/" takes 3 steps whatever the run; the same loops
+ * bounded at 999, "/^([m-y])\w{1,999}\xE9{1,999}\1$/", take 31, 123 and 499
  * steps there too. A POSIX class reads the same tables: under C
- * "/^(x)[[:alpha:]]+\xE9+\1$/" takes a few steps, and grows the same way
+ * "/^([m-y])[[:alpha:]]+\xE9+\1$/" takes a few steps, and grows the same way
  * under the Latin-1 tables, which put 0xE9 in "[:alpha:]".
  */
 final class RedosLocaleTablesTest extends TestCase
@@ -108,13 +108,13 @@ final class RedosLocaleTablesTest extends TestCase
     public static function provideBoundedLoopsUnderEachTables(): iterable
     {
         $rows = [
-            'a raw letter after a word character' => ["/^(x)\\w{1,999}\xE9{1,999}\\1$/", "\xE9", false, true],
-            'a raw letter after no word character' => ["/^(x)\\W{0,999}\xE9{0,999}\\1$/", "\xE9", true, false],
-            'a raw sign after no word character' => ["/^(x)\\W{0,999}\xD7{0,999}\\1$/", "\xD7", true, true],
-            'a raw no-break space after no space' => ["/^(x)\\S{0,999}\xA0{0,999}\\1$/", "\xA0", true, true],
-            'a raw superscript after a digit' => ["/^(x)\\d{1,999}\xB2{1,999}\\1$/", "\xB2", false, false],
-            'a raw letter after a POSIX class of letters' => ["/^(x)[[:alpha:]]{1,999}\xE9{1,999}\\1$/", "\xE9", false, true],
-            'a raw letter after a negated POSIX class of letters' => ["/^(x)[[:^alpha:]]{0,999}\xE9{0,999}\\1$/", "\xE9", true, false],
+            'a raw letter after a word character' => ["/^([m-y])\\w{1,999}\xE9{1,999}\\1$/", "\xE9", false, true],
+            'a raw letter after no word character' => ["/^([m-y])\\W{0,999}\xE9{0,999}\\1$/", "\xE9", true, false],
+            'a raw sign after no word character' => ["/^([m-y])\\W{0,999}\xD7{0,999}\\1$/", "\xD7", true, true],
+            'a raw no-break space after no space' => ["/^([m-y])\\S{0,999}\xA0{0,999}\\1$/", "\xA0", true, true],
+            'a raw superscript after a digit' => ["/^([m-y])\\d{1,999}\xB2{1,999}\\1$/", "\xB2", false, false],
+            'a raw letter after a POSIX class of letters' => ["/^([m-y])[[:alpha:]]{1,999}\xE9{1,999}\\1$/", "\xE9", false, true],
+            'a raw letter after a negated POSIX class of letters' => ["/^([m-y])[[:^alpha:]]{0,999}\xE9{0,999}\\1$/", "\xE9", true, false],
         ];
 
         foreach ($rows as $name => [$pattern, $unit, $meetUnderC, $meetUnderLatin1]) {
@@ -129,31 +129,31 @@ final class RedosLocaleTablesTest extends TestCase
     public static function provideLoopsUnderEachTables(): iterable
     {
         $rows = [
-            'a raw byte after a negated class' => ["/^(x)[^a]+\xC3+\\1$/", "\xC3", true, true],
-            'an escape after a negated class' => ['/^(x)[^a]+\xC3+\1$/', "\xC3", true, true],
-            'a raw byte after a negated raw letter' => ["/^(x)[^\xE9]+\x90+\\1$/", "\x90", true, true],
-            'a raw byte after a negated letter of two bytes' => ["/^(x)[^é]+\x90+\\1$/", "\x90", true, true],
-            'the byte a negated class leaves out' => ["/^(x)[^\xC3]+\xC3+\\1$/", "\xC3", false, false],
-            'a raw letter after a word character' => ["/^(x)\\w+\xE9+\\1$/", "\xE9", false, true],
-            'a raw small letter after its capital, caseless' => ["/^(x)\xC9+\xE9+\\1$/i", "\xE9", false, true],
-            'a letter after a negated class under u' => ['/^(x)[^a]+é+\1$/u', 'é', true, true],
-            'a letter after a space under u' => ['/^(x)\s+é+\1$/u', 'é', false, false],
-            'a raw letter after no word character' => ["/^(x)\\W+\xE9+\\1$/", "\xE9", true, false],
-            'a raw sign after no word character' => ["/^(x)\\W+\xD7+\\1$/", "\xD7", true, true],
-            'a raw letter after a class of word characters' => ["/^(x)[\\w]+\xE9+\\1$/", "\xE9", false, true],
-            'a raw letter after a negated class of word characters' => ["/^(x)[^\\w]+\xE9+\\1$/", "\xE9", true, false],
-            'a raw no-break space after a space' => ["/^(x)\\s+\xA0+\\1$/", "\xA0", false, false],
-            'a raw no-break space after no space' => ["/^(x)\\S+\xA0+\\1$/", "\xA0", true, true],
-            'a raw superscript after a digit' => ["/^(x)\\d+\xB2+\\1$/", "\xB2", false, false],
-            'a raw superscript after no digit' => ["/^(x)\\D+\xB2+\\1$/", "\xB2", true, true],
-            'a raw letter after a POSIX class of letters' => ["/^(x)[[:alpha:]]+\xE9+\\1$/", "\xE9", false, true],
-            'an escape after a POSIX class of letters' => ['/^(x)[[:alpha:]]+\xE9+\1$/', "\xE9", false, true],
-            'a raw letter after a negated POSIX class of letters' => ["/^(x)[[:^alpha:]]+\xE9+\\1$/", "\xE9", true, false],
-            'a raw sign after a negated POSIX class of letters' => ["/^(x)[[:^alpha:]]+\xD7+\\1$/", "\xD7", true, true],
-            'a raw letter after a negated class of a POSIX class' => ["/^(x)[^[:alpha:]]+\xE9+\\1$/", "\xE9", true, false],
-            'a raw letter after a POSIX class in a larger class' => ["/^(x)[\\d[:alpha:]]+\xE9+\\1$/", "\xE9", false, true],
-            'a raw small letter after the POSIX capitals' => ["/^(x)[[:upper:]]+\xE9+\\1$/", "\xE9", false, false],
-            'a raw small letter after the POSIX capitals, caseless' => ["/^(x)[[:upper:]]+\xE9+\\1$/i", "\xE9", false, true],
+            'a raw byte after a negated class' => ["/^([m-y])[^a]+\xC3+\\1$/", "\xC3", true, true],
+            'an escape after a negated class' => ['/^([m-y])[^a]+\xC3+\1$/', "\xC3", true, true],
+            'a raw byte after a negated raw letter' => ["/^([m-y])[^\xE9]+\x90+\\1$/", "\x90", true, true],
+            'a raw byte after a negated letter of two bytes' => ["/^([m-y])[^é]+\x90+\\1$/", "\x90", true, true],
+            'the byte a negated class leaves out' => ["/^([m-y])[^\xC3]+\xC3+\\1$/", "\xC3", false, false],
+            'a raw letter after a word character' => ["/^([m-y])\\w+\xE9+\\1$/", "\xE9", false, true],
+            'a raw small letter after its capital, caseless' => ["/^([m-y])\xC9+\xE9+\\1$/i", "\xE9", false, true],
+            'a letter after a negated class under u' => ['/^([m-y])[^a]+é+\1$/u', 'é', true, true],
+            'a letter after a space under u' => ['/^([m-y])\s+é+\1$/u', 'é', false, false],
+            'a raw letter after no word character' => ["/^([m-y])\\W+\xE9+\\1$/", "\xE9", true, false],
+            'a raw sign after no word character' => ["/^([m-y])\\W+\xD7+\\1$/", "\xD7", true, true],
+            'a raw letter after a class of word characters' => ["/^([m-y])[\\w]+\xE9+\\1$/", "\xE9", false, true],
+            'a raw letter after a negated class of word characters' => ["/^([m-y])[^\\w]+\xE9+\\1$/", "\xE9", true, false],
+            'a raw no-break space after a space' => ["/^([m-y])\\s+\xA0+\\1$/", "\xA0", false, false],
+            'a raw no-break space after no space' => ["/^([m-y])\\S+\xA0+\\1$/", "\xA0", true, true],
+            'a raw superscript after a digit' => ["/^([m-y])\\d+\xB2+\\1$/", "\xB2", false, false],
+            'a raw superscript after no digit' => ["/^([m-y])\\D+\xB2+\\1$/", "\xB2", true, true],
+            'a raw letter after a POSIX class of letters' => ["/^([m-y])[[:alpha:]]+\xE9+\\1$/", "\xE9", false, true],
+            'an escape after a POSIX class of letters' => ['/^([m-y])[[:alpha:]]+\xE9+\1$/', "\xE9", false, true],
+            'a raw letter after a negated POSIX class of letters' => ["/^([m-y])[[:^alpha:]]+\xE9+\\1$/", "\xE9", true, false],
+            'a raw sign after a negated POSIX class of letters' => ["/^([m-y])[[:^alpha:]]+\xD7+\\1$/", "\xD7", true, true],
+            'a raw letter after a negated class of a POSIX class' => ["/^([m-y])[^[:alpha:]]+\xE9+\\1$/", "\xE9", true, false],
+            'a raw letter after a POSIX class in a larger class' => ["/^([m-y])[\\d[:alpha:]]+\xE9+\\1$/", "\xE9", false, true],
+            'a raw small letter after the POSIX capitals' => ["/^([m-y])[[:upper:]]+\xE9+\\1$/", "\xE9", false, false],
+            'a raw small letter after the POSIX capitals, caseless' => ["/^([m-y])[[:upper:]]+\xE9+\\1$/i", "\xE9", false, true],
         ];
 
         foreach ($rows as $name => [$pattern, $unit, $meetUnderC, $meetUnderLatin1]) {
@@ -201,16 +201,16 @@ final class RedosLocaleTablesTest extends TestCase
     public static function provideCaselessLoopsUnderEachTables(): iterable
     {
         $rows = [
-            'a raw small letter after its capital' => ["/^(x)\xC9+\xE9+\\1$/i", "\xE9"],
-            'a raw small letter after another capital' => ["/^(x)\xC9+\xEA+\\1$/i", "\xEA"],
-            'a capital after its small letter, written as escapes' => ['/^(x)\xE9+\xC9+\1$/i', "\xC9"],
-            'an ASCII capital after its small letter' => ['/^(x)a+A+\1$/i', 'A'],
-            'an ASCII capital after another small letter' => ['/^(x)a+B+\1$/i', 'B'],
-            'an ASCII capital after its small letter under u' => ['/^(x)a+A+\1$/iu', 'A'],
-            'an ASCII capital after another small letter under u' => ['/^(x)a+B+\1$/iu', 'B'],
-            'an ASCII capital after another small letter under UCP' => ['/(*UCP)^(x)a+B+\1$/i', 'B'],
-            'an ASCII capital after the class that leaves its pair out' => ['/^(x)[^a]+A+\1$/i', 'A'],
-            'a raw capital after the class that leaves its small letter out' => ["/^(x)[^\xE9]+\xC9+\\1$/i", "\xC9"],
+            'a raw small letter after its capital' => ["/^([m-y])\xC9+\xE9+\\1$/i", "\xE9"],
+            'a raw small letter after another capital' => ["/^([m-y])\xC9+\xEA+\\1$/i", "\xEA"],
+            'a capital after its small letter, written as escapes' => ['/^([m-y])\xE9+\xC9+\1$/i', "\xC9"],
+            'an ASCII capital after its small letter' => ['/^([m-y])a+A+\1$/i', 'A'],
+            'an ASCII capital after another small letter' => ['/^([m-y])a+B+\1$/i', 'B'],
+            'an ASCII capital after its small letter under u' => ['/^([m-y])a+A+\1$/iu', 'A'],
+            'an ASCII capital after another small letter under u' => ['/^([m-y])a+B+\1$/iu', 'B'],
+            'an ASCII capital after another small letter under UCP' => ['/(*UCP)^([m-y])a+B+\1$/i', 'B'],
+            'an ASCII capital after the class that leaves its pair out' => ['/^([m-y])[^a]+A+\1$/i', 'A'],
+            'a raw capital after the class that leaves its small letter out' => ["/^([m-y])[^\xE9]+\xC9+\\1$/i", "\xC9"],
         ];
 
         foreach ([CharacterTables::BUILT_IN, self::LATIN1, 'el_GR.ISO8859-7', 'en_US.UTF-8'] as $locale) {

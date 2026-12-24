@@ -58,7 +58,7 @@ final class ProofOutcomeTest extends TestCase
     #[Test]
     public function test_a_pattern_out_of_the_model_gives_its_limit(): void
     {
-        $outcome = self::prove('/(a)\1/');
+        $outcome = self::prove('/(a+)\1/');
 
         $this->assertNull($outcome->result);
         $this->assertInstanceOf(ModelLimitException::class, $outcome->limit);
@@ -104,7 +104,7 @@ final class ProofOutcomeTest extends TestCase
         $options = new RedosOptions();
         $prover = new BacktrackProver($options->maxStates, $options->maxSteps, $options->boundedRepeatCutoff);
         $first = $prover->prove(RegexParser::create()->parse('/^(?:a{1,2000})+b$/'));
-        $second = $prover->prove(RegexParser::create()->parse('/(a)\1/'));
+        $second = $prover->prove(RegexParser::create()->parse('/(a+)\1/'));
 
         $this->assertNotSame([], $first->abstractions);
         $this->assertSame([], $second->abstractions);
@@ -118,7 +118,7 @@ final class ProofOutcomeTest extends TestCase
         $outcome = self::prove('/\s+$/');
 
         $this->assertInstanceOf(RedosSearchCost::class, (new SearchCostProver())->find('/\s+$/', RegexParser::create()->parse('/\s+$/'), $outcome, false));
-        $this->assertNull((new SearchCostProver())->find('/(a)\1/', RegexParser::create()->parse('/(a)\1/'), self::prove('/(a)\1/'), false));
+        $this->assertNull((new SearchCostProver())->find('/(a+)\1/', RegexParser::create()->parse('/(a+)\1/'), self::prove('/(a+)\1/'), false));
     }
 
     private static function prove(string $pattern): ProofOutcome
