@@ -202,6 +202,9 @@ final class BytesWithoutUtfTest extends TestCase
     {
         yield 'one character of two bytes or one of one' => ['pattern' => '/(?<=(?:a|é))c/', 'python' => '(?<=(?:a|é))c', 'subject' => 'éc', 'offset' => 2];
         yield 'two characters of two bytes or two of one' => ['pattern' => '/(?<=(?:ab|éé))c/', 'python' => '(?<=(?:ab|éé))c', 'subject' => 'ééc', 'offset' => 4];
+        yield 'a character written by its bytes or one of one' => ['pattern' => '/(?<=(?:\xC3\xA9|a))c/', 'python' => '(?<=(?:\xE9|a))c', 'subject' => 'éc', 'offset' => 2];
+        yield 'a character written by its bytes in a group repeated' => ['pattern' => '/(?<=((?:\xE2\x82\xAC|a){2}))c/', 'python' => '(?<=((?:\u20AC|a){2}))c', 'subject' => '€ac', 'offset' => 4];
+        yield 'characters written by their bytes on each side of a condition' => ['pattern' => '/(x)?(?<=(?(1)\xC3\xA9|a))c/', 'python' => '(x)?(?<=(?(1)\xE9|a))c', 'subject' => 'ac', 'offset' => 1];
     }
 
     /**
@@ -210,14 +213,24 @@ final class BytesWithoutUtfTest extends TestCase
      * pattern".
      */
     #[Test]
-    public function test_a_python_lookbehind_of_two_lengths_in_characters_is_refused(): void
+    #[DataProvider('provideLookbehindsOfTwoLengthsInCharacters')]
+    public function test_a_python_lookbehind_of_two_lengths_in_characters_is_refused(string $pattern): void
     {
-        $this->assertSame(1, preg_match('/(?<=(?:ab|é))c/', 'éc'));
+        $this->assertSame(1, preg_match($pattern, 'éc'));
 
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('Python re needs a lookbehind of one length: this branch is 1 to 2 characters long.');
 
-        Regex::create()->transpile('/(?<=(?:ab|é))c/', 'python');
+        Regex::create()->transpile($pattern, 'python');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideLookbehindsOfTwoLengthsInCharacters(): iterable
+    {
+        yield 'a character written whole' => ['pattern' => '/(?<=(?:ab|é))c/'];
+        yield 'a character written by its bytes' => ['pattern' => '/(?<=(?:ab|\xC3\xA9))c/'];
     }
 
     #[Test]

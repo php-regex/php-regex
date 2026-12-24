@@ -18,9 +18,13 @@ use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CharLiteralType;
+use PHPRegex\Parser\Node\ConditionalNode;
+use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RangeNode;
+use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Text\Utf8;
 
 /**
@@ -79,6 +83,23 @@ final class WrittenBytes
         }
 
         return $read;
+    }
+
+    /**
+     * The node with the bytes of each sequence under it read so.
+     */
+    public function inCharacters(NodeInterface $node): NodeInterface
+    {
+        [$from, $to] = [$node->getStartPosition(), $node->getEndPosition()];
+
+        return match (true) {
+            $node instanceof SequenceNode => new SequenceNode($this->asCharacters(array_map($this->inCharacters(...), $node->children), false), $from, $to),
+            $node instanceof AlternationNode => new AlternationNode(array_map($this->inCharacters(...), $node->alternatives), $from, $to),
+            $node instanceof QuantifierNode => new QuantifierNode($this->inCharacters($node->node), $node->quantifier, $node->type, $from, $to),
+            $node instanceof ConditionalNode => new ConditionalNode($node->condition, $this->inCharacters($node->yes), $this->inCharacters($node->no), $from, $to),
+            $node instanceof GroupNode => new GroupNode($this->inCharacters($node->child), $node->type, $node->name, $node->flags, $from, $to),
+            default => $node,
+        };
     }
 
     /**

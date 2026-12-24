@@ -19,6 +19,7 @@ use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\AbstractNodeVisitor;
 use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\Analysis\InertCommitments;
+use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Engine\PcreEngine;
@@ -597,6 +598,17 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     protected function withWholeCharacters(array $items): array
     {
         return $this->unicode ? array_values($items) : $this->bytes->asCharacters($items, $this->caseless);
+    }
+
+    /**
+     * How many characters the target reads for the node, at least and at
+     * most, null where nothing bounds them.
+     *
+     * @return array{int, int|null}
+     */
+    protected function lengthInCharacters(NodeInterface $node): array
+    {
+        return ($this->unicode ? $node : $this->bytes->inCharacters($node))->accept(new LengthRangeCalculator(true));
     }
 
     /**
