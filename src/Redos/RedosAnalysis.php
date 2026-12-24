@@ -241,11 +241,12 @@ final class RedosAnalysis implements \JsonSerializable
      * when that part went unread: $abstractions then lists "search of every
      * match not read exactly".
      *
-     * Read is what the analysis looked at, not every search those
-     * functions make. It does not read the short matches of a run that goes
-     * round several cycles of a loop in turn:
-     * "[ab](?:aaa|bbb|abab|baba|[ab]+c)?" is read, holds no cost, and is
-     * quadratic through preg_match_all() on a run of "aab".
+     * Read, with no cost, means that no run was found on which that loop is
+     * quadratic, whatever word repeats, "aab" for
+     * "[ab](?:aaa|bbb|abab|baba|[ab]+c)?" or "ab" for "a(?:b.*c)?"
+     * included. Where the loop holds more than the analysis reads, or a
+     * run is found through a lookaround or an atomic group and not
+     * replayed, it says false.
      *
      * @see https://php-regex.com/reference/correctness-contracts/ the limits of the search of every match
      */
