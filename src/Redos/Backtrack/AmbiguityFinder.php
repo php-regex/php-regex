@@ -199,6 +199,12 @@ final class AmbiguityFinder
     private array $usable = [];
 
     /**
+     * @var array<string, bool> whether each component asked about has a state
+     *                          with two paths back to itself on one word
+     */
+    private array $splitting = [];
+
+    /**
      * @var array<int, string> the classes the items of each cyclic component read
      */
     private array $alphabets = [];
@@ -343,7 +349,7 @@ final class AmbiguityFinder
     {
         $this->components(false);
         foreach ($this->cyclic as $members) {
-            if ($this->splittingComponents($members)->valid()) {
+            if ($this->splits($members)) {
                 return null;
             }
         }
@@ -2788,7 +2794,9 @@ final class AmbiguityFinder
      */
     private function exponentialCandidates(array $members): \Generator
     {
+        $key = implode(',', $members);
         foreach ($this->splittingComponents($members) as [$diagonal, $within]) {
+            $this->splitting[$key] = true;
             foreach ($diagonal as $state) {
                 $cycle = $this->splittingCycle($state, $within);
                 if (null !== $cycle) {
@@ -2796,6 +2804,19 @@ final class AmbiguityFinder
                 }
             }
         }
+
+        $this->splitting[$key] ??= false;
+    }
+
+    /**
+     * Whether a state of the component has two distinct paths back to itself
+     * on one word.
+     *
+     * @param list<int> $members
+     */
+    private function splits(array $members): bool
+    {
+        return $this->splitting[implode(',', $members)] ??= $this->splittingComponents($members)->valid();
     }
 
     /**
@@ -3486,7 +3507,7 @@ final class AmbiguityFinder
         $same = $from === $to;
         $starts = array_values(array_filter($from, $usable));
         $between = array_fill_keys($starts, true);
-        $any = !$same || $this->splittingComponents($from)->valid();
+        $any = !$same || $this->splits($from);
         $targets = array_fill_keys(array_values(array_filter(
             $to,
             static fn (int $item): bool => $usable($item) && ($any || \in_array($item, $automaton->successors[$item], true)),

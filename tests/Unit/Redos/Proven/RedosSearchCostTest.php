@@ -1468,7 +1468,7 @@ final class RedosSearchCostTest extends TestCase
     {
         yield 'trailing whitespace' => ['pattern' => '/\s+$/', 'firstProvenAt' => 76];
         yield 'literal run' => ['pattern' => '/a+b/', 'firstProvenAt' => 43];
-        yield 'two-character run word' => ['pattern' => '/(?:ab)+c/', 'firstProvenAt' => 64];
+        yield 'two-character run word' => ['pattern' => '/(?:ab)+c/', 'firstProvenAt' => 60];
     }
 
     /**
@@ -1498,7 +1498,7 @@ final class RedosSearchCostTest extends TestCase
     {
         yield 'trailing whitespace' => ['pattern' => '/\s+$/', 'firstFoundAt' => 112];
         yield 'literal run' => ['pattern' => '/a+b/', 'firstFoundAt' => 81];
-        yield 'two-character run word' => ['pattern' => '/(?:ab)+c/', 'firstFoundAt' => 117];
+        yield 'two-character run word' => ['pattern' => '/(?:ab)+c/', 'firstFoundAt' => 113];
     }
 
     /**
