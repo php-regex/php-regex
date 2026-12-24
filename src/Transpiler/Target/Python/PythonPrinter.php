@@ -48,9 +48,14 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Syntax\PropertyNameTables;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPRegex\Transpiler\Target\AbstractTargetPrinter;
+use PHPRegex\Transpiler\Target\JavaScript\JavaScriptProperties;
+use PHPRegex\Transpiler\Target\JavaScript\ScriptNames;
 
 /**
  * Compiles PCRE AST nodes into Python 're' compatible regex source.
@@ -75,6 +80,12 @@ final class PythonPrinter extends AbstractTargetPrinter
     ];
 
     private const SUPPORTED_CHAR_TYPES = ['d', 's', 'w', 'D', 'S', 'W'];
+
+    /**
+     * The most ranges written for a property: a script or a few together
+     * take less, a kilobyte or so, and the letters 684.
+     */
+    private const MAX_LISTED_RANGES = 100;
 
     /**
      * The letters PCRE takes in a group name that re.compile() refuses
@@ -424,12 +435,23 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitCharClass(CharClassNode $node): string
     {
+        $members = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
+        $properties = array_values(array_filter($members, static fn (NodeInterface $member): bool => $member instanceof UnicodePropNode));
+        if ([] !== $properties) {
+            foreach ($members as $member) {
+                if ($this->unicode && $member instanceof PosixClassNode) {
+                    $this->refuseAPosixClassOfNoProperty($member, 'Python re');
+                }
+            }
+
+            return $this->listedByPcre($node, $properties);
+        }
+
         $wasInCharClass = $this->inCharClass;
         $this->inCharClass = true;
         $this->warnOfASetPastAscii($node);
 
         try {
-            $members = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
             $written = '';
             $complements = [];
             foreach ($members as $member) {
@@ -495,7 +517,7 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitUnicodeProp(UnicodePropNode $node): string
     {
-        return $this->unsupported('Unicode properties (\p) are not supported in Python standard re module.', $node);
+        return $this->listedByPcre($node, [$node]);
     }
 
     #[\Override]
@@ -710,15 +732,68 @@ final class PythonPrinter extends AbstractTargetPrinter
             return $this->caseScoped($printed);
         }
 
-        $complement = CharSet::universe(true)->subtract($caseless);
+        return $this->classOf($caseless);
+    }
+
+    /**
+     * The characters of a set as a class, which holds both cases already
+     * under i.
+     */
+    private function classOf(CharSet $set): string
+    {
+        $complement = CharSet::universe(true)->subtract($set);
         $class = match (true) {
-            $caseless->isEmpty() => '(?!)',
+            $set->isEmpty() => '(?!)',
             $complement->isEmpty() => '[\s\S]',
-            \count($complement->ranges) < \count($caseless->ranges) => '[^'.$this->rangesOf($complement).']',
-            default => '['.$this->rangesOf($caseless).']',
+            \count($complement->ranges) < \count($set->ranges) => '[^'.$this->rangesOf($complement).']',
+            default => '['.$this->rangesOf($set).']',
         };
 
         return str_contains($this->patternFlags, 'i') ? '(?-i:'.$class.')' : $class;
+    }
+
+    /**
+     * An atom that holds properties, which re does not name, by the
+     * characters the running PCRE2 takes for it.
+     *
+     * @param non-empty-list<UnicodePropNode> $properties
+     */
+    private function listedByPcre(NodeInterface $node, array $properties): string
+    {
+        $atom = substr($this->source, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition());
+        $release = explode(' ', \PCRE_VERSION)[0];
+        foreach ($properties as $property) {
+            $name = ltrim(trim($property->prop, '{}'), '^');
+            $category = JavaScriptProperties::javaScriptName($name);
+            if ($this->caseless && \in_array($category, ['Lu', 'Ll', 'Lt'], true)) {
+                return $this->unsupported('A case property under /i cannot be carried into Python re: PCRE2 reads \p{Lu}, \p{Ll} and \p{Lt} as any cased letter from 10.45 and as themselves before.', $property);
+            }
+
+            // A bare script name takes the characters the script is used
+            // with from 10.40, and the script alone before.
+            if (null === $category && null !== ScriptNames::javaScriptName($name) && $this->context->scriptsAlone === PcreTarget::runtime()->supports(PcreFeature::LoosePropertyNames)) {
+                return $this->unsupported('Python re names no property, and PCRE2 '.$release.', which lists the characters here, reads "'.substr($this->source, $property->startPosition, $property->endPosition - $property->startPosition).'" otherwise than the release the pattern is read for: write the characters to match.', $property);
+            }
+        }
+
+        $set = ClassSetProvider::query($atom, $this->unicode, ($this->caseless ? 'i' : '').($this->extendedMore ? 'xx' : ''), '', $this->unicode);
+        if (null === $set) {
+            return $this->unsupported('Python re names no property, and PCRE2 '.$release.' cannot tell which characters "'.$atom.'" takes.', $node);
+        }
+
+        if (!$this->unicode && !$set->intersect(CharSet::fromRanges([[0x80, 0xFF]]))->isEmpty()) {
+            return $this->unsupported('Without u PCRE takes bytes above 0x7F for "'.$atom.'", where Python re reads characters. '.$this->utf8Advice(), $node);
+        }
+
+        $ranges = min(\count($set->ranges), \count(CharSet::universe(true)->subtract($set)->ranges));
+        if ($ranges > self::MAX_LISTED_RANGES) {
+            return $this->unsupported('Python re names no property, and "'.$atom.'" is '.$ranges.' ranges of characters, where '.self::MAX_LISTED_RANGES.' at most are written out: write the characters to match.', $node);
+        }
+
+        $unicode = PropertyNameTables::RELEASES[$release] ?? null;
+        $this->context->addNote('Wrote "'.$atom.'" as the characters PCRE2 '.$release.' takes for it'.(null === $unicode ? '' : ', by Unicode '.$unicode).': Python re names no property.');
+
+        return $this->classOf($set);
     }
 
     /**

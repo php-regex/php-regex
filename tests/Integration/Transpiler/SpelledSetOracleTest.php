@@ -90,6 +90,27 @@ final class SpelledSetOracleTest extends TestCase
     }
 
     /**
+     * The ranges are PCRE's own: every edge of theirs is asked about.
+     */
+    #[Test]
+    public function test_a_property_takes_what_pcre_takes_in_python(): void
+    {
+        $sets = [];
+        foreach (['\p{Zs}', '\P{Zs}', '\p{Cc}', '\p{Co}', '\p{Pd}', '\p{Nd}', '\p{Any}', '\p{Han}', '\P{Han}', '\p{sc:Han}', '\p{Cyrillic}', '\p{Greek}', '[\p{Latin}\p{Greek}\p{Cyrillic}]', '[^\p{Hiragana}\p{Katakana}_]', '[\p{Hebrew}\w]', '[\p{Zs}[:alpha:]-]', '[^\p{Zs}\S]', '[\p{Cc}k]'] as $set) {
+            foreach (['', 'u', 'iu'] as $flags) {
+                $sets[] = [$set, $flags];
+            }
+        }
+
+        [$asked, $refused] = $this->compare('python', $sets, 0x10FFFF);
+
+        $this->assertGreaterThan(8000, $asked);
+        $this->assertNotContains(['[\p{Latin}\p{Greek}\p{Cyrillic}]', 'u'], $refused);
+        // Without u the bytes of a character are not the character.
+        $this->assertContains(['\P{Zs}', ''], $refused);
+    }
+
+    /**
      * @param list<array{string, string}> $sets
      *
      * @return array{int, list<array{string, string}>} how many characters were asked about, and the sets refused

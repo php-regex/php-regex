@@ -797,6 +797,10 @@ Notes:
   (`[\p{L}\p{N}]`). Under `u`, `[:graph:]`, `[:print:]` and `[:xdigit:]` throw `TranspileException` for every
   target, a class of letters or of punctuation does for Python, which names no property, and `[:alnum:]`, `[:alpha:]`,
   `[:ascii:]`, `[:lower:]` and `[:upper:]` do under `/iu` for JavaScript, which folds their case where PCRE does not.
+- Python's `re` names no Unicode property: `\p{…}`, and a class that holds one, is written by the characters the running
+  PCRE2 takes for it, 100 ranges at most (`\p{Zs}`, `\p{Han}`, `[\p{Latin}\p{Greek}\p{Cyrillic}]`), with a note that
+  names the PCRE2 and the version of Unicode they come from. One of more ranges throws `TranspileException`:
+  `\p{L}`, 684 of them, `\p{N}` or `\p{P}`. So does one that takes bytes above 0x7F without `u`.
 - Unsupported PCRE constructs throw `TranspileException`, and so does a construct the target engine would match
   otherwise and has no way to write: in Python a backreference inside a lookbehind or under `/iu`, or to the group
   100 or later (`re` reads `\100` as an octal escape), a lookbehind

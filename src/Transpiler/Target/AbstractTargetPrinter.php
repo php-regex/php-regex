@@ -154,6 +154,12 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     protected InertCommitments $inert;
 
     /**
+     * Whether an inline "(?xx)" holds where the printer stands: PCRE leaves
+     * out the spaces and tabs of a class, which the tree no longer holds.
+     */
+    protected bool $extendedMore = false;
+
+    /**
      * Whether the body PCRE reads, delimiters left out, is valid UTF-8: u
      * refuses one that is not.
      */
@@ -170,12 +176,6 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      * The body PCRE reads, delimiters left out.
      */
     private string $body = '';
-
-    /**
-     * Whether an inline "(?xx)" holds where the printer stands: PCRE leaves
-     * out the spaces and tabs of a class, which the tree no longer holds.
-     */
-    private bool $extendedMore = false;
 
     /**
      * Whether the pattern has its warning on a set that takes a byte.
@@ -664,6 +664,34 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     }
 
     /**
+     * Add u, where the engine compiles the pattern with it and the target
+     * carries it there. A body that is not valid UTF-8 needs each raw byte
+     * written as its character first, and either may hold something else u
+     * refuses, such as "\C".
+     */
+    protected function utf8Advice(): string
+    {
+        $engine = new PcreEngine();
+        $restCompiles = null === $engine->compile($this->asciiUnderU);
+
+        if (!$this->bodyIsUtf8) {
+            return $restCompiles
+                ? 'The u flag refuses a pattern that is not valid UTF-8: write the character as UTF-8, then add u.'
+                : 'The u flag refuses a pattern that is not valid UTF-8, and more of this one: write the character as UTF-8 and rewrite what PCRE refuses under u, then add u.';
+        }
+
+        if (null !== $engine->compile($this->context->sourcePattern.'u')) {
+            return 'Add u, after rewriting what PCRE refuses under it: the pattern as written does not compile with u.';
+        }
+
+        // PCRE takes u: the target may still refuse what u changes, as
+        // Python does a word character, which UCP widens.
+        $refusal = $this->context->refusalUnderU();
+
+        return null === $refusal ? 'Add u.' : 'Adding u does not carry the pattern either: '.$refusal;
+    }
+
+    /**
      * Warn of a repeat PCRE2 makes possessive where the target runs it as
      * written. PCRE2 makes a character repeated before an atomic group, or
      * a possessive repeat of a group, that may match nothing possessive,
@@ -766,33 +794,5 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     private function refuseByte(NodeInterface $node): void
     {
         $this->unsupported('A byte above 0x7F has no equivalent in this target, which reads characters, not bytes: without the u flag PCRE matches that byte alone. '.$this->utf8Advice(), $node);
-    }
-
-    /**
-     * Add u, where the engine compiles the pattern with it and the target
-     * carries it there. A body that is not valid UTF-8 needs each raw byte
-     * written as its character first, and either may hold something else u
-     * refuses, such as "\C".
-     */
-    private function utf8Advice(): string
-    {
-        $engine = new PcreEngine();
-        $restCompiles = null === $engine->compile($this->asciiUnderU);
-
-        if (!$this->bodyIsUtf8) {
-            return $restCompiles
-                ? 'The u flag refuses a pattern that is not valid UTF-8: write the character as UTF-8, then add u.'
-                : 'The u flag refuses a pattern that is not valid UTF-8, and more of this one: write the character as UTF-8 and rewrite what PCRE refuses under u, then add u.';
-        }
-
-        if (null !== $engine->compile($this->context->sourcePattern.'u')) {
-            return 'Add u, after rewriting what PCRE refuses under it: the pattern as written does not compile with u.';
-        }
-
-        // PCRE takes u: the target may still refuse what u changes, as
-        // Python does a word character, which UCP widens.
-        $refusal = $this->context->refusalUnderU();
-
-        return null === $refusal ? 'Add u.' : 'Adding u does not carry the pattern either: '.$refusal;
     }
 }

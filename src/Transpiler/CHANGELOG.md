@@ -163,6 +163,14 @@ CHANGELOG
    before it. A note tells the difference left: from an offset,
    `preg_match()` takes a match that starts there, as `y` does at
    `lastIndex`, and `\A` none.
+ * A Unicode property is written for Python, whose `re` names none, by the
+   characters PCRE takes for it, where they are 100 ranges at most:
+   `/\p{Zs}/u` is `[\x20\xA0\u1680\u2000-\u200A\u202F\u205F\u3000]`, and
+   `\p{Cc}`, `\p{Han}`, `\p{Cyrillic}` or a class of a few scripts are
+   written too. A note names the PCRE2 and the version of Unicode the
+   ranges come from. Every property was refused; those of many ranges
+   still are, the letters, `\p{L}`, being 684, and the message says how
+   many. So is one that takes bytes above 0x7F without `u`.
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * The advice to add `u` looks at the target: where the target refuses the

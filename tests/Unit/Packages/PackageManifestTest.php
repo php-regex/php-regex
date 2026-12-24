@@ -448,6 +448,9 @@ final class PackageManifestTest extends TestCase
             // The group a relative reference or a condition stands for,
             // numbered as PCRE numbers it.
             'Parser\Analysis\GroupIndex',
+            // The version of Unicode the characters of a property are
+            // listed by, for a target that names no property.
+            'Parser\Syntax\PropertyNameTables',
         ],
     ];
 

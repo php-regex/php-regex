@@ -135,7 +135,7 @@ final class TargetRefusalTest extends TestCase
         yield 'Python: a POSIX class' => ['target' => 'python', 'pattern' => '/a[[:alpha:]]/u', 'message' => 'Under u PCRE reads [:alpha:] with the Unicode properties, which Python re does not name: write the characters to match, or leave out u where they are ASCII.', 'position' => 2];
         yield 'Python: a DEFINE group' => ['target' => 'python', 'pattern' => '/(?(DEFINE)(?<n>a))b/', 'message' => 'DEFINE subpatterns are not supported in Python re.', 'position' => 0];
         yield 'Python: a match limit' => ['target' => 'python', 'pattern' => '/(*LIMIT_MATCH=5)a/', 'message' => 'LIMIT_MATCH is not supported in Python re.', 'position' => 0];
-        yield 'Python: a Unicode property' => ['target' => 'python', 'pattern' => '/a\pL/u', 'message' => 'Unicode properties (\p) are not supported in Python standard re module.', 'position' => 1];
+        yield 'Python: a case property under i' => ['target' => 'python', 'pattern' => '/a\p{Lu}/i', 'message' => 'A case property under /i cannot be carried into Python re: PCRE2 reads \p{Lu}, \p{Ll} and \p{Lt} as any cased letter from 10.45 and as themselves before.', 'position' => 1];
         yield 'Python: an inline n' => ['target' => 'python', 'pattern' => '/a(?n)(b)+/', 'message' => 'The inline flags (?n) cannot be carried into Python re.', 'position' => 1];
         yield 'Python: a relative backreference' => ['target' => 'python', 'pattern' => '/(a\g{-1})/', 'message' => 'A backreference to a group that has not closed before it cannot be carried into Python re.', 'position' => 2];
         // re tests whether a group has matched, and nothing else.
