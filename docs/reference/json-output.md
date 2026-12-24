@@ -521,8 +521,8 @@ pattern. Its structured content holds `pattern`, `issues` and
 `optimizations`, then `target` and `range` as the commands that read one
 pattern print them. An issue is an [issue](#issue-lintresultsissues) of the
 report without the keys that place it in a file (`file`, `line`, `column`,
-`file_offset`, `source`) and without `validation` and `analysis`, which other
-tools answer; an optimization holds `optimization` and `savings`.
+`file_offset`, `source`) and without `analysis`, the ReDoS verdict, which
+`regex_redos` answers; an optimization holds `optimization` and `savings`.
 
 ## Analyze
 

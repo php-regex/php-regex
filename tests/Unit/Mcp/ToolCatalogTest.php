@@ -217,6 +217,7 @@ final class ToolCatalogTest extends TestCase
         yield 'lint, findings and a rewrite' => ['tool' => 'regex_lint', 'arguments' => ['pattern' => '/^[0-9]+(?<year>a+)+$/s'], 'isError' => false];
         yield 'lint, nothing to say' => ['tool' => 'regex_lint', 'arguments' => ['pattern' => '/^\d+$/D'], 'isError' => false];
         yield 'lint, a finding of a later version' => ['tool' => 'regex_lint', 'arguments' => ['pattern' => '/a{,3}/', 'php_version' => '>=8.1'], 'isError' => false];
+        yield 'lint, a refusal by a later version' => ['tool' => 'regex_lint', 'arguments' => ['pattern' => '/(?=a(\K))b/', 'php_version' => '>=8.1'], 'isError' => false];
         yield 'lint, a refusal' => ['tool' => 'regex_lint', 'arguments' => ['pattern' => '/(a/'], 'isError' => true];
         yield 'an unknown target' => ['tool' => 'regex_validate', 'arguments' => ['pattern' => '/a/', 'php_version' => 'eight'], 'isError' => true];
     }

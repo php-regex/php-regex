@@ -14,16 +14,16 @@ declare(strict_types=1);
 namespace PHPRegex\Mcp\Tool;
 
 use PHPRegex\Linter\AnalysisService;
-use PHPRegex\Linter\LintIssue;
+use PHPRegex\Linter\Formatter\JsonFinding;
 use PHPRegex\Linter\LintReport;
 use PHPRegex\Linter\LintRequest;
 use PHPRegex\Linter\LintService;
-use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Linter\RangePoints;
 use PHPRegex\Linter\Source\PatternSourceCollection;
 use PHPRegex\Mcp\ToolDefinition;
 use PHPRegex\Mcp\ToolResult;
+use PHPRegex\Parser\Text\Ascii;
 
 /**
  * regex_lint: what the lint rules find in one pattern, each finding as the
@@ -35,6 +35,12 @@ use PHPRegex\Mcp\ToolResult;
  */
 final class LintTool extends AbstractTool
 {
+    /**
+     * The keys of a finding with nothing to hold here: they place it in a
+     * file, or give the ReDoS analysis, which regex_redos answers.
+     */
+    private const LEFT_OUT = ['file' => true, 'line' => true, 'column' => true, 'file_offset' => true, 'source' => true, 'analysis' => true];
+
     public function definition(): ToolDefinition
     {
         return new ToolDefinition(
@@ -57,9 +63,10 @@ final class LintTool extends AbstractTool
                             'message' => ['type' => 'string'],
                             'hint' => ['type' => ['string', 'null']],
                             'tip' => ['type' => ['string', 'null']],
+                            'validation' => ['type' => ['object', 'null'], 'description' => 'What a later version of the range answers on a pattern it refuses; null for any other finding.'] + ToolSchema::validation(),
                             'target' => ['type' => ['object', 'null'], 'description' => 'The later version of the range that reports the finding; null for the lowest one.'],
                         ],
-                        'required' => ['severity', 'offset', 'end', 'issue_id', 'docs_url', 'message', 'hint', 'tip', 'target'],
+                        'required' => ['severity', 'offset', 'end', 'issue_id', 'docs_url', 'message', 'hint', 'tip', 'validation', 'target'],
                         'additionalProperties' => false,
                     ],
                 ],
@@ -102,15 +109,15 @@ final class LintTool extends AbstractTool
         $lines = $issues = $optimizations = [];
         foreach ($report->results as $result) {
             foreach (LintReport::problems($result) as $problem) {
-                $lines[] = \sprintf('%s: %s (%s)', self::label($problem->severity), $problem->message, $problem->code);
+                $lines[] = \sprintf('%s: %s (%s)', Ascii::upperFirst($problem->severity->level()), $problem->message, $problem->code);
                 $lines[] = null === $problem->suggestion ? null : 'Suggestion: '.$problem->suggestion;
                 $lines[] = null === $problem->docsUrl() ? null : 'Read more: '.$problem->docsUrl();
             }
             foreach ($result['issues'] as $issue) {
-                $issues[] = self::issue($issue);
+                $issues[] = array_diff_key(JsonFinding::issue($issue), self::LEFT_OUT);
             }
             foreach ($result['optimizations'] as $optimization) {
-                $optimizations[] = ['optimization' => $optimization['optimization'], 'savings' => $optimization['savings']];
+                $optimizations[] = array_diff_key(JsonFinding::optimization($optimization), self::LEFT_OUT);
             }
         }
 
@@ -124,34 +131,5 @@ final class LintTool extends AbstractTool
             'target' => $target->toArray(),
             'range' => RangePoints::of($floor, $later, $pattern),
         ]);
-    }
-
-    private static function label(LintSeverity $severity): string
-    {
-        return match ($severity->level()) {
-            'error' => 'Error',
-            'warning' => 'Warning',
-            default => 'Info',
-        };
-    }
-
-    /**
-     * @return array{severity: string, offset: int|null, end: int|null, issue_id: string, docs_url: string|null, message: string, hint: string|null, tip: string|null, target: array{php: string, pcre: string, guard: null, guard_pcre: null}|null}
-     */
-    private static function issue(LintIssue $issue): array
-    {
-        return [
-            'severity' => $issue->severity->level(),
-            'offset' => $issue->offset,
-            'end' => $issue->end,
-            'issue_id' => $issue->id(),
-            'docs_url' => $issue->docsUrl(),
-            'message' => $issue->message,
-            'hint' => $issue->hint,
-            'tip' => $issue->tip,
-            // No guard surrounds a pattern on its own: the keys are those
-            // of the report.
-            'target' => null === $issue->target ? null : ['php' => $issue->target['php'], 'pcre' => $issue->target['pcre'], 'guard' => null, 'guard_pcre' => null],
-        ];
     }
 }

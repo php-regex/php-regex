@@ -143,7 +143,7 @@ In `.vscode/mcp.json`:
 
 ## The Tools
 
-Each tool answers two things: a text, for a client that reads prose, and a structured document, for one that reads data. The document is the one the CLI prints for the same question with `--json`, so the [JSON output reference](../reference/json-output.md) describes every key; `regex_lint` answers the issues of the lint report without the keys that place a pattern in a file.
+Each tool answers two things: a text, for a client that reads prose, and a structured document, for one that reads data. The document is the one the CLI prints for the same question with `--json`, so the [JSON output reference](../reference/json-output.md) describes every key; `regex_lint` answers the issues of the lint report without the keys that place a pattern in a file and without the ReDoS analysis, which `regex_redos` gives.
 
 Both travel as JSON, which holds UTF-8 only: a byte of the pattern that no UTF-8 character takes is spelled `\xNN` in the text as in the document, as the CLI's `--json` spells it. Without `u`, `regex_format` laying `/é{2}/` out at a narrow width puts the two bytes of `é` on two lines, and answers them `\xC3` and `\xA9{2}`.
 

@@ -2064,6 +2064,68 @@
                                             "null"
                                         ]
                                     },
+                                    "validation": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "description": "What a later version of the range answers on a pattern it refuses; null for any other finding.",
+                                        "properties": {
+                                            "is_valid": {
+                                                "type": "boolean"
+                                            },
+                                            "error": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "complexity_score": {
+                                                "type": "integer"
+                                            },
+                                            "category": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "offset": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "caret_snippet": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "hint": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "error_code": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "is_valid",
+                                            "error",
+                                            "complexity_score",
+                                            "category",
+                                            "offset",
+                                            "caret_snippet",
+                                            "hint",
+                                            "error_code"
+                                        ],
+                                        "additionalProperties": false
+                                    },
                                     "target": {
                                         "type": [
                                             "object",
@@ -2081,6 +2143,7 @@
                                     "message",
                                     "hint",
                                     "tip",
+                                    "validation",
                                     "target"
                                 ],
                                 "additionalProperties": false
