@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Redos\Proven;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Redos\Backtrack\WitnessCheck;
 use PHPRegex\Redos\RedosComplexity;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreInterpreter;
@@ -306,6 +307,42 @@ final class WitnessCheckTest extends TestCase
         ], $engine, 'Oracle: what PHP answers on each group under each limit.');
 
         $this->assertSame(['pcre.backtrack_limit' => true, 'pcre.recursion_limit' => true, 'a higher backtrack limit' => false], $answers);
+    }
+
+    /**
+     * Whether the item stands in a quote is asked of the engine on the empty
+     * subject, under the same limits: twenty-four groups of two empty
+     * branches before a "b" have it try 2^24 ways there, which a backtrack
+     * limit of 100,000,000 lets it finish.
+     */
+    #[Test]
+    public function test_arrives_asks_where_a_quote_runs_under_the_limits_php_sets_by_default(): void
+    {
+        $pattern = '/(?:|){24}b|\Qa\E(?:a|a)+$/';
+        $limit = ini_get('pcre.backtrack_limit');
+        $engine = [];
+        $answers = [];
+
+        try {
+            foreach (['1000000', '100000000'] as $backtracks) {
+                ini_set('pcre.backtrack_limit', $backtracks);
+                $engine[] = [@preg_match(PcreInterpreter::pattern('/(*NO_START_OPT)(?:|){24}b|\Q(*X)a\E(?:a|a)+$/'), ''), preg_last_error()];
+            }
+
+            $asked = static function (string $backtracks) use ($pattern, &$answers): \Closure {
+                return static function () use ($pattern, $backtracks, &$answers): void {
+                    ini_set('pcre.backtrack_limit', $backtracks);
+                    $answers[$backtracks] = (new WitnessCheck($pattern))->arrives('', [0x61, 0x61, 0x21], 0, 13, false, false);
+                };
+            };
+            $seconds = CpuClock::leastInTurn(['default' => $asked('1000000'), 'higher' => $asked('100000000')]);
+        } finally {
+            ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
+        }
+
+        $this->assertSame([[false, \PREG_BACKTRACK_LIMIT_ERROR], [0, \PREG_NO_ERROR]], $engine, 'Oracle: the default limit alone stops PHP on the empty subject.');
+        $this->assertSame([1000000 => false, 100000000 => false], $answers);
+        $this->assertLessThan(4 * $seconds['default'], $seconds['higher'], \sprintf('%.1f ms under the default limit, %.1f ms under a higher one', 1e3 * $seconds['default'], 1e3 * $seconds['higher']));
     }
 
     /**

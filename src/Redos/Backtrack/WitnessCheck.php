@@ -292,7 +292,7 @@ final class WitnessCheck
         // opens it again. The engine says where a quote runs, whatever
         // "\Q" stands in a comment or after a backslash of its own: it
         // refuses a verb it does not know anywhere else.
-        $quoted = str_contains($body, '\Q') && null === $this->engine->compile($open.substr_replace($body, self::UNKNOWN_VERB, $at, 0).$close.$flags);
+        $quoted = str_contains($body, '\Q') && $this->compiles($open.substr_replace($body, self::UNKNOWN_VERB, $at, 0).$close.$flags);
         $length = 0;
         if (null !== $end) {
             $length = $end - $item;
@@ -401,6 +401,17 @@ final class WitnessCheck
         $pinned = $retried ? $this->retried : $this->pinned;
 
         return null === $pinned ? null : $this->run($pinned, $subject, $offset, $flags);
+    }
+
+    /**
+     * Whether the engine compiles the pattern, asked on the empty subject:
+     * one it gives up on there, under the same limits as any other, does.
+     */
+    private function compiles(string $pattern): bool
+    {
+        $match = $this->run($pattern, '', 0, 0);
+
+        return null !== $match?->matched || \in_array($match?->pcreError, [\PREG_BACKTRACK_LIMIT_ERROR, \PREG_RECURSION_LIMIT_ERROR], true);
     }
 
     /**
