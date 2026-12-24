@@ -58,6 +58,9 @@ CHANGELOG
  * Two ambiguities on two words, one after the other, multiply their costs:
    `/^a*a*bc*c*$/`, which takes n^3 steps on `"a" x n . "b" . "c" x n . "!"`,
    was `degree 2 (proven)` and is `degree 2 or more (proven)`.
+ * So does a loop that gets to a lookahead from each of its steps:
+   `/^a*(?=a*a*c)x/`, which takes n^3 steps on `"a" x n . "x"`, was
+   `degree 2 (proven)` and is `degree 2 or more (proven)`.
  * A pattern that holds a construct the model does not read, a recursion for
    one, is proven slow where an input slows it before that construct:
    `/\((([^()]*|(?R))*)\)/` was `Potential backtracking (heuristic)`, and is

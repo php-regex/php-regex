@@ -176,6 +176,38 @@ final class RedosLowerBoundTest extends TestCase
     }
 
     /**
+     * A lookaround that a loop leads to reads its run again from each place
+     * the loop gives: the attempt costs one degree more than either search,
+     * and the verdict, which counts each alone, says "or more".
+     */
+    #[Test]
+    #[DataProvider('provideLookaroundsReadAgain')]
+    public function test_a_run_read_again_at_each_step_of_a_loop_leaves_a_lower_bound(string $pattern, int $offset): void
+    {
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $witness = $analysis->witness;
+        $this->assertInstanceOf(RedosWitness::class, $witness, $pattern);
+        $counted = PcreAttemptSteps::counted($pattern);
+        $short = PcreAttemptSteps::steps($counted, $witness->build(32));
+        $long = PcreAttemptSteps::steps($counted, $witness->build(64));
+        $this->assertGreaterThan(5.5 * $short, $long, \sprintf('Oracle: %d then %d steps on %s, 32 then 64 times: more than n^2.', $short, $long, $witness->render()));
+
+        $this->assertSame('Polynomial backtracking, degree 2 or more (proven)', $analysis->headline(), $pattern);
+        $this->assertContains('lookaround at offset '.$offset.' read again at each step of a loop', $analysis->abstractions, $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, offset: int}>
+     */
+    public static function provideLookaroundsReadAgain(): iterable
+    {
+        yield 'a lookahead of two loops' => ['pattern' => '/^a*(?=a*a*c)x/', 'offset' => 3];
+        yield 'a lookahead of one loop after two' => ['pattern' => '/^.*.*(?=.*c)x/s', 'offset' => 5];
+        yield 'a lookahead in a lookahead' => ['pattern' => '/^a*(?=(?=a*a*c))x/', 'offset' => 6];
+        yield 'a lookahead in a lookbehind' => ['pattern' => '/^\w*(?<=(?=\w*\w*!)\w)x/', 'offset' => 8];
+    }
+
+    /**
      * A verdict whose degree is the whole of the cost is no lower bound:
      * nor is a linear one, nor one the heuristics decide.
      */

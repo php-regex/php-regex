@@ -117,7 +117,7 @@ final class BacktrackProver
             return ProofOutcome::proven($result, [...$builder->abstractions(), ...(null === $limit->abstraction ? [] : [$limit->abstraction])], $proof->stepBound, $proof->search());
         }
 
-        return ProofOutcome::proven($result, $builder->abstractions(), $proof->stepBound, $proof->search());
+        return ProofOutcome::proven($result, [...$builder->abstractions(), ...$proof->abstractions()], $proof->stepBound, $proof->search());
     }
 
     /**
@@ -248,7 +248,7 @@ final class BacktrackProver
             return null;
         }
 
-        return RedosComplexity::Linear === $result->complexity ? null : ProofOutcome::proven($result, $builder->abstractions(), $proof->stepBound, $proof->search());
+        return RedosComplexity::Linear === $result->complexity ? null : ProofOutcome::proven($result, [...$builder->abstractions(), ...$proof->abstractions()], $proof->stepBound, $proof->search());
     }
 
     /**
@@ -421,10 +421,19 @@ final class BacktrackProver
         // search whose witness misses what the engine needs to try the
         // attempt the model reads is asked with them, with what is missing.
         $claims = [];
+        $raised = $best;
         if (RedosComplexity::Polynomial === $best['complexity']) {
             $raised = $this->throughFailingLookaheads($regex, $searches, $target, $best, $lookaroundPumps, $own->jumps);
             if ($raised !== $best) {
                 $claims[] = [$raised, []];
+            }
+
+            // A body read again at each step of a loop costs its run at each,
+            // which the degree of no search counts.
+            try {
+                $this->rereadLookarounds($regex, $searches, $target, $own->jumps);
+            } catch (ModelLimitException $limit) {
+                $proof->reread = $limit;
             }
         }
 
@@ -440,7 +449,11 @@ final class BacktrackProver
 
         $claimed = [] === $claims ? null : $paying?->ofClaims($claims, $leads, $refusals);
         if (null !== $claimed) {
-            return ProofResult::of($claimed, $unicode);
+            if ($raised !== $best && $claimed['degree'] === $raised['degree']) {
+                $proof->reread = null;
+            }
+
+            return ProofResult::of($claimed, $unicode, null !== $proof->reread);
         }
 
         if ($bestInside) {
@@ -454,10 +467,10 @@ final class BacktrackProver
         // lookahead there lets by. One PHP gave up on at its default limits
         // is paid already.
         if (null === $paying || $best['abstracted']) {
-            return ProofResult::of($best, $unicode);
+            return ProofResult::of($best, $unicode, null !== $proof->reread);
         }
 
-        return $paying->of($best, $best === $ownVerdict ? $own : null) ?? throw ModelLimitException::unwitnessed($best['offset']);
+        return $paying->of($best, $best === $ownVerdict ? $own : null, null !== $proof->reread) ?? throw ModelLimitException::unwitnessed($best['offset']);
     }
 
     /**

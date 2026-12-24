@@ -41,7 +41,25 @@ final class PartialProof
      */
     public ?PayingWitness $paying = null;
 
+    /**
+     * What refuses that the work of the lookarounds adds nothing to the
+     * polynomial proven: a loop reads one again at each of its steps, or the
+     * search for such a loop met a limit.
+     */
+    public ?ModelLimitException $reread = null;
+
     public function __construct(private readonly Budget $budget) {}
+
+    /**
+     * What the verdict does not count, beside what the automaton
+     * approximates.
+     *
+     * @return list<string>
+     */
+    public function abstractions(): array
+    {
+        return null === $this->reread?->abstraction ? [] : [$this->reread->abstraction];
+    }
 
     /**
      * The automaton of the pattern's own search with the budget it shares,
