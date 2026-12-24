@@ -473,6 +473,33 @@ final class SearchCostProver
      */
     public static function jumpsOf(RegexNode $regex, array $searches, PcreTarget $target): array
     {
+        $jumps = [];
+        self::jumps($regex->pattern, self::setsOf($searches), $searches[0]->unicode, self::caseless($regex), self::startsWithUcp($regex), $target, $jumps);
+
+        return $jumps;
+    }
+
+    /**
+     * The pattern with each character a repeat reads in a group of its own
+     * (countingReads()), for what counts the cost of one attempt.
+     *
+     * @param list<Pnfa> $searches the pattern's own search and those of its lookarounds
+     */
+    public static function countable(string $pattern, RegexNode $regex, array $searches, PcreTarget $target): string
+    {
+        return self::countingReads($pattern, $regex, self::setsOf($searches), $searches[0]->unicode, self::caseless($regex), self::startsWithUcp($regex), $searches[0]->madePossessive, $target);
+    }
+
+    /**
+     * The set the searches read each character from, by where the pattern
+     * writes it.
+     *
+     * @param list<Pnfa> $searches
+     *
+     * @return array<int, CharSet>
+     */
+    private static function setsOf(array $searches): array
+    {
         $sets = [];
         foreach ($searches as $pnfa) {
             foreach ($pnfa->sets as $state => $set) {
@@ -482,10 +509,12 @@ final class SearchCostProver
             }
         }
 
-        $jumps = [];
-        self::jumps($regex->pattern, $sets, $searches[0]->unicode, self::caseless($regex), \in_array('UCP', StartOptions::items($regex->source ?? ''), true), $target, $jumps);
+        return $sets;
+    }
 
-        return $jumps;
+    private static function startsWithUcp(RegexNode $regex): bool
+    {
+        return \in_array('UCP', StartOptions::items($regex->source ?? ''), true);
     }
 
     /**
@@ -510,13 +539,7 @@ final class SearchCostProver
         $searched = $automaton;
         $pnfa = $automaton->pnfa;
         $unicode = $pnfa->unicode;
-        $sets = [];
-        foreach ($pnfa->sets as $state => $set) {
-            if (Pnfa::CHAR === $pnfa->kinds[$state]) {
-                $sets[$pnfa->offsets[$state] ?? 0] ??= $set;
-            }
-        }
-
+        $sets = self::setsOf([$pnfa]);
         $caseless = self::caseless($regex);
         // Most patterns open with no option: nothing is read for them.
         $source = $regex->source ?? '';

@@ -20,7 +20,7 @@ use PHPRegex\Parser\Engine\PcreLimits;
 use PHPRegex\Parser\Engine\PcreMatch;
 use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Parser\Syntax\StartOptions;
-use PHPRegex\Redos\RedosComplexity;
+use PHPRegex\Redos\Exception\ModelLimitException;
 
 /**
  * Asks the running engine about one attempt of a witness, where the model
@@ -28,28 +28,31 @@ use PHPRegex\Redos\RedosComplexity;
  * matches, and up to where. The attempt is pinned there with the "A"
  * modifier and run in the interpreter, "(*NO_JIT)", with
  * "(*NO_START_OPT)", so that no start-up optimization answers for it.
- * Subjects stay a few pumps long. The engine
- * compiles the pattern under the tables of the locale it runs under, the
- * target's. The attempt is asked as the first one of a search, or as the
- * retry preg_match() makes without $matches after an empty match, which
- * refuses an empty match at its start, "(*NOTEMPTY_ATSTART)", and runs in
- * the interpreter whatever the JIT setting. It runs under the backtrack and
- * recursion limits PHP sets by default, whatever the ini says, so that no
- * php.ini moves a verdict.
- *
- * It also asks whether the search preg_match() runs on a witness pays the
- * cost of its class (pays()). Each question is asked of the pattern without
- * the limits it opens with (withoutLimits()).
+ * Subjects stay a few pumps long. The engine compiles the pattern under the
+ * tables of the locale it runs under, the target's. The attempt is asked as
+ * the first one of a search, or as the retry preg_match() makes without
+ * $matches after an empty match, which refuses an empty match at its start,
+ * "(*NOTEMPTY_ATSTART)", and runs in the interpreter whatever the JIT
+ * setting. It runs under the backtrack and recursion limits PHP sets by
+ * default, whatever the ini says, so that no php.ini moves a verdict, and
+ * without the limits the pattern opens with (withoutLimits()).
  *
  * @internal
  */
 final class WitnessCheck
 {
+    /**
+     * pcre.recursion_limit as PHP sets it by default.
+     */
+    public const RECURSION_LIMIT = 100_000;
+
+    /**
+     * pcre.backtrack_limit as PHP sets it by default.
+     */
+    public const BACKTRACK_LIMIT = 1_000_000;
     private const NO_START_OPT = '(*NO_START_OPT)';
 
     private const NOTEMPTY_AT_START = '(*NOTEMPTY_ATSTART)';
-
-    private const NO_AUTO_POSSESS = '(*NO_AUTO_POSSESS)';
 
     /**
      * The mark the group of arrives() sets where it ends the match: PHP
@@ -64,70 +67,25 @@ final class WitnessCheck
     private const UNKNOWN_VERB = '(*X)';
 
     /**
-     * The match limit the search on an exponential witness must exhaust
-     * within the pumps given, and how many times as many steps it must take
-     * a few pumps later: a cost that at least doubles with each pump takes
-     * sixteen times as many four pumps later, a polynomial one that reaches
-     * the limit within these pumps less than twice as many.
+     * The match limit an attempt runs under first: most end within it, and
+     * take little of the budget.
      */
-    private const GIVE_UP_LIMIT = 10_000;
-
-    private const MAX_PUMPS = 32;
-
-    private const LATER_PUMPS = 4;
-
-    private const LATER_GROWTH = 8;
+    private const FEW_STEPS = 2_000;
 
     /**
-     * The steps the first count outgrows() starts from takes at least, and
-     * the match limit it goes up to.
+     * What the attempts of one check take from the budget at most: half of
+     * it, so that the cost of the witness found is still counted.
      */
-    private const COUNTED_STEPS = 1_000;
+    private const MAX_STEPS = 125_000;
 
-    private const MAX_OUTGROWN_LIMIT = 1_000_000;
+    private readonly Budget $budget;
 
     /**
-     * The pumps a polynomial witness is counted on first, the steps they may
-     * take at most, fewer pumps being counted past them, and how many times
-     * as many steps twice the pumps must take: a cost that grows as the
-     * square of the run takes about four times as many, a linear one twice.
+     * @var array<string, array<int, array<int, array<string, PcreMatch>>>> the answers of the engine
+     *                                                                      by pattern, flags, offset
+     *                                                                      and subject
      */
-    private const COUNTED_PUMPS = 16;
-
-    private const MAX_COUNTED_STEPS = 20_000;
-
-    private const POLYNOMIAL_GROWTH = 3;
-
-    /**
-     * The match limit any attempt on a witness of thousands of bytes
-     * exhausts, and a search that ends before it tries one does not.
-     */
-    private const TRIED_LIMIT = 10;
-
-    /**
-     * The most bytes of one character.
-     */
-    private const MAX_CHARACTER_BYTES = 4;
-
-    /**
-     * pcre.recursion_limit as PHP sets it by default.
-     */
-    private const RECURSION_LIMIT = 100_000;
-
-    /**
-     * pcre.backtrack_limit as PHP sets it by default.
-     */
-    private const BACKTRACK_LIMIT = 1_000_000;
-
-    /**
-     * The most attempts one check asks about, and for how many counts one
-     * that exhausts the limits, which takes the engine milliseconds: a
-     * pattern whose calls and lookarounds leave thousands of witnesses to
-     * ask about would keep it busy for seconds.
-     */
-    private const MAX_ATTEMPTS = 768;
-
-    private const EXHAUSTED_ATTEMPTS = 32;
+    private array $answers = [];
 
     /**
      * The pattern pinned to the offset; null when no delimiter is left for
@@ -142,37 +100,31 @@ final class WitnessCheck
     private readonly ?string $retried;
 
     /**
-     * The pattern as PHP runs it, in the interpreter; null with the pinned
-     * one.
-     */
-    private readonly ?string $interpreted;
-
-    /**
      * The bytes the limits the pattern opens with took: an item of the
      * pattern stands that much earlier in the one the engine is asked.
      */
     private readonly int $moved;
 
     /**
-     * The attempts asked about, as MAX_ATTEMPTS counts them.
-     */
-    private int $attempts = 0;
-
-    /**
-     * @param string      $pattern the pattern as written, its limits included
-     * @param string|null $locale  the LC_CTYPE locale the pattern runs under; the one PHP
-     *                             compiles under now when null
+     * @param string           $pattern the pattern as written, its limits included
+     * @param Budget           $budget  what every question to the engine draws on
+     * @param string|null      $locale  the LC_CTYPE locale the pattern runs under; the one PHP
+     *                                  compiles under now when null
+     * @param WitnessCost|null $cost    what counts the steps of an attempt of the pattern; null
+     *                                  where the engine cannot be asked
      */
     public function __construct(
         string $pattern,
+        Budget $budget,
         private readonly PcreEngine $engine = new PcreEngine(),
         private readonly ?string $locale = null,
+        public readonly ?WitnessCost $cost = null,
     ) {
+        $this->budget = new Budget(self::MAX_STEPS, 1, $budget);
         $asked = self::withoutLimits($pattern);
         $this->moved = \strlen($pattern) - \strlen($asked);
         $prepared = $this->engine->prepare($asked);
-        $this->interpreted = NoJit::VERB === substr($prepared, 1, \strlen(NoJit::VERB)) ? $prepared : null;
-        $this->pinned = null === $this->interpreted ? null : substr_replace($this->interpreted, NoJit::VERB.self::NO_START_OPT, 1, \strlen(NoJit::VERB)).'A';
+        $this->pinned = NoJit::VERB === substr($prepared, 1, \strlen(NoJit::VERB)) ? substr_replace($prepared, self::NO_START_OPT, 1, 0).'A' : null;
         $this->retried = null === $this->pinned ? null : substr_replace($this->pinned, self::NOTEMPTY_AT_START, 1, 0);
     }
 
@@ -199,118 +151,6 @@ final class WitnessCheck
         }
 
         return $kept === $options ? $pattern : substr_replace($pattern, $kept, \strlen($pattern) - \strlen($body.$close.$flags), \strlen($options));
-    }
-
-    /**
-     * Whether the search preg_match() runs on the witness, from the start of
-     * the subject and with every start-up optimization of the engine, pays
-     * the cost of the class, in the interpreter: on an exponential witness,
-     * it exhausts a match limit of 10,000 within 32 pumps, and one eight
-     * times as high four pumps later; on a polynomial witness, twice the
-     * pumps take three times as many steps, counted with
-     * "(*NO_AUTO_POSSESS)": PCRE2 makes most single loops possessive, which
-     * reads the same characters but counts none of them. The match limit
-     * counts afresh at each start of the search, so either holds of one
-     * attempt. False when the engine cannot be asked.
-     *
-     * @param bool $withoutMatches whether preg_match() is called without $matches
-     */
-    public function pays(RedosComplexity $complexity, string $prefix, string $pump, string $suffix, bool $withoutMatches): bool
-    {
-        $interpreted = $this->interpreted;
-        if (null === $interpreted) {
-            return false;
-        }
-
-        $paid = false;
-        CharacterTables::under($this->locale ?? CharacterTables::current(), function () use ($interpreted, $complexity, $prefix, $pump, $suffix, $withoutMatches, &$paid): void {
-            $paid = RedosComplexity::Exponential === $complexity
-                ? $this->doubles($interpreted, $prefix, $pump, $suffix, $withoutMatches)
-                : $this->grows(substr_replace($interpreted, self::NO_AUTO_POSSESS, 1 + \strlen(NoJit::VERB), 0), $prefix, $pump, $suffix, $withoutMatches);
-        });
-
-        return $paid;
-    }
-
-    /**
-     * Whether the steps of the search grow with the pumps more than those of
-     * a polynomial of the degree could: on q pumps such a polynomial takes at
-     * most (q / p)^degree times the steps it takes on p, and twice that is
-     * asked. pays() leaves a high degree out: the sixth power of four pumps
-     * more is more than eight times the steps too.
-     */
-    public function outgrows(int $degree, string $prefix, string $pump, string $suffix, bool $withoutMatches): bool
-    {
-        $interpreted = $this->interpreted;
-        if (null === $interpreted) {
-            return false;
-        }
-
-        $outgrown = false;
-        CharacterTables::under($this->locale ?? CharacterTables::current(), function () use ($interpreted, $degree, $prefix, $pump, $suffix, $withoutMatches, &$outgrown): void {
-            $from = 0;
-            do {
-                $steps = $this->steps($interpreted, $prefix.str_repeat($pump, ++$from).$suffix, $withoutMatches);
-            } while (null !== $steps && $steps < self::COUNTED_STEPS && $from < self::MAX_PUMPS);
-
-            // A search that ends at once shows no cost, however long it is.
-            if (null === $steps || $steps < self::COUNTED_STEPS) {
-                return;
-            }
-
-            for ($pumps = $from + self::LATER_PUMPS; !$outgrown && $pumps <= 2 * self::MAX_PUMPS; $pumps += self::LATER_PUMPS) {
-                $limit = 2 * $steps * ($pumps / $from) ** $degree;
-                if ($limit > self::MAX_OUTGROWN_LIMIT) {
-                    return;
-                }
-
-                $outgrown = $this->givesUp($interpreted, $prefix.str_repeat($pump, $pumps).$suffix, (int) $limit, $withoutMatches);
-            }
-        });
-
-        return $outgrown;
-    }
-
-    /**
-     * The repetitions of the pump from which PCRE2 tries the pattern on the
-     * witness, where it tries nothing on fewer: it looks for the last code
-     * unit a match needs first, until the subject is too long for that
-     * (LastCodeUnit::CAP), counted from where the attempt starts, which may
-     * be past a character it looks at. 0 where it tries the pattern on fewer
-     * too, and where the length changes nothing: a "\G" after such a
-     * character waits for a search from an offset.
-     */
-    public function triedFrom(string $prefix, string $pump, string $suffix, bool $withoutMatches): int
-    {
-        if (null === $this->interpreted) {
-            return 0;
-        }
-
-        $regex = substr_replace($this->interpreted, self::NO_AUTO_POSSESS, 1 + \strlen(NoJit::VERB), 0);
-        $repetitions = static fn (int $length): int => max(1, (int) ceil(($length - \strlen($prefix.$suffix)) / \strlen($pump)));
-        $anchored = $repetitions(LastCodeUnit::ANCHORED_CAP);
-        $from = 0;
-        CharacterTables::under($this->locale ?? CharacterTables::current(), function () use ($regex, $prefix, $pump, $suffix, $withoutMatches, $repetitions, $anchored, &$from): void {
-            $tried = fn (int $count): bool => $this->givesUp($regex, $prefix.str_repeat($pump, $count).$suffix, self::TRIED_LIMIT, $withoutMatches);
-            if ($tried($anchored - 1)) {
-                return;
-            }
-
-            $counts = [$anchored];
-            for ($start = 0; $start <= min(self::MAX_CHARACTER_BYTES, \strlen($prefix)); $start++) {
-                $counts[] = $repetitions(LastCodeUnit::CAP + $start);
-            }
-
-            foreach (array_unique($counts) as $count) {
-                if ($tried($count)) {
-                    $from = $count;
-
-                    return;
-                }
-            }
-        });
-
-        return $from;
     }
 
     /**
@@ -438,73 +278,6 @@ final class WitnessCheck
     }
 
     /**
-     * Whether the search exhausts the match limit on a few pumps, and one
-     * eight times as high four pumps later.
-     */
-    private function doubles(string $interpreted, string $prefix, string $pump, string $suffix, bool $withoutMatches): bool
-    {
-        for ($pumps = 1; $pumps <= self::MAX_PUMPS; $pumps++) {
-            if ($this->givesUp($interpreted, $prefix.str_repeat($pump, $pumps).$suffix, self::GIVE_UP_LIMIT, $withoutMatches)) {
-                return $this->givesUp($interpreted, $prefix.str_repeat($pump, $pumps + self::LATER_PUMPS).$suffix, self::LATER_GROWTH * self::GIVE_UP_LIMIT, $withoutMatches);
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Whether twice the pumps take three times as many steps, counted on the
-     * most pumps up to sixteen, halved each time, whose steps stay within
-     * the most counted.
-     */
-    private function grows(string $counted, string $prefix, string $pump, string $suffix, bool $withoutMatches): bool
-    {
-        for ($pumps = self::COUNTED_PUMPS; $pumps >= 1; $pumps = intdiv($pumps, 2)) {
-            $steps = $this->steps($counted, $prefix.str_repeat($pump, $pumps).$suffix, $withoutMatches);
-            if (null !== $steps) {
-                return $this->givesUp($counted, $prefix.str_repeat($pump, 2 * $pumps).$suffix, self::POLYNOMIAL_GROWTH * $steps - 1, $withoutMatches);
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * The steps of the search on the subject: the lowest match limit under
-     * which it ends; null past the most counted.
-     */
-    private function steps(string $counted, string $subject, bool $withoutMatches): ?int
-    {
-        $low = 1;
-        $high = self::MAX_COUNTED_STEPS;
-        if ($this->givesUp($counted, $subject, $high, $withoutMatches)) {
-            return null;
-        }
-
-        while ($low < $high) {
-            $middle = intdiv($low + $high, 2);
-            if ($this->givesUp($counted, $subject, $middle, $withoutMatches)) {
-                $low = $middle + 1;
-            } else {
-                $high = $middle;
-            }
-        }
-
-        return $low;
-    }
-
-    /**
-     * Whether the search on the subject exhausts the match limit.
-     */
-    private function givesUp(string $regex, string $subject, int $limit, bool $withoutMatches): bool
-    {
-        $limits = new PcreLimits($limit, self::RECURSION_LIMIT);
-        $match = $withoutMatches ? $this->engine->test($regex, $subject, $limits) : $this->engine->match($regex, $subject, limits: $limits);
-
-        return \PREG_BACKTRACK_LIMIT_ERROR === $match->pcreError;
-    }
-
-    /**
      * What the engine answers for the attempt at the offset; null when it
      * is not asked.
      *
@@ -531,22 +304,37 @@ final class WitnessCheck
     /**
      * What the engine answers for the pattern on the subject from the
      * offset, under the tables of the locale and the limits PHP sets by
-     * default; null past the most attempts asked about.
+     * default; null once the budget is spent. One question is asked once:
+     * several witnesses share the texts of a few pumps.
      *
      * @param int-mask<0, \PREG_OFFSET_CAPTURE> $flags
      */
     private function run(string $pattern, string $subject, int $offset, int $flags): ?PcreMatch
     {
-        if ($this->attempts >= self::MAX_ATTEMPTS) {
-            return null;
+        $match = $this->answers[$pattern][$flags][$offset][$subject] ?? null;
+        if (null !== $match) {
+            return $match;
         }
 
-        $match = null;
-        $limits = new PcreLimits(self::BACKTRACK_LIMIT, self::RECURSION_LIMIT);
-        CharacterTables::under($this->locale ?? CharacterTables::current(), function () use ($pattern, $subject, $offset, $flags, $limits, &$match): void {
-            $match = $this->engine->match($pattern, $subject, $flags, $offset, $limits);
-        });
-        $this->attempts += \in_array($match?->pcreError, [\PREG_BACKTRACK_LIMIT_ERROR, \PREG_RECURSION_LIMIT_ERROR], true) ? self::EXHAUSTED_ATTEMPTS : 1;
+        foreach ([self::FEW_STEPS, self::BACKTRACK_LIMIT] as $limit) {
+            try {
+                $this->budget->engineRun($limit);
+            } catch (ModelLimitException) {
+                return null;
+            }
+
+            $limits = new PcreLimits($limit, self::RECURSION_LIMIT);
+            CharacterTables::under($this->locale ?? CharacterTables::current(), function () use ($pattern, $subject, $offset, $flags, $limits, &$match): void {
+                $match = $this->engine->match($pattern, $subject, $flags, $offset, $limits);
+            });
+            if (\PREG_BACKTRACK_LIMIT_ERROR !== $match?->pcreError) {
+                break;
+            }
+        }
+
+        if (null !== $match) {
+            $this->answers[$pattern][$flags][$offset][$subject] = $match;
+        }
 
         return $match;
     }

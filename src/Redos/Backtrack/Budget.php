@@ -25,6 +25,14 @@ use PHPRegex\Redos\Exception\ModelLimitException;
  */
 final class Budget
 {
+    /**
+     * What a call to the engine lasts, in steps of the analysis, and how
+     * many of the engine's own steps last about as long as one.
+     */
+    private const ENGINE_CALL = 4;
+
+    private const ENGINE_STEPS = 128;
+
     private int $steps = 0;
 
     private int $states = 0;
@@ -46,6 +54,18 @@ final class Budget
         }
 
         $this->pool?->step($count);
+    }
+
+    /**
+     * Takes the most a run of the engine may last under a match limit, whose
+     * steps may each last so many times as long as one that reads a
+     * character.
+     *
+     * @throws ModelLimitException
+     */
+    public function engineRun(int $limit, int $times = 1): void
+    {
+        $this->step(self::ENGINE_CALL + intdiv($limit, self::ENGINE_STEPS) * $times);
     }
 
     /**

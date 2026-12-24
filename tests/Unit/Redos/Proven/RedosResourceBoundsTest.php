@@ -178,6 +178,47 @@ final class RedosResourceBoundsTest extends TestCase
     }
 
     /**
+     * The questions the analysis asks of the engine take a bounded work
+     * together: PCRE2 counts its match limit afresh at each start of a
+     * search, and a possessive repeat reads a whole run in one step, so no
+     * match limit alone bounds a run on a long subject.
+     */
+    #[Test]
+    #[DataProvider('provideCostlyQuestions')]
+    public function test_questions_asked_of_the_engine_share_a_bounded_work(string $pattern): void
+    {
+        // The engine compiles it: preg_match on '' returns 0 or 1.
+        $this->assertIsInt(preg_match($pattern, ''));
+
+        $result = self::runIsolated(<<<'PHP_WRAP'
+            $analyzer = new \PHPRegex\Redos\RedosAnalyzer();
+            $start = hrtime(true);
+            $analysis = $analyzer->analyze($pattern);
+            $result = ['proof' => $analysis->proof->value, 'seconds' => (hrtime(true) - $start) / 1e9];
+            PHP_WRAP, $pattern, 10.0);
+
+        $this->assertArrayHasKey('seconds', $result, 'the analysis did not return within 10 s');
+        $seconds = $result['seconds'];
+        $this->assertIsFloat($seconds);
+        $this->assertLessThan(3.0, $seconds);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideCostlyQuestions(): iterable
+    {
+        yield 'a possessive run beside a bound of nine characters' => ['pattern' => '/^(?!.{9})\w+\w*$|\w++;/'];
+        yield 'a possessive run beside a bound of five digits' => ['pattern' => '/^(?!\d{5})\d+\d*;|\d*+x/'];
+        yield 'a possessive run beside two runs that may be empty' => ['pattern' => '/^(?!.{9})\w*\w*$|\w++;/'];
+        yield 'a possessive run beside a repeated run' => ['pattern' => '/^(?!\d{4})(?:\d+)+$|\d++,/'];
+        yield 'a possessive run beside an attempt that starts nowhere' => ['pattern' => '/a*+b|(?<=x)\G(?:a|a)+b/'];
+        yield 'a possessive run after a reference' => ['pattern' => '/(["\']).*?\1.*+;/'];
+        yield 'a possessive run after a lazy one' => ['pattern' => '/a.*?a.*+b/'];
+        yield 'two loops of two hundred copies' => ['pattern' => '/([ab])\1(?:'.str_repeat('(?:a|b)', 200).')*(?:ab'.str_repeat('(?:a|b)', 20).')*y/'];
+    }
+
+    /**
      * Runs the snippet in a fresh PHP process with $pattern defined, and
      * returns the $result array it builds; an empty array when the process
      * was killed at the deadline or printed nothing usable.

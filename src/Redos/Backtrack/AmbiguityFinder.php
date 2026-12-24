@@ -28,8 +28,8 @@ use PHPRegex\Redos\RedosComplexity;
  *
  * @internal
  *
- * @phpstan-type Witness array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>, withoutMatches: bool}
- * @phpstan-type Verdict array{complexity: RedosComplexity, degree: int|null, prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>, withoutMatches: bool, approximated: bool, abstracted: bool, unwitnessed: int|null, offset: int, state: int, abandoned: int|null, loop: array{int, int}|null}
+ * @phpstan-type Witness array{before: int, prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>, withoutMatches: bool}
+ * @phpstan-type Verdict array{complexity: RedosComplexity, degree: int|null, before: int, prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>, withoutMatches: bool, approximated: bool, abstracted: bool, unwitnessed: int|null, offset: int, state: int, abandoned: int|null, loop: array{int, int}|null}
  */
 final class AmbiguityFinder
 {
@@ -2547,7 +2547,7 @@ final class AmbiguityFinder
      * the engine leaves no pump two ways, each item read in a loop adds one
      * to the degree at most, those of the lookarounds too: its count of the
      * steps of the whole search is the proof once it is past what a
-     * polynomial of that degree could take (WitnessCheck::outgrows()).
+     * polynomial of that degree could take (WitnessCost::outgrows()).
      * A few distinct witnesses are asked at most, each run within the match
      * limits of the check.
      *
@@ -2561,7 +2561,7 @@ final class AmbiguityFinder
     private function paidOnTheEngine(array $candidates, int $looped): ?array
     {
         $check = $this->check;
-        if (null === $check || [] === $candidates) {
+        if (null === $check?->cost || [] === $candidates) {
             return null;
         }
 
@@ -2581,6 +2581,7 @@ final class AmbiguityFinder
 
                 $prefix = Utf8::encode($witness['prefix'], $unicode);
                 $pump = Utf8::encode($witness['pump'], $unicode);
+                $start = \strlen(Utf8::encode(\array_slice($witness['prefix'], 0, $witness['before']), $unicode));
                 foreach (array_unique([$witness['published'], $witness['suffix'], ...$witness['alternatives']], \SORT_REGULAR) as $suffix) {
                     $key = implode(',', [...$witness['prefix'], -1, ...$witness['pump'], -1, ...$suffix, $witness['withoutMatches'] ? -1 : -2]);
                     if (isset($asked[$key])) {
@@ -2592,7 +2593,15 @@ final class AmbiguityFinder
                     }
 
                     $asked[$key] = true;
-                    if ($check->outgrows($degree, $prefix, $pump, Utf8::encode($suffix, $unicode), $witness['withoutMatches'])) {
+
+                    try {
+                        $outgrows = $check->cost->on($prefix, $pump, Utf8::encode($suffix, $unicode), $witness['withoutMatches'], $start)->outgrows($degree);
+                    } catch (ModelLimitException) {
+                        // Nothing more is asked of the engine.
+                        return null;
+                    }
+
+                    if ($outgrows) {
                         $witness['published'] = $suffix;
 
                         return $this->verdict(RedosComplexity::Exponential, null, $state, $witness, false, $outer);
@@ -2616,6 +2625,7 @@ final class AmbiguityFinder
         return [
             'complexity' => $complexity,
             'degree' => $degree,
+            'before' => 0,
             'prefix' => [],
             'pump' => [],
             'suffix' => [],
@@ -3736,7 +3746,7 @@ final class AmbiguityFinder
      * @param list<list<int>> $words     what must lead the suffix, one of them, when any is given
      * @param int|null        $abandoned an item of the loop whose runs alone must fail (witness())
      *
-     * @return array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>}|null
+     * @return array{before: int, prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>}|null
      */
     private function witnessFrom(int $state, array $initial, int $context, array $prefix, array $pump, array $lead = [], bool $refusing = false, array $words = [], ?int $abandoned = null): ?array
     {
@@ -3852,6 +3862,7 @@ final class AmbiguityFinder
         // likely to reproduce.
         $published = [] === $withLiterals ? $suffixCharacters : $alternatives[\count($alternatives) - \count($withLiterals)];
         $found = [
+            'before' => \count($before),
             'prefix' => $characters,
             'pump' => $pumpCharacters,
             'suffix' => $suffixCharacters,
@@ -3876,7 +3887,7 @@ final class AmbiguityFinder
             return $refusing && [] !== $before ? null : $found;
         }
 
-        return $this->checked($this->check, $found, \count($before), $after, $crosses, $undecided, $refusing, $crosses ? $automaton->placeOf($state) : null, $words);
+        return $this->checked($this->check, $found, $after, $crosses, $undecided, $refusing, $crosses ? $automaton->placeOf($state) : null, $words);
     }
 
     /**
@@ -3957,17 +3968,18 @@ final class AmbiguityFinder
      * Given words, the suffixes are tried after each of them alone, where
      * the model still says that no path tried up to the ambiguity accepts.
      *
-     * @param array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>} $found
-     * @param array<int, true>                                                                                                  $after
-     * @param bool                                                                                                              $refusing whether the witness starts with the retry after an empty match
-     * @param array{int, int}|null                                                                                              $place    where the pattern writes the item the run starts at, when the engine is asked that the attempt gets there
-     * @param list<list<int>>                                                                                                   $words
+     * @param array{before: int, prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>} $found
+     * @param array<int, true>                                                                                                               $after
+     * @param bool                                                                                                                           $refusing whether the witness starts with the retry after an empty match
+     * @param array{int, int}|null                                                                                                           $place    where the pattern writes the item the run starts at, when the engine is asked that the attempt gets there
+     * @param list<list<int>>                                                                                                                $words
      *
-     * @return array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>}|null
+     * @return array{before: int, prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>}|null
      */
-    private function checked(WitnessCheck $check, array $found, int $before, array $after, bool $crosses, bool $undecided, bool $refusing, ?array $place, array $words): ?array
+    private function checked(WitnessCheck $check, array $found, array $after, bool $crosses, bool $undecided, bool $refusing, ?array $place, array $words): ?array
     {
         $unicode = $this->automaton->pnfa->unicode;
+        $before = $found['before'];
         $offset = \strlen(Utf8::encode(\array_slice($found['prefix'], 0, $before), $unicode));
         $head = Utf8::encode($found['prefix'], $unicode);
         $pump = Utf8::encode($found['pump'], $unicode);
@@ -4067,6 +4079,7 @@ final class AmbiguityFinder
         }
 
         return [
+            'before' => $before,
             'prefix' => $found['prefix'],
             'pump' => $found['pump'],
             'suffix' => $failing[0],

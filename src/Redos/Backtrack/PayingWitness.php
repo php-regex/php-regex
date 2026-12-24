@@ -1,0 +1,466 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Redos\Backtrack;
+
+use PHPRegex\Parser\Hir\Utf8;
+use PHPRegex\Redos\Exception\ModelLimitException;
+
+/**
+ * Looks for a text the engine pays the class of a verdict on: the one the
+ * model built, or another of its pump, on the search as PHP runs it. The
+ * text published is the attack a user pastes.
+ *
+ * @internal
+ *
+ * @phpstan-import-type Verdict from AmbiguityFinder
+ */
+final class PayingWitness
+{
+    /**
+     * The most texts one search asks the engine about.
+     */
+    private const MAX_TEXTS = 64;
+
+    /**
+     * The most pumps a witness through bounded repeats alone is run with,
+     * the one the model found included, and the most rejecting suffixes that
+     * one is tried with. It is run on 16 repetitions, then on 64, the others
+     * on 32, more than the copies the engine needs to give up.
+     */
+    private const MAX_COPY_PUMPS = 16;
+
+    private const BOUNDED_SUFFIXES = 3;
+
+    private const BOUNDED_REPETITIONS = [16, 64];
+
+    private const COPY_REPETITIONS = [32];
+
+    /**
+     * The times one character of a copy is written to make it longer.
+     */
+    private const WIDENINGS = [2, 8, 32];
+
+    /**
+     * @param list<int>|null $literal the code unit PCRE2 requires, or the first literal every match holds
+     */
+    public function __construct(
+        private readonly WitnessCost $cost,
+        private readonly bool $unicode,
+        private readonly ?array $literal,
+    ) {}
+
+    /**
+     * What the engine proves of the verdict: its class, on the first text
+     * found that costs it. The text the model built is asked first, then its
+     * other suffixes. Then, where the code unit PCRE2 requires is missing,
+     * so that it rejects the subject before it makes an attempt, the text
+     * with it at each place of the prefix, of one copy of the pump read
+     * after the prefix, and of the suffix: a place where a loop before the
+     * pump reads it, as the "}" of "/(\.[^{]+)\s*\{\s*([^}]+)\s*}/" in
+     * ".}!{", or after which the attempt still fails. Then the pumps one
+     * copy of a bounded repeat may hold (copyPumps()), then the other texts
+     * of the finder.
+     *
+     * Where none does, the text the model built may lack that code unit
+     * alone: it is an attack once PCRE2 no longer looks for it, from the
+     * repetitions given. Or a text costs a lower degree, which is what the
+     * attempt costs, or more. Null when none costs more than reading it.
+     *
+     * @param Verdict              $verdict      one with a witness
+     * @param AmbiguityFinder|null $finder       the finder of the verdict, when it is as found
+     * @param bool                 $isLowerBound whether the attempt may cost more than the verdict says
+     */
+    public function of(array $verdict, ?AmbiguityFinder $finder, bool $isLowerBound = false): ?ProofResult
+    {
+        $most = $verdict['degree'] ?? \PHP_INT_MAX;
+        $degree = 1;
+        $best = $verdict;
+        $from = 0;
+
+        try {
+            foreach ($this->texts($verdict, $finder) as $asked => $text) {
+                if ($asked >= self::MAX_TEXTS) {
+                    break;
+                }
+
+                $cost = $this->costOf($text);
+                $isMade = $cost->isMade();
+                if (!$isMade && $asked > 0) {
+                    continue;
+                }
+
+                $paid = self::degree($text, $cost);
+                if ($isMade && $paid === $most) {
+                    return ProofResult::of($text, $this->unicode, $isLowerBound);
+                }
+
+                $madeFrom = $paid <= $degree ? null : ($isMade ? 0 : $cost->madeFrom());
+                if (null !== $madeFrom) {
+                    [$degree, $best, $from] = [$paid, $text, $madeFrom];
+                }
+            }
+        } catch (ModelLimitException) {
+            // The budget is spent: what is known by now stands.
+        }
+
+        return 1 === $degree ? null : ProofResult::of(
+            ['degree' => null === $verdict['degree'] ? null : $degree] + $best,
+            $this->unicode,
+            $isLowerBound || $degree < $most,
+            $from,
+        );
+    }
+
+    /**
+     * The first of the claims whose text costs its class, with the first of
+     * its suffixes it does on, its own before those given besides, then the
+     * same led by what the engine may need (withLeads()); null when none
+     * does. Where the attempt starts is not known of a claim inside a
+     * lookaround: at the start of the text, after its lead, or after the
+     * whole prefix, which a lookbehind reads.
+     *
+     * @param non-empty-list<array{Verdict, list<list<int>>}> $claims   each with the words the negative lookarounds of its body refuse
+     * @param list<list<int>>                                 $leads    the words of the lookbehinds at the start of the pattern's own search
+     * @param list<list<int>>                                 $refusals the words the negative lookarounds of the pattern's own search refuse
+     *
+     * @return Verdict|null
+     */
+    public function ofClaims(array $claims, array $leads, array $refusals): ?array
+    {
+        try {
+            foreach ($this->withLeads($claims, $leads, $refusals) as [$verdict, $besides]) {
+                $starts = array_unique([0, $verdict['before'], \count($verdict['prefix'])]);
+                foreach (array_unique([$verdict['published'], $verdict['suffix'], ...$verdict['alternatives'], ...$besides], \SORT_REGULAR) as $suffix) {
+                    $verdict['published'] = $suffix;
+                    foreach ($starts as $before) {
+                        $verdict['before'] = $before;
+                        $cost = $this->costOf($verdict);
+                        if ($cost->isMade() && self::degree($verdict, $cost) === ($verdict['degree'] ?? \PHP_INT_MAX)) {
+                            return $verdict;
+                        }
+                    }
+                }
+            }
+        } catch (ModelLimitException) {
+            // The budget is spent, and none is found.
+        }
+
+        return null;
+    }
+
+    /**
+     * The verdict of an exponential pump that goes round bounded repeats
+     * read as unbounded, on the witness the engine, under PHP's default
+     * limits and the tables of the target's locale, gives up on at the
+     * backtrack limit; null when it gives up on none. Past its bound a
+     * repeat takes no more copies and the cost stops growing, so only the
+     * engine says whether the bound leaves enough of them: "(?:a|a){1,40}"
+     * does on 24 letters and a "!", "(?:a|a){1,16}" never does.
+     *
+     * The pump as the model found it is tried first, with each of the first
+     * rejecting suffixes, then the pumps the copies of such a repeat may
+     * hold (copyPumps()), with the suffix published: a copy grows,
+     * "/^\d(?::\d+\.?\d*){0,15}\z/" on ":000" where ":00" reads two ways
+     * each, and "/^(-?[a-z]+){1,7}\.json$/i" on "-" and 32 "A" where "-AA"
+     * ends each copy at its hyphen, or a copy splits a run in more ways
+     * than the pump reads.
+     *
+     * @param Verdict $verdict
+     *
+     * @return Verdict|null
+     */
+    public function givingUp(array $verdict): ?array
+    {
+        ['prefix' => $prefix, 'pump' => $pump] = $verdict;
+
+        try {
+            foreach (\array_slice([$verdict['suffix'], ...$verdict['alternatives']], 0, self::BOUNDED_SUFFIXES) as $suffix) {
+                $text = self::witnessed($verdict, $prefix, $pump, $suffix);
+                if ($this->givesUpOn($text, self::BOUNDED_REPETITIONS)) {
+                    return $text;
+                }
+            }
+
+            $tried = 1;
+            foreach (self::copyPumps($prefix, $pump) as [$lead, $inner, $rest]) {
+                if (++$tried > self::MAX_COPY_PUMPS) {
+                    break;
+                }
+
+                $text = self::witnessed($verdict, $lead, $inner, [...$rest, ...$verdict['published']]);
+                if ($this->givesUpOn($text, self::COPY_REPETITIONS)) {
+                    return $text;
+                }
+            }
+        } catch (ModelLimitException) {
+            // The budget is spent, and none is found.
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether the witness of a verdict misses what the engine needs to try
+     * the attempt the model reads: the first literal every match holds,
+     * whose code unit PCRE2 looks for before it tries one where it requires
+     * it, or, ahead of the witness, the word of a lookbehind at the start
+     * of the search.
+     *
+     * @param Verdict         $verdict
+     * @param list<list<int>> $leads   the words of the lookbehinds at the start of the search
+     */
+    public function misses(array $verdict, array $leads): bool
+    {
+        if (null !== $this->literal && !str_contains(Utf8::encode([...$verdict['prefix'], ...$verdict['pump'], ...$verdict['published']], $this->unicode), Utf8::encode($this->literal, $this->unicode))) {
+            return true;
+        }
+
+        foreach ($leads as $lead) {
+            if ($lead === \array_slice($verdict['prefix'], 0, \count($lead))) {
+                return false;
+            }
+        }
+
+        return [] !== $leads;
+    }
+
+    /**
+     * The degree the attempt costs on the text of the verdict, that of the
+     * verdict at most, or the greatest integer where the verdict is
+     * exponential and the steps double.
+     *
+     * @param Verdict $verdict
+     */
+    private static function degree(array $verdict, WitnessCost $cost): int
+    {
+        if (null === $verdict['degree']) {
+            return $cost->doubles() ? \PHP_INT_MAX : 0;
+        }
+
+        return $cost->degree($verdict['degree']) > 1 ? $verdict['degree'] : 0;
+    }
+
+    /**
+     * @param Verdict $verdict
+     */
+    private function costOf(array $verdict): WitnessCost
+    {
+        return $this->cost->on(
+            Utf8::encode($verdict['prefix'], $this->unicode),
+            Utf8::encode($verdict['pump'], $this->unicode),
+            Utf8::encode($verdict['published'], $this->unicode),
+            $verdict['withoutMatches'],
+            \strlen(Utf8::encode(\array_slice($verdict['prefix'], 0, $verdict['before']), $this->unicode)),
+        );
+    }
+
+    /**
+     * @param Verdict             $verdict
+     * @param non-empty-list<int> $repetitions
+     */
+    private function givesUpOn(array $verdict, array $repetitions): bool
+    {
+        $cost = $this->costOf($verdict);
+        foreach ($repetitions as $pumps) {
+            if ($cost->givesUp($pumps)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The texts of() asks the engine about, in order, the one the model
+     * built first.
+     *
+     * @param Verdict $verdict
+     *
+     * @throws ModelLimitException
+     *
+     * @return \Generator<int, Verdict>
+     */
+    private function texts(array $verdict, ?AmbiguityFinder $finder): \Generator
+    {
+        $count = 0;
+        yield $count++ => $verdict;
+        foreach ($this->repairs($verdict) as $text) {
+            yield $count++ => $text;
+        }
+
+        foreach ($finder?->otherWitnesses($verdict, $this->literal) ?? [] as $other) {
+            yield $count++ => $other;
+            foreach ($this->repairs($other) as $text) {
+                yield $count++ => $text;
+            }
+        }
+    }
+
+    /**
+     * The verdict on its other suffixes, then on its text with the code unit
+     * PCRE2 requires, then on the pumps one copy of a repeat may hold.
+     *
+     * @param Verdict $verdict
+     *
+     * @return \Generator<int, Verdict>
+     */
+    private function repairs(array $verdict): \Generator
+    {
+        ['prefix' => $prefix, 'pump' => $pump, 'published' => $published, 'before' => $before] = $verdict;
+        foreach ([$verdict['suffix'], ...$verdict['alternatives']] as $suffix) {
+            if ($suffix !== $published) {
+                yield self::witnessed($verdict, $prefix, $pump, $suffix);
+            }
+        }
+
+        // PCRE2 looks for it after the code unit the match starts with: the
+        // "/" of "/\*" is not the one its "\*/" needs.
+        $literal = $this->literal;
+        $held = ','.implode(',', [...\array_slice($prefix, 1), ...$pump, ...$pump, ...$published]).',';
+        if (null !== $literal && [] !== $literal && !str_contains($held, ','.implode(',', $literal).',')) {
+            // Before the attempt, or as the first of what it reads.
+            for ($at = 0; $at <= \count($prefix); $at++) {
+                $led = self::witnessed($verdict, self::inserted($prefix, $at, $literal), $pump, $published);
+                if ($at >= $before) {
+                    yield $led;
+                }
+
+                if ($at <= $before) {
+                    yield ['before' => $before + \count($literal)] + $led;
+                }
+            }
+
+            for ($at = 0; $at <= \count($pump); $at++) {
+                yield self::witnessed($verdict, [...$prefix, ...self::inserted($pump, $at, $literal)], $pump, $published);
+            }
+
+            for ($at = 0; $at <= \count($published); $at++) {
+                yield self::witnessed($verdict, $prefix, $pump, self::inserted($published, $at, $literal));
+            }
+        }
+
+        foreach (self::copyPumps($prefix, $pump) as [$lead, $inner, $rest]) {
+            yield self::witnessed($verdict, $lead, $inner, [...$rest, ...$published]);
+        }
+    }
+
+    /**
+     * The witnesses to ask the engine about for the claims, each with the
+     * suffixes to try besides its own: every claim as the model built it,
+     * then led by the word of each lookbehind at the start of the pattern's
+     * own search, then by the first literal every match holds, the code
+     * unit PCRE2 requires where there is one. The suffixes besides are the
+     * claim's suffix followed by each word a negative lookaround of its
+     * body refuses, then by that literal, alone and before each word a
+     * negative lookaround of the pattern's own search refuses.
+     *
+     * @param non-empty-list<array{Verdict, list<list<int>>}> $claims   each with the words the negative lookarounds of its body refuse
+     * @param list<list<int>>                                 $leads    the words of the lookbehinds at the start of the pattern's own search
+     * @param list<list<int>>                                 $refusals the words the negative lookarounds of the pattern's own search refuse
+     *
+     * @return non-empty-list<array{Verdict, list<list<int>>}>
+     */
+    private function withLeads(array $claims, array $leads, array $refusals): array
+    {
+        $literal = $this->literal;
+        $after = [];
+        if (null !== $literal) {
+            $after[] = $literal;
+            foreach ($refusals as $refusal) {
+                $after[] = [...$literal, ...$refusal];
+            }
+        }
+
+        $asked = [];
+        foreach ($claims as [$claim, $refusing]) {
+            $besides = [];
+            foreach ([...$refusing, ...$after] as $word) {
+                $besides[] = [...$claim['suffix'], ...$word];
+            }
+
+            $asked[] = [$claim, $besides];
+        }
+
+        $led = [];
+        foreach (null === $literal ? $leads : [...$leads, $literal] as $lead) {
+            foreach ($asked as [$claim, $besides]) {
+                $claim['prefix'] = [...$lead, ...$claim['prefix']];
+                $claim['before'] += \count($lead);
+                $led[] = [$claim, $besides];
+            }
+        }
+
+        return [...$asked, ...$led];
+    }
+
+    /**
+     * The pumps one copy of a bounded repeat may hold, each with what
+     * leads it and what follows it: the pump with one of its characters
+     * written 2, 8 and 32 times, each copy then reading a longer run, then
+     * a part of the pump inside one copy, pumped where the rest of the
+     * copy stands around it.
+     *
+     * @param list<int> $prefix
+     * @param list<int> $pump
+     *
+     * @return \Generator<int, array{list<int>, list<int>, list<int>}> the prefix, the pump, and what
+     *                                                                 comes before the suffix
+     */
+    private static function copyPumps(array $prefix, array $pump): \Generator
+    {
+        $length = \count($pump);
+        foreach ($pump as $at => $character) {
+            foreach (self::WIDENINGS as $times) {
+                yield [$prefix, [...\array_slice($pump, 0, $at), ...array_fill(0, $times, $character), ...\array_slice($pump, $at + 1)], []];
+            }
+        }
+
+        for ($start = 0; $start < $length; $start++) {
+            for ($end = $start + 1; $end <= $length; $end++) {
+                if (0 !== $start || $length !== $end) {
+                    yield [[...$prefix, ...\array_slice($pump, 0, $start)], \array_slice($pump, $start, $end - $start), \array_slice($pump, $end)];
+                }
+            }
+        }
+    }
+
+    /**
+     * The verdict on another witness: the suffix it was found on is the
+     * one published, with no other beside it.
+     *
+     * @param Verdict   $verdict
+     * @param list<int> $prefix
+     * @param list<int> $pump
+     * @param list<int> $suffix
+     *
+     * @return Verdict
+     */
+    private static function witnessed(array $verdict, array $prefix, array $pump, array $suffix): array
+    {
+        return ['prefix' => $prefix, 'pump' => $pump, 'suffix' => $suffix, 'alternatives' => [], 'published' => $suffix] + $verdict;
+    }
+
+    /**
+     * The characters with the word written at the place given.
+     *
+     * @param list<int> $characters
+     * @param list<int> $word
+     *
+     * @return list<int>
+     */
+    private static function inserted(array $characters, int $at, array $word): array
+    {
+        return [...\array_slice($characters, 0, $at), ...$word, ...\array_slice($characters, $at)];
+    }
+}

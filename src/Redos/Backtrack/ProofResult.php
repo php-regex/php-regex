@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Redos\Backtrack;
 
+use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Redos\RedosComplexity;
 
 /**
@@ -24,9 +25,11 @@ use PHPRegex\Redos\RedosComplexity;
  * the loop the pump goes round, whether the degree is a lower bound: a
  * worse ambiguity was found, neither witnessed nor disproved, and the
  * repetitions of the pump the engine tries the witness from
- * (WitnessCheck::triedFrom()).
+ * (WitnessCost::madeFrom()).
  *
  * @internal
+ *
+ * @phpstan-import-type Verdict from AmbiguityFinder
  */
 final class ProofResult
 {
@@ -47,4 +50,33 @@ final class ProofResult
         public readonly bool $isLowerBound = false,
         public readonly int $minRepetitions = 0,
     ) {}
+
+    /**
+     * What a verdict with a witness proves.
+     *
+     * @param Verdict $verdict
+     */
+    public static function of(array $verdict, bool $unicode, bool $isLowerBound = false, int $minRepetitions = 0): self
+    {
+        $others = [];
+        foreach ([$verdict['suffix'], ...$verdict['alternatives']] as $suffix) {
+            if ($suffix !== $verdict['published']) {
+                $others[] = Utf8::encode($suffix, $unicode);
+            }
+        }
+
+        return new self(
+            $verdict['complexity'],
+            $verdict['degree'],
+            Utf8::encode($verdict['prefix'], $unicode),
+            Utf8::encode($verdict['pump'], $unicode),
+            Utf8::encode($verdict['published'], $unicode),
+            array_values(array_unique($others)),
+            $unicode,
+            $verdict['withoutMatches'],
+            $verdict['loop'],
+            $isLowerBound,
+            $minRepetitions,
+        );
+    }
 }
