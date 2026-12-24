@@ -499,21 +499,45 @@ final class AmbiguityFinder
      * The verdict on the other witnesses of its pump, for an engine that
      * does not pay the cost on its own: without the character every match
      * needs, PCRE2 tries nothing, and a text that holds it may be one the
-     * attempt matches once it has paid, "a" x n . "!b" for "^.*?a*b".
+     * attempt matches once it has paid, "a" x n . "!b" for "^.*?a*b", or one
+     * that reads it on the way into the loop, "abb" . "c" x n for
+     * "a(?:[^b]|bb|c)*b".
      *
-     * @param Verdict $verdict one of this search
+     * @param Verdict        $verdict one of this search
+     * @param list<int>|null $literal the code unit PCRE2 requires, or the first literal every match holds
      *
      * @throws ModelLimitException
      *
      * @return \Generator<int, Verdict>
      */
-    public function otherWitnesses(array $verdict): \Generator
+    public function otherWitnesses(array $verdict, ?array $literal): \Generator
     {
+        $state = $verdict['state'];
+        $abandoned = $verdict['abandoned'];
         $pump = array_map($this->automaton->classOf(...), $verdict['pump']);
-        if (null !== $verdict['abandoned']) {
-            $witness = $this->witness($verdict['state'], [$pump], $verdict['abandoned']);
+        if (null !== $abandoned) {
+            $witness = $this->witness($state, [$pump], $abandoned);
             if (null !== $witness) {
                 yield [...$verdict, ...$witness];
+            }
+        }
+
+        if (null === $literal || 1 !== \count($literal)) {
+            return;
+        }
+
+        $class = $this->automaton->classOf($literal[0]);
+        foreach ($this->automaton->initials as $start) {
+            $prefix = $this->prefixThrough($start['items'], $state, $class);
+            if (null === $prefix) {
+                continue;
+            }
+
+            foreach (null === $abandoned ? [null] : [null, $abandoned] as $loop) {
+                $witness = $this->witnessFrom($state, $start['items'], $start['context'], $prefix, $pump, abandoned: $loop);
+                if (null !== $witness) {
+                    yield [...$verdict, ...$witness, 'withoutMatches' => false];
+                }
             }
         }
     }
@@ -4077,6 +4101,53 @@ final class AmbiguityFinder
                 if (!isset($paths[$successor])) {
                     $paths[$successor] = $path;
                     $queue[] = $successor;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The shortest input, as classes, after which the item is among the
+     * items of the start, a character of the class read after the first one.
+     *
+     * @param list<int> $initial
+     *
+     * @return list<int>|null
+     */
+    private function prefixThrough(array $initial, int $state, int $class): ?array
+    {
+        $automaton = $this->automaton;
+        // Each item, then each item once the class is read.
+        $paths = array_fill_keys($initial, []);
+        $queue = array_keys($paths);
+        for ($head = 0; $head < \count($queue); $head++) {
+            $this->budget->step();
+            $node = $queue[$head];
+            $held = $node >= $this->size;
+            $item = $held ? $node - $this->size : $node;
+            $path = $paths[$node];
+            if ($held && $item === $state) {
+                return $path;
+            }
+
+            if ($automaton->isFinal($item)) {
+                continue;
+            }
+
+            $reads = [ItemAutomaton::first($automaton->masks[$item]) => $held];
+            if (!$held && [] !== $path && $automaton->reads($item, $class)) {
+                $reads[$class] = true;
+            }
+
+            foreach ($reads as $read => $through) {
+                foreach ($automaton->successors[$item] as $successor) {
+                    $next = $through ? $successor + $this->size : $successor;
+                    if (!isset($paths[$next])) {
+                        $paths[$next] = [...$path, $read];
+                        $queue[] = $next;
+                    }
                 }
             }
         }

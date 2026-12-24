@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The text published for a loop that reads the character PCRE2 looks for
+   in pairs goes through one of them: `/"(?:[^"]|""|\\.)*"/s` is shown
+   slow on `"""` then `\\\` repeated, which PHP gives up on. The text was
+   `"` then the same, which PCRE2 rejects at once for want of a second `"`.
  * A loop of several characters inside a loop that gives it up is read as
    a run of one is: `/(?:ab(?:(?:ab)*c)?)+/`, which reads the rest of
    `"ab" x n` again at each `ab` (170 steps for 16 of them, 594 for 32,

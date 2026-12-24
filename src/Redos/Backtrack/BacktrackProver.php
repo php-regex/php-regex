@@ -454,7 +454,7 @@ final class BacktrackProver
         // on at its default limits needs none.
         if (!$bestInside && !$best['abstracted']) {
             $best = self::reproducing($pattern, $best, $literal, $unicode, $target?->locale)
-                ?? (null !== $own && $best === $ownVerdict ?self::reproducingAnother($pattern, $best, $own, $literal, $unicode, $target?->locale) : null)
+                ?? (null !== $own && $best === $ownVerdict ? self::reproducingAnother($pattern, $best, $own, $literal, $unicode, $target?->locale) : null)
                 ?? $best;
         }
 
@@ -1052,7 +1052,7 @@ final class BacktrackProver
         }
 
         try {
-            foreach ($finder->otherWitnesses($verdict) as $other) {
+            foreach ($finder->otherWitnesses($verdict, $literal) as $other) {
                 $paid = self::reproducing($pattern, $other, $literal, $unicode, $locale);
                 if (null !== $paid) {
                     return $paid;
