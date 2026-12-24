@@ -27,7 +27,7 @@ Features
 --------
 
 - Five dialects, the cases of the `Dialect` enum: `JavaScript` (`javascript`, alias `js`), `HtmlPattern` (`html_pattern`, alias `html`), `Python` (`python`, alias `py`), `Go` (`go`, alias `golang`) and `Rust` (`rust`, alias `rs`), each producing a paste-ready literal and a constructor call
-- Dialect rewrites: `(?P<name>)` becomes `(?<name>)` in JavaScript, `\k<name>` becomes `(?P=name)` in Python, `\h` and `\v` become character classes
+- Dialect rewrites: `(?P<name>)` becomes `(?<name>)` in JavaScript, `\k<name>` becomes `(?P=name)` in Python, `\h`, `\v` and a POSIX class (`[[:alnum:]]`, `[0-9A-Za-z]` without `u` and `[\p{L}\p{N}]` under it) become character classes
 - What a target reads otherwise is written out as PCRE reads it: `$`, which also matches before a final newline, `^` and `$` under `m`, the dot, which leaves out `\n` alone, `\s` without `u`, six bytes in PHP where JavaScript's also takes the Unicode spaces, and `\S`, its complement, which takes a byte of `U+00A0` in PHP where JavaScript's leaves that space out, and, under `u`, `\d`, `\w`, `\s` and `\b`, which PHP reads in Unicode
 - A possessive quantifier, an atomic group and `\R` are written for the targets that have none: plain where nothing that follows can take back what they matched, with a lookahead in JavaScript and Python where something can (`/a++a/` is `/a+(?!a)a/`), with no group added, so the groups keep their numbers
 - Flags are mapped per target: JavaScript keeps `i`, `s`, `u`, gains `u` when Unicode escapes need it, and has `/m`, `/D`, `/x` and `/U` applied while printing; Python keeps `i` and `s`, gains `re.ASCII` without `u`, has `/m`, `/D`, `/x` and `/U` applied while printing, and spells flags inline or as `re` constants; Go and Rust, which have no regex literal, get `m`, `s` and, under `u`, `i` written before the pattern, `(?ims)`; every target drops `/S`, which PHP has ignored since 7.3, with a note
@@ -186,8 +186,9 @@ What the two engines read otherwise than PCRE is written as PCRE reads it:
   or running, `\w` takes no mark and is `[\p{L}\p{N}_]`. `\b` under `u` is
   refused: neither engine reads the word characters PCRE does there, and
   neither has the lookaround to write it with. A POSIX class under `u`, which
-  PCRE reads with the Unicode properties and the engines in ASCII, is refused
-  with the property to write instead.
+  PCRE reads with the Unicode properties and the engines in ASCII, is written
+  by those properties, `[[:alpha:]]` as `[\p{L}]`; `[:graph:]`, `[:print:]`
+  and `[:xdigit:]`, which no property holds in every PCRE2, are refused.
 - Scripts. PCRE2 reads a bare script name as its script extensions from
   10.40, and `sc:` as the script alone. Rust names both, `\p{scx=Greek}` and
   `\p{sc=Greek}`. Go knows the script alone: `/\p{sc:Greek}/u` is `\p{Greek}`

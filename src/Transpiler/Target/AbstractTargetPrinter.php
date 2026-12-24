@@ -29,6 +29,7 @@ use PHPRegex\Parser\Node\ExtendedCharClassNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
@@ -82,6 +83,23 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      * The bytes "\v" takes without u, written for a class.
      */
     private const BYTE_VERTICAL_SPACES = '\x0A-\x0D\x85';
+
+    /**
+     * The POSIX classes, written for a class: what the tables of C hold,
+     * which PCRE reads without u.
+     */
+    private const POSIX_CLASSES = [
+        'alnum' => '0-9A-Za-z', 'alpha' => 'A-Za-z', 'ascii' => '\x00-\x7F', 'blank' => '\t ', 'cntrl' => '\x00-\x1F\x7F',
+        'digit' => '0-9', 'graph' => '\x21-\x7E', 'lower' => 'a-z', 'print' => '\x20-\x7E',
+        'punct' => '\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E', 'space' => '\t-\r ', 'upper' => 'A-Z', 'word' => '0-9A-Z_a-z',
+        'xdigit' => '0-9A-Fa-f',
+    ];
+
+    /**
+     * What a POSIX class takes under u, where the characters are few or
+     * the same in every version of Unicode.
+     */
+    private const UNICODE_POSIX_CLASSES = ['ascii' => '\x00-\x7F', 'blank' => self::HORIZONTAL_SPACES, 'cntrl' => '\x00-\x1F\x7F-\x9F', 'space' => self::UNICODE_SPACES];
 
     private const LOOKAROUNDS = [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative];
 
@@ -541,6 +559,34 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         }
 
         return $this->unicode ? self::VERTICAL_SPACES : self::BYTE_VERTICAL_SPACES;
+    }
+
+    /**
+     * What "[:alnum:]" or "[:^alnum:]" names, written for a class, or null
+     * where the target is to write a property of Unicode.
+     */
+    protected function posixSet(PosixClassNode $node): ?string
+    {
+        $this->context->addNote('Converted [:'.$node->class.':] to character class.');
+        $name = ltrim($node->class, '^');
+
+        return $this->unicode ? self::UNICODE_POSIX_CLASSES[$name] ?? null : self::POSIX_CLASSES[$name] ?? null;
+    }
+
+    /**
+     * @throws TranspileException
+     */
+    protected function refuseAPosixClassOfNoProperty(PosixClassNode $node, string $target): void
+    {
+        $name = ltrim($node->class, '^');
+        if ('graph' === $name || 'print' === $name) {
+            // They leave out U+061C, U+180E and U+2066 to U+2069.
+            $this->unsupported('Under u no property holds what PCRE reads [:'.$node->class.':] as, for '.$target.' to name: write the characters to match, as [!-~] for those of ASCII.', $node);
+        }
+
+        if ('xdigit' === $name) {
+            $this->unsupported('Under u [:'.$node->class.':] takes the fullwidth digits and letters from PCRE2 10.43, and not before: write [0-9A-Fa-f], or the ranges to match.', $node);
+        }
     }
 
     /**

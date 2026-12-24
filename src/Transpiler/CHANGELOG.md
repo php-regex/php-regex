@@ -19,8 +19,8 @@ CHANGELOG
    which the automata prove. Without `u`, case is spelled out, `[aA]`,
    since `(?i)` folds Unicode in both engines, and Rust's Unicode `\d`,
    `\w`, `\s` and `\b` are written for ASCII; under `u`, `(?i)` is
-   written, `\d`, `\w` and `\s` by the properties PCRE reads, and `\b`
-   and a POSIX class are refused. Under a repeat without bound PCRE takes
+   written, `\d`, `\w`, `\s` and a POSIX class by the properties PCRE
+   reads, and `\b` is refused. Under a repeat without bound PCRE takes
    one repetition that matches empty, with the groups it sets, where these
    engines take none: such a repeat whose empty repetition sets a group,
    `/(a?)+/`, or is tried before a longer one, `/(?:a??b?)*/`, is refused.
@@ -145,6 +145,17 @@ CHANGELOG
    match nothing, `/(?:a?)*+a/`, a count over a capturing group,
    `/(a){1,2}+a/`, and one a lookbehind ends with, unless no character may
    take it further: `/(?<=\R)/` is refused, `/(?<=\Rx)/` printed.
+ * A POSIX class is written with the characters PCRE reads it as, for the
+   targets that have none: `/[[:alnum:]_]+/` is `/[0-9A-Za-z_]+/` in
+   JavaScript and `[0-9A-Za-z_]+` in Python, and `/[[:^space:]]/` is
+   `/(?:[^\t-\r ])/`; both refused every one. Under `u`, which PHP
+   compiles with UCP, `/[[:alpha:]]/u` is `/[\p{L}]/u`, and Python, which
+   names no property, gets `[:ascii:]`, `[:blank:]`, `[:cntrl:]`,
+   `[:digit:]` and `[:space:]`. Refused there, with what to write:
+   `[:graph:]` and `[:print:]`, which leave out characters no property
+   names, `[:xdigit:]`, which takes the fullwidth digits from PCRE2 10.43
+   alone, and, under `/iu` for JavaScript, a class whose letters it folds
+   otherwise.
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * The advice to add `u` looks at the target: where the target refuses the

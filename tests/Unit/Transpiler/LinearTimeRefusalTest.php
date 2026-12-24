@@ -93,7 +93,7 @@ final class LinearTimeRefusalTest extends TestCase
             'duplicate names' => ['/(?J)(?<a>x)|(?<a>y)/', 'The inline flags (?J) cannot be carried into %s.', 0, 'y', 'y'],
             // Under u PHP compiles with UCP: a word character is a letter of any script, in ASCII for both engines but for Rust's Unicode "\b", which reads other characters than PCRE's.
             'a word boundary under u' => ['/\bé/u', '%s reads \b otherwise than PCRE under u, which reads a word character with UCP, and has no lookaround to write it with: without u, both read it in ASCII.', 0, 'é', 'é'],
-            'a POSIX class under u' => ['/[[:alpha:]]/u', 'Under u PCRE reads [:alpha:] with the Unicode properties, where %s reads it in ASCII: write the property, as \p{L} for [:alpha:].', 1, 'é', 'é'],
+            'a POSIX class under u' => ['/[[:graph:]]/u', 'Under u no property holds what PCRE reads [:graph:] as, for %s to name: write the characters to match, as [!-~] for those of ASCII.', 1, 'é', 'é'],
             // PCRE2 reads them as any cased letter under /i from 10.45, as themselves before.
             'a case property under i' => ['/\p{Lu}/iu', 'A case property under /i cannot be carried into %s: PCRE2 reads \p{Lu}, \p{Ll} and \p{Lt} as any cased letter from 10.45 and as themselves before.', 0, 'A', 'A'],
             'a property in a class under i without u' => ['/[\p{L}a]/i', 'A class that holds a property under /i without u cannot be carried into %s: add u.', 0, 'b', 'b'],

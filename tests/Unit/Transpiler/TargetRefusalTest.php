@@ -121,7 +121,7 @@ final class TargetRefusalTest extends TestCase
 
         yield 'JavaScript: a match start reset' => ['target' => 'javascript', 'pattern' => '/a\Kb/', 'message' => '\K is not supported in JavaScript.', 'position' => 1];
         yield 'JavaScript: a script run' => ['target' => 'javascript', 'pattern' => '/a(*sr:b)/', 'message' => 'Script run annotations are not supported in JavaScript.', 'position' => 1];
-        yield 'JavaScript: a POSIX class' => ['target' => 'javascript', 'pattern' => '/a[[:alpha:]]/', 'message' => 'POSIX character classes are not supported in JavaScript.', 'position' => 2];
+        yield 'JavaScript: a POSIX class' => ['target' => 'javascript', 'pattern' => '/a[[:graph:]]/u', 'message' => 'Under u no property holds what PCRE reads [:graph:] as, for JavaScript to name: write the characters to match, as [!-~] for those of ASCII.', 'position' => 2];
         yield 'JavaScript: a DEFINE group' => ['target' => 'javascript', 'pattern' => '/(?(DEFINE)(?<n>a))b/', 'message' => 'DEFINE subpatterns are not supported in JavaScript.', 'position' => 0];
         yield 'JavaScript: a match limit' => ['target' => 'javascript', 'pattern' => '/(*LIMIT_MATCH=5)a/', 'message' => 'LIMIT_MATCH is not supported in JavaScript.', 'position' => 0];
         // A relative reference is numbered, and refused as that number is.
@@ -132,7 +132,7 @@ final class TargetRefusalTest extends TestCase
 
         yield 'Python: a match start reset' => ['target' => 'python', 'pattern' => '/a\Kb/', 'message' => '\K is not supported in Python re.', 'position' => 1];
         yield 'Python: a script run' => ['target' => 'python', 'pattern' => '/a(*sr:b)/', 'message' => 'Script runs are not supported in Python re.', 'position' => 1];
-        yield 'Python: a POSIX class' => ['target' => 'python', 'pattern' => '/a[[:alpha:]]/', 'message' => 'POSIX character classes are not supported in Python re.', 'position' => 2];
+        yield 'Python: a POSIX class' => ['target' => 'python', 'pattern' => '/a[[:alpha:]]/u', 'message' => 'Under u PCRE reads [:alpha:] with the Unicode properties, which Python re does not name: write the characters to match, or leave out u where they are ASCII.', 'position' => 2];
         yield 'Python: a DEFINE group' => ['target' => 'python', 'pattern' => '/(?(DEFINE)(?<n>a))b/', 'message' => 'DEFINE subpatterns are not supported in Python re.', 'position' => 0];
         yield 'Python: a match limit' => ['target' => 'python', 'pattern' => '/(*LIMIT_MATCH=5)a/', 'message' => 'LIMIT_MATCH is not supported in Python re.', 'position' => 0];
         yield 'Python: a Unicode property' => ['target' => 'python', 'pattern' => '/a\pL/u', 'message' => 'Unicode properties (\p) are not supported in Python standard re module.', 'position' => 1];

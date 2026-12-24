@@ -758,11 +758,13 @@ Notes:
   which the pattern finds the same match and the same groups is written plain, with a note: `/a++b/` is `a+b`, and
   `/^\d*+\.?+(\d*+)$/D` is `^\d*\.?(\d*)$`. That is proven with the automata of `php-regex/regex-automata`; what they
   do not read (a repeated item that may match nothing, a lazy repeat inside an atomic group, a `\b` or a `^` after the
-  commitment, `U`, an option set for the rest of a group) is refused. What the engines read otherwise is written as PCRE reads it: without `u`, case is spelled out
+  commitment, `U`, an option set for the rest of a group) is refused. What the engines read otherwise is written as
+  PCRE reads it: without `u`, case is spelled out
   (`/ok/i` is `[oO][kK]`, since `(?i)` folds `k` with the Kelvin sign in both engines) and Rust's Unicode `\d`, `\w`,
   `\s` and `\b` are `[0-9]`, `[[:word:]]`, `[[:space:]]` and `(?-u:\b)`; under `u`, `(?i)` is written, and `\d`,
   `\w` and `\s` are `\p{Nd}`, `[\p{L}\p{N}_\p{Mn}\p{Pc}]` (`[\p{L}\p{N}_]` for a PCRE2 before 10.43, whose `\w` takes
-  no mark) and a class of the spaces, while `\b` and a POSIX class are refused. A
+  no mark) and a class of the spaces, a POSIX class is written by its properties (`[[:alpha:]]` is `[\p{L}]`), and
+  `\b` is refused. A
   bare script name, which PCRE2 reads as the script extensions from 10.40, is `\p{scx=Greek}` for Rust and refused
   for Go, which knows the script alone (`\p{sc:Greek}` is `\p{Greek}` there). Under a repeat without bound PCRE
   takes one repetition that matches empty, with the groups it sets, where these engines take none: such a repeat
@@ -786,6 +788,11 @@ Notes:
   `(?-u:\b)` for every regex and `\b` for Go, and any other writes the edge once.
 - A pattern the engine refuses throws what `validate()` refuses, as `info()` does: `/\N{U+41}/` without `u` has
   nothing to translate. `Transpiler`, called directly, reads the tree as it parses.
+- A POSIX class is written with the characters PCRE reads it as: ASCII without `u` (`[[:alnum:]]` is `[0-9A-Za-z]` in
+  JavaScript, the HTML attribute and Python, which have no POSIX class), the Unicode properties under `u`
+  (`[\p{L}\p{N}]`). Under `u`, `[:graph:]`, `[:print:]` and `[:xdigit:]` throw `TranspileException` for every
+  target, a class of letters or of punctuation does for Python, which names no property, and `[:alnum:]`, `[:alpha:]`,
+  `[:ascii:]`, `[:lower:]` and `[:upper:]` do under `/iu` for JavaScript, which folds their case where PCRE does not.
 - Unsupported PCRE constructs throw `TranspileException`, and so does a construct the target engine would match
   otherwise and has no way to write: in Python a backreference inside a lookbehind or under `/iu`, or to the group
   100 or later (`re` reads `\100` as an octal escape), a lookbehind

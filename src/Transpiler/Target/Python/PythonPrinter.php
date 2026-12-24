@@ -430,17 +430,21 @@ final class PythonPrinter extends AbstractTargetPrinter
 
         try {
             $members = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
-            $kept = array_values(array_filter($members, static fn (NodeInterface $member): bool => !$member instanceof CharTypeNode || 'S' !== $member->value));
-            if ($this->unicode && \count($kept) < \count($members)) {
-                $written = '';
-                foreach ($kept as $member) {
+            $written = '';
+            $complements = [];
+            foreach ($members as $member) {
+                if ($member instanceof PosixClassNode && str_starts_with($member->class, '^')) {
+                    $complements[] = $member->accept($this);
+                } elseif ($this->unicode && $member instanceof CharTypeNode && 'S' === $member->value) {
+                    $complements[] = self::UNICODE_SPACES;
+                } else {
                     $written .= $member->accept($this);
                 }
-
-                $class = self::composedClass($written, [self::UNICODE_SPACES], $node->isNegated);
-            } else {
-                $class = '['.($node->isNegated ? '^' : '').$node->expression->accept($this).']';
             }
+
+            $class = [] === $complements
+                ? '['.($node->isNegated ? '^' : '').$written.']'
+                : self::composedClass($written, $complements, $node->isNegated);
 
             return $wasInCharClass ? $class : $this->foldedLikePcre($class, substr($this->source, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition()), $node);
         } finally {
@@ -497,7 +501,14 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitPosixClass(PosixClassNode $node): string
     {
-        return $this->unsupported('POSIX character classes are not supported in Python re.', $node);
+        if ($this->unicode) {
+            $this->refuseAPosixClassOfNoProperty($node, 'Python re');
+            if ('digit' === ltrim($node->class, '^')) {
+                return '\d';
+            }
+        }
+
+        return $this->posixSet($node) ?? $this->unsupported('Under u PCRE reads [:'.$node->class.':] with the Unicode properties, which Python re does not name: write the characters to match, or leave out u where they are ASCII.', $node);
     }
 
     #[\Override]
