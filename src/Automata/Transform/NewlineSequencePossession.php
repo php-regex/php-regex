@@ -29,6 +29,7 @@ use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\Syntax\InlineFlags;
 use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
@@ -44,7 +45,8 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * is lost. "\s" takes "\r", "\n", "\v" and "\f" under every convention:
  * "/^\R+\s\z/" finds nothing in "\r\r", where "/^(?:\R)+\s\z/" finds it.
  * Under "u" PCRE2 reads "\s" as a property and leaves the repeat as
- * written, but for an ASCII option, "(?aS)": it is found there too.
+ * written, but for an ASCII option, "(?aS)": it is found there too. Under
+ * "s" the dot takes every character: "/^.*\R\z/s" finds "a\r".
  *
  * PCRE2 reads what may come right after the repeat: past the end of the
  * groups it stands in, into the groups that follow, and past what may
@@ -82,11 +84,21 @@ final class NewlineSequencePossession
     private const TYPES = ['N' => self::LINE, 'R' => self::SEQUENCE, 's' => self::SPACE];
 
     /**
+     * The dots "s" is in force for, in the patterns asked about, kept as
+     * long as their trees are.
+     *
+     * @var \WeakMap<DotNode, true>|null
+     */
+    private static ?\WeakMap $dotsUnderS = null;
+
+    /**
      * The first repeat of the pattern PCRE2 may make possessive beside a
      * newline sequence, or null.
      */
     public static function repeat(RegexNode $regex): ?QuantifierNode
     {
+        self::noteDotsUnderS($regex->pattern, str_contains($regex->flags, 's'), $regex->source ?? '');
+
         return self::find($regex->pattern, 0, 'ANY' === StartOptions::newline($regex->source ?? '') ? self::SPACE : self::LINE | self::SEQUENCE | self::SPACE);
     }
 
@@ -114,6 +126,10 @@ final class NewlineSequencePossession
      */
     public static function meetApartWhereSpliced(RegexNode $left, RegexNode $right): bool
     {
+        foreach ([$left, $right] as $regex) {
+            self::noteDotsUnderS($regex->pattern, str_contains($regex->flags, 's'), $regex->source ?? '');
+        }
+
         if (0 !== ((self::leads($left->pattern) | self::leads($right->pattern)) & (self::LINE | self::SPACE | self::EMPTY)) && self::end($left, true) !== self::end($right, true)) {
             return true;
         }
@@ -268,15 +284,42 @@ final class NewlineSequencePossession
     }
 
     /**
-     * A dot or "\N", "\R", "\s", or none of them.
+     * A dot that leaves a newline out or "\N", "\R", "\s", or none of them.
      */
     private static function kind(NodeInterface $node): int
     {
         if ($node instanceof DotNode) {
-            return self::LINE;
+            return isset(self::$dotsUnderS[$node]) ? 0 : self::LINE;
         }
 
         return $node instanceof CharTypeNode ? self::TYPES[$node->value] ?? 0 : 0;
+    }
+
+    /**
+     * Notes the dots of the node "s" is in force for, and says whether it is
+     * in force after the node: "(?s)" holds to the end of the group it
+     * stands in, through the branches that follow.
+     */
+    private static function noteDotsUnderS(NodeInterface $node, bool $underS, string $source): bool
+    {
+        if ($node instanceof DotNode && $underS) {
+            self::$dotsUnderS ??= new \WeakMap();
+            self::$dotsUnderS[$node] = true;
+        }
+
+        $within = $underS;
+        if ($node instanceof GroupNode && GroupType::InlineFlags === $node->type) {
+            $within = InlineFlags::read(InlineFlags::withoutAsciiOptions((string) $node->flags), InlineFlags::LETTERS.'r')?->inForce('s', $underS) ?? $underS;
+            if (InlineFlags::setOptionsOnly($source, $node->startPosition)) {
+                return $within;
+            }
+        }
+
+        foreach ($node->getChildren() as $child) {
+            $within = self::noteDotsUnderS($child, $within, $source);
+        }
+
+        return $node instanceof GroupNode ? $underS : $within;
     }
 
     private static function isLookaround(NodeInterface $node): bool

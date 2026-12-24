@@ -65,10 +65,10 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
 
     /**
      * Where the repeat is counted once, where a character stands between,
-     * where the newline sequence comes first, and under (*ANY), whose dot
-     * takes no newline of "\R", the engine matches what the pattern says:
-     * every string up to a length, with the JIT and without, as the
-     * automaton does.
+     * where the newline sequence comes first, under (*ANY), whose dot takes
+     * no newline of "\R", and under s, whose dot takes them all, the engine
+     * matches what the pattern says: every string up to a length, with the
+     * JIT and without, as the automaton does.
      */
     #[Test]
     #[DataProvider('provideRepeatsReadAsWritten')]
@@ -287,6 +287,13 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
         yield 'a newline sequence or none before a dot in a capture' => ['pattern' => '/^\R?(.)\z/', 'witness' => "\r"];
         yield 'a newline sequence or none in a capture' => ['pattern' => '/^(\R?).\z/', 'witness' => "\r"];
         yield 'a letter that may be skipped between' => ['pattern' => '/^\R?a?.\z/', 'witness' => "\r"];
+        // "\N" leaves the newline out under "s" too, and so does a dot "s"
+        // is not in force for.
+        yield 'no newlines under s' => ['pattern' => '/^\N*\R\z/s', 'witness' => "a\r"];
+        yield 'dots in a group that ends s' => ['pattern' => '/^(?-s:.*)\R\z/s', 'witness' => "a\r"];
+        yield 'dots after a group under s' => ['pattern' => '/^(?s:.).*\R\z/', 'witness' => "ab\r"];
+        yield 'dots after the group s was set in' => ['pattern' => '/^(?:(?s).).*\R\z/', 'witness' => "ab\r"];
+        yield 'newline sequences before a space under s' => ['pattern' => '/^\R+\s\z/s', 'witness' => "\r\r"];
         // Every convention whose dot takes a newline of "\R".
         yield 'dots under (*CRLF)' => ['pattern' => '/(*CRLF)^.*\R\z/', 'witness' => "a\n"];
         yield 'dots under (*CR)' => ['pattern' => '/(*CR)^.*\R\z/', 'witness' => "a\n"];
@@ -321,6 +328,13 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
         yield 'no newline sequence' => ['pattern' => '/^.*x\z/'];
         // Under (*ANY) the dot takes no newline of "\R".
         yield 'dots under (*ANY)' => ['pattern' => '/(*ANY)^.*\R\z/'];
+        // Under "s" the dot takes every character, "\n" too, and PCRE2
+        // leaves it as written.
+        yield 'dots under s' => ['pattern' => '/^.*\R\z/s'];
+        yield 'as few dots as may be under s' => ['pattern' => '/^(.*?)\R\z/s'];
+        yield 'dots under an inline s' => ['pattern' => '/^(?s).*\R\z/'];
+        yield 'dots in a group under s' => ['pattern' => '/^(?s:.*)\R\z/'];
+        yield 'dots in the branch after the one that sets s' => ['pattern' => '/^(?:(?s)a|.*)\R\z/'];
     }
 
     /**
