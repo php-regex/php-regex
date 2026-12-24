@@ -138,12 +138,12 @@ final class RedosPumpThroughLookaroundTest extends TestCase
 
     #[Test]
     #[DataProvider('providePolynomialsOfAHighDegree')]
-    public function test_a_polynomial_of_a_high_degree_is_not_taken_for_an_exponential(string $pattern, string $unit): void
+    public function test_a_polynomial_of_a_high_degree_is_not_taken_for_an_exponential(string $pattern, string $unit, int $units = 6): void
     {
         $counted = PcreAttemptSteps::counted($pattern);
-        $short = PcreAttemptSteps::steps($counted, 'b'.str_repeat($unit, 6).'!c');
-        $long = PcreAttemptSteps::steps($counted, 'b'.str_repeat($unit, 18).'!c');
-        $this->assertLessThan(3 ** 7, $long / $short, \sprintf('Oracle: %d -> %d steps on three times the units, an exponential takes 4,096 times as many at least.', $short, $long));
+        $short = PcreAttemptSteps::steps($counted, 'b'.str_repeat($unit, $units).'!c');
+        $long = PcreAttemptSteps::steps($counted, 'b'.str_repeat($unit, $units + 12).'!c');
+        $this->assertLessThan(3 ** 7, $long / $short, \sprintf('Oracle: %d -> %d steps on twelve more units, an exponential takes 4,096 times as many at least.', $short, $long));
 
         $this->assertNotSame(RedosComplexity::Exponential, (new RedosAnalyzer())->analyze($pattern)->complexity, $pattern);
     }
@@ -153,12 +153,18 @@ final class RedosPumpThroughLookaroundTest extends TestCase
      * reads each unit in one way; the loops after it cost a power of the
      * run each, more than eight times the steps on four units more.
      *
-     * @return iterable<string, array{pattern: string, unit: string}>
+     * @return iterable<string, array{pattern: string, unit: string, units?: int}>
      */
     public static function providePolynomialsOfAHighDegree(): iterable
     {
         yield 'five loops of one letter' => ['pattern' => '/^b(?:(?:(?!a)a)*a)*a*a*a*a*a*c/', 'unit' => 'a'];
         yield 'four loops of two letters' => ['pattern' => '/^b(?:(?:(?!ab)ab)*ab)*(?:ab)*(?:ab)*(?:ab)*(?:ab)*c/', 'unit' => 'ab'];
+        // Six loops that read six letters each at least cost nothing on 35.
+        yield 'loops that each read a least length' => ['pattern' => '/^b(?:(?!a)a|(?!a)a)*a{6,}a{6,}a{6,}a{6,}a{6,}a{6,}c/', 'unit' => 'a', 'units' => 42];
+        yield 'loops that each read a least length after a run' => ['pattern' => '/^b(?:(?!a)a|(?!a)a)*a{20}a*a{5,}a*a{5,}a*c/', 'unit' => 'a', 'units' => 34];
+        // The copies cost a power of two up to 32 letters, and no more past
+        // them.
+        yield 'sixteen copies of two ways after the loop' => ['pattern' => '/^b(?:(?!a)a|(?!a)a)*(?:a|aa){0,15}(?:a|aa)?c/', 'unit' => 'a', 'units' => 32];
         // The lookahead costs a cube of the run each time, and never holds.
         yield 'loops in the lookahead' => ['pattern' => '/^b(?:(?:(?=a*a*a*b)a)*a)*c/', 'unit' => 'a'];
         // PCRE2 finds no "c" and stops at once, up to 5,000 bytes.

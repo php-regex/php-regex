@@ -56,7 +56,8 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   checked on the running PCRE2 instead, on a few pumps: its attempt fails, and the lookarounds on its way to the loop
   hold. An exponential pump whose paths run through a lookaround, or through an
   atomic body kept as written, is proven only where the engine's search on its
-  witness takes twice the steps a polynomial of the highest degree the pattern could have would take. A loop past a
+  witness takes twice the steps a polynomial of the highest degree the pattern could have would take, on more pumps than
+  the least length of its loops and what stands outside them read, and exhausts PHP's default limit. A loop past a
   lookaround, or past an atomic body kept as written, adds nothing to a proven degree, which is then a lower bound
   (`or more`). A witness may need a subject past PCRE2's cap on its search for a required code unit (5,000 code units
   anchored, 5,000,000 unanchored) before its cost shows, and then says the least n;

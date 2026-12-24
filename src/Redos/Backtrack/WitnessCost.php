@@ -191,8 +191,8 @@ final class WitnessCost
      * the most pumps that take 20,000 at most, then on up to four fewer,
      * until they are eight times less: as many pumps more must multiply them
      * nearly as much again, where a power of the pumps grows less and less.
-     * They take as many on 64 pumps still: what bounds the run, "(?!.{20})",
-     * stops a cost that only starts so.
+     * PHP gives up on 64 pumps then: what bounds the run, "(?!.{20})", or
+     * its copies, "(?:a|a){1,17}", stops a cost that only starts so.
      *
      * @throws ModelLimitException when the budget runs out
      */
@@ -220,7 +220,7 @@ final class WitnessCost
             if ($growth >= self::COUNTED_GROWTH) {
                 $limit = (int) min(self::STEADY_GROWTH * $growth * $steps, self::MAX_LIMIT);
 
-                return $this->exhausts($few + $apart, $limit) && $this->exhausts($most, $limit) && $this->isReached($few, $steps);
+                return $this->exhausts($few + $apart, $limit) && $this->runs($this->asRun, $this->start, $most, self::MAX_LIMIT, self::RUN_BYTES) && $this->isReached($few, $steps);
             }
         }
 
@@ -279,28 +279,31 @@ final class WitnessCost
 
     /**
      * Whether the steps grow with the pumps more than those of a polynomial
-     * of the degree could: at most (q / p)^degree times as many on q pumps
-     * as on p, and twice that is asked. On 64 pumps the attempt exhausts
-     * that limit still.
+     * of the degree could: once f pumps fill what its loops read at least,
+     * and whatever stands outside them, they are at most
+     * ((q - f) / (p - f))^degree times as many on q pumps as on p, and twice
+     * that is asked. PHP gives up on 64 pumps then.
+     *
+     * @param int $filled the most pumps read before every loop went round once
      *
      * @throws ModelLimitException when the budget runs out
      */
-    public function outgrows(int $degree): bool
+    public function outgrows(int $degree, int $filled): bool
     {
         $most = 2 * self::MAX_PUMPS;
-        $from = 0;
+        $from = $filled;
         do {
             $steps = ++$from > $most ? null : $this->steps($from);
         } while (null !== $steps && $steps < self::COMPARED_STEPS);
 
         for ($pumps = $from + self::LATER_PUMPS; null !== $steps && $pumps <= $most; $pumps += self::LATER_PUMPS) {
-            $limit = 2 * $steps * ($pumps / $from) ** $degree;
+            $limit = 2 * $steps * (($pumps - $filled) / ($from - $filled)) ** $degree;
             if ($limit > self::MAX_LIMIT) {
                 return false;
             }
 
             if ($this->exhausts($pumps, (int) $limit)) {
-                return $this->runs($this->asRun, $this->start, $most, (int) $limit, self::RUN_BYTES) && $this->isReached($from, $steps);
+                return $this->runs($this->asRun, $this->start, $most, self::MAX_LIMIT, self::RUN_BYTES) && $this->isReached($from, $steps);
             }
         }
 

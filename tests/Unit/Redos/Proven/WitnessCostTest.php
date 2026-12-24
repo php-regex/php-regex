@@ -70,6 +70,8 @@ final class WitnessCostTest extends TestCase
         // the run.
         yield 'a cost that grows as a power of the run' => ['pattern' => '/^a*a*a*a*b!/', 'prefix' => '', 'pump' => 'aaaa', 'suffix' => '!', 'withoutMatches' => false, 'first' => 10, 'later' => false, 'doubles' => false];
         yield 'a cost that doubles up to nineteen characters' => ['pattern' => '/^(?!.{20})(?:a|a)*$/', 'prefix' => '', 'pump' => 'a', 'suffix' => '!', 'withoutMatches' => false, 'first' => 12, 'later' => true, 'doubles' => false];
+        // 262,143 steps on seventeen "a" as on 64: PHP never gives up.
+        yield 'a cost that doubles in seventeen copies at most' => ['pattern' => '/^(?:a|a){1,17}c/', 'prefix' => '', 'pump' => 'a', 'suffix' => '!', 'withoutMatches' => false, 'first' => 12, 'later' => true, 'doubles' => false];
         // The search matches empty at the start, and without $matches PHP
         // tries that start again, refusing an empty match there.
         yield 'an empty match, with $matches' => ['pattern' => '/(?:|(?:a|a)*$)/', 'prefix' => '', 'pump' => 'aa', 'suffix' => '!', 'withoutMatches' => false, 'first' => null, 'later' => false, 'doubles' => false];
@@ -150,31 +152,34 @@ final class WitnessCostTest extends TestCase
     /**
      * The steps the attempt takes on the pumps where it first takes 1,000,
      * and on twelve pumps more, beside those a polynomial of the degree
-     * could take there.
+     * could take there, once some pumps fill what its loops read at least.
      */
     #[Test]
     #[DataProvider('provideCostsBesideADegree')]
-    public function test_outgrows_a_polynomial_of_the_degree_where_the_steps_do(string $pattern, int $degree, bool $outgrows): void
+    public function test_outgrows_a_polynomial_of_the_degree_where_the_steps_do(string $pattern, int $degree, int $filled, bool $outgrows): void
     {
         $counted = '/(*NO_JIT)'.substr($pattern, 1);
-        $pumps = 0;
+        $pumps = $filled;
         do {
             $steps = PcreAttemptSteps::steps($counted, 'b'.str_repeat('a', ++$pumps).'!c');
         } while ($steps < 1_000);
         $later = PcreAttemptSteps::steps($counted, 'b'.str_repeat('a', $pumps + 12).'!c');
-        $this->assertSame($outgrows, $later > 2 * $steps * (($pumps + 12) / $pumps) ** $degree, \sprintf('Oracle: %d steps on %d pumps, %d on 12 more.', $steps, $pumps, $later));
+        $this->assertSame($outgrows, $later > 2 * $steps * (($pumps + 12 - $filled) / ($pumps - $filled)) ** $degree, \sprintf('Oracle: %d steps on %d pumps, %d on 12 more.', $steps, $pumps, $later));
 
-        $this->assertSame($outgrows, self::cost($pattern)->on('b', 'a', '!c', false, 0)->outgrows($degree));
+        $this->assertSame($outgrows, self::cost($pattern)->on('b', 'a', '!c', false, 0)->outgrows($degree, $filled));
     }
 
     /**
-     * @return iterable<string, array{pattern: string, degree: int, outgrows: bool}>
+     * @return iterable<string, array{pattern: string, degree: int, filled: int, outgrows: bool}>
      */
     public static function provideCostsBesideADegree(): iterable
     {
-        yield 'an exponential' => ['pattern' => '/^b(?:a|a)*c/', 'degree' => 2, 'outgrows' => true];
-        yield 'a polynomial of that degree' => ['pattern' => '/^b[ab]*?(?:a|b)*?(?:a|b)*?(?:a|b)*?c/', 'degree' => 4, 'outgrows' => false];
-        yield 'a polynomial of a higher degree' => ['pattern' => '/^b(?:a|b)*?(?:a|b)*?(?:a|b)*?(?:a|b)*?(?:a|b)*?c/', 'degree' => 1, 'outgrows' => true];
+        yield 'an exponential' => ['pattern' => '/^b(?:a|a)*c/', 'degree' => 2, 'filled' => 0, 'outgrows' => true];
+        yield 'an exponential, past the first pumps' => ['pattern' => '/^b(?:a|a)*c/', 'degree' => 2, 'filled' => 4, 'outgrows' => true];
+        yield 'a polynomial of that degree' => ['pattern' => '/^b[ab]*?(?:a|b)*?(?:a|b)*?(?:a|b)*?c/', 'degree' => 4, 'filled' => 0, 'outgrows' => false];
+        yield 'a polynomial of a higher degree' => ['pattern' => '/^b(?:a|b)*?(?:a|b)*?(?:a|b)*?(?:a|b)*?(?:a|b)*?c/', 'degree' => 1, 'filled' => 0, 'outgrows' => true];
+        yield 'three loops that read four characters each at least' => ['pattern' => '/^ba{4,}?a{4,}?a{4,}?c/', 'degree' => 3, 'filled' => 12, 'outgrows' => false];
+        yield 'fourteen copies that read each character two ways' => ['pattern' => '/^b(?:a|a){0,9}?(?:a|b)*?c/', 'degree' => 1, 'filled' => 9, 'outgrows' => false];
     }
 
     /**

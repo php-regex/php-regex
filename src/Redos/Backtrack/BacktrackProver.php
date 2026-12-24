@@ -533,11 +533,11 @@ final class BacktrackProver
      * lookbehinds at the attempt's start, which it needs read before it;
      * those of its positive lookaheads, read after it; and those of its
      * negative lookarounds, which make them fail. Then the most characters
-     * the pattern writes in lookarounds that hold a loop.
+     * the pattern writes in lookarounds that hold a loop, then in all.
      *
      * @param list<Pnfa> $searches
      *
-     * @return array{list<list<int>>, list<list<int>>, list<list<int>>, int}
+     * @return array{list<list<int>>, list<list<int>>, list<list<int>>, int, int}
      */
     private static function lookaroundWords(ItemAutomaton $automaton, array $searches, int $index): array
     {
@@ -545,14 +545,17 @@ final class BacktrackProver
         $ahead = [];
         $refuting = [];
         $looped = 0;
+        $looking = 0;
         $atStart = [];
         foreach ($automaton->initials as $start) {
             $atStart += array_fill_keys($start['marks'], true);
         }
 
         foreach ($searches as $search => $sub) {
-            if ($index !== $search && [] !== $sub->loops) {
-                $looped += \count(array_keys($sub->kinds, Pnfa::CHAR, true));
+            if ($index !== $search) {
+                $characters = \count(array_keys($sub->kinds, Pnfa::CHAR, true));
+                $looped += [] === $sub->loops ? 0 : $characters;
+                $looking += $characters;
             }
 
             if ($index !== $sub->parent) {
@@ -573,7 +576,7 @@ final class BacktrackProver
             }
         }
 
-        return [$leads, $ahead, $refuting, $looped];
+        return [$leads, $ahead, $refuting, $looped, $looking];
     }
 
     /**
@@ -584,9 +587,9 @@ final class BacktrackProver
      * retry that starts after one, and runs only where the attempts before
      * it fail.
      *
-     * @param array{list<list<int>>, list<list<int>>, list<list<int>>, int} $words    as for throughLookarounds()
-     * @param list<int>                                                     $contexts
-     * @param list<list<int>>                                               $literals
+     * @param array{list<list<int>>, list<list<int>>, list<list<int>>, int, int} $words    as for throughLookarounds()
+     * @param list<int>                                                          $contexts
+     * @param list<list<int>>                                                    $literals
      *
      * @throws ModelLimitException
      *
@@ -611,9 +614,9 @@ final class BacktrackProver
      * That search only ever proves a class; a verdict it finds linear stays
      * unwitnessed.
      *
-     * @param array{list<list<int>>, list<list<int>>, list<list<int>>, int} $words    what the lookarounds of the search ask of the subject (lookaroundWords())
-     * @param list<int>                                                     $contexts
-     * @param list<list<int>>                                               $literals
+     * @param array{list<list<int>>, list<list<int>>, list<list<int>>, int, int} $words    what the lookarounds of the search ask of the subject (lookaroundWords())
+     * @param list<int>                                                          $contexts
+     * @param list<list<int>>                                                    $literals
      *
      * @throws ModelLimitException
      *
@@ -623,8 +626,7 @@ final class BacktrackProver
     {
         $automaton = $finder->automaton;
         $pnfa = $automaton->pnfa;
-        [$leads, $ahead, $refuting, $looped] = $words;
-        $verdict = $finder->find($literals, $check, $leads, $ahead, $refuting, $looped);
+        $verdict = $finder->find($literals, $check, ...$words);
         $item = null === $verdict || null === $verdict['unwitnessed'] ? null : $finder->unwitnessedItem($verdict['unwitnessed']);
         if (null === $verdict || null === $item) {
             return $verdict;
@@ -643,7 +645,7 @@ final class BacktrackProver
             return $verdict;
         }
 
-        $again = (new AmbiguityFinder(new ItemAutomaton($pnfa, $budget, $contexts, $held), $budget, $finder->jumps))->find($literals, $check, $leads, $ahead, $refuting, $looped);
+        $again = (new AmbiguityFinder(new ItemAutomaton($pnfa, $budget, $contexts, $held), $budget, $finder->jumps))->find($literals, $check, ...$words);
         if (null === $again || null !== $again['unwitnessed'] || self::outranks($verdict['complexity'], $verdict['degree'], $again['complexity'], $again['degree'])) {
             return $verdict;
         }

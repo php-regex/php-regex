@@ -348,7 +348,7 @@ final class AmbiguityFinder
             }
         }
 
-        return $this->mostCyclic(false);
+        return $this->heaviestPath(static fn (int $items, bool $isCyclic): int => $isCyclic ? 1 : 0);
     }
 
     /**
@@ -377,12 +377,13 @@ final class AmbiguityFinder
      *                                  reads, which makes it fail
      * @param int             $looped   the characters written in lookarounds
      *                                  that hold a loop
+     * @param int             $looking  those written in every lookaround
      *
      * @throws ModelLimitException
      *
      * @return Verdict|null
      */
-    public function find(array $literals = [], ?WitnessCheck $check = null, array $leads = [], array $ahead = [], array $refuting = [], int $looped = 0): ?array
+    public function find(array $literals = [], ?WitnessCheck $check = null, array $leads = [], array $ahead = [], array $refuting = [], int $looped = 0, int $looking = 0): ?array
     {
         $this->literals = $literals;
         $this->check = $check;
@@ -440,7 +441,7 @@ final class AmbiguityFinder
             }
         }
 
-        $paid = $this->paidOnTheEngine($candidates, $looped);
+        $paid = $this->paidOnTheEngine($candidates, $looped, $looking);
         if (null !== $paid) {
             return $paid;
         }
@@ -853,10 +854,12 @@ final class AmbiguityFinder
     }
 
     /**
-     * The most cyclic components a path crosses, or the most items they
-     * hold.
+     * The most the strongly connected components a path crosses add up.
+     *
+     * @param \Closure(int, bool): int $weight what one adds, from the items it holds and whether a path
+     *                                         goes round them
      */
-    private function mostCyclic(bool $items): int
+    private function heaviestPath(\Closure $weight): int
     {
         // Over the components in topological order, the last first.
         $edges = $this->edges([]);
@@ -875,9 +878,8 @@ final class AmbiguityFinder
                 }
             }
 
-            $count = \count($components[$index]);
-            $cyclic = $count > 1 || \in_array($components[$index][0], $edges[$components[$index][0]], true);
-            $longest[$index] = $after + ($cyclic ? ($items ? $count : 1) : 0);
+            $items = \count($components[$index]);
+            $longest[$index] = $after + $weight($items, $items > 1 || \in_array($components[$index][0], $edges[$components[$index][0]], true));
         }
 
         return [] === $longest ? 0 : max($longest);
@@ -2546,18 +2548,21 @@ final class AmbiguityFinder
      * the engine leaves no pump two ways, each item read in a loop adds one
      * to the degree at most, those of the lookarounds too: its count of the
      * steps of the whole search is the proof once it is past what a
-     * polynomial of that degree could take (WitnessCost::outgrows()).
+     * polynomial of that degree could take (WitnessCost::outgrows()). The
+     * items outside loops, the copies of a bounded repeat above all, add
+     * ways until the pumps fill them: only the pumps after are compared.
      * A few distinct witnesses are asked at most, each run within the match
      * limits of the check.
      *
      * @param list<array{int, list<string>, int|null}> $candidates each pump's state, labels and outermost loop
      * @param int                                      $looped     the characters written in lookarounds that hold a loop
+     * @param int                                      $looking    those written in every lookaround
      *
      * @throws ModelLimitException
      *
      * @return Verdict|null
      */
-    private function paidOnTheEngine(array $candidates, int $looped): ?array
+    private function paidOnTheEngine(array $candidates, int $looped, int $looking): ?array
     {
         $check = $this->check;
         if (null === $check?->cost || [] === $candidates) {
@@ -2565,7 +2570,8 @@ final class AmbiguityFinder
         }
 
         $unicode = $this->automaton->pnfa->unicode;
-        $degree = $this->mostCyclic(true) + $looped;
+        $degree = $this->heaviestPath(static fn (int $items, bool $isCyclic): int => $isCyclic ? $items : 0) + $looped;
+        $read = $this->heaviestPath(static fn (int $items): int => $items) + $looking;
         $asked = [];
         // The witness the model builds, its lookarounds taken to hold: the
         // engine is asked about the whole search, not about each attempt.
@@ -2581,6 +2587,7 @@ final class AmbiguityFinder
                 $prefix = Utf8::encode($witness['prefix'], $unicode);
                 $pump = Utf8::encode($witness['pump'], $unicode);
                 $start = \strlen(Utf8::encode(\array_slice($witness['prefix'], 0, $witness['before']), $unicode));
+                $filled = (int) ceil($read / \count($witness['pump']));
                 foreach (array_unique([$witness['published'], $witness['suffix'], ...$witness['alternatives']], \SORT_REGULAR) as $suffix) {
                     $key = implode(',', [...$witness['prefix'], -1, ...$witness['pump'], -1, ...$suffix, $witness['withoutMatches'] ? -1 : -2]);
                     if (isset($asked[$key])) {
@@ -2594,7 +2601,7 @@ final class AmbiguityFinder
                     $asked[$key] = true;
 
                     try {
-                        $outgrows = $check->cost->on($prefix, $pump, Utf8::encode($suffix, $unicode), $witness['withoutMatches'], $start)->outgrows($degree);
+                        $outgrows = $check->cost->on($prefix, $pump, Utf8::encode($suffix, $unicode), $witness['withoutMatches'], $start)->outgrows($degree, $filled);
                     } catch (ModelLimitException) {
                         // Nothing more is asked of the engine.
                         return null;
