@@ -68,7 +68,7 @@ final class ZeroQuantifierRule extends AbstractLintRule
         // the item the pattern opens with, where nothing it reads comes
         // first: "/(?:x|.*){0}a/" finds nothing in "ba", and neither does
         // "/(?:a|b){0}(?:x|^){0}a/" once its first group is removed.
-        if (ZeroRepeatReading::movesTheStart($context->parents()[0] ?? $node)) {
+        if (ZeroRepeatReading::movesTheStart($context->parents()[0] ?? $node) || $context->mayMissAnAssertedCharacter($node)) {
             return [];
         }
 

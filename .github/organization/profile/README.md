@@ -12,8 +12,10 @@
     please open issues and pull requests there.</em>
 </p>
 
+<!-- dev-channel -->
 <p align="center"><strong>2.0 is coming</strong> — try the dev builds and bring
 your wishes to the <a href="https://github.com/php-regex/php-regex/discussions">discussions</a>.</p>
+<!-- /dev-channel -->
 
 ## Start here
 

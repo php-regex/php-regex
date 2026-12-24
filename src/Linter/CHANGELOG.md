@@ -15,6 +15,12 @@ CHANGELOG
    merge request. An issue keeps its fingerprint when its line moves or its
    message changes, and no two issues of a report share one. A run that
    stops writes one finding of severity `blocker`.
+ * `regex.lint.quantifier.zero` no longer says an item repeated zero times
+   can be removed where it decides which character PCRE2 looks for after a
+   lookahead: before PCRE2 10.45 `/(?=a)(?:x){0}a+/` finds nothing in `a`,
+   where `/(?=a)a+/` finds it. From 10.45 on it finds it too, and the item is
+   reported, as before. `/(?=a)(?:x){0}A/i` finds nothing in `a` in any
+   release, where `/(?=a)A/i` finds it, and is never reported.
  * `regex.lint.unicode.shorthandWithoutU` reports a shorthand an option of
    `a` keeps to ASCII under `/u`, as it does under `(*UCP)`: `/(?aW)\w/u`,
    which does not match `é`, was not reported. Where the option alone

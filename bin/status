@@ -109,11 +109,19 @@ for workflow in ci.yml workflows.yml spelling.yml demo.yml; do
     rest=${answer#* }
     at=${rest%% *}
     detail=${rest#* }
+    # A run answers for the commit it ran on, or for the one that merged the
+    # pull request it ran on.
+    where=$at
+    since=''
+    if [ "$kind" = run ]; then
+        commit=${detail%% *}
+        detail=${detail#* }
+        [ "$commit" = "$at" ] || where="$at, the head of the pull request $commit merged"
+        [ "$commit" = "$short" ] || since=", and nothing it reads changed since"
+    fi
     case "$kind $detail" in
-        "run completed success")
-            if [ "$at" = "$short" ]; then ok "$workflow passed on $short"; else ok "$workflow passed on $at, and nothing it reads changed since"; fi
-            ;;
-        run\ *) ko "$workflow on $at: $detail" ;;
+        "run completed success") ok "$workflow passed on $where$since" ;;
+        run\ *) ko "$workflow on $where: $detail" ;;
         unread\ *) ko "no $workflow run for $at, which changed $detail" ;;
         *) ko "no $workflow run within the last $at commits" ;;
     esac
