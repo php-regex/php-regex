@@ -18,6 +18,7 @@ use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\PatternUse;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -28,6 +29,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class AlwaysTrueTestRuleTest extends TestCase
 {
+    use PcreGates;
+
     private const ID = 'regex.lint.test.alwaysTrue';
 
     private const SUBJECTS = ['', 'a', '7', "\n", "a\nb", "a\n\nb", "\xFF", ' x ', "b\n"];
@@ -87,7 +90,7 @@ final class AlwaysTrueTestRuleTest extends TestCase
 
         $this->assertCount(1, $violations);
         $this->assertSame(LintSeverity::Warning, $violations[0]->severity);
-        $this->assertSame('The pattern matches every subject, the empty one included: preg_match() returns 1 whatever it is given.', $violations[0]->message);
+        $this->assertSame('The pattern matches every subject, the empty one included: preg_match() never returns 0.', $violations[0]->message);
         $this->assertNotNull($violations[0]->hint);
     }
 
@@ -117,6 +120,48 @@ final class AlwaysTrueTestRuleTest extends TestCase
 
         // "(*UTF)" reads the subject as UTF-8 as well.
         $this->assertSame([], self::violations('/(*UTF)/', PatternUse::Test));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string}>
+     */
+    public static function provideLimits(): iterable
+    {
+        yield 'on the match' => ['pattern' => '/(*LIMIT_MATCH=0)a*/', 'subject' => ''];
+        yield 'on the match, reached by a long subject' => ['pattern' => '/(*LIMIT_MATCH=1000)(?:[a-z]+\s?)*/', 'subject' => str_repeat('ab ', 5000)];
+        yield 'on the depth' => ['pattern' => '/(*LIMIT_DEPTH=0)a*/', 'subject' => ''];
+        yield 'on the depth, by its old name' => ['pattern' => '/(*LIMIT_RECURSION=0)a*/', 'subject' => ''];
+        yield 'on the heap' => ['pattern' => '/(*LIMIT_HEAP=0)^(?:(.)|\n)*/', 'subject' => str_repeat('a', 200000)];
+    }
+
+    /**
+     * A pattern that asks for a limit asks the call whether it is reached:
+     * preg_match() returns false then.
+     */
+    #[Test]
+    #[DataProvider('provideLimits')]
+    public function test_a_pattern_that_sets_a_limit_is_left_alone(string $pattern, string $subject): void
+    {
+        $this->assertFalse(preg_match($pattern, $subject), 'Oracle: '.$pattern);
+
+        $this->assertSame([], self::violations($pattern, PatternUse::Test));
+    }
+
+    /**
+     * A group repeated over a long subject may reach a limit of the engine
+     * the pattern does not set: the call returns false, and 0 never.
+     */
+    #[Test]
+    public function test_the_message_holds_where_the_engine_gives_up(): void
+    {
+        $pattern = '/^(?:(.)|\n)*/';
+        $answer = preg_match($pattern, str_repeat('a', 200000));
+        if (self::runsTheJit()) {
+            $this->assertFalse($answer);
+        }
+
+        $this->assertNotSame(0, $answer);
+        $this->assertStringEndsWith('preg_match() never returns 0.', self::violations($pattern, PatternUse::Test)[0]->message ?? '');
     }
 
     #[Test]

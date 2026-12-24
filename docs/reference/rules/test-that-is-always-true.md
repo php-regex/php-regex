@@ -17,7 +17,7 @@ every subject.
 `*` and `?` accept nothing at all, so `[0-9]*` matches the empty string at the start of any text.
 The test never fails, and never tells anything.
 
-**Message:** `The pattern matches every subject, the empty one included: preg_match() returns 1 whatever it is given.`
+**Message:** `The pattern matches every subject, the empty one included: preg_match() never returns 0.`
 
 **Example:**
 ```php
@@ -43,6 +43,8 @@ Nothing is reported when:
 - its result is assigned, returned, passed on, or compared with `false`;
 - the pattern has the modifier `u`: `preg_match('//u', $text)` checks that the text is UTF-8, and
   returns `false` when it is not;
+- the pattern sets a limit, as `(*LIMIT_MATCH=1000)`: `preg_match()` returns `false` for a
+  subject that reaches it;
 - the pattern is one of several the code chooses from, as `$strict ? '/^\d+$/' : '/.*/'`;
 - the pattern reads a constant the project may define first, as
   `defined('NAME_RE') || define('NAME_RE', '/.*/')`.

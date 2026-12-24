@@ -24,7 +24,8 @@ use PHPRegex\Parser\Node\RegexNode;
  * read, with a pattern proven to match whatever the subject. "[0-9]*"
  * without an anchor does: it matches the empty string at the start. Under
  * "u" the call still answers: it returns false for a subject that is not
- * UTF-8, which "//u" is written for.
+ * UTF-8, which "//u" is written for. So it does with "(*LIMIT_MATCH=n)",
+ * for a subject that reaches the limit.
  *
  * @internal
  */
@@ -44,19 +45,21 @@ final class AlwaysTrueTestRule extends AbstractLintRule
 
     public function check(NodeInterface $node, LintContext $context): array
     {
-        if (!$node instanceof RegexNode || PatternUse::Test !== $context->pattern->use || $context->pattern->unicodeMode) {
+        // A pattern that reads a character fails on the empty subject: the
+        // proof is only asked for the few that read none.
+        if (!$node instanceof RegexNode || PatternUse::Test !== $context->pattern->use || $context->pattern->unicodeMode
+            || 0 !== $node->accept(new LengthRangeCalculator())[0]) {
             return [];
         }
 
-        // A pattern that reads a character fails on the empty subject: the
-        // proof is only asked for the few that read none.
-        if (0 !== $node->accept(new LengthRangeCalculator())[0] || !(new PatternInfoAnalyzer($context->target))->analyze($node)->alwaysMatches) {
+        $info = (new PatternInfoAnalyzer($context->target))->analyze($node);
+        if (!$info->alwaysMatches || null !== ($info->matchLimit ?? $info->depthLimit ?? $info->heapLimit)) {
             return [];
         }
 
         return [new RuleViolation(
             self::ID,
-            'The pattern matches every subject, the empty one included: preg_match() returns 1 whatever it is given.',
+            'The pattern matches every subject, the empty one included: preg_match() never returns 0.',
             hint: 'Ask for what must be there: "+" instead of "*", or "^" and "$" around a pattern that describes the whole subject.',
         )];
     }
