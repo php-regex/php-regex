@@ -48,14 +48,14 @@ final class TranspileToolTest extends TestCase
         yield 'javascript, /m' => ['arguments' => ['pattern' => '/^a$/m', 'dialect' => 'js'], 'cli' => ['transpile', '/^a$/m', '--dialect=js'], 'isError' => false];
         yield 'html' => ['arguments' => ['pattern' => '/^[a-z]+$/i', 'dialect' => 'html'], 'cli' => ['transpile', '/^[a-z]+$/i', '--dialect=html'], 'isError' => false];
         yield 'python 3.11, an atomic group' => ['arguments' => ['pattern' => '/(?>a+)b/', 'dialect' => 'python', 'python_version' => '3.11'], 'cli' => ['transpile', '/(?>a+)b/', '--dialect=python', '--python-version=3.11'], 'isError' => false];
-        yield 'python 3.10, an atomic group refused' => ['arguments' => ['pattern' => '/(?>a+)b/', 'dialect' => 'python', 'python_version' => '3.10'], 'cli' => ['transpile', '/(?>a+)b/', '--dialect=python', '--python-version=3.10'], 'isError' => true];
+        yield 'python 3.10, an atomic group refused' => ['arguments' => ['pattern' => '/(?>a*a)b/', 'dialect' => 'python', 'python_version' => '3.10'], 'cli' => ['transpile', '/(?>a*a)b/', '--dialect=python', '--python-version=3.10'], 'isError' => true];
         yield 'rust 1.10, the start of a word' => ['arguments' => ['pattern' => '/[[:<:]]a/', 'dialect' => 'rust', 'rust_regex_version' => '1.10'], 'cli' => ['transpile', '/[[:<:]]a/', '--dialect=rust', '--rust-regex-version=1.10'], 'isError' => false];
         yield 'rust 1.9, the start of a word refused' => ['arguments' => ['pattern' => '/[[:<:]]a/', 'dialect' => 'rust', 'rust_regex_version' => '1.9'], 'cli' => ['transpile', '/[[:<:]]a/', '--dialect=rust', '--rust-regex-version=1.9'], 'isError' => true];
         yield 'rust 1.13.2, alternatives that start alike' => ['arguments' => ['pattern' => '/ab*b|ab*c/', 'dialect' => 'rust', 'rust_regex_version' => '1.13.2'], 'cli' => ['transpile', '/ab*b|ab*c/', '--dialect=rust', '--rust-regex-version=1.13.2'], 'isError' => false];
         yield 'go, /D' => ['arguments' => ['pattern' => '/^\d{4}$/D', 'dialect' => 'go'], 'cli' => ['transpile', '/^\d{4}$/D', '--dialect=go'], 'isError' => false];
         yield 'rust, a named group' => ['arguments' => ['pattern' => '/(?<year>\d{4})/', 'dialect' => 'rs'], 'cli' => ['transpile', '/(?<year>\d{4})/', '--dialect=rs'], 'isError' => false];
         yield 'go, a lookahead refused' => ['arguments' => ['pattern' => '/a(?=b)/', 'dialect' => 'golang'], 'cli' => ['transpile', '/a(?=b)/', '--dialect=golang'], 'isError' => true];
-        yield 'javascript, an atomic group refused' => ['arguments' => ['pattern' => '/(?>a+)a/', 'dialect' => 'js'], 'cli' => ['transpile', '/(?>a+)a/', '--dialect=js'], 'isError' => true];
+        yield 'javascript, a match start reset refused' => ['arguments' => ['pattern' => '/a\Kb/', 'dialect' => 'js'], 'cli' => ['transpile', '/a\Kb/', '--dialect=js'], 'isError' => true];
         yield 'javascript, a verb refused' => ['arguments' => ['pattern' => '/a(*SKIP)b/', 'dialect' => 'js'], 'cli' => ['transpile', '/a(*SKIP)b/', '--dialect=js'], 'isError' => true];
         yield 'an invalid pattern' => ['arguments' => ['pattern' => '/(a/', 'dialect' => 'js'], 'cli' => ['transpile', '/(a/', '--dialect=js'], 'isError' => true];
         yield 'a semantic error' => ['arguments' => ['pattern' => '/(?<=a+)b/', 'dialect' => 'js'], 'cli' => ['transpile', '/(?<=a+)b/', '--dialect=js'], 'isError' => true];
@@ -74,11 +74,11 @@ final class TranspileToolTest extends TestCase
     #[Test]
     public function test_a_refusal_is_read_in_the_text(): void
     {
-        $result = ToolCatalog::create()->get('regex_transpile')->tool->execute(['pattern' => '/(?>a+)a/', 'dialect' => 'js']);
+        $result = ToolCatalog::create()->get('regex_transpile')->tool->execute(['pattern' => '/a\Kb/', 'dialect' => 'js']);
 
         $this->assertTrue($result->isError);
-        $this->assertSame('Atomic groups are not supported in JavaScript.', $result->text);
-        $this->assertSame(['error' => 'Atomic groups are not supported in JavaScript.', 'stage' => 'pattern'], $result->structured);
+        $this->assertSame('\K is not supported in JavaScript.', $result->text);
+        $this->assertSame(['error' => '\K is not supported in JavaScript.', 'stage' => 'pattern'], $result->structured);
     }
 
     #[Test]

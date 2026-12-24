@@ -106,7 +106,7 @@ final class QuietErrorTest extends TestCase
         yield 'parse, a pattern that parses and is invalid' => ['arguments' => ['parse', '/a{2,1}/', '--validate'], 'error' => 'Invalid quantifier range "{2,1}": min > max.'];
         yield 'redos' => ['arguments' => ['redos', '/(a/', '--input=a'], 'error' => self::UNCLOSED];
         yield 'transpile' => ['arguments' => ['transpile', '/(a/'], 'error' => self::UNCLOSED];
-        yield 'transpile, a construct the dialect lacks' => ['arguments' => ['transpile', '/(?>a)/', '--dialect=python'], 'error' => 'Transpile failed: Atomic groups are not supported in Python re.'];
+        yield 'transpile, a construct the dialect lacks' => ['arguments' => ['transpile', '/a\Kb/', '--dialect=python'], 'error' => 'Transpile failed: \K is not supported in Python re.'];
         yield 'validate' => ['arguments' => ['validate', '/(a/'], 'error' => self::UNCLOSED];
     }
 }

@@ -1,0 +1,709 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Transpiler\Target;
+
+use PHPRegex\Parser\Analysis\InertCommitments;
+use PHPRegex\Parser\Hir\CharSet;
+use PHPRegex\Parser\Hir\HirTranslator;
+use PHPRegex\Parser\Hir\Properties;
+use PHPRegex\Parser\Node\AlternationNode;
+use PHPRegex\Parser\Node\AnchorNode;
+use PHPRegex\Parser\Node\AssertionNode;
+use PHPRegex\Parser\Node\BackrefNode;
+use PHPRegex\Parser\Node\CharClassNode;
+use PHPRegex\Parser\Node\CharLiteralNode;
+use PHPRegex\Parser\Node\CharTypeNode;
+use PHPRegex\Parser\Node\CommentNode;
+use PHPRegex\Parser\Node\ControlCharNode;
+use PHPRegex\Parser\Node\DotNode;
+use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\GroupType;
+use PHPRegex\Parser\Node\LiteralNode;
+use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Parser\Node\QuantifierType;
+use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\Syntax\InlineFlags;
+
+/**
+ * The tree of a pattern with its possessive quantifiers and atomic groups
+ * written for an engine that has neither, but has lookaheads: no group is
+ * added, so the pattern keeps its numbers.
+ *
+ * A possessive quantifier or an atomic group keeps the first way its
+ * content matches, and the form written here matches that way alone:
+ *
+ * - "X++" is "X+(?!X)" where X matches one way at most from any place: only
+ *   the longest repeat stops where X does not match. "X?+" is
+ *   "(?:X|(?!X))", and "X{2,4}+" is "(?:X{4}|X{2,3}(?!X))";
+ * - "(?>A|B)" is "(?:A|(?!A)B)", and "(?:A|B)" where the two start with
+ *   other characters;
+ * - a sequence keeps the first way of its last item where each item before
+ *   it matches one way, or where all that follows it always matches.
+ *
+ * Where X matches several ways, X is written in that form first: "(?:a|ab)++"
+ * repeats "a|(?!a)ab". The copy in the lookahead only says whether X
+ * matches: it holds no group, and stops at the least of a repeat X ends
+ * with.
+ *
+ * What has no such form is left as it is, for the printer to refuse: a
+ * repeat that gives back to what follows it inside an atomic group,
+ * "(?>a*ab)", an item repeated that may match nothing, a copy that would
+ * read a group of its own or write one twice, an option set inside. So is
+ * what stands in a lookbehind, where PCRE2's interpreter and its JIT do not
+ * read a commitment alike.
+ *
+ * What follows an item is known by the characters it starts with, null
+ * where it may be the end of what is read, or anything.
+ *
+ * @internal
+ */
+final class LookaheadCommitments
+{
+    /**
+     * The nodes copied into lookaheads, at most: a nest of repeats doubles
+     * them at each level.
+     */
+    private const MAX_COPIED_NODES = 2000;
+
+    /**
+     * What was written in another form, as the result's notes name it.
+     *
+     * @var array<string, true>
+     */
+    private array $written = [];
+
+    private int $copied = 0;
+
+    /**
+     * The flags in force where the walk stands.
+     */
+    private string $flags;
+
+    /**
+     * @var \SplObjectStorage<NodeInterface, Properties>
+     */
+    private readonly \SplObjectStorage $properties;
+
+    private readonly HirTranslator $translator;
+
+    private function __construct(private readonly RegexNode $regex, private readonly InertCommitments $inert)
+    {
+        $this->flags = $regex->flags;
+        $this->properties = new \SplObjectStorage();
+        $this->translator = new HirTranslator();
+    }
+
+    /**
+     * The tree to print for the pattern, and what was written in another
+     * form in it: "the possessive quantifier", "the atomic group". The inert
+     * commitments are left in place, as those without a form are.
+     *
+     * @return array{NodeInterface, list<string>}
+     */
+    public static function rewrite(RegexNode $regex, InertCommitments $inert): array
+    {
+        $commitments = new self($regex, $inert);
+        $pattern = $commitments->node($regex->pattern);
+
+        return [$pattern, array_keys($commitments->written)];
+    }
+
+    /**
+     * The node with each commitment under it that has a form written so.
+     */
+    private function node(NodeInterface $node): NodeInterface
+    {
+        if ($node instanceof SequenceNode) {
+            return new SequenceNode(array_map($this->node(...), $node->children), $node->startPosition, $node->endPosition);
+        }
+
+        if ($node instanceof AlternationNode) {
+            return new AlternationNode(array_map($this->node(...), $node->alternatives), $node->startPosition, $node->endPosition);
+        }
+
+        if ($node instanceof QuantifierNode) {
+            $form = QuantifierType::Possessive === $node->type && !$this->inert->isInertPossessive($node->startPosition)
+                ? $this->written('the possessive quantifier', $node)
+                : null;
+
+            return $form ?? new QuantifierNode($this->node($node->node), $node->quantifier, $node->type, $node->startPosition, $node->endPosition);
+        }
+
+        if (!$node instanceof GroupNode || self::isLookbehind($node)) {
+            return $node;
+        }
+
+        if (AbstractTargetPrinter::isBareOptionSetting($node)) {
+            $this->apply($node);
+
+            return $node;
+        }
+
+        $form = GroupType::Atomic === $node->type && !$this->inert->isInertAtomic($node->startPosition)
+            ? $this->written('the atomic group', $node)
+            : null;
+
+        return $form ?? $this->inside($node, $this->node(...), $node->type);
+    }
+
+    private function written(string $what, QuantifierNode|GroupNode $node): ?NodeInterface
+    {
+        // What a copy reads must not depend on an option set on the way.
+        $form = self::holds($node, AbstractTargetPrinter::isBareOptionSetting(...)) ? null : $this->exact($node, null);
+        if (null !== $form) {
+            $this->written[$what] = true;
+        }
+
+        return $form;
+    }
+
+    /**
+     * The node with each commitment under it written so that it keeps what
+     * it matched, whatever the pattern holds after $follow, or null where
+     * one has no such form. A repeat nothing gives back to is a greedy one:
+     * "[^}]*+}" is "[^}]*}".
+     */
+    private function exact(NodeInterface $node, ?CharSet $follow): ?NodeInterface
+    {
+        if ($node instanceof SequenceNode) {
+            $children = [];
+            foreach ($node->children as $index => $child) {
+                $written = $this->exact($child, $this->followOf($node, $index, $follow));
+                if (null === $written) {
+                    return null;
+                }
+
+                $children[] = $written;
+            }
+
+            return new SequenceNode($children, $node->startPosition, $node->endPosition);
+        }
+
+        if ($node instanceof AlternationNode) {
+            $branches = [];
+            foreach ($node->alternatives as $alternative) {
+                $written = $this->exact($alternative, $follow);
+                if (null === $written) {
+                    return null;
+                }
+
+                $branches[] = $written;
+            }
+
+            return new AlternationNode($branches, $node->startPosition, $node->endPosition);
+        }
+
+        if ($node instanceof QuantifierNode) {
+            $possessive = QuantifierType::Possessive === $node->type;
+            if ($possessive && !$this->repeatsOneWay($node, $follow)) {
+                return $this->firstRepeat($node);
+            }
+
+            $item = $this->exact($node->node, $this->followOfItem($node, $follow));
+
+            return null === $item ? null : new QuantifierNode($item, $node->quantifier, $possessive ? $this->greedy() : $node->type, $node->startPosition, $node->endPosition);
+        }
+
+        if (!$node instanceof GroupNode || self::isLookbehind($node)) {
+            return $node;
+        }
+
+        return $this->inside(
+            $node,
+            fn (NodeInterface $child): ?NodeInterface => match (true) {
+                self::isAssertion($node) => $this->exact($child, null),
+                GroupType::Atomic === $node->type && !$this->matchesOneWay($child, $follow) => $this->first($child),
+                default => $this->exact($child, $follow),
+            },
+        );
+    }
+
+    /**
+     * A node that matches the first way this one does, and no other, or null
+     * where none is known.
+     */
+    private function first(NodeInterface $node): ?NodeInterface
+    {
+        if ($this->matchesOneWay($node, null)) {
+            return $this->exact($node, null);
+        }
+
+        if ($node instanceof SequenceNode) {
+            $children = [];
+            foreach ($node->children as $index => $child) {
+                $follow = $this->followOf($node, $index, null);
+                $written = match (true) {
+                    $this->matchesOneWay($child, $follow) => $this->exact($child, $follow),
+                    self::alwaysMatch(\array_slice($node->children, $index + 1)) => $this->first($child),
+                    default => null,
+                };
+                if (null === $written) {
+                    return null;
+                }
+
+                $children[] = $written;
+            }
+
+            return new SequenceNode($children, $node->startPosition, $node->endPosition);
+        }
+
+        return match (true) {
+            $node instanceof AlternationNode => $this->firstAlternative($node),
+            $node instanceof QuantifierNode => $this->firstRepeat($node),
+            $node instanceof GroupNode => $this->inside($node, $this->first(...)),
+            default => null,
+        };
+    }
+
+    /**
+     * Each alternative where none before it matches: "a|ab" is "a|(?!a)ab".
+     */
+    private function firstAlternative(AlternationNode $node): ?AlternationNode
+    {
+        $branches = [];
+        $starts = CharSet::empty();
+        foreach ($node->alternatives as $index => $alternative) {
+            $branch = $this->first($alternative);
+            if (null === $branch) {
+                return null;
+            }
+
+            $start = $this->startOf($alternative);
+            $earlier = [];
+            foreach (self::areApart($starts, $start) ? [] : \array_slice($node->alternatives, 0, $index) as $other) {
+                if (self::areApart($this->startOf($other), $start)) {
+                    continue;
+                }
+
+                $copy = $this->copy($other);
+                if (null === $copy) {
+                    return null;
+                }
+
+                $earlier[] = $copy;
+            }
+
+            $branches[] = [] === $earlier ? $branch : self::sequence([self::notAhead(1 === \count($earlier) ? $earlier[0] : new AlternationNode($earlier, $node->startPosition, $node->endPosition)), $branch], $alternative);
+            $starts = self::union($starts, $start);
+        }
+
+        return new AlternationNode($branches, $node->startPosition, $node->endPosition);
+    }
+
+    /**
+     * The longest repeat a greedy or a possessive quantifier tries first, or
+     * the shortest of a lazy one.
+     */
+    private function firstRepeat(QuantifierNode $node): ?NodeInterface
+    {
+        $bounds = $node->bounds;
+        if (null === $bounds) {
+            return null;
+        }
+
+        // The first way of an item leads to the most repeats where any
+        // count will do: a repeat of at least two may have to try another.
+        // PCRE stops a repeat after a turn that matches nothing.
+        $item = $node->node;
+        if (($bounds->min > 1 && !$this->matchesOneWay($item, null)) || (1 !== $bounds->max && false !== $this->propertiesOf($item)->nullable)) {
+            return null;
+        }
+
+        $body = $this->first($item);
+        if (null === $body) {
+            return null;
+        }
+
+        $lazy = QuantifierType::Possessive !== $node->type && (QuantifierType::Lazy === $node->type) !== $this->isUngreedy();
+        if ($lazy || $bounds->min === $bounds->max) {
+            return $this->repeat($body, $bounds->min, $bounds->min, $node);
+        }
+
+        // A bounded repeat is written twice, and a group has one number.
+        if (null !== $bounds->max && $bounds->max > 1 && self::holds($item, self::isCapture(...))) {
+            return null;
+        }
+
+        $copy = $this->copy($item);
+        if (null === $copy) {
+            return null;
+        }
+
+        $stop = self::notAhead($copy);
+        if (null === $bounds->max) {
+            return self::sequence([$this->repeat($body, $bounds->min, null, $node), $stop], $node);
+        }
+
+        $longest = $this->repeat($body, $bounds->max, $bounds->max, $node);
+        $shorter = $bounds->max > 1 ? self::sequence([$this->repeat($body, $bounds->min, $bounds->max - 1, $node), $stop], $node) : $stop;
+
+        return new GroupNode(new AlternationNode([$longest, $shorter], $node->startPosition, $node->endPosition), GroupType::NonCapturing, null, null, $node->startPosition, $node->endPosition);
+    }
+
+    /**
+     * Whether the node matches one way at most from any place, one text and
+     * one capture for each of its groups, where a character of $follow must
+     * come after it.
+     */
+    private function matchesOneWay(NodeInterface $node, ?CharSet $follow): bool
+    {
+        if ($node instanceof SequenceNode) {
+            foreach ($node->children as $index => $child) {
+                if (!$this->matchesOneWay($child, $this->followOf($node, $index, $follow))) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        if ($node instanceof AlternationNode) {
+            $starts = CharSet::empty();
+            foreach ($node->alternatives as $alternative) {
+                $start = $this->startBefore($alternative, $follow);
+                if (!self::areApart($starts, $start) || !$this->matchesOneWay($alternative, $follow)) {
+                    return false;
+                }
+
+                $starts = self::union($starts, $start);
+            }
+
+            return true;
+        }
+
+        if ($node instanceof QuantifierNode) {
+            return QuantifierType::Possessive === $node->type || $this->repeatsOneWay($node, $follow);
+        }
+
+        if ($node instanceof GroupNode) {
+            if (GroupType::Atomic === $node->type || self::isAssertion($node)) {
+                return true;
+            }
+
+            $flags = $this->flags;
+            $this->apply($node);
+            $oneWay = $this->matchesOneWay($node->child, $follow);
+            $this->flags = $flags;
+
+            return $oneWay;
+        }
+
+        return $node instanceof LiteralNode || $node instanceof CharLiteralNode || $node instanceof ControlCharNode
+            || $node instanceof CharTypeNode || $node instanceof DotNode || $node instanceof CharClassNode
+            || $node instanceof UnicodePropNode || $node instanceof AnchorNode || $node instanceof AssertionNode
+            || $node instanceof BackrefNode || $node instanceof CommentNode;
+    }
+
+    /**
+     * Whether a repeat read as a greedy one matches one way at most: where
+     * it stops before its longest, its item matches, and what follows starts
+     * with no character the item starts with.
+     */
+    private function repeatsOneWay(QuantifierNode $node, ?CharSet $follow): bool
+    {
+        // An assertion repeated is tried once, or never.
+        if (self::isAssertion($node->node)) {
+            return true;
+        }
+
+        $counted = null !== $node->bounds && $node->bounds->min === $node->bounds->max;
+
+        return ($counted || self::areApart($this->startOf($node->node), $follow)) && $this->matchesOneWay($node->node, $this->followOfItem($node, $follow));
+    }
+
+    /**
+     * The characters that may come after the child of a sequence at $index,
+     * where $follow comes after the sequence.
+     */
+    private function followOf(SequenceNode $node, int $index, ?CharSet $follow): ?CharSet
+    {
+        $starts = CharSet::empty();
+        for ($next = $index + 1, $count = \count($node->children); $next < $count; $next++) {
+            $properties = $this->propertiesOf($node->children[$next]);
+            $starts = self::union($starts, $properties->first);
+            if (null === $starts || false === $properties->nullable) {
+                return $starts;
+            }
+        }
+
+        return self::union($starts, $follow);
+    }
+
+    /**
+     * The characters that may come after the item of a repeat: those that
+     * follow the repeat, and those the next turn starts with.
+     */
+    private function followOfItem(QuantifierNode $node, ?CharSet $follow): ?CharSet
+    {
+        return 1 === $node->bounds?->max ? $follow : self::union($follow, $this->startOf($node->node));
+    }
+
+    /**
+     * The characters a match of the node starts with, or null where it may
+     * be empty, or where they are not known.
+     */
+    private function startOf(NodeInterface $node): ?CharSet
+    {
+        return $this->startBefore($node, null);
+    }
+
+    /**
+     * The characters that may come where the node stands before $follow.
+     */
+    private function startBefore(NodeInterface $node, ?CharSet $follow): ?CharSet
+    {
+        $properties = $this->propertiesOf($node);
+
+        return false === $properties->nullable ? $properties->first : self::union($properties->first, $follow);
+    }
+
+    private static function union(?CharSet $one, ?CharSet $other): ?CharSet
+    {
+        return null === $one || null === $other ? null : $one->union($other);
+    }
+
+    private static function areApart(?CharSet $one, ?CharSet $other): bool
+    {
+        return null !== $one && null !== $other && $one->intersect($other)->isEmpty();
+    }
+
+    /**
+     * Whether the nodes match wherever they stand, as repeats that may be
+     * left out do.
+     *
+     * @param list<NodeInterface> $nodes
+     */
+    private static function alwaysMatch(array $nodes): bool
+    {
+        foreach ($nodes as $node) {
+            $matches = match (true) {
+                $node instanceof QuantifierNode => 0 === $node->bounds?->min || self::alwaysMatch([$node->node]),
+                $node instanceof SequenceNode => self::alwaysMatch($node->children),
+                $node instanceof AlternationNode => [] !== array_filter($node->alternatives, static fn (NodeInterface $alternative): bool => self::alwaysMatch([$alternative])),
+                $node instanceof GroupNode => !self::isAssertion($node) && self::alwaysMatch([$node->child]),
+                default => $node instanceof CommentNode,
+            };
+            if (!$matches) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * A node that matches where the item does, for a lookahead: it holds no
+     * group. Null where the item reads a group of its own, or where the
+     * copies grew too many.
+     */
+    private function copy(NodeInterface $item): ?NodeInterface
+    {
+        if (self::holds($item, self::isCapture(...)) && self::holds($item, static fn (NodeInterface $node): bool => $node instanceof BackrefNode)) {
+            return null;
+        }
+
+        $copy = $this->withoutCaptures($item);
+        if ($this->copied > self::MAX_COPIED_NODES) {
+            return null;
+        }
+
+        $copy = $this->whereMatches($copy);
+        while ($copy instanceof GroupNode && GroupType::NonCapturing === $copy->type) {
+            $copy = $copy->child;
+        }
+
+        return $copy;
+    }
+
+    /**
+     * The least of a node that ends a copy: it matches where the node does,
+     * and nothing reads where it ends. "ab*" is "a" there.
+     */
+    private function whereMatches(NodeInterface $node): ?NodeInterface
+    {
+        if ($node instanceof SequenceNode) {
+            $children = [];
+            for ($index = \count($node->children) - 1; $index >= 0; $index--) {
+                $child = $node->children[$index];
+                $written = [] === $children ? $this->whereMatches($child) : $this->exact($child, $this->followOf($node, $index, null));
+                if (null === $written) {
+                    return null;
+                }
+
+                if (!$written instanceof SequenceNode || [] !== $written->children) {
+                    array_unshift($children, $written);
+                }
+            }
+
+            return new SequenceNode($children, $node->startPosition, $node->endPosition);
+        }
+
+        if ($node instanceof AlternationNode) {
+            $branches = [];
+            foreach ($node->alternatives as $alternative) {
+                $written = $this->whereMatches($alternative);
+                if (null === $written) {
+                    return null;
+                }
+
+                $branches[] = $written;
+            }
+
+            return new AlternationNode($branches, $node->startPosition, $node->endPosition);
+        }
+
+        if ($node instanceof GroupNode && !self::isAssertion($node)) {
+            return $this->inside($node, $this->whereMatches(...));
+        }
+
+        if (!$node instanceof QuantifierNode || self::isAssertion($node->node) || null === $node->bounds) {
+            return $this->exact($node, null);
+        }
+
+        $least = $node->bounds->min;
+        if (0 === $least) {
+            return new SequenceNode([], $node->startPosition, $node->endPosition);
+        }
+
+        $item = 1 === $least ? $this->whereMatches($node->node) : $this->exact($node->node, null);
+
+        return null === $item ? null : $this->repeat($item, $least, $least, $node);
+    }
+
+    private function withoutCaptures(NodeInterface $node): NodeInterface
+    {
+        $this->copied++;
+
+        return match (true) {
+            $node instanceof SequenceNode => new SequenceNode(array_map($this->withoutCaptures(...), $node->children), $node->startPosition, $node->endPosition),
+            $node instanceof AlternationNode => new AlternationNode(array_map($this->withoutCaptures(...), $node->alternatives), $node->startPosition, $node->endPosition),
+            $node instanceof QuantifierNode => new QuantifierNode($this->withoutCaptures($node->node), $node->quantifier, $node->type, $node->startPosition, $node->endPosition),
+            $node instanceof GroupNode => new GroupNode($this->withoutCaptures($node->child), self::isCapture($node) ? GroupType::NonCapturing : $node->type, null, $node->flags, $node->startPosition, $node->endPosition),
+            default => $node,
+        };
+    }
+
+    /**
+     * The group with its content rewritten under the options it sets: an
+     * atomic group whose content keeps what it matched groups alone.
+     *
+     * @template T of NodeInterface|null
+     *
+     * @param \Closure(NodeInterface): T $rewrite
+     *
+     * @return (T is null ? null : GroupNode)
+     */
+    private function inside(GroupNode $node, \Closure $rewrite, ?GroupType $type = null): ?GroupNode
+    {
+        $flags = $this->flags;
+        $this->apply($node);
+        $child = $rewrite($node->child);
+        $this->flags = $flags;
+        $type ??= GroupType::Atomic === $node->type ? GroupType::NonCapturing : $node->type;
+
+        return null === $child ? null : new GroupNode($child, $type, $node->name, $node->flags, $node->startPosition, $node->endPosition, $node->usePythonSyntax, $node->scannedGroups);
+    }
+
+    private static function notAhead(NodeInterface $node): GroupNode
+    {
+        return new GroupNode($node, GroupType::LookaheadNegative, null, null, $node->getStartPosition(), $node->getEndPosition());
+    }
+
+    /**
+     * @param list<NodeInterface> $children
+     */
+    private static function sequence(array $children, NodeInterface $at): SequenceNode
+    {
+        return new SequenceNode($children, $at->getStartPosition(), $at->getEndPosition());
+    }
+
+    private function repeat(NodeInterface $item, int $min, ?int $max, QuantifierNode $at): NodeInterface
+    {
+        if (1 === $min && 1 === $max) {
+            return $item;
+        }
+
+        $quantifier = match (true) {
+            null === $max => [0 => '*', 1 => '+'][$min] ?? '{'.$min.',}',
+            $min === $max => '{'.$min.'}',
+            default => '{'.$min.','.$max.'}',
+        };
+
+        return new QuantifierNode($item, $quantifier, $this->greedy(), $at->startPosition, $at->endPosition);
+    }
+
+    /**
+     * The type a quantifier has to be greedy where the walk stands.
+     */
+    private function greedy(): QuantifierType
+    {
+        return $this->isUngreedy() ? QuantifierType::Lazy : QuantifierType::Greedy;
+    }
+
+    private function isUngreedy(): bool
+    {
+        return str_contains($this->flags, 'U');
+    }
+
+    private function apply(GroupNode $node): void
+    {
+        if (GroupType::InlineFlags === $node->type) {
+            $this->flags = InlineFlags::read((string) $node->flags)?->applyTo($this->flags) ?? $this->flags;
+        }
+    }
+
+    /**
+     * What every match of the node has in common, under the flags in force.
+     */
+    private function propertiesOf(NodeInterface $node): Properties
+    {
+        return $this->properties[$node] ??= $this->translator->translate(new RegexNode($node, $this->flags, $this->regex->delimiter, $node->getStartPosition(), $node->getEndPosition(), $this->regex->source))->properties;
+    }
+
+    private static function isCapture(NodeInterface $node): bool
+    {
+        return $node instanceof GroupNode && (GroupType::Capturing === $node->type || GroupType::Named === $node->type);
+    }
+
+    private static function isLookbehind(GroupNode $node): bool
+    {
+        return GroupType::LookbehindPositive === $node->type || GroupType::LookbehindNegative === $node->type;
+    }
+
+    private static function isAssertion(NodeInterface $node): bool
+    {
+        return $node instanceof GroupNode && (self::isLookbehind($node) || GroupType::LookaheadPositive === $node->type || GroupType::LookaheadNegative === $node->type);
+    }
+
+    /**
+     * @param \Closure(NodeInterface): bool $is
+     */
+    private static function holds(NodeInterface $node, \Closure $is): bool
+    {
+        if ($is($node)) {
+            return true;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            if (self::holds($child, $is)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

@@ -29,9 +29,10 @@ Features
 - Five dialects, the cases of the `Dialect` enum: `JavaScript` (`javascript`, alias `js`), `HtmlPattern` (`html_pattern`, alias `html`), `Python` (`python`, alias `py`), `Go` (`go`, alias `golang`) and `Rust` (`rust`, alias `rs`), each producing a paste-ready literal and a constructor call
 - Dialect rewrites: `(?P<name>)` becomes `(?<name>)` in JavaScript, `\k<name>` becomes `(?P=name)` in Python, `\h` and `\v` become character classes
 - What a target reads otherwise is written out as PCRE reads it: `$`, which also matches before a final newline, `^` and `$` under `m`, the dot, which leaves out `\n` alone, `\s` without `u`, six bytes in PHP where JavaScript's also takes the Unicode spaces, and `\S`, its complement, which takes a byte of `U+00A0` in PHP where JavaScript's leaves that space out, and, under `u`, `\d`, `\w`, `\s` and `\b`, which PHP reads in Unicode
+- A possessive quantifier, an atomic group and `\R` are written for the targets that have none: plain where nothing that follows can take back what they matched, with a lookahead in JavaScript and Python where something can (`/a++a/` is `/a+(?!a)a/`), with no group added, so the groups keep their numbers
 - Flags are mapped per target: JavaScript keeps `i`, `s`, `u`, gains `u` when Unicode escapes need it, and has `/m`, `/D`, `/x` and `/U` applied while printing; Python keeps `i` and `s`, gains `re.ASCII` without `u`, has `/m`, `/D`, `/x` and `/U` applied while printing, and spells flags inline or as `re` constants; Go and Rust, which have no regex literal, get `m`, `s` and, under `u`, `i` written before the pattern, `(?ims)`; every target drops `/S`, which PHP has ignored since 7.3, with a note
 - Warnings list every rewrite to review, and the first set that takes a byte in PCRE and a character in the target when the pattern has no `u`; notes list the flags applied or dropped
-- A construct the target cannot express without matching otherwise — `\w` under `u` in Python, a possessive quantifier or an atomic group in JavaScript, and in Python unless `pythonVersion` is 3.11 or later, a backreference to a group that may not have matched in JavaScript, a backreference or a lookaround in Go and Rust, whose engines match in linear time — throws a `TranspileException` carrying the position in the pattern
+- A construct the target cannot express without matching otherwise — `\w` under `u` in Python, a backreference to a group that may not have matched in JavaScript, a backreference or a lookaround in Go and Rust, whose engines match in linear time — throws a `TranspileException` carrying the position in the pattern
 - A pattern is written for the release it runs on: `pythonVersion` names the oldest Python, `rustRegexVersion` the oldest release of Rust's `regex` crate, and what an older release reads otherwise is written around with a note, or refused with the release that reads it
 - Every target is checked against its own engine: the test suite runs the transpiled patterns in Node, Python, Go's `regexp` and Rust's `regex` crate on the subjects `preg_match()` is run on, and compares the matches and the groups
 
@@ -53,7 +54,8 @@ Configuration
 - `allowLookbehind` (bool, default `true`) — `false` makes lookbehind throw for JavaScript targets.
 - `pythonVersion` (string or null, default `null`) — the oldest Python the pattern runs on, as `'3.11'` or
   `'3.11.4'`. Python's `re` takes atomic groups and possessive quantifiers from 3.11: from that version they are
-  written, before it, or with `null`, they are refused.
+  written as they are, before it, or with `null`, in another form that matches the same, or refused where there is
+  none.
 - `rustRegexVersion` (string or null, default `null`) — the oldest release of Rust's `regex` crate the pattern runs
   on, as `'1.10'` or `'1.13.2'`, from 1.9 on; `null` is 1.9. What an older release reads otherwise is written
   around with a note, and what it does not read is refused with the release that does: the table under
@@ -147,9 +149,10 @@ An engine that matches in linear time keeps no text to match again, never
 looks around and never commits to what it matched. A backreference, a
 lookahead, a lookbehind, a recursion, a conditional, `\K`, `\G` and a verb
 have no equivalent there, and are refused with the reason. A possessive
-quantifier, an atomic group and `\R` are written plain, with a note, where
-nothing that follows can take back what they matched, and refused where the
-commitment decides the match:
+quantifier, an atomic group and `\R` are written plain, with a note, where the
+pattern finds the same match and the same groups without them, and refused where
+they decide the match, or where no proof is found: `/^\d*+\.?+(\d*+)$/D` is
+`^\d*\.?(\d*)$`, and `/a++a/` is refused:
 
 ```php
 use PHPRegex\Transpiler\Transpiler;
@@ -362,11 +365,41 @@ echo $result->warnings[0], PHP_EOL;  // Added /u for Unicode property escapes.
 echo $transpiler->transpile('/\p{Han}+/u', 'javascript')->literal, PHP_EOL; // /\p{Script_Extensions=Han}+/u
 
 try {
-    $transpiler->transpile('/\w++\d/', 'javascript');
+    $transpiler->transpile('/a\Kb/', 'javascript');
 } catch (\PHPRegex\Transpiler\Exception\TranspileException $e) {
-    echo $e->getMessage(), PHP_EOL;  // Possessive quantifiers are not supported in JavaScript.
+    echo $e->getMessage(), PHP_EOL;  // \K is not supported in JavaScript.
 }
 ```
+
+JavaScript has no possessive quantifier and no atomic group, and Python has
+them from 3.11 only. A possessive quantifier keeps the longest repeat: it is a
+greedy one with a lookahead after it, which says that the item does not match
+once more. An alternative of an atomic group is tried where none before it
+matches. Neither adds a group, so `\1`, `$1` and the arguments of a `replace()`
+callback stay as they are:
+
+```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
+// "a++" gives nothing back to the "a" after it.
+$result = $transpiler->transpile('/a++a/', 'javascript');
+
+echo $result->literal, PHP_EOL;   // /a+(?!a)a/
+echo $result->notes[0], PHP_EOL;  // Wrote the possessive quantifier in another form, which still gives back nothing it matched.
+
+echo $transpiler->transpile('/(?>a|ab)c/', 'javascript')->literal, PHP_EOL;       // /(?:a|(?!a)ab)c/
+echo $transpiler->transpile('/"([^"]++|"")*+"/', 'javascript')->literal, PHP_EOL; // /"([^"]+(?![^"])|"")*(?![^"]|"")"/
+
+// Nothing after "\d++" starts with a digit: it is written plain.
+echo $transpiler->transpile('/\d++px/', 'javascript')->literal, PHP_EOL; // /\d+px/
+```
+
+What has no such form is refused, with the form to write by hand,
+`(?=(...))\1`, which adds a group: a repeat that gives back inside an atomic
+group (`(?>a*ab)`), an item that may match nothing (`(?:a?)*+`), a count over a
+capturing group (`(a){1,2}+`), and what stands in a lookbehind.
 
 For an HTML form, the `pattern` attribute matches the whole value under the
 `v` flag; the `html_pattern` target pads an unanchored side so the attribute
@@ -499,6 +532,11 @@ character it takes, the two find the same match in every subject.
 `/a+(?:b)?+A/i` and `/a+(?:b)?+c?a/` do, and so does a repeat followed by what
 is not read that closely: a lookaround, a backreference, an assertion other than
 `$`, `\Z` and `\z`.
+
+PCRE2 also reads `\R` and a dot, or `\s` without `u`, as sharing no character,
+where both take `"\r"`: `/^.*\R/` finds nothing in `"a\r"`, and `/^\R+\s/`
+nothing in `"\n\n"`. Every target finds them, and the repeat is named in a
+warning with the spelling PCRE2 runs as written, `(?:.)*` and `(?:\R)+`.
 
 PCRE2 reads the second alternative of a group repeated no time as the item the
 pattern opens with: `/(?:x|.*){0}a/` finds nothing in `ba`, the `.*` making

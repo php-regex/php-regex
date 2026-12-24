@@ -177,8 +177,8 @@ final class PythonEngineParityTest extends TestCase
     public static function provideRefusedPatterns(): iterable
     {
         yield 'an atomic group' => [
-            'pattern' => '/(?>a)(b)\1/', 'message' => 'Atomic groups are not supported in Python re.',
-            'subject' => 'abb', 'spans' => [[0, 3], [1, 2]], 'python' => 'the emulation (?=(?P<tmp>a))(?P=tmp) adds a group and shifts every number after it',
+            'pattern' => '/(?>a*a)(b)\1/', 'message' => 'Atomic groups are not supported in Python re before 3.11.',
+            'subject' => 'aabb', 'spans' => [[0, 4], [2, 3]], 'python' => 'the emulation (?=(?P<tmp>a*a))(?P=tmp) adds a group and shifts every number after it',
         ];
         yield 'a word character under u' => [
             'pattern' => '/\w/u', 'message' => 'Python re reads \w otherwise than PCRE under u',

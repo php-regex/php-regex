@@ -190,7 +190,7 @@ The document of `regex format --json`: the pattern laid out or compacted, whethe
 The document of `regex transpile --json`: the pattern in the dialect, as a literal and as a constructor call, the notes on what was rewritten to match the same, the warnings on what matches differently. A construct the dialect cannot express is refused with its reason, never approximated:
 
 ```text
-Atomic groups are not supported in JavaScript.
+Subroutine calls are not supported in JavaScript.
 ```
 
 ### `regex_redos`

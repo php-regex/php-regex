@@ -14,13 +14,16 @@ declare(strict_types=1);
 namespace PHPRegex\Transpiler\Target;
 
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\NewlineSequencePossession;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\AbstractNodeVisitor;
 use PHPRegex\Parser\Analysis\GroupIndex;
+use PHPRegex\Parser\Analysis\InertCommitments;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\Node\BackrefNode;
+use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\ClassSetOperationNode;
 use PHPRegex\Parser\Node\ExtendedCharClassNode;
 use PHPRegex\Parser\Node\GroupNode;
@@ -125,6 +128,13 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     protected string $patternFlags = '';
 
     /**
+     * The possessive quantifiers and atomic groups of the pattern that
+     * commit to nothing, by where they start: printed plain where the
+     * target has neither.
+     */
+    protected InertCommitments $inert;
+
+    /**
      * Whether the body PCRE reads, delimiters left out, is valid UTF-8: u
      * refuses one that is not.
      */
@@ -163,7 +173,10 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      */
     private ?GroupIndex $groupIndex = null;
 
-    public function __construct(protected readonly TranspileContext $context) {}
+    public function __construct(protected readonly TranspileContext $context)
+    {
+        $this->inert = new InertCommitments();
+    }
 
     #[\Override]
     public function visitExtendedCharClass(ExtendedCharClassNode $node): string
@@ -223,6 +236,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         $this->asciiUnderU = $node->delimiter.(LibraryPcre::replace('/[\x80-\xFF]/', 'x', $body) ?? $body).Delimiters::closing($node->delimiter).$node->flags.'u';
         $this->root = $node->pattern;
         $this->groupIndex = null;
+        $this->inert = InertCommitments::of($node);
 
         // PCRE2 reads the second alternative of a group repeated no time as
         // the item the pattern opens with, where the target skips the group.
@@ -232,6 +246,45 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         }
 
         $this->warnOfARepeatMadePossessive($node);
+    }
+
+    /**
+     * The tree to print for an engine without possessive quantifiers or
+     * atomic groups: those that keep something from what follows them are
+     * written with lookaheads, and those left in place are inert, for
+     * plainCommitment(), or have no such form.
+     */
+    protected function withLookaheads(RegexNode $node): NodeInterface
+    {
+        [$pattern, $written] = LookaheadCommitments::rewrite($node, $this->inert);
+        foreach ($written as $what) {
+            $this->context->addNote('Wrote '.$what.' in another form, which still gives back nothing it matched.');
+        }
+
+        return $pattern;
+    }
+
+    /**
+     * "\R", which is an atomic group: "\r\n" first, which it keeps, then one
+     * vertical space. Printed plain unless a "\n" may follow it.
+     */
+    protected function lineBreak(CharTypeNode $node): string
+    {
+        $spaces = '['.$this->spaceSet('v').']';
+        if ($this->inert->isInertAtomic($node->getStartPosition())) {
+            return $this->plainCommitment('(?:\r\n|'.$spaces.')', '\R');
+        }
+
+        $this->context->addNote('Wrote \R in another form, which still keeps "\r\n" whole.');
+
+        return '(?:\r\n|(?!\r\n)'.$spaces.')';
+    }
+
+    protected function plainCommitment(string $printed, string $what): string
+    {
+        $this->context->addNote('Printed '.$what.' without its commitment: nothing that follows it can take back what it matched.');
+
+        return $printed;
     }
 
     /**
@@ -561,6 +614,10 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      * "a+" may start with an "a". PCRE2 leaves a repeat that runs lazy as
      * written: under "U" the repeats written lazy are the greedy ones, and
      * where an inline option names "U" either may be.
+     *
+     * PCRE2 also makes ".*" possessive before "\R", and "\R?" before a dot
+     * or "\s", lazy ones too, though both take "\r": see
+     * NewlineSequencePossession.
      */
     private function warnOfARepeatMadePossessive(RegexNode $node): void
     {
@@ -569,6 +626,17 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
             : [$this->ungreedy ? QuantifierType::Lazy : QuantifierType::Greedy];
         $read = AutoPossession::repeatBesideSkippableGroup($node, $greedy);
         if (null === $read) {
+            $repeat = NewlineSequencePossession::repeat($node);
+            if (null !== $repeat) {
+                $this->context->addLastWarning(\sprintf(
+                    'PCRE2 makes "%s" at offset %d possessive beside "\R", as if the two shared no character, and this target does not: the two differ on a subject where the repeat must give a character back. Write "(?:%s)%s", which PCRE2 runs as written.',
+                    substr($this->body, $repeat->startPosition, $repeat->endPosition - $repeat->startPosition),
+                    $repeat->startPosition,
+                    substr($this->body, $repeat->node->getStartPosition(), $repeat->node->getEndPosition() - $repeat->node->getStartPosition()),
+                    substr($this->body, $repeat->node->getEndPosition(), $repeat->endPosition - $repeat->node->getEndPosition()),
+                ));
+            }
+
             return;
         }
 

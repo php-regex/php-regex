@@ -95,6 +95,52 @@ final class RepeatMadePossessiveWarningTest extends TestCase
     }
 
     /**
+     * PCRE2 also reads "\R" and the dot, or "\s", as sharing no character,
+     * where both take "\r": the repeat of the one keeps it from the other.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsBesideALineBreak')]
+    public function test_a_repeat_pcre_makes_possessive_beside_a_line_break_is_warned_of(string $pattern, string $subject, string $dialect, string $repeat, int $at, string $written): void
+    {
+        $asWritten = $pattern[0].'(*NO_AUTO_POSSESS)'.substr($pattern, 1);
+        $inAGroup = substr_replace($pattern, $written, $at + 1, \strlen($repeat));
+        $this->assertSame([0, 1, 1], [preg_match($pattern, $subject), preg_match($asWritten, $subject), preg_match($inAGroup, $subject)]);
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), $subject));
+
+        $transpiler = new Transpiler(RegexParser::create(['cache' => null]));
+
+        $this->assertContains(\sprintf('PCRE2 makes "%s" at offset %d possessive beside "\R", as if the two shared no character, and this target does not: the two differ on a subject where the repeat must give a character back. Write "%s", which PCRE2 runs as written.', $repeat, $at, $written), $transpiler->transpile($pattern, $dialect)->warnings);
+        $this->assertSame([], preg_grep('/possessive/', $transpiler->transpile($inAGroup, $dialect)->warnings));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, dialect: string, repeat: string, at: int, written: string}>
+     */
+    public static function provideRepeatsBesideALineBreak(): iterable
+    {
+        foreach (['javascript', 'html_pattern', 'python', 'go', 'rust'] as $dialect) {
+            yield 'dots before a line break, for '.$dialect => ['pattern' => '/^.*\R/', 'subject' => "a\r", 'dialect' => $dialect, 'repeat' => '.*', 'at' => 1, 'written' => '(?:.)*'];
+            yield 'line breaks before a dot, for '.$dialect => ['pattern' => '/^\R?./', 'subject' => "\r", 'dialect' => $dialect, 'repeat' => '\R?', 'at' => 1, 'written' => '(?:\R)?'];
+        }
+
+        yield 'line breaks before a space, for JavaScript' => ['pattern' => '/^\R+\s/', 'subject' => "\n\n", 'dialect' => 'javascript', 'repeat' => '\R+', 'at' => 1, 'written' => '(?:\R)+'];
+        yield 'as few line breaks as may be before a space, for Python' => ['pattern' => '/^\R+?\s/', 'subject' => "\n\n", 'dialect' => 'python', 'repeat' => '\R+?', 'at' => 1, 'written' => '(?:\R)+?'];
+    }
+
+    /**
+     * Under "s" the dot takes "\n" too, and PCRE2 leaves it as written.
+     */
+    #[Test]
+    public function test_dots_under_s_before_a_line_break_are_not_warned_of(): void
+    {
+        $this->assertSame([1, 0], [preg_match('/^.*\R/s', "a\r"), preg_match('/^.*\R/', "a\r")]);
+
+        foreach (['/^(.*?)\R/s', '/^(?s:.*)\R/', '/^.*\n/', '/^.\R/'] as $pattern) {
+            $this->assertSame([], preg_grep('/possessive/', (new Transpiler(RegexParser::create(['cache' => null])))->transpile($pattern, 'javascript')->warnings), $pattern);
+        }
+    }
+
+    /**
      * No warning where PCRE2 runs the pattern as written: a letter that
      * must be there parts the repeat from the group, the repeat is written
      * as a group or possessive, or it is lazy, which PCRE2 leaves alone.

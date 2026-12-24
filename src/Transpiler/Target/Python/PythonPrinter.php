@@ -121,7 +121,7 @@ final class PythonPrinter extends AbstractTargetPrinter
         $this->enterPattern($node);
         $this->source = $node->source ?? '';
 
-        return $node->pattern->accept($this);
+        return ($this->atomic() ? $node->pattern : $this->withLookaheads($node))->accept($this);
     }
 
     #[\Override]
@@ -177,8 +177,9 @@ final class PythonPrinter extends AbstractTargetPrinter
 
         $this->refuseNonAtomic($node, 'Python re');
         $this->refuseAGroupName($node, 'Python re', self::NAME_REFUSED, self::NAME_REFUSED_FIRST);
-        if (GroupType::Atomic === $node->type && !$this->atomic()) {
-            return $this->unsupported('Atomic groups are not supported in Python re.', $node);
+        $inert = !$this->atomic() && $this->inert->isInertAtomic($node->getStartPosition());
+        if (GroupType::Atomic === $node->type && !$this->atomic() && !$inert) {
+            return $this->unsupported('Atomic groups are not supported in Python re before 3.11.'.$this->commitmentAdvice('"(?=(...))\1" for "(?>...)"'), $node);
         }
 
         $number = null;
@@ -228,7 +229,7 @@ final class PythonPrinter extends AbstractTargetPrinter
             GroupType::LookaheadNegative => '(?!'.$child.')',
             GroupType::LookbehindPositive => '(?<='.$child.')',
             GroupType::LookbehindNegative => '(?<!'.$child.')',
-            GroupType::Atomic => '(?>'.$child.')',
+            GroupType::Atomic => $inert ? $this->plainCommitment('(?:'.$child.')', 'the atomic group') : '(?>'.$child.')',
             GroupType::BranchReset => $this->unsupported('Branch reset groups are not supported in Python re.', $node),
             GroupType::ScanSubstring => $this->unsupported('Substring scans are not supported in Python re.', $node),
             default => '(?:'.$child.')',
@@ -239,8 +240,8 @@ final class PythonPrinter extends AbstractTargetPrinter
     public function visitQuantifier(QuantifierNode $node): string
     {
         $possessive = QuantifierType::Possessive === $node->type;
-        if ($possessive && !$this->atomic()) {
-            return $this->unsupported('Possessive quantifiers are not supported in Python standard re module.', $node);
+        if ($possessive && !$this->atomic() && !$this->inert->isInertPossessive($node->getStartPosition())) {
+            return $this->unsupported('Possessive quantifiers are not supported in Python re before 3.11.'.$this->commitmentAdvice('"(?=(a+))\1" for "a++"'), $node);
         }
 
         $assertion = $this->repeatedAssertion($node);
@@ -257,6 +258,10 @@ final class PythonPrinter extends AbstractTargetPrinter
         $repeated = $nodeCompiled.$this->normalizeQuantifier($node->quantifier);
         if (!$possessive) {
             return $repeated.$this->lazySuffix($node);
+        }
+
+        if (!$this->atomic()) {
+            return $this->plainCommitment($repeated, 'the possessive quantifier');
         }
 
         // /U leaves a possessive quantifier alone. It is the atomic group
@@ -344,6 +349,10 @@ final class PythonPrinter extends AbstractTargetPrinter
             $set = $this->spaceSet($node->value);
 
             return $this->inCharClass ? $set : '['.$set.']';
+        }
+
+        if ('R' === $node->value) {
+            return $this->lineBreak($node);
         }
 
         if (!\in_array($node->value, self::SUPPORTED_CHAR_TYPES, true)) {
@@ -570,6 +579,16 @@ final class PythonPrinter extends AbstractTargetPrinter
         $version = $this->context->options->pythonVersion;
 
         return null !== $version && version_compare($version, '3.11', '>=');
+    }
+
+    /**
+     * What to do about a commitment that no lookahead alone holds: a
+     * lookbehind, which has one length in Python, takes no reference.
+     */
+    private function commitmentAdvice(string $form): string
+    {
+        return ' Give the "pythonVersion" option 3.11 where the pattern runs there'
+            .($this->lookbehinds > 0 ? '.' : ', or write '.$form.', where \1 names the group this adds: the groups after it move by one.');
     }
 
     private function escapeString(string $value): string

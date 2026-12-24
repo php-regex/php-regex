@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Transpiler\Target\JavaScript;
 
-use PHPRegex\Parser\Analysis\InertCommitments;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassSetProvider;
@@ -106,11 +105,9 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     private string $source = '';
 
     /**
-     * The possessive quantifiers and atomic groups of the pattern that
-     * commit to nothing, by where they start: printed plain. Read when the
-     * pattern is entered, before any of its nodes.
+     * How many lookbehinds the printer stands in.
      */
-    private InertCommitments $inert;
+    private int $lookbehinds = 0;
 
     /**
      * @param bool $unicodeSets print for the v flag (the HTML pattern attribute): classes escape
@@ -131,13 +128,13 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     public function visitRegex(RegexNode $node): string
     {
         $this->enterPattern($node);
-        $this->inert = InertCommitments::of($node);
+        $pattern = $this->withLookaheads($node);
         if ($this->unicodeSets) {
             $this->unicodeText = $node->isUnicode();
             $this->source = $node->source ?? '';
         }
 
-        $printed = $node->pattern->accept($this);
+        $printed = $pattern->accept($this);
         $divergence = CaptureSemantics::firstDivergence($node);
         if (null !== $divergence) {
             $this->unsupported($divergence[0], $divergence[1]);
@@ -209,7 +206,10 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
 
         $this->refuseNonAtomic($node, 'JavaScript');
         $this->refuseAGroupName($node, 'JavaScript', self::NAME_REFUSED);
+        $lookbehind = GroupType::LookbehindPositive === $node->type || GroupType::LookbehindNegative === $node->type;
+        $this->lookbehinds += $lookbehind ? 1 : 0;
         $child = $node->child->accept($this);
+        $this->lookbehinds -= $lookbehind ? 1 : 0;
         $this->restoreScope($scope);
         $name = $node->name ?? '';
 
@@ -224,7 +224,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
             GroupType::InlineFlags => $this->unsupported('Inline flags groups are not supported in JavaScript.', $node),
             GroupType::Atomic => $this->inert->isInertAtomic($node->getStartPosition())
                 ? $this->plainCommitment('(?:'.$child.')', 'the atomic group')
-                : $this->unsupported('Atomic groups are not supported in JavaScript.', $node),
+                : $this->unsupported('Atomic groups are not supported in JavaScript.'.$this->commitmentAdvice('"(?=(...))\1" for "(?>...)"'), $node),
             GroupType::BranchReset => $this->unsupported('Branch reset groups are not supported in JavaScript.', $node),
             GroupType::ScanSubstring => $this->unsupported('Substring scans are not supported in JavaScript.', $node),
         };
@@ -235,7 +235,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     {
         $possessive = QuantifierType::Possessive === $node->type;
         if ($possessive && !$this->inert->isInertPossessive($node->getStartPosition())) {
-            return $this->unsupported('Possessive quantifiers are not supported in JavaScript.', $node);
+            return $this->unsupported('Possessive quantifiers are not supported in JavaScript.'.$this->commitmentAdvice('"(?=(a+))\1" for "a++"'), $node);
         }
 
         $assertion = $this->repeatedAssertion($node);
@@ -326,10 +326,10 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
             return $this->inCharClass ? $set : '['.$set.']';
         }
 
-        if ('R' === $node->value && !$this->inCharClass && $this->inert->isInertAtomic($node->getStartPosition())) {
-            // "\R" tries "\r\n" first and keeps it: unless a "\n" may
-            // follow, the alternation in that order reads the same matches.
-            return $this->plainCommitment('(?:\r\n|['.$this->spaceSet('v').'])', '\R');
+        if ('R' === $node->value) {
+            return $this->lookbehinds > 0 && !$this->inert->isInertAtomic($node->getStartPosition())
+                ? $this->unsupported('\R in a lookbehind is not supported in JavaScript.'.$this->commitmentAdvice(''), $node)
+                : $this->lineBreak($node);
         }
 
         if (!\in_array($node->value, self::SUPPORTED_CHAR_TYPES, true)) {
@@ -569,16 +569,20 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     }
 
     /**
+     * What to write for a commitment that no lookahead alone holds, or why
+     * nothing is written for one in a lookbehind.
+     */
+    private function commitmentAdvice(string $form): string
+    {
+        return $this->lookbehinds > 0
+            ? ' In a lookbehind PCRE2 reads what one keeps otherwise with its JIT than without: write the lengths out, as "(?<=aa|a)" for "(?<=a{1,2}+)".'
+            : ' Write '.$form.', where \1 names the group this adds: the groups after it move by one.';
+    }
+
+    /**
      * Whether /i is spelled out, each atom written with its cases: in the
      * HTML pattern attribute, which takes no flag.
      */
-    private function plainCommitment(string $printed, string $what): string
-    {
-        $this->context->addNote('Printed '.$what.' without its commitment: nothing that follows it can take back what it matched.');
-
-        return $printed;
-    }
-
     private function spellsCase(): bool
     {
         return $this->unicodeSets && $this->caseless;

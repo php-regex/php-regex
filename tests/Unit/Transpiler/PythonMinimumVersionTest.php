@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Python's re takes atomic groups and possessive quantifiers from 3.11: a
  * pattern that only runs on 3.11 or later gets them, one that may run on an
- * older Python has them refused. Each pattern was checked with Python 3.11.0,
+ * older Python has them written in another form, or refused. Each pattern was checked with Python 3.11.0,
  * 3.11.4, 3.11.5, 3.11.18, 3.12.0, 3.12.8 and 3.13.18: re.compile(pattern,
  * re.ASCII).search(subject) gives the spans preg_match() gives, the whole
  * match first, then every group by number, null for one unset.
@@ -94,10 +94,53 @@ final class PythonMinimumVersionTest extends TestCase
         yield 'a possessive repetition of an empty group' => ['pattern' => '/(a?)*+b/', 'before3115' => '(?>(a?)*)b', 'python' => '(?>(a?)*)b', 'subject' => 'aab', 'spans' => [[0, 3], [2, 2]]];
     }
 
+    /**
+     * Before Python 3.11 a commitment is written with what every re has: as
+     * it stands where nothing after it takes back what it matched, with a
+     * lookahead elsewhere.
+     *
+     * @param list<?array{int, int}>|null $spans byte offsets, as preg_match() gives them
+     */
+    #[Test]
+    #[DataProvider('provideRewrittenBeforePython311')]
+    public function test_writes_a_commitment_in_another_form_before_python_3_11(string $pattern, string $python, string $note, string $subject, ?array $spans): void
+    {
+        $this->assertSame($spans, self::spans($pattern, $subject), 'Oracle: '.$pattern);
+        $this->assertSame($spans, self::spans('/'.$python.'/', $subject), 'Oracle: '.$python);
+
+        foreach ([null, '2.7', '3.10.12'] as $version) {
+            $result = Regex::create(['cache' => null])->transpile($pattern, 'python', new TranspileOptions(pythonVersion: $version));
+
+            $this->assertSame($python, $result->pattern, 'Python '.($version ?? 'any'));
+            $this->assertContains($note, $result->notes, 'Python '.($version ?? 'any'));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, python: string, note: string, subject: string, spans: list<?array{int, int}>|null}>
+     */
+    public static function provideRewrittenBeforePython311(): iterable
+    {
+        $plain = static fn (string $what): string => 'Printed '.$what.' without its commitment: nothing that follows it can take back what it matched.';
+        $other = static fn (string $what): string => 'Wrote '.$what.' in another form, which still gives back nothing it matched.';
+
+        yield 'an inert atomic group' => ['pattern' => '/(?>a)b/', 'python' => '(?:a)b', 'note' => $plain('the atomic group'), 'subject' => 'ab', 'spans' => [[0, 2]]];
+        yield 'an inert possessive quantifier' => ['pattern' => '/a++b/', 'python' => 'a+b', 'note' => $plain('the possessive quantifier'), 'subject' => 'aab', 'spans' => [[0, 3]]];
+        yield 'an atomic group' => ['pattern' => '/(?>a|ab)c/', 'python' => '(?:a|(?!a)ab)c', 'note' => $other('the atomic group'), 'subject' => 'abc', 'spans' => null];
+        yield 'a possessive plus' => ['pattern' => '/a++a/', 'python' => 'a+(?!a)a', 'note' => $other('the possessive quantifier'), 'subject' => 'aaa', 'spans' => null];
+        yield 'a possessive option' => ['pattern' => '/a?+a/', 'python' => '(?:a|(?!a))a', 'note' => $other('the possessive quantifier'), 'subject' => 'aa', 'spans' => [[0, 2]]];
+        yield 'a possessive star over a group' => ['pattern' => '/(?:(a)|b)*+(b)?/', 'python' => '(?:(a)|b)*(?!(?:a)|b)(b)?', 'note' => $other('the possessive quantifier'), 'subject' => 'abc', 'spans' => [[0, 2], [0, 1], null]];
+    }
+
+    /**
+     * @param list<?array{int, int}>|null $spans
+     */
     #[Test]
     #[DataProvider('provideRefusedBeforePython311')]
-    public function test_refuses_atomic_groups_and_possessive_quantifiers_before_python_3_11(string $pattern, ?string $version, string $message): void
+    public function test_refuses_a_commitment_without_another_form_before_python_3_11(string $pattern, ?string $version, string $message, string $subject, ?array $spans): void
     {
+        $this->assertSame($spans, self::spans($pattern, $subject), 'Oracle: '.$pattern);
+
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains($message);
 
@@ -105,15 +148,39 @@ final class PythonMinimumVersionTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, version: ?string, message: string}>
+     * @return iterable<string, array{pattern: string, version: ?string, message: string, subject: string, spans: list<?array{int, int}>|null}>
      */
     public static function provideRefusedBeforePython311(): iterable
     {
-        yield 'an atomic group for any Python' => ['pattern' => '/(?>a)b/', 'version' => null, 'message' => 'Atomic groups are not supported in Python re.'];
-        yield 'an atomic group for Python 3.10' => ['pattern' => '/(?>a)b/', 'version' => '3.10', 'message' => 'Atomic groups are not supported in Python re.'];
-        yield 'a possessive quantifier for any Python' => ['pattern' => '/a++b/', 'version' => null, 'message' => 'Possessive quantifiers are not supported in Python standard re module.'];
-        yield 'a possessive quantifier for Python 3.10.12' => ['pattern' => '/a*+b/', 'version' => '3.10.12', 'message' => 'Possessive quantifiers are not supported in Python standard re module.'];
-        yield 'a possessive quantifier for Python 2.7' => ['pattern' => '/a?+b/', 'version' => '2.7', 'message' => 'Possessive quantifiers are not supported in Python standard re module.'];
+        $advice = ' Give the "pythonVersion" option 3.11 where the pattern runs there, or write %s, where \1 names the group this adds: the groups after it move by one.';
+        $atomic = 'Atomic groups are not supported in Python re before 3.11.'.\sprintf($advice, '"(?=(...))\1" for "(?>...)"');
+        $possessive = 'Possessive quantifiers are not supported in Python re before 3.11.'.\sprintf($advice, '"(?=(a+))\1" for "a++"');
+
+        yield 'an atomic group for any Python' => ['pattern' => '/(?>a*ab)b/', 'version' => null, 'message' => $atomic, 'subject' => 'aabb', 'spans' => [[0, 4]]];
+        yield 'an atomic group for Python 3.10' => ['pattern' => '/(?>a*ab?)b/', 'version' => '3.10', 'message' => $atomic, 'subject' => 'aab', 'spans' => null];
+        yield 'a possessive quantifier for any Python' => ['pattern' => '/(?:a*a)++b/', 'version' => null, 'message' => $possessive, 'subject' => 'aab', 'spans' => [[0, 3]]];
+        yield 'a possessive quantifier for Python 3.10.12' => ['pattern' => '/(?:a?)*+a/', 'version' => '3.10.12', 'message' => $possessive, 'subject' => 'aa', 'spans' => null];
+        yield 'a possessive quantifier for Python 2.7' => ['pattern' => '/(a){1,2}+a/', 'version' => '2.7', 'message' => $possessive, 'subject' => 'aa', 'spans' => null];
+    }
+
+    /**
+     * "\R" is an atomic group too, and Python has none of it.
+     */
+    #[Test]
+    public function test_writes_a_line_break(): void
+    {
+        foreach ([null, '3.13'] as $version) {
+            $options = new TranspileOptions(pythonVersion: $version);
+            $regex = Regex::create(['cache' => null]);
+            $this->assertSame('(?:\r\n|(?!\r\n)[\x0A-\x0D\x85])\n', $regex->transpile('/\\R\\n/', 'python', $options)->pattern);
+            $this->assertSame('(?:\r\n|[\x0A-\x0D\x85])b', $regex->transpile('/\Rb/', 'python', $options)->pattern);
+            $this->assertSame('(?:\r\n|[\x0A-\x0D\x85\u2028\u2029])b', $regex->transpile('/\Rb/u', 'python', $options)->pattern);
+        }
+
+        foreach (["\r\n" => 0, "\r\n\n" => 1, "\n\n" => 1, "\r\r\n" => 0] as $subject => $matched) {
+            $this->assertSame($matched, preg_match('/^\R\n$/D', $subject), bin2hex($subject));
+            $this->assertSame($matched, preg_match('/^(?:\r\n|(?!\r\n)[\x0A-\x0D\x85])\n$/D', $subject), bin2hex($subject));
+        }
     }
 
     #[Test]
@@ -122,7 +189,7 @@ final class PythonMinimumVersionTest extends TestCase
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('Atomic groups are not supported in JavaScript.');
 
-        Regex::create(['cache' => null])->transpile('/(?>a|ab)c/', 'javascript', new TranspileOptions(pythonVersion: '3.11'));
+        Regex::create(['cache' => null])->transpile('/(?>a*ab)c/', 'javascript', new TranspileOptions(pythonVersion: '3.11'));
     }
 
     #[Test]

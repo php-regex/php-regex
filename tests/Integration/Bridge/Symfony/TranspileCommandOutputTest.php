@@ -168,10 +168,10 @@ final class TranspileCommandOutputTest extends TestCase
     #[Test]
     public function test_console_reports_a_construct_the_dialect_lacks(): void
     {
-        [$status, $display] = $this->transpile(['pattern' => '/a++a/', '--dialect' => 'javascript']);
+        [$status, $display] = $this->transpile(['pattern' => '/a\Kb/', '--dialect' => 'javascript']);
 
         $this->assertSame(1, $status);
-        $this->assertStringContainsString('FAIL Transpile failed: Possessive quantifiers are not supported in JavaScript.', $display);
+        $this->assertStringContainsString('FAIL Transpile failed: \K is not supported in JavaScript.', $display);
     }
 
     #[Test]
@@ -268,9 +268,9 @@ final class TranspileCommandOutputTest extends TestCase
     {
         $tester = new CommandTester(new TranspileCommand());
 
-        $this->assertSame(1, $tester->execute(['pattern' => '/(?>a)b/', '--dialect' => 'python']));
-        $this->assertSame(0, $tester->execute(['pattern' => '/(?>a)b/', '--dialect' => 'python', '--python-version' => '3.11']));
-        $this->assertStringContainsString('(?>a)b', $tester->getDisplay());
+        $this->assertSame(1, $tester->execute(['pattern' => '/(?>a*a)b/', '--dialect' => 'python']));
+        $this->assertSame(0, $tester->execute(['pattern' => '/(?>a*a)b/', '--dialect' => 'python', '--python-version' => '3.11']));
+        $this->assertStringContainsString('(?>a*a)b', $tester->getDisplay());
         $this->assertSame(2, $tester->execute(['pattern' => '/a/', '--dialect' => 'python', '--python-version' => 'three']));
     }
 

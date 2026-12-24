@@ -24,9 +24,10 @@ use PHPUnit\Framework\TestCase;
 /**
  * JavaScript has no possessive quantifier and no atomic group, and no "\R".
  * Where nothing that follows the commitment can take back what it matched,
- * the plain spelling finds the same matches, and is printed. The oracle is
- * PCRE itself: on every subject, the pattern and its plain spelling, read
- * by preg_match(), give the same span. Each literal and attribute was also
+ * the plain spelling finds the same matches, and is printed; elsewhere a
+ * lookahead keeps what it matched, where one can. The oracle is PCRE itself:
+ * on every subject, the pattern and what is written for it, read by
+ * preg_match(), give the same span. Each literal and attribute was also
  * run under Node 22, exec() and new RegExp("^(?:" + value + ")$", "v"),
  * on the same subjects.
  */
@@ -85,13 +86,91 @@ final class JavaScriptCommitmentTest extends TestCase
     /**
      * A commitment that keeps a match a follower needed otherwise, or one
      * a zero-width follower may refuse where the plain spelling would have
-     * stopped earlier, finds other matches: refused, never printed plain.
+     * stopped earlier, finds other matches than the plain spelling: a
+     * lookahead holds the repeat to its longest, or an alternative to those
+     * tried before it. The literal is a PCRE pattern too, and reads the same
+     * matches there, groups included.
+     *
+     * @param list<string> $subjects
      */
     #[Test]
     #[DataProvider('provideCommitmentsThatMatter')]
-    public function test_refuses_a_commitment_that_changes_the_match(string $pattern, string $plain, string $subject, string $message): void
+    public function test_writes_a_commitment_that_changes_the_match_with_a_lookahead(string $pattern, string $plain, string $literal, string $attribute, array $subjects): void
     {
-        $this->assertNotSame(self::span($plain, $subject), self::span($pattern, $subject), $pattern.' on '.json_encode($subject));
+        $differs = false;
+        foreach ($subjects as $subject) {
+            $differs = $differs || self::spans($plain, $subject) !== self::spans($pattern, $subject);
+            $this->assertSame(self::spans($pattern, $subject), self::spans($literal, $subject), $pattern.' on '.json_encode($subject));
+        }
+
+        $this->assertTrue($differs, $pattern.' reads as its plain spelling.');
+
+        $regex = Regex::create(['cache' => null]);
+        $result = $regex->transpile($pattern, 'javascript');
+        $this->assertSame($literal, $result->literal);
+        $this->assertMatchesRegularExpression('/^Wrote the (atomic group|possessive quantifier) in another form, which still gives back nothing it matched\.$/m', implode("\n", $result->notes));
+        $this->assertSame($attribute, $regex->transpile($pattern, 'html_pattern')->pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, plain: string, literal: string, attribute: string, subjects: list<string>}>
+     */
+    public static function provideCommitmentsThatMatter(): iterable
+    {
+        yield 'a shorter branch first' => ['pattern' => '/^(?>a|ab)c$/', 'plain' => '/^(?:a|ab)c$/', 'literal' => '/^(?:a|(?!a)ab)c(?=\n?$)/', 'attribute' => '^(?:a|(?!a)ab)c$', 'subjects' => ['abc', 'ac', 'c']];
+        yield 'three branches' => ['pattern' => '/^(?>a|b|ab|)b/', 'plain' => '/^(?:a|b|ab|)b/', 'literal' => '/^(?:a|b|(?!a)ab|(?!a|b|ab))b/', 'attribute' => '(?:^(?:a|b|(?!a)ab|(?!a|b|ab))b)[\s\S]*', 'subjects' => ['abb', 'bb', 'b', 'ab', '']];
+        yield 'a run the follower shares' => ['pattern' => '/^a*+a$/', 'plain' => '/^a*a$/', 'literal' => '/^a*(?!a)a(?=\n?$)/', 'attribute' => '^a*(?!a)a$', 'subjects' => ['aa', 'a', '']];
+        yield 'an option the follower shares' => ['pattern' => '/^a?+a/', 'plain' => '/^a?a/', 'literal' => '/^(?:a|(?!a))a/', 'attribute' => '(?:^(?:a|(?!a))a)[\s\S]*', 'subjects' => ['aa', 'a', '']];
+        yield 'a bounded run the follower shares' => ['pattern' => '/^a{2,4}+a/', 'plain' => '/^a{2,4}a/', 'literal' => '/^(?:a{4}|a{2,3}(?!a))a/', 'attribute' => '(?:^(?:a{4}|a{2,3}(?!a))a)[\s\S]*', 'subjects' => ['a', 'aa', 'aaa', 'aaaa', 'aaaaa', 'aaaaaa']];
+        yield 'a pair at most' => ['pattern' => '/^a{1,2}+a/', 'plain' => '/^a{1,2}a/', 'literal' => '/^(?:a{2}|a(?!a))a/', 'attribute' => '(?:^(?:a{2}|a(?!a))a)[\s\S]*', 'subjects' => ['a', 'aa', 'aaa', 'aaaa']];
+        yield 'a lookahead the run feeds' => ['pattern' => '/^a++(?=a)/', 'plain' => '/^a+(?=a)/', 'literal' => '/^a+(?!a)(?=a)/', 'attribute' => '(?:^a+(?!a)(?=a))[\s\S]*', 'subjects' => ['aa', 'a']];
+        yield 'a word boundary given back' => ['pattern' => '/^(?>a+)\B/', 'plain' => '/^a+\B/', 'literal' => '/^(?:a+(?!a))\B/', 'attribute' => '(?:^(?:a+(?!a))\B)[\s\S]*', 'subjects' => ['aa', 'ab', 'a!']];
+        yield 'a line end under m' => ['pattern' => '/^b\s++$/m', 'plain' => '/^b\s+$/m', 'literal' => '/(?:^|(?<=\n)(?!$))b[\t-\r ]+(?![\t-\r ])(?=\n|$)/', 'attribute' => '^b[\t-\r ]+(?![\t-\r ])$', 'subjects' => ["b \n x", "b \n", 'b ']];
+        yield 'a group keeps its number and its last turn' => ['pattern' => '/^(a|b)*+b(c)?/', 'plain' => '/^(a|b)*b(c)?/', 'literal' => '/^(a|b)*(?!a|b)b(c)?/', 'attribute' => '(?:^(a|b)*(?!a|b)b(c)?)[\s\S]*', 'subjects' => ['aab', 'abc', 'b', 'bc']];
+        yield 'a named group in an atomic one' => ['pattern' => '/^(?>(?<n>a)|ab)c(b)?/', 'plain' => '/^(?:(?<n>a)|ab)c(b)?/', 'literal' => '/^(?:(?<n>a)|(?!a)ab)c(b)?/', 'attribute' => '(?:^(?:(?<n>a)|(?!a)ab)c(b)?)[\s\S]*', 'subjects' => ['abc', 'ac', 'acb']];
+        yield 'a lazy run repeats its least' => ['pattern' => '/^(?>a+?)b/', 'plain' => '/^(?:a+?)b/', 'literal' => '/^(?:a)b/', 'attribute' => '(?:^(?:a)b)[\s\S]*', 'subjects' => ['ab', 'aab', 'b']];
+        yield 'greedy under U' => ['pattern' => '/^a++a/U', 'plain' => '/^a+a/U', 'literal' => '/^a+(?!a)a/', 'attribute' => '(?:^a+(?!a)a)[\s\S]*', 'subjects' => ['aa', 'aaa']];
+    }
+
+    /**
+     * A run of runs reads the same matches as its plain spelling, but
+     * written plain a backtracking engine tries every split of the run
+     * before it rejects "aaaa…a!": each run is held to its longest.
+     *
+     * @param list<string> $subjects
+     */
+    #[Test]
+    #[DataProvider('provideRunsOfRuns')]
+    public function test_holds_each_run_of_a_run_of_runs(string $pattern, string $plain, string $literal, array $subjects): void
+    {
+        foreach ($subjects as $subject) {
+            $this->assertSame(self::spans($plain, $subject), self::spans($pattern, $subject), $pattern.' on '.json_encode($subject));
+            $this->assertSame(self::spans($pattern, $subject), self::spans($literal, $subject), $pattern.' on '.json_encode($subject));
+        }
+
+        $this->assertSame($literal, Regex::create(['cache' => null])->transpile($pattern, 'javascript')->literal);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, plain: string, literal: string, subjects: list<string>}>
+     */
+    public static function provideRunsOfRuns(): iterable
+    {
+        yield 'a possessive run of a letter' => ['pattern' => '/^(?:a+)++b$/', 'plain' => '/^(?:a+)+b$/', 'literal' => '/^(?:a+(?!a))+(?!a)b(?=\n?$)/', 'subjects' => ['aab', 'b', 'aaa!', 'ab']];
+        yield 'a run of runs and of nested ones' => ['pattern' => '/^(?:[^{}]++|{[^{}]*+})++}/', 'plain' => '/^(?:[^{}]+|{[^{}]*})+}/', 'literal' => '/^(?:[^{}]+(?![^{}])|\{[^{}]*\})+(?![^{}]|\{[^{}]*\})\}/', 'subjects' => ['a{b}}', 'ab}', 'a{', '}', '{}{}}']];
+        yield 'an atomic run of a letter' => ['pattern' => '/(?>(?:a+)+)b/', 'plain' => '/(?:(?:a+)+)b/', 'literal' => '/(?:(?:a+(?!a))+(?!a))b/', 'subjects' => ['aab', 'b', 'aaa!', 'ab']];
+    }
+
+    /**
+     * Where the first match of the item is not the one the repeat keeps, or
+     * where its copy in the lookahead would need a group of its own, no
+     * such form exists: refused, with what to write by hand.
+     */
+    #[Test]
+    #[DataProvider('provideCommitmentsWithoutALookahead')]
+    public function test_refuses_a_commitment_a_lookahead_cannot_hold(string $pattern, string $plain, string $subject, string $message): void
+    {
+        $this->assertNotSame(self::spans($plain, $subject), self::spans($pattern, $subject), $pattern.' on '.json_encode($subject));
 
         foreach (['javascript', 'html_pattern'] as $target) {
             try {
@@ -106,53 +185,49 @@ final class JavaScriptCommitmentTest extends TestCase
     /**
      * @return iterable<string, array{pattern: string, plain: string, subject: string, message: string}>
      */
-    public static function provideCommitmentsThatMatter(): iterable
+    public static function provideCommitmentsWithoutALookahead(): iterable
     {
-        $atomic = 'Atomic groups are not supported in JavaScript.';
-        $possessive = 'Possessive quantifiers are not supported in JavaScript.';
+        $atomic = 'Atomic groups are not supported in JavaScript. Write "(?=(...))\1" for "(?>...)", where \1 names the group this adds: the groups after it move by one.';
+        $possessive = 'Possessive quantifiers are not supported in JavaScript. Write "(?=(a+))\1" for "a++", where \1 names the group this adds: the groups after it move by one.';
 
-        yield 'a shorter branch first' => ['pattern' => '/^(?>a|ab)c$/', 'plain' => '/^(?:a|ab)c$/', 'subject' => 'abc', 'message' => $atomic];
-        yield 'a run the follower shares' => ['pattern' => '/^a*+a$/', 'plain' => '/^a*a$/', 'subject' => 'aa', 'message' => $possessive];
-        yield 'a newline after a line break' => ['pattern' => "/^\\R\n$/", 'plain' => "/^(?:\r\n|\r|\n)\n$/", 'subject' => "\r\n", 'message' => 'Unsupported character type in JavaScript: \R.'];
-        yield 'a lookahead the run feeds' => ['pattern' => '/^a++(?=a)/', 'plain' => '/^a+(?=a)/', 'subject' => 'aa', 'message' => $possessive];
-        yield 'a word boundary given back' => ['pattern' => '/^(?>a+)\B/', 'plain' => '/^a+\B/', 'subject' => 'aa', 'message' => $atomic];
-        yield 'a line end under m' => ['pattern' => '/^\s++$/m', 'plain' => '/^\s+$/m', 'subject' => " \n x", 'message' => $possessive];
+        yield 'a run that gives back inside the group' => ['pattern' => '/^(?>a*ab?)b/', 'plain' => '/^(?:a*ab?)b/', 'subject' => 'aab', 'message' => $atomic];
         yield 'a lazy run repeated in an atomic group' => ['pattern' => '/(?>(?:a+?){2})b/', 'plain' => '/(?:a+?){2}b/', 'subject' => 'aaab', 'message' => $atomic];
         yield 'a lazy run repeated possessively' => ['pattern' => '/(?:a+?){2}+b/', 'plain' => '/(?:a+?){2}b/', 'subject' => 'aaab', 'message' => $possessive];
+        yield 'an item that may match nothing' => ['pattern' => '/^(?:a?)*+a/', 'plain' => '/^(?:a?)*a/', 'subject' => 'a', 'message' => $possessive];
+        yield 'a bounded run of a group' => ['pattern' => '/^(a){1,2}+a/', 'plain' => '/^(a){1,2}a/', 'subject' => 'aa', 'message' => $possessive];
+        yield 'an item that reads its own group' => ['pattern' => '/^(?:(a)\1)++aa/', 'plain' => '/^(?:(a)\1)+aa/', 'subject' => 'aaaa', 'message' => $possessive];
+        yield 'an option set in the group' => ['pattern' => '/^(?>(?s)a+)a/', 'plain' => '/^(?:(?s)a+)a/', 'subject' => 'aa', 'message' => $atomic];
+    }
+
+    #[Test]
+    public function test_writes_a_line_break_before_a_newline_with_a_lookahead(): void
+    {
+        $regex = Regex::create(['cache' => null]);
+        $result = $regex->transpile("/^\\R\n$/", 'javascript');
+
+        $this->assertSame('/^(?:\r\n|(?!\r\n)[\x0A-\x0D\x85])\n(?=\n?$)/', $result->literal);
+        $this->assertContains('Wrote \R in another form, which still keeps "\r\n" whole.', $result->notes);
+        $this->assertSame('^(?:\r\n|(?!\r\n)[\x0A-\x0D\x85])\n$', $regex->transpile("/^\\R\n$/", 'html_pattern')->pattern);
+        foreach (["\r\n" => false, "\r\n\n" => true, "\r\r\n" => false, "\n\n" => true, "\r\n\n\n" => true, "\x0B\n" => true] as $subject => $matches) {
+            $this->assertSame($matches ? 1 : 0, preg_match("/^\\R\n$/", $subject), bin2hex($subject));
+            $this->assertSame($matches ? 1 : 0, preg_match($result->literal, $subject), bin2hex($subject));
+        }
     }
 
     /**
-     * A run of runs reads the same matches as its plain spelling, but
-     * written plain a backtracking engine tries every split of the run
-     * before it rejects "aaaa…a!": left committed, and refused.
-     *
-     * @param list<string> $subjects
+     * Each turn of nested repeats copies its item: past a size, the copies
+     * are refused rather than doubled again.
      */
     #[Test]
-    #[DataProvider('provideRunsOfRuns')]
-    public function test_refuses_a_run_of_runs(string $pattern, string $plain, array $subjects, string $message): void
+    public function test_refuses_a_nest_whose_copies_grow_without_end(): void
     {
-        foreach ($subjects as $subject) {
-            $this->assertSame(self::span($plain, $subject), self::span($pattern, $subject), $pattern.' on '.json_encode($subject));
-        }
+        $nest = static fn (int $depth): string => '/^'.str_repeat('(?:', $depth).'a'.str_repeat('a?b)++', $depth).'b/';
+        $regex = Regex::create(['cache' => null]);
+        $this->assertStringContainsString('(?!', $regex->transpile($nest(3), 'javascript')->pattern);
 
-        foreach (['javascript', 'html_pattern'] as $target) {
-            try {
-                Regex::create(['cache' => null])->transpile($pattern, $target);
-                $this->fail($pattern.' was printed for '.$target.'.');
-            } catch (TranspileException $exception) {
-                $this->assertStringContainsString($message, $exception->getMessage());
-            }
-        }
-    }
-
-    /**
-     * @return iterable<string, array{pattern: string, plain: string, subjects: list<string>, message: string}>
-     */
-    public static function provideRunsOfRuns(): iterable
-    {
-        yield 'a possessive run of a letter' => ['pattern' => '/^(?:a+)++b$/', 'plain' => '/^(?:a+)+b$/', 'subjects' => ['aab', 'b', 'aaa!', 'ab'], 'message' => 'Possessive quantifiers are not supported in JavaScript.'];
-        yield 'an atomic run of a letter' => ['pattern' => '/(?>(?:a+)+)b/', 'plain' => '/(?:(?:a+)+)b/', 'subjects' => ['aab', 'b', 'aaa!', 'ab'], 'message' => 'Atomic groups are not supported in JavaScript.'];
+        $this->expectException(TranspileException::class);
+        $this->expectExceptionMessageIsOrContains('Possessive quantifiers are not supported in JavaScript');
+        $regex->transpile($nest(40), 'javascript');
     }
 
     /**
@@ -185,8 +260,21 @@ final class JavaScriptCommitmentTest extends TestCase
      */
     public static function provideLookbehindCommitments(): iterable
     {
-        yield 'a line break' => ['pattern' => '/(?<=\R)/', 'plain' => '/(?<=(?:\r\n|[\n\x0B\f\r\x85]))/', 'subject' => "\r\n", 'message' => 'Unsupported character type in JavaScript: \R.'];
+        yield 'a line break' => ['pattern' => '/(?<=\R)/', 'plain' => '/(?<=(?:\r\n|[\n\x0B\f\r\x85]))/', 'subject' => "\r\n", 'message' => '\R in a lookbehind is not supported in JavaScript.'];
         yield 'a bounded run' => ['pattern' => '/(?<=a{1,2}+)/', 'plain' => '/(?<=a{1,2})/', 'subject' => 'aa', 'message' => 'Possessive quantifiers are not supported in JavaScript.'];
+    }
+
+    /**
+     * The spans of the match and of each group, null for a group unset.
+     *
+     * @return array<array-key, array{string|null, int}>|null
+     */
+    private static function spans(string $pattern, string $subject): ?array
+    {
+        $matched = preg_match($pattern, $subject, $match, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL);
+        self::assertNotFalse($matched, $pattern);
+
+        return 1 === $matched ? $match : null;
     }
 
     /**

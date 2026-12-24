@@ -754,8 +754,11 @@ Notes:
   flags the engine reads written before the pattern (`(?ims)`), and `constructor` a `regexp.MustCompile()` or a
   `Regex::new()` call. Such an engine keeps no text to match again, never looks around and never commits: a
   backreference, a lookaround, a recursion, a conditional, `\K`, `\G` and a verb throw `TranspileException`, and so
-  does a possessive quantifier or an atomic group whose commitment decides the match (`/a++a/`; `/a++b/` is written
-  `a+b`, with a note). What the engines read otherwise is written as PCRE reads it: without `u`, case is spelled out
+  does a possessive quantifier, an atomic group or `\R` whose commitment decides the match (`/a++a/`). One without
+  which the pattern finds the same match and the same groups is written plain, with a note: `/a++b/` is `a+b`, and
+  `/^\d*+\.?+(\d*+)$/D` is `^\d*\.?(\d*)$`. That is proven with the automata of `php-regex/regex-automata`; what they
+  do not read (a repeated item that may match nothing, a lazy repeat inside an atomic group, a `\b` or a `^` after the
+  commitment, `U`, an option set for the rest of a group) is refused. What the engines read otherwise is written as PCRE reads it: without `u`, case is spelled out
   (`/ok/i` is `[oO][kK]`, since `(?i)` folds `k` with the Kelvin sign in both engines) and Rust's Unicode `\d`, `\w`,
   `\s` and `\b` are `[0-9]`, `[[:word:]]`, `[[:space:]]` and `(?-u:\b)`; under `u`, `(?i)` is written, and `\d`,
   `\w` and `\s` are `\p{Nd}`, `[\p{L}\p{N}_\p{Mn}\p{Pc}]` (`[\p{L}\p{N}_]` for a PCRE2 before 10.43, whose `\w` takes
@@ -787,8 +790,7 @@ Notes:
   otherwise and has no way to write: in Python a backreference inside a lookbehind or under `/iu`, or to the group
   100 or later (`re` reads `\100` as an octal escape), a lookbehind
   branch whose length in characters varies (`(?<=a{1,3})`, and `(?<=(?:ab|é))` without `u` too; a top-level
-  alternation of fixed branches is split, `(?<=ab|c)`), `\w` or `\b` under `u`, and an atomic group or a
-  possessive quantifier unless `pythonVersion` is 3.11 or later; in JavaScript a backreference to a group that may
+  alternation of fixed branches is split, `(?<=ab|c)`), and `\w` or `\b` under `u`; in JavaScript a backreference to a group that may
   not have matched (it matches the empty string there), a capturing group a
   repetition may leave unset, a repetition whose empty match sets a group or may be tried before a longer match, and
   `\p{Lu}`, `\p{Ll}` or `\p{Lt}` under `/i`. PCRE takes one empty repetition and stops where JavaScript takes none:
@@ -799,6 +801,14 @@ Notes:
   construct may match empty is read once per construct, and again only past a reference inside the group being read;
   past 100,000 such readings the transpiler throws `TranspileException` ("Capture emptiness analysis exceeded its work
   limit.") rather than walk a chain of references that doubles at each group.
+- A possessive quantifier, an atomic group and `\R` are written in JavaScript, and in Python where `pythonVersion` is
+  not 3.11 or later, without adding a group: plain where nothing that follows can take back what they matched
+  (`/a++b/` is `/a+b/`), with a lookahead elsewhere (`/a++a/` is `/a+(?!a)a/`, `/a?+a/` is `/(?:a|(?!a))a/`,
+  `/a{2,4}+a/` is `/(?:a{4}|a{2,3}(?!a))a/`, `/(?>a|ab)c/` is `/(?:a|(?!a)ab)c/`), each with a note. Where no such form
+  exists they are refused, and the message gives the form that adds a group, `(?=(...))\1`: a repeat that gives back
+  inside an atomic group (`/(?>a*ab)c/`), a repeated item that may match nothing (`/(?:a?)*+a/`), a count over a
+  capturing group (`/(a){1,2}+a/`), an item that reads a group of its own (`/(?:(a)\1)++a/`), and, in a lookbehind,
+  what the lookbehind may run past.
 - What a target reads otherwise is written as PCRE reads it: `$` is `(?=\n?$)` in JavaScript, as it also matches before
   a newline that ends the subject, `$` under `/D` and `\z` are `$`, `\Z` is `(?=\n?$)`, and `^` and `$` under `/m` see
   `\n` alone end a line (`(?:^|(?<=\n)(?!$))` and `(?=\n|$)`); in Python `\z` is `\Z` and `\Z` is `(?=\n?\Z)`. The dot,
@@ -834,7 +844,7 @@ Notes:
   `\d`, `\w`, `\s`, `\b` and case in Unicode. Which bytes a set takes is asked of the running PCRE, under the
   inline `(?xx)` in force, which Python carries: `[^\S]`, six ASCII bytes, gets no warning, and `[ ^a]`, which is
   `[^a]` under `(?xx)`, gets one there. Under `u` there is none, and a set the target refuses (`\H`, `\V`, `\N`, `\C`,
-  `\R`, `\X`, a POSIX class) is refused as before.
+  `\X`, a POSIX class) is refused as before.
 - PCRE2 makes a character repeated before an atomic group, or a possessive repeat of a group, that may match nothing
   possessive, as if the group could not be skipped: `/a+(?:b)?+a/` finds nothing in `aa`, where JavaScript finds it
   with `a+(?:b)?a` and Python, from 3.11.5, with `a+(?:b)?+a`. Such a pattern is written, and `$result->warnings`
@@ -846,7 +856,10 @@ Notes:
   does a repeat with nothing to give back, where nothing that may follow it, up to the end of the pattern or of an
   atomic group around it, starts with a character it takes: `/a+(?:b)?+c/`, `/a+(?:b)?+$/` and `/a+(?:b)?+/` get no
   warning, `/a+(?:b)?+A/i` and `/a+(?:b)?+c?a/` get one, and so does a repeat followed by a lookaround, a
-  backreference or an assertion other than `$`, `\Z` and `\z`, which are not read that closely.
+  backreference or an assertion other than `$`, `\Z` and `\z`, which are not read that closely. PCRE2 also makes a dot
+  or `\N` repeated before `\R` possessive, and `\R` repeated before a dot, `\N` or, without `u`, `\s`, though both take
+  `"\r"`: `/^.*\R/` finds nothing in `"a\r"`, where every target finds it. The warning gives the spelling PCRE2 runs as
+  written, `(?:.)*`; under `s` the dot is left as written, and there is none.
 - PCRE2 reads the second alternative of a group repeated no time as the item the pattern opens with: `/(?:x|.*){0}a/`
   finds nothing in `ba` and `/(?:x|(?=a)){0}\w/` nothing in `"\tb"`, where JavaScript and Python skip the group and
   find a match. A pattern where a group repeated no time holds, in an alternative after its first, a repeat from zero

@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Transpiler\Target\LinearTime;
 
-use PHPRegex\Parser\Analysis\InertCommitments;
 use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Hir\CharSet;
@@ -121,9 +120,18 @@ final class LinearTimePrinter extends AbstractTargetPrinter
      */
     private const BYTE_VERTICAL_SPACE_RANGES = [[0x0A, 0x0D], [0x85, 0x85]];
 
+    /**
+     * Why a commitment is refused, and what to write.
+     */
+    private const NEVER_COMMITS = ', which never commits to what it matched: plain, this may give characters back to what follows. Write what follows so that it starts with none of them.';
+
     private const GENERAL_CATEGORIES = '/^(?:C[cfnos]?|L[Clmotu]?|M[cen]?|N[dlo]?|P[cdefios]?|S[ckmo]?|Z[lps]?)$/';
 
     private bool $inCharClass = false;
+
+    private ?RegexNode $regex = null;
+
+    private ?bool $matchesAlikePlain = null;
 
     private string $source = '';
 
@@ -131,12 +139,6 @@ final class LinearTimePrinter extends AbstractTargetPrinter
      * The flags the engine is given before the pattern.
      */
     private string $engineFlags = '';
-
-    /**
-     * The possessive quantifiers and atomic groups of the pattern that
-     * commit to nothing, by where they start: printed plain.
-     */
-    private InertCommitments $inert;
 
     /**
      * Whether a match must take a character after the item the printer
@@ -174,7 +176,6 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     public function __construct(TranspileContext $context, private readonly LinearTimeEngine $engine)
     {
         parent::__construct($context);
-        $this->inert = new InertCommitments();
         $this->release = LinearTimeEngine::Rust === $engine ? RustRegexRelease::of($context->options->rustRegexVersion) : null;
     }
 
@@ -194,9 +195,10 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     public function visitRegex(RegexNode $node): string
     {
         $this->enterPattern($node);
+        $this->regex = $node;
+        $this->matchesAlikePlain = null;
         $this->source = $node->source ?? '';
         $this->engineFlags = self::engineFlags($node->flags);
-        $this->inert = InertCommitments::of($node);
         $this->mayReadLines = $this->multiline || str_contains($this->source, '(?');
         $this->lazyRepeats = [];
         $this->written = [];
@@ -314,12 +316,13 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
         $this->refuseNonAtomic($node, $this->engine->label());
 
+        $inert = $this->inert->isInertAtomic($node->getStartPosition());
         $refusal = match ($node->type) {
             GroupType::LookaheadPositive, GroupType::LookaheadNegative => 'Lookaheads are not supported in '.$this->engine->label().', which matches in linear time and never looks around.',
             GroupType::LookbehindPositive, GroupType::LookbehindNegative => 'Lookbehinds are not supported in '.$this->engine->label().', which matches in linear time and never looks around.',
             GroupType::BranchReset => 'Branch reset groups are not supported in '.$this->engine->label().'.',
             GroupType::ScanSubstring => 'Substring scans are not supported in '.$this->engine->label().'.',
-            GroupType::Atomic => $this->inert->isInertAtomic($node->getStartPosition()) ? null : 'Atomic groups are not supported in '.$this->engine->label().', which never commits to what it matched.',
+            GroupType::Atomic => $inert || $this->matchesAlikePlain() ? null : 'Atomic groups are not supported in '.$this->engine->label().self::NEVER_COMMITS,
             default => null,
         };
         if (null !== $refusal) {
@@ -339,7 +342,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         };
         $this->written[spl_object_id($node)] = [[$node->child, \strlen($opening), \strlen($child)]];
 
-        return GroupType::Atomic === $node->type ? $this->plainCommitment($opening.$child.')', 'the atomic group') : $opening.$child.')';
+        return GroupType::Atomic === $node->type ? $this->withoutCommitment($opening.$child.')', 'the atomic group', $inert) : $opening.$child.')';
     }
 
     #[\Override]
@@ -347,8 +350,9 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     {
         $possessive = QuantifierType::Possessive === $node->type;
         $this->lazyRepeats[spl_object_id($node)] = !$possessive && '' !== $this->lazySuffix($node);
-        if ($possessive && !$this->inert->isInertPossessive($node->getStartPosition())) {
-            return $this->unsupported('Possessive quantifiers are not supported in '.$this->engine->label().', which never commits to what it matched.', $node);
+        $inert = $possessive && $this->inert->isInertPossessive($node->getStartPosition());
+        if ($possessive && !$inert && !$this->matchesAlikePlain()) {
+            return $this->unsupported('Possessive quantifiers are not supported in '.$this->engine->label().self::NEVER_COMMITS, $node);
         }
 
         $assertion = $this->repeatedAssertion($node);
@@ -365,9 +369,8 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
         $repeated .= $this->writtenQuantifier($node);
         if ($possessive) {
-            // Nothing that follows takes back what it matched: greedy, and
-            // greedy still under U, reads the same matches.
-            return $this->plainCommitment($repeated, 'the possessive quantifier');
+            // Greedy, and greedy still under U.
+            return $this->withoutCommitment($repeated, 'the possessive quantifier', $inert);
         }
 
         return $repeated.$this->lazySuffix($node);
@@ -439,11 +442,16 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             return $this->inCharClass ? $set : '['.$set.']';
         }
 
-        if ('R' === $type && $this->inert->isInertAtomic($node->getStartPosition())) {
+        if ('R' === $type) {
             // "\R" tries "\r\n" first and keeps it: unless a "\n" may
             // follow, the alternation in that order reads the same matches.
             // PCRE refuses it in a class.
-            return $this->plainCommitment('(?:\r\n|['.self::rangesOf($this->spaces('v')).'])', '\R');
+            $inert = $this->inert->isInertAtomic($node->getStartPosition());
+            if (!$inert && !$this->matchesAlikePlain()) {
+                return $this->unsupported('\R is not supported in '.$this->engine->label().self::NEVER_COMMITS, $node);
+            }
+
+            return $this->withoutCommitment('(?:\r\n|['.self::rangesOf($this->spaces('v')).'])', '\R', $inert);
         }
 
         if (!\in_array($type, ['d', 'D', 's', 'S', 'w', 'W'], true)) {
@@ -691,6 +699,26 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         return $this->unsupported('Callouts are not supported in '.$this->engine->label().'.', $node);
     }
 
+    private function withoutCommitment(string $printed, string $what, bool $inert): string
+    {
+        if ($inert) {
+            return $this->plainCommitment($printed, $what);
+        }
+
+        $this->context->addNote('Printed '.$what.' without its commitment: the pattern finds the same match without it.');
+
+        return $printed;
+    }
+
+    /**
+     * Whether the pattern finds the same match with all its commitments
+     * printed plain, asked where one is not inert.
+     */
+    private function matchesAlikePlain(): bool
+    {
+        return $this->matchesAlikePlain ??= null !== $this->regex && PlainCommitments::matchAlike($this->regex, $this->inert);
+    }
+
     /**
      * Alternatives for a release of Rust's regex crate that reads an item
      * all of them start with once for all: the first such item that matches
@@ -876,13 +904,6 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         }
 
         return null;
-    }
-
-    private function plainCommitment(string $printed, string $what): string
-    {
-        $this->context->addNote('Printed '.$what.' without its commitment: nothing that follows it can take back what it matched.');
-
-        return $printed;
     }
 
     /**

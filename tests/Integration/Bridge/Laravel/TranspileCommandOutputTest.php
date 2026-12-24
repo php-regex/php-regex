@@ -111,10 +111,10 @@ final class TranspileCommandOutputTest extends LaravelTestCase
     #[Test]
     public function test_console_reports_a_construct_the_dialect_lacks(): void
     {
-        $status = Artisan::call('regex:transpile', ['pattern' => '/a++a/', '--dialect' => 'javascript']);
+        $status = Artisan::call('regex:transpile', ['pattern' => '/a\Kb/', '--dialect' => 'javascript']);
 
         $this->assertSame(1, $status);
-        $this->assertStringContainsString("      FAIL Transpile failed: Possessive quantifiers are not supported in JavaScript.\n      Offset : 0\n", Newlines::lf(Artisan::output()));
+        $this->assertStringContainsString("      FAIL Transpile failed: \\K is not supported in JavaScript.\n      Offset : 1\n", Newlines::lf(Artisan::output()));
     }
 
     #[Test]
@@ -235,9 +235,9 @@ final class TranspileCommandOutputTest extends LaravelTestCase
     #[Test]
     public function test_the_python_version_decides_what_is_carried(): void
     {
-        $this->assertSame(1, Artisan::call('regex:transpile', ['pattern' => '/(?>a)b/', '--dialect' => 'python']));
-        $this->assertSame(0, Artisan::call('regex:transpile', ['pattern' => '/(?>a)b/', '--dialect' => 'python', '--python-version' => '3.11']));
-        $this->assertStringContainsString('(?>a)b', Newlines::lf(Artisan::output()));
+        $this->assertSame(1, Artisan::call('regex:transpile', ['pattern' => '/(?>a*a)b/', '--dialect' => 'python']));
+        $this->assertSame(0, Artisan::call('regex:transpile', ['pattern' => '/(?>a*a)b/', '--dialect' => 'python', '--python-version' => '3.11']));
+        $this->assertStringContainsString('(?>a*a)b', Newlines::lf(Artisan::output()));
         $this->assertSame(2, Artisan::call('regex:transpile', ['pattern' => '/a/', '--dialect' => 'python', '--python-version' => 'three']));
     }
 

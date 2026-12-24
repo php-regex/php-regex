@@ -433,14 +433,18 @@ final class PackageManifestTest extends TestCase
             // the source so that the refusal still advises u for it.
             'Parser\Text\Utf8',
             // A repeat PCRE2 makes possessive before a group it may skip,
-            // which the targets run as written, is warned of.
-            'Automata\Transform\AutoPossession',
+            // which the targets run as written, is warned of, and so is one
+            // it makes possessive beside "\R".
+            'Automata\Transform\AutoPossession', 'Automata\Transform\NewlineSequencePossession',
             // A pattern where PCRE2 reads a later alternative of a repeat of
             // no copies as its start, which the targets skip, is refused.
             'Automata\Transform\ZeroRepeatReading',
             // The possessive quantifiers and the atomic groups that commit
-            // to nothing, which the JavaScript printer prints plain.
-            'Parser\Analysis\InertCommitments',
+            // to nothing, which a target that has neither gets plain. The
+            // others are written with lookaheads where the items around
+            // them start apart, as read under the options in force.
+            'Parser\Analysis\InertCommitments', 'Parser\Hir\HirTranslator', 'Parser\Hir\Properties',
+            'Parser\Syntax\InlineFlags',
             // The group a relative reference or a condition stands for,
             // numbered as PCRE numbers it.
             'Parser\Analysis\GroupIndex',

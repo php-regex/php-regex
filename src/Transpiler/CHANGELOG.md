@@ -11,9 +11,12 @@ CHANGELOG
    flags the engine reads before the pattern, `(?ims)`, and the constructor
    a `regexp.MustCompile()` or a `Regex::new()` call.
    A backreference, a lookaround, a recursion, a conditional, `\K`, `\G`
-   and a verb are refused, and so are a possessive quantifier and an atomic
-   group whose commitment decides the match; one that commits to nothing is
-   written plain, with a note. Without `u`, case is spelled out, `[aA]`,
+   and a verb are refused, and so are a possessive quantifier, an atomic
+   group and `\R` whose commitment decides the match, `/a++a/`; one without
+   which the pattern finds the same match and the same groups is written
+   plain, with a note: `/a++b/` is `a+b`, `/^\d*+\.?+(\d*+)$/D` is
+   `^\d*\.?(\d*)$` and `/^"(?:[^"\\]++|\\.)*+"/` is `^"(?:[^"\\]+|\\.)*"`,
+   which the automata prove. Without `u`, case is spelled out, `[aA]`,
    since `(?i)` folds Unicode in both engines, and Rust's Unicode `\d`,
    `\w`, `\s` and `\b` are written for ASCII; under `u`, `(?i)` is
    written, `\d`, `\w` and `\s` by the properties PCRE reads, and `\b`
@@ -82,6 +85,13 @@ CHANGELOG
    `/a+(?:b)?c/` finds in every subject. The package requires
    `php-regex/regex-automata`, which reads where PCRE2 makes such a repeat
    possessive.
+ * Every target warns of a repeat PCRE2 makes possessive beside `\R`: of a
+   dot or `\N` before it, `/^.*\R/`, which finds nothing in `"a\r"`, and of
+   `\R` before a dot, `\N` or `\s`, `/^\R+\s/`, which finds nothing in
+   `"\n\n"`. PCRE2 reads the two as sharing no character, where both take
+   `"\r"`; the targets run the repeat as written and find both, and nothing
+   said so. `/^(?:.)*\R/`, which the warning gives, reads alike everywhere,
+   and `/^.*\R/s` gets no warning.
  * A pattern where a group repeated no time holds, in an alternative after
    its first, a repeat from zero without bound, an anchor, an assertion or
    a lookahead is refused for JavaScript, the HTML pattern attribute and
@@ -119,16 +129,22 @@ CHANGELOG
    and `a` in JavaScript; a group repeated in it, `/(?<=(.){2})$/`; and a
    reference to a group of the same lookbehind, `/(?<=(a)\1)b/`. All three
    were printed as written.
- * JavaScript and the HTML pattern attribute print a possessive quantifier,
-   an atomic group or `\R` that commits to nothing plain, with a note:
+ * JavaScript, the HTML pattern attribute and Python write a possessive
+   quantifier, an atomic group or `\R`, which JavaScript has none of and
+   Python has from 3.11 alone, in a form that adds no group, with a note;
+   each was refused. One that commits to nothing is printed plain:
    `/^\d++$/` gives `^\d+$` as an HTML pattern and `^\d+(?=\n?$)` in
-   JavaScript. One whose commitment changes the match stays refused, and so
-   does one whose proof needs what follows it when a lookaround or a word
-   boundary follows: `/(?>a+)(?=b)/` is refused, `/(?>a)(?=b)/` printed.
-   One a lookbehind ends with is refused unless no character may take it
-   further: `/(?<=\R)/` is refused, `/(?<=\Rx)/` printed. A run of runs,
-   `/^(?:a+)++b$/`, stays refused too: printed plain, it would try every
-   split of its run before rejecting a subject.
+   JavaScript. One whose commitment changes the match is written with a
+   lookahead: `/a++a/` is `/a+(?!a)a/`, `/a?+a/` is `/(?:a|(?!a))a/`,
+   `/(?>a|ab)c/` is `/(?:a|(?!a)ab)c/`, and `\R` is
+   `(?:\r\n|(?!\r\n)[\x0A-\x0D\x85])`. So is a run of runs,
+   `/^(?:a+)++b$/`: printed plain, it would try every split of its run
+   before rejecting a subject. What has no such form stays refused, and the
+   message gives the one to write by hand, which adds a group: a repeat
+   that gives back inside an atomic group, `/(?>a*ab)c/`, an item that may
+   match nothing, `/(?:a?)*+a/`, a count over a capturing group,
+   `/(a){1,2}+a/`, and one a lookbehind ends with, unless no character may
+   take it further: `/(?<=\R)/` is refused, `/(?<=\Rx)/` printed.
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * The advice to add `u` looks at the target: where the target refuses the
@@ -187,8 +203,7 @@ CHANGELOG
  * Each target writes what its engine reads otherwise as PCRE reads it:
    `$` before a final newline, `^` and `$` under `/m`, the dot, and, under
    `u`, `\d`, `\w`, `\s` and `\b` (JavaScript), `\Z` and `\z` (Python),
-   `re.ASCII` without `u` (Python). What it cannot write so is refused: an
-   atomic group in Python, which was emulated with an extra group, `\w`
+   `re.ASCII` without `u` (Python). What it cannot write so is refused: `\w`
    under `u` in Python, and in JavaScript a backreference to a group that
    may not have matched or a group a repetition may leave unset.
  * The Python target carries `(?i:…)`, which it dropped, `(?i)`, `/U` and
