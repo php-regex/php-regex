@@ -15,10 +15,10 @@ namespace PHPRegex\Tests\Support;
 
 use PhpParser\ParserFactory;
 use PHPRegex\Linter\Extraction\ArgumentAwareInterface;
-use PHPRegex\Linter\Extraction\CallFact;
 use PHPRegex\Linter\Extraction\ExtractorInterface;
 use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\PhpParserExtractionStrategy;
+use PHPRegex\Linter\Extraction\QuotedTextFact;
 use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Parser\Resolution\ArgumentState;
@@ -240,7 +240,7 @@ trait ExtractsWithBothStrategies
         foreach ($strategy->extractWithArguments($paths) as $occurrence) {
             $this->assertNull($occurrence->parserFallback, 'The parser refused the file: '.($occurrence->parserFallback ?? ''));
             $call = $occurrence->call;
-            if (!$call instanceof CallFact) {
+            if (null === $call) {
                 continue;
             }
 
@@ -250,15 +250,15 @@ trait ExtractsWithBothStrategies
             $this->assertNotSame('', $expression);
             $this->assertSame($expression, substr($code, (int) $occurrence->fileOffset, \strlen($expression)));
             $facts[] = [
-                'kind' => $call->kind,
+                'kind' => $call instanceof QuotedTextFact ? 'quoting' : 'replacement',
                 'expression' => $expression,
                 'line' => $occurrence->line,
                 'column' => $occurrence->column,
                 'offset' => $occurrence->fileOffset,
                 'source' => $occurrence->source,
-                'delimiter' => $call->delimiter,
-                'patterns' => $call->patterns,
-                'replacement' => $call->replacement,
+                'delimiter' => $call instanceof QuotedTextFact ? $call->delimiter : '',
+                'patterns' => $call instanceof QuotedTextFact ? [] : $call->patterns,
+                'replacement' => $call instanceof QuotedTextFact ? '' : $call->replacement,
             ];
         }
 

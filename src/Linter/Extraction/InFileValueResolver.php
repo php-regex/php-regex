@@ -1194,7 +1194,7 @@ final class InFileValueResolver
         foreach ($this->quotings as $offset => $delimiters) {
             foreach ($delimiters as [$call, $delimiter]) {
                 if ($this->mayHold($call, $delimiter, $content)) {
-                    $occurrences[] = PatternOccurrence::aroundPattern(CallFact::quoting($delimiter), $file, $call->line, PendingPattern::column($content, $offset), $offset, self::QUOTING.'()', substr($content, $offset, $call->end - $offset));
+                    $occurrences[] = PatternOccurrence::aroundPattern(new QuotedTextFact($delimiter), $file, $call->line, PendingPattern::column($content, $offset), $offset, self::QUOTING.'()', substr($content, $offset, $call->end - $offset));
 
                     break;
                 }
@@ -1212,7 +1212,7 @@ final class InFileValueResolver
      * keys, and one string to every pattern; past the end of the
      * replacements it is the empty string, which refers to nothing.
      *
-     * @return list<CallFact>
+     * @return list<ReplacementFact>
      */
     public function replacements(ValueExpr $pattern, ValueExpr $replacement, PatternFunction $function): array
     {
@@ -1246,7 +1246,7 @@ final class InFileValueResolver
 
             foreach ($texts as $text) {
                 if ([] !== $known && ValueExpr::LITERAL === $text->kind && false !== strpbrk($text->value, '$\\')) {
-                    $facts[] = CallFact::replacement($known, $text->value);
+                    $facts[] = new ReplacementFact($known, $text->value);
                 }
             }
         }

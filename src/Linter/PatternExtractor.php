@@ -16,7 +16,6 @@ namespace PHPRegex\Linter;
 use PHPRegex\Linter\Config\TargetConstraint;
 use PHPRegex\Linter\Exception\LintException;
 use PHPRegex\Linter\Extraction\ArgumentAwareInterface;
-use PHPRegex\Linter\Extraction\CallFact;
 use PHPRegex\Linter\Extraction\DeclarationFiles;
 use PHPRegex\Linter\Extraction\ExtractorInterface;
 use PHPRegex\Linter\Extraction\IgnoreMarker;
@@ -26,6 +25,8 @@ use PHPRegex\Linter\Extraction\PatternFunctionAwareInterface;
 use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\ProjectConstants;
 use PHPRegex\Linter\Extraction\ProjectConstantsAwareInterface;
+use PHPRegex\Linter\Extraction\QuotedTextFact;
+use PHPRegex\Linter\Extraction\ReplacementFact;
 use PHPRegex\Linter\Extraction\TargetMarker;
 use PHPRegex\Linter\Extraction\TargetMarkers;
 use PHPRegex\Linter\Extraction\ValueExpr;
@@ -46,7 +47,8 @@ final class PatternExtractor
     private const WORKER_ALLOWED_CLASSES = [
         PatternOccurrence::class,
         PatternUse::class,
-        CallFact::class,
+        QuotedTextFact::class,
+        ReplacementFact::class,
         IgnoreMarker::class,
         TargetMarker::class,
         TargetConstraint::class,

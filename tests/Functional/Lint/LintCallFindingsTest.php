@@ -231,6 +231,22 @@ final class LintCallFindingsTest extends TestCase
     }
 
     /**
+     * The facts of the calls cross from a worker to the run that reads them.
+     */
+    #[Test]
+    public function test_two_processes_report_what_one_does(): void
+    {
+        $code = "<?php\n\nfunction f(\$q, \$s) {\n    preg_match('/^' . preg_quote(\$q) . '$/', \$s);\n    return preg_replace('/(a)/', '$2', \$s);\n}\n";
+        $this->enterProject(['src/a.php' => $code, 'src/b.php' => $code]);
+
+        [, $alone] = $this->runRegex(['lint', 'src', '--jobs=1', '--format=json']);
+        [, $together] = $this->runRegex(['lint', 'src', '--jobs=2', '--format=json']);
+
+        $this->assertSame(['regex.lint.quote.missingDelimiter', 'regex.lint.replacement.undefinedGroup', 'regex.lint.quote.missingDelimiter', 'regex.lint.replacement.undefinedGroup'], self::issueIds($alone));
+        $this->assertSame(JsonContract::decodeDocument($alone)['results'], JsonContract::decodeDocument($together)['results']);
+    }
+
+    /**
      * What PHP makes of a replacement; the mistake is meant.
      */
     private static function replaced(string $pattern, string $replacement, string $subject): ?string

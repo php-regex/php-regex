@@ -14,8 +14,9 @@ declare(strict_types=1);
 namespace PHPRegex\Linter;
 
 use PHPRegex\Linter\Config\TargetConstraint;
-use PHPRegex\Linter\Extraction\CallFact;
 use PHPRegex\Linter\Extraction\IgnoreMarker;
+use PHPRegex\Linter\Extraction\QuotedTextFact;
+use PHPRegex\Linter\Extraction\ReplacementFact;
 use PHPRegex\Linter\Extraction\TargetMarker;
 use PHPRegex\Linter\Parallel\PropertySerialization;
 
@@ -172,7 +173,7 @@ final class PatternOccurrence
         /**
          * @internal
          */
-        public readonly ?CallFact $call = null,
+        public readonly QuotedTextFact|ReplacementFact|null $call = null,
     ) {}
 
     /**
@@ -223,7 +224,7 @@ final class PatternOccurrence
      *
      * @internal
      */
-    public static function aroundPattern(CallFact $call, string $file, int $line, ?int $column, ?int $fileOffset, string $source, string $expression): self
+    public static function aroundPattern(QuotedTextFact|ReplacementFact $call, string $file, int $line, ?int $column, ?int $fileOffset, string $source, string $expression): self
     {
         return new self('', $file, $line, $source, column: $column, fileOffset: $fileOffset, expression: $expression, call: $call);
     }

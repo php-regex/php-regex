@@ -14,7 +14,8 @@ declare(strict_types=1);
 namespace PHPRegex\Linter;
 
 use PHPRegex\Linter\Advice\ReplacementReferences;
-use PHPRegex\Linter\Extraction\CallFact;
+use PHPRegex\Linter\Extraction\QuotedTextFact;
+use PHPRegex\Linter\Extraction\ReplacementFact;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Parser\Analysis\GroupNumberingCollector;
 use PHPRegex\Parser\RegexParser;
@@ -42,9 +43,9 @@ final class CallAnalyzer
         $issues = [];
         foreach ($calls as $call) {
             $fact = $call->call;
-            $found = match ($fact?->kind) {
-                CallFact::QUOTING => [$this->missingDelimiter($call, $fact->delimiter)],
-                CallFact::REPLACEMENT => $this->undefinedGroups($call, $fact),
+            $found = match (true) {
+                $fact instanceof QuotedTextFact => [self::missingDelimiter($call, $fact->delimiter)],
+                $fact instanceof ReplacementFact => $this->undefinedGroups($call, $fact),
                 default => [],
             };
 
@@ -58,14 +59,19 @@ final class CallAnalyzer
         return $issues;
     }
 
-    private function missingDelimiter(PatternOccurrence $call, string $delimiter): LintIssue
+    private static function missingDelimiter(PatternOccurrence $call, string $delimiter): LintIssue
     {
+        // A control character or a byte of no character is spelled as PHP
+        // reads it in double quotes.
+        $spelled = $delimiter >= ' ' && $delimiter <= '~' ? $delimiter : \sprintf('\x%02X', \ord($delimiter));
+        $named = '"' === $delimiter ? "'\"'" : '"'.$spelled.'"';
+
         return LintIssue::at(
             $call,
             LintSeverity::Warning,
-            \sprintf('preg_quote() does not escape "%s", the delimiter of the pattern: a text that holds "%1$s" ends the pattern early.', $delimiter),
+            \sprintf('preg_quote() does not escape %s, the delimiter of the pattern: a text that holds %1$s ends the pattern early.', $named),
             RuleCatalog::QUOTE_MISSING_DELIMITER,
-            hint: \sprintf('Pass the delimiter as its second argument: preg_quote($text, %s).', "'" === $delimiter ? '"\'"' : "'".$delimiter."'"),
+            hint: \sprintf('Pass the delimiter as its second argument: preg_quote($text, %s).', $spelled === $delimiter && "'" !== $delimiter ? "'".$delimiter."'" : $named),
         );
     }
 
@@ -77,7 +83,7 @@ final class CallAnalyzer
      *
      * @return list<LintIssue>
      */
-    private function undefinedGroups(PatternOccurrence $call, CallFact $fact): array
+    private function undefinedGroups(PatternOccurrence $call, ReplacementFact $fact): array
     {
         $patterns = [];
         foreach ($fact->patterns as $pattern) {
