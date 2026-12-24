@@ -136,7 +136,7 @@ final class RuleCatalog
     /**
      * The other issues the library reports under an identifier of its own,
      * which a check of their own turns on or off: what each reports, and
-     * its page of the docs.
+     * its page of the docs, null for one that has none.
      */
     private const OTHER_ISSUES = [
         RedosVerdict::ISSUE_ID => ['Report a pattern on which one match attempt can take a time that grows faster than the input (ReDoS).', 'https://php-regex.com/reference/rules/catastrophic-backtracking/'],
@@ -148,6 +148,7 @@ final class RuleCatalog
         LintService::ISSUE_ID_UNMATCHED_IGNORE => ['Error when an inline marker or a baseline entry silences nothing.', 'https://php-regex.com/guides/cli/#markers-that-silence-nothing'],
         LintService::ISSUE_ID_TARGET_INVALID => ['Error when the constraint of a @regex-target marker cannot be read.', 'https://php-regex.com/guides/cli/#code-that-runs-on-some-php-versions-only'],
         LintService::ISSUE_ID_TARGET_EMPTY => ['Error when a @regex-target marker keeps no version the project is judged for.', 'https://php-regex.com/guides/cli/#code-that-runs-on-some-php-versions-only'],
+        LintService::ISSUE_ID_OPTIMIZATION => ['Report a pattern with a shorter equivalent.', null],
     ];
 
     private function __construct() {}
@@ -201,12 +202,12 @@ final class RuleCatalog
     }
 
     /**
-     * What the rule or the analysis issue reports, short or in full; null
-     * for an identifier a rules map may not name.
+     * What an issue reports, by its identifier, or by the short one for an
+     * issue a rules map may name; null for one the catalogue does not hold.
      */
     public static function description(string $id): ?string
     {
-        return self::entry($id)[0] ?? null;
+        return self::entry($id)[0] ?? self::descriptions()[$id] ?? null;
     }
 
     /**
@@ -264,10 +265,21 @@ final class RuleCatalog
             $urls[$id] = $url;
         }
         foreach (self::OTHER_ISSUES as $id => [, $url]) {
-            $urls[$id] = $url;
+            if (null !== $url) {
+                $urls[$id] = $url;
+            }
         }
 
         return $urls;
+    }
+
+    /**
+     * The section of the docs that lists the error codes of the patterns
+     * that do not compile.
+     */
+    public static function errorCodesUrl(): string
+    {
+        return 'https://php-regex.com/reference/diagnostics/#error-codes';
     }
 
     /**

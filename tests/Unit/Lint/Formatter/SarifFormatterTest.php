@@ -282,6 +282,14 @@ final class SarifFormatterTest extends TestCase
     }
 
     #[Test]
+    public function test_a_finding_without_a_code_is_named_as_the_other_reports_name_it(): void
+    {
+        $results = self::results((new SarifFormatter())->format(self::report(self::linted('a.php', 1, '/a/', [LintIssueFixtures::finding(LintSeverity::Error, 'Refused.')]))));
+
+        $this->assertSame(['regex.pcre.runtime'], array_column($results, 'ruleId'));
+    }
+
+    #[Test]
     public function test_each_finding_has_its_fingerprint(): void
     {
         $issue = LintIssueFixtures::finding(LintSeverity::Warning, 'One', 'regex.lint.x');

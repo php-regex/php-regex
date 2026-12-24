@@ -111,6 +111,12 @@ final class GitlabFormatterTest extends TestCase
         $this->assertSame(["Optimization available (saves 3 chars).\nSuggestion: /\\d/"], array_column($entries, 'description'));
     }
 
+    #[Test]
+    public function test_a_finding_without_a_code_is_named_as_the_other_reports_name_it(): void
+    {
+        $this->assertSame(['regex.pcre.runtime'], array_column(self::entries(self::linted('a.php', 1, '/a/', [LintIssueFixtures::finding(LintSeverity::Error, 'Refused.')])), 'check_name'));
+    }
+
     /**
      * GitLab matches a finding of the merge request with one of the target
      * branch by its fingerprint, and shows the findings of one as one.

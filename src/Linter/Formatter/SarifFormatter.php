@@ -13,10 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Formatter;
 
-use PHPRegex\Linter\Diagnostic;
 use PHPRegex\Linter\DiagnosticType;
 use PHPRegex\Linter\LintReport;
-use PHPRegex\Linter\LintService;
 use PHPRegex\Linter\RedosVerdict;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Parser\ErrorCode;
@@ -64,14 +62,14 @@ final class SarifFormatter extends AbstractOutputFormatter
 
     public function format(LintReport $report): string
     {
-        $rules = [...RuleCatalog::descriptions(), LintService::ISSUE_ID_OPTIMIZATION => 'Report a pattern with a shorter equivalent.'];
+        $rules = RuleCatalog::descriptions();
         $fingerprints = new FindingFingerprints();
         $results = [];
 
         foreach ($report->results as $result) {
             $location = ['physicalLocation' => ['artifactLocation' => self::artifact($result['file']), 'region' => $this->region($result)]];
             foreach (LintReport::problems($result) as $problem) {
-                $id = $problem->code ?? ErrorCode::PcreRuntime->value;
+                $id = $problem->id();
                 $rules[$id] ??= \sprintf(DiagnosticType::Limit === $problem->type ? 'The pattern was not judged: it passes a limit of the library (%s).' : 'The pattern does not compile (%s).', $id);
                 $results[] = [
                     'ruleId' => $id,
@@ -145,7 +143,7 @@ final class SarifFormatter extends AbstractOutputFormatter
     {
         $url = RuleCatalog::docsUrl($id);
         if (null === $url && null !== ErrorCode::tryFrom($id)) {
-            $url = 'https://php-regex.com/reference/diagnostics/#error-codes';
+            $url = RuleCatalog::errorCodesUrl();
         }
 
         $rule = [
@@ -167,25 +165,6 @@ final class SarifFormatter extends AbstractOutputFormatter
         }
 
         return $rule;
-    }
-
-    /**
-     * What the finding says, without its link: its rule holds it.
-     */
-    private static function describe(Diagnostic $problem, ?string $location): string
-    {
-        $parts = [$problem->message];
-        if (null !== $location && '' !== $location) {
-            $parts[] = 'Location: '.$location;
-        }
-        if (null !== $problem->snippet && '' !== $problem->snippet) {
-            $parts[] = $problem->snippet;
-        }
-        if (null !== $problem->suggestion && '' !== $problem->suggestion) {
-            $parts[] = 'Suggestion: '.$problem->suggestion;
-        }
-
-        return implode("\n", $parts);
     }
 
     /**

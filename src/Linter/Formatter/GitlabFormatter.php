@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Formatter;
 
-use PHPRegex\Linter\Diagnostic;
 use PHPRegex\Linter\LintReport;
 use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Parser\Json\JsonDocument;
@@ -27,7 +26,7 @@ use PHPRegex\Parser\Json\JsonDocument;
 final class GitlabFormatter extends AbstractOutputFormatter
 {
     /**
-     * What names a finding the library gives no identifier.
+     * What names the finding of a run that stopped.
      */
     private const TOOL = 'php-regex';
 
@@ -38,14 +37,17 @@ final class GitlabFormatter extends AbstractOutputFormatter
 
         foreach ($report->results as $result) {
             foreach (LintReport::problems($result) as $problem) {
-                $id = $problem->code ?? self::TOOL;
+                $id = $problem->id();
                 $severity = match ($problem->severity) {
                     LintSeverity::Critical => 'critical',
                     LintSeverity::Error => 'major',
                     LintSeverity::Warning => 'minor',
                     default => 'info',
                 };
-                $entries[] = self::entry(self::describe($problem, $result['location'] ?? null), $id, $fingerprints->next($id, $result), $severity, $result['file'], $result['line']);
+                // GitLab shows the description as one paragraph, where a
+                // caret points at nothing.
+                $description = self::describe($problem, $result['location'] ?? null, snippet: false, link: true);
+                $entries[] = self::entry($description, $id, $fingerprints->next($id, $result), $severity, $result['file'], $result['line']);
             }
         }
 
@@ -79,26 +81,5 @@ final class GitlabFormatter extends AbstractOutputFormatter
                 'lines' => ['begin' => max(1, $line)],
             ],
         ];
-    }
-
-    /**
-     * What the finding says, without its snippet: GitLab shows the
-     * description as one paragraph, where a caret points at nothing.
-     */
-    private static function describe(Diagnostic $problem, ?string $location): string
-    {
-        $parts = [$problem->message];
-        if (null !== $location && '' !== $location) {
-            $parts[] = 'Location: '.$location;
-        }
-        if (null !== $problem->suggestion && '' !== $problem->suggestion) {
-            $parts[] = 'Suggestion: '.$problem->suggestion;
-        }
-        $docsUrl = $problem->docsUrl();
-        if (null !== $docsUrl) {
-            $parts[] = 'Read more: '.$docsUrl;
-        }
-
-        return implode("\n", $parts);
     }
 }
