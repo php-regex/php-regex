@@ -45,13 +45,21 @@ final class QuestionBudget
      */
     public function allows(): bool
     {
-        if ($this->asked >= $this->limit) {
+        if ($this->isSpent()) {
             return false;
         }
 
         $this->asked++;
 
         return true;
+    }
+
+    /**
+     * Whether no question is left, asked before the work one needs.
+     */
+    public function isSpent(): bool
+    {
+        return $this->asked >= $this->limit;
     }
 
     /**

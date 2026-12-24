@@ -21,6 +21,7 @@ use PHPRegex\Parser\ParserOptions;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -233,6 +234,27 @@ final class UselessBranchRuleTest extends TestCase
         $this->assertCount(1, $violations);
         $this->assertSame('Alternation branch "…23456789xyz" at offset 37 is never taken: "…23456789" before it always matches first.', $violations[0]->message);
         $this->assertSame('Put "…23456789xyz" before "…23456789", or remove it.', $violations[0]->hint);
+    }
+
+    /**
+     * What the whole pattern says is read once, not again at each word: four
+     * times the words take four times the time at most, and took sixteen.
+     */
+    #[Test]
+    public function test_a_long_list_of_words_is_read_in_a_time_that_grows_with_it(): void
+    {
+        $works = array_map(static function (int $words): \Closure {
+            $list = implode('|', array_map(static fn (int $word): string => substr(md5((string) $word), 0, 8), range(1, $words)));
+            $tree = Regex::create(['cache' => null])->parse('/^(?:\w+|'.$list.')$/');
+
+            return static function () use ($tree): void {
+                (new PatternLinter())->analyze($tree);
+            };
+        }, ['short' => 250, 'long' => 1_000]);
+
+        $seconds = CpuClock::leastInTurn($works);
+
+        $this->assertLessThan(8 * $seconds['short'], $seconds['long'], \sprintf('%.0f ms for 250 words, %.0f ms for 1,000.', 1e3 * $seconds['short'], 1e3 * $seconds['long']));
     }
 
     #[Test]

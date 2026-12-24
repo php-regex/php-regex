@@ -82,6 +82,15 @@ final class UselessBranchRule extends AbstractLintRule
 
     private readonly PcreEngine $engine;
 
+    /**
+     * Whether something in the pattern reads what a group captured, and
+     * whether PCRE2 runs its repeats as they are written: asked once for the
+     * pattern, null until then.
+     */
+    private ?bool $readsAGroup = null;
+
+    private ?bool $repeatsAsWritten = null;
+
     public function __construct()
     {
         $this->questions = new QuestionBudget();
@@ -91,6 +100,7 @@ final class UselessBranchRule extends AbstractLintRule
     public function begin(LintContext $context): void
     {
         $this->questions->reset();
+        $this->readsAGroup = $this->repeatsAsWritten = null;
     }
 
     public function getRuleIds(): array
@@ -282,7 +292,7 @@ final class UselessBranchRule extends AbstractLintRule
     private function provenWinner(AlternationNode $node, int $index, array $flags, ?string $race, array $places, array $lengths, bool $nothingFails, LintContext $context): ?array
     {
         $branch = $node->alternatives[$index];
-        $string = null === $race || !self::givesBackEveryString($branch, $context) ? null : CaptureWitness::textOf($branch, $context->pattern->unicodeMode);
+        $string = null === $race || $this->questions->isSpent() || !self::givesBackEveryString($branch, $context) ? null : CaptureWitness::textOf($branch, $context->pattern->unicodeMode);
         if (null === $string) {
             return null;
         }
@@ -291,7 +301,7 @@ final class UselessBranchRule extends AbstractLintRule
         $marked = $match->groups['MARK'] ?? null;
         $winner = \is_string($marked) && (int) $marked < $index ? (int) $marked : null;
         $winner ??= self::startingText('-'.$string, $places, $lengths, $nothingFails) ?? self::startingText('i'.Ascii::lower($string), $places, $lengths, $nothingFails);
-        if (null === $winner || !self::readsAsWritten($branch, $node->alternatives[$winner], $nothingFails, $context)) {
+        if (null === $winner || !$this->readsAsWritten($node, $branch, $node->alternatives[$winner], $nothingFails, $context)) {
             return null;
         }
 
@@ -383,19 +393,24 @@ final class UselessBranchRule extends AbstractLintRule
      * would do no better after this one: it reads no group of theirs, and
      * PCRE2 makes no repeat possessive that is not written so.
      */
-    private static function readsAsWritten(NodeInterface $branch, NodeInterface $winner, bool $nothingFails, LintContext $context): bool
+    private function readsAsWritten(AlternationNode $node, NodeInterface $branch, NodeInterface $winner, bool $nothingFails, LintContext $context): bool
     {
-        $root = $context->parents()[0] ?? null;
-        if ($nothingFails || null === $root) {
+        if ($nothingFails) {
             return true;
         }
 
+        $root = $context->parents()[0] ?? $node;
         if ((self::holdsACapture($branch) || self::holdsACapture($winner))
-            && self::holds($root, static fn (NodeInterface $node): bool => $node instanceof BackrefNode || $node instanceof ConditionalNode || ($node instanceof GroupNode && GroupType::ScanSubstring === $node->type))
+            && ($this->readsAGroup ??= self::holds($root, static fn (NodeInterface $node): bool => $node instanceof BackrefNode || $node instanceof ConditionalNode || ($node instanceof GroupNode && GroupType::ScanSubstring === $node->type)))
         ) {
             return false;
         }
 
+        return $this->repeatsAsWritten ??= self::repeatsAsWritten($root, $context);
+    }
+
+    private static function repeatsAsWritten(NodeInterface $root, LintContext $context): bool
+    {
         $regex = new RegexNode($root, $context->pattern->flags, $context->pattern->delimiter, $root->getStartPosition(), $root->getEndPosition(), source: $context->pattern->source);
 
         return null === AutoPossession::repeatBeforeSkippableGroup($root)

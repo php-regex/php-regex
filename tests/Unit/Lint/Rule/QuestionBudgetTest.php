@@ -36,7 +36,9 @@ final class QuestionBudgetTest extends TestCase
 
         $this->assertTrue($budget->allows());
         $this->assertTrue($budget->allows());
+        $this->assertFalse($budget->isSpent());
         $this->assertTrue($budget->allows());
+        $this->assertTrue($budget->isSpent());
         $this->assertFalse($budget->allows());
         $this->assertFalse($budget->allows());
         $this->assertSame(3, $budget->asked());
