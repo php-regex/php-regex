@@ -353,6 +353,9 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
             $goesOn = false === $match;
             if ($goesOn) {
                 $match = self::matchFrom($interpreted, $subject, $start, $options);
+                if (null === $match) {
+                    return null;
+                }
             }
 
             if (!\is_array($match) || $match[0] > $start + $bound) {

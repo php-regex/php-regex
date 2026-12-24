@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Redos\Proven;
 
 use PHPRegex\Redos\Backtrack\SearchCostReplayer;
+use PHPRegex\Redos\ConfirmationOptions;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -100,6 +101,41 @@ final class RedosShortMatchReplayTest extends TestCase
         }
 
         $this->assertTrue((new SearchCostReplayer())->replaysShortMatches($pattern, '', 'a', ''));
+    }
+
+    /**
+     * The attempt pinned at a "d" ends without a match within 50 steps, and
+     * the call goes on to the "a" after it, whose attempt takes one more for
+     * each run word left: where the limit stops that one, the replay
+     * neither confirms nor refutes the witness.
+     */
+    #[Test]
+    public function test_replay_of_short_matches_says_nothing_where_the_limit_stops_the_call_past_its_first_attempt(): void
+    {
+        $pattern = '/a(?:b{1,64}c)*(?:d[^y]*z)?/';
+        $subject = str_repeat('da', self::WORDS);
+        $start = 2 * self::QUARTER;
+        $limit = ini_get('pcre.backtrack_limit');
+        $engine = [];
+
+        try {
+            foreach ([50, 10_000] as $steps) {
+                ini_set('pcre.backtrack_limit', (string) $steps);
+                $engine[$steps] = [
+                    @preg_match(PcreInterpreter::pattern($pattern).'A', $subject, $matches, 0, $start),
+                    @preg_match(PcreInterpreter::pattern($pattern), $subject, $matches, 0, $start),
+                    preg_last_error(),
+                ];
+            }
+        } finally {
+            ini_set('pcre.backtrack_limit', false === $limit ? '1000000' : $limit);
+        }
+
+        $this->assertSame([50 => [0, false, \PREG_BACKTRACK_LIMIT_ERROR], 10_000 => [0, 1, \PREG_NO_ERROR]], $engine, 'Oracle: the attempt fails under both limits, the call finishes under the second.');
+
+        $replayer = new SearchCostReplayer();
+        $this->assertNull($replayer->replaysShortMatches($pattern, '', 'da', '', new ConfirmationOptions(backtrackLimit: 50)));
+        $this->assertTrue($replayer->replaysShortMatches($pattern, '', 'da', '', new ConfirmationOptions(backtrackLimit: 10_000)));
     }
 
     /**
