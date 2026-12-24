@@ -75,8 +75,8 @@ final class EditCheck
 
     /**
      * The strings the interpreter refuses and the JIT matches, or may, at
-     * a skip the two read otherwise: no near miss either, and not said to
-     * match.
+     * a skip or a lookbehind the two read otherwise: no near miss either,
+     * and not said to match.
      */
     private int $matchedByTheJit = 0;
 
@@ -127,8 +127,8 @@ final class EditCheck
 
         $this->tried++;
         $this->triedBytes += \strlen($text);
-        foreach (false === $match->matched ? $this->pattern->skips : [] as $skips) {
-            $match = null === $skips->pattern ? new PcreMatch(true) : $this->answered($skips->pattern, $text, $skips);
+        foreach (false === $match->matched ? $this->pattern->underTheJit : [] as $read) {
+            $match = null === $read->pattern ? new PcreMatch(true) : $this->answered($read->pattern, $text, $read);
             if (true === $match->matched) {
                 $this->matchedByTheJit++;
 
@@ -189,10 +189,10 @@ final class EditCheck
      * moves or ends the search past a start, is searched from its first
      * start.
      *
-     * @param SkipsUnderTheJit|null $skips what the pattern checked was written by, where it is the one near miss
-     *                                     is of as the JIT reads its skips; null for the pattern itself
+     * @param PatternUnderTheJit|null $underTheJit what holds the pattern checked, where it is the one the near miss is
+     *                                             of as the JIT reads it; null for the pattern itself
      */
-    private function answered(string $checked, string $text, ?SkipsUnderTheJit $skips = null): PcreMatch
+    private function answered(string $checked, string $text, ?PatternUnderTheJit $underTheJit = null): PcreMatch
     {
         // No share, where the caller's backtrack limit is lower, leaves the
         // caller's limits: they do not bound the bytes a step reads, which
@@ -205,11 +205,11 @@ final class EditCheck
         }
         // An empty string has no other start: the engine refuses an offset
         // past the end.
-        $everyStart = null !== $skips && $skips->everyStart;
+        $everyStart = null !== $underTheJit && $underTheJit->everyStart;
         if (false !== $first->matched || '' === $text || (!$everyStart && str_contains($this->pattern->tree->flags, 'A')) || $this->pattern->startsAnchored()) {
             return $first;
         }
-        if (null !== $skips?->unmoved && true === $this->engine->match($skips->unmoved, $text)->matched) {
+        if (null !== $underTheJit?->unmoved && true === $this->engine->match($underTheJit->unmoved, $text)->matched) {
             // No skip was met that moves the JIT past the first start.
             return $first;
         }

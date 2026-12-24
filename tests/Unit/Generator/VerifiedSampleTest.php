@@ -21,6 +21,7 @@ use PHPRegex\Parser\Exception\ResourceLimitException;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -217,9 +218,10 @@ final class VerifiedSampleTest extends TestCase
      * From PCRE2 10.43 a lookbehind takes several lengths, and the JIT
      * does not hold a possessive repeat, an atomic group or "\R" at its
      * end as the interpreter does: it refuses a sample the interpreter
-     * matches, and matches a near miss the interpreter refuses. The cases
-     * of TestCaseGenerator hold the same two. Oracle: the interpreter in
-     * this process, the JIT in a PHP of its own.
+     * matches, and matches a near miss the interpreter refuses. Those are
+     * given where the pattern turns the JIT off, and to no pattern the JIT
+     * runs. The cases of TestCaseGenerator hold the same. Oracle: the
+     * interpreter in this process, the JIT in a PHP of its own.
      */
     #[Test]
     public function test_the_jit_reads_a_lookbehind_of_several_lengths_otherwise(): void
@@ -228,11 +230,11 @@ final class VerifiedSampleTest extends TestCase
         $taken = '/^.(?<=.{1,2}+).?$/s';
         $this->requiresCompile($taken);
 
-        $sample = (new SampleGenerator(seed: 1))->generate($refused);
-        $nearMiss = (new SampleGenerator(seed: 1))->generateNearMiss($taken, 2, 2);
+        $sample = (new SampleGenerator(seed: 1))->generate(PcreInterpreter::pattern($refused));
+        $nearMiss = (new SampleGenerator(seed: 1))->generateNearMiss(PcreInterpreter::pattern($taken), 2, 2);
         $parser = RegexParser::create();
-        $matching = $parser->parse($refused)->accept(new TestCaseGenerator())['matching'];
-        $nonMatching = $parser->parse($taken)->accept(new TestCaseGenerator())['non_matching'];
+        $matching = $parser->parse(PcreInterpreter::pattern($refused))->accept(new TestCaseGenerator())['matching'];
+        $nonMatching = $parser->parse(PcreInterpreter::pattern($taken))->accept(new TestCaseGenerator())['non_matching'];
 
         $this->assertSame("\r\n", $sample);
         $this->assertSame(1, preg_match('/(*NO_JIT)^\r(?<!\R)\n$/', $sample), 'The interpreter matches the sample.');
@@ -246,6 +248,19 @@ final class VerifiedSampleTest extends TestCase
             $this->assertSame(0, JitInAFreshProcess::matched($refused, $sample), 'Oracle, JIT: the sample is refused.');
             $this->assertSame(1, JitInAFreshProcess::matched($taken, $nearMiss), 'Oracle, JIT: the near miss is matched.');
             $this->assertSame(1, JitInAFreshProcess::matched($taken, $nonMatching[0]), 'Oracle, JIT: the non-matching case is matched.');
+
+            $this->assertSame([], $parser->parse($refused)->accept(new TestCaseGenerator())['matching']);
+            $this->assertNotContains('a ', $parser->parse($taken)->accept(new TestCaseGenerator())['non_matching']);
+            foreach ([
+                'No sample matching' => static fn (): string => (new SampleGenerator(seed: 1))->generate($refused),
+                'No near miss of' => static fn (): string => (new SampleGenerator(seed: 1))->generateNearMiss($taken, 2, 2),
+            ] as $none => $draw) {
+                try {
+                    $this->fail(\sprintf('%s was expected, and %s was given.', $none, var_export($draw(), true)));
+                } catch (SampleGenerationException $e) {
+                    $this->assertStringStartsWith($none, $e->getMessage());
+                }
+            }
         }
 
         // Without the JIT, everything above but the JIT oracle has run.

@@ -97,11 +97,11 @@ final class TestCaseGenerator extends AbstractNodeVisitor
      * matching case and 0 on every non-matching one, where preg_match(),
      * which runs the JIT by default, answers otherwise in the cases
      * SampleGenerator::generate() lists. A string the JIT may answer
-     * otherwise at a skip is no case: the interpreter is asked for the
-     * pattern as the JIT reads it too. A pattern the engine refuses has no
-     * case. The non-matching cases start with one near miss, a matching
-     * case with one edit the engine refuses, and go on with the cases built
-     * from the pattern.
+     * otherwise at a skip or a lookbehind is no case: the interpreter is
+     * asked for the pattern as the JIT reads it too. A pattern the engine
+     * refuses has no case. The non-matching cases start with one near miss,
+     * a matching case with one edit the engine refuses, and go on with the
+     * cases built from the pattern.
      *
      * @param RegexNode $node the `RegexNode` representing the entire regular expression
      *
@@ -661,8 +661,8 @@ final class TestCaseGenerator extends AbstractNodeVisitor
         $twister = new MersenneTwister(1);
         // A case the heuristics built is no near miss to add: it is read
         // as a match, and the next edit is tried.
-        $skips = SkipsUnderTheJit::of($pattern, $this->parser);
-        $matches = fn (string $edited): ?bool => \in_array($edited, $built, true) ? true : $this->answer($pattern, $skips, $edited);
+        $underTheJit = PatternUnderTheJit::of($pattern, $this->parser);
+        $matches = fn (string $edited): ?bool => \in_array($edited, $built, true) ? true : $this->answer($pattern, $underTheJit, $edited);
         foreach ($matching as $case) {
             if (\strlen($case) > self::MAX_EDITED_LENGTH) {
                 continue;
@@ -680,8 +680,8 @@ final class TestCaseGenerator extends AbstractNodeVisitor
     /**
      * The candidates preg_match() matches (or does not, for $matching
      * false), duplicates and those the engine errors on left out, with
-     * those the JIT may answer otherwise at a skip; three at most. A
-     * pattern the engine refuses keeps none.
+     * those the JIT may answer otherwise; three at most. A pattern the
+     * engine refuses keeps none.
      *
      * @param array<string> $candidates
      *
@@ -690,9 +690,9 @@ final class TestCaseGenerator extends AbstractNodeVisitor
     private function kept(string $pattern, array $candidates, bool $matching): array
     {
         $kept = [];
-        $skips = SkipsUnderTheJit::of($pattern, $this->parser);
+        $underTheJit = PatternUnderTheJit::of($pattern, $this->parser);
         foreach (array_unique($candidates) as $candidate) {
-            if (\count($kept) < self::MAX_SAMPLES && $matching === $this->answer($pattern, $skips, $candidate)) {
+            if (\count($kept) < self::MAX_SAMPLES && $matching === $this->answer($pattern, $underTheJit, $candidate)) {
                 $kept[] = $candidate;
             }
         }
@@ -703,34 +703,34 @@ final class TestCaseGenerator extends AbstractNodeVisitor
     /**
      * What both the interpreter and the JIT answer for a string, the
      * interpreter alone being given it: null where it gives up, or where
-     * the JIT answers otherwise at a skip, or may.
+     * the JIT answers otherwise, or may.
      *
-     * @param SkipsUnderTheJit|null $skips how the JIT reads the skips of the pattern; null where both read them alike
+     * @param PatternUnderTheJit|null $underTheJit how the JIT reads the pattern; null where both read it alike
      */
-    private function answer(string $pattern, ?SkipsUnderTheJit $skips, string $subject): ?bool
+    private function answer(string $pattern, ?PatternUnderTheJit $underTheJit, string $subject): ?bool
     {
         $matched = $this->engine->match($pattern, $subject)->matched;
-        if (null === $skips || null === $matched) {
+        if (null === $underTheJit || null === $matched) {
             return $matched;
         }
 
         // A match at the first start alone met no skip the two read
         // otherwise.
-        if ($matched && true === $this->engine->match($pattern.'A', $subject)->matched) {
+        if ($matched && null !== $underTheJit->unskipped && true === $this->engine->match($underTheJit->unskipped.'A', $subject)->matched) {
             return true;
         }
 
-        if (null === $skips->pattern || ($matched && !$skips->exact)) {
+        if (null === $underTheJit->pattern || ($matched && !$underTheJit->exact)) {
             return null;
         }
 
         // Where the first start alone is tried and no skip was met, the JIT
         // tries no other.
-        if (null !== $skips->unmoved && false === $this->engine->match($skips->pattern.'A', $subject)->matched && true === $this->engine->match($skips->unmoved, $subject)->matched) {
+        if (null !== $underTheJit->unmoved && false === $this->engine->match($underTheJit->pattern.'A', $subject)->matched && true === $this->engine->match($underTheJit->unmoved, $subject)->matched) {
             return false;
         }
 
-        return $matched === $this->engine->match($skips->pattern, $subject)->matched ? $matched : null;
+        return $matched === $this->engine->match($underTheJit->pattern, $subject)->matched ? $matched : null;
     }
 
     /**

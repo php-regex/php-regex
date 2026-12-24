@@ -439,14 +439,14 @@ final class SampleGenerator extends AbstractNodeVisitor
      * The check is that of PCRE2's interpreter: its JIT, which crashes PHP
      * on some pattern and subject pairs, is never given a drawn subject.
      * preg_match(), which runs the JIT by default, answers otherwise in
-     * three known cases: a long sample of a group that is repeated, which
-     * exhausts the stack of the JIT; from PCRE2 10.43, a lookbehind of
-     * several lengths that ends in a possessive repeat, an atomic group
-     * or "\R"; and, from PCRE2 10.44 and given no $matches, a recursion
-     * that may match nothing. A "(*SKIP:NAME)" whose mark was not met, and
-     * a "(*SKIP)" under the "A" modifier, are read otherwise too: the
-     * interpreter is also asked for the pattern as the JIT reads them, and
-     * a string the two may answer otherwise is not given.
+     * two known cases: a long sample of a group that is repeated, which
+     * exhausts the stack of the JIT; and, from PCRE2 10.44 and given no
+     * $matches, a recursion that may match nothing. Three things are read
+     * otherwise too: a "(*SKIP:NAME)" whose mark was not met, a "(*SKIP)"
+     * under the "A" modifier and, from PCRE2 10.43 and where the JIT runs,
+     * the end of a lookbehind of several lengths. The interpreter is also
+     * asked for the pattern as the JIT reads them, and a string the two may
+     * answer otherwise is not given.
      *
      * The engine reads the pattern as it spells what the target means: a
      * property it reads otherwise is written as it reads the target's (see
@@ -581,7 +581,7 @@ final class SampleGenerator extends AbstractNodeVisitor
      * neighbours swapped. It holds the length asked for, counted as
      * generate() counts it. A seed draws the same one. Both answers are
      * those of PCRE2's interpreter, as for generate(): it refuses the near
-     * miss as the JIT reads the skips of the pattern too.
+     * miss as the JIT reads the pattern too.
      *
      * The string it is one edit away from is a sample of the pattern: one
      * drawn for the near miss, then the shortest and the longest the
@@ -1435,16 +1435,17 @@ final class SampleGenerator extends AbstractNodeVisitor
         $targetRuns = $target->pcreVersion === PcreTarget::runtime()->pcreVersion;
         [$drawn, $checked, $asWritten] = $targetRuns ? [$ast, $regex, null] : ClassesOfTheTarget::spelled($ast, $regex, $parser, $this->engine);
 
-        $skips = [];
+        $underTheJit = [];
         foreach (null === $asWritten ? [$checked] : [$checked, $asWritten] as $read) {
-            $underTheJit = str_contains($read, '(*SKIP') ? SkipsUnderTheJit::of($read, $parser) : null;
-            if (null !== $underTheJit) {
-                $skips[$read] = $underTheJit;
+            // The JIT reads a skip and a lookbehind otherwise in places.
+            $readByTheJit = 1 === LibraryPcre::match('/\(\?<[=!*]|\(\*(?:[a-z]|SKIP)/', $read) ? PatternUnderTheJit::of($read, $parser) : null;
+            if (null !== $readByTheJit) {
+                $underTheJit[] = $readByTheJit;
             }
         }
 
         // Only a pattern this PHP cannot compile gets a sample nothing checks.
-        return $this->pattern = new PreparedPattern($drawn, $regex, $checked, null === $this->engine->compile($checked), $target, $asWritten, $skips, $targetRuns);
+        return $this->pattern = new PreparedPattern($drawn, $regex, $checked, null === $this->engine->compile($checked), $target, $asWritten, $underTheJit, $targetRuns);
     }
 
     /**

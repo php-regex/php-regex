@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Generator;
 
 use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Generator\PatternUnderTheJit;
 use PHPRegex\Generator\SampleGenerator;
-use PHPRegex\Generator\SkipsUnderTheJit;
 use PHPRegex\Generator\TestCaseGenerator;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\PcreGates;
@@ -117,9 +117,9 @@ final class SkipsUnderTheJitTest extends TestCase
 
     public function test_a_pattern_the_parser_refuses_is_not_said_to_be_read_alike(): void
     {
-        $skips = SkipsUnderTheJit::of('/a(*SKIP:n)(/', RegexParser::create());
+        $skips = PatternUnderTheJit::of('/a(*SKIP:n)(/', RegexParser::create());
 
-        $this->assertInstanceOf(SkipsUnderTheJit::class, $skips);
+        $this->assertInstanceOf(PatternUnderTheJit::class, $skips);
         $this->assertNull($skips->pattern);
         $this->assertFalse($skips->exact);
     }
@@ -127,7 +127,7 @@ final class SkipsUnderTheJitTest extends TestCase
     #[DataProvider('providePatternsBothReadAlike')]
     public function test_a_pattern_both_read_alike_is_asked_once(string $pattern): void
     {
-        $this->assertNull(SkipsUnderTheJit::of($pattern, RegexParser::create()));
+        $this->assertNull(PatternUnderTheJit::of($pattern, RegexParser::create()));
         foreach (['', 'a', 'b', 'aa', 'ab', 'ac', 'ad', 'aab', 'aac', 'bab', 'bac', '(', 'S', '(*SKIP:n)'] as $subject) {
             $interpreter = preg_match(PcreInterpreter::pattern($pattern), $subject);
             if (self::runsTheJit()) {

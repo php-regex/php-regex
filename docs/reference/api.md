@@ -1022,22 +1022,18 @@ sample of that length was drawn.
 The check is the interpreter's, never the JIT's: the JIT, which
 `preg_match()` runs by default (`pcre.jit=1`), is not given a drawn subject,
 since it [crashes PHP on some of them](../concepts/pcre.md#a-known-jit-crash).
-The two are known to answer otherwise in two cases. A long sample of a group
-that is repeated exhausts the stack of the JIT: `preg_match()` returns
+The two are known to answer otherwise for a long sample of a group that is
+repeated, which exhausts the stack of the JIT: `preg_match()` returns
 `false`, with "JIT stack limit exhausted", for the 8,000 characters
-`generate('/^(a|b)+$/', 8000, 8000)` gives. And from PCRE2 10.43, where a
-lookbehind takes several lengths, the JIT does not hold a possessive repeat,
-an atomic group or `\R` at the end of one as the interpreter does: it refuses
-`"\r\n"`, the sample of `/^\r(?<!\R)\n$/`, and matches `a!`, a near miss of
-`/^.(?<=.{1,2}+).?$/s`. One more answer depends on the call: a sample of a
-recursion that may match nothing, as the empty string for `/^(?R)??a*$/`, is
-matched by `preg_match()` given `$matches`, and from PCRE2 10.44, which PHP
-8.4 bundles, the call given none returns `false` with "Internal error", or
-with "Backtrack limit exhausted" where the pattern holds a `\K` in a negative
-lookahead beside a call as `(?1)`.
+`generate('/^(a|b)+$/', 8000, 8000)` gives. One more answer depends on the
+call: a sample of a recursion that may match nothing, as the empty string for
+`/^(?R)??a*$/`, is matched by `preg_match()` given `$matches`, and from PCRE2
+10.44, which PHP 8.4 bundles, the call given none returns `false` with
+"Internal error", or with "Backtrack limit exhausted" where the pattern holds
+a `\K` in a negative lookahead beside a call as `(?1)`.
 
-They read a skip otherwise too, and that is settled before a string is
-given. At a `(*SKIP:NAME)` whose mark was not met, the JIT goes on as if the
+They read a skip and a lookbehind otherwise too, and that is settled before a
+string is given. At a `(*SKIP:NAME)` whose mark was not met, the JIT goes on as if the
 skip were not there. The interpreter starts the attempt again without it,
 and fails where the pattern is anchored: `/^(?:a(*SKIP:n)b|ac)/` matches `ac`
 under the JIT alone, and `/(?:a(*:m)a(*SKIP:m)(*SKIP:n)b|aad)/` matches `aad`
@@ -1048,6 +1044,15 @@ skips: both match a sample, and both refuse a near miss. Where a
 `(*MARK:NAME)` of the pattern sets the name of a skip, or under `A`, a string
 the JIT may answer otherwise is not given, whether it does or not. The
 message says how many there were where no other string was found.
+
+From PCRE2 10.43 a lookbehind takes several lengths, and the JIT matches such
+a one as if the subject ended where it stands, where the interpreter reads
+on: `/(?<=a{1,2}+)a/` matches `aa` under the JIT alone, and `/(?<!b?+)b/`
+matches `b` under the interpreter alone. Where the JIT runs (`pcre.jit=1`,
+and no `(*NO_JIT)` that opens the pattern), the interpreter is asked for that
+reading too, and neither string is given. A lookbehind it cannot be asked as
+the JIT reads it, as one that ends in an atomic group or a lookahead, leaves
+its pattern with no string.
 
 The longest sample drawn holds 1,048,576 bytes, whatever the unit the
 pattern counts in, so `$minLength` is 1,048,576 at most; `$maxLength` may be

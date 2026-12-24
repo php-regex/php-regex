@@ -115,10 +115,8 @@ CHANGELOG
    refuses: the JIT, which crashes PHP on some subjects, is never given a
    drawn one. The README lists where `preg_match()`, which runs the JIT by
    default, answers otherwise: a long sample that exhausts the stack of the
-   JIT, a lookbehind of several lengths that ends in a possessive repeat, an
-   atomic group or `\R` from PCRE2 10.43, and a recursion that may match
-   nothing, for which the call given no `$matches` returns `false` from
-   PCRE2 10.44.
+   JIT, and a recursion that may match nothing, for which the call given no
+   `$matches` returns `false` from PCRE2 10.44.
  * A length is an integer up to the longest sample: a most past 1,048,576 is
    that bound, whatever the number, and a fewest past it is refused before
    the pattern is read. A sample of a length is drawn in time that follows
@@ -267,6 +265,13 @@ CHANGELOG
    for the pattern as the JIT reads it. A string the JIT may answer
    otherwise, where a `(*MARK:NAME)` sets the name or under `A`, is passed
    over, and the message says how many were where none is left.
+ * The same holds for a lookbehind of several lengths, which PCRE2 takes from
+   10.43: the JIT matches one as if the subject ended where it stands.
+   `/(?<=\R)\n/` had the near miss `"\r\n"` and `/(?<=a{1,2}+)a/` the near miss
+   `aa`, which the JIT matches, and `/(?<!b?+)b/` had the sample `b`, which it
+   refuses. No string the two answer otherwise is given where the JIT runs. A
+   seed gives these patterns other strings than it did, and none to a pattern
+   that has no other; every other pattern keeps its own.
  * A condition that counts its group from where it stands, `(?(-1)...)` or
    `(?(+1)...)`, is drawn as PCRE2 reads it: the branch without the group
    was always taken, and `/^(a)(?(-1)b|c)$/` had no sample. It gives `ab`.

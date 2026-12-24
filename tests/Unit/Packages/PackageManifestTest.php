@@ -181,7 +181,7 @@ final class PackageManifestTest extends TestCase
             'Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Engine\LibraryPcre', 'Parser\Cache\StaticCaches', 'Parser\Hir\ClassSetProvider',
             'Parser\Hir\AssertionHir', 'Parser\Hir\AssertionKind', 'Parser\Hir\CharSet', 'Parser\Hir\ClassHir', 'Parser\Hir\ConditionalHir',
             'Parser\Hir\Hir', 'Parser\Hir\HirTranslator', 'Parser\NodeWalker', 'Parser\Syntax\VersionCondition',
-            'Parser\TraversalAction',
+            'Parser\TraversalAction', 'Parser\Engine\IniFlag', 'Parser\Syntax\StartOptions', 'Parser\Analysis\GroupIndex', 'Parser\Analysis\LookbehindLength',
         ],
         // A kill string escapes the delimiters the mutant is written in.
         'Infection' => ['Parser\Syntax\Delimiters'],

@@ -363,12 +363,15 @@ Known limits
   the engine giving up on both draws.
 - A sample is one PCRE2's interpreter matches, and a near miss one it refuses. The JIT, which `preg_match()` runs by
   default (`pcre.jit=1`), is never given a drawn subject, since it [crashes PHP on some of
-  them](https://php-regex.com/concepts/pcre/#a-known-jit-crash). It is known to answer otherwise in two cases. A long
-  sample of a group that is repeated exhausts its stack: `generate('/^(a|b)+$/', 8000, 8000)` gives a sample for which
-  `preg_match()` returns `false`, with "JIT stack limit exhausted". And from PCRE2 10.43, where a lookbehind takes
-  several lengths, the JIT does not hold a possessive repeat, an atomic group or `\R` at the end of one as the
-  interpreter does: `"\r\n"` is the sample of `/^\r(?<!\R)\n$/`, which the JIT refuses, and `a!` is a near miss of
-  `/^.(?<=.{1,2}+).?$/s`, which the JIT matches. The cases of `TestCaseGenerator` hold the same two.
+  them](https://php-regex.com/concepts/pcre/#a-known-jit-crash). A long sample of a group that is repeated exhausts its
+  stack: `generate('/^(a|b)+$/', 8000, 8000)` gives a sample for which `preg_match()` returns `false`, with "JIT stack
+  limit exhausted".
+- From PCRE2 10.43, where a lookbehind takes several lengths, the JIT matches one as if the subject ended where it
+  stands, and the interpreter reads on: `aa` is matched by `/(?<=a{1,2}+)a/` under the JIT alone, and `b` by
+  `/(?<!b?+)b/` under the interpreter alone. Where the JIT runs (`pcre.jit=1`, and no `(*NO_JIT)` that opens the
+  pattern), a string the two answer otherwise is neither a sample, a near miss nor a case of `TestCaseGenerator`. A
+  lookbehind the interpreter cannot be asked as the JIT reads it, as one that ends in an atomic group or a lookahead,
+  leaves its pattern with none, and the message says how many strings were passed over.
 - The JIT passes over a `(*SKIP:NAME)` whose mark was not met, where the interpreter starts the attempt again without
   it and fails if the pattern is anchored; and under the `A` modifier it goes on from where a skip moves the search,
   where the interpreter tries the first start alone. The interpreter is asked for both readings: `ac`, which

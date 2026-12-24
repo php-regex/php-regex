@@ -13,17 +13,25 @@ declare(strict_types=1);
 
 namespace PHPRegex\Generator;
 
+use PHPRegex\Parser\Engine\IniFlag;
+use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
+use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
  * A pattern written so that PCRE2's interpreter, which alone is given a
- * drawn string, reads its skips as the JIT does. The two differ twice.
+ * drawn string, reads it as the JIT does. The two differ at the end of a
+ * lookbehind of several lengths, which LookbehindsUnderTheJit writes, and
+ * at a skip, twice.
  *
  * A "(*SKIP:NAME)" backtracked onto where a "(*MARK:NAME)" was met moves
  * the search to that mark in both. Where none was, the JIT passes over it,
@@ -39,7 +47,7 @@ use PHPRegex\Parser\RegexParser;
  *
  * @internal
  */
-final class SkipsUnderTheJit
+final class PatternUnderTheJit
 {
     /**
      * What a skip the JIT passes over is written as: nothing, and in a call
@@ -48,9 +56,12 @@ final class SkipsUnderTheJit
     private const PASSED_OVER = '(?(R)(*PRUNE))';
 
     /**
-     * @param string|null $pattern    the pattern as the JIT reads its skips, or, where it is not exact, one that
-     *                                matches every string the JIT matches; null where neither can be written
-     * @param bool        $exact      whether it matches those strings alone: no skip of it may move the search
+     * @param string|null $pattern    the pattern as the JIT reads it, or, where it is not exact, one that matches
+     *                                every string the JIT matches; null where neither can be written
+     * @param string|null $unskipped  the pattern with its skips as they are: a match of it at the first start alone met
+     *                                none, and is the match of the JIT too; null where it runs no skip, or where the
+     *                                JIT may still read it otherwise
+     * @param bool        $exact      whether the pattern matches those strings alone: no skip of it may move the search
      * @param bool        $everyStart whether it is searched at every start, where the "A" modifier ties the pattern
      *                                to the first
      * @param string|null $unmoved    where it is searched at every start, a pattern that matches where the first one
@@ -59,18 +70,21 @@ final class SkipsUnderTheJit
      */
     private function __construct(
         public readonly ?string $pattern,
+        public readonly ?string $unskipped = null,
         public readonly bool $exact = false,
         public readonly bool $everyStart = false,
         public readonly ?string $unmoved = null,
     ) {}
 
     /**
-     * What the JIT makes of the skips of the pattern; null where it runs
-     * none the interpreter reads otherwise.
+     * What the JIT makes of the pattern; null where the interpreter makes
+     * the same.
      */
     public static function of(string $regex, RegexParser $parser): ?self
     {
-        if (!str_contains($regex, '(*SKIP')) {
+        $skips = str_contains($regex, '(*SKIP');
+        $lookbehinds = 1 === LibraryPcre::match('/\(\?<[=!*]|\(\*[a-z]/', $regex) && PcreTarget::runtime()->supports(PcreFeature::VariableLengthLookbehind);
+        if (!$skips && !$lookbehinds) {
             return null;
         }
 
@@ -80,6 +94,34 @@ final class SkipsUnderTheJit
             return new self(null);
         }
 
+        $read = $regex;
+        if ($lookbehinds && self::runsTheJit($tree)) {
+            $read = LookbehindsUnderTheJit::written($regex, $tree);
+            if (null === $read) {
+                return new self(null);
+            }
+            if ($skips && $read !== $regex) {
+                $tree = $parser->parse($read);
+            }
+        }
+
+        return ($skips ? self::ofSkips($read, $tree) : null) ?? ($read === $regex ? null : new self($read, null, true));
+    }
+
+    /**
+     * Whether preg_match() runs the JIT, which a pattern may turn off.
+     */
+    private static function runsTheJit(RegexNode $tree): bool
+    {
+        return IniFlag::isOn((string) \ini_get('pcre.jit')) && !\in_array('NO_JIT', StartOptions::items((string) $tree->source), true);
+    }
+
+    /**
+     * What the JIT makes of the skips of the pattern; null where it runs
+     * none the interpreter reads otherwise.
+     */
+    private static function ofSkips(string $regex, RegexNode $tree): ?self
+    {
         $verbs = [];
         $marks = [];
         // "(?(R)" asks for a group of that name where there is one.
@@ -101,7 +143,7 @@ final class SkipsUnderTheJit
             return null;
         }
         if ($groupNamedR) {
-            return new self(null);
+            return new self(null, $regex);
         }
 
         // A skip that moves the search ends the attempt: passed over, it
@@ -124,12 +166,12 @@ final class SkipsUnderTheJit
 
         $written = ClassesOfTheTarget::spliced($regex, $tree, $texts);
         if (null === $written || !$moves || !$anchored) {
-            return new self($written, null !== $written && !$moves);
+            return new self($written, $regex, null !== $written && !$moves);
         }
 
         [$body, $modifiers] = self::cut($written);
 
-        return new self($body.str_replace('A', '', $modifiers), false, true, self::withAnEmptyBranch(ClassesOfTheTarget::spliced($regex, $tree, $ended)));
+        return new self($body.str_replace('A', '', $modifiers), $regex, false, true, self::withAnEmptyBranch(ClassesOfTheTarget::spliced($regex, $tree, $ended)));
     }
 
     /**

@@ -344,13 +344,13 @@ final class SampleCheck
      * Whether a text drawn for a sample, which the pattern checked matches,
      * is matched by what else reads it: by the pattern as written, where a
      * class of it was written as the target reads it, as a sample holds
-     * characters both read alike; and by the JIT, where it reads a skip of
-     * the pattern otherwise.
+     * characters both read alike; and by the JIT, where it reads a skip or
+     * a lookbehind of the pattern otherwise.
      *
-     * The JIT is not given the text. Where the interpreter matches it at
-     * its first start alone, the attempt came back to no skip, and the JIT
-     * makes the same. Otherwise the pattern is asked as the JIT reads its
-     * skips, where none of them may move the search.
+     * The JIT is not given the text: the interpreter is asked for the
+     * pattern as the JIT reads it. A match at the first start alone came
+     * back to no skip, and the JIT makes the same. Otherwise no skip may
+     * move the search.
      */
     private function readAlike(string $text, int $start, ?int $steps, int $drawnAt): bool
     {
@@ -359,11 +359,11 @@ final class SampleCheck
             return false;
         }
 
-        foreach ($this->pattern->skips ?? [] as $read => $skips) {
-            if (true === $this->atItsStart($read, $text, 0, null !== $steps)->matched) {
+        foreach ($this->pattern->underTheJit ?? [] as $read) {
+            if (null !== $read->unskipped && true === $this->atItsStart($read->unskipped, $text, 0, null !== $steps)->matched) {
                 continue;
             }
-            if (!$skips->exact || null === $skips->pattern || !$this->matchedToo($skips->pattern, $text, $start, $steps, $drawnAt)) {
+            if (!$read->exact || null === $read->pattern || !$this->matchedToo($read->pattern, $text, $start, $steps, $drawnAt)) {
                 $this->refusedByTheJit++;
 
                 return false;
