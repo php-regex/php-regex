@@ -216,7 +216,9 @@ final class RulePagesTest extends TestCase
 
     /**
      * The pattern a page asks to write is one its rule accepts, and no rule
-     * on the branches of an alternation asks to change it again.
+     * on the branches of an alternation asks to change it again. It is
+     * judged for PCRE2 10.49: some pages write what older releases cannot
+     * read, and 10.49 is the last one the JIT crashes on.
      */
     #[Test]
     #[DataProvider('provideRulePages')]
@@ -227,7 +229,7 @@ final class RulePagesTest extends TestCase
 
         foreach ($examples[1] as $pattern) {
             $pattern = str_replace(['\\\\', "\\'"], ['\\', "'"], $pattern);
-            $spoken = array_map(static fn (RuleViolation $violation): string => $violation->id, Regex::create()->lint($pattern));
+            $spoken = array_map(static fn (RuleViolation $violation): string => $violation->id, Regex::create(['pcre_version' => '10.49'])->lint($pattern));
             $this->assertSame([], array_filter($spoken, static fn (string $id): bool => \in_array($id, $page['ids'], true) || str_starts_with($id, 'regex.lint.alternation.') || str_starts_with($id, 'regex.lint.overlap.')), $pattern);
         }
     }

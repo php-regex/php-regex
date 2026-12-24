@@ -164,7 +164,7 @@ final class RegexPatternRuleTest extends RuleTestCase
                 "At offset 4 of the pattern.\nRemove the {1} quantifier; it does not change the match.\nRead more: https://php-regex.com/reference/rules/useless-quantifier/",
             ],
             [
-                'Alternation branch "(a)*" is never taken: "(a)*" before it matches all it matches.',
+                'Alternation branch "(a)*" is never taken: "(a)*" before it always matches first.',
                 21,
                 "At offset 8 of the pattern.\nRemove it.\nRead more: https://php-regex.com/reference/rules/unreachable-alternation-branch/",
             ],
