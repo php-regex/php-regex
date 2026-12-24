@@ -1,6 +1,6 @@
 ---
 description: "Without a comma between its counts, {1-3} is no quantifier: PCRE reads the braces as text, so \\d{1-3} never matches 12. What the rule reads, and the fix."
-head_title: "Braces a PHP regex reads as text, not a quantifier"
+head_title: "Braces a PHP regex reads as text, as \\d{1-3}"
 parent: /reference/rules/
 rule_category: "Quantifiers"
 rule_order: 13
