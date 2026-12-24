@@ -20,6 +20,9 @@ use PHPRegex\Linter\Extraction\ReplacementFact;
 use PHPRegex\Linter\LintIssue;
 use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Benchmark\Support\PeakMemory;
+use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -30,6 +33,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class CallAnalyzerTest extends TestCase
 {
+    use PcreGates;
+
     /**
      * @return iterable<string, array{delimiter: string, named: string, written: string}>
      */
@@ -62,12 +67,63 @@ final class CallAnalyzerTest extends TestCase
     #[Test]
     public function test_a_replacement_is_judged_with_the_patterns_it_may_go_with(): void
     {
-        $this->assertSame('[]', preg_replace('/(a)/', '[$2]', 'a'));
+        $this->assertSame('[]', self::replaced('/(a)/', '[$2]', 'a'));
 
-        $this->assertCount(1, $this->issuesOf(new ReplacementFact(['/(a)/', '/b/'], '$2')));
-        $this->assertSame([], $this->issuesOf(new ReplacementFact(['/(a)/', '/(b)(c)/'], '$2')));
+        $this->assertCount(1, $this->issuesOf(new ReplacementFact([[['/(a)/', '/b/'], ['$2']]])));
+        $this->assertSame([], $this->issuesOf(new ReplacementFact([[['/(a)/', '/(b)(c)/'], ['$2']]])));
         // A pattern the engine refuses may have any group.
-        $this->assertSame([], $this->issuesOf(new ReplacementFact(['/(a)/', '/(b/'], '$2')));
+        $this->assertSame([], $this->issuesOf(new ReplacementFact([[['/(a)/', '/(b/'], ['$2']]])));
+    }
+
+    /**
+     * Each pair of the call is judged on its own, and a mistake two texts
+     * make in the same words is told once.
+     */
+    #[Test]
+    public function test_each_text_is_judged_with_its_own_patterns(): void
+    {
+        $issues = $this->issuesOf(new ReplacementFact([[['/(a)/'], ['$1', '$2', '[$2]']], [['/(b)(c)/'], ['$2', '$3']]]));
+
+        $this->assertSame([
+            'Replacement reference $2 names group 2, but /(a)/ has 1 capturing group: preg_replace() substitutes an empty string.',
+            'Replacement reference $3 names group 3, but /(b)(c)/ has 2 capturing groups: preg_replace() substitutes an empty string.',
+        ], array_map(static fn (LintIssue $issue): string => $issue->message, $issues));
+    }
+
+    /**
+     * A table of 1,100 patterns and their replacements, read in a loop:
+     * which goes with which is not told apart, and each pattern is read
+     * once all the same.
+     */
+    #[Test]
+    public function test_a_table_read_in_a_loop_reads_each_pattern_once(): void
+    {
+        $this->requiresPhp('8.2', 'The peak memory of a table', 'has no memory_reset_peak_usage()');
+
+        $patterns = [];
+        $texts = [];
+        for ($i = 0; $i < 1100; $i++) {
+            $patterns[] = '/(a'.$i.')(b+)x'.$i.'y/';
+            $texts[] = '$1-$2-'.$i.' $'.(3 + $i % 90);
+        }
+
+        PeakMemory::reset();
+        $before = memory_get_peak_usage();
+        $issues = CpuClock::timed(fn (): array => $this->issuesOf(new ReplacementFact([[$patterns, $texts]])), $seconds);
+        $grown = memory_get_peak_usage() - $before;
+
+        $this->assertCount(90, $issues);
+        $this->assertStringContainsString('$3 names group 3, but /(a0)(b+)x0y/ has 2 capturing groups', $issues[0]->message);
+        $this->assertLessThan(32 * 1024 * 1024, $grown, 'The analysis grew the memory by '.$grown.' bytes.');
+        $this->assertLessThan(5.0, $seconds);
+    }
+
+    /**
+     * What PHP makes of a replacement; the mistake is meant.
+     */
+    private static function replaced(string $pattern, string $replacement, string $subject): ?string
+    {
+        return preg_replace($pattern, $replacement, $subject);
     }
 
     /**

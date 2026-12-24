@@ -266,7 +266,10 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
                 if ($arguments && null !== $collector) {
                     $place = $item->replacement;
                     $offset = $place->getStartFilePos();
-                    array_push($occurrences, ...$item->occurrences($collector->values(), $collector->expression($item->pattern), $collector->expression($place), $file, $content, $place->getStartLine(), $offset, $place->getEndFilePos() + 1 - $offset));
+                    $occurrence = $item->occurrence($collector->values(), $collector->expression($item->pattern), $collector->expression($place), $file, $content, $place->getStartLine(), $offset, $place->getEndFilePos() + 1 - $offset);
+                    if (null !== $occurrence) {
+                        $occurrences[] = $occurrence;
+                    }
                 }
 
                 continue;

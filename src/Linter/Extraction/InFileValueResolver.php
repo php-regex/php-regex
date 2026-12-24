@@ -1205,53 +1205,16 @@ final class InFileValueResolver
     }
 
     /**
-     * What a call replaces the matches with, each text with the patterns
-     * it goes with, when the file proves them all where the call reads
-     * them, and the text may refer to a group. PHP gives the pattern at a
-     * rank of an array the replacement at the same rank, whatever their
-     * keys, and one string to every pattern; past the end of the
-     * replacements it is the empty string, which refers to nothing.
+     * The values the expression may take, read from the call.
      *
-     * @return list<ReplacementFact>
+     * @return list<ValueExpr>
      */
-    public function replacements(ValueExpr $pattern, ValueExpr $replacement, PatternFunction $function): array
+    public function values(ValueExpr $expr): array
     {
         $this->settleCalls();
-        if ($this->readsADefault($pattern) || $this->readsADefault($replacement)) {
-            return [];
-        }
+        $height = 0;
 
-        $patterns = $this->values($pattern);
-        $texts = $this->values($replacement);
-        $pairs = [[$patterns, $texts]];
-        if (1 === \count($patterns) && ValueExpr::ARRAY === $patterns[0]->kind) {
-            $ranks = 1 === \count($texts) && ValueExpr::ARRAY === $texts[0]->kind ? $texts[0]->items : null;
-            $pairs = [];
-            // An array whose keys are the patterns holds the replacements.
-            foreach ($function->keysArePatterns ? [] : $patterns[0]->items as $rank => [, $item]) {
-                $pairs[] = [self::alternativesOf($item), null === $ranks ? $texts : (isset($ranks[$rank]) ? self::alternativesOf($ranks[$rank][1]) : [])];
-            }
-        }
-
-        $facts = [];
-        foreach ($pairs as [$patterns, $texts]) {
-            $known = [];
-            foreach ($patterns as $value) {
-                if (ValueExpr::LITERAL !== $value->kind) {
-                    continue 2;
-                }
-
-                $known[] = $value->value.$function->patternSuffix;
-            }
-
-            foreach ($texts as $text) {
-                if ([] !== $known && ValueExpr::LITERAL === $text->kind && false !== strpbrk($text->value, '$\\')) {
-                    $facts[] = new ReplacementFact($known, $text->value);
-                }
-            }
-        }
-
-        return $facts;
+        return $this->resolve($expr, 0, $height);
     }
 
     /**
@@ -1259,8 +1222,9 @@ final class InFileValueResolver
      * constant the file asks defined() for: what it gives is then a
      * default, and the project may have given it another value.
      */
-    private function readsADefault(ValueExpr $value): bool
+    public function readsADefault(ValueExpr $value): bool
     {
+        $this->settleCalls();
         $defaults = array_intersect_key($this->askedDefined, $this->constants);
         $seen = [];
         $pending = [] === $defaults ? [] : [$value];
@@ -1329,14 +1293,6 @@ final class InFileValueResolver
         }
 
         return $within;
-    }
-
-    /**
-     * @return list<ValueExpr>
-     */
-    private static function alternativesOf(ValueExpr $value): array
-    {
-        return ValueExpr::SET === $value->kind ? $value->alternatives : [$value];
     }
 
     /**
@@ -1885,13 +1841,13 @@ final class InFileValueResolver
 
             if (ValueExpr::ARRAY === $value->kind && null !== $via) {
                 foreach ($this->arrayPatterns($value, $function) as $item) {
-                    $arguments[] = array_map(static fn (ValueExpr $alternative): array => [$alternative, $via], ValueExpr::SET === $item->kind ? $item->alternatives : [$item]);
+                    $arguments[] = array_map(static fn (ValueExpr $alternative): array => [$alternative, $via], $item->choices());
                 }
 
                 continue;
             }
 
-            foreach (ValueExpr::SET === $value->kind ? $value->alternatives : [$value] as $alternative) {
+            foreach ($value->choices() as $alternative) {
                 if (ValueExpr::NON_STRING === $alternative->kind) {
                     $scalars[] = [$alternative, $via];
                 } else {
@@ -2062,18 +2018,6 @@ final class InFileValueResolver
         }
 
         return $value;
-    }
-
-    /**
-     * The values the expression may take, read from the call.
-     *
-     * @return list<ValueExpr>
-     */
-    private function values(ValueExpr $expr): array
-    {
-        $height = 0;
-
-        return $this->resolve($expr, 0, $height);
     }
 
     /**
@@ -3911,7 +3855,7 @@ final class InFileValueResolver
         // not prove leaves nothing of the call, whatever the others give.
         $items = [];
         foreach ($arrays[0]->items as [, $item]) {
-            $values = ValueExpr::SET === $item->kind ? $item->alternatives : [$item];
+            $values = $item->choices();
             foreach ($values as $value) {
                 if (ValueExpr::LITERAL !== $value->kind && null === $value->integer) {
                     return [self::rawHole()];

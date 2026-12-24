@@ -16,8 +16,9 @@ namespace PHPRegex\Linter\Extraction;
 use PHPRegex\Linter\Parallel\PropertySerialization;
 
 /**
- * The text a call replaces the matches of one of $patterns with, which one
- * the run alone says.
+ * The texts a call replaces the matches of its patterns with: in each pair,
+ * the patterns, then the texts, one of each going together, which ones the
+ * run alone says.
  *
  * @internal
  */
@@ -26,7 +27,7 @@ final class ReplacementFact
     use PropertySerialization;
 
     /**
-     * @param non-empty-list<string> $patterns
+     * @param non-empty-list<array{non-empty-list<string>, non-empty-list<string>}> $pairs
      */
-    public function __construct(public readonly array $patterns, public readonly string $replacement) {}
+    public function __construct(public readonly array $pairs) {}
 }

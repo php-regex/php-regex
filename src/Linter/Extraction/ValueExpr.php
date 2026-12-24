@@ -407,6 +407,16 @@ final class ValueExpr
     }
 
     /**
+     * The values a set may take, or the expression itself.
+     *
+     * @return list<self>
+     */
+    public function choices(): array
+    {
+        return self::SET === $this->kind ? $this->alternatives : [$this];
+    }
+
+    /**
      * Whether the call reads the pattern through a name: the pattern is
      * then reported where the name's value is written.
      */

@@ -17,6 +17,7 @@ use PHPRegex\Linter\Advice\ReplacementReferences;
 use PHPRegex\Linter\Extraction\QuotedTextFact;
 use PHPRegex\Linter\Extraction\ReplacementFact;
 use PHPRegex\Linter\Rule\RuleCatalog;
+use PHPRegex\Parser\Analysis\GroupNumbering;
 use PHPRegex\Parser\Analysis\GroupNumberingCollector;
 use PHPRegex\Parser\RegexParser;
 
@@ -85,18 +86,38 @@ final class CallAnalyzer
      */
     private function undefinedGroups(PatternOccurrence $call, ReplacementFact $fact): array
     {
-        $patterns = [];
-        foreach ($fact->patterns as $pattern) {
-            $patterns[] = [$pattern, $this->regex->validate($pattern)->isValid ? (new GroupNumberingCollector())->collect($this->regex->parse($pattern)) : null];
-        }
-
-        usort($patterns, static fn (array $one, array $other): int => ($other[1]?->maxGroupNumber ?? 0) <=> ($one[1]?->maxGroupNumber ?? 0));
-
         $issues = [];
-        foreach (ReplacementReferences::mistakes($fact->replacement, $patterns, true, $call->source) as [[$message, $hint]]) {
-            $issues[] = LintIssue::at($call, LintSeverity::Warning, $message, RuleCatalog::REPLACEMENT_UNDEFINED_GROUP, hint: $hint);
+        foreach ($fact->pairs as [$patterns, $texts]) {
+            $read = $this->byTheirGroups($patterns);
+            foreach ($texts as $text) {
+                foreach (ReplacementReferences::mistakes($text, $read, true, $call->source) as [[$message, $hint]]) {
+                    $issues[$message] ??= LintIssue::at($call, LintSeverity::Warning, $message, RuleCatalog::REPLACEMENT_UNDEFINED_GROUP, hint: $hint);
+                }
+            }
         }
 
-        return $issues;
+        return array_values($issues);
+    }
+
+    /**
+     * One pattern for each set of groups the patterns have, the one with
+     * the most groups first: those that have the same take the same
+     * references.
+     *
+     * @param list<string> $patterns
+     *
+     * @return list<array{string, GroupNumbering|null}>
+     */
+    private function byTheirGroups(array $patterns): array
+    {
+        $read = [];
+        foreach ($patterns as $pattern) {
+            $numbering = $this->regex->validate($pattern)->isValid ? (new GroupNumberingCollector())->collect($this->regex->parse($pattern)) : null;
+            $read[null === $numbering ? '' : serialize([$numbering->maxGroupNumber, $numbering->namedGroups])] ??= [$pattern, $numbering];
+        }
+
+        usort($read, static fn (array $one, array $other): int => ($other[1]->maxGroupNumber ?? 0) <=> ($one[1]->maxGroupNumber ?? 0));
+
+        return $read;
     }
 }

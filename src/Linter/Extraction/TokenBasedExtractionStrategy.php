@@ -380,8 +380,11 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
                 $pattern = $values[$item->pattern[0].':'.$item->pattern[1]] ?? null;
                 $replacement = $values[$start.':'.$end] ?? null;
                 $place = self::argumentPlace($tokens, $tokenOffsets, $closers, $start, $end);
-                if ($arguments && null !== $resolver && null !== $pattern && null !== $replacement && null !== $place) {
-                    array_push($occurrences, ...$item->occurrences($resolver, $pattern, $replacement, $file, $content, ...$place));
+                $occurrence = $arguments && null !== $resolver && null !== $pattern && null !== $replacement && null !== $place
+                    ? $item->occurrence($resolver, $pattern, $replacement, $file, $content, ...$place)
+                    : null;
+                if (null !== $occurrence) {
+                    $occurrences[] = $occurrence;
                 }
 
                 continue;

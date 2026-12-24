@@ -48,22 +48,67 @@ final class PendingReplacement
     }
 
     /**
-     * What the call replaces the matches with, one occurrence for each text
-     * the code gives and the patterns it goes with.
+     * What the call replaces the matches with, null when the file does not
+     * prove it, or when it refers to no group.
      *
      * @param int $line   the line the replacement starts on
      * @param int $offset where it starts in $content, the parentheses around the whole of it left out
      * @param int $length its length
-     *
-     * @return list<PatternOccurrence>
      */
-    public function occurrences(InFileValueResolver $values, ValueExpr $pattern, ValueExpr $replacement, string $file, string $content, int $line, int $offset, int $length): array
+    public function occurrence(InFileValueResolver $values, ValueExpr $pattern, ValueExpr $replacement, string $file, string $content, int $line, int $offset, int $length): ?PatternOccurrence
     {
-        $occurrences = [];
-        foreach ($values->replacements($pattern, $replacement, $this->function) as $fact) {
-            $occurrences[] = PatternOccurrence::aroundPattern($fact, $file, $line, PendingPattern::column($content, $offset), $offset, $this->function->source(), substr($content, $offset, $length));
+        $pairs = $values->readsADefault($pattern) || $values->readsADefault($replacement) ? [] : $this->pairs($values->values($pattern), $values->values($replacement));
+
+        return [] === $pairs ? null : PatternOccurrence::aroundPattern(new ReplacementFact($pairs), $file, $line, PendingPattern::column($content, $offset), $offset, $this->function->source(), substr($content, $offset, $length));
+    }
+
+    /**
+     * The patterns and the texts that may refer to a group, those that go
+     * together, where the patterns are all known. PHP gives the pattern at
+     * a rank of an array the replacement at the same rank, whatever their
+     * keys, and one string to every pattern; past the end of the
+     * replacements it is the empty string, which refers to nothing.
+     *
+     * @param list<ValueExpr> $patterns
+     * @param list<ValueExpr> $texts
+     *
+     * @return list<array{non-empty-list<string>, non-empty-list<string>}>
+     */
+    private function pairs(array $patterns, array $texts): array
+    {
+        $values = [[$patterns, $texts]];
+        if (1 === \count($patterns) && ValueExpr::ARRAY === $patterns[0]->kind) {
+            $ranks = 1 === \count($texts) && ValueExpr::ARRAY === $texts[0]->kind ? $texts[0]->items : null;
+            $values = [];
+            // An array whose keys are the patterns holds the replacements.
+            foreach ($this->function->keysArePatterns ? [] : $patterns[0]->items as $rank => [, $item]) {
+                $values[] = [$item->choices(), null === $ranks ? $texts : (isset($ranks[$rank]) ? $ranks[$rank][1]->choices() : [])];
+            }
         }
 
-        return $occurrences;
+        $pairs = [];
+        foreach ($values as [$patterns, $texts]) {
+            $known = [];
+            foreach ($patterns as $pattern) {
+                if (ValueExpr::LITERAL !== $pattern->kind) {
+                    continue 2;
+                }
+
+                $known[] = $pattern->value.$this->function->patternSuffix;
+            }
+
+            $references = [];
+            foreach ($texts as $text) {
+                if (ValueExpr::LITERAL === $text->kind && false !== strpbrk($text->value, '$\\')) {
+                    $references[] = $text->value;
+                }
+            }
+
+            if ([] !== $known && [] !== $references) {
+                $pairs[] = [$known, $references];
+            }
+        }
+
+        return $pairs;
     }
 }

@@ -18,6 +18,7 @@ use PHPRegex\Linter\Extraction\ArgumentAwareInterface;
 use PHPRegex\Linter\Extraction\ExtractorInterface;
 use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\PhpParserExtractionStrategy;
+use PHPRegex\Linter\Extraction\ReplacementFact;
 use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Tests\Benchmark\Support\PeakMemory;
@@ -61,6 +62,51 @@ final class ResolutionLimitsTest extends TestCase
 
             $this->assertSame([], $patterns, $name);
             $this->assertLessThan(32 * 1024 * 1024, $grown, $name.' grew the memory by '.$grown.' bytes.');
+        }
+    }
+
+    /**
+     * The replacements of a table are one fact of the call that reads
+     * them, held once whatever the number of its rows.
+     */
+    #[Test]
+    public function test_a_table_of_replacements_is_held_once(): void
+    {
+        $this->requiresPhp('8.2', 'The peak memory of a resolution', 'has no memory_reset_peak_usage()');
+
+        $rows = $patterns = $texts = '';
+        for ($i = 0; $i < 1100; $i++) {
+            $patterns .= \sprintf("    '/(a%1\$d)(b+)x%1\$dy/',\n", $i);
+            $texts .= \sprintf("    '\$1-\$2-%d',\n", $i);
+            $rows .= \sprintf("    '/(a%1\$d)(b+)x%1\$dy/' => '\$1-\$2-%1\$d',\n", $i);
+        }
+
+        $tables = [
+            'read in a loop' => ["<?php\nfunction f(\$s) {\n  foreach ([\n".$rows."  ] as \$re => \$to) {\n    \$s = preg_replace(\$re, \$to, \$s);\n  }\n  return \$s;\n}\n", 1],
+            'given whole' => ["<?php\nfunction f(\$s) {\n  return preg_replace([\n".$patterns.'], ['.$texts."], \$s);\n}\n", 1100],
+        ];
+        foreach ($tables as $table => [$code, $pairs]) {
+            $file = $this->makeProject(['table.php' => $code]).'/table.php';
+            foreach ($this->strategies() as $name => $strategy) {
+                $this->assertInstanceOf(ArgumentAwareInterface::class, $strategy, $name);
+
+                PeakMemory::reset();
+                $before = memory_get_peak_usage();
+                $read = $strategy->extractWithArguments([$file]);
+                $grown = memory_get_peak_usage() - $before;
+
+                $facts = [];
+                foreach ($read as $occurrence) {
+                    if ($occurrence->call instanceof ReplacementFact) {
+                        $facts[] = $occurrence->call;
+                    }
+                }
+
+                $this->assertCount(1, $facts, $name.', '.$table);
+                $this->assertCount($pairs, $facts[0]->pairs, $name.', '.$table);
+                $this->assertLessThan(32 * 1024 * 1024, $grown, $name.', '.$table.', grew the memory by '.$grown.' bytes.');
+                $this->assertLessThan(3 * \strlen($code), \strlen(serialize($facts)), 'What a worker sends back holds the table once.');
+            }
         }
     }
 

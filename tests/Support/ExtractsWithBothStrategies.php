@@ -205,7 +205,8 @@ trait ExtractsWithBothStrategies
     /**
      * What both strategies read of the calls around their patterns, in the
      * order of their positions, each where its expression starts in the
-     * code.
+     * code, a replacement once for each text and the patterns it may go
+     * with.
      *
      * @return list<array{kind: string, expression: string, line: int, column: int|null, offset: int|null, source: string, delimiter: string, patterns: list<string>, replacement: string}>
      */
@@ -249,7 +250,7 @@ trait ExtractsWithBothStrategies
             $expression = (string) $occurrence->expression;
             $this->assertNotSame('', $expression);
             $this->assertSame($expression, substr($code, (int) $occurrence->fileOffset, \strlen($expression)));
-            $facts[] = [
+            $fact = [
                 'kind' => $call instanceof QuotedTextFact ? 'quoting' : 'replacement',
                 'expression' => $expression,
                 'line' => $occurrence->line,
@@ -257,9 +258,20 @@ trait ExtractsWithBothStrategies
                 'offset' => $occurrence->fileOffset,
                 'source' => $occurrence->source,
                 'delimiter' => $call instanceof QuotedTextFact ? $call->delimiter : '',
-                'patterns' => $call instanceof QuotedTextFact ? [] : $call->patterns,
-                'replacement' => $call instanceof QuotedTextFact ? '' : $call->replacement,
+                'patterns' => [],
+                'replacement' => '',
             ];
+            if ($call instanceof QuotedTextFact) {
+                $facts[] = $fact;
+
+                continue;
+            }
+
+            foreach ($call->pairs as [$patterns, $texts]) {
+                foreach ($texts as $text) {
+                    $facts[] = array_replace($fact, ['patterns' => $patterns, 'replacement' => $text]);
+                }
+            }
         }
 
         usort($facts, static fn (array $a, array $b): int => [$a['offset'], $a['kind'], $a['replacement'], $a['patterns']] <=> [$b['offset'], $b['kind'], $b['replacement'], $b['patterns']]);
