@@ -83,18 +83,20 @@ final class CpuClock
 
     /**
      * The least CPU time each piece of work takes over $runs rounds at
-     * least, for the reads a test compares by their times: within a round the pieces
-     * run in turn, and a first round is left out. A machine slower for a
-     * while, as it warms or as a shared runner serves others, then charges
-     * every piece alike, where timing the runs of one piece before those of
-     * the next charged the slow start to the first alone.
+     * least, for the reads a test compares by their times: within a round
+     * the pieces run in turn, and a first round is left out. A machine
+     * slower for a while, as it warms or as a shared runner serves others,
+     * then charges every piece alike, where timing the runs of one piece
+     * before those of the next charged the slow start to the first alone.
      *
-     * The rounds go on until they span $span seconds. Three rounds of a
-     * loop of a tenth of a millisecond last a few hundredths of a second: a
-     * runner that slows down in the middle of them shows its quick side to
-     * one piece and its slow side alone to the other, and a linear loop then
-     * took 7.7 times its twin of a quarter of its length, a quadratic one
-     * 7.3 times where it takes fifteen.
+     * The rounds go on until the readings span $span seconds. Three rounds
+     * of a loop of a tenth of a millisecond last a few hundredths of a
+     * second: a runner that slows down in the middle of them shows its quick
+     * side to one piece and its slow side alone to the other, and a linear
+     * loop then took 7.7 times its twin of a quarter of its length, a
+     * quadratic one 7.3 times where it takes fifteen. The collector is held
+     * over the rounds added, and not run before each reading: in the process
+     * of the whole suite it takes longer than the reading.
      *
      * @template K of array-key
      *
@@ -105,13 +107,36 @@ final class CpuClock
     public static function leastInTurn(array $works, int $runs = 3, float $span = 0.2): array
     {
         $least = [];
-        $end = hrtime(true) + (int) ($span * 1e9);
-        for ($round = 0; $round <= $runs || hrtime(true) < $end; $round++) {
+        $read = 0.0;
+        for ($round = 0; $round <= $runs; $round++) {
             foreach ($works as $key => $work) {
                 $seconds = self::time($work);
+                $read += $seconds;
                 if (0 < $round) {
                     $least[$key] = min($least[$key] ?? \INF, $seconds);
                 }
+            }
+        }
+
+        if ($read >= $span) {
+            return $least;
+        }
+
+        $collects = gc_enabled();
+        gc_disable();
+
+        try {
+            $end = hrtime(true) + (int) (($span - $read) * 1e9);
+            while (hrtime(true) < $end) {
+                foreach ($works as $key => $work) {
+                    $start = self::nanoseconds();
+                    $work();
+                    $least[$key] = min($least[$key] ?? \INF, (self::nanoseconds() - $start) / 1e9);
+                }
+            }
+        } finally {
+            if ($collects) {
+                gc_enable();
             }
         }
 
