@@ -28,6 +28,15 @@ use PHPUnit\Framework\TestCase;
 final class OptimizationChangesTest extends TestCase
 {
     /**
+     * Texts each pattern below finds something in, one of them at least,
+     * and texts it finds nothing in.
+     */
+    private const SUBJECTS = [
+        '', 'a', 'b', 'c', 'cc', '5', '42', '7x', '5-7', '5b', 'ax5', 'ac', 'abc', 'bcd', 'abd', 'abcd', 'xbc', 'xab', 'cd ab',
+        'aaaa', 'aaab', 'aaaaa', 'abbc', 'aabbcc', 'ababc', 'z', "a\nb", '(x) [12]: y', '()', '[7]: ', 'ABC',
+    ];
+
+    /**
      * @param array{possessive?: bool, factorize?: bool} $options
      * @param list<string>                               $changes
      */
@@ -35,6 +44,17 @@ final class OptimizationChangesTest extends TestCase
     #[DataProvider('provideRewrites')]
     public function test_each_kind_of_rewrite_is_named_once(string $pattern, array $options, string $optimized, array $changes): void
     {
+        $matched = 0;
+        foreach (self::SUBJECTS as $subject) {
+            $count = preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL);
+            $this->assertIsInt($count, preg_last_error_msg());
+            $this->assertSame($count, preg_match($optimized, $subject, $kept, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL), $optimized.' on '.json_encode($subject));
+            $this->assertSame($matches, $kept, $optimized.' on '.json_encode($subject));
+            $matched += $count;
+        }
+        $this->assertGreaterThan(0, $matched, 'No subject shows what the pattern finds.');
+        $this->assertLessThan(\count(self::SUBJECTS), $matched, 'No subject shows what the pattern leaves.');
+
         $result = Regex::create(['cache' => null])->optimize($pattern, OptimizerOptions::fromArray($options));
 
         $this->assertSame($optimized, $result->optimized);
