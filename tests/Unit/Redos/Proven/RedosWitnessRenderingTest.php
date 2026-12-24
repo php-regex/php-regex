@@ -110,7 +110,7 @@ final class RedosWitnessRenderingTest extends TestCase
      * Empty parts are left out of render(); toArray() keeps every part,
      * unquoted, and the call.
      *
-     * @param array{prefix: string, pump: string, suffix: string, call: string} $parts
+     * @param array{prefix: string, pump: string, suffix: string, call: string, min_repetitions: int} $parts
      */
     #[Test]
     #[DataProvider('provideCanonicalForms')]
@@ -121,7 +121,7 @@ final class RedosWitnessRenderingTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{RedosWitness, string, array{prefix: string, pump: string, suffix: string, call: string}}>
+     * @return iterable<string, array{RedosWitness, string, array{prefix: string, pump: string, suffix: string, call: string, min_repetitions: int}}>
      */
     public static function provideCanonicalForms(): iterable
     {
