@@ -61,6 +61,14 @@ final class MatchLoop
     public const STEP = 3;
 
     /**
+     * Whether a call started at a character may try what a later attempt
+     * of the call before it, there, does not: a call tied to its start goes
+     * on to none, and "\G" holds, or a leading ".*" starts inside a line,
+     * for the first attempt of a call alone.
+     */
+    private readonly bool $renews;
+
+    /**
      * @param array<int, list<int>> $graph     the reading items a run may go on to after each reading item
      * @param list<int>             $first     the items of the first call, in the order PCRE2 tries them
      * @param array<int, list<int>> $calls     those of a call started after a character of each class
@@ -84,7 +92,9 @@ final class MatchLoop
         private readonly bool $searches,
         private readonly ?array $steppable,
         private readonly bool $keeps,
-    ) {}
+    ) {
+        $this->renews = !$searches || $calls !== $later;
+    }
 
     /**
      * What the first call starts with: the kind of its attempt, its items,
@@ -118,9 +128,9 @@ final class MatchLoop
      * What the loop may start where a match that reads a character ends: a
      * call; and what comes after an empty match too, where "\K" may leave
      * the match empty. A loop with no retry then goes one byte on. PHP's own
-     * loop retries, which makes a difference only for a call tied to its
-     * start: the loop ends where that call fails, and goes one character on
-     * where the retry does.
+     * loop retries, and where the retry fails a new call starts one
+     * character on. That makes a difference only where the attempt a call
+     * goes on to there is another ($renews).
      *
      * @return non-empty-list<Start>
      */
@@ -129,7 +139,7 @@ final class MatchLoop
         $starts = [$this->after($class, self::CALL)];
         if ($this->keeps && !$this->retries()) {
             $starts[] = [self::STEP, [], []];
-        } elseif ($this->keeps && !$this->searches) {
+        } elseif ($this->keeps && $this->renews) {
             $starts[] = $this->after($class, self::RETRY);
         }
 

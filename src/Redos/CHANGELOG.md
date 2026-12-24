@@ -22,7 +22,10 @@ CHANGELOG
    call to its match. The loop of a lazy `Strings::matchAll()` is read for a
    pattern holding `\K` too: `/a\K(?:a+\d)?/` (2.5 ms on 4,000 `a`,
    `pcre.jit=0`), which was proven safe there without being read, is
-   reported once replayed.
+   reported once replayed. So is `/\Ga+(?:[ax](?:ax)+c)?|a\K/` through
+   `preg_match_all()` (24 ms on 4,000 bytes of `ax`, `pcre.jit=0`), proven
+   safe before: past the empty match `\K` leaves, a new call starts one
+   character on, where `\G` holds.
  * The characters two branches share are those the target's release reads:
    `/^(?:\w|\x{301})+$/u` is safe on PCRE2 10.42, where `\w` holds no mark,
    and `/^(?:\p{Lu}|(?-i:a))+$/iu` on 10.44, where `\p{Lu}` under `i` holds

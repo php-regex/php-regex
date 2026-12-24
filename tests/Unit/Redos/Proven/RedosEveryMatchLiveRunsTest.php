@@ -184,6 +184,10 @@ final class RedosEveryMatchLiveRunsTest extends TestCase
         // start would end the loop there, and the retry goes on.
         yield 'a match left empty, tied to where a call starts' => ['pattern' => '/\G[ab]\K(?:aaa|bbb|abab|baba|[ab]+c)?/', 'run' => 'aab', 'words' => 500, 'replays' => true];
         yield 'a match left empty, then a character no call matches' => ['pattern' => '/\Ga\K(?:b.*c)?/', 'run' => 'ab', 'words' => 500, 'replays' => true];
+        // Past the empty match "\K" leaves, PHP's retry fails and a new call starts one character on, where "\G" holds.
+        yield 'a match left empty, then a call "\G" ties to its start' => ['pattern' => '/\Ga+(?:[ax](?:ax)+c)?|a\K/', 'run' => 'ax', 'words' => 500, 'replays' => true];
+        yield 'the same, the empty match tried first' => ['pattern' => '/a\K|\G[ax].*(?:ax)+(?:[ax]c)?/', 'run' => 'abx', 'words' => 500, 'replays' => true];
+        yield 'the same, after a match of two characters' => ['pattern' => '/\Gx.*(?:ax)+(?:.a+c)?|ax?\K/', 'run' => 'abx', 'words' => 500, 'replays' => true];
         yield 'a lookbehind after a run' => ['pattern' => '/(?:\w*+)?c*+(?<!.b)/A', 'run' => 'cb', 'words' => 2000, 'replays' => false];
     }
 
