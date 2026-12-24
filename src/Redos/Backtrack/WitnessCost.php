@@ -117,6 +117,7 @@ final class WitnessCost
     /**
      * @param string $interpreted    the pattern as PHP runs it, in the interpreter
      * @param string $counted        the same, each read of a possessive repeat counted
+     * @param bool   $isTied         whether a search makes its one attempt at the offset it is given
      * @param string $prefix         the text: a prefix, a pump repeated, a suffix
      * @param bool   $withoutMatches whether preg_match() is called without $matches, and makes the
      *                               attempt again after an empty match, refusing one there
@@ -128,6 +129,7 @@ final class WitnessCost
         private readonly PcreEngine $engine,
         private readonly Budget $budget,
         private readonly string $locale,
+        private readonly bool $isTied,
         private readonly string $prefix = '',
         private readonly string $pump = '',
         private readonly string $suffix = '',
@@ -141,22 +143,29 @@ final class WitnessCost
 
     /**
      * Null where the engine cannot be asked: no delimiter is left for the
-     * verbs, ini_set() is disabled, or the machine cannot set the locale.
+     * verbs, ini_set() is disabled or refuses a limit, or the machine cannot
+     * set the locale.
      *
      * @param string $countable the pattern, each character a possessive repeat reads in a group of
      *                          its own
      * @param string $locale    the LC_CTYPE locale the pattern runs under
+     * @param bool   $isTied    whether a search makes its one attempt at the offset it is given: with
+     *                          "\G" or the A modifier
      */
-    public static function of(string $pattern, string $countable, PcreEngine $engine, Budget $budget, string $locale): ?self
+    public static function of(string $pattern, string $countable, PcreEngine $engine, Budget $budget, string $locale, bool $isTied = false): ?self
     {
         $prepared = [];
         foreach ([$pattern, $countable] as $asked) {
             $interpreted = $engine->prepare(WitnessCheck::withoutLimits($asked));
-            if (NoJit::VERB !== substr($interpreted, 1, \strlen(NoJit::VERB)) || !\function_exists('ini_set')) {
+            if (NoJit::VERB !== substr($interpreted, 1, \strlen(NoJit::VERB))) {
                 return null;
             }
 
             $prepared[] = $interpreted;
+        }
+
+        if (PcreEngine::limitsWereNotSet($engine->match('/^/', '', 0, 0, new PcreLimits(self::FIRST_LIMIT, WitnessCheck::RECURSION_LIMIT)))) {
+            return null;
         }
 
         try {
@@ -165,7 +174,7 @@ final class WitnessCost
             return null;
         }
 
-        return new self($prepared[0], substr_replace($prepared[1], self::NO_AUTO_POSSESS, 1, 0), $engine, $budget, $locale);
+        return new self($prepared[0], substr_replace($prepared[1], self::NO_AUTO_POSSESS, 1, 0), $engine, $budget, $locale, $isTied);
     }
 
     /**
@@ -174,7 +183,7 @@ final class WitnessCost
      */
     public function on(string $prefix, string $pump, string $suffix, bool $withoutMatches, int $start): self
     {
-        return new self($this->interpreted, $this->counted, $this->engine, $this->budget, $this->locale, $prefix, $pump, $suffix, $withoutMatches, $start);
+        return new self($this->interpreted, $this->counted, $this->engine, $this->budget, $this->locale, $this->isTied, $prefix, $pump, $suffix, $withoutMatches, $start);
     }
 
     /**
@@ -443,11 +452,12 @@ final class WitnessCost
 
     /**
      * Whether the search gets to the attempt, where it makes others before:
-     * one of its attempts exhausts the limit the attempt does.
+     * one of its attempts exhausts the limit the attempt does. A search tied
+     * to its offset makes it first, given the byte it starts at.
      */
     private function isReached(int $pumps, int $limit): bool
     {
-        return 0 === $this->start || $this->runs(substr_replace($this->counted, self::NO_START_OPT, 1, 0), 0, $pumps, max(1, $limit - 1), self::COMPARED_BYTES);
+        return 0 === $this->start || $this->isTied || $this->runs(substr_replace($this->counted, self::NO_START_OPT, 1, 0), 0, $pumps, max(1, $limit - 1), self::COMPARED_BYTES);
     }
 
     /**

@@ -13,6 +13,11 @@ CHANGELOG
    n >= 4999999`, where it was `"<" . "-" x n`. The new
    `RedosWitness::$minRepetitions`, `min_repetitions` in the JSON, holds
    that number, and 0 for any other witness. The verdict stays proven.
+ * An attempt is proven slow on a text the engine pays that cost on, and on
+   no other. `/^(?!.{9})(?:\w+)*$/`, which reads eight characters at most,
+   and `/^(?:\d{4}-?)*+(?:\d+)+$/`, whose possessive group reads the digits
+   first, were `Exponential backtracking (proven)` on `"0" x n . "!"`, a
+   text that costs either nothing. Both are left to the heuristics.
  * A proven degree counts the loops the engine reads for sure. A loop past
    a lookaround, or past an atomic group that may take another way, was
    counted: `/^ba*?a*(?!a)a*c/`, quadratic (134, 464 then 1,724 steps on

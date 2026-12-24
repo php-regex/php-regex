@@ -481,13 +481,14 @@ final class SearchCostProver
 
     /**
      * The pattern with each character a repeat reads in a group of its own
-     * (countingReads()), for what counts the cost of one attempt.
+     * (countingReads()), for what counts the cost of one attempt: those of a
+     * run of any character too, unless the target moves it in one step.
      *
      * @param list<Pnfa> $searches the pattern's own search and those of its lookarounds
      */
     public static function countable(string $pattern, RegexNode $regex, array $searches, PcreTarget $target): string
     {
-        return self::countingReads($pattern, $regex, self::setsOf($searches), $searches[0]->unicode, self::caseless($regex), self::startsWithUcp($regex), $searches[0]->madePossessive, $target);
+        return self::countingReads($pattern, $regex, self::setsOf($searches), $searches[0]->unicode, self::caseless($regex), self::startsWithUcp($regex), $searches[0]->madePossessive, $target, self::jumpsOf($regex, $searches, $target));
     }
 
     /**
@@ -1050,12 +1051,15 @@ final class SearchCostProver
      * "/(?:a)*+(?:b)?+a/" and "/\p{Pc}+\w/u" as "/(?:\p{Pc})++\w/u": PCRE2
      * makes no repeat of a group possessive.
      *
-     * @param array<int, CharSet> $sets      the set the automaton reads for the atom at each offset
-     * @param bool                $ucp       whether the pattern opens with "(*UCP)" (isAnyCharacter())
-     * @param array<int, int>     $possessed where the quantifier ends of each repeat PCRE2 makes
-     *                                       possessive, by where its atom starts (Pnfa::$madePossessive)
+     * @param array<int, CharSet>   $sets      the set the automaton reads for the atom at each offset
+     * @param bool                  $ucp       whether the pattern opens with "(*UCP)" (isAnyCharacter())
+     * @param array<int, int>       $possessed where the quantifier ends of each repeat PCRE2 makes
+     *                                         possessive, by where its atom starts (Pnfa::$madePossessive)
+     * @param array<int, true>|null $jumps     where the runs of any character the target moves in one step read
+     *                                         (jumpsOf()), which alone stay as written; when null, every run
+     *                                         PCRE2 may read as its any character does
      */
-    private static function countingReads(string $pattern, RegexNode $regex, array $sets, bool $unicode, bool $caseless, bool $ucp, array $possessed, PcreTarget $target): string
+    private static function countingReads(string $pattern, RegexNode $regex, array $sets, bool $unicode, bool $caseless, bool $ucp, array $possessed, PcreTarget $target, ?array $jumps = null): string
     {
         $parts = NoJit::split($pattern);
         if (null === $parts) {
@@ -1074,7 +1078,7 @@ final class SearchCostProver
 
         $universe = CharSet::universe($unicode);
         $atoms = [];
-        self::repeatedCharacters($regex->pattern, $sets, $universe, $unicode, $caseless, $ucp, $possessed, $target, $atoms);
+        self::repeatedCharacters($regex->pattern, $sets, $universe, $unicode, $caseless, $ucp, $possessed, $target, $jumps, $atoms);
         krsort($atoms);
         foreach ($atoms as $start => [$end, $literal]) {
             $atom = substr($body, $start, $end - $start);
@@ -1101,24 +1105,30 @@ final class SearchCostProver
      *
      * @param array<int, CharSet>                 $sets
      * @param array<int, int>                     $possessed the repeats PCRE2 makes possessive (countingReads())
+     * @param array<int, true>|null               $jumps     the runs of any character left as written (countingReads())
      * @param array<int, array{int, string|null}> $atoms     the end of each such atom, by its start, and the
      *                                                       character it is where it is a literal one
      *
      * @param-out array<int, array{int, string|null}> $atoms
      */
-    private static function repeatedCharacters(NodeInterface $node, array $sets, CharSet $universe, bool $unicode, bool $caseless, bool $ucp, array $possessed, PcreTarget $target, array &$atoms): void
+    private static function repeatedCharacters(NodeInterface $node, array $sets, CharSet $universe, bool $unicode, bool $caseless, bool $ucp, array $possessed, PcreTarget $target, ?array $jumps, array &$atoms): void
     {
         if ($node instanceof QuantifierNode) {
             $atom = $node->node;
             $start = $atom->getStartPosition();
             $set = $sets[$start] ?? null;
-            if (null === $set ? isset($possessed[$start]) : (!$universe->subtract($set)->isEmpty() || false === self::isAnyCharacter($atom, $unicode, $caseless, $ucp, $target))) {
+            if (match (true) {
+                null === $set => isset($possessed[$start]),
+                !$universe->subtract($set)->isEmpty() => true,
+                null !== $jumps => !isset($jumps[$start]),
+                default => false === self::isAnyCharacter($atom, $unicode, $caseless, $ucp, $target),
+            }) {
                 $atoms[$start] = [$atom->getEndPosition(), $atom instanceof LiteralNode ? $atom->value : null];
             }
         }
 
         foreach ($node->getChildren() as $child) {
-            self::repeatedCharacters($child, $sets, $universe, $unicode, $caseless, $ucp, $possessed, $target, $atoms);
+            self::repeatedCharacters($child, $sets, $universe, $unicode, $caseless, $ucp, $possessed, $target, $jumps, $atoms);
         }
     }
 

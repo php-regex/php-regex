@@ -152,8 +152,9 @@ final class BacktrackProver
         $target ??= PcreTarget::runtime();
         $engine = new PcreEngine();
         $countable = $searches[0]->holdsPossessive || [] !== $searches[0]->madePossessive ? SearchCostProver::countable($pattern, $regex, $searches, $target) : $pattern;
+        $isTied = str_contains($regex->flags, 'A') || \in_array(Pnfa::CONTINUATION, $searches[0]->kinds, true);
 
-        return new WitnessCheck($pattern, $asking, $engine, $target->locale, WitnessCost::of($pattern, $countable, $engine, $asking, $target->locale));
+        return new WitnessCheck($pattern, $asking, $engine, $target->locale, WitnessCost::of($pattern, $countable, $engine, $asking, $target->locale, $isTied));
     }
 
     /**
@@ -478,9 +479,16 @@ final class BacktrackProver
         }
 
         // The witness of the pattern's own search is the attack a user
-        // pastes: a text the engine pays its cost on is published. One PHP
-        // gave up on at its default limits is such a text.
-        return ($best['abstracted'] ? null : $paying?->of($best, $best === $ownVerdict ? $own : null)) ?? ProofResult::of($best, $unicode);
+        // pastes: a text the engine pays its cost on is published, and where
+        // it pays it on none, nothing is proven. The model reads neither how
+        // many pumps an atomic body before the loop takes, nor how many a
+        // lookahead there lets by. One PHP gave up on at its default limits
+        // is paid already.
+        if (null === $paying || $best['abstracted']) {
+            return ProofResult::of($best, $unicode);
+        }
+
+        return $paying->of($best, $best === $ownVerdict ? $own : null) ?? throw ModelLimitException::unwitnessed($best['offset']);
     }
 
     /**

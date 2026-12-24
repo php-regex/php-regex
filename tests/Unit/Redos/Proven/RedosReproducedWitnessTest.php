@@ -51,6 +51,25 @@ final class RedosReproducedWitnessTest extends TestCase
     private const MAX_PUMPS = 64;
 
     /**
+     * A search tied to its offset, by the A modifier here, makes one attempt,
+     * where the call says: the text costs the call given the offset 1 its
+     * class, and one from the start nothing.
+     */
+    #[Test]
+    public function test_a_search_tied_to_its_offset_is_proven_on_a_text_for_that_offset(): void
+    {
+        $pattern = '/(?<=x)(?:a|a)*b/A';
+        $counted = PcreAttemptSteps::counted('/(*NO_START_OPT)'.substr($pattern, 1));
+        $this->assertGreaterThan(100 * PcreAttemptSteps::steps($counted, 'x'.str_repeat('a', 4), 1), PcreAttemptSteps::steps($counted, 'x'.str_repeat('a', 12), 1), 'Oracle: the steps double with each "a" from the offset 1.');
+        $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($counted, 'x'.str_repeat('a', 24), 100), 'Oracle: a call from the start ends at once.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame(RedosProof::Proven, $analysis->proof, $pattern.' is "'.$analysis->headline().'"');
+        $this->assertSame(RedosComplexity::Exponential, $analysis->complexity);
+        $this->assertStringStartsWith('x', (string) $analysis->witness?->build(1));
+    }
+
+    /**
      * Engine (PHP 8.4.29, PCRE2 10.50, the interpreter, PHP's default
      * limits): "/^-?(\d+\.?\d*|\.\d+)(:-?(\d+\.?\d*|\.\d+)){0,15}\z/" gives
      * up on "000", fifteen ":000" and a "!", where its copies of ":00"
@@ -185,6 +204,41 @@ final class RedosReproducedWitnessTest extends TestCase
         yield 'a short prefix' => ['pattern' => '/^color\s*:\s*[^;]+;/', 'lead' => 'color:', 'expected' => '"color:" . " " x n, n >= 4994'];
         $word = str_repeat('abcdefghij', 7);
         yield 'a prefix with more places than repairs tried' => ['pattern' => '/^'.$word.'\s*:\s*[^;]+;/', 'lead' => $word.':', 'expected' => '"'.$word.':" . " " x n, n >= 4929'];
+    }
+
+    /**
+     * What stands before the loop takes the run from a few pumps on, or
+     * refuses it: "(?:\d{4}-?)*+" leaves three digits at most to the loops
+     * after it, and "(?!.{9})" ends the attempt on nine characters. The
+     * engine reads the text once at most, and nothing is proven slow.
+     */
+    #[Test]
+    #[DataProvider('provideLoopsTheEngineNeverRuns')]
+    public function test_a_loop_the_engine_never_runs_on_a_long_text_is_not_proven_slow(string $pattern, string $lead, string $pump, string $after): void
+    {
+        $counted = PcreAttemptSteps::counted('/(*NO_START_OPT)'.substr($pattern, 1));
+        $steps = [PcreAttemptSteps::steps($counted, $lead.str_repeat($pump, 16).$after), PcreAttemptSteps::steps($counted, $lead.str_repeat($pump, 32).$after)];
+        $this->assertLessThanOrEqual(2 * $steps[0], $steps[1], \sprintf('Oracle: %d then %d steps on 16 then 32 pumps.', ...$steps));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertNotSame(RedosProof::Proven, $analysis->proof, $pattern.' is "'.$analysis->headline().'" with the witness '.($analysis->witness?->render() ?? 'none'));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, lead: string, pump: string, after: string}>
+     */
+    public static function provideLoopsTheEngineNeverRuns(): iterable
+    {
+        yield 'digits taken by fours' => ['pattern' => '/^(?:\d{4}-?)*+(?:\d+)+$/', 'lead' => '', 'pump' => '0', 'after' => '!'];
+        yield 'hexadecimal digits taken by fours' => ['pattern' => '/^(?:[a-f\d]{4}:?)++(?:[a-f\d]+:?)*$/i', 'lead' => '0000', 'pump' => '0', 'after' => '!'];
+        yield 'eight characters at most before an exponential loop' => ['pattern' => '/^(?!.{9})(?:\w+)*$/', 'lead' => '', 'pump' => '0', 'after' => '!'];
+        yield 'four digits at most before two loops' => ['pattern' => '/^(?!\d{5})\d+\d*;/', 'lead' => '', 'pump' => '0', 'after' => '!;'];
+        yield 'digits taken by fours, before a reference' => ['pattern' => '/^(["\'])(?:\d{4}-?)*+(?:\d+)+\1$/', 'lead' => '"', 'pump' => '0', 'after' => '!'];
+        yield 'eight characters at most, before a reference' => ['pattern' => '/^(["\'])(?!.{9})\w*\w*\1$/', 'lead' => '"', 'pump' => '0', 'after' => '!'];
+        yield 'a run an atomic group takes, between references' => ['pattern' => '/(a|)(?>(\1)+)((\w+)\1)*\b/', 'lead' => '', 'pump' => 'a', 'after' => '!'];
+        // The attempt matches: "([bc]*)" reads the run once, whatever the
+        // lookahead before it leaves.
+        yield 'a run the attempt matches on' => ['pattern' => '/^(?=([bc][bc]){3})(([bc]*))*c/i', 'lead' => 'C', 'pump' => 'B', 'after' => 'c!'];
     }
 
     /**
