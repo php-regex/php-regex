@@ -127,7 +127,18 @@ final class EditCheck
 
         $this->tried++;
         $this->triedBytes += \strlen($text);
-        foreach (false === $match->matched ? $this->pattern->underTheJit : [] as $read) {
+        foreach (false === $match->matched ? $this->pattern->underTheJit : [] as $underTheJit) {
+            $reads = $underTheJit->reads($text);
+            if ($reads > SampleCheck::MAX_SEARCHED_BYTES - $this->searchedBytes) {
+                $match = new PcreMatch(null, [], self::PAST_THE_SEARCHED_BYTES);
+
+                break;
+            }
+            $this->searchedBytes += $reads;
+            $read = $underTheJit->on($text);
+            if (null === $read) {
+                continue;
+            }
             $match = null === $read->pattern ? new PcreMatch(true) : $this->answered($read->pattern, $text, $read);
             if (true === $match->matched) {
                 $this->matchedByTheJit++;
@@ -189,10 +200,10 @@ final class EditCheck
      * moves or ends the search past a start, is searched from its first
      * start.
      *
-     * @param PatternUnderTheJit|null $underTheJit what holds the pattern checked, where it is the one the near miss is
-     *                                             of as the JIT reads it; null for the pattern itself
+     * @param SkipsUnderTheJit|null $underTheJit what holds the pattern checked, where it is the one the near miss is
+     *                                           of as the JIT reads it; null for the pattern itself
      */
-    private function answered(string $checked, string $text, ?PatternUnderTheJit $underTheJit = null): PcreMatch
+    private function answered(string $checked, string $text, ?SkipsUnderTheJit $underTheJit = null): PcreMatch
     {
         // No share, where the caller's backtrack limit is lower, leaves the
         // caller's limits: they do not bound the bytes a step reads, which

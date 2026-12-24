@@ -16,7 +16,9 @@ namespace PHPRegex\Tests\Unit\Generator;
 use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Generator\PatternUnderTheJit;
 use PHPRegex\Generator\SampleGenerator;
+use PHPRegex\Generator\SkipsUnderTheJit;
 use PHPRegex\Generator\TestCaseGenerator;
+use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
@@ -105,6 +107,7 @@ final class SkipsUnderTheJitTest extends TestCase
         yield 'a mark set before the skip' => ['pattern' => '/^(*:n)(?:a(*SKIP:n)b|ac)$/'];
         yield 'a mark set, and a verb that ends the search' => ['pattern' => '/a(*:m)a(*SKIP:m)(*SKIP:n)b|aa(*COMMIT)z|a[cd]/'];
         yield 'no anchor' => ['pattern' => '/(?:a(*SKIP:n)b|ac)/'];
+        yield 'a skip that names no mark beside it' => ['pattern' => '/^(?:a(*SKIP:n)b|a(*SKIP)c|ad)/'];
         yield 'a skip with no name under the "A" modifier' => ['pattern' => '/a(*SKIP)b|c/A'];
         yield 'a skip whose mark is set under the "A" modifier' => ['pattern' => '/a(*:n)(*SKIP:n)b|c/A'];
         yield 'under the "A" modifier, a verb that ends the search past the skip' => ['pattern' => '/a(*SKIP)b|c(*COMMIT)e|cd/iA'];
@@ -117,17 +120,38 @@ final class SkipsUnderTheJitTest extends TestCase
 
     public function test_a_pattern_the_parser_refuses_is_not_said_to_be_read_alike(): void
     {
-        $skips = PatternUnderTheJit::of('/a(*SKIP:n)(/', RegexParser::create());
+        $skips = PatternUnderTheJit::of('/a(*SKIP:n)(/', RegexParser::create(), new PcreEngine())?->on('a');
 
-        $this->assertInstanceOf(PatternUnderTheJit::class, $skips);
+        $this->assertInstanceOf(SkipsUnderTheJit::class, $skips);
         $this->assertNull($skips->pattern);
         $this->assertFalse($skips->exact);
+    }
+
+    /**
+     * "(?(R)", which writes a skip the JIT passes over, asks for a group of
+     * that name where there is one: nothing tells what the JIT makes of a
+     * string that met the skip.
+     */
+    public function test_a_group_named_r_leaves_the_samples_that_met_no_skip(): void
+    {
+        $pattern = '/^(?<R>b)?(?:a(*SKIP:n)b|ac)$/';
+        $sample = (new SampleGenerator(seed: 1))->generate($pattern);
+
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $sample), 'The interpreter matches it.');
+        if (self::runsTheJit()) {
+            $this->assertSame(1, preg_match($pattern, $sample), 'The JIT matches it.');
+        }
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageMatches('/ The JIT matches, or may match, \d+ of the strings, which the interpreter refuses\.$/D');
+
+        (new SampleGenerator(seed: 1))->generateNearMiss($pattern);
     }
 
     #[DataProvider('providePatternsBothReadAlike')]
     public function test_a_pattern_both_read_alike_is_asked_once(string $pattern): void
     {
-        $this->assertNull(PatternUnderTheJit::of($pattern, RegexParser::create()));
+        $this->assertNull(PatternUnderTheJit::of($pattern, RegexParser::create(), new PcreEngine()));
         foreach (['', 'a', 'b', 'aa', 'ab', 'ac', 'ad', 'aab', 'aac', 'bab', 'bac', '(', 'S', '(*SKIP:n)'] as $subject) {
             $interpreter = preg_match(PcreInterpreter::pattern($pattern), $subject);
             if (self::runsTheJit()) {

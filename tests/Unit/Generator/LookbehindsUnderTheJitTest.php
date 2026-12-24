@@ -17,6 +17,7 @@ use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Generator\LookbehindsUnderTheJit;
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Generator\TestCaseGenerator;
+use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
@@ -112,15 +113,38 @@ final class LookbehindsUnderTheJitTest extends TestCase
         yield 'a repeat that gives back' => ['pattern' => '/(?<=a{1,2})b/'];
         yield 'a branch of each length' => ['pattern' => '/(?<=^|-|\bab)c/'];
         yield 'a repeat that ends the last branch' => ['pattern' => '/(?<=a|bb?)b/'];
+        yield 'an atomic group last, or nothing' => ['pattern' => '/(?<=(?>a{0,2}))b/'];
+        yield 'a lookahead first' => ['pattern' => '/(?<=(?=a)\w{1,3})b/'];
+        yield 'a negative lookahead first' => ['pattern' => '/(?<=(?!foo)\w{1,5}) x/'];
+        yield 'an atomic group first' => ['pattern' => '/(?<=(?>a|b)c{1,2})d/'];
+        yield 'a line end before what follows' => ['pattern' => '/(?<=^\w{1,3}$\n)x/m'];
+        yield 'a word boundary before what follows' => ['pattern' => '/(?<=\w\b.?)x/s'];
+        yield 'a line of an indented list' => ['pattern' => '/(?<=^\s{0,4}(?!#)\S{1,9}: )v/m'];
+        yield 'a branch that asks for no lookbehind' => ['pattern' => '/foo|(?<=(?>a|ab))c/'];
+        yield 'another between anchors' => ['pattern' => '/^foo$|(?<=(?>\r\n|\n))x/'];
+        yield 'another beside a negative one' => ['pattern' => '/(?:foo|(?<!(?>https?:))bar)/'];
+        yield 'an atomic group of line ends' => ['pattern' => '/(?<=(?>\r\n|\n|\r))\w+/'];
+        yield 'an atomic group in a negative lookbehind' => ['pattern' => '/(?<!(?>https?:))\/\/\w+/'];
+        yield 'a call of a group of several lengths' => ['pattern' => '/(?(DEFINE)(?<w>ab?))(?<=(?&w))c/'];
+        yield 'a line start, then a repeat' => ['pattern' => '/(?<=^\s?)a/m'];
+        yield 'line ends repeated' => ['pattern' => '/(?<=\R{1,2})\w/'];
+        yield 'an end of a word past a repeat' => ['pattern' => '/(?<=a?[[:>:]]) /'];
+        yield 'one inside another' => ['pattern' => '/(?<=(?<=(?>a|ab)c?)d{1,2}+)e/'];
+        yield 'one that calls a group with another in it' => ['pattern' => '/(?<=(?<g>(?<=a?+b)c{1,2}+))d(?<=(?&g)d)/'];
+        yield 'one a condition asks' => ['pattern' => '/(?(?<=\w{1,2})a|b)/'];
+        yield 'one that reads its own group' => ['pattern' => '/(?<=\b(\w)\1{1,2}+)x/'];
+        yield 'characters of several bytes' => ['pattern' => '/(?<=\bé{1,2}+)à/u'];
+        yield 'one written under each option' => ['pattern' => '/(?i)(?<=(?>A|AB)(?x) c ? )(?s)./'];
+        yield 'beside a skip that moves the search' => ['pattern' => '/^(?:a(*MARK:n)b(*SKIP:n)c|ab(?<=(?>a|ab)b?))$/'];
     }
 
     /**
-     * Where no string is matched by both, or where the pattern cannot be
-     * written as the JIT reads it, none is given, and the message says why.
+     * Where no string is matched by both, none is given, and the message
+     * says why.
      */
     #[Test]
     #[DataProvider('providePatternsWithNoSample')]
-    public function test_a_sample_the_jit_refuses_or_may_is_not_given(string $pattern): void
+    public function test_a_sample_the_jit_refuses_is_not_given(string $pattern): void
     {
         $this->requiresCompile($pattern);
         $this->requiresJit('The answer of the JIT');
@@ -137,8 +161,87 @@ final class LookbehindsUnderTheJitTest extends TestCase
     public static function providePatternsWithNoSample(): iterable
     {
         yield 'a lookbehind that holds at every place under the JIT' => ['pattern' => '/(?<!b?+)b/'];
-        yield 'an atomic group last' => ['pattern' => '/(?<=(?>a{0,2}))b/'];
         yield 'a lookahead last' => ['pattern' => '/(?<=a{1,2}(?=b))b/'];
+    }
+
+    /**
+     * Where the lookbehind holds by more than the place it stands at,
+     * nothing tells what the JIT makes of it: no string is drawn, for a
+     * sample, a near miss or a case.
+     */
+    #[Test]
+    #[DataProvider('provideLookbehindsNothingTells')]
+    public function test_a_lookbehind_nothing_tells_the_answer_for_gives_no_string(string $pattern): void
+    {
+        $this->requiresCompile($pattern);
+        $this->requiresJit('The answer of the JIT');
+
+        $messages = [];
+        foreach (['generate', 'generateNearMiss'] as $method) {
+            try {
+                (new SampleGenerator(seed: 1))->$method($pattern);
+            } catch (SampleGenerationException $exception) {
+                $messages[] = $exception->getMessage();
+            }
+        }
+
+        $message = \sprintf('No sample matching %s can be drawn: the JIT, which preg_match() runs, may read a lookbehind of several lengths otherwise than the interpreter of PCRE2, which checks the samples, and nothing tells how where that lookbehind holds a verb or shares a captured group with the rest of the pattern.', $pattern);
+        $this->assertSame([$message, $message], $messages);
+        $this->assertSame(['matching' => [], 'non_matching' => []], RegexParser::create()->parse($pattern)->accept(new TestCaseGenerator()));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideLookbehindsNothingTells(): iterable
+    {
+        yield 'it reads a group taken before it' => ['pattern' => '/(a|b)(?<=\1{1,2}+)c/'];
+        yield 'a group taken in it is read past it' => ['pattern' => '/(?<=(a|b)c?+)\1/'];
+        yield 'it calls a group that reads another' => ['pattern' => '/(a|b)(\1c?)(?<=(?2))d/'];
+        yield 'it reads its own group, in a repeat' => ['pattern' => '/^(?:(?<=^|(a)|\1b?+)[ab])+$/'];
+        yield 'it holds a verb' => ['pattern' => '/(?<=a(*COMMIT)b?+)c/'];
+    }
+
+    /**
+     * Each place of a string is asked for: a string past what that may cost
+     * is refused, as one the JIT may refuse.
+     */
+    #[Test]
+    public function test_a_string_too_long_to_ask_for_each_of_its_places_is_not_given(): void
+    {
+        $this->requiresCompile('/^b+a(?<=(?>a|ab))c$/');
+        $this->requiresJit('The answer of the JIT');
+
+        $given = (new SampleGenerator(seed: 1))->generate('/^b+a(?<=(?>a|ab))c$/', 1500);
+        $this->assertGreaterThanOrEqual(1500, \strlen($given));
+        $this->assertSame([1, 1], [preg_match('/^b+a(?<=(?>a|ab))c$/', $given), preg_match(PcreInterpreter::pattern('/^b+a(?<=(?>a|ab))c$/'), $given)]);
+
+        $cases = static fn (int $length): array => RegexParser::create()->parse('/^a{'.$length.'}(?<=(?>a|ab))$/')->accept(new TestCaseGenerator())['matching'];
+        $this->assertSame([str_repeat('a', 1500)], $cases(1500));
+        $this->assertSame([], $cases(40000));
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageMatches('/ The JIT refuses, or may refuse, \d+ of the strings/');
+
+        (new SampleGenerator(seed: 1))->generate('/^b+a(?<=(?>a|ab))c$/', 40000);
+    }
+
+    /**
+     * So is an edit: the JIT matches all of these, which the interpreter
+     * refuses, and asking for the places of a few tells it.
+     */
+    #[Test]
+    public function test_the_places_of_the_edits_are_asked_for_up_to_the_bytes_a_search_reads(): void
+    {
+        $pattern = '/^x{4000}$|^.(?<=.{1,2}+)/s';
+        $this->requiresCompile($pattern);
+        $this->requiresJit('The answer of the JIT');
+        $this->assertSame([1, 0], [preg_match($pattern, str_repeat('x', 3999)), preg_match(PcreInterpreter::pattern($pattern), str_repeat('x', 3999))]);
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageMatches('/^No near miss of .* was found: .* would read more than 1073741824 bytes\.$/D');
+
+        (new SampleGenerator(seed: 1))->generateNearMiss($pattern, 4000);
     }
 
     /**
@@ -167,6 +270,8 @@ final class LookbehindsUnderTheJitTest extends TestCase
 
         try {
             $sample = (new SampleGenerator(seed: 1))->generate('/(?<!b?+)b/');
+            $nearMisses = (new SampleGenerator(seed: 1))->generateNearMisses('/^a(?<=a{1,2}+)a?$/', 60);
+            $cases = RegexParser::create()->parse('/(?<!b?+)b/')->accept(new TestCaseGenerator())['matching'];
         } finally {
             if (false !== $jit) {
                 ini_set('pcre.jit', $jit);
@@ -174,7 +279,10 @@ final class LookbehindsUnderTheJitTest extends TestCase
         }
 
         $this->assertSame('b', $sample);
-        $this->assertSame(1, preg_match(PcreInterpreter::pattern('/(?<!b?+)b/'), $sample), 'The interpreter matches it.');
+        $this->assertContains('b', $cases);
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern('/(?<!b?+)b/'), 'b'), 'The interpreter matches it.');
+        $this->assertContains('aa', $nearMisses);
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern('/^a(?<=a{1,2}+)a?$/'), 'aa'), 'The interpreter refuses it.');
     }
 
     /**
@@ -277,77 +385,130 @@ final class LookbehindsUnderTheJitTest extends TestCase
         yield 'a possessive repeat last' => ['pattern' => '/^.(?<=.{1,2}+).?$/s'];
         yield 'a possessive repeat of a letter' => ['pattern' => '/^a(?<=a{1,2}+)[ab]?$/'];
         yield '"\R" last, in a negative lookbehind' => ['pattern' => '/^.(?<!\R)\n?$/s'];
+        yield 'a lookahead first' => ['pattern' => '/(?<=(?=a)\w{1,3})b/'];
+        yield 'a branch that asks for no lookbehind' => ['pattern' => '/foo|(?<=(?>a|ab))c/'];
+        yield 'an atomic group in a negative lookbehind' => ['pattern' => '/(?<!(?>https?:))\/\/\w+/'];
+        yield 'a line start, then a repeat' => ['pattern' => '/(?<=^\s?)a/m'];
+        yield 'beside a skip to a name' => ['pattern' => '/^(?:a(*SKIP:n)b|ac(?<=c{1,2}+)c?)$/'];
     }
 
     /**
-     * What a pattern is written as, and that the interpreter reads that one
-     * as the JIT reads the pattern, on every string of up to five
-     * characters of the few a lookbehind of them tells apart.
+     * The pattern the interpreter reads a text with answers as the JIT does
+     * on the one given, on every string of up to five characters of the few
+     * a lookbehind of them tells apart.
+     *
+     * @param bool|null $told whether what the JIT makes of the lookbehinds is told; null where both read them alike
      */
     #[Test]
     #[DataProvider('provideLookbehinds')]
-    public function test_the_pattern_written_is_matched_where_the_jit_matches(string $pattern, ?string $written): void
+    public function test_a_text_is_matched_by_the_pattern_read_for_it_where_the_jit_matches(string $pattern, ?bool $told): void
     {
         $this->requiresCompile($pattern);
 
-        $this->assertSame($written, LookbehindsUnderTheJit::written($pattern, RegexParser::create()->parse($pattern)));
-
-        if (null === $written || !self::runsTheJit()) {
-            return;
-        }
+        $engine = new PcreEngine();
+        $lookbehinds = LookbehindsUnderTheJit::of(RegexParser::create()->parse($pattern), $engine);
+        $this->assertSame($told, $lookbehinds?->areTold());
 
         foreach (self::strings() as $string) {
+            $read = null === $lookbehinds ? $pattern : $lookbehinds->on($string);
+            $this->assertSame(false !== $told, null !== $read);
+            if (null === $read || !self::runsTheJit()) {
+                continue;
+            }
+
             $this->assertSame(
                 self::matchedAt($pattern, $string),
-                self::matchedAt(PcreInterpreter::pattern($written), $string),
-                \sprintf('The JIT on the pattern, and the interpreter on the one written, given %s.', var_export($string, true)),
+                self::matchedAt(PcreInterpreter::pattern($read), $string),
+                \sprintf('The JIT on the pattern, and the interpreter on %s, given %s.', $read, var_export($string, true)),
             );
         }
     }
 
     /**
-     * @return iterable<string, array{pattern: string, written: string|null}>
+     * @return iterable<string, array{pattern: string, told: bool|null}>
      */
     public static function provideLookbehinds(): iterable
     {
-        yield 'one length' => ['pattern' => '/(?<=a\b|bb)a/', 'written' => '/(?<=a\b|bb)a/'];
-        yield 'a greedy repeat' => ['pattern' => '/(?<=a{1,2})a/', 'written' => '/(?<=a{1,2})a/'];
-        yield 'a possessive repeat of one character' => ['pattern' => '/(?<=a{1,2}+)a/', 'written' => '/(?<=a{1,2})a/'];
-        yield 'one that what follows ends' => ['pattern' => '/(?<=a{0,2}+b)a/', 'written' => '/(?<=a{0,2}+b)a/'];
-        yield 'one that what follows may end' => ['pattern' => '/(?<=a{1,2}+b?)a/', 'written' => null];
-        yield 'one past a repeat' => ['pattern' => '/(?<=b?a{1,2}+)a/', 'written' => '/(?<=b?a{1,2})a/'];
-        yield 'one of a group' => ['pattern' => '/(?<=(?:a|b){1,2}+)a/', 'written' => null];
-        yield 'one in a group' => ['pattern' => '/(?<!(b?+))b/', 'written' => '/(?<!(b?))b/'];
-        yield 'one in a group a call runs too' => ['pattern' => '/(?<=(a{1,2}+))(?1)a/', 'written' => null];
-        yield 'one in a group of its own beside a call' => ['pattern' => '/(?<=a{1,2}+)(a)(?1)/', 'written' => '/(?<=a{1,2})(a)(?1)/'];
-        yield '"\R"' => ['pattern' => '/(?<=\R)\n/', 'written' => '/(?<=(?:\R|\r))\n/'];
-        yield '"\R" past a repeat' => ['pattern' => '/(?<=.{0,2}\R)\n/', 'written' => null];
-        yield '"\R" before what follows' => ['pattern' => '/(?<=\Ra)b/', 'written' => '/(?<=\Ra)b/'];
-        yield '"\R" in a group a call runs too' => ['pattern' => '/(?<=(\R))(?1)\n/', 'written' => null];
-        yield 'an atomic group' => ['pattern' => '/(?<=(?>a{1,2}))a/', 'written' => null];
-        yield 'a word boundary last' => ['pattern' => '/(?<=a{1,2}\b)a/', 'written' => '/(?<=a{1,2}(?<=\w))a/'];
-        yield 'no word boundary last' => ['pattern' => '/(?<=a?\B)b/', 'written' => '/(?<=a?(?<!\w))b/'];
-        yield 'a word boundary that what follows may end' => ['pattern' => '/(?<=a\bb?)a/', 'written' => null];
-        yield 'a word boundary first' => ['pattern' => '/(?<=\ba{1,2})b/', 'written' => '/(?<=\ba{1,2})b/'];
-        yield 'the end of the subject' => ['pattern' => '/(?<=a{1,2}$)a/', 'written' => '/(?<=a{1,2}(?:))a/'];
-        yield 'the very end of the subject' => ['pattern' => '/(?<!a{1,2}\z|b\Z)a/', 'written' => '/(?<!a{1,2}(?:)|b(?:)(?:))a/'];
-        yield 'the end of the subject before what follows' => ['pattern' => '/(?<=a?$\n)a/', 'written' => null];
-        yield 'a line start under "m"' => ['pattern' => '/(?<=^|b\n?)a/m', 'written' => '/(?<=\A|b\n?(?:))a/m'];
-        yield 'a line start under "m" that what follows may end' => ['pattern' => '/(?<=^b?)a/m', 'written' => null];
-        yield 'a line start that a call runs too' => ['pattern' => '/(?<=(^|b\n?))(?1)a/m', 'written' => null];
-        yield 'a line start first' => ['pattern' => '/(?<=^a{1,2})b/', 'written' => '/(?<=^a{1,2})b/'];
-        yield 'a lookahead' => ['pattern' => '/(?<=a{1,2}(?=b))b/', 'written' => null];
-        yield 'a lookbehind of one length in it' => ['pattern' => '/(?<=(?<=a)b{1,2})b/', 'written' => '/(?<=(?<=a)b{1,2})b/'];
-        yield 'one of several in it' => ['pattern' => '/(?<=(?<=a{1,2})b{1,2})b/', 'written' => null];
-        yield 'a repeat that ends the last of several branches' => ['pattern' => '/(?<=a|bb?)b/', 'written' => '/(?<=a|bb?(?:))b/'];
-        yield 'a reference to a group of one length' => ['pattern' => '/(a)(?<=\1a{2}\B|b)/', 'written' => '/(a)(?<=\1a{2}\B|b)/'];
-        yield 'a call of a group of one length' => ['pattern' => '/(a)(?<=(?1)\b|b)-?/', 'written' => '/(a)(?<=(?1)\b|b)-?/'];
-        yield 'a call of a group of several' => ['pattern' => '/(a{1,2})(?<=(?1))b/', 'written' => null];
-        yield 'a possessive repeat of a reference to a group of one length' => ['pattern' => '/(a)(?<=\1{2}+[ab]\z)/', 'written' => '/(a)(?<=\1{2}+[ab]\z)/'];
-        yield 'a possessive repeat of a reference to a group of several' => ['pattern' => '/(a{1,2})(?<=\1{1,2}+)b/', 'written' => null];
-        yield 'a reference beside a repeat' => ['pattern' => '/(a)(?<=\1a?)b/', 'written' => '/(a)(?<=\1a?)b/'];
-        yield 'a choice on a group' => ['pattern' => '/(a)?(?<=(?(1)a|b{1,2}))b/', 'written' => '/(a)?(?<=(?(1)a|b{1,2}))b/'];
-        yield 'a comment' => ['pattern' => '/(?<=a{1,2}(?#c))b/', 'written' => '/(?<=a{1,2}(?#c))b/'];
+        yield 'one length' => ['pattern' => '/(?<=a\b|bb)a/', 'told' => null];
+        yield 'a greedy repeat' => ['pattern' => '/(?<=a{1,2})a/', 'told' => null];
+        yield 'a possessive repeat' => ['pattern' => '/(?<=a{1,2}+)a/', 'told' => true];
+        yield 'one that what follows ends' => ['pattern' => '/(?<=a{0,2}+b)a/', 'told' => true];
+        yield 'one that what follows may end' => ['pattern' => '/(?<=a{1,2}+b?)a/', 'told' => true];
+        yield 'one past a repeat' => ['pattern' => '/(?<=b?a{1,2}+)a/', 'told' => true];
+        yield 'one of a group' => ['pattern' => '/(?<=(?:a|b){1,2}+)a/', 'told' => true];
+        yield 'one in a group' => ['pattern' => '/(?<!(b?+))b/', 'told' => true];
+        yield 'one in a group a call runs too' => ['pattern' => '/(?<=(a{1,2}+))(?1)a/', 'told' => true];
+        yield 'one in a group of its own beside a call' => ['pattern' => '/(?<=a{1,2}+)(a)(?1)/', 'told' => true];
+        yield '"\R"' => ['pattern' => '/(?<=\R)\n/', 'told' => true];
+        yield '"\R" past a repeat' => ['pattern' => '/(?<=.{0,2}\R)\n/', 'told' => true];
+        yield '"\R" before what follows' => ['pattern' => '/(?<=\Ra)b/', 'told' => true];
+        yield '"\R" in a group a call runs too' => ['pattern' => '/(?<=(\R))(?1)\n/', 'told' => true];
+        yield 'an atomic group' => ['pattern' => '/(?<=(?>a{1,2}))a/', 'told' => true];
+        yield 'a word boundary last' => ['pattern' => '/(?<=a{1,2}\b)a/', 'told' => true];
+        yield 'no word boundary last' => ['pattern' => '/(?<=a?\B)b/', 'told' => true];
+        yield 'a word boundary that what follows may end' => ['pattern' => '/(?<=a\bb?)a/', 'told' => true];
+        yield 'a word boundary first' => ['pattern' => '/(?<=\ba{1,2})b/', 'told' => true];
+        yield 'the end of the subject' => ['pattern' => '/(?<=a{1,2}$)a/', 'told' => true];
+        yield 'the very end of the subject' => ['pattern' => '/(?<!a{1,2}\z|b\Z)a/', 'told' => true];
+        yield 'the end of the subject before what follows' => ['pattern' => '/(?<=a?$\n)a/', 'told' => true];
+        yield 'a line start under "m"' => ['pattern' => '/(?<=^|b\n?)a/m', 'told' => true];
+        yield 'a line start under "m" that what follows may end' => ['pattern' => '/(?<=^b?)a/m', 'told' => true];
+        yield 'a line start that a call runs too' => ['pattern' => '/(?<=(^|b\n?))(?1)a/m', 'told' => true];
+        yield 'a line start first' => ['pattern' => '/(?<=^a{1,2})b/', 'told' => true];
+        yield 'where the search starts' => ['pattern' => '/a|(?<=\Ga?+)b/', 'told' => true];
+        yield 'a lookahead' => ['pattern' => '/(?<=a{1,2}(?=b))b/', 'told' => true];
+        yield 'a lookbehind of one length in it' => ['pattern' => '/(?<=(?<=a)b{1,2})b/', 'told' => true];
+        yield 'one of several in it' => ['pattern' => '/(?<=(?<=a{1,2}+)b{1,2})b/', 'told' => true];
+        yield 'one in it, in a group a call past it runs' => ['pattern' => '/(?<=(b{0,2}(?<!b{0,2}$)|a))(?1)a/', 'told' => true];
+        yield 'one of several in it, in a group read past it' => ['pattern' => '/(?<=(?<=a{1,2}+(b?))b{1,2})b\1/', 'told' => false];
+        yield 'a repeat that ends the last of several branches' => ['pattern' => '/(?<=a|bb?)b/', 'told' => true];
+        yield 'a reference to a group of one length' => ['pattern' => '/(a)(?<=\1a{2}\B|b)/', 'told' => null];
+        yield 'a call of a group of one length' => ['pattern' => '/(a)(?<=(?1)\b|b)-?/', 'told' => null];
+        yield 'a call of a group of several' => ['pattern' => '/(a{1,2})(?<=(?1))b/', 'told' => true];
+        yield 'a relative call' => ['pattern' => '/(b)(a{1,2})(?<=(?-1)b?)b/', 'told' => true];
+        yield 'a call of a group with a lookbehind in it' => ['pattern' => '/((?<=a{1,2}+)b)(?<=a(?1)?)b/', 'told' => true];
+        yield 'a call of a group with a lookbehind in it that calls another' => ['pattern' => '/((?<=(?2)a?+)b)(a)?(?<=(?1)b?+)/', 'told' => false];
+        yield 'a possessive repeat of a reference to a group of one length' => ['pattern' => '/(a)(?<=\1{2}+[ab]\z)/', 'told' => null];
+        yield 'a possessive repeat of a reference to a group of several' => ['pattern' => '/(a{1,2})(?<=\1{1,2}+)b/', 'told' => false];
+        yield 'a reference beside a repeat' => ['pattern' => '/(a)(?<=\1a?)b/', 'told' => null];
+        yield 'a reference to a group of its own' => ['pattern' => '/(b)?(?<=\b(a|b)\2?+)a/', 'told' => true];
+        yield 'a reference to a group of its own, in a repeat' => ['pattern' => '/(?:(?<=^|\b(a|b)\1?+)a)+/', 'told' => false];
+        yield 'a choice on a group' => ['pattern' => '/(a)?(?<=(?(1)a|b{1,2}))b/', 'told' => null];
+        yield 'a comment' => ['pattern' => '/(?<=a{1,2}(?#c))b/', 'told' => null];
+        yield 'a condition' => ['pattern' => '/(?(?<=a{1,2})a|b)/', 'told' => true];
+        yield 'options set before it' => ['pattern' => '/(?i)a(?:(?s)b|(?<=(?>A|AB).?)b)/', 'told' => true];
+        yield 'a percent sign' => ['pattern' => '/(?<=a{1,2}+%?)a/', 'told' => true];
+        yield 'a verb' => ['pattern' => '/(?<=a(*PRUNE)b?+)a/', 'told' => false];
+        yield 'a recursion test' => ['pattern' => '/(?<=(?(R)a|b?+))a/', 'told' => false];
+        yield 'the character that delimits the lookbehind asked alone' => ['pattern' => "/(?<=a{1,2}+)a|\x01/", 'told' => false];
+        yield 'a verb that fails' => ['pattern' => '/(?<=a?+(*F)|b)a/', 'told' => true];
+    }
+
+    /**
+     * Nor is it told on a text the engine gives up on, nor on one that needs
+     * more places written than PCRE2 compiles.
+     */
+    #[Test]
+    #[DataProvider('provideTextsNothingTells')]
+    public function test_a_text_nothing_tells_the_answer_for_is_not_read(string $pattern, string $text, string $shorter): void
+    {
+        $this->requiresCompile($pattern);
+
+        $lookbehinds = LookbehindsUnderTheJit::of(RegexParser::create()->parse($pattern), new PcreEngine());
+
+        $this->assertInstanceOf(LookbehindsUnderTheJit::class, $lookbehinds);
+        $this->assertTrue($lookbehinds->areTold());
+        $this->assertNull($lookbehinds->on($text));
+        $this->assertNotNull($lookbehinds->on($shorter));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, text: string, shorter: string}>
+     */
+    public static function provideTextsNothingTells(): iterable
+    {
+        yield 'a search past the backtrack limit' => ['pattern' => '/(?<=(?=(?:a|aa)+b)a{1,40}+)c/', 'text' => str_repeat('a', 40), 'shorter' => str_repeat('a', 8)];
+        yield 'thousands of places' => ['pattern' => '/(?<=(?>a|ab))c/', 'text' => str_repeat('ab', 3000), 'shorter' => str_repeat('ab', 300)];
     }
 
     /**

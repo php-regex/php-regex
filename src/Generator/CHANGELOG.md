@@ -271,7 +271,12 @@ CHANGELOG
    `aa`, which the JIT matches, and `/(?<!b?+)b/` had the sample `b`, which it
    refuses. No string the two answer otherwise is given where the JIT runs. A
    seed gives these patterns other strings than it did, and none to a pattern
-   that has no other; every other pattern keeps its own.
+   that has no other; every other pattern keeps its own. A lookbehind of
+   several lengths that holds a verb other than `(*FAIL)`, or that shares a
+   captured group with the rest of the pattern, as `/(a|b)(?<=\1{1,2}+)c/`, is
+   refused before a draw, with a message that says so, where it holds a
+   possessive repeat, an atomic group, a lookaround, an anchor, a boundary, a
+   `\R` or branches in a group: nothing tells what the JIT makes of it.
  * A condition that counts its group from where it stands, `(?(-1)...)` or
    `(?(+1)...)`, is drawn as PCRE2 reads it: the branch without the group
    was always taken, and `/^(a)(?(-1)b|c)$/` had no sample. It gives `ab`.

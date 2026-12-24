@@ -371,9 +371,15 @@ Known limits
 - From PCRE2 10.43, where a lookbehind takes several lengths, the JIT matches one as if the subject ended where it
   stands, and the interpreter reads on: `aa` is matched by `/(?<=a{1,2}+)a/` under the JIT alone, and `b` by
   `/(?<!b?+)b/` under the interpreter alone. Where the JIT runs (`pcre.jit=1`, and no `(*NO_JIT)` that opens the
-  pattern), a string the two answer otherwise is neither a sample, a near miss nor a case of `TestCaseGenerator`. A
-  lookbehind the interpreter cannot be asked as the JIT reads it, as one that ends in an atomic group or a lookahead,
-  leaves its pattern with none, and the message says how many strings were passed over.
+  pattern), a string the two answer otherwise is neither a sample, a near miss nor a case of `TestCaseGenerator`, and
+  one they answer alike is given: the interpreter is asked, at each place of the string, for the lookbehind as the JIT
+  reads it there. Two forms are left, which the place does not settle, and their pattern gets no string: a lookbehind
+  that holds a verb other than `(*FAIL)`, and one that shares a captured group with the rest of the pattern, as
+  `/(a|b)(?<=\1{1,2}+)c/`. It shares one where it refers to a group outside it, where a reference outside it names a
+  group in it, where it refers to a group of its own in a repeat or beside a call, and where it calls a group in a
+  pattern that has a reference or a verb. A lookbehind both read alike by its form is none of these: one whose branches
+  have a length each, or that only takes characters and may give them back, as `(?<=\1\w{0,3})`. A string of thousands
+  of characters may be refused as well, each of its places being asked for.
 - The JIT passes over a `(*SKIP:NAME)` whose mark was not met, where the interpreter starts the attempt again without
   it and fails if the pattern is anchored; and under the `A` modifier it goes on from where a skip moves the search,
   where the interpreter tries the first start alone. The interpreter is asked for both readings: `ac`, which

@@ -359,8 +359,9 @@ final class SampleCheck
             return false;
         }
 
-        foreach ($this->pattern->underTheJit ?? [] as $read) {
-            if (null !== $read->unskipped && true === $this->atItsStart($read->unskipped, $text, 0, null !== $steps)->matched) {
+        foreach ($this->pattern->underTheJit ?? [] as $underTheJit) {
+            $read = $this->mayRead($underTheJit->reads($text)) ? $underTheJit->on($text) : SkipsUnderTheJit::untold();
+            if (null === $read || (null !== $read->unskipped && true === $this->atItsStart($read->unskipped, $text, 0, null !== $steps)->matched)) {
                 continue;
             }
             if (!$read->exact || null === $read->pattern || !$this->matchedToo($read->pattern, $text, $start, $steps, $drawnAt)) {
@@ -469,10 +470,20 @@ final class SampleCheck
         if ($reads > $left && null !== $this->pattern) {
             $reads = StartsPastTheFirst::mayRead($this->pattern, $text);
         }
-        if ($reads > $left) {
+
+        return $this->mayRead($reads);
+    }
+
+    /**
+     * Whether as many bytes may still be read for the sample, and counts
+     * them where they may.
+     */
+    private function mayRead(int $bytes): bool
+    {
+        if ($bytes > self::MAX_SEARCHED_BYTES - $this->searchedBytes) {
             return false;
         }
-        $this->searchedBytes += $reads;
+        $this->searchedBytes += $bytes;
 
         return true;
     }

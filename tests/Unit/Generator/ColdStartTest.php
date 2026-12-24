@@ -22,11 +22,11 @@ use PHPRegex\Generator\EditCheck;
 use PHPRegex\Generator\LengthPlan;
 use PHPRegex\Generator\LookbehindsUnderTheJit;
 use PHPRegex\Generator\NearMissEdits;
-use PHPRegex\Generator\PatternUnderTheJit;
 use PHPRegex\Generator\RefusedCharacters;
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Generator\SampleSearch;
 use PHPRegex\Generator\SamplesToEdit;
+use PHPRegex\Generator\SkipsUnderTheJit;
 use PHPRegex\Generator\StartsPastTheFirst;
 use PHPRegex\Generator\StepLimits;
 use PHPRegex\Parser\Analysis\LookbehindLength;
@@ -59,7 +59,7 @@ final class ColdStartTest extends TestCase
     private const NEEDED_BY = [
         '$generator->generate("/[^a]/");' => [CharactersOfASet::class],
         '$generator->generate("/(?<=a)b/");' => [LookbehindChecks::class, LookbehindLength::class, StartsPastTheFirst::class, StepLimits::class],
-        '$generator->generate("/a(*SKIP)b|c/");' => [PatternUnderTheJit::class, VerbChecks::class],
+        '$generator->generate("/a(*SKIP)b|c/");' => [SkipsUnderTheJit::class, VerbChecks::class],
         '$generator->generate("/a+/", 3);' => [AskedLength::class, Draw::class, LengthPlan::class, SampleSearch::class],
         '$generator->generate("/\\\\x{41}/");' => [EscapeChecks::class],
         '$generator->generate("/(a)\\\\1/");' => [ReferenceChecks::class],

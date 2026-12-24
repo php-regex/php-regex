@@ -163,12 +163,6 @@ final class SampleGenerator extends AbstractNodeVisitor
     private ?PreparedPattern $pattern = null;
 
     /**
-     * The "pcre.jit" setting the pattern was read under, which says whether
-     * a string has to be the JIT's answer too; null where it cannot be read.
-     */
-    private ?string $jit = null;
-
-    /**
      * The fewest and most characters the sample being drawn holds, null
      * for no most: what generate() was asked. Null where no length is
      * asked for, and the sample is drawn as the tree alone has it.
@@ -1434,16 +1428,33 @@ final class SampleGenerator extends AbstractNodeVisitor
      * @throws ParserException           when the pattern does not parse
      * @throws LimitException            when the pattern passes a limit of the parser
      * @throws SampleGenerationException when the pattern is invalid, is another pattern to the running engine than to
-     *                                   the target, or holds a property it cannot read as the target does
+     *                                   the target, holds a property it cannot read as the target does, or a
+     *                                   lookbehind nothing tells the JIT's answer for
      */
     private function prepared(string $regex): PreparedPattern
     {
-        $jit = \function_exists('ini_get') ? (string) ini_get('pcre.jit') : null;
-        if (null !== $this->pattern && $regex === $this->pattern->regex && $jit === $this->jit) {
-            return $this->pattern;
+        if (null === $this->pattern || $regex !== $this->pattern->regex) {
+            $this->pattern = $this->read($regex);
         }
 
-        $this->jit = $jit;
+        // The setting that turns the JIT on may change between two calls.
+        foreach ($this->pattern->underTheJit as $underTheJit) {
+            if (!$underTheJit->lookbehindsAreTold()) {
+                throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: the JIT, which preg_match() runs, may read a lookbehind of several lengths otherwise than the interpreter of PCRE2, which checks the samples, and nothing tells how where that lookbehind holds a verb or shares a captured group with the rest of the pattern.', $regex));
+            }
+        }
+
+        return $this->pattern;
+    }
+
+    /**
+     * @throws ParserException           as prepared() throws it
+     * @throws LimitException            as prepared() throws it
+     * @throws SampleGenerationException as prepared() throws it
+     */
+    private function read(string $regex): PreparedPattern
+    {
+        $this->pattern = null;
         $this->plan = null;
         $this->edits = null;
         $parser = $this->parser ??= RegexParser::create();
@@ -1463,15 +1474,14 @@ final class SampleGenerator extends AbstractNodeVisitor
 
         $underTheJit = [];
         foreach (null === $asWritten ? [$checked] : [$checked, $asWritten] as $read) {
-            // The JIT reads a skip and a lookbehind otherwise in places.
-            $readByTheJit = 1 === LibraryPcre::match('/\(\?<[=!*]|\(\*(?:[a-z]|SKIP)/', $read) ? PatternUnderTheJit::of($read, $parser) : null;
+            $readByTheJit = PatternUnderTheJit::of($read, $parser, $this->engine);
             if (null !== $readByTheJit) {
                 $underTheJit[] = $readByTheJit;
             }
         }
 
         // Only a pattern this PHP cannot compile gets a sample nothing checks.
-        return $this->pattern = new PreparedPattern($drawn, $regex, $checked, null === $this->engine->compile($checked), $target, $asWritten, $underTheJit, $targetRuns);
+        return new PreparedPattern($drawn, $regex, $checked, null === $this->engine->compile($checked), $target, $asWritten, $underTheJit, $targetRuns);
     }
 
     /**

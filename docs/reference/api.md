@@ -1049,10 +1049,16 @@ From PCRE2 10.43 a lookbehind takes several lengths, and the JIT matches such
 a one as if the subject ended where it stands, where the interpreter reads
 on: `/(?<=a{1,2}+)a/` matches `aa` under the JIT alone, and `/(?<!b?+)b/`
 matches `b` under the interpreter alone. Where the JIT runs (`pcre.jit=1`,
-and no `(*NO_JIT)` that opens the pattern), the interpreter is asked for that
-reading too, and neither string is given. A lookbehind it cannot be asked as
-the JIT reads it, as one that ends in an atomic group or a lookahead, leaves
-its pattern with no string.
+and no `(*NO_JIT)` that opens the pattern), the interpreter is asked, at each
+place of a string, for the lookbehind as the JIT reads it there: a string both
+answer alike is given, and neither of those two is. The place does not settle
+what the JIT makes of a lookbehind of several lengths that holds a verb other
+than `(*FAIL)`, or that shares a captured group with the rest of the pattern, as
+`/(a|b)(?<=\1{1,2}+)c/`: that pattern gets no string, and
+`SampleGenerationException` says why before one is drawn. One that only takes
+characters and may give them back, as `(?<=\1\w{0,3})`, is read alike by both,
+whatever it shares. A string of thousands of characters may be refused as well,
+each of its places being asked for.
 
 The longest sample drawn holds 1,048,576 bytes, whatever the unit the
 pattern counts in, so `$minLength` is 1,048,576 at most; `$maxLength` may be
