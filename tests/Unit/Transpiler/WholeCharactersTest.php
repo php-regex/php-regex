@@ -230,11 +230,12 @@ final class WholeCharactersTest extends TestCase
         $this->assertSame(0, preg_match('/[\x80-\xFF]/u', 'ж'));
         $this->assertSame(1, preg_match('/[\x{80}-\x{10FFFF}]/u', 'ж'));
 
-        // "[^:]" stops inside "é" too: both are to be repeated.
+        // "[^:]" stops inside "é" too, and the class named is repeated already.
         $this->assertSame('/[\x09\x80-\uFFFF]+:[^:]+/', Regex::create()->transpile('/[\t\x80-\xFF]+:[^:]+/', 'javascript')->literal);
 
         $this->expectException(TranspileException::class);
-        $this->expectExceptionMessageIsOrContains('A byte above 0x7F has no equivalent in this target, which reads characters, not bytes: without the u flag "[\t\x80-\xFF]" takes one byte of a character, and the match may stop inside it. Add u, and write the characters to match: \x80-\xFF names U+0080 to U+00FF there, and \x{80}-\x{10FFFF} every character past ASCII. Or repeat each class that takes bytes above 0x7F, as "[\t\x80-\xFF]+", to take characters whole.');
+        $this->expectExceptionMessageIsOrContains('A byte above 0x7F has no equivalent in this target, which reads characters, not bytes: without the u flag "[\t\x80-\xFF]" takes one byte of a character, and the match may stop inside it. Add u, and write the characters to match: \x80-\xFF names U+0080 to U+00FF there, and \x{80}-\x{10FFFF} every character past ASCII.');
+        $this->expectExceptionMessageMatches('/ every character past ASCII\.$/D');
 
         Regex::create()->transpile('/[\t\x80-\xFF]+:[^:]/', 'javascript');
     }

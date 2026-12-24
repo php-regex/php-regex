@@ -568,7 +568,7 @@ final class PythonPrinter extends AbstractTargetPrinter
         }
 
         if ($condition instanceof GroupNode) {
-            return $this->unsupported('A condition on an assertion cannot be carried into Python re, which tests whether a group has matched alone.', $node);
+            return $this->unsupported('A condition on an assertion cannot be carried into Python re, which tests whether a group has matched alone.'.self::INSTEAD_OF_A_CONDITION_ON_AN_ASSERTION, $node);
         }
 
         if (!$condition instanceof BackrefNode) {
@@ -637,7 +637,8 @@ final class PythonPrinter extends AbstractTargetPrinter
      */
     private function commitmentAdvice(string $form): string
     {
-        return ' Give the "pythonVersion" option 3.11 where the pattern runs there'
+        // The option has another name in each command and tool.
+        return ' Ask for Python 3.11 where the pattern runs there'
             .($this->lookbehinds > 0 ? '.' : ', or write '.$form.', where \1 names the group this adds: the groups after it move by one.');
     }
 

@@ -95,6 +95,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     protected const INSTEAD_OF_A_KEEP = ' Capture what follows it and read the group, as "a(b)" for "a\Kb".';
     protected const INSTEAD_OF_THE_SEARCH_START = ' Where it opens the pattern, write the A flag instead, as "/a/A" for "/\Ga/".';
     protected const INSTEAD_OF_A_CONDITION = ' Write each case as an alternative, as "(?:(a)b|c)" for "(a)?(?(1)b|c)".';
+    protected const INSTEAD_OF_A_CONDITION_ON_AN_ASSERTION = ' Write each case after the assertion or its opposite, as "(?:(?=a)ab|(?!a)c)" for "(?(?=a)ab|c)".';
     protected const INSTEAD_OF_A_DEFINITION = ' Write the pattern of each group it defines where the group is called, unless the group calls itself.';
     protected const INSTEAD_OF_A_BRANCH_RESET = ' Write "(?:(a)|(b))" for "(?|(a)|(b))", and read the group that matched.';
 
@@ -671,7 +672,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         }
 
         if (!$this->takesWholeCharacters) {
-            $this->unsupported('A byte above 0x7F has no equivalent in this target, which reads characters, not bytes: without the u flag "'.$written.'" takes one byte of a character, and the match may stop inside it. '.$this->rangeAdvice().' Or repeat each class that takes bytes above 0x7F, as "'.$written.'+", to take characters whole.', $byte);
+            $this->unsupported('A byte above 0x7F has no equivalent in this target, which reads characters, not bytes: without the u flag "'.$written.'" takes one byte of a character, and the match may stop inside it. '.$this->rangeAdvice(), $byte);
         }
 
         $this->saidOfASet = true;

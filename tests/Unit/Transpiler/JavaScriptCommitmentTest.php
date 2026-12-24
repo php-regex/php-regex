@@ -281,10 +281,6 @@ final class JavaScriptCommitmentTest extends TestCase
     }
 
     /**
-     * Each turn of nested repeats copies its item: past a size, the copies
-     * are refused rather than doubled again.
-     */
-    /**
      * Any item of the run may be left out, so what may follow one is read
      * to the end of the run.
      */
@@ -298,6 +294,10 @@ final class JavaScriptCommitmentTest extends TestCase
         }, 600, 'a?b*');
     }
 
+    /**
+     * Each turn of nested repeats copies its item: past a size, the copies
+     * are refused rather than doubled again.
+     */
     #[Test]
     public function test_refuses_a_nest_whose_copies_grow_without_end(): void
     {
@@ -341,7 +341,7 @@ final class JavaScriptCommitmentTest extends TestCase
     public static function provideLookbehindCommitments(): iterable
     {
         yield 'a line break' => ['pattern' => '/(?<=\R)/', 'plain' => '/(?<=(?:\r\n|[\n\x0B\f\r\x85]))/', 'subject' => "\r\n", 'message' => '\R in a lookbehind is not supported in JavaScript.'];
-        yield 'a bounded run' => ['pattern' => '/(?<=a{1,2}+)/', 'plain' => '/(?<=a{1,2})/', 'subject' => 'aa', 'message' => 'Possessive quantifiers are not supported in JavaScript.'];
+        yield 'a bounded run' => ['pattern' => '/(?<=a{1,2}+)/', 'plain' => '/(?<=a{1,2})/', 'subject' => 'aa', 'message' => 'Possessive quantifiers are not supported in JavaScript. In a lookbehind PCRE2 matches one differently with its JIT and without it: write the lengths out, as "(?<=aa|a)" for "(?<=a{1,2}+)".'];
     }
 
     /**

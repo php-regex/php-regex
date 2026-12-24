@@ -160,7 +160,7 @@ final class PythonMinimumVersionTest extends TestCase
      */
     public static function provideRefusedBeforePython311(): iterable
     {
-        $advice = ' Give the "pythonVersion" option 3.11 where the pattern runs there, or write %s, where \1 names the group this adds: the groups after it move by one.';
+        $advice = ' Ask for Python 3.11 where the pattern runs there, or write %s, where \1 names the group this adds: the groups after it move by one.';
         $atomic = 'Atomic groups are not supported in Python re before 3.11.'.\sprintf($advice, '"(?=(...))\1" for "(?>...)"');
         $possessive = 'Possessive quantifiers are not supported in Python re before 3.11.'.\sprintf($advice, '"(?=(a+))\1" for "a++"');
 

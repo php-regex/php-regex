@@ -551,7 +551,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitConditional(ConditionalNode $node): string
     {
-        return $this->unsupported('Conditional subpatterns are not supported in JavaScript.'.self::INSTEAD_OF_A_CONDITION, $node);
+        return $this->unsupported('Conditional subpatterns are not supported in JavaScript.'.($node->condition instanceof GroupNode ? self::INSTEAD_OF_A_CONDITION_ON_AN_ASSERTION : self::INSTEAD_OF_A_CONDITION), $node);
     }
 
     #[\Override]
@@ -600,7 +600,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     private function commitmentAdvice(string $form): string
     {
         return $this->lookbehinds > 0
-            ? ' In a lookbehind PCRE2 reads what one keeps otherwise with its JIT than without: write the lengths out, as "(?<=aa|a)" for "(?<=a{1,2}+)".'
+            ? ' In a lookbehind PCRE2 matches one differently with its JIT and without it: write the lengths out, as "(?<=aa|a)" for "(?<=a{1,2}+)".'
             : ' Write '.$form.', where \1 names the group this adds: the groups after it move by one.';
     }
 

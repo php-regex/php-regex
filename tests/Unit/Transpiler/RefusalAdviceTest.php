@@ -76,6 +76,16 @@ final class RefusalAdviceTest extends TestCase
             'message' => 'Conditional subpatterns are not supported in %s. Write each case as an alternative, as "(?:(a)b|c)" for "(a)?(?(1)b|c)".',
             'subjects' => ['ab', 'c', 'ac', 'b'],
         ];
+        yield 'a condition on what stands ahead' => [
+            'pattern' => '/(?(?=a)ab|c)/', 'instead' => '/(?:(?=a)ab|(?!a)c)/', 'group' => 0, 'targets' => ['javascript', 'html_pattern'],
+            'message' => 'Conditional subpatterns are not supported in %s. Write each case after the assertion or its opposite, as "(?:(?=a)ab|(?!a)c)" for "(?(?=a)ab|c)".',
+            'subjects' => ['ab', 'c', 'ac', 'aab', 'b'],
+        ];
+        yield 'a condition on what stands ahead, for a target that tests groups' => [
+            'pattern' => '/(?(?=a)ab|c)/', 'instead' => '/(?:(?=a)ab|(?!a)c)/', 'group' => 0, 'targets' => ['python'],
+            'message' => 'A condition on an assertion cannot be carried into %s, which tests whether a group has matched alone. Write each case after the assertion or its opposite, as "(?:(?=a)ab|(?!a)c)" for "(?(?=a)ab|c)".',
+            'subjects' => ['ab', 'c', 'ac', 'aab', 'b'],
+        ];
         yield 'a call to a group' => [
             'pattern' => '/(a|b)(?1)/', 'instead' => '/(a|b)(?:a|b)/', 'group' => 0, 'targets' => $all,
             'message' => 'Subroutine calls are not supported in %s. Write the pattern of the group in place of the call, as "(a|b)(?:a|b)" for "(a|b)(?1)", unless the group calls itself.',
