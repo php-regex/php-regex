@@ -342,19 +342,19 @@ final class PosixWordBoundaryTest extends TestCase
 
     /**
      * The hotspot the ReDoS analysis places on a counted edge is the edge
-     * and its count. The edge of "( )(?:\1[[:<:]]{1,2}a)*b" holds before
-     * each "a", once or twice, two ways through each iteration (79, 1,279
+     * and its count. The edge of "([ -~])(?:\1[[:<:]]{1,2}a)*b" holds
+     * before each "a", once or twice, two ways through each iteration (79, 1,279
      * then 20,479 steps on " ", 4, 8 then 12 " a" and "!"), which the
-     * heuristics find there: the reference keeps the pattern out of the
-     * proof, which would name the loop its attack pumps.
+     * heuristics find there: the reference, to a group of many texts, keeps
+     * the pattern out of the proof, which would name the loop its attack pumps.
      */
     #[Test]
     public function test_a_hotspot_on_a_quantified_edge_is_the_edge_and_its_quantifier(): void
     {
-        $hotspots = Regex::create(['cache' => null])->redos('/( )(?:\1[[:<:]]{1,2}a)*b/')->hotspots;
+        $hotspots = Regex::create(['cache' => null])->redos('/([ -~])(?:\1[[:<:]]{1,2}a)*b/')->hotspots;
 
         $this->assertNotSame([], $hotspots);
-        $this->assertSame('[[:<:]]{1,2}', substr('( )(?:\1[[:<:]]{1,2}a)*b', $hotspots[0]->start, $hotspots[0]->end - $hotspots[0]->start));
+        $this->assertSame('[[:<:]]{1,2}', substr('([ -~])(?:\1[[:<:]]{1,2}a)*b', $hotspots[0]->start, $hotspots[0]->end - $hotspots[0]->start));
     }
 
     /**

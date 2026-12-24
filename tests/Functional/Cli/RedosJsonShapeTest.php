@@ -137,8 +137,9 @@ final class RedosJsonShapeTest extends TestCase
             'replayed' => null,
             'abstractions' => [],
         ]];
-        // A backreference is out of the model; the heuristics judge it medium.
-        yield 'heuristic' => ['pattern' => '/(a)\1+/', 'mode' => RedosMode::Theoretical, 'expected' => [
+        // A backreference to a group of many texts is out of the model; the
+        // heuristics judge it medium.
+        yield 'heuristic' => ['pattern' => '/(a+)\1+/', 'mode' => RedosMode::Theoretical, 'expected' => [
             'severity' => 'medium',
             'complexity' => 'unknown',
             'degree' => null,
