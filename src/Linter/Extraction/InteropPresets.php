@@ -463,7 +463,7 @@ final class InteropPresets
 
         foreach ($methods as $method) {
             [$everyMatch, $limit] = self::COMPOSER_PCRE_LOOPS[Ascii::lower($method)] ?? [null, null];
-            $entries[Ascii::lower($class.'::'.$method)] = new PatternFunction($shortClass.'::'.$method, everyMatch: $everyMatch, limitArgument: null === $limit ? null : [$limit, 'limit']);
+            $entries[Ascii::lower($class.'::'.$method)] = new PatternFunction($shortClass.'::'.$method, everyMatch: $everyMatch, limitArgument: null === $limit ? null : [$limit, 'limit'], replacementArgument: PregFunctions::replacement($everyMatch ?? ''));
         }
 
         return $entries;

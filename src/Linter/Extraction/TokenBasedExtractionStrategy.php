@@ -885,7 +885,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
         }
 
         // The text it replaces the matches with, read with the pattern.
-        $parameter = $patternFunction->replacementArgument();
+        $parameter = $patternFunction->replacementArgument;
         $replacement = null === $parameter ? null : CallArguments::find($tokens, $startIndex, $totalTokens, $parameter[0], [$parameter[1]], $closers);
         if (null !== $replacement && null !== PhpTokens::nextSignificant($tokens, $replacement[0], $replacement[1])) {
             $patternArguments[] = $replacement[0];

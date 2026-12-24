@@ -90,6 +90,14 @@ final class PatternFunction
     public readonly PatternUse $use;
 
     /**
+     * Where the call takes the text it replaces each match with, whatever
+     * else is known of it; null for a call that is given none.
+     *
+     * @var array{int, string}|null
+     */
+    public readonly ?array $replacementArgument;
+
+    /**
      * @param string                                      $label               name used in reports, e.g. "preg_match" or "Preg::match"
      * @param int                                         $argumentIndex       zero-based position of the pattern argument
      * @param bool                                        $keysArePatterns     when the argument is an array literal, whether its keys
@@ -141,6 +149,9 @@ final class PatternFunction
      *                                                                         starts its search at: any value but the literal zero,
      *                                                                         one the call does not spell out included, makes it
      *                                                                         run the search of PregFunctions::OFFSET_CALL
+     * @param array{int, string}|null                     $replacementArgument the position and the name of the text the call
+     *                                                                         replaces each match with; $callbackArgument when
+     *                                                                         left out
      */
     public function __construct(
         public readonly string $label,
@@ -162,12 +173,14 @@ final class PatternFunction
         public readonly ?array $callbackArgument = null,
         ?PatternUse $use = null,
         public readonly ?array $offsetArgument = null,
+        ?array $replacementArgument = null,
     ) {
         // Sorted and without duplicates: the order the declarations were
         // read in makes no other function.
         $this->parameterNames = self::sortedNames($parameterNames);
         $this->moreParameterNames = array_map(self::sortedNames(...), $moreParameterNames);
         $this->use = $use ?? PatternUse::ofLoop($everyMatch);
+        $this->replacementArgument = $replacementArgument ?? $callbackArgument;
     }
 
     /**
@@ -192,19 +205,6 @@ final class PatternFunction
             self::KIND_ATTRIBUTE => '#['.$this->label.']',
             default => $this->label.'()',
         };
-    }
-
-    /**
-     * The position and the name of the text the call replaces each match
-     * with: where preg_replace() takes it, unless a wrapper that also takes
-     * a closure there says otherwise; null for a call that replaces
-     * nothing. Asked before a limit bounds the call, see bounded().
-     *
-     * @return array{int, string}|null
-     */
-    public function replacementArgument(): ?array
-    {
-        return $this->callbackArgument ?? PregFunctions::replacement($this->everyMatch ?? '');
     }
 
     /**
@@ -375,6 +375,7 @@ final class PatternFunction
             $this->callbackArgument,
             $use ?? $this->use,
             $this->offsetArgument,
+            $this->replacementArgument,
         );
     }
 }

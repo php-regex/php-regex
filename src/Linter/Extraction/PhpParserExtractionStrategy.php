@@ -394,7 +394,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
             return [];
         }
 
-        $parameter = $match[0]->replacementArgument();
+        $parameter = $match[0]->replacementArgument;
         $replacement = null === $parameter ? null : $this->findPatternArg($match[1], $parameter[0], [$parameter[1]]);
         $read = null === $replacement ? [] : [$replacement];
         foreach ($match[0]->eachArgument() as $function) {
@@ -482,7 +482,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
             }
 
             // The text it replaces the matches with, read with the pattern.
-            $parameter = $function->replacementArgument();
+            $parameter = $function->replacementArgument;
             $replacement = null === $parameter ? null : $this->findPatternArg($args, $parameter[0], [$parameter[1]])?->value;
             if (null !== $replacement && PendingReplacement::mayRefer(substr($content, $replacement->getStartFilePos(), $replacement->getEndFilePos() + 1 - $replacement->getStartFilePos()))) {
                 $found[] = new PendingReplacement($arg->value, $replacement, $function);

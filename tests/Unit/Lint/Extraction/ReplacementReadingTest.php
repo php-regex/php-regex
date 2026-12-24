@@ -56,6 +56,7 @@ final class ReplacementReadingTest extends TestCase
         yield 'a replacement the project may define first' => ['code' => '<?php if (!defined(\'R\')) { define(\'R\', \'$2\'); } preg_replace(\'/(a)/\', R, $s);', 'expected' => []];
         yield 'one of the patterns the project may define first' => ['code' => '<?php defined(\'P\') || define(\'P\', \'/(a)/\'); preg_replace([\'/(b)/\', P], \'$2\', $s);', 'expected' => []];
         yield 'a call that takes no replacement' => ['code' => '<?php preg_replace_callback(\'/(a)/\', \'$2\', $s); preg_split(\'/(a)/\', \'$2\');', 'expected' => []];
+        yield 'the pattern of an iterator that replaces' => ['code' => '<?php new RegexIterator($s, \'/^a$2/m\', RegexIterator::REPLACE);', 'expected' => []];
         yield 'arguments known at run time' => ['code' => '<?php preg_replace(\'/(a)/\', ...$rest); preg_replace(...$all);', 'expected' => []];
         yield 'a variable assigned twice' => ['code' => '<?php function f($s) { $to = \'$2\'; $s = preg_replace(\'/(a)(b)/\', $to, $s); $to = \'$1\'; return preg_replace(\'/(a)/\', $to, $s); }', 'expected' => [['$2', ['/(a)(b)/']]]];
         yield 'an array with a spread' => ['code' => '<?php preg_replace([...$more, \'/(a)/\'], [\'$2\', \'$3\'], $s);', 'expected' => []];
