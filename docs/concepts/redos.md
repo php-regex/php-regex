@@ -53,7 +53,7 @@ PHPRegex reads the pattern, and runs it only to check a **witness** through a lo
 
 1. The lexer and parser build a `RegexNode` AST.
 2. `RedosAnalyzer` builds from it a **prioritized NFA**: a machine - an *automaton* - that lists every way the pattern can be tried, each choice in the order PCRE tries it (NFA stands for nondeterministic finite automaton; *prioritized* because its ε-transitions, the moves that read no character, carry exactly PCRE's order). Atomic groups, possessive quantifiers and atomic lookaround bodies are separate automata, analysed on their own and seen from outside as one step. A lookaround's body runs again each time the attempt passes it, so a proof of a linear attempt also builds the pattern with its lookaheads read in place, and refuses the proof where a loop reads into a loop of a lookahead's body: `/^(?:(?=a+)a)+$/` reads the run again from each position, quadratic.
-3. It looks for **ambiguity** in that automaton, after the method of Weideman et al. (<q>Analyzing Matching Time Behavior of Backtracking Regular Expression Matchers by Using Ambiguous NFA</q>, 2016):
+3. It looks for **ambiguity** in that automaton, after the method of Weideman et al. (<q>Analyzing Matching Time Behavior of Backtracking Regular Expression Matchers by Using Ambiguity of NFA</q>, 2016):
    - a state with two different loops reading the same word means **exponential** cost;
    - a chain of k states, each looping on a word and reaching the next on that same word, means **polynomial** cost of degree k.
 4. From the ambiguous loop it builds the **witness**: a prefix that reaches it, the word to pump, and the shortest suffix that makes the attempt fail. Characters are chosen deterministically: the smallest printable ASCII character of each set, then the other sets of the loop, before giving up. The model does not decide a lookaround: a witness through one is checked on the running PCRE2, its attempt pinned where it starts. A pump whose own paths run through one is proven only where the engine's count of the steps of the search grows with the pumps as fast as its class says.
@@ -111,5 +111,5 @@ Every fix works the same way: it removes the ambiguity the automaton found, leav
 ## Further reading
 
 - [OWASP ReDoS Guide](https://community.owasp.org/attacks/Regular_expression_Denial_of_Service_-_ReDoS) - Security best practices
-- [Weideman et al. 2016](https://link.springer.com/article/10.1007/s10009-016-0445-y) - The ambiguity analysis this library implements
+- [Weideman et al. 2016](https://doi.org/10.1007/978-3-319-40946-7_27) - The ambiguity analysis this library implements
 - [Catastrophic Backtracking](https://www.regular-expressions.info/catastrophic.html) - Detailed explanation
