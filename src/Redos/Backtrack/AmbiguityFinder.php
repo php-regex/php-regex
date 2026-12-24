@@ -54,6 +54,12 @@ final class AmbiguityFinder
     private const MAX_LINKS = 8;
 
     /**
+     * The most pairs of states of one loop read in two ways a link is
+     * looked for between.
+     */
+    private const MAX_PAIRS = 4_096;
+
+    /**
      * The most words of lookaheads the suffixes are tried after, where the
      * attempt never gets to the loop on them.
      */
@@ -2819,9 +2825,7 @@ final class AmbiguityFinder
         $unwitnessed = null;
         foreach ($links as $from => $targets) {
             foreach ($targets as $to => $link) {
-                // Inside one component each state may be one more loop of the
-                // chain: a ceiling, below which a witness shows a floor.
-                $degree = ($from === $to ? \count($this->cyclic[$to]) : 2) + $this->longestChain($to, $links, $longest);
+                $degree = ($from === $to ? $this->loopsAtMost($to) : 2) + $this->longestChain($to, $links, $longest);
                 $witnessed = 0;
                 $further = $this->furtherLinks[$from][$to];
                 for ($tried = 1; null !== $link; $tried++) {
@@ -2972,6 +2976,28 @@ final class AmbiguityFinder
         }
 
         return $longest[$component] = $best;
+    }
+
+    /**
+     * The most states a chain holds inside a component: each reads a class
+     * the next one reads too.
+     */
+    private function loopsAtMost(int $component): int
+    {
+        $masks = $this->automaton->masks;
+        $members = $this->cyclic[$component];
+        $count = 0;
+        foreach ($members as $member) {
+            foreach ($members as $other) {
+                if ($member !== $other && !ItemAutomaton::isEmpty($masks[$member] & $masks[$other])) {
+                    $count++;
+
+                    break;
+                }
+            }
+        }
+
+        return $count;
     }
 
     /**
@@ -3169,13 +3195,16 @@ final class AmbiguityFinder
 
         // The items reading only shared classes: without a path through them
         // from the first component to the second, no link. Inside one
-        // component, the second state is a run, looping on itself.
+        // component, a link makes two ways back to a state on one word: the
+        // second state is a run, looping on itself, or any state of a
+        // component that has them.
         $same = $from === $to;
         $starts = array_values(array_filter($from, $usable));
         $between = array_fill_keys($starts, true);
+        $any = !$same || $this->splittingComponents($from)->valid();
         $targets = array_fill_keys(array_values(array_filter(
             $to,
-            static fn (int $item): bool => $usable($item) && (!$same || \in_array($item, $automaton->successors[$item], true)),
+            static fn (int $item): bool => $usable($item) && ($any || \in_array($item, $automaton->successors[$item], true)),
         )), true);
         if ($same) {
             $reached = [] !== $targets;
@@ -3217,6 +3246,10 @@ final class AmbiguityFinder
             if ($this->disproved($end)) {
                 unset($targets[$end]);
             }
+        }
+
+        if ($same && $any && \count($starts) * \count($targets) > self::MAX_PAIRS) {
+            throw ModelLimitException::outOfModel('A long loop read in two ways');
         }
 
         $inFrom = array_fill_keys($starts, true);

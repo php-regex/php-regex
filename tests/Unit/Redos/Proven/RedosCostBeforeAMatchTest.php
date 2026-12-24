@@ -99,14 +99,15 @@ final class RedosCostBeforeAMatchTest extends TestCase
     /**
      * The loop tries the optional branch at each "a", with every way its
      * runs share the rest of them, gives it up for want of the last letter,
-     * and matches. Two more loops of the branch on the same letter, one more
-     * degree: a floor, since a word with the last letter may cost more.
+     * and matches. Each loop of the branch on the same letter is one more
+     * degree. Where more of the loop's characters read a letter another one
+     * reads than its runs, the degree is a floor.
      *
      * @param int<2, max> $degree
      */
     #[Test]
     #[DataProvider('provideBranchesALoopTriesAndGivesUp')]
-    public function test_the_runs_of_a_branch_the_loop_gives_up_are_a_lower_bound(string $pattern, int $degree): void
+    public function test_the_runs_of_a_branch_the_loop_gives_up_are_counted(string $pattern, int $degree, bool $isLowerBound): void
     {
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $message = $pattern.' is "'.$analysis->headline().'"';
@@ -114,7 +115,7 @@ final class RedosCostBeforeAMatchTest extends TestCase
         $this->assertSame(RedosProof::Proven, $analysis->proof, $message);
         $this->assertSame(RedosComplexity::Polynomial, $analysis->complexity, $message);
         $this->assertSame($degree, $analysis->degree, $message);
-        $this->assertTrue($analysis->isLowerBound, $message);
+        $this->assertSame($isLowerBound, $analysis->isLowerBound, $message);
 
         $witness = $analysis->witness;
         $this->assertInstanceOf(RedosWitness::class, $witness, $message);
@@ -127,13 +128,15 @@ final class RedosCostBeforeAMatchTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, degree: int}>
+     * @return iterable<string, array{pattern: string, degree: int, isLowerBound: bool}>
      */
     public static function provideBranchesALoopTriesAndGivesUp(): iterable
     {
-        yield 'one run' => ['pattern' => '/(?:a(?:a*c)?)+/', 'degree' => 2];
-        yield 'two runs' => ['pattern' => '/(?:a(?:a*a*c)?)+/', 'degree' => 3];
-        yield 'two runs before an assertion' => ['pattern' => '/(?:a(?:a*a*\Bb)?)+/', 'degree' => 3];
+        yield 'one run' => ['pattern' => '/(?:a(?:a*c)?)+/', 'degree' => 2, 'isLowerBound' => false];
+        yield 'two runs' => ['pattern' => '/(?:a(?:a*a*c)?)+/', 'degree' => 3, 'isLowerBound' => false];
+        yield 'two runs before an assertion' => ['pattern' => '/(?:a(?:a*a*\Bb)?)+/', 'degree' => 3, 'isLowerBound' => false];
+        yield 'one loop of two letters' => ['pattern' => '/(?:ab(?:(?:ab)*c)?)+/', 'degree' => 2, 'isLowerBound' => true];
+        yield 'two loops of two letters' => ['pattern' => '/(?:ab(?:(?:ab)*(?:ab)*c)?)+/', 'degree' => 3, 'isLowerBound' => true];
     }
 
     /**

@@ -371,9 +371,9 @@ final class RedosSearchLiveRunsTest extends TestCase
     public function test_search_goes_unread_when_the_runs_read_run_out_of_budget(): void
     {
         $pattern = '/aa|bcbc|(?:a|bc)+d/';
-        $this->assertSearchUnread((new RedosAnalyzer(options: new RedosOptions(maxSteps: 642)))->analyze($pattern), $pattern.' one step short of the budget');
+        $this->assertSearchUnread((new RedosAnalyzer(options: new RedosOptions(maxSteps: 656)))->analyze($pattern), $pattern.' one step short of the budget');
 
-        $at = (new RedosAnalyzer(options: new RedosOptions(maxSteps: 643)))->analyze($pattern);
+        $at = (new RedosAnalyzer(options: new RedosOptions(maxSteps: 657)))->analyze($pattern);
         $this->assertInstanceOf(RedosSearchCost::class, $at->searchCost, $pattern);
         $this->assertSame('abc', $at->searchCost->run, $pattern);
     }

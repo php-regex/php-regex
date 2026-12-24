@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * A loop of several characters inside a loop that gives it up is read as
+   a run of one is: `/(?:ab(?:(?:ab)*c)?)+/`, which reads the rest of
+   `"ab" x n` again at each `ab` (170 steps for 16 of them, 594 for 32,
+   2,210 for 64), was `safe (proven)` and is `Polynomial backtracking,
+   degree 2 or more (proven)`.
  * The cost of an attempt that matches in the end is proven too. A lazy
    loop tries what follows it at each step, and only those tries have to
    fail: `~^(.*?) *$~m` is `Polynomial backtracking, degree 2 (proven)` on
