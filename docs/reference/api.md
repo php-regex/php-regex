@@ -866,7 +866,7 @@ Notes:
   `\d`, `\w`, `\s`, `\b` and case in Unicode. Which bytes a set takes is asked of the running PCRE, under the
   inline `(?xx)` in force, which Python carries: `[^\S]`, six ASCII bytes, gets no warning, and `[ ^a]`, which is
   `[^a]` under `(?xx)`, gets one there. Under `u` there is none, and a set the target refuses (`\H`, `\V`, `\N`, `\C`,
-  `\X`, a POSIX class) is refused as before.
+  `\X`) is refused as before.
 - PCRE2 makes a character repeated before an atomic group, or a possessive repeat of a group, that may match nothing
   possessive, as if the group could not be skipped: `/a+(?:b)?+a/` finds nothing in `aa`, where JavaScript finds it
   with `a+(?:b)?a` and Python, from 3.11.5, with `a+(?:b)?+a`. Such a pattern is written, and `$result->warnings`
@@ -903,8 +903,9 @@ Notes:
   `\B` under `u`, which are written with a lookbehind, are then refused.
 - `TranspileOptions(pythonVersion: '3.11')` names the oldest Python the pattern runs on (`'3.11'` or `'3.11.4'`; a
   string of another shape throws `InvalidRegexOptionException`). Python's `re` takes atomic groups and possessive
-  quantifiers from 3.11: from that version `(?>…)`, `*+`, `++`, `?+` and `{n,m}+` are written, before it, or with the
-  default `null`, they are refused. A possessive quantifier is the atomic group around the greedy repetition to PCRE,
+  quantifiers from 3.11: from that version `(?>…)`, `*+`, `++`, `?+` and `{n,m}+` are written; before it, or with the
+  default `null`, another form that matches the same is written, `/a++a/` as `a+(?!a)a`, and where there is none they
+  are refused. A possessive quantifier is the atomic group around the greedy repetition to PCRE,
   and is written so where Python's own goes wrong: before 3.11.5, where a possessive repetition inside another runs
   past its end (`/a++/` is `(?>a+)` for `'3.11'`, `a++` for `'3.11.5'`), and over a group, which Python 3.11 to 3.12.7
   and 3.13.0 lose the capture of (`/(a|b)++/` is `(?>(a|b)+)`).

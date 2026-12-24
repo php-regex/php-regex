@@ -400,8 +400,10 @@ echo $transpiler->transpile('/\d++px/', 'javascript')->literal, PHP_EOL; // /\d+
 
 What has no such form is refused, with the form to write by hand,
 `(?=(...))\1`, which adds a group: a repeat that gives back inside an atomic
-group (`(?>a*ab)`), an item that may match nothing (`(?:a?)*+`), a count over a
-capturing group (`(a){1,2}+`), and what stands in a lookbehind.
+group (`(?>a*ab)c`), an item that may match nothing (`(?:a?)*+a`), a count over
+a capturing group that something can take back from (`(a){1,2}+a`). So is one a
+lookbehind ends with, where a character may take it further: `(?<=\R)` is
+refused, with the lengths to write out, and `(?<=\Rx)` is written.
 
 For an HTML form, the `pattern` attribute matches the whole value under the
 `v` flag; the `html_pattern` target pads an unanchored side so the attribute

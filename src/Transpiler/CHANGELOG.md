@@ -136,15 +136,16 @@ CHANGELOG
    `/^\d++$/` gives `^\d+$` as an HTML pattern and `^\d+(?=\n?$)` in
    JavaScript. One whose commitment changes the match is written with a
    lookahead: `/a++a/` is `/a+(?!a)a/`, `/a?+a/` is `/(?:a|(?!a))a/`,
-   `/(?>a|ab)c/` is `/(?:a|(?!a)ab)c/`, and `\R` is
+   `/(?>a|ab)c/` is `/(?:a|(?!a)ab)c/`, and `\R` before a `\n` is
    `(?:\r\n|(?!\r\n)[\x0A-\x0D\x85])`. So is a run of runs,
    `/^(?:a+)++b$/`: printed plain, it would try every split of its run
    before rejecting a subject. What has no such form stays refused, and the
    message gives the one to write by hand, which adds a group: a repeat
    that gives back inside an atomic group, `/(?>a*ab)c/`, an item that may
-   match nothing, `/(?:a?)*+a/`, a count over a capturing group,
-   `/(a){1,2}+a/`, and one a lookbehind ends with, unless no character may
-   take it further: `/(?<=\R)/` is refused, `/(?<=\Rx)/` printed.
+   match nothing, `/(?:a?)*+a/`, and a count over a capturing group,
+   `/(a){1,2}+a/`. One a lookbehind ends with is refused too where a
+   character may take it further, `/(?<=\R)/`, and the message says to write
+   the lengths out; `/(?<=\Rx)/` is printed.
  * A POSIX class is written with the characters PCRE reads it as, for the
    targets that have none: `/[[:alnum:]_]+/` is `/[0-9A-Za-z_]+/` in
    JavaScript and `[0-9A-Za-z_]+` in Python, and `/[[:^space:]]/` is
