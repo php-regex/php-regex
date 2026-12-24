@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\Rule\DuplicateDisjunctionRule;
 use PHPRegex\Linter\Rule\ImpossibleLookaroundRule;
 use PHPRegex\Linter\Rule\NestedQuantifierRule;
 use PHPRegex\Linter\Rule\OverlappingAlternationRule;
@@ -165,7 +166,8 @@ final class TurkishCasingTest extends TestCase
     private static function reported(string $pattern): array
     {
         $regex = Regex::create(['cache' => null]);
-        $issues = (new PatternLinter($regex->target()))->analyze($regex->parse($pattern));
+        // A branch written twice is left to its own rule where it is on.
+        $issues = (new PatternLinter($regex->target(), [DuplicateDisjunctionRule::ID => false]))->analyze($regex->parse($pattern));
 
         return array_values(array_unique(array_map(static fn ($issue): string => $issue->id, $issues)));
     }

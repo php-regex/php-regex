@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\Rule\DuplicateDisjunctionRule;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -446,7 +447,8 @@ final class ReDoSRegressionTest extends TestCase
      */
     private function issueIds(string $pattern): array
     {
-        $visitor = new PatternLinter();
+        // A branch written twice is left to its own rule where it is on.
+        $visitor = new PatternLinter(rules: [DuplicateDisjunctionRule::ID => false]);
         $issues = $visitor->analyze(Regex::create()->parse($pattern));
 
         return array_values(array_map(static fn (object $issue): string => $issue->id, $issues));

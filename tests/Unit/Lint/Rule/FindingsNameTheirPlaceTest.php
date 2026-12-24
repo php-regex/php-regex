@@ -959,10 +959,10 @@ final class FindingsNameTheirPlaceTest extends TestCase
         ];
 
         yield 'branches never taken' => [
-            'pattern' => '/^(?:\s|\t)+(temp|templates)/',
+            'pattern' => '/^(?:\s|\t)x(temp|templates)/',
             'ruleId' => 'regex.lint.alternation.unreachable',
             'messages' => [
-                'Alternation branch "\t" at offset 7 is never taken: "\s" before it matches all it matches.',
+                'Alternation branch "\t" at offset 7 is never taken: "\s" before it always matches first.',
                 'Alternation branch "templates" at offset 17 is never taken: "temp" before it always matches first.',
             ],
         ];

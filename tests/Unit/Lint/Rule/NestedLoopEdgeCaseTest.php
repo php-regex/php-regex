@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\Rule\DuplicateDisjunctionRule;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
@@ -885,7 +886,8 @@ final class NestedLoopEdgeCaseTest extends TestCase
      */
     private static function lint(string $pattern): array
     {
-        $linter = new PatternLinter();
+        // A branch written twice is left to its own rule where it is on.
+        $linter = new PatternLinter(rules: [DuplicateDisjunctionRule::ID => false]);
         $issues = $linter->analyze(Regex::create()->parse($pattern));
 
         return array_values(array_map(static fn ($issue): string => $issue->id, $issues));

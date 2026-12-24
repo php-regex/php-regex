@@ -10,8 +10,16 @@ CHANGELOG
    branch PCRE never takes because a branch before it always matches first:
    `templates` in `/(temp|templates|tmp)/`, which finds `temp` in
    `templates`, `(\d+\.\d+)` in `/(\d+)|(\d+\.\d+)/`, and `\t` in
-   `/(?:\s|\t)+x/`. What follows the alternation is read:
+   `/^(?:\s|\t)x/`. What follows the alternation is read:
    `/^(temp|templates)$/` takes both branches, and is not reported.
+ * One mistake in an alternation is reported once: `/(?:a|a)+b/` by
+   `regex.lint.alternation.duplicateDisjunction` and `/(.|\n)+x/s` by
+   `regex.lint.alternation.dotNewline`, where `regex.lint.overlap.charset`
+   reported them too.
+ * The hints of `regex.lint.alternation.overlap` and
+   `regex.lint.overlap.charset` say how to write the branches so that a loop
+   reads a text in one way. They asked for an atomic group: `(?>a|aa)+b`
+   never takes `aa`.
  * `regex.lint.group.alwaysEmptyCapture` reads patterns that may match
    nothing, the retry of `preg_match_all()` after an empty match included:
    `/a*(a*)/` and the last group of `/^(.*(.*(.*)))/` were not reported.

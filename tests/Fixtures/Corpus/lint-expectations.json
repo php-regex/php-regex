@@ -3928,7 +3928,6 @@
     {
         "pattern": "/BEGIN PUBLIC KEY\\-+(?:\\s|\\n|\\r)+([^\\-]+)(?:\\s|\\n|\\r)*\\-+END PUBLIC KEY/i",
         "issues": [
-            "regex.lint.alternation.unreachable",
             "regex.lint.overlap.charset"
         ]
     },
@@ -7772,7 +7771,6 @@
     {
         "pattern": "/^(?:\\s*(?:fwd?|fw)\\s*:\\s*)+/i",
         "issues": [
-            "regex.lint.alternation.unreachable",
             "regex.lint.overlap.charset"
         ]
     },
@@ -9301,8 +9299,7 @@
     {
         "pattern": "#/|\\/#",
         "issues": [
-            "regex.lint.alternation.duplicateDisjunction",
-            "regex.lint.alternation.unreachable"
+            "regex.lint.alternation.duplicateDisjunction"
         ]
     },
     {
@@ -9780,7 +9777,6 @@
     {
         "pattern": "%^\\(*\"((.|\\\\|\\\")*?)\" *%",
         "issues": [
-            "regex.lint.alternation.unreachable",
             "regex.lint.group.quantifiedCapture",
             "regex.lint.overlap.charset"
         ]

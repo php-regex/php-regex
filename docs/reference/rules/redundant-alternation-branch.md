@@ -17,7 +17,7 @@ The rule compares the pattern with the same pattern without the branch: they mus
 
 Such a branch is often written on purpose: it names a case the reader should know. This is why the rule is a style rule. Turn it on with `"alternation.redundant": true` under `checks.lint.rules`, or for one run with `--enable-rule=alternation.redundant`.
 
-A branch that PCRE never takes, because an *earlier* branch wins, is another mistake, reported by default: see [Unreachable Alternation Branch](unreachable-alternation-branch.md).
+A branch that PCRE never takes, because an *earlier* branch wins, is another mistake, reported by default: see [Unreachable Alternation Branch](unreachable-alternation-branch.md). Both can be found in one alternation: in `/^(?:core|[a-z]+|foo)$/`, `core` changes nothing and `foo` is never taken. When only two branches repeat each other, one finding is enough: in `/^(?:foo|FOO)$/i`, `FOO` is never taken, and `foo` is not reported for it. An alternation whose branches overlap in a loop is left to the rules on [overlapping branches](overlapping-alternation-branches.md).
 
 **Message:** `Alternation branch "core" at offset 2 changes nothing: without it the pattern gives the same matches.`
 

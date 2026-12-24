@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\Rule\DuplicateDisjunctionRule;
 use PHPRegex\Linter\Rule\OverlappingAlternationRule;
 use PHPRegex\Tests\Support\ProbeDelimiters;
 use PHPRegex\Toolkit\Regex;
@@ -256,7 +257,8 @@ final class OverlappingAlternationPairwiseTest extends TestCase
         if (!isset($this->findings[$pattern])) {
             $this->assertNotFalse(@preg_match($pattern, ''), $pattern);
 
-            $linter = new PatternLinter();
+            // A branch written twice is left to its own rule where it is on.
+            $linter = new PatternLinter(rules: [DuplicateDisjunctionRule::ID => false]);
             $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
             $found = [];

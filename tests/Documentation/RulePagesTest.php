@@ -214,6 +214,24 @@ final class RulePagesTest extends TestCase
         $this->assertNotEmpty(array_intersect($page['ids'], $spoken), $slug.': its rule speaks on the pattern it sends to the playground.');
     }
 
+    /**
+     * The pattern a page asks to write is one its rule accepts, and no rule
+     * on the branches of an alternation asks to change it again.
+     */
+    #[Test]
+    #[DataProvider('provideRulePages')]
+    public function test_a_pattern_a_page_asks_to_write_is_not_reported_in_turn(string $slug): void
+    {
+        $page = $this->read(self::PAGES.$slug.'.md');
+        preg_match_all('~^// (?:PREFERRED|SAFER|SIMPLER|BETTER|IF EQUIVALENT|CONSIDER)\b.*\npreg_\w+\(\'((?:[^\'\\\\]|\\\\.)*)\'~m', $page['body'], $examples);
+
+        foreach ($examples[1] as $pattern) {
+            $pattern = str_replace(['\\\\', "\\'"], ['\\', "'"], $pattern);
+            $spoken = array_map(static fn (RuleViolation $violation): string => $violation->id, Regex::create()->lint($pattern));
+            $this->assertSame([], array_filter($spoken, static fn (string $id): bool => \in_array($id, $page['ids'], true) || str_starts_with($id, 'regex.lint.alternation.') || str_starts_with($id, 'regex.lint.overlap.')), $pattern);
+        }
+    }
+
     #[Test]
     public function test_a_rule_page_offers_the_rules_around_it_in_its_section(): void
     {

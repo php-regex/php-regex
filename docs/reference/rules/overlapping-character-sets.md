@@ -18,19 +18,20 @@ rule_ids:
 // WARNING: Overlapping character classes inside a repetition
 preg_match('/(?:[a-c]|[b-d])+$/', $input);
 
-// SAFER: Use an atomic group to avoid backtracking
-preg_match('/(?>[a-c]|[b-d])+$/', $input);
-
-// IF EQUIVALENT: Merge ranges
+// SAFER: one branch for each character
 preg_match('/[a-d]+$/', $input);
+
+// SAFER: an atomic group never comes back to the other branch
+preg_match('/(?>[a-c]|[b-d])+$/', $input);
 ```
 
-**Fix:** Merge the branches when they mean the same thing, as `[a-d]`, or make the group atomic, `(?>…)`, so that the engine never comes back to try the other branch.
+**Fix:** Let one branch take each character: `[a-d]` for `[a-c]|[b-d]`, and `\s` for `\s|\t`. An atomic group, `(?>…)`, stops the backtracking too, but it keeps the first branch that matches. Put the longer branch first there: in `(?>\w+|\d+x)`, `\d+x` is never taken.
 
 ## Exact conditions
 
 ### When the rule stays silent
 
+- A branch written twice is not compared: [Duplicate Alternation Branches](duplicate-alternation-branches.md) reports it, unless that rule is off. Nor is `(.|\n)`, which [Dot or Newline Alternation](dot-or-newline-alternation.md) reports.
 - An alternation matched once, such as `/[a-c]|[b-d]/`, is not reported, nor is one inside a lookbehind (`(?<!http:|https:)`): PCRE runs a lookaround atomically, so the loop around it never comes back to try the other branch. A loop at the very end of the pattern is still reported.
 - Two branches that start with literal text which tells them apart, `associative-array|array` or `callable-(?:string|object)|class-string`, are not reported either: the input one branch takes, the other never does, whatever character they share at their start. The text is read through an atomic group and a script run, so `/(?:(?>ab)|ac)+/` and `/(?:(*sr:öa)|öb)+x/u` are not reported.
 - With the ReDoS analysis on, a pattern the analysis proves linear drops the issue, inline options such as `(?s)` or `(?s:…)` included; the issue is also left out for a pattern listed in the ignored patterns or found trivially safe.
@@ -39,7 +40,7 @@ preg_match('/[a-d]+$/', $input);
 
 - Two texts one of which starts the other are told apart by what follows the shorter one, where both are read in their own case: in `/(?:a\d|aa)+/` the second `a` is no digit and in `/(?:a\d|a[a-z])+/` no character follows both texts, so neither is reported, while `/(?:a\w|ab)+/` is.
 - Read caselessly, or where the bytes of what follows are not known, as those of `\d` under `/u`, the texts alone decide: `/(?:a\d|aa)+/i` and `/(?:a\d|aa)+/u` are reported.
-- Two literal branches written alike are one branch twice, and are reported whatever their first characters tell: `/(?:é|é|)+/u`, where the empty branch keeps the engine from being asked and the first bytes say nothing past ASCII.
+- Two literal branches written alike are one branch twice. Where the rule on duplicate branches is off, they are reported here whatever their first characters tell: `/(?:é|é|)+/u`, where the empty branch keeps the engine from being asked and the first bytes say nothing past ASCII.
 
 ### Characters past ASCII
 

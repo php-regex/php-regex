@@ -14,7 +14,7 @@ rule_ids:
 **When it triggers:** A branch of an alternation is never taken, because a branch before it always matches first. PCRE tries the branches from left to right and keeps the first one that lets the pattern match. There are two cases:
 
 - **The branch starts with a match of an earlier one, and nothing after the alternation can fail.** In `/(temp|templates|tmp)/`, `temp` matches the start of `templates`, the pattern ends there, and the match is `temp`. What follows matters: in `/^(temp|templates)$/`, `$` fails after `temp`, PCRE comes back and takes `templates`, and nothing is reported.
-- **An earlier branch matches all the branch matches.** In `/(?:\s|\t)+x/`, `\s` matches a tab too. When what follows fails after the tab, it fails after the same tab read by `\t`.
+- **An earlier branch matches all the branch matches.** In `/^(?:\s|\t)x/`, `\s` matches a tab too. When what follows fails after the tab, it fails after the same tab read by `\t`.
 
 Both are proven on the strings the branches match, not guessed from their first letters. The rule stays silent where those strings do not decide:
 
@@ -23,7 +23,11 @@ Both are proven on the strings the branches match, not guessed from their first 
 - the branch holds a capturing group, and a call such as `(?1)` stands in the pattern;
 - under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` the branch writes a `\r` or a `\n`: PCRE searches a pattern that writes one from more places. Under `(*CRLF)` a dot is not read either, for it refuses the `\r` of a `\r\n`.
 
-A branch written twice is reported by [Duplicate Alternation Branches](duplicate-alternation-branches.md), unless it holds a capturing group: in `/(a)|(a)/`, `$2` is never set, and this rule says so.
+One mistake is reported once, so other rules come first:
+
+- [Duplicate Alternation Branches](duplicate-alternation-branches.md) reports a branch written twice, unless it holds a capturing group: in `/(a)|(a)/`, `$2` is never set, and this rule says so;
+- [Overlapping Alternation Branches](overlapping-alternation-branches.md) and [Overlapping Character Sets](overlapping-character-sets.md) report the alternation when it is in a loop, as in `/(?:\s|\t)+x/`: there the useless branch costs time too. This rule reports the branch when they are off;
+- [Dot or Newline Alternation](dot-or-newline-alternation.md) reports `/(.|\n)/s`.
 
 **Message:** `Alternation branch "templates" at offset 6 is never taken: "temp" before it always matches first.`
 
@@ -42,7 +46,11 @@ preg_match('/(\d+)|(\d+\.\d+)/', $input);
 preg_match('/(\d+\.\d+)|(\d+)/', $input);
 ```
 
-**Fix:** Put the longer branch before the shorter one. When an earlier branch matches all the branch matches, remove the branch.
+**Fix:** The finding names one of three:
+
+- put the branch before the one that wins, `(templates|temp)`, when it matches a longer text there;
+- remove the branch when it matches nothing more, as `\t` after `\s`;
+- remove one of the two when the other would never be taken in its turn: `(a|a+)` always stops after one `a`, and in `(a+|a)` it is `a` that is never taken.
 
 ---
 

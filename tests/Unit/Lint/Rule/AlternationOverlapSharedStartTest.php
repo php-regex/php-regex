@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\Rule\DuplicateDisjunctionRule;
 use PHPRegex\Linter\Rule\LintRuleRegistry;
 use PHPRegex\Linter\Rule\OverlappingAlternationRule;
 use PHPRegex\Parser\Engine\CharacterTables;
@@ -395,7 +396,8 @@ final class AlternationOverlapSharedStartTest extends TestCase
      */
     private static function findings(string $pattern, string $locale, bool $alone = false): array
     {
-        $others = [];
+        // A branch written twice is left to its own rule where it is on.
+        $others = [DuplicateDisjunctionRule::ID => false];
         foreach ($alone ? (new LintRuleRegistry())->all() : [] as $rule) {
             foreach (array_diff($rule->getRuleIds(), [OverlappingAlternationRule::ID_OVERLAP, OverlappingAlternationRule::ID_CHARSET]) as $id) {
                 $others[$id] = false;

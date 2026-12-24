@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\Rule\DuplicateDisjunctionRule;
 use PHPRegex\Linter\Rule\LintRuleRegistry;
 use PHPRegex\Linter\Rule\OverlappingAlternationRule;
 use PHPRegex\Toolkit\Regex;
@@ -127,7 +128,8 @@ final class OverlappingAlternationWideTest extends TestCase
         $registry = new LintRuleRegistry();
         $registry->register($rule);
 
-        $linter = PatternLinter::withRegistry($registry);
+        // A branch written twice is left to its own rule where it is on.
+        $linter = PatternLinter::withRegistry($registry, [DuplicateDisjunctionRule::ID => false]);
         $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
         // The registry's own rule reports each finding as well.
