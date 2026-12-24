@@ -38,7 +38,7 @@ final class StdioServerTest extends TestCase
     private static string $log = '';
 
     #[Test]
-    public function test_initialize_lists_the_five_tools(): void
+    public function test_initialize_lists_the_tools(): void
     {
         $answers = $this->serve([
             self::request(1, 'initialize', self::INITIALIZE),
@@ -60,7 +60,7 @@ final class StdioServerTest extends TestCase
             $this->assertSame('object', JsonContract::asArray($tool['inputSchema'])['type'] ?? null);
             $this->assertSame('object', JsonContract::asArray($tool['outputSchema'])['type'] ?? null);
         }
-        $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos'], $names);
+        $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos', 'regex_compare'], $names);
     }
 
     #[Test]
@@ -81,6 +81,31 @@ final class StdioServerTest extends TestCase
         $this->assertTrue(self::at($answers, 3, 'result', 'isError'));
         $this->assertSame('Atomic groups are not supported in JavaScript.', self::at($answers, 3, 'result', 'content', '0', 'text'));
         $this->assertSame(['error' => 'Atomic groups are not supported in JavaScript.', 'stage' => 'pattern'], self::at($answers, 3, 'result', 'structuredContent'));
+    }
+
+    /**
+     * The argument of each pattern is checked by the server against the
+     * schema, before the tool.
+     */
+    #[Test]
+    public function test_two_patterns_are_compared(): void
+    {
+        $answers = $this->serve([
+            self::request(1, 'initialize', self::INITIALIZE),
+            self::notification('notifications/initialized'),
+            self::request(2, 'tools/call', ['name' => 'regex_compare', 'arguments' => ['pattern1' => '/[a-z]+/', 'pattern2' => '/edit/', 'method' => 'subset']]),
+            self::request(3, 'tools/call', ['name' => 'regex_compare', 'arguments' => ['pattern1' => '/[a-z]+/']]),
+            self::request(4, 'tools/call', ['name' => 'regex_compare', 'arguments' => ['pattern1' => '/a/', 'pattern2' => '/a/', 'method' => 'union']]),
+        ]);
+
+        $counterexample = self::at($answers, 2, 'result', 'structuredContent', 'counterexample');
+        $this->assertIsString($counterexample);
+        $this->assertSame(1, preg_match('/^[a-z]+\z/', $counterexample));
+        $this->assertNotSame('edit', $counterexample);
+        $this->assertSame('Pattern 1 matches the whole of "'.$counterexample.'", pattern 2 does not.', self::at($answers, 2, 'result', 'content', '0', 'text'));
+        $this->assertFalse(self::at($answers, 2, 'result', 'structuredContent', 'subset'));
+        $this->assertSame(-32602, self::at($answers, 3, 'error', 'code'));
+        $this->assertSame(-32602, self::at($answers, 4, 'error', 'code'));
     }
 
     /**
@@ -129,7 +154,7 @@ final class StdioServerTest extends TestCase
         $answers = $this->serve([
             self::request(1, 'initialize', self::INITIALIZE),
             self::notification('notifications/initialized'),
-            self::request(2, 'tools/call', ['name' => 'regex_lint', 'arguments' => ['pattern' => '/a/']]),
+            self::request(2, 'tools/call', ['name' => 'regex_unknown', 'arguments' => ['pattern' => '/a/']]),
         ]);
 
         $this->assertArrayNotHasKey('result', $answers[2]);

@@ -5,7 +5,7 @@ head_title: "PHPRegex as an MCP server for a coding agent"
 
 # MCP Server Guide
 
-This guide covers the PHPRegex MCP server, which serves the library's read-only questions about a pattern to any client of the Model Context Protocol: a coding agent that writes a `preg_match()` call can ask whether the pattern compiles on your PHP, what it means, how it lays out, how it reads in JavaScript, HTML, Python, Go or Rust, and whether it backtracks catastrophically.
+This guide covers the PHPRegex MCP server, which serves the library's read-only questions about a pattern to any client of the Model Context Protocol: a coding agent that writes a `preg_match()` call can ask whether the pattern compiles on your PHP, what it means, how it lays out, how it reads in JavaScript, HTML, Python, Go or Rust, whether it backtracks catastrophically, and how it compares with another one.
 
 <div class="page-filter">
   <label class="visually-hidden" for="page-filter-input">Filter the MCP guide</label>
@@ -18,7 +18,7 @@ This guide covers the PHPRegex MCP server, which serves the library's read-only 
 
 ## Overview
 
-The server speaks the Model Context Protocol over stdin and stdout, one JSON document per line, and serves five tools:
+The server speaks the Model Context Protocol over stdin and stdout, one JSON document per line, and serves these tools:
 
 | Tool | Question |
 |------|----------|
@@ -27,6 +27,7 @@ The server speaks the Model Context Protocol over stdin and stdout, one JSON doc
 | `regex_format` | How does this pattern lay out over lines, or compact to one? |
 | `regex_transpile` | How does this pattern read in JavaScript, in an HTML `pattern` attribute, in Python, in Go, in Rust, and what is lost on the way? |
 | `regex_redos` | Does this pattern backtrack catastrophically? With the witness input, the hotspots and the recommendations |
+| `regex_compare` | Do two patterns share a subject, does one match all the other does, do they match the same ones? With a subject that shows it |
 
 Every tool is read-only and idempotent, and tells the client so. Every tool takes the pattern as written in PHP source, delimiters and flags included (`/^\d+$/i`), and judges it for a PHP version and the PCRE2 release it bundles.
 
@@ -210,6 +211,22 @@ Make the risky part possessive, or wrap it in an atomic group (?>...), where no 
 ```
 
 The [ReDoS guide](redos.md) explains the verdicts, and the [ReDoS analysis reference](../reference/redos-analysis.md) what they guarantee.
+
+### `regex_compare`
+
+| Argument | Meaning |
+|----------|---------|
+| `pattern1`, `pattern2` | The two patterns |
+| `method` | `intersection` (default): do they share a subject? `subset`: does `pattern2` match every subject `pattern1` does? `equivalence`: do they match the same subjects? |
+| `php_version`, `pcre_version` | The target |
+
+The document of [`regex compare --json`](../reference/json-output.md#compare). The answer holds for every subject, not for a sample of them. Each pattern has to match the whole subject, as if written between `\A` and `\z`: `/a/` and `/^a$/` match the same ones. Two routes, `/^\/blog\/\d+$/` and `/^\/blog\/[a-z0-9]+$/`, share a path:
+
+```text
+Both patterns match the whole of "/blog/0".
+```
+
+A pattern the comparison cannot read, one with a back reference say, is refused with its reason, never approximated. So are two patterns that take more than 4,000 states to compare, where the command goes up to 10,000: the server has to keep serving.
 
 ---
 

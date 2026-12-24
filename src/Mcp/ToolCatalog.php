@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Mcp;
 
 use PHPRegex\Mcp\Exception\UnknownToolException;
+use PHPRegex\Mcp\Tool\CompareTool;
 use PHPRegex\Mcp\Tool\ExplainTool;
 use PHPRegex\Mcp\Tool\FormatTool;
 use PHPRegex\Mcp\Tool\RedosTool;
@@ -88,9 +89,8 @@ final class ToolCatalog
     private function __construct(private readonly array $tools) {}
 
     /**
-     * The library's catalog: validate, explain, format, transpile and the
-     * ReDoS verdict, each judged for the target given unless a call names
-     * its own. A minor release may add tools.
+     * The library's catalog, each tool judging for the target given unless
+     * a call names its own. A minor release may add tools.
      *
      * @param Target $target
      */
@@ -163,6 +163,29 @@ final class ToolCatalog
                 ]),
                 self::output(['pattern' => ['type' => 'string'], 'redos' => ['type' => 'object']], ['pattern', 'redos']),
                 new RedosTool($regexes),
+            ))
+            ->with(new ToolDefinition(
+                'regex_compare',
+                'Compare two regex patterns',
+                'Whether two PCRE patterns written as in PHP source (/…/flags) share a subject, whether the second matches every subject the first does, or whether both match the same subjects. The answer holds for every subject, not for a sample of them, and comes with a subject both match, or one that only one of them does. Each pattern has to match the whole subject, as if written between \A and \z: /a/ and /^a$/ match the same ones. A pattern the comparison cannot read is refused with its reason, never approximated.',
+                self::input([
+                    'method' => ['type' => 'string', 'enum' => CompareTool::METHODS, 'description' => 'intersection (default): do they share a subject? subset: does pattern2 match every subject pattern1 does? equivalence: do they match the same subjects?'],
+                ], ['pattern1', 'pattern2'], ['pattern1' => 'The first pattern', 'pattern2' => 'The second pattern']),
+                self::output([
+                    'pattern1' => ['type' => 'string'],
+                    'pattern2' => ['type' => 'string'],
+                    'method' => ['type' => 'string'],
+                    'disjoint' => ['type' => ['boolean', 'null']],
+                    'subset' => ['type' => ['boolean', 'null']],
+                    'equivalent' => ['type' => ['boolean', 'null']],
+                    'example' => ['type' => ['string', 'null']],
+                    'counterexample' => ['type' => ['string', 'null']],
+                    'left_only_example' => ['type' => ['string', 'null']],
+                    'right_only_example' => ['type' => ['string', 'null']],
+                    'algorithms' => ['type' => 'object'],
+                    'elapsed_ms' => ['type' => 'number'],
+                ], ['pattern1', 'pattern2', 'method', 'disjoint', 'subset', 'equivalent', 'example', 'counterexample', 'left_only_example', 'right_only_example', 'algorithms', 'elapsed_ms'], ['pattern1_range', 'pattern2_range']),
+                new CompareTool($regexes),
             ));
     }
 
@@ -202,15 +225,16 @@ final class ToolCatalog
      *
      * @param array<string, array<string, mixed>> $properties
      * @param list<string>                        $required
+     * @param array<string, string>               $patterns   what names each pattern of the call, by argument
      *
      * @return array<string, mixed>
      */
-    private static function input(array $properties = [], array $required = ['pattern']): array
+    private static function input(array $properties = [], array $required = ['pattern'], array $patterns = ['pattern' => 'The pattern']): array
     {
         return [
             'type' => 'object',
             'properties' => [
-                'pattern' => ['type' => 'string', 'description' => 'The pattern as written in PHP source, delimiters and flags included, as /^\d+$/i. The delimiters are required.'],
+                ...array_map(static fn (string $pattern): array => ['type' => 'string', 'description' => $pattern.' as written in PHP source, delimiters and flags included, as /^\d+$/i. The delimiters are required.'], $patterns),
                 ...$properties,
                 'php_version' => ['type' => 'string', 'description' => 'The PHP release to judge for, as "8.2", or a Composer constraint, as ">=8.1" or "^8.1 <8.7": the pattern is judged at every version of the range a rule of the library changes at, and the answer is computed for the lowest. Default: the server\'s target, else the running PHP.'],
                 'pcre_version' => ['type' => 'string', 'description' => 'The PCRE2 release to judge for, as "10.44". Default: the one the PHP release bundles.'],
@@ -230,13 +254,14 @@ final class ToolCatalog
      *
      * @param array<string, array<string, mixed>> $properties
      * @param list<string>                        $required
+     * @param list<string>                        $ranges     the key of the verdicts on each pattern of the call
      *
      * @return array<string, mixed>
      */
-    private static function output(array $properties, array $required): array
+    private static function output(array $properties, array $required, array $ranges = ['range']): array
     {
-        $properties = [...$properties, 'target' => self::TARGET, 'range' => self::RANGE];
-        $required = [...$required, 'target', 'range'];
+        $properties = [...$properties, 'target' => self::TARGET, ...array_fill_keys($ranges, self::RANGE)];
+        $required = [...$required, 'target', ...$ranges];
 
         return [
             'type' => 'object',

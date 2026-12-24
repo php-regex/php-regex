@@ -1283,6 +1283,9 @@ without `validation`.
 | `minimizer` | string | `hopcroft` or `moore` |
 | `determinizer` | string | `subset` or `subset_indexed` |
 
+The MCP server's `regex_compare` tool answers this document as its
+structured content.
+
 ## Shared Objects
 
 ### Range point: `range_point`

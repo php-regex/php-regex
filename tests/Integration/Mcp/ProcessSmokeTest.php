@@ -38,6 +38,14 @@ use PHPUnit\Framework\TestCase;
 #[RequiresOperatingSystem('Linux|Darwin')]
 final class ProcessSmokeTest extends TestCase
 {
+    private const CALLS = [
+        'regex_explain' => ['pattern' => '/a+/'],
+        'regex_format' => ['pattern' => '/a+/'],
+        'regex_transpile' => ['pattern' => '/a+/', 'dialect' => 'js'],
+        'regex_redos' => ['pattern' => '/a+/'],
+        'regex_compare' => ['pattern1' => '/a+/', 'pattern2' => '/a/'],
+    ];
+
     /**
      * @param list<string> $command
      */
@@ -56,13 +64,19 @@ final class ProcessSmokeTest extends TestCase
 
         try {
             $tools = array_map(static fn (Tool $tool): string => $tool->name, $client->listTools()->tools);
-            $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos'], $tools);
+            $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos', 'regex_compare'], $tools);
 
             $answer = $client->callTool('regex_validate', ['pattern' => '/a+/']);
             $this->assertFalse($answer->isError);
             $structured = JsonContract::asArray($answer->structuredContent);
             $this->assertSame('/a+/', $structured['pattern']);
             $this->assertTrue(JsonContract::asArray($structured['validation'])['is_valid']);
+
+            foreach (self::CALLS as $tool => $arguments) {
+                $answer = $client->callTool($tool, $arguments);
+                $this->assertFalse($answer->isError, $tool);
+                $this->assertArrayHasKey('target', JsonContract::asArray($answer->structuredContent), $tool);
+            }
         } finally {
             $client->disconnect();
         }

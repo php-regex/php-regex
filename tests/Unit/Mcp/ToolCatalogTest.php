@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The catalog is the contract a client reads: five read-only tools, each
+ * The catalog is the contract a client reads: read-only tools, each
  * with the name, the schemas and the annotations the protocol shows.
  */
 final class ToolCatalogTest extends TestCase
@@ -35,11 +35,11 @@ final class ToolCatalogTest extends TestCase
     private const SDK_NAME_RULE = '/^[a-zA-Z0-9._\/-]{1,64}$/';
 
     #[Test]
-    public function test_create_serves_five_tools_with_the_regex_prefix(): void
+    public function test_create_serves_the_tools_with_the_regex_prefix(): void
     {
         $names = array_map(static fn (ToolDefinition $tool): string => $tool->name, ToolCatalog::create()->tools());
 
-        $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos'], $names);
+        $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos', 'regex_compare'], $names);
     }
 
     /**
@@ -109,10 +109,12 @@ final class ToolCatalogTest extends TestCase
         foreach (ToolCatalog::create()->tools() as $tool) {
             $this->assertStringContainsString('/…/flags', $tool->description, $tool->name);
             $properties = JsonContract::asArray($tool->inputSchema['properties'] ?? null, $tool->name);
-            $pattern = JsonContract::asArray($properties['pattern'] ?? null, $tool->name);
-            $this->assertIsString($pattern['description'] ?? null, $tool->name);
-            $this->assertStringContainsString('delimiter', (string) $pattern['description'], $tool->name);
-            $this->assertContains('pattern', JsonContract::asArray($tool->inputSchema['required'] ?? null, $tool->name), $tool->name);
+            foreach ('regex_compare' === $tool->name ? ['pattern1', 'pattern2'] : ['pattern'] as $argument) {
+                $pattern = JsonContract::asArray($properties[$argument] ?? null, $tool->name);
+                $this->assertIsString($pattern['description'] ?? null, $tool->name);
+                $this->assertStringContainsString('delimiter', (string) $pattern['description'], $tool->name);
+                $this->assertContains($argument, JsonContract::asArray($tool->inputSchema['required'] ?? null, $tool->name), $tool->name);
+            }
             $this->assertFalse($tool->inputSchema['additionalProperties'] ?? true, $tool->name.' must refuse an argument it does not know.');
         }
     }
@@ -187,6 +189,11 @@ final class ToolCatalogTest extends TestCase
         yield 'redos' => ['tool' => 'regex_redos', 'arguments' => ['pattern' => '/^(a+)+$/'], 'isError' => false];
         yield 'redos, confirmed' => ['tool' => 'regex_redos', 'arguments' => ['pattern' => '/^(a+)+$/', 'mode' => 'confirmed'], 'isError' => false];
         yield 'redos, an invalid pattern' => ['tool' => 'regex_redos', 'arguments' => ['pattern' => '/(a/'], 'isError' => true];
+        yield 'compare, a shared subject' => ['tool' => 'regex_compare', 'arguments' => ['pattern1' => '/[a-z]+/', 'pattern2' => '/edit/'], 'isError' => false];
+        yield 'compare, a subset' => ['tool' => 'regex_compare', 'arguments' => ['pattern1' => '/edit/', 'pattern2' => '/[a-z]+/', 'method' => 'subset'], 'isError' => false];
+        yield 'compare, two different patterns' => ['tool' => 'regex_compare', 'arguments' => ['pattern1' => '/ab?/', 'pattern2' => '/ac?/', 'method' => 'equivalence'], 'isError' => false];
+        yield 'compare, a refusal' => ['tool' => 'regex_compare', 'arguments' => ['pattern1' => '/(a)\1/', 'pattern2' => '/aa/'], 'isError' => true];
+        yield 'compare, an invalid pattern' => ['tool' => 'regex_compare', 'arguments' => ['pattern1' => '/a/', 'pattern2' => '/(a/'], 'isError' => true];
         yield 'an unknown target' => ['tool' => 'regex_validate', 'arguments' => ['pattern' => '/a/', 'php_version' => 'eight'], 'isError' => true];
     }
 

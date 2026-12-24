@@ -292,7 +292,7 @@ final class PackageManifestTest extends TestCase
         // versions find is said in the text answer in lint's words.
         'Mcp' => [
             'Linter\Config\ProjectTarget', 'Linter\RangeFindings', 'Linter\RangePoints',
-            'Parser\Json\JsonDocument',
+            'Parser\Json\JsonDocument', 'Parser\Printer\DisplayEscaper',
         ],
         // The modernizer reads (*UCP) among the opening verbs the parser
         // recognises as start options. The possessive rewrite joins the

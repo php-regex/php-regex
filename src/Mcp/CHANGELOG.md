@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package; see the
    [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * New tool, `regex_compare`: whether two patterns share a subject,
+   whether the second matches every subject the first does, or whether
+   they match the same ones, with a subject that shows it. It answers the
+   document of `regex compare --json`, and refuses two patterns that take
+   more than 4,000 states to compare.
  * The text of an answer spells a byte no UTF-8 character takes as `\xNN`,
    as its structured document does: `regex_format` laying `/é{2}/` out at a
    narrow width, which puts the two bytes of `é` on two lines, was answered
@@ -30,7 +35,7 @@ CHANGELOG
    PHP 8.1 and 0.10, which requires PHP 8.2, from PHP 8.2. The phar carries
    0.9.
  * An MCP server over stdio, `regex mcp` or `vendor/bin/regex-mcp`, serving
-   five read-only tools: `regex_validate`, `regex_explain`, `regex_format`,
+   read-only tools: `regex_validate`, `regex_explain`, `regex_format`,
    `regex_transpile` and `regex_redos`. Each tool answers a text and the
    structured document the CLI prints for the same question with `--json`.
  * Every tool takes `php_version` and `pcre_version`; the server's

@@ -19,16 +19,16 @@
 PHPRegex MCP
 ============
 
-An MCP server for coding agents: validate, explain, format, transpile and judge PCRE patterns for ReDoS, read-only, over stdio.
+An MCP server for coding agents: validate, explain, format, transpile, compare and judge PCRE patterns for ReDoS, read-only, over stdio.
 
-A coding agent that writes a `preg_match()` call can ask this server whether the pattern compiles on the project's PHP, what it means, how it lays out over lines, how it reads in JavaScript, HTML, Python, Go or Rust, and whether it backtracks catastrophically. Every answer comes from the library that judges patterns for a PHP version and the PCRE2 it bundles, and every tool is read-only.
+A coding agent that writes a `preg_match()` call can ask this server whether the pattern compiles on the project's PHP, what it means, how it lays out over lines, how it reads in JavaScript, HTML, Python, Go or Rust, whether it backtracks catastrophically, and how it compares with another one. Every answer comes from the library that judges patterns for a PHP version and the PCRE2 it bundles, and every tool is read-only.
 
 Documentation: [php-regex.com](https://php-regex.com) — the [MCP guide](https://php-regex.com/guides/mcp/) wires the server into Claude Code, Claude Desktop, Cursor, Zed and VS Code.
 
 Features
 --------
 
-- Five tools, each a question about one pattern written as in PHP source (`/…/flags`, delimiters included): `regex_validate`, `regex_explain`, `regex_format`, `regex_transpile` and `regex_redos`.
+- Each tool answers a question about a pattern written as in PHP source (`/…/flags`, delimiters included): `regex_validate`, `regex_explain`, `regex_format`, `regex_transpile`, `regex_redos` and `regex_compare`.
 - Every tool answers a text for a client that reads prose, and a structured document for one that reads data: the document `regex <command> --json` prints for the same question, one contract for the CLI and the server.
 - An invalid pattern, a construct a dialect cannot express, a limit of the library: a flagged tool result carrying the CLI's error envelope, so the agent reads the message and fixes the pattern. A protocol error is for the protocol only: an unknown tool, an argument the schema refuses.
 - Every tool takes `php_version` and `pcre_version`; the server's `--php-version`, `--pcre-version` and `--locale` are the defaults; without them, the running PHP. The server reads no `regex.json` and no `composer.json`.
@@ -74,8 +74,9 @@ The tools
 | `regex_format` | `pattern`, `width` (default 80), `compact` | the pattern laid out over lines under `x`, or compacted to one line; the result matches exactly what the pattern given matches |
 | `regex_transpile` | `pattern`, `dialect` (`javascript` or `js`, `html_pattern` or `html`, `python` or `py`, `go` or `golang`, `rust` or `rs`), `python_version`, `rust_regex_version` | the pattern in the dialect, with every note on what was rewritten and every warning on what matches differently; a construct the dialect cannot express is refused with its reason |
 | `regex_redos` | `pattern`, `mode` (`theoretical`, `confirmed`), `threshold` | severity, complexity, the witness that pumps the backtracking, the hotspots, the recommendations |
+| `regex_compare` | `pattern1`, `pattern2`, `method` (`intersection`, `subset`, `equivalence`) | whether the two patterns share a subject, whether the second matches all the first does, or whether they match the same ones, each read as matching the whole subject; with a subject that shows it. A pattern the comparison cannot read is refused with its reason |
 
-Every tool also takes `php_version` and `pcre_version`. The structured answer of each tool is the document the CLI prints: `regex validate --json`, `regex explain --json`, `regex format --json`, `regex transpile --json`, and the `redos` member of `regex analyze --json`, all described in the [JSON output reference](https://php-regex.com/reference/json-output/). Each answer ends with `target`, the PHP versions judged, and `range`, the verdict of each of those versions on the pattern, the lowest first.
+Every tool also takes `php_version` and `pcre_version`. The structured answer of each tool is the document the CLI prints: `regex validate --json`, `regex explain --json`, `regex format --json`, `regex transpile --json`, `regex compare --json`, and the `redos` member of `regex analyze --json`, all described in the [JSON output reference](https://php-regex.com/reference/json-output/). Each answer carries `target`, the PHP versions judged, and `range`, the verdict of each of those versions on the pattern, the lowest first (`pattern1_range` and `pattern2_range` for `regex_compare`).
 
 A tool call with `/^(a+)+$/` answers, as text:
 
