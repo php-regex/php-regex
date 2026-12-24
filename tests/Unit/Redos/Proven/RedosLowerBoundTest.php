@@ -72,6 +72,8 @@ final class RedosLowerBoundTest extends TestCase
         yield 'a chain over two literals' => ['pattern' => '~1.*hidden.*2.*hidden~'];
         yield 'a lazy chain over two tags' => ['pattern' => '/<html.*?>.*?<body.*?>/is'];
         yield 'a chain over an attribute' => ['pattern' => '/a\s*.*class\s*=\s*\".*btn.*\"/'];
+        yield 'two loops an atomic group stands between, or two letters' => ['pattern' => '/^(?:(?>a|b|ab)+)+x+(?:(?>x|xy)|xx)x+c/'];
+        yield 'two loops an atomic group stands between, or a letter and one of two' => ['pattern' => '/^(?:(?>a|b|ab)+)+,x*(?:(?>x|xy)|x[xy])x*c/'];
     }
 
     /**

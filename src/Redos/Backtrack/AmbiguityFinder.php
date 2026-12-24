@@ -304,7 +304,7 @@ final class AmbiguityFinder
             }
         }
 
-        return [] !== $this->links();
+        return [] !== $this->links(false);
     }
 
     /**
@@ -320,7 +320,7 @@ final class AmbiguityFinder
         $pnfa = $this->automaton->pnfa;
         $this->components(false);
         $found = null;
-        foreach ($this->links() as $from => $targets) {
+        foreach ($this->links(false) as $from => $targets) {
             $outside = $this->lookaroundOf($from);
             foreach ($targets as $to => $_) {
                 $inside = $this->lookaroundOf($to);
@@ -3053,7 +3053,7 @@ final class AmbiguityFinder
      */
     private function polynomial(bool $exact): ?array
     {
-        $links = $this->links();
+        $links = $this->links($exact);
         $longest = [];
         $best = null;
         $bestDegree = 0;
@@ -3111,7 +3111,7 @@ final class AmbiguityFinder
                         break;
                     }
 
-                    $link = $this->linkBetween($from, $to, [$state, $end]);
+                    $link = $this->linkBetween($from, $to, $exact, [$state, $end]);
                 }
 
                 if ($witnessed < $degree && (null === $unwitnessed || $degree > $unwitnessed[0])) {
@@ -3193,9 +3193,11 @@ final class AmbiguityFinder
      * second, and a loop there on it, the second no run PCRE2 reads in one
      * step (jumpsToTheEnd()).
      *
+     * @param bool $exact whether only the paths the engine takes for sure count
+     *
      * @return array<int, array<int, array{int, list<string>, bool, bool, bool, int, int|null}>>
      */
-    private function links(): array
+    private function links(bool $exact): array
     {
         $count = \count($this->cyclic);
         if (0 === $count) {
@@ -3234,7 +3236,7 @@ final class AmbiguityFinder
                     continue;
                 }
 
-                $link = $this->linkBetween($from, $to);
+                $link = $this->linkBetween($from, $to, $exact);
                 if (null !== $link) {
                     $links[$from][$to] = $link;
                 }
@@ -3481,12 +3483,14 @@ final class AmbiguityFinder
      * outermost loop the first state's path goes back into; null when there
      * is none. Every item on the way reads a class both loops read.
      *
+     * @param bool                 $exact whether no path crosses a lookaround, nor reads inside an
+     *                                    over-approximated atomic body
      * @param array{int, int}|null $after the two states of the link found before; the first link when
      *                                    null
      *
      * @return array{int, list<string>, bool, bool, bool, int, int|null}|null
      */
-    private function linkBetween(int $first, int $second, ?array $after = null): ?array
+    private function linkBetween(int $first, int $second, bool $exact, ?array $after = null): ?array
     {
         $common = $this->alphabets[$first] & $this->alphabets[$second];
         if (ItemAutomaton::isEmpty($common)) {
@@ -3567,7 +3571,7 @@ final class AmbiguityFinder
                     continue;
                 }
 
-                if ($start === $end) {
+                if ($start === $end || ($exact && ($automaton->isApproximated($start) || $automaton->isApproximated($end)))) {
                     continue;
                 }
 
@@ -3601,16 +3605,21 @@ final class AmbiguityFinder
                                 }
 
                                 $edge = $automaton->edges[$x][$xIndex] | $automaton->edges[$y][$yIndex] | $automaton->edges[$z][$zIndex];
+                                $approximated = 0 !== ($edge & ItemAutomaton::EDGE_ATOMIC) || $automaton->isApproximated($x2)
+                                    || $automaton->isApproximated($y2) || $automaton->isApproximated($z2);
 
                                 $this->budget->step();
+                                if ($exact && ($approximated || 0 !== ($edge & ItemAutomaton::EDGE_LOOKAROUND))) {
+                                    continue;
+                                }
+
                                 $next = ($x2 * $size + $y2) * $size + $z2;
                                 if (\array_key_exists($next, $parents)) {
                                     continue;
                                 }
 
                                 $parents[$next] = [$key, $label];
-                                $crossing = $crosses || 0 !== ($edge & ItemAutomaton::EDGE_ATOMIC) || $automaton->isApproximated($x2)
-                                    || $automaton->isApproximated($y2) || $automaton->isApproximated($z2);
+                                $crossing = $crosses || $approximated;
                                 $loop = [
                                     $real[0] || 0 !== ($automaton->edges[$x][$xIndex] & ItemAutomaton::EDGE_LOOP),
                                     $real[1] || 0 !== ($automaton->edges[$z][$zIndex] & ItemAutomaton::EDGE_LOOP),
