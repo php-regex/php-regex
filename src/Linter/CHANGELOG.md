@@ -11,6 +11,10 @@ CHANGELOG
    result from the start of its pattern to the end of the line, in UTF-16
    code units. A run that stops writes a report without `results`, which
    closes no alert.
+ * New report format, `gitlab`: the Code Quality report GitLab shows in a
+   merge request. An issue keeps its fingerprint when its line moves or its
+   message changes, and no two issues of a report share one. A run that
+   stops writes one finding of severity `blocker`.
  * `regex.lint.unicode.shorthandWithoutU` reports a shorthand an option of
    `a` keeps to ASCII under `/u`, as it does under `(*UCP)`: `/(?aW)\w/u`,
    which does not match `é`, was not reported. Where the option alone

@@ -271,7 +271,7 @@ follows is read as the pattern, or as `lint`'s paths, even when it starts with
   defaults to `dot`;
 - `json`: `analyze`, `compare`, `debug`, `explain`, `format`, `generate`,
   `lint`, `redos`, `transpile` and `validate`;
-- `github`, `checkstyle`, `junit` and `sarif`: `lint` only;
+- `github`, `checkstyle`, `junit`, `sarif` and `gitlab`: `lint` only;
 - `html`: `explain` and `highlight`;
 - `svg`: `diagram`;
 - `dot` (the default), `graphviz` or `mermaid`: `graph`.
@@ -1861,7 +1861,7 @@ refuses one: save it without.
 |---------------------------------|------------------|----------------------------------------------------------|
 | `paths`                         | array or string  | Paths to scan (default: the working directory)           |
 | `exclude`                       | array or string  | Paths to exclude (default: `vendor`)                     |
-| `format`                        | string           | Output format (console, json, github, checkstyle, junit, sarif) |
+| `format`                        | string           | Output format (console, json, github, checkstyle, junit, sarif, gitlab) |
 | `jobs`                          | int              | Number of parallel workers, at least 1 (default: the logical CPUs the process may use, see [Parallel workers](#parallel-workers)) |
 | `ide`                           | string           | IDE for clickable links                                  |
 | `reportUnmatchedIgnores`        | boolean          | Report the inline markers and baseline entries that silence nothing, as `regex.ignore.unmatched` (default `true`, see [Markers that silence nothing](#markers-that-silence-nothing)) |
@@ -2427,7 +2427,9 @@ Ctrl-C or a cancelled job, prints nothing there: read its exit code):
   configuration comes from), `.` when it names none;
 - `junit`: one failing test case, the error as its message;
 - `sarif`: a run whose invocation is not successful, with the error in a
-  notification, on the file or directory it names, and no `results`.
+  notification, on the file or directory it names, and no `results`;
+- `gitlab`: one finding of severity `blocker`, on the file or directory the
+  error names, `.` when it names none.
 
 The exit code is the run's. The console format prints the error on stderr
 only. Some installs of PHP 8.1 write nothing once a process has run out of
@@ -2832,6 +2834,41 @@ This is `if (preg_match('/(?<=a+)b/', $input)) {` on line 3:
 - A `{` or a `}` in a message is written twice, `a{{2}}`, as SARIF asks: a
   single one names an argument of the message.
 
+### GitLab Code Quality
+
+The report GitLab reads as an `artifacts:reports:codequality` file (see
+[GitLab CI](#gitlab-ci)).
+
+```bash
+vendor/bin/regex lint src/ --format=gitlab --output=gl-code-quality-report.json
+```
+
+The same line 3 gives:
+
+```json
+[
+    {
+        "description": "Lookbehind is unbounded. PCRE requires a bounded maximum length.\nSuggestion: Use a bounded quantifier instead of \"+\".",
+        "check_name": "regex.lookbehind.unbounded",
+        "fingerprint": "31c6dbb22022a758c806384aaa18f900",
+        "severity": "major",
+        "location": {
+            "path": "src/Example.php",
+            "lines": {
+                "begin": 3
+            }
+        }
+    }
+]
+```
+
+- `severity` is `major` for an error, `minor` for a warning and `info` for an
+  info. An error the ReDoS analysis rates critical is `critical`, and a run
+  that stops before its report is a `blocker`.
+- `fingerprint` names the issue by its identifier, its file and the exact
+  pattern: it stays the same when the line moves, so a merge request does not
+  show an old issue as new. No two issues of a report share one.
+
 ---
 
 ## Lint Options
@@ -2841,7 +2878,7 @@ This is `if (preg_match('/(?<=a+)b/', $input)) {` on line 3:
 | `--exclude <path>`  | Exclude path (repeatable)                          |
 | `--min-savings <n>` | Minimum optimization savings, in characters: a whole number, 0 or more; anything else is a usage error (exit 2) |
 | `-j, --jobs <n>`    | Parallel workers, a whole number of 1 or more (default: the logical CPUs, see [Parallel workers](#parallel-workers)) |
-| `--format <format>` | Output format (console, json, github, checkstyle, junit, sarif) |
+| `--format <format>` | Output format (console, json, github, checkstyle, junit, sarif, gitlab) |
 | `--json`            | Same as `--format=json`                            |
 | `--output <file>`   | Also write the report to a file                    |
 | `--baseline <file>` | Leave out the issues a baseline file lists (see [Baseline](#baseline)); `--baseline=<file>` works too |
@@ -3173,15 +3210,20 @@ severe: on a large code base, start from a [baseline](#baseline).
 
 ```yaml
 regex-lint:
-  image: php:8.2
+  image: composer:2
   script:
     - composer install
-    - vendor/bin/regex lint src/ --format=json > report.json
+    - vendor/bin/regex lint src/ --format=gitlab --output=gl-code-quality-report.json
   artifacts:
     reports:
-      json: report.json
+      codequality: gl-code-quality-report.json
 ```
 {: data-file=".gitlab-ci.yml" data-copy="" }
+
+GitLab uploads the report when the job fails too, and shows a merge request
+the issues it adds and those it fixes, compared with the last report of the
+target branch: run the job on both. The paths of the report start from the
+directory the lint runs in, which has to be the root of the repository.
 
 ### Jenkins
 

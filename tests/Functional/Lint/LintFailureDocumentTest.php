@@ -42,7 +42,7 @@ final class LintFailureDocumentTest extends TestCase
      */
     public static function provideFailures(): iterable
     {
-        foreach (['checkstyle', 'junit', 'github', 'sarif'] as $format) {
+        foreach (['checkstyle', 'junit', 'github', 'sarif', 'gitlab'] as $format) {
             yield $format.', a path that does not exist' => ['format' => $format, 'failure' => 'missing path'];
             yield $format.', a directory it cannot read' => ['format' => $format, 'failure' => 'unreadable directory'];
             yield $format.', a regex.json it cannot take' => ['format' => $format, 'failure' => 'invalid config'];
@@ -79,10 +79,13 @@ final class LintFailureDocumentTest extends TestCase
         $this->assertSame($expectedExitCode, $exitCode, $stdout.$stderr);
         $this->assertStringEndsWith('Error: '.$message."\n", $stderr);
 
+        // The file as the report names it, from the directory of the run.
+        $relative = ['missing path' => 'missing', 'invalid config' => 'regex.json'][$failure] ?? 'var/cache';
         match ($format) {
             'checkstyle' => $this->assertCheckstyleFailure($stdout, $message, $file),
             'junit' => $this->assertJunitFailure($stdout, $message),
-            'sarif' => $this->assertSarifFailure($stdout, $message, ['missing path' => 'missing', 'invalid config' => 'regex.json'][$failure] ?? 'var/cache', 'unreadable directory' === $failure ? 'toolExecutionNotifications' : 'toolConfigurationNotifications'),
+            'sarif' => $this->assertSarifFailure($stdout, $message, $relative, 'unreadable directory' === $failure ? 'toolExecutionNotifications' : 'toolConfigurationNotifications'),
+            'gitlab' => $this->assertGitlabFailure($stdout, $message, $relative),
             default => $this->assertSame('::error file='.$file.'::'.$message."\n", $stdout),
         };
     }
@@ -130,6 +133,19 @@ final class LintFailureDocumentTest extends TestCase
                 'locations' => [['physicalLocation' => ['artifactLocation' => ['uri' => $uri, 'uriBaseId' => '%SRCROOT%']]]],
             ]],
         ]], JsonContract::at($run, 'invocations'));
+    }
+
+    /**
+     * One finding of the highest severity: an empty array would say that
+     * the merge request fixes every finding of its target branch.
+     */
+    private function assertGitlabFailure(string $stdout, string $message, string $path): void
+    {
+        $entries = JsonContract::decodeDocument($stdout);
+        $this->assertCount(1, $entries);
+        $this->assertSame($message, JsonContract::at($entries, 0, 'description'));
+        $this->assertSame('blocker', JsonContract::at($entries, 0, 'severity'));
+        $this->assertSame(['path' => $path, 'lines' => ['begin' => 1]], JsonContract::at($entries, 0, 'location'));
     }
 
     private function load(string $xml): \DOMDocument

@@ -61,6 +61,7 @@ final class LintMachineReportTest extends TestCase
             'checkstyle' => '<checkstyle version=',
             'junit' => '<testsuite name="php-regex"',
             'sarif' => '"ruleId": "regex.lint.charclass.redundant"',
+            'gitlab' => '"check_name": "regex.lint.charclass.redundant"',
         ];
 
         foreach ($formats as $format => $expected) {
@@ -100,7 +101,7 @@ final class LintMachineReportTest extends TestCase
      */
     public static function provideMachineFormats(): iterable
     {
-        foreach (['json', 'github', 'checkstyle', 'junit', 'sarif'] as $format) {
+        foreach (['json', 'github', 'checkstyle', 'junit', 'sarif', 'gitlab'] as $format) {
             yield $format => ['format' => $format];
         }
     }

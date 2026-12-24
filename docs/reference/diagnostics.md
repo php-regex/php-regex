@@ -428,12 +428,12 @@ compile; a lint error is a pattern that compiles but that a rule of error severi
 
 Each lint rule declares a severity, and every output format maps it the same way:
 
-| Rule severity           | Console | JSON `severity` | GitHub    | Checkstyle | JUnit        | SARIF     | LSP         |
-|-------------------------|---------|-----------------|-----------|------------|--------------|-----------|-------------|
-| `critical`              | `FAIL`  | `error`         | `error`   | `error`    | `error`      | `error`   | Error       |
-| `error`                 | `FAIL`  | `error`         | `error`   | `error`    | `failure`    | `error`   | Error       |
-| `warning`               | `WARN`  | `warning`       | `warning` | `warning`  | `system-out` | `warning` | Warning     |
-| `style`, `perf`, `info` | `INFO`  | `info`          | `notice`  | `info`     | `system-out` | `note`    | Information |
+| Rule severity           | Console | JSON `severity` | GitHub    | Checkstyle | JUnit        | SARIF     | GitLab     | LSP         |
+|-------------------------|---------|-----------------|-----------|------------|--------------|-----------|------------|-------------|
+| `critical`              | `FAIL`  | `error`         | `error`   | `error`    | `error`      | `error`   | `critical` | Error       |
+| `error`                 | `FAIL`  | `error`         | `error`   | `error`    | `failure`    | `error`   | `major`    | Error       |
+| `warning`               | `WARN`  | `warning`       | `warning` | `warning`  | `system-out` | `warning` | `minor`    | Warning     |
+| `style`, `perf`, `info` | `INFO`  | `info`          | `notice`  | `info`     | `system-out` | `note`    | `info`     | Information |
 
 An issue of severity `error` makes `regex lint` exit with 1; warnings and infos leave 0. In
 JUnit, a `critical` problem is an `<error>` element and an `error` one a `<failure>`; a

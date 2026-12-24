@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Lint\Formatter;
 
 use PHPRegex\Linter\Exception\LintException;
 use PHPRegex\Linter\Formatter\FormatterRegistry;
+use PHPRegex\Linter\Formatter\GitlabFormatter;
 use PHPRegex\Linter\Formatter\OutputFormatterInterface;
 use PHPRegex\Linter\Formatter\SarifFormatter;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
@@ -44,7 +45,8 @@ final class FormatterRegistryTest extends TestCase
         $this->assertContains('checkstyle', $names);
         $this->assertContains('junit', $names);
         $this->assertContains('sarif', $names);
-        $this->assertCount(6, $names);
+        $this->assertContains('gitlab', $names);
+        $this->assertCount(7, $names);
     }
 
     #[Test]
@@ -58,7 +60,7 @@ final class FormatterRegistryTest extends TestCase
     public function test_get_throws_exception_for_unknown_formatter(): void
     {
         $this->expectException(LintException::class);
-        $this->expectExceptionMessageIsOrContains('Formatter "unknown" not found. Available formatters: console, json, github, checkstyle, junit, sarif');
+        $this->expectExceptionMessageIsOrContains('Formatter "unknown" not found. Available formatters: console, json, github, checkstyle, junit, sarif, gitlab');
 
         $this->registry->get('unknown');
     }
@@ -72,6 +74,7 @@ final class FormatterRegistryTest extends TestCase
         $this->assertTrue($this->registry->has('checkstyle'));
         $this->assertTrue($this->registry->has('junit'));
         $this->assertTrue($this->registry->has('sarif'));
+        $this->assertTrue($this->registry->has('gitlab'));
     }
 
     #[Test]
@@ -133,7 +136,7 @@ final class FormatterRegistryTest extends TestCase
         $names = $this->registry->getNames();
 
         $this->assertContains('test_formatter', $names);
-        $this->assertCount(7, $names);
+        $this->assertCount(8, $names);
     }
 
     #[Test]
@@ -206,8 +209,9 @@ final class FormatterRegistryTest extends TestCase
 
     /**
      * The document a failed run writes in each format: the JSON envelope
-     * names the stage, the checkstyle error, the GitHub annotation and the
-     * SARIF notification the file, JUnit a failing test case.
+     * names the stage, the checkstyle error, the GitHub annotation, the
+     * SARIF notification and the GitLab finding the file, JUnit a failing
+     * test case.
      */
     #[Test]
     public function test_format_failure_writes_the_document_of_the_format(): void
@@ -219,5 +223,6 @@ final class FormatterRegistryTest extends TestCase
         $this->assertSame('::error::Path not found: missing', $this->registry->formatFailure('github', 'Path not found: missing', 'usage'));
         $this->assertStringContainsString('<failure message="Path not found: missing">', $this->registry->formatFailure('junit', 'Path not found: missing', 'usage', 'missing'));
         $this->assertSame((new SarifFormatter())->formatError('Path not found: missing', 'usage', 'missing'), $this->registry->formatFailure('sarif', 'Path not found: missing', 'usage', 'missing'));
+        $this->assertSame((new GitlabFormatter())->formatError('Path not found: missing', 'missing'), $this->registry->formatFailure('gitlab', 'Path not found: missing', 'usage', 'missing'));
     }
 }

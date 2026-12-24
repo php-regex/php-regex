@@ -212,7 +212,7 @@ final class LintDynamicArgumentsTest extends TestCase
     {
         $this->enterProject(['src/a.php' => $file]);
 
-        foreach (['console', 'json', 'github', 'checkstyle', 'junit', 'sarif'] as $format) {
+        foreach (['console', 'json', 'github', 'checkstyle', 'junit', 'sarif', 'gitlab'] as $format) {
             [$without, $stdout, $stderr] = $this->runRegex(['lint', 'src', '--jobs=1', '--format='.$format]);
             $this->assertSame($exitCode, $without, $format."\n".$stdout.$stderr);
 
@@ -264,6 +264,7 @@ final class LintDynamicArgumentsTest extends TestCase
         yield 'checkstyle' => ['format' => 'checkstyle'];
         yield 'junit' => ['format' => 'junit'];
         yield 'sarif' => ['format' => 'sarif'];
+        yield 'gitlab' => ['format' => 'gitlab'];
     }
 
     /**

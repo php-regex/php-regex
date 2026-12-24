@@ -178,9 +178,9 @@ Everything else reads the catalogue:
   does not hold, and the inline markers, which read the short id;
 - the rules a SARIF report describes, with their description and their page;
 - the link of each finding: `docs_url` in the JSON report, the last line of
-  the GitHub and Checkstyle messages, the `codeDescription` of the editor's
-  diagnostic and the <q>Read more</q> tip of the PHPStan error. The PHPStan rule
-  reports each finding with the rule id as its error identifier.
+  the GitHub, Checkstyle and GitLab messages, the `codeDescription` of the
+  editor's diagnostic and the <q>Read more</q> tip of the PHPStan error. The
+  PHPStan rule reports each finding with the rule id as its error identifier.
 
 Then:
 

@@ -62,7 +62,7 @@ final class LintConfigMessagesTest extends TestCase
         yield 'full lint rule, not a boolean' => ['{"checks": {"lint": {"rules": {"regex.lint.quantifier.useless": "no"}}}}', 'Invalid "checks.lint.rules.regex.lint.quantifier.useless" in '];
         yield 'one rule named twice' => ['{"checks": {"lint": {"rules": {"quantifier.useless": true, "regex.lint.quantifier.useless": false}}}}', 'Lint rule "quantifier.useless" is named twice in checks.lint.rules of '];
         yield 'integer minimum' => ['{"jobs": "four"}', 'expected an integer >= 1'];
-        yield 'enum' => ['{"format": "xml"}', 'expected one of console, json, github, checkstyle, junit, sarif'];
+        yield 'enum' => ['{"format": "xml"}', 'expected one of console, json, github, checkstyle, junit, sarif, gitlab'];
         yield 'boolean' => ['{"reportDynamic": "yes"}', 'expected a boolean'];
         yield 'object' => ['{"extraction": []}', 'expected an object'];
         yield 'duplicate preset' => ['{"extraction": {"interop": ["nette-utils", "nette-utils"]}}', 'a list of distinct presets'];

@@ -443,7 +443,7 @@ final class ConsoleLintRunnerTest extends TestCase
 
         $this->assertSame(2, $status);
         $this->assertSame('', $this->standard());
-        $this->assertSame("Error: Invalid format 'nope'. Supported formats: console, json, github, checkstyle, junit, sarif\n", $this->error());
+        $this->assertSame("Error: Invalid format 'nope'. Supported formats: console, json, github, checkstyle, junit, sarif, gitlab\n", $this->error());
     }
 
     /**
@@ -566,6 +566,12 @@ final class ConsoleLintRunnerTest extends TestCase
 
         $this->assertSame(2, $status);
         $this->assertSame((new SarifFormatter('9.9.9'))->formatError('Path not found: missing', 'usage', 'missing'), $this->standard());
+
+        $this->setUp();
+        $status = $this->lint(self::request(['/a/'], format: 'gitlab', paths: ['missing']));
+
+        $this->assertSame(2, $status);
+        $this->assertStringContainsString('"path": "missing"', $this->standard());
     }
 
     /**

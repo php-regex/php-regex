@@ -7,7 +7,7 @@ CHANGELOG
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * `regex lint --format=sarif` writes a SARIF 2.1.0 report, for GitHub code
-   scanning.
+   scanning, and `--format=gitlab` a GitLab Code Quality report.
  * `regex debug` shows a pattern between brackets closed by its closing
    bracket: `{(a+)+$}` was shown as `{(a+)+${` above the caret under the
    loop the attack pumps.
