@@ -175,15 +175,19 @@ final class RedosVerdictConsoleTest extends TestCase
     }
 
     /**
-     * A proven witness the engine defuses: the quotes of a SQL string never
-     * let the run fail as the witness says it should (PCRE2 10.49). The
-     * verdict stays proven, the replay says so.
+     * A proven witness the engine defuses: a subject that holds a ";"
+     * matches at the first one, and PCRE2 does not try one that holds none.
+     * The verdict stays proven, the replay says so.
      */
     #[Test]
     #[DataProvider('provideCommands')]
     public function test_console_verdict_not_reproduced_line(string $command): void
     {
-        [$exitCode, $buffer] = $this->runCommand($command, ["/'(?:\\\\.|''|[^'])*'/s", '--redos-mode=confirmed']);
+        foreach (['', ';'] as $ending) {
+            $this->assertSame('' === $ending ? 0 : 1, preg_match('/(*NO_JIT)(?:.|\s)*?;/s', str_repeat(' ', 2000).$ending), 'Oracle: PCRE2 answers otherwise on 2,000 spaces and "'.$ending.'".');
+        }
+
+        [$exitCode, $buffer] = $this->runCommand($command, ['/(?:.|\s)*?;/s', '--redos-mode=confirmed']);
 
         $this->assertStringContainsString('Not reproduced on PCRE2 '.self::pcreRelease()." (PCRE's optimisations defuse it)", $buffer);
         $this->assertSame(0, $exitCode, $buffer);
