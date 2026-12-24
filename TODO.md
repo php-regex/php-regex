@@ -31,13 +31,13 @@ then 2.0.0.
 - **`/^(?:(?=b)a*a*x|a*)/` is reported polynomial, and
   `/(?:(?=\Qb\E)(?:a|a)+$|a*)/` exponential, both proven**: the engine takes
   0.05 ms on 100,000 `a`, the lookahead never holding there.
-- **The witness of a slow pattern may lack the character PCRE2 looks for
-  first**, and then costs nothing under 5,000,000 bytes: 32 patterns of the
-  corpus, `/<\/([\w-]+)[^>]*>/` among them. Four of them at least are slow on
-  a short text all the same, with that character after a line break:
-  `/{(field|fieldgroup)\s+(.*?)}/i` takes 5.7 then 90 ms on 1,000 then 4,000
-  spaces, two line breaks and `}`. Give that witness where there is one, and
-  say where the cost starts for the others.
+- **Some witnesses lack the character PCRE2 looks for first though a
+  short attack holds it**: `/{(field|fieldgroup)\s+(.*?)}/i` is published on
+  `{FIELD`, spaces and `!field`, which costs nothing, where `!field`, a line
+  break and `}` takes 1.5 then 24 ms on 500 then 2,000 spaces. Only one
+  character is tried before it, and one the prefix starts with counts as
+  held, as the `/` of `/*`. Where no short attack holds it, the witness
+  needs 5,000,000 bytes, as documented.
 - **The optimizer lists a change it made inside a part it then removed**:
   `/(?:[0-9]+b){0}c/` becomes `/c/`, and the list says "Wrote [0-9] as \d.".
 - **`regex.lint.quantifier.zero` says `(?:x){0}` can be removed from
