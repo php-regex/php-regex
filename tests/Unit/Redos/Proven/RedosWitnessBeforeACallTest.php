@@ -13,11 +13,13 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Redos\Proven;
 
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosWitness;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
+use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -152,5 +154,27 @@ final class RedosWitnessBeforeACallTest extends TestCase
 
         $this->assertLessThan(20, PcreAttemptSteps::steps($counted, str_repeat('a', 100)), 'Oracle: the call reads the run, and the attempt matches.');
         $this->assertSame(1, preg_match('/^(?:(?1)|(?:a|a)+b)(a*)/', str_repeat('a', 100)));
+    }
+
+    /**
+     * PCRE2 10.39 to 10.42 take ten steps for each "!{}" of "{" . "!{}" x n,
+     * and 10.44 and 10.50 twice as many with each: 106 steps on ten there,
+     * 16,374 here. What a call costs is the release's own, so the engine
+     * that runs answers for its release alone.
+     */
+    #[Test]
+    public function test_a_call_is_proven_slow_for_the_release_that_runs_alone(): void
+    {
+        $pattern = '{\{([^{}]*+|(?R))*\}}';
+        $counted = '{(*NO_START_OPT)'.substr($pattern, 1);
+        $doubles = PcreAttemptSteps::steps($counted, '{'.str_repeat('!{}', 10)) > 32 * PcreAttemptSteps::steps($counted, '{'.str_repeat('!{}', 4));
+        $running = PcreTarget::runtime()->pcreVersion;
+        $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.43'), $doubles, 'Oracle: the steps on 4 then 10 "!{}" with PCRE2 '.$running.'.');
+
+        foreach (['10.42', '10.44', '10.50'] as $release) {
+            $analysis = Regex::create(['cache' => null, 'pcre_version' => $release])->redos($pattern);
+
+            $this->assertSame($doubles && $release === $running ? RedosProof::Proven : RedosProof::Heuristic, $analysis->proof, 'For PCRE2 '.$release.' on '.$running.': "'.$analysis->headline().'"');
+        }
     }
 }

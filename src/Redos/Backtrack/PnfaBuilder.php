@@ -1700,12 +1700,15 @@ final class PnfaBuilder
      * What the call runs, read where the call stands, for a build that ends
      * at what it does not read: a call inside it, of a recursion above all,
      * is not read in turn. Nor is a reference there to a group outside it.
+     * What the engine makes of a call changes with its release, so only one
+     * for the release that runs is read, whose engine can be asked.
      *
      * @throws ModelLimitException
      */
     private function call(SubroutineNode $node, int $next, Pnfa $pnfa, int $search): int
     {
-        $called = $this->endsAtTheUnread && !$this->calling ? $this->readAgainBy($node) : [];
+        $running = PcreTarget::runtime()->pcreVersion;
+        $called = $this->endsAtTheUnread && !$this->calling && $running === ($this->target->pcreVersion ?? $running) ? $this->readAgainBy($node) : [];
         if (1 !== \count($called)) {
             throw ModelLimitException::outOfModel('The node SubroutineNode');
         }

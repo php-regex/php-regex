@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Redos;
 
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosSeverity;
 use PHPUnit\Framework\Attributes\Test;
@@ -36,27 +37,31 @@ final class RedosTest extends TestCase
 
     /**
      * The lexer of a type, whose possessive runs stand in a loop beside the
-     * recursion: each "{}" is read with one empty round or none, so sixteen
-     * "!{}" after a "{" are read in 2^16 ways before the attempt fails.
+     * recursion. PCRE2 10.44 and 10.50 read each "{}" with one empty round
+     * or none, so sixteen "!{}" after a "{" are read in 2^16 ways before the
+     * attempt fails; 10.39 to 10.42 read them once.
      */
     #[Test]
-    public function test_redos_recursion_over_possessive_runs_is_exponential(): void
+    public function test_redos_recursion_over_possessive_runs_follows_the_release(): void
     {
         $pattern = '{(\\s++|\\((?:[^()]*+|(?R))*\\)(?: *: *[^ ]++)?|<(?:[^<>]*+|(?R))*>|\\{(?:[^{}]*+|(?R))*\\})}';
         $this->assertSame(1, preg_match($pattern, '{'.str_repeat('!{}', 4)), 'Oracle: a short subject matches past its first brace.');
-        $this->assertFalse(@preg_match($pattern, '{'.str_repeat('!{}', 32)), 'Oracle: 97 bytes are past the default limit.');
-        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+        $doubles = PcreTarget::runtime()->pcreAtLeast('10.43');
+        $matched = @preg_match('{(*NO_JIT)'.substr($pattern, 1), '{'.str_repeat('!{}', 32));
+        $error = preg_last_error();
+        $this->assertSame($doubles ? [false, \PREG_BACKTRACK_LIMIT_ERROR] : [1, \PREG_NO_ERROR], [$matched, $error], 'Oracle: 97 bytes are past the default limit, or not.');
 
         $result = (new RedosAnalyzer())->analyze($pattern);
 
-        $this->assertSame(RedosSeverity::Critical, $result->severity);
-        $this->assertSame('Exponential backtracking (proven)', $result->headline());
-        $this->assertSame('"{" . "!{}" x n', $result->witness?->render());
+        if ($doubles) {
+            $this->assertSame(RedosSeverity::Critical, $result->severity);
+            $this->assertSame('Exponential backtracking (proven)', $result->headline());
+            $this->assertSame('"{" . "!{}" x n', $result->witness?->render());
+        } else {
+            $this->assertContains($result->severity, [RedosSeverity::Safe, RedosSeverity::Low, RedosSeverity::Medium], 'Expected ReDoS severity to be SAFE, LOW, or MEDIUM for Symfony route requirements.');
+        }
     }
 
-    /**
-     * Test ReDoS analysis on standard patterns.
-     */
     #[Test]
     public function test_redos_nested_quantifiers_critical(): void
     {
