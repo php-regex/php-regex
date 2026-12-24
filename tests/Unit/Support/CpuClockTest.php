@@ -89,14 +89,27 @@ final class CpuClockTest extends TestCase
      * Three rounds of a short read last a few hundredths of a second, less
      * than a machine may stay slow: the rounds go on until they span the
      * time asked, and a read slow for the first ten gets the time of the
-     * next.
+     * next. What the collector takes between two reads is not part of that
+     * time: in the process of the whole suite, under coverage, it took all
+     * of it in four rounds.
      */
     #[Test]
     public function test_the_rounds_go_on_until_they_span_the_time_asked(): void
     {
+        // Each read touches a graph the collector then walks: tens of
+        // milliseconds each time.
+        $graph = new \stdClass();
+        $graph->nodes = [];
+        for ($node = 0; $node < 400_000; $node++) {
+            $graph->nodes[] = (object) ['graph' => $graph];
+        }
+
+        $collects = gc_enabled();
         $runs = ['slowed' => 0, 'steady' => 0];
         $seconds = CpuClock::leastInTurn([
-            'slowed' => static function () use (&$runs): void {
+            'slowed' => static function () use (&$runs, $graph): void {
+                $touched = $graph;
+                unset($touched);
                 if (++$runs['slowed'] <= 10) {
                     $end = CpuClock::nanoseconds() + 5_000_000;
                     while (CpuClock::nanoseconds() < $end) {
@@ -104,14 +117,18 @@ final class CpuClockTest extends TestCase
                     }
                 }
             },
-            'steady' => static function () use (&$runs): void {
+            'steady' => static function () use (&$runs, $graph): void {
+                $touched = $graph;
+                unset($touched);
                 $runs['steady']++;
             },
         ], 3, 0.2);
+        $graph->nodes = [];
 
         $this->assertGreaterThan(10, $runs['slowed']);
         $this->assertSame($runs['slowed'], $runs['steady']);
         $this->assertLessThan(0.004, $seconds['slowed']);
+        $this->assertSame($collects, gc_enabled());
     }
 
     /**
