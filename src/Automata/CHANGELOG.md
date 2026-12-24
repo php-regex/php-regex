@@ -352,11 +352,13 @@ CHANGELOG
    `runsOfEveryCall()` held them alike. For such a target `readAlike()`,
    `rewritesAlikeInPlace()` and `runsOfEveryCall()` prove nothing of a
    pattern that names the byte 0xFF, and the pattern is kept as written.
- * Past the limits of both searches, `equivalent()` answers two patterns
-   with no string in common as different, with the shortest string of each:
-   matched whole, `/[ab]*a[ab]{25}/` and `/[ab]*b[ab]{25}/` differ on 26
-   `a` and on `b` before 25 `a`, where their DFA passed the 10,000-state
-   limit and the comparison was refused.
+ * `equivalent()` and `subsetOf()` try the least string of a pattern first:
+   where the other one does not match it, it is the least that tells them
+   apart, and no DFA is built. Matched whole, `/[ab]*a[ab]{25}/` and
+   `/[ab]*b[ab]{25}/` differ on 26 `a` and on `b` before 25 `a`, where their
+   DFA passed the 10,000-state limit and the comparison was refused, and
+   `/(a|b)*a(a|b){12}/` and `/(a|b)*b(a|b){12}/` are told apart in 8 MB, where
+   the comparison took 230 MB to give up.
  * Without `u`, under a target that names no locale but C,
    `matchEquivalent()`, `equivalent()`, `intersection()` and `subsetOf()`
    refuse a possessive quantifier, or an atomic group, proven on a byte past

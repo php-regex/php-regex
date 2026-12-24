@@ -926,13 +926,13 @@ patterns under its own limits: the answer is the eager one's, and so is a
 refusal. For a pattern read as UTF-8 beside one read as bytes, the search is
 the eager one.
 
-Where the eager search gives up past a limit too, `equivalent()` asks the
-product of the NFAs whether the two patterns have a string in common. Two that
-have none differ by the shortest string of each, which the product finds
-without a DFA: matched whole, `/[ab]*a[ab]{25}/` and `/[ab]*b[ab]{25}/`,
-whose DFA passes the 10,000-state limit, differ on 26 `a` and on `b` before
-25 `a`. Two patterns that meet are refused as before, as these two are when
-searched.
+A difference starts with the least string of the left pattern, which needs no
+DFA: where the right pattern does not match it, no string of the left one
+comes before it, and it is the answer. Matched whole, `/[ab]*a[ab]{25}/` and
+`/[ab]*b[ab]{25}/`, whose DFA passes the 10,000-state limit, differ on 26 `a`
+and on `b` before 25 `a`. Two patterns that share their least string are
+searched as above, and refused past the limits:
+`/[ab]*a[ab]{25}/` and `/(?:a|b)*a[ab]{25}/` are.
 
 A DFA cache does not choose the search: the lazy one runs first with a cache
 as without one, and the eager one, when it runs, reads its DFAs from the cache

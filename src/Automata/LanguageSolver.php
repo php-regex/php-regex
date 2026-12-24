@@ -229,13 +229,7 @@ final class LanguageSolver
             }
         }
 
-        try {
-            [$leftDfa, $rightDfa] = $this->buildDfas($left, $right, $options, $nfas);
-        } catch (ComplexityException $limit) {
-            // Two languages with no string in common differ by a string of
-            // each, which the product of their NFAs finds without a DFA.
-            return ($limit->isLimitReached() ? $this->disjointlyApart($left, $right, $options) : null) ?? throw $limit;
-        }
+        [$leftDfa, $rightDfa] = $this->buildDfas($left, $right, $options, $nfas);
 
         $leftOnlyExample = $this->findExample(
             $leftDfa,
@@ -711,31 +705,6 @@ final class LanguageSolver
         }
 
         return $answers[0] !== $answers[1];
-    }
-
-    /**
-     * The answer of equivalent() for two patterns with no string in common:
-     * the shortest string of each is a string of it alone, and two empty
-     * languages are equivalent. Null where they meet, or where the product
-     * of their NFAs outgrows the limits too.
-     *
-     * @throws ParserException
-     * @throws SemanticErrorException
-     */
-    private function disjointlyApart(string $left, string $right, SolverOptions $options): ?EquivalenceResult
-    {
-        try {
-            if (!$this->intersect($left, $right, $options)->isEmpty) {
-                return null;
-            }
-
-            $leftExample = $this->intersect($left, $left, $options)->example;
-            $rightExample = $this->intersect($right, $right, $options)->example;
-        } catch (ComplexityException) {
-            return null;
-        }
-
-        return new EquivalenceResult(null === $leftExample && null === $rightExample, $leftExample, $rightExample, target: $this->parser->target());
     }
 
     /**
