@@ -31,6 +31,10 @@ CHANGELOG
    is judged for both, as one in a constant was: `/^<|>$/`, where the test
    matches any text that starts with `<`, was judged for the split alone and
    got no `regex.lint.anchor.alternationPrecedence`.
+ * Without `nikic/php-parser`, `[$re, $flags] = load();` right after a block
+   or the head of an `if` or of a loop is an assignment of `$re`: with
+   `$re = '/(/';` above the block, a `preg_match($re, $s)` below was reported
+   for `/(/`, which it no longer holds. `++$re;` after a block is one too.
  * `regex.lint.unicode.shorthandWithoutU` reports a shorthand an option of
    `a` keeps to ASCII under `/u`, as it does under `(*UCP)`: `/(?aW)\w/u`,
    which does not match `é`, was not reported. Where the option alone

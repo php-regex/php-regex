@@ -3391,12 +3391,25 @@ final class TokenValueCollector
 
     /**
      * Whether the token ends an operand an offset may follow: $a[...],
-     * $a->b[...], f()[...], "abc"[...].
+     * $a->b[...], f()[...], "abc"[...]. After the head of an if or of a
+     * loop, and after a block, a statement starts: [$a, $b] = f().
      */
     private function endsOperand(int $index): bool
     {
         $token = $this->tokens[$index];
-        if (\in_array($token, [']', ')', '}'], true) || $this->is($index, \T_VARIABLE, \T_CONSTANT_ENCAPSED_STRING) || null !== PhpTokens::name($token)) {
+        if (')' === $token || '}' === $token) {
+            $opener = $this->openers[$index] ?? null;
+            $before = null === $opener ? null : $this->previous($opener - 1);
+            if (null === $before) {
+                return ')' === $token;
+            }
+
+            return ')' === $token
+                ? !$this->is($before, \T_IF, \T_ELSEIF, \T_WHILE, \T_FOR, \T_FOREACH, \T_DECLARE)
+                : '$' === $this->tokens[$before] || PhpTokens::isObjectOrStaticOperator($this->tokens[$before]);
+        }
+
+        if (']' === $token || $this->is($index, \T_VARIABLE, \T_CONSTANT_ENCAPSED_STRING) || null !== PhpTokens::name($token)) {
             return true;
         }
 
