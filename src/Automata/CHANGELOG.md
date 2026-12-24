@@ -404,6 +404,17 @@ CHANGELOG
    that may start with `\S`, `\h`, `\v` or `\R` outside a class, or end
    with a repeat of `\S`, `\h` or `\v`: `/(?P<a>[\S]+)(?P<b>\h)/` finds
    `a\xA0` where `/(?P<a>\S+)(?P<b>\h)/` finds nothing.
+ * A repeat of a Unicode property before another one PCRE2 holds apart,
+   though the two share a character, is refused, and such a pattern no
+   longer reads like another: PCRE2 makes the repeat possessive, `\w`, `\s`
+   and `\D` being properties under `u`. `/^\w+\p{Pc}$/u` finds nothing in
+   `a_`, with and without the JIT, from PCRE2 10.35 to 10.50, and was proven
+   to write the `$matches` of `/^\w+[\p{Pc}]$/u`, which finds it. So are
+   `\w` beside a mark from 10.43, `\s` beside `\p{Cf}`, `\p{Xan}` beside
+   `\P{L&}`, two scripts, and, for a target before 10.50, two refused
+   properties of one kind, `\P{L}+\P{N}`. `readAlike()` no longer reads
+   alike two patterns that write otherwise an end where such an item
+   stands, `[\w]+` and `\w+` under `u`.
  * `matchEquivalent()` refuses an end anchor inside a loop that may run no
    time, `*`, `*?` or `{0,}`, as it refuses one inside `+`, when another turn
    of the loop or what follows it reads more: `/(?:a$)*\n/` was proven

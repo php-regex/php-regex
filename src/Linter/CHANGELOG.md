@@ -1426,3 +1426,7 @@ CHANGELOG
    a pattern holding `(*SKIP:NAME)` is, even under `pcre.jit=0`, and
    `/^(?:\w+\s?)+(*SKIP:n):/`, which exhausts the limit there, takes five
    steps without it. The message named the limit alone.
+ * `regex.lint.group.redundant` and `regex.lint.group.empty` no longer report
+   a group of a pattern that holds a repeat of a Unicode property before
+   another one PCRE2 holds apart though they share a character:
+   `/^(?:\w)+\p{Pc}$/u` finds `a_`, where `/^\w+\p{Pc}$/u` finds nothing.

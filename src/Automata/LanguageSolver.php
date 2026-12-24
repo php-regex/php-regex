@@ -915,19 +915,22 @@ final class LanguageSolver
             && !self::holdsLookaheadLookedForAmiss($target, $leftAst, $rightAst)
             && (!$spliced || (!AutoPossession::meetsLastByteWhereSpliced($leftAst, $target) && !AutoPossession::meetsLastByteWhereSpliced($rightAst, $target)
                 && !AutoPossession::meetsNonSpaceWhereSpliced($leftAst, $target) && !AutoPossession::meetsNonSpaceWhereSpliced($rightAst, $target)
+                && !AutoPossession::meetPropertyApartWhereSpliced($leftAst, $rightAst, $target)
                 && !NewlineSequencePossession::meetApartWhereSpliced($leftAst, $rightAst)));
     }
 
     /**
      * Whether PCRE2 may make a repeat possessive in one of the patterns as
      * if the byte 0xFF were no word character, where the target's tables
-     * may hold it in "\w", or as if "\S" shared no character with "\h" or
-     * "\v", where it may take one of theirs.
+     * may hold it in "\w", as if "\S" shared no character with "\h" or
+     * "\v", where it may take one of theirs, or as if a property shared
+     * none with another item, where they share one.
      */
     private static function holdsRepeatMadePossessiveAmiss(PcreTarget $target, RegexNode ...$asts): bool
     {
         foreach ($asts as $ast) {
-            if (null !== AutoPossession::repeatMadePossessiveBesideLastByte($ast, $target) || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($ast, $target)) {
+            if (null !== AutoPossession::repeatMadePossessiveBesideLastByte($ast, $target) || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($ast, $target)
+                || null !== AutoPossession::repeatMadePossessiveBesideProperty($ast, $target)) {
                 return true;
             }
         }
@@ -1342,6 +1345,13 @@ final class LanguageSolver
         $nonSpace = AutoPossession::repeatMadePossessiveBesideNonSpace($ast, $target);
         if (null !== $nonSpace) {
             throw new ComplexityException(PriorityNfaBuilder::NON_SPACE_MESSAGE, $nonSpace->getStartPosition(), $pattern);
+        }
+
+        // So does it a repeat of a property before another one its table
+        // holds apart, though the two share a character.
+        $besideProperty = AutoPossession::repeatMadePossessiveBesideProperty($ast, $target);
+        if (null !== $besideProperty) {
+            throw new ComplexityException(PriorityNfaBuilder::PROPERTY_MESSAGE, $besideProperty->getStartPosition(), $pattern);
         }
 
         $translator = new HirTranslator($target);

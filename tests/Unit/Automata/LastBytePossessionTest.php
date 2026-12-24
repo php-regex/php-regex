@@ -331,7 +331,8 @@ final class LastBytePossessionTest extends TestCase
      * that names no locale but C may run under any: the pair reads apart on
      * every machine, whichever side is read first. Read whole, with nothing
      * around them, the two still run alike in every call. Under "u", where
-     * "\w" reads the Unicode properties, the pair reads alike. "\w" is
+     * "\w" reads the Unicode properties, the byte is no reason to read the
+     * pair apart. "\w" is
      * found outside a class where the tables may hold 0xFF in it: those of
      * a target of no locale, or the given tables of Latin-1, and not the
      * given word characters of Greek.
@@ -355,7 +356,11 @@ final class LastBytePossessionTest extends TestCase
             $this->assertSame([], $solver->runsOfEveryCall($left, $right), \sprintf('%s and %s need a run.', $left, $right));
         }
 
-        $this->assertTrue((new LanguageSolver(RegexParser::create(['cache' => null])))->readAlike($left.'u', $right.'u'));
+        // There a connector tells the pair apart where "\w" stands outside a
+        // class on one side alone, as PCRE2 holds the two properties apart.
+        $apart = self::matchesOf(\sprintf('/(\p{Pc}+)(%s)/u', substr($left, 1, -1)), '__') !== self::matchesOf(\sprintf('/(\p{Pc}+)(%s)/u', substr($right, 1, -1)), '__')
+            || self::matchesOf(\sprintf('/(%s)(\p{Pc})/u', substr($left, 1, -1)), 'a_') !== self::matchesOf(\sprintf('/(%s)(\p{Pc})/u', substr($right, 1, -1)), 'a_');
+        $this->assertSame(!$apart, (new LanguageSolver(RegexParser::create(['cache' => null])))->readAlike($left.'u', $right.'u'));
 
         self::giveTables();
         $parser = RegexParser::create(['cache' => null]);

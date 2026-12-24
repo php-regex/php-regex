@@ -203,6 +203,31 @@ that may start with `\S`, `\h`, `\v` or `\R` outside a class, or end with a repe
 letter, a digit or a punctuation mark in front, which `\S` always takes, stops the engine:
 `[0-9]?\v` and `\d?\v` still read alike.
 
+PCRE2 looks two Unicode properties up in a table to tell whether they share a character,
+`\w`, `\s` and `\D` being properties under `u` or `(*UCP)`, and the table holds some pairs
+apart that do share one. A repeat of the first is then possessive before the second:
+`/^\w+\p{Pc}$/u` finds nothing in `a_`, with and without the JIT, from PCRE2 10.35 to 10.50,
+where `/^(?:\w)+\p{Pc}$/u` and `/^\w+[\p{Pc}]$/u` find it. Measured over every pair of about
+200 items, these are the ones, whichever of the two is repeated:
+
+- `\w` or `\p{Xwd}` with `\p{Pc}`, and from PCRE2 10.43, where `\w` takes the marks and the
+  connectors, with `\p{M}`, `\p{Mn}`, and a nonspacing mark or a connector other than `_`
+  written out, alone in a class too: `/^\w+\x{301}$/u` finds nothing in `"a\u{301}"`;
+- `\s`, `\p{Xsp}` or `\p{Xps}` with `\p{Cf}`: both take U+180E;
+- `\p{Xan}` with `\P{L&}`: both take a digit;
+- two scripts, from PCRE2 10.40: their extensions share characters, U+3001 for
+  `\p{Han}+\p{Hiragana}`;
+- before PCRE2 10.50, two refused properties of one kind that differ, `\P{L}` with `\P{N}`,
+  `\D` with `\P{Lu}`, `\P{Greek}` with `\P{Latin}`: `/^\P{L}+\P{N}$/` finds nothing in `!!`.
+
+Both solvers refuse a pattern with such a repeat, on the releases concerned, and it never
+reads alike with another. A class that holds a property, `\w+[\p{M}]`, a repeat written as a
+group, `(?:\w)+\p{M}`, and one counted once, `\w{2}\p{M}`, are read, as is every other pair,
+`\w+a`, `\w+\p{L}` or `\p{L}+\p{Lu}`. The solvers do not tell a script from a binary property
+or a Bidi class, and refuse two of those that differ too. Spliced into a larger pattern, two
+patterns of which one may start with such an item, or end with a repeat of one, read alike
+only where they write that end alike: `[\w]+` and `\w+` do not.
+
 Where a pattern sets no first character of its own, PCRE2 may take the one a lookahead
 it opens on asserts: the compiler takes `a` from `(?=a)`, and the start-up study the one
 every match starts with, from `(?=a?a)` too. It then tries a match only where that character
@@ -720,6 +745,7 @@ verbatim:
 | without `u`, under a target that names no locale but C, a commitment proven on a byte past ASCII against `\w`, `\s`, a POSIX class or a class under `i` that folds apart | `Without "u", PHP hands PCRE2 the character tables of the locale a program sets: a possessive quantifier or an atomic group proven on a byte past ASCII beside a class holds under the tables of C alone, and the target names no other locale.` |
 | without `u`, unless the target names a locale whose tables leave 0xFF out of `\w`, a repeat of the byte 0xFF with `\w` after it, or of `\w` with that byte after it, `\xFF+\w` | `Without "u", PCRE2 makes a repeat of the byte 0xFF possessive before "\w", and one of "\w" before that byte, as if 0xFF were no word character, which the tables of a locale may make it: the automata solver does not read that, and the target names no locale whose tables leave 0xFF out of "\w".` |
 | a repeat of `\h` or `\v` with `\S` after it, or of `\S` with `\h`, `\v` or `\R` after it, where `\S` may take one of their characters: without `u` or `(*UCP)`, or under `(?aS)`, unless the target names a locale whose tables hold the byte in `\s`; `\v+\S`, `\S+\h` | `PCRE2 makes a repeat of "\h" or "\v" possessive before "\S", and one of "\S" before "\h", "\v" or "\R", as if they shared no character, yet "\S" takes 0x85 and 0xA0 where the character tables leave them out of "\s", as those of C do, and under UTF, without UCP or under "(?aS)", the characters of "\h" and "\v" past 0xFF, which the automata solver does not read.` |
+| a repeat of a Unicode property, `\w`, `\s` and `\D` under `u` or `(*UCP)` included, with another after it that PCRE2 holds apart though they share a character: `\w+\p{Pc}`, `\w+\p{M}`, `\s+\p{Cf}`, `\p{Xan}+\P{L&}`, `\p{Han}+\p{Hiragana}`, and before PCRE2 10.50 `\P{L}+\P{N}` | `PCRE2 makes a repeat of a Unicode property possessive before another one, "\w", "\s" and "\D" being properties under "u", where it looks the two up in a table that holds some apart though they share a character: "\w" and "\p{Pc}", a mark or a connector, "\s" and "\p{Cf}", two scripts, two refused properties before PCRE2 10.50. The automata solver does not read that; a class around one of them, "[\p{Pc}]", has PCRE2 read the repeat as written.` |
 | a dot or `\N` repeated some number of times with `\R` right after it, or `\R` repeated with a dot or `\N` right after it, under any newline convention but `(*ANY)`, or with `\s` right after it, under any: `.*\R`, `(.+)\R`, `\R?.`, `\R+\s` | `PCRE2 makes a repeat of the dot or "\N" possessive before "\R", and one of "\R" before a dot, "\N" or "\s", as if "\R" took no character they take, which the automata solver does not read.` |
 | an anchor, an assertion or a lookaround in a group repeated no time, <code>(?:x&#124;(?=a)){0}</code> | `An anchor, an assertion or a lookaround in a group repeated no time still moves where PCRE2 tries a match, which the automata solver does not read.` |
 | a dot, or a class that leaves out no character but the newlines, repeated from zero without bound in an alternative after the first of a group repeated no time, <code>(?:x&#124;.*){0}</code>, which PCRE2 reads as the item the pattern opens with | <code>A dot repeated from zero without bound in an alternative after the first of a group repeated no time still moves where PCRE2 tries a match, "/(?:x&#124;.*){0}a/" finding nothing in "ba", which the automata solver does not read.</code> |

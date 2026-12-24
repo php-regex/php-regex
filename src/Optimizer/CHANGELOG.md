@@ -376,3 +376,11 @@ CHANGELOG
    `\b(?=\w)` and `\b(?<=\w)`. Under `=` and `?` they become
    `\b(*pla:\w)` and `\b(*plb:\w)` for a target that reads these names,
    PCRE2 10.33 or later, and stay for any other target or none.
+ * The group around a repeat of a Unicode property stays before another
+   property PCRE2 holds apart though the two share a character, as does an
+   empty group beside a lazy one: `/^(?:\w)+\p{Pc}$/u` was rewritten to
+   `/^\w+\p{Pc}$/u`, which finds nothing in `a_`, and
+   `/(?:\w)+\p{M}/u` to `/\w+\p{M}/u`, which from PCRE2 10.43 finds nothing in
+   `"a\u{301}"`: PCRE2 makes the bare repeat possessive. For a target before
+   10.50, `/(?:\P{L})+\P{N}/` stays too, which was rewritten to a pattern
+   that finds nothing in `__`.

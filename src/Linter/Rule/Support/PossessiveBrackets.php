@@ -35,7 +35,9 @@ use PHPRegex\Parser\PcreFeature;
  * nothing. And so do those beside a repeat it makes possessive as if "\S"
  * shared no character with "\h" or "\v", where "\S" may take one of
  * theirs: under C's tables "/^(?:\v)+\S\z/" finds "\x85\x85",
- * "/^\v+\S\z/" nothing.
+ * "/^\v+\S\z/" nothing. And those beside a repeat it makes possessive as
+ * if a property shared no character with another: "/^(?:\w)+\p{Pc}$/u"
+ * finds "a_", "/^\w+\p{Pc}$/u" nothing.
  *
  * @internal
  */
@@ -87,7 +89,8 @@ final class PossessiveBrackets
      * out, holds a repeat PCRE2 may make possessive as if the byte 0xFF were
      * no word character (see AutoPossession::bracketsDecideBesideLastByte()),
      * or as if "\S" shared no character with "\h" or "\v" (see
-     * AutoPossession::bracketsDecideBesideNonSpace()), or a group in a
+     * AutoPossession::bracketsDecideBesideNonSpace()), or a property with
+     * another (see AutoPossession::bracketsDecideBesideProperty()), or a group in a
      * pattern whose calls run a repeat (see
      * AutoPossession::repeatingPartsACallRuns()): PCRE2's JIT misses matches
      * of a repeat it makes possessive there, and how the whole pattern is
@@ -116,6 +119,7 @@ final class PossessiveBrackets
             && AutoPossession::groupDecidesBesideARepeat($pattern, $group, $context->pattern->flags))
             || AutoPossession::bracketsDecideBesideLastByte($pattern, $context->pattern->flags, $context->target->locale)
             || AutoPossession::bracketsDecideBesideNonSpace($pattern, $context->pattern->flags, $context->pattern->source, $context->target->locale)
+            || AutoPossession::bracketsDecideBesideProperty($pattern, $context->pattern->flags, $context->pattern->source, $context->target)
             || self::engineReadsWhole($pattern, $context);
     }
 
@@ -142,6 +146,7 @@ final class PossessiveBrackets
             && AutoPossession::groupDecidesBesideARepeat($pattern, $group, $context->pattern->flags))
             || AutoPossession::bracketsDecideBesideLastByte($pattern, $context->pattern->flags, $context->target->locale)
             || AutoPossession::bracketsDecideBesideNonSpace($pattern, $context->pattern->flags, $context->pattern->source, $context->target->locale)
+            || AutoPossession::bracketsDecideBesideProperty($pattern, $context->pattern->flags, $context->pattern->source, $context->target)
             || self::engineReadsWhole($pattern, $context);
     }
 

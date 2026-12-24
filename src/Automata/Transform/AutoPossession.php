@@ -18,6 +18,7 @@ use PHPRegex\Parser\Analysis\ByteCharSet;
 use PHPRegex\Parser\Analysis\CharSetAnalyzer;
 use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\Engine\CharacterTables;
+use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
@@ -36,6 +37,7 @@ use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
+use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
@@ -43,6 +45,7 @@ use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
+use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Text\Bytes;
 
 /**
@@ -81,6 +84,39 @@ final class AutoPossession
     ];
 
     /**
+     * The pairs of properties PCRE2's table holds apart though they share a
+     * character, each by its name (see nameOf()), whichever is repeated: it
+     * reads the word characters as the letters, the digits and "_", the
+     * last in no category, and none of the marks and connectors "\w" takes
+     * from PCRE2 10.43; it knows no format character among the spaces,
+     * where U+180E is one; and it finds no digit where no letter with a
+     * case is.
+     */
+    private const PROPERTIES_HELD_APART = [
+        '\p:xwd' => ['\p:m' => true, '\p:mn' => true, '\p:pc' => true],
+        '\p:xsp' => ['\p:cf' => true],
+        '\p:xps' => ['\p:cf' => true],
+        '\p:xan' => ['\P:l&' => true, '\P:lc' => true, '\P:lu' => true, '\P:ll' => true, '\P:lt' => true],
+    ];
+
+    /**
+     * The types that read a property under UCP and may be held apart from
+     * another.
+     */
+    private const PROPERTY_OF_A_TYPE = ['w' => '\p:xwd', 's' => '\p:xsp', 'D' => '\P:nd'];
+
+    /**
+     * The particular categories, each between two spaces.
+     */
+    private const PARTICULAR_CATEGORIES = ' cc cf cn co cs ll lm lo lt lu mc me mn nd nl no pc pd pe pf pi po ps sc sk sm so zl zp zs ';
+
+    /**
+     * The names that stand for neither a category, a script nor a binary
+     * property, each between two spaces.
+     */
+    private const OTHER_NAMES = ' any l& lc xan xps xsp xuc xwd ';
+
+    /**
      * Whether each pattern asked about holds a repeat PCRE2 may make
      * possessive as if the byte 0xFF were no word character, each group a
      * repeat reads taken out, whatever the tables, kept as long as its tree
@@ -104,6 +140,17 @@ final class AutoPossession
      * @var \WeakMap<NodeInterface, array{array<string, string>, bool, string|null, array<string, bool>}>|null
      */
     private static ?\WeakMap $besideNonSpace = null;
+
+    /**
+     * For each pattern asked about, the names of the pairs PCRE2 may hold
+     * apart though they share a character, whatever the options and the
+     * release (see repeatsBesideProperty()), each group a repeat reads taken
+     * out. Kept as long as its tree is: a rule asks at each group it would
+     * report, and reading it walks the whole pattern.
+     *
+     * @var \WeakMap<NodeInterface, list<array{string, string}>>|null
+     */
+    private static ?\WeakMap $besideProperty = null;
 
     /**
      * The nodes of each pattern asked about that stand in a part a call
@@ -398,11 +445,102 @@ final class AutoPossession
 
         // An item "\S" takes a character of whatever the tables stops the
         // reading of "\h", "\v" and "\R" from the start, not of "\S".
-        $fromTheStart = self::typesReadFromItsStart($regex->pattern);
+        $fromTheStart = self::itemsReadFromItsStart($regex->pattern);
 
         return isset($fromTheStart['S'])
             || ([] !== array_intersect_key($shared, $fromTheStart)
-                && [] !== array_intersect_key($shared, self::typesReadFromItsStart($regex->pattern, CharSetAnalyzer::forRegex($regex, true)->inForce($regex->pattern))));
+                && [] !== array_intersect_key($shared, self::itemsReadFromItsStart($regex->pattern, CharSetAnalyzer::forRegex($regex, true)->inForce($regex->pattern))));
+    }
+
+    /**
+     * The repeat PCRE2 may make possessive as if a property shared no
+     * character with the item after it, where they share one, or null.
+     * PCRE2 looks two properties up in a table, "\w", "\s" and "\D" among
+     * them under UCP, and compares "\w" with a character by what the table
+     * holds of it. The table holds apart "\w" and "\p{M}", "\p{Mn}",
+     * "\p{Pc}", a mark or a connector written out; "\s" and "\p{Cf}";
+     * "\p{Xan}" and "\P{L&}"; two scripts, whose extensions share
+     * characters; and, before 10.50, two refused properties of one kind,
+     * "\P{L}" and "\P{N}". "/^\w+\p{Pc}$/u" finds nothing in "a_", where
+     * "/^(?:\w)+\p{Pc}$/u" and "/^\w+[\p{Pc}]$/u" find it, with and without
+     * the JIT, from PCRE2 10.35 to 10.50. A class that holds a property is
+     * compared with nothing, but one of a single character is read as that
+     * character.
+     *
+     * Read wider than the engine reads it (see beside()): any item PCRE2
+     * may read from the repeat counts, where it asks of every one; a script,
+     * a binary property and a Bidi class are not told apart, where only two
+     * scripts are compared; and "\w" counts for the marks before 10.43.
+     */
+    public static function repeatMadePossessiveBesideProperty(RegexNode $regex, PcreTarget $target): ?QuantifierNode
+    {
+        foreach (self::repeatsBesideProperty($regex->pattern) as [$repeat, $pairs]) {
+            if (self::holdsAPairApart($pairs, $regex->flags, $regex->source ?? '', $target)) {
+                return $repeat;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether taking a group out of the pattern, its body standing where it
+     * stood, may change which repeats PCRE2 makes possessive as if a
+     * property shared no character with another: the pattern holds such a
+     * repeat (see repeatMadePossessiveBesideProperty()), each group a repeat
+     * reads taken out, and the brackets of any group may decide it, as in
+     * bracketsDecideBesideNonSpace().
+     *
+     * @param string          $flags  the flags of the pattern
+     * @param string          $source the pattern as written, whose opening options may turn UCP on
+     * @param PcreTarget|null $target the PCRE2 it runs on, null where any may be
+     */
+    public static function bracketsDecideBesideProperty(NodeInterface $pattern, string $flags, string $source, ?PcreTarget $target): bool
+    {
+        self::$besideProperty ??= new \WeakMap();
+        $pairs = self::$besideProperty[$pattern] ??= array_merge([], ...array_column(self::repeatsBesideProperty($pattern, true), 1));
+
+        return [] !== $pairs && self::holdsAPairApart($pairs, $flags, $source, $target);
+    }
+
+    /**
+     * Whether two patterns, spliced into a larger one, may meet a property
+     * of the text around them otherwise (see
+     * repeatMadePossessiveBesideProperty()): one of them starts with an item
+     * PCRE2 may hold apart from another, or ends with a repeat of one, and
+     * their ends there are written apart. "[\w]+" and "\w+" read alike
+     * alone, yet "/^(?P<a>[\w]+)(?P<b>\p{Pc})$/u" finds "a_" where
+     * "/^(?P<a>\w+)(?P<b>\p{Pc})$/u" finds nothing. A repeat is made
+     * possessive where it is held apart from every item that may follow:
+     * "\w?\S" and "[\w]?\S" read alike, as PCRE2 finds that "\S" takes the
+     * marks and the connectors. A part that may match nothing, "\d*" between
+     * "\p{Pc}+" and "\w", is read past, and
+     * NewlineSequencePossession::meetApartWhereSpliced() compares those.
+     */
+    public static function meetPropertyApartWhereSpliced(RegexNode $left, RegexNode $right, PcreTarget $target): bool
+    {
+        $starts = false;
+        $ends = false;
+        foreach ([$left, $right] as $regex) {
+            $ucp = self::readsUcp($regex->flags, $regex->source ?? '');
+            $refusedApart = !$target->supports(PcreFeature::RefusedPropertiesOfOneKindShareACharacter);
+            $names = self::itemsReadFromItsStart($regex->pattern);
+            if ($ucp && isset($names['S'])) {
+                $names = array_diff_key($names, ['w' => true, '\p:xwd' => true] + self::PROPERTIES_HELD_APART['\p:xwd']);
+            }
+
+            foreach ($names as $name) {
+                $starts = $starts || self::mayBeHeldApart($name, $ucp, $refusedApart);
+            }
+
+            foreach (self::repeatsThatMayEndIt($regex->pattern) as $repeat) {
+                $name = QuantifierType::Possessive !== $repeat->type && self::repeatsSomeNumberOfTimes($repeat) ? self::nameOf($repeat->node) : null;
+                $ends = $ends || (null !== $name && self::mayBeHeldApart($name, $ucp, $refusedApart));
+            }
+        }
+
+        return ($starts && NewlineSequencePossession::end($left, true) !== NewlineSequencePossession::end($right, true))
+            || ($ends && NewlineSequencePossession::end($left, false) !== NewlineSequencePossession::end($right, false));
     }
 
     /**
@@ -965,6 +1103,226 @@ final class AutoPossession
      */
     private static function repeatsBesideNonSpace(NodeInterface $pattern, bool $groupsRead = false): array
     {
+        $read = [];
+        foreach (self::repeatsWithWhatFollows($pattern, self::BESIDE_NON_SPACE, $groupsRead) as [$repeat, $name, $after]) {
+            $shares = [];
+            foreach (array_intersect_key(self::BESIDE_NON_SPACE[$name] ?? [], $after) as $shared) {
+                $shares[$shared] = $shared;
+            }
+
+            if ([] !== $shares) {
+                $read[] = [$repeat, $shares];
+            }
+        }
+
+        return $read;
+    }
+
+    /**
+     * The repeats repeatMadePossessiveBesideProperty() reads, whatever the
+     * options and the release, in the order the pattern writes them, each
+     * with the names of its item and of each item PCRE2 may read from it
+     * that the table may hold apart from it.
+     *
+     * @param bool $groupsRead whether a repeat of a group reads its body, as
+     *                         if each such group were taken out
+     *
+     * @return list<array{QuantifierNode, list<array{string, string}>}>
+     */
+    private static function repeatsBesideProperty(NodeInterface $pattern, bool $groupsRead = false): array
+    {
+        // Two types are never held apart by mistake: one of the pair is
+        // written as a property, or is a mark or a connector, and few
+        // patterns hold one.
+        $names = [];
+        foreach (self::nodes($pattern) as $node) {
+            $name = $node instanceof CharTypeNode ? null : self::nameOf($node);
+            if (null !== $name) {
+                $names[$name] = true;
+            }
+        }
+
+        if ([] === $names) {
+            return [];
+        }
+
+        $read = [];
+        foreach (self::repeatsWithWhatFollows($pattern, $names + self::PROPERTY_OF_A_TYPE, $groupsRead) as [$repeat, $name, $after]) {
+            $pairs = [];
+            foreach ($after as $next) {
+                if (self::heldApart($name, $next, true, true)) {
+                    $pairs[] = [$name, $next];
+                }
+            }
+
+            if ([] !== $pairs) {
+                $read[] = [$repeat, $pairs];
+            }
+        }
+
+        return $read;
+    }
+
+    /**
+     * Whether PCRE2 holds one of the pairs apart under the options and on
+     * the release.
+     *
+     * @param list<array{string, string}> $pairs
+     */
+    private static function holdsAPairApart(array $pairs, string $flags, string $source, ?PcreTarget $target): bool
+    {
+        $ucp = self::readsUcp($flags, $source);
+        $refusedApart = null === $target || !$target->supports(PcreFeature::RefusedPropertiesOfOneKindShareACharacter);
+        foreach ($pairs as [$name, $next]) {
+            if (self::heldApart($name, $next, $ucp, $refusedApart)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether PCRE2 may hold the two items apart though they share a
+     * character.
+     *
+     * @param bool $refusedApart whether the release holds two refused properties of one kind apart where they differ
+     */
+    private static function heldApart(string $one, string $other, bool $ucp, bool $refusedApart): bool
+    {
+        $one = $ucp ? self::PROPERTY_OF_A_TYPE[$one] ?? $one : $one;
+        $other = $ucp ? self::PROPERTY_OF_A_TYPE[$other] ?? $other : $other;
+        if (isset(self::PROPERTIES_HELD_APART[$one][$other]) || isset(self::PROPERTIES_HELD_APART[$other][$one])) {
+            return true;
+        }
+
+        $kind = self::kindCompared($one);
+        if ($one === $other || null === $kind || $kind !== self::kindCompared($other)) {
+            return false;
+        }
+
+        // Two categories that are taken share a character where PCRE2 finds
+        // one; two scripts by their extensions, which it does not compare.
+        return '\P' === substr($one, 0, 2) && '\P' === substr($other, 0, 2) ? $refusedApart : 'script' === $kind;
+    }
+
+    /**
+     * Whether PCRE2 may hold the item apart from some other one though they
+     * share a character.
+     */
+    private static function mayBeHeldApart(string $name, bool $ucp, bool $refusedApart): bool
+    {
+        $name = $ucp ? self::PROPERTY_OF_A_TYPE[$name] ?? $name : $name;
+
+        return isset(self::PROPERTIES_HELD_APART[$name])
+            || [] !== array_filter(self::PROPERTIES_HELD_APART, static fn (array $others): bool => isset($others[$name]))
+            || 'script' === self::kindCompared($name)
+            || ($refusedApart && str_starts_with($name, '\P') && null !== self::kindCompared($name));
+    }
+
+    /**
+     * The kind of a property PCRE2 compares with another of its kind alone:
+     * a general category, a particular one, or a script, which the names of
+     * a binary property and of a Bidi class are read as; null for a type and
+     * any other name.
+     */
+    private static function kindCompared(string $name): ?string
+    {
+        if ('\\' !== $name[0]) {
+            return null;
+        }
+
+        $property = substr($name, 3);
+
+        return match (true) {
+            str_contains(self::OTHER_NAMES, ' '.$property.' ') => null,
+            1 === \strlen($property) => 'general',
+            str_contains(self::PARTICULAR_CATEGORIES, ' '.$property.' ') => 'particular',
+            default => 'script',
+        };
+    }
+
+    /**
+     * The name an item is compared by: a type by its letter, "w"; a property
+     * as PCRE2 looks its name up, "\p:pc", or "\P:l" where it is refused;
+     * and a mark or a connector other than "_", written out or alone in a
+     * class, by its category, which is all "\w" is compared with it by.
+     * Null for anything else.
+     */
+    private static function nameOf(NodeInterface $node): ?string
+    {
+        if ($node instanceof CharTypeNode) {
+            return $node->value;
+        }
+
+        if ($node instanceof UnicodePropNode) {
+            $name = Ascii::lower(str_replace([' ', "\t", "\n", "\v", "\f", "\r", '_', '-'], '', trim($node->prop, '{}')));
+
+            return str_starts_with($name, '^') ? '\P:'.substr($name, 1) : '\p:'.$name;
+        }
+
+        if ($node instanceof ExtendedCharClassNode) {
+            foreach (self::nodes($node) as $member) {
+                $name = $member instanceof LiteralNode || $member instanceof CharLiteralNode ? self::nameOf($member) : null;
+                if (null !== $name) {
+                    return $name;
+                }
+            }
+
+            return null;
+        }
+
+        if ($node instanceof CharClassNode) {
+            $member = $node->expression;
+            if ($member instanceof RangeNode) {
+                $name = self::nameOf($member->start);
+
+                return null !== $name && !$node->isNegated && self::characterOf($member->start) === self::characterOf($member->end) ? $name : null;
+            }
+
+            return !$node->isNegated && ($member instanceof LiteralNode || $member instanceof CharLiteralNode) ? self::nameOf($member) : null;
+        }
+
+        $character = self::characterOf($node);
+
+        return match (true) {
+            null === $character => null,
+            1 === LibraryPcre::match('/^\p{Mn}$/uD', $character) => '\p:mn',
+            1 === LibraryPcre::match('/^\p{Pc}$/uD', $character) => '\p:pc',
+            default => null,
+        };
+    }
+
+    /**
+     * The first character past ASCII the node writes out, or null.
+     */
+    private static function characterOf(NodeInterface $node): ?string
+    {
+        if ($node instanceof CharLiteralNode) {
+            return $node->codePoint < 0x80 ? null : (mb_chr($node->codePoint, 'UTF-8') ?: null);
+        }
+
+        return $node instanceof LiteralNode && \ord($node->value) >= 0x80 ? mb_substr($node->value, 0, 1, 'UTF-8') : null;
+    }
+
+    private static function readsUcp(string $flags, string $source): bool
+    {
+        return str_contains($flags, 'u') || \in_array('UCP', StartOptions::items($source), true);
+    }
+
+    /**
+     * The repeats, some number of times and not possessive, of an item with
+     * one of the names, in the order the pattern writes them, each with that
+     * name and those of the items PCRE2 may read from it (see beside()).
+     *
+     * @param array<string, array<string, string>|string|true> $names      each name asked about, as a key
+     * @param bool                                             $groupsRead whether a repeat of a group reads its body, as
+     *                                                                     if each such group were taken out
+     *
+     * @return list<array{QuantifierNode, string, array<string, string>}>
+     */
+    private static function repeatsWithWhatFollows(NodeInterface $pattern, array $names, bool $groupsRead): array
+    {
         $repeats = [];
         $pending = [$pattern];
         while (null !== $node = array_pop($pending)) {
@@ -975,8 +1333,9 @@ final class AutoPossession
                     $operand = $operand->child;
                 }
 
-                if ($operand instanceof CharTypeNode && isset(self::BESIDE_NON_SPACE[$operand->value])) {
-                    $repeats[] = [$node, self::BESIDE_NON_SPACE[$operand->value]];
+                $name = self::nameOf($operand);
+                if (null !== $name && isset($names[$name])) {
+                    $repeats[] = [$node, $name];
                 }
             }
 
@@ -996,23 +1355,15 @@ final class AutoPossession
         $after = new \WeakMap();
         /** @var \WeakMap<NodeInterface, array<string, string>> $fromTheStart */
         $fromTheStart = new \WeakMap();
-        $read = [];
-        foreach ($repeats as [$repeat, $besides]) {
-            $shares = [];
-            foreach (array_intersect_key($besides, self::typesReadAfter($repeat, $ancestors, $after, $fromTheStart)) as $shared) {
-                $shares[$shared] = $shared;
-            }
 
-            if ([] !== $shares) {
-                $read[] = [$repeat, $shares];
-            }
-        }
-
-        return $read;
+        return array_map(
+            static fn (array $repeat): array => [...$repeat, self::itemsReadAfter($repeat[0], $ancestors, $after, $fromTheStart)],
+            $repeats,
+        );
     }
 
     /**
-     * The escapes typesReadFromItsStart() finds in the parts PCRE2 reads
+     * The names itemsReadFromItsStart() finds in the parts PCRE2 reads
      * after the repeat (see partsReadAfter()), each its own key. Read once
      * for each sequence and each part, so that a long run of repeats is
      * read in linear time.
@@ -1021,14 +1372,14 @@ final class AutoPossession
      * @param \WeakMap<NodeInterface, array{array<string, string>, bool}> $after        what stands after each item
      *                                                                                  of a sequence read (see
      *                                                                                  readAfterEach())
-     * @param \WeakMap<NodeInterface, array<string, string>>              $fromTheStart the escapes read from the
+     * @param \WeakMap<NodeInterface, array<string, string>>              $fromTheStart the names read from the
      *                                                                                  start of each part read
      *
      * @return array<string, string>
      */
-    private static function typesReadAfter(QuantifierNode $repeat, \WeakMap $ancestors, \WeakMap $after, \WeakMap $fromTheStart): array
+    private static function itemsReadAfter(QuantifierNode $repeat, \WeakMap $ancestors, \WeakMap $after, \WeakMap $fromTheStart): array
     {
-        $types = [];
+        $names = [];
         $from = $repeat;
         foreach (array_reverse($ancestors[$repeat]) as $parent) {
             if ($parent instanceof SequenceNode) {
@@ -1037,24 +1388,24 @@ final class AutoPossession
                 }
 
                 [$read, $mayMatchNothing] = $after[$from];
-                $types += $read;
+                $names += $read;
                 if (!$mayMatchNothing) {
-                    return $types;
+                    return $names;
                 }
             }
 
             if ($parent instanceof QuantifierNode && self::runsMoreThanOnce($parent)) {
-                $types += $fromTheStart[$parent->node] ??= self::typesReadFromItsStart($parent->node);
+                $names += $fromTheStart[$parent->node] ??= self::itemsReadFromItsStart($parent->node);
             }
 
             $from = $parent;
         }
 
-        return $types;
+        return $names;
     }
 
     /**
-     * For each item of the sequence, the escapes typesReadFromItsStart()
+     * For each item of the sequence, the names itemsReadFromItsStart()
      * finds in the items after it, up to the first that must take a
      * character, and whether every item after it may match nothing: read
      * from the last item back.
@@ -1068,22 +1419,22 @@ final class AutoPossession
         $mayMatchNothing = true;
         foreach (array_reverse($sequence->children) as $item) {
             $after[$item] = [$read, $mayMatchNothing];
-            $types = $fromTheStart[$item] ??= self::typesReadFromItsStart($item);
+            $names = $fromTheStart[$item] ??= self::itemsReadFromItsStart($item);
             if (self::mayMatchNothing($item)) {
-                $read = $types + $read;
+                $read = $names + $read;
             } else {
-                $read = $types;
+                $read = $names;
                 $mayMatchNothing = false;
             }
         }
     }
 
     /**
-     * The escapes of a character type PCRE2 may read from the start of the
-     * part (see readFromItsStart()), outside a class, each its own key:
-     * those that nothing before them, in the part, must take a character to
-     * reach, nor, where the analyzers in force are given, for "\S" repeated
-     * before the part, may take one "\S" takes whatever the tables (see
+     * The names (see nameOf()) of the items PCRE2 may read from the start of
+     * the part (see readFromItsStart()), each its own key: those that
+     * nothing before them, in the part, must take a character to reach, nor,
+     * where the analyzers in force are given, for "\S" repeated before the
+     * part, may take one "\S" takes whatever the tables (see
      * takesNoSpace()).
      *
      * @param \SplObjectStorage<NodeInterface, CharSetAnalyzer>|null $nonSpace the analyzer in force at each
@@ -1092,13 +1443,14 @@ final class AutoPossession
      *
      * @return array<string, string>
      */
-    private static function typesReadFromItsStart(NodeInterface $part, ?\SplObjectStorage $nonSpace = null): array
+    private static function itemsReadFromItsStart(NodeInterface $part, ?\SplObjectStorage $nonSpace = null): array
     {
-        $types = [];
+        $names = [];
         $pending = [$part];
         while (null !== $node = array_pop($pending)) {
-            if ($node instanceof CharTypeNode) {
-                $types[$node->value] = $node->value;
+            $name = self::nameOf($node);
+            if (null !== $name) {
+                $names[$name] = $name;
             }
 
             if ($node instanceof SequenceNode) {
@@ -1114,7 +1466,7 @@ final class AutoPossession
             }
         }
 
-        return $types;
+        return $names;
     }
 
     /**

@@ -276,6 +276,13 @@ Without `u` or `(*UCP)`, or under `(?aS)` or `(?a)`, a pattern that holds such a
 would hold one with its repeated groups taken out, keeps every group, whatever locale
 the Modernizer is given. Under `u`, `/^(?:\v)+\S\z/u` becomes `/^\v+\S\z/u`.
 
+So does a repeat of a Unicode property before another one PCRE2 holds apart though they
+share a character, `\w`, `\s` and `\D` being properties under `u` or `(*UCP)`:
+`/^(?:\w)+\p{Pc}$/u` finds `a_`, where `/^\w+\p{Pc}$/u` finds nothing. A pattern that
+holds such a repeat, or would hold one with its repeated groups taken out, keeps every
+group. `/^(?:\P{L})+\P{N}$/` is one before PCRE2 10.50, and without a target; for a target
+of 10.50 it becomes `/^\P{L}+\P{N}$/`.
+
 A pattern in which a call, through `(?1)`, `(?&name)` or `(?R)`, runs a group
 that repeats something stays as written, whole: PCRE2 makes such a repeat
 possessive by how the pattern is written, and its JIT then misses matches.
