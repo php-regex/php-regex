@@ -117,7 +117,7 @@ final class RefusalAdviceTest extends TestCase
             'subjects' => ['ac', 'abc', 'aac'],
         ];
         yield 'a lazy run that ends its group' => [
-            'pattern' => '/(?>a+?)b/', 'instead' => '/(?:a)b/', 'group' => 0, 'targets' => ['go', 'rust'],
+            'pattern' => '/^(?>a+?)b/', 'instead' => '/^(?:a)b/', 'group' => 0, 'targets' => ['go', 'rust'],
             'message' => 'Atomic groups are not supported in %s, which never commits to what it matched: plain, its lazy repeat may go on past its least. Write the least alone, as "a" for "a+?".',
             'subjects' => ['ab', 'aab', 'b'],
         ];

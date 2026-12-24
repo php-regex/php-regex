@@ -129,6 +129,27 @@ final class SpelledSetOracleTest extends TestCase
     }
 
     /**
+     * JavaScript folds what a property holds under iu, and PCRE does not: a
+     * set that reads otherwise for it is refused, or named in a warning with
+     * the characters.
+     */
+    #[Test]
+    public function test_a_property_takes_what_pcre_takes_in_javascript(): void
+    {
+        $sets = [];
+        foreach (['\p{L}', '\P{L}', '[^\p{L}_]', '\p{N}', '\p{P}', '\p{Mn}', '\p{Greek}', '\P{Greek}', '\p{Latin}', '\p{Cyrillic}', '\p{Cherokee}', '[\p{Han}k]', '\p{ID_Start}', '\p{ID_Continue}', '\p{Uppercase}', '\w', '\W', '[^\W\d]', '[\W\x{B5}]'] as $set) {
+            foreach (['u', 'iu'] as $flags) {
+                $sets[] = [$set, $flags];
+            }
+        }
+
+        [$asked, $refused] = $this->compare('javascript', $sets, self::LAST_OF_EVERY_UNICODE);
+
+        $this->assertGreaterThan(5000, $asked);
+        $this->assertSame([['\p{Uppercase}', 'iu']], $refused);
+    }
+
+    /**
      * Without u a class with bytes above 0x7F in it is written where PCRE
      * takes the characters of a UTF-8 text whole: the match and its groups
      * are the same, counted in characters.
@@ -249,16 +270,17 @@ final class SpelledSetOracleTest extends TestCase
             }
 
             $asked += \count($subjects);
-            $patterns[] = [$pattern, $subjects];
+            $folded = array_filter($result->warnings, static fn (string $warning): bool => str_contains($warning, 'JavaScript folds the case of what'));
+            $patterns[] = [$pattern, $subjects, implode("\n", $folded)];
             $cases[] = ['pattern' => $result->pattern, 'flags' => $whole ? 'v' : $result->flags, 'whole' => $whole, 'subjects' => $subjects];
         }
 
         $differing = [];
         foreach ($engine->run($cases) as $index => $outcome) {
-            [$pattern, $subjects] = $patterns[$index];
+            [$pattern, $subjects, $named] = $patterns[$index];
             $this->assertNull($outcome['error'], $pattern.' for '.$target);
             foreach ($subjects as $at => [$subject]) {
-                if ((1 === preg_match($pattern, $subject)) !== (null !== $outcome['results'][$at])) {
+                if ((1 === preg_match($pattern, $subject)) !== (null !== $outcome['results'][$at]) && !str_contains($named, \sprintf('U+%04X', mb_ord($subject, 'UTF-8')))) {
                     $differing[] = $pattern.' as '.$cases[$index]['pattern'].' on U+'.dechex(mb_ord($subject, 'UTF-8'));
                 }
             }

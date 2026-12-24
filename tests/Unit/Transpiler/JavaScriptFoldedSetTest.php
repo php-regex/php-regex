@@ -70,6 +70,8 @@ final class JavaScriptFoldedSetTest extends TestCase
     #[DataProvider('provideSetsThatSplitACharacter')]
     public function test_a_set_that_leaves_out_a_case_past_ascii_is_warned_of(string $set, string $javaScript, string $named, array $apart): void
     {
+        // A bare script name is read as its extensions from 10.40.
+        $this->requiresPcre2For($set, ['10.40' => ['\p{Greek}']]);
         $pattern = '/^'.$set.'$/iu';
         $verdicts = array_map(static fn (string $character): int|false => preg_match($pattern, $character), $apart);
         $this->assertContains(0, $verdicts);
