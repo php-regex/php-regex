@@ -267,3 +267,6 @@ CHANGELOG
    for the pattern as the JIT reads it. A string the JIT may answer
    otherwise, where a `(*MARK:NAME)` sets the name or under `A`, is passed
    over, and the message says how many were where none is left.
+ * A condition that counts its group from where it stands, `(?(-1)...)` or
+   `(?(+1)...)`, is drawn as PCRE2 reads it: the branch without the group
+   was always taken, and `/^(a)(?(-1)b|c)$/` had no sample. It gives `ab`.

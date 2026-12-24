@@ -2729,7 +2729,7 @@ final class SampleGenerator extends AbstractNodeVisitor
     private function isConditionSatisfied(NodeInterface $condition): bool
     {
         if ($condition instanceof BackrefNode) {
-            return $this->hasCaptureForReference($condition->ref);
+            return $this->hasCaptured($condition);
         }
 
         if ($condition instanceof GroupNode) {
@@ -2777,6 +2777,25 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         return 1 === $this->randomInt(0, 1);
+    }
+
+    /**
+     * Whether a group the reference names captured, as the draw stands: one
+     * by its number or its name, or counted from the reference.
+     */
+    private function hasCaptured(BackrefNode $reference): bool
+    {
+        if ($this->hasCaptureForReference($reference->ref)) {
+            return true;
+        }
+
+        foreach ($this->pattern?->numbersReferenced($reference) ?? [] as $number) {
+            if (isset($this->captures[$number])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function hasCaptureForReference(string $reference): bool

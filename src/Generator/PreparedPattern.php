@@ -269,9 +269,10 @@ final class PreparedPattern
             return [(int) $matches[1]];
         }
 
-        // "\g1", "\g{1}", and relative "\g-1", "\g{-1}", "\g{+1}": relative
-        // ones count the groups opened before the reference.
-        if (1 === LibraryPcre::match('/^\\\\g\{?([+-]?)(\d++)\}?$/', $written, $matches)) {
+        // "\g1", "\g{1}", and relative "\g-1", "\g{-1}", "\g{+1}", or the
+        // "-1" and "+1" of a condition: relative ones count the groups
+        // opened before the reference.
+        if (1 === LibraryPcre::match('/^(?|\\\\g\{?([+-]?)(\d++)\}?|([+-])(\d++))$/', $written, $matches)) {
             $number = (int) $matches[2];
             if ('' === $matches[1]) {
                 return [$number];
