@@ -189,9 +189,10 @@ CHANGELOG
  * A refusal says what to write instead, where PCRE has another way to say
    the same: `\K` asks for a group around what follows it, `/\Ga/` for the
    `A` flag, `(a)?(?(1)b|c)`, `(?1)`, a `DEFINE` group and `(?|(a)|(b))` for
-   the alternatives or the group written out, `(?i:a)` in JavaScript for
-   `[aA]`, and in Go and Rust a backreference, `a(?=b)` and `(?<=a)b` for a
-   pattern without them. They gave the construct, or the reason, alone.
+   the alternatives or the group written out, `(?(?=a)ab|c)` in JavaScript
+   and Python for `(?:(?=a)ab|(?!a)c)`, `(?i:a)` in JavaScript for `[aA]`,
+   and in Go and Rust a backreference, `a(?=b)` and `(?<=a)b` for a pattern
+   without them. They gave the construct, or the reason, alone.
  * Python from 3.11.5 gets a possessive quantifier that repeats a group
    twice or more as an atomic group: `/(?:a|ab){2}+/` is
    `(?>(?:a|ab){2})`, which matches `aba` as PCRE does. It was written
