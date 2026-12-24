@@ -356,7 +356,7 @@ final class WitnessCost
      */
     public function pumpsFor(int $bytes): int
     {
-        return max(1, (int) ceil(($bytes + $this->start - \strlen($this->prefix.$this->suffix)) / \strlen($this->pump)));
+        return LastCodeUnit::repetitionsFor($bytes + $this->start, $this->prefix, $this->pump, $this->suffix);
     }
 
     /**

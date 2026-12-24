@@ -23,7 +23,8 @@ use PHPRegex\Redos\RedosWitness;
 /**
  * Replays witnesses on the running engine: each candidate built with one
  * pump, then two, and so on up to 64, until preg_match() gives up at the
- * backtrack limit; then each once more, at 5,000 bytes or just past, where
+ * backtrack limit, or at the recursion limit where one pump does not reach
+ * it; then each once more, at 5,000 bytes or just past, where
  * PCRE2 stops looking for the code unit an anchored pattern requires before
  * it backtracks. Every call, of every candidate, draws on one budget of
  * work, counted as the subject's length times the backtrack limit: the
@@ -81,6 +82,8 @@ final class WitnessReplayer
         $limits = new PcreLimits($options->backtrackLimit, $options->recursionLimit);
         $work = 0;
         $first = null;
+        // A recursion limit one pump reaches says nothing of the attack.
+        $isDeep = true;
 
         foreach ($candidates as $candidate) {
             $last = null;
@@ -95,7 +98,8 @@ final class WitnessReplayer
                 if (null === $sample) {
                     return [self::unavailable($options), null];
                 }
-                if (\PREG_BACKTRACK_LIMIT_ERROR === $sample->pregErrorCode) {
+                $isDeep = $isDeep && (1 < $repetitions || \PREG_RECURSION_LIMIT_ERROR !== $sample->pregErrorCode);
+                if (self::fails($sample, $isDeep)) {
                     return [$this->confirmation(true, [$sample], $options, $withoutMatches), $candidate];
                 }
 
@@ -109,7 +113,7 @@ final class WitnessReplayer
         // anchored pattern requires before it backtracks: each candidate
         // once more, past it.
         foreach ($pastTheCap ? $candidates : [] as $candidate) {
-            $repetitions = max(1, (int) ceil((LastCodeUnit::ANCHORED_CAP - \strlen($candidate->build(0))) / max(1, \strlen($candidate->pump))));
+            $repetitions = LastCodeUnit::repetitionsFor(LastCodeUnit::ANCHORED_CAP, $candidate->prefix, $candidate->pump, $candidate->suffix);
             $input = $candidate->build($repetitions);
             $work += \strlen($input) * $options->backtrackLimit;
             if ($work > self::MAX_WORK) {
@@ -120,8 +124,11 @@ final class WitnessReplayer
             if (null === $sample) {
                 return [self::unavailable($options), null];
             }
-            if (\PREG_BACKTRACK_LIMIT_ERROR === $sample->pregErrorCode) {
-                return [$this->confirmation(true, [$sample], $options, $withoutMatches), $candidate];
+            if (self::fails($sample, $isDeep)) {
+                return [
+                    $this->confirmation(true, [$sample], $options, $withoutMatches),
+                    new RedosWitness($candidate->prefix, $candidate->pump, $candidate->suffix, $candidate->unicode, $candidate->call, $repetitions),
+                ];
             }
         }
 
@@ -149,6 +156,15 @@ final class WitnessReplayer
     public static function unavailable(ConfirmationOptions $options): Confirmation
     {
         return new Confirmation(false, [], null, null, null, 0, $options->timeoutMs, false, Confirmation::LIMITS_UNAVAILABLE);
+    }
+
+    /**
+     * Whether PHP gave up on the input: at the backtrack limit, or at the
+     * recursion limit where fewer pumps do not reach it.
+     */
+    private static function fails(ConfirmationSample $sample, bool $isDeep): bool
+    {
+        return \PREG_BACKTRACK_LIMIT_ERROR === $sample->pregErrorCode || ($isDeep && \PREG_RECURSION_LIMIT_ERROR === $sample->pregErrorCode);
     }
 
     /**
@@ -185,7 +201,7 @@ final class WitnessReplayer
             1,
             $options->timeoutMs,
             false,
-            $reproduced ? 'backtrack_limit' : null,
+            $reproduced ? (\PREG_RECURSION_LIMIT_ERROR === $samples[0]->pregErrorCode ? 'recursion_limit' : 'backtrack_limit') : null,
             $withoutMatches ? self::WITHOUT_MATCHES : null,
             null,
         );

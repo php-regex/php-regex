@@ -16,9 +16,15 @@ namespace PHPRegex\Tests\Unit\Redos\Proven;
 use PHPRegex\Cli\Command\RedosArguments;
 use PHPRegex\Cli\Command\RedosInput;
 use PHPRegex\Linter\RedosFinding;
+use PHPRegex\Linter\RedosVerdict;
+use PHPRegex\Redos\Backtrack\WitnessReplayer;
+use PHPRegex\Redos\ConfirmationOptions;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
+use PHPRegex\Redos\RedosMode;
+use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Redos\RedosProof;
+use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Redos\RedosWitness;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreInterpreter;
@@ -125,6 +131,32 @@ final class RedosWitnessThroughRequiredCharacterTest extends TestCase
             $shown = RedosInput::forAnalysis((new RedosAnalyzer())->analyze($pattern), '');
             $this->assertSame($bytes > 5_000 ? null : $input->subject, $shown, $pattern);
         }
+    }
+
+    /**
+     * Two frames for each of 5,000 letters go past the recursion limit a
+     * replay sets, a tenth of PHP's, before they reach its backtrack limit:
+     * PHP fails on either.
+     */
+    #[Test]
+    public function test_a_replay_from_the_least_length_counts_the_recursion_limit(): void
+    {
+        $pattern = '/^(?:a|[^b])+b/';
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), str_repeat('a', 4_999)), 'Oracle: it stops at once on a byte less.');
+        $this->assertFalse(@preg_match(PcreInterpreter::pattern($pattern), str_repeat('a', 5_000)));
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error(), 'Oracle: PHP gives up at its default limits.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
+
+        $this->assertTrue($analysis->replayed);
+        $sample = $analysis->confirmation?->samples[0];
+        $this->assertSame([5_000, \PREG_RECURSION_LIMIT_ERROR], [$sample?->inputLength, $sample?->pregErrorCode]);
+        $this->assertSame(['Attack: "aa" x n, n >= 2500', 'Replayed on PCRE2 '.$analysis->pcreVersion.': preg_match fails from length 5000 (recursion_limit 10000, JIT off).'], RedosVerdict::evidence($analysis));
+
+        // A text the replay finds past the cap says so too.
+        [$confirmation, $reproduced] = (new WitnessReplayer())->replay($pattern, [new RedosWitness('', 'aaa', '', false)], new ConfirmationOptions(), false);
+        $this->assertTrue($confirmation->confirmed);
+        $this->assertSame(1_667, $reproduced?->minRepetitions);
     }
 
     /**

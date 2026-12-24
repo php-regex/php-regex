@@ -15,6 +15,8 @@ CHANGELOG
    that number, and 0 for any other witness. The verdict stays proven.
    `bin/regex redos` builds its input from that number on, and `bin/regex
    debug` prints none of 5,000,000 bytes, where both held 1,000 `-`.
+ * A replay that reaches the recursion limit counts: `/^(?:a|[^b])+b/`,
+   which PHP gives up on at 5,000 `a`, was `Not reproduced`.
  * An attempt is proven slow on a text the engine pays that cost on, and on
    no other. `/^(?!.{9})(?:\w+)*$/`, which reads eight characters at most,
    and `/^(?:\d{4}-?)*+(?:\d+)+$/`, whose possessive group reads the digits

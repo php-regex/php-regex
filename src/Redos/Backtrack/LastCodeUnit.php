@@ -157,6 +157,14 @@ final class LastCodeUnit
     ) {}
 
     /**
+     * The least repetitions of the pump with which the text weighs as much.
+     */
+    public static function repetitionsFor(int $bytes, string $prefix, string $pump, string $suffix): int
+    {
+        return max(1, (int) ceil(($bytes - \strlen($prefix.$suffix)) / max(1, \strlen($pump))));
+    }
+
+    /**
      * A character that holds the code unit PCRE2 requires last, the one the
      * code unit was read from; null when it requires none.
      *
