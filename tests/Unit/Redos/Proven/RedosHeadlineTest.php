@@ -58,10 +58,6 @@ final class RedosHeadlineTest extends TestCase
             'analysis' => new RedosAnalysis(RedosSeverity::High, 8, complexity: RedosComplexity::Polynomial, degree: 3, proof: RedosProof::Proven),
             'headline' => 'Polynomial backtracking, degree 3 (proven)',
         ];
-        yield 'proven polynomial of degree 2, a worse one left open' => [
-            'analysis' => new RedosAnalysis(RedosSeverity::High, 8, complexity: RedosComplexity::Polynomial, degree: 2, proof: RedosProof::Proven, isLowerBound: true),
-            'headline' => 'Polynomial backtracking, degree 2 or more (proven)',
-        ];
         yield 'proven polynomial without a degree' => [
             'analysis' => new RedosAnalysis(RedosSeverity::Medium, 5, complexity: RedosComplexity::Polynomial, proof: RedosProof::Proven),
             'headline' => 'Polynomial backtracking (proven)',

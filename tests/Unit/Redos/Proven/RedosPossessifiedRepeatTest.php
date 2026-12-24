@@ -148,6 +148,35 @@ final class RedosPossessifiedRepeatTest extends TestCase
     }
 
     /**
+     * PCRE2 does not read into a lookaround it may skip: the repeat before
+     * one is left as written, gives a character back, and the first attempt
+     * matches the run.
+     */
+    #[Test]
+    #[DataProvider('provideLookaroundsTheEngineMaySkip')]
+    public function test_a_repeat_before_a_lookaround_the_engine_may_skip_is_left_as_written(string $pattern): void
+    {
+        $subject = str_repeat('a', 64).'!';
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $subject, $match), 'Oracle: '.$pattern.' matches the run.');
+        $this->assertSame(0, strpos($subject, $match[0]), 'Oracle: '.$pattern.' matches at the start of the run.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertNull($analysis->searchCost, $pattern);
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Linear], [$analysis->proof, $analysis->complexity], $pattern.' is "'.$analysis->headline().'".');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideLookaroundsTheEngineMaySkip(): iterable
+    {
+        yield 'a lookahead' => ['pattern' => '/a*(?=b)?+a/'];
+        yield 'a lookahead in an atomic group' => ['pattern' => '/a*(?>b|(?=b)?)a/'];
+        yield 'a lookahead repeated without bound, in an atomic group' => ['pattern' => '/a*(?>b|(?=b)*)a/'];
+        yield 'a lookbehind' => ['pattern' => '/a*(?<=b)?+a/'];
+    }
+
+    /**
      * Where no repeat of one character comes right before it, or the group
      * is one repeat of one character itself, PCRE2 reads the group as it
      * is, and the success after it stays sure: the newline the loop gives

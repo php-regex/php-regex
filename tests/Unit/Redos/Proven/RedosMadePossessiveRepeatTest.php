@@ -214,8 +214,7 @@ final class RedosMadePossessiveRepeatTest extends TestCase
      * read,
      * an atomic group around a group repeated without bound that is
      * possessive or may end empty, an empty last alternative, a group that
-     * may match nothing, a lookaround the engine may skip, and a repeat
-     * after one of 1,000 alternatives, whose
+     * may match nothing, and a repeat after one of 1,000 alternatives, whose
      * comparisons take up the 999 PCRE2 allows for the whole pattern.
      */
     #[Test]
@@ -258,10 +257,6 @@ final class RedosMadePossessiveRepeatTest extends TestCase
         yield 'an atomic group around a sequence that may match nothing' => ['pattern' => '/a*(?>b?c?)a/'];
         yield 'a group holding an option setting alone' => ['pattern' => '/a*(?:(?i)(?#c))?+a/'];
         yield 'a repeat passed over to the end of an optional group' => ['pattern' => '/(?:a*b*)?/'];
-        yield 'a lookahead the engine may skip' => ['pattern' => '/a*(?=b)?+a/'];
-        yield 'a lookahead the engine may skip, in an atomic group' => ['pattern' => '/a*(?>b|(?=b)?)a/'];
-        yield 'a lookahead repeated without bound, in an atomic group' => ['pattern' => '/a*(?>b|(?=b)*)a/'];
-        yield 'a lookbehind the engine may skip' => ['pattern' => '/a*(?<=b)?+a/'];
         yield 'a repeat past the comparisons PCRE2 allows' => ['pattern' => '/x*(?:'.implode('|', array_map(static fn (int $code): string => \sprintf('\x{%X}', $code), range(0x100, 0x4E7))).')?a*(?:b)?+a/u'];
     }
 
