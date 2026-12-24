@@ -13,10 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Redos\Backtrack;
 
-use PHPRegex\Parser\Analysis\GroupIndex;
-use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Hir\CharSet;
-use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
@@ -40,7 +37,6 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
-use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
@@ -85,94 +81,26 @@ use PHPRegex\Redos\Nullability;
  * where it stands, as a branch tried first that ends nowhere: what the body
  * reads each time the search passes it.
  *
- * Inline options hold where PCRE reads them: one set inside an alternative
- * also holds in the alternatives after it, up to the end of the group around
- * them. The caseless restriction r and the ASCII options are read per scope,
- * like the others, and the engine is asked for each set under the options in
- * force where its atom stands.
- *
- * The options a pattern opens with read nothing. Every set is asked of the
- * engine under "(*UCP)", whose case of a byte is the target's release's, and
- * the newline convention, which the dot and "\N" read. Under another locale's
- * tables, a set whose atom the engine's paths read apart is not known, and
- * under u a caseless letter of ASCII written alone, "i", "[i]" or "[^i]", has
- * the case those tables give it, as PCRE2 compares it, where a class of
- * several characters has Unicode's. Under
- * a convention other than LF an anchor that reads a newline, "$" but under D
- * alone, "\Z", and "^" and "$" under m, is outside the model. Under "(*CRLF)"
- * the dot and "\N" take a carriage return unless a line feed follows it: a
- * character and a look at the next one, no set, and outside the model in an
- * atomic group or a possessive repeat. "(*CASELESS_RESTRICT)" is
- * r. "(*UTF)" without u, under
- * which PHP hands the engine a subject it does not check, and caseless
- * matching under "(*TURKISH_CASING)" are outside the model. The other start
- * options change no match one attempt makes. Any other verb is outside the
- * model.
+ * What each atom matches, under the options in force where it stands, is
+ * AtomReader's to say. The options a pattern opens with read nothing. Under
+ * a newline convention other than LF an anchor that reads a newline, "$" but
+ * under D alone, "\Z", and "^" and "$" under m, is outside the model. Under
+ * "(*CRLF)" the dot and "\N" take a carriage return unless a line feed
+ * follows it: a character and a look at the next one, no set, and outside
+ * the model in an atomic group or a possessive repeat.
+ * "(*CASELESS_RESTRICT)" is r. "(*UTF)" without u, under which PHP hands the
+ * engine a subject it does not check, and caseless matching under
+ * "(*TURKISH_CASING)" are outside the model. The other start options change
+ * no match one attempt makes. Any other verb is outside the model.
  *
  * @internal
  */
 final class PnfaBuilder
 {
-    private const CASELESS = 1;
-
-    private const DOT_ALL = 2;
-
-    private const MULTILINE = 4;
-
-    private const EXTENDED = 8;
-
-    private const UNGREEDY = 16;
-
-    private const RESTRICT = 32;
-
-    private const ASCII_DIGIT = 64;
-
-    private const ASCII_SPACE = 128;
-
-    private const ASCII_WORD = 256;
-
-    private const ASCII_POSIX = 512;
-
-    private const ASCII_POSIX_DIGIT = 1024;
-
-    /**
-     * "xx": a class skips its unescaped spaces and tabs.
-     */
-    private const EXTENDED_MORE = 2048;
-
-    /**
-     * The ASCII options by the letter after "a": "(?aD)" for "\d", "(?aS)"
-     * for "\s", "(?aW)" for "\w" and "\b", "(?aP)" for the POSIX classes,
-     * the digit ones with them, "(?aT)" for the POSIX digit classes only.
-     * "-aP" also takes the digit ones off.
-     */
-    private const ASCII_OPTIONS = [
-        'D' => self::ASCII_DIGIT,
-        'S' => self::ASCII_SPACE,
-        'W' => self::ASCII_WORD,
-        'P' => self::ASCII_POSIX | self::ASCII_POSIX_DIGIT,
-        'T' => self::ASCII_POSIX_DIGIT,
-    ];
-
-    /**
-     * What a lone "a" sets and "-a" takes off: every ASCII option.
-     */
-    private const ASCII_ALL = self::ASCII_DIGIT | self::ASCII_SPACE | self::ASCII_WORD | self::ASCII_POSIX | self::ASCII_POSIX_DIGIT;
-
-    private const OUT_OF_MODEL_TYPES = ['R', 'X', 'C'];
-
     /**
      * The longest block of atoms looked for as written-out copies.
      */
     private const MAX_COPIED_BLOCK = 4;
-
-    /**
-     * What a class query costs in steps: a scan of every code point under
-     * /u, of 256 bytes without it.
-     */
-    private const UNICODE_SCAN_STEPS = 12_000;
-
-    private const BYTE_SCAN_STEPS = 16;
 
     /**
      * How PCRE2 may leave a repeat of one character it compares with what
@@ -252,18 +180,20 @@ final class PnfaBuilder
     private const MAX_COMPARE_STEPS = 50_000;
 
     /**
-     * The characters PCRE2 takes "$", "\Z" and "\R" to read beside a
-     * repeat: the vertical spaces.
+     * The copies at most of what follows the groups a reference reads again,
+     * one in another.
      */
-    private const NEWLINES = [0x0A, 0x0B, 0x0C, 0x0D, 0x85, 0x2028, 0x2029];
+    private const MAX_COPIES = 32;
 
     /**
-     * The texts read at most of a group a reference reads again, and the
-     * copies at most of what follows such groups, one in another.
+     * What each atom matches, and the options in force where it stands.
      */
-    private const MAX_TEXTS = 8;
+    private readonly AtomReader $atoms;
 
-    private const MAX_COPIES = 32;
+    /**
+     * What a reference or a call reads again, once the build has started.
+     */
+    private GroupReader $groups;
 
     /**
      * @var list<Pnfa>
@@ -274,19 +204,6 @@ final class PnfaBuilder
      * @var list<BackrefNode>
      */
     private array $references = [];
-
-    /**
-     * @var array<int, int|null> the number of the group each reference reads,
-     *                           null for more than one or none, by object id
-     */
-    private array $referenced = [];
-
-    /**
-     * @var list<array{int, int, int}> the number of a group a reference
-     *                                 reads, where the group starts and
-     *                                 where the reference does
-     */
-    private array $readAgain = [];
 
     /**
      * @var array<int, list<CharSet>|null> what each group read, by number,
@@ -316,30 +233,9 @@ final class PnfaBuilder
     private bool $calling = false;
 
     /**
-     * The options in force at the start of the pattern.
-     */
-    private int $options = 0;
-
-    /**
      * @var array<int, string> the constructs read as the end, by offset
      */
     private array $unread = [];
-
-    /**
-     * @var array<string, CharSet|null> what each of them may read first, by
-     *                                  object id and options in force
-     */
-    private array $firsts = [];
-
-    /**
-     * Whether what a call or a reference reads first is being read.
-     */
-    private bool $readingFirst = false;
-
-    /**
-     * The groups of the pattern, read once a call or a reference needs them.
-     */
-    private ?GroupIndex $groups = null;
 
     /**
      * @var list<string>
@@ -385,34 +281,7 @@ final class PnfaBuilder
      */
     private array $atomicAbstractions = [];
 
-    /**
-     * @var array<int, CharSet> the alternations read as one character of the
-     *                          union of their branches, by node
-     */
-    private array $unions = [];
-
-    /**
-     * @var array<int, CharSet|null> the set of each class directClass() read,
-     *                               by object id
-     */
-    private array $directClasses = [];
-
     private ?CharSet $wordSet = null;
-
-    /**
-     * The set an atom PCRE refused on its own is read as: every character.
-     */
-    private ?CharSet $anyCharacter = null;
-
-    /**
-     * @var array<string, true> the atoms already charged to the budget
-     */
-    private array $queried = [];
-
-    /**
-     * @var array<int, CharSet>
-     */
-    private array $singles = [];
 
     /**
      * The largest bound of a repeat read as unbounded past the cutoff.
@@ -504,34 +373,10 @@ final class PnfaBuilder
 
     private readonly bool $dollarEndOnly;
 
-    private readonly string $source;
-
-    /**
-     * The options the pattern opens with that change what an atom matches,
-     * every set read under them: its newline convention but LF, which the
-     * dot and "\N" read, and "(*UCP)"; empty for most patterns. No probe is
-     * ever written under "(*UTF)" without u, which would read bytes that are
-     * not UTF-8: such a pattern is outside the model.
-     */
-    private readonly string $startOptions;
-
-    /**
-     * The newline convention the pattern opens with, "(*CR)" say; empty for
-     * LF, the one the model reads.
-     */
-    private readonly string $newline;
-
     /**
      * The length of the run of options the pattern opens with.
      */
     private readonly int $startEnd;
-
-    /**
-     * Whether "\R" reads "\r\n", "\r" and "\n" only.
-     */
-    private readonly bool $anyCrlfBreaks;
-
-    private readonly bool $caselessRestrict;
 
     /**
      * Whether every attempt refuses an empty match, "(*NOTEMPTY)": "\K" is
@@ -546,28 +391,6 @@ final class PnfaBuilder
      * null when they do not.
      */
     private readonly ?string $startLimit;
-
-    /**
-     * The locale whose character tables the sets without /u are read
-     * under, the target's; the one PHP compiles under when null.
-     */
-    private readonly ?string $locale;
-
-    /**
-     * Whether the bytes are read under another locale's tables than
-     * PCRE2's own: without u, under a locale other than "C".
-     */
-    private readonly bool $localeTables;
-
-    /**
-     * The letters of ASCII a caseless letter written alone under u matches
-     * alone, as keys: those the tables of the target's locale give no case
-     * of their own (see CharacterTables::lettersOfOneCase()). None without
-     * u, where every set is read under those tables, nor under C.
-     *
-     * @var array<int, true>
-     */
-    private readonly array $lettersOfOneCase;
 
     /**
      * @param PcreTarget|null $target          the PHP, PCRE2 and locale the sets are
@@ -594,22 +417,13 @@ final class PnfaBuilder
         private readonly bool $written = false,
         private readonly bool $endsAtTheUnread = false,
     ) {
-        $this->locale = $target?->locale;
         $this->unicode = str_contains($regex->flags, 'u');
-        $locale = $this->locale ?? CharacterTables::current();
-        $this->localeTables = !$this->unicode && CharacterTables::BUILT_IN !== $locale;
-        $this->lettersOfOneCase = $this->unicode && CharacterTables::BUILT_IN !== $locale ? CharacterTables::forLocale($locale)->lettersOfOneCase() : [];
         $this->dollarEndOnly = str_contains($regex->flags, 'D');
-        $this->source = $regex->source ?? '';
+        $source = $regex->source ?? '';
         // Most patterns open with no option: nothing is read for them.
-        $options = str_starts_with($this->source, '(*') ? StartOptions::items($this->source) : [];
-        $this->startEnd = [] === $options ? 0 : \strlen(StartOptions::of($this->source));
-        $newline = [] === $options ? 'LF' : StartOptions::newline($this->source);
-        $this->newline = 'LF' === $newline ? '' : '(*'.$newline.')';
-        $this->startOptions = $this->newline.(\in_array('UCP', $options, true) ? '(*UCP)' : '');
-        $breaks = array_values(array_intersect($options, ['BSR_ANYCRLF', 'BSR_UNICODE']));
-        $this->anyCrlfBreaks = [] !== $breaks && 'BSR_ANYCRLF' === $breaks[\count($breaks) - 1];
-        $this->caselessRestrict = \in_array('CASELESS_RESTRICT', $options, true);
+        $options = str_starts_with($source, '(*') ? StartOptions::items($source) : [];
+        $this->atoms = new AtomReader($regex, $budget, $options, $target);
+        $this->startEnd = [] === $options ? 0 : \strlen(StartOptions::of($source));
         $this->refusesEmpty = \in_array('NOTEMPTY', $options, true);
         $this->autoPossesses = !\in_array('NO_AUTO_POSSESS', $options, true);
         // "(*TURKISH_CASING)" folds "i" with U+0130 and "I" with U+0131.
@@ -634,20 +448,11 @@ final class PnfaBuilder
             throw ModelLimitException::outOfModel($this->startLimit);
         }
 
-        // "(*CASELESS_RESTRICT)" is a pattern-wide r: "(?-r)" takes it off.
-        $flags = $this->caselessRestrict ? self::RESTRICT : 0;
-        foreach ([['i', self::CASELESS], ['s', self::DOT_ALL], ['m', self::MULTILINE], ['x', self::EXTENDED], ['U', self::UNGREEDY], ['r', self::RESTRICT]] as [$letter, $bit]) {
-            if (str_contains($this->regex->flags, $letter)) {
-                $flags |= $bit;
-            }
-        }
-
-        $this->options = $flags;
-
         // Read before any state, under the options in force where each
         // repeat stands: which repeats PCRE2 makes possessive decides which
         // groups are kept whole. A pattern without a repeat to read, as one
         // of exact counts alone, has nothing to scan.
+        $flags = $this->atoms->startFlags;
         $possessive = self::holdsPossessive($this->regex->pattern);
         if ($this->autoPossesses && 0 !== $this->scannedRepeats) {
             $this->scanRepeats($this->regex->pattern, $flags, []);
@@ -655,7 +460,7 @@ final class PnfaBuilder
         }
 
         $this->exposures($this->regex->pattern, false);
-        $this->resolveReferences();
+        $this->groups = new GroupReader($this->regex->pattern, $this->atoms, $this->references, $this->possessedRepeats);
 
         $main = new Pnfa($this->unicode, $this->budget, $this->regex->pattern);
         foreach ($this->possessedRepeats as $repeat) {
@@ -690,7 +495,7 @@ final class PnfaBuilder
      */
     public function abstractions(): array
     {
-        return [...$this->abstractions, ...array_values($this->ambiguousRepeats), ...array_values($this->atomicAbstractions), ...array_values($this->unread)];
+        return [...$this->abstractions, ...$this->atoms->readAsAnyCharacter(), ...array_values($this->ambiguousRepeats), ...array_values($this->atomicAbstractions), ...array_values($this->unread)];
     }
 
     /**
@@ -716,7 +521,7 @@ final class PnfaBuilder
      */
     public function hasApproximatedSets(): bool
     {
-        return null !== $this->anyCharacter;
+        return [] !== $this->atoms->readAsAnyCharacter();
     }
 
     /**
@@ -768,7 +573,7 @@ final class PnfaBuilder
         }
 
         if ($node instanceof GroupNode) {
-            if (\in_array($node->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative], true)) {
+            if (AtomReader::isLookaround($node)) {
                 $this->exposures($node->child, false);
 
                 return false;
@@ -785,17 +590,7 @@ final class PnfaBuilder
             $this->exposures($child, $open);
         }
 
-        return !self::isCharacter($node) && $open;
-    }
-
-    /**
-     * Whether the node reads one character, every time.
-     */
-    private static function isCharacter(NodeInterface $node): bool
-    {
-        return $node instanceof CharLiteralNode || $node instanceof ControlCharNode || $node instanceof CharClassNode
-            || $node instanceof CharTypeNode || $node instanceof DotNode || $node instanceof UnicodePropNode
-            || $node instanceof ExtendedCharClassNode || ($node instanceof LiteralNode && '' !== $node->value);
+        return !AtomReader::isCharacter($node) && $open;
     }
 
     /**
@@ -810,9 +605,9 @@ final class PnfaBuilder
             return false;
         }
 
-        $body = $this->unwrap($body);
+        $body = AtomReader::unwrap($body);
 
-        return !$body instanceof QuantifierNode || !self::isCharacter($body->node);
+        return !$body instanceof QuantifierNode || !AtomReader::isCharacter($body->node);
     }
 
     /**
@@ -858,7 +653,7 @@ final class PnfaBuilder
             $states = [];
             foreach ($node->children as $index => $child) {
                 $states[$index] = $flags;
-                $flags = $this->flagsAfter($child, $flags);
+                $flags = $this->atoms->flagsAfter($child, $flags);
             }
 
             for ($index = \count($node->children) - 1; $index > 0; $index--) {
@@ -880,7 +675,7 @@ final class PnfaBuilder
             // The end of an alternative leads to the end of the group.
             foreach ($node->alternatives as $alternative) {
                 $this->scanRepeats($alternative, $flags, $rest);
-                $flags = $this->flagsAfter($alternative, $flags);
+                $flags = $this->atoms->flagsAfter($alternative, $flags);
             }
 
             return;
@@ -894,7 +689,7 @@ final class PnfaBuilder
 
         if ($node instanceof GroupNode) {
             $rest[] = [self::NEXT_END, $node, $flags, $this->endOf($node)];
-            $this->scanRepeats($node->child, $this->innerFlags($node, $flags), $rest);
+            $this->scanRepeats($node->child, $this->atoms->innerFlags($node, $flags), $rest);
 
             return;
         }
@@ -931,7 +726,7 @@ final class PnfaBuilder
                 return;
             }
 
-            $greedy = !$this->isLazy($node, $flags);
+            $greedy = !$this->atoms->isLazy($node, $flags);
             $id = spl_object_id($node);
             $this->compared[$id] = [$node, $greedy];
             $this->outcomes[$id] = ($this->outcomes[$id] ?? 0) | $this->follows([$name, $body, $flags, $greedy], $rest);
@@ -946,7 +741,7 @@ final class PnfaBuilder
         }
 
         $end = $this->endOf($body);
-        $inner = $this->innerFlags($body, $flags);
+        $inner = $this->atoms->innerFlags($body, $flags);
         $min = $bounds->min ?? 0;
         $max = null === $bounds ? 0 : $bounds->max;
         if (QuantifierType::Possessive === $node->type && (null !== $max || $min > 1)) {
@@ -1065,7 +860,7 @@ final class PnfaBuilder
                         return $outcome;
                     }
 
-                    $flags = $this->flagsAfter($branch, $flags);
+                    $flags = $this->atoms->flagsAfter($branch, $flags);
                 }
 
                 continue;
@@ -1107,7 +902,7 @@ final class PnfaBuilder
                     $rest[] = [self::NEXT_END, $group, $flags, ($last ? self::END_STOPS : $this->endOf($group)) | self::END_ENTERED];
                 }
 
-                $rest[] = [self::NEXT_BRANCHES, $group->child, $this->innerFlags($group, $flags), 0];
+                $rest[] = [self::NEXT_BRANCHES, $group->child, $this->atoms->innerFlags($group, $flags), 0];
 
                 continue;
             }
@@ -1116,7 +911,7 @@ final class PnfaBuilder
                 $states = [];
                 foreach ($node->children as $index => $child) {
                     $states[$index] = $flags;
-                    $flags = $this->flagsAfter($child, $flags);
+                    $flags = $this->atoms->flagsAfter($child, $flags);
                 }
 
                 for ($index = \count($node->children) - 1; $index >= 0; $index--) {
@@ -1126,18 +921,18 @@ final class PnfaBuilder
                 continue;
             }
 
-            if ($this->compilesToNothing($node)) {
+            if ($this->atoms->compilesToNothing($node)) {
                 continue;
             }
 
             if ($node instanceof GroupNode) {
                 // PCRE2 does not read into a lookaround.
-                if (self::isLookaround($node)) {
+                if (AtomReader::isLookaround($node)) {
                     return $outcome | self::LEFT_AS_WRITTEN;
                 }
 
                 $rest[] = [self::NEXT_END, $node, $flags, $this->endOf($node) | self::END_ENTERED];
-                $rest[] = [self::NEXT_BRANCHES, $node->child, $this->innerFlags($node, $flags), 0];
+                $rest[] = [self::NEXT_BRANCHES, $node->child, $this->atoms->innerFlags($node, $flags), 0];
 
                 continue;
             }
@@ -1147,7 +942,7 @@ final class PnfaBuilder
             if ($node instanceof QuantifierNode) {
                 $bounds = $node->bounds;
                 // Nor into one it may skip.
-                if (null === $bounds || ($node->node instanceof GroupNode && (0 === $bounds->max || self::isLookaround($node->node)))) {
+                if (null === $bounds || ($node->node instanceof GroupNode && (0 === $bounds->max || AtomReader::isLookaround($node->node)))) {
                     return $outcome | self::LEFT_AS_WRITTEN;
                 }
 
@@ -1252,22 +1047,6 @@ final class PnfaBuilder
         };
     }
 
-    private function innerFlags(GroupNode $group, int $flags): int
-    {
-        return GroupType::InlineFlags === $group->type ? $this->applyOptions($flags, $group->flags ?? '') : $flags;
-    }
-
-    /**
-     * Whether PCRE2 compiles nothing for the node: a comment, an empty
-     * alternative, an option setting.
-     */
-    private function compilesToNothing(NodeInterface $node): bool
-    {
-        return $node instanceof CommentNode
-            || ($node instanceof LiteralNode && '' === $node->value)
-            || ($node instanceof GroupNode && GroupType::InlineFlags === $node->type && $this->isBareOptionSetting($node));
-    }
-
     /**
      * How PCRE2 compiles an item that reads one character, named as
      * PossessivePairs names it; null for an item PCRE2 does not compare.
@@ -1279,27 +1058,25 @@ final class PnfaBuilder
      */
     private function compiledName(NodeInterface $node, int $flags): ?string
     {
-        $ucp = $this->unicode || str_contains($this->startOptions, '(*UCP)');
-
         return match (true) {
             $node instanceof LiteralNode, $node instanceof CharLiteralNode, $node instanceof ControlCharNode => 'c',
             $node instanceof CharClassNode => $this->className($node, $flags),
-            $node instanceof DotNode => 0 !== ($flags & self::DOT_ALL) ? 'A' : '.',
+            $node instanceof DotNode => 0 !== ($flags & AtomReader::DOT_ALL) ? 'A' : '.',
             $node instanceof CharTypeNode => match ($node->value) {
                 'd', 'D', 's', 'S', 'w', 'W' => match (true) {
-                    !$ucp => $node->value,
-                    0 !== ($flags & self::ASCII_ALL) => 'u',
+                    !$this->atoms->readsProperties => $node->value,
+                    0 !== ($flags & AtomReader::ASCII_ALL) => 'u',
                     default => ['d' => 'pC:Nd', 'D' => 'PC:Nd', 's' => 'pS:', 'S' => 'PS:', 'w' => 'pW:', 'W' => 'PW:'][$node->value],
                 },
                 'h', 'H', 'v', 'V', 'R', 'X' => $node->value,
                 'N' => '.',
                 default => null,
             },
-            $node instanceof UnicodePropNode => 0 !== ($flags & self::CASELESS) && \in_array(PossessivePairs::looseName(trim($node->prop, '{}')), ['lu', 'll', 'lt'], true)
+            $node instanceof UnicodePropNode => 0 !== ($flags & AtomReader::CASELESS) && \in_array(PossessivePairs::looseName(trim($node->prop, '{}')), ['lu', 'll', 'lt'], true)
                 ? 'u'
                 : PossessivePairs::property(trim($node->prop, '{}'), false),
             $node instanceof ExtendedCharClassNode => '?',
-            $node instanceof AnchorNode => '$' === $node->value ? (0 !== ($flags & self::MULTILINE) ? 'M' : '$') : null,
+            $node instanceof AnchorNode => '$' === $node->value ? (0 !== ($flags & AtomReader::MULTILINE) ? 'M' : '$') : null,
             $node instanceof AssertionNode => 'z' === $node->value || 'Z' === $node->value ? $node->value : null,
             default => null,
         };
@@ -1310,7 +1087,7 @@ final class PnfaBuilder
      */
     private function className(CharClassNode $node, int $flags): string
     {
-        $direct = $this->directClass($node);
+        $direct = $this->atoms->directClass($node);
         if (null === $direct) {
             return '?';
         }
@@ -1320,7 +1097,7 @@ final class PnfaBuilder
             return $node->isNegated ? 'n' : 'c';
         }
 
-        $set = $this->charSet($node, $flags);
+        $set = $this->atoms->charSet($node, $flags);
 
         return ($node->isNegated && $this->unicode) || ($set->ranges[\count($set->ranges) - 1][1] ?? 0) > 0xFF ? '?' : 'b';
     }
@@ -1396,7 +1173,7 @@ final class PnfaBuilder
         // feed alone.
         if ('$' === $name || 'Z' === $name || 'M' === $name || 'R' === $name) {
             $set = CharSet::empty();
-            foreach ($compared || 'R' === $name ? self::NEWLINES : [0x0A] as $codePoint) {
+            foreach ($compared || 'R' === $name ? AtomReader::NEWLINES : [0x0A] as $codePoint) {
                 $set = $codePoint > ($this->unicode ? 0x10FFFF : 0xFF) ? $set : $set->union(CharSet::single($codePoint));
             }
 
@@ -1404,12 +1181,12 @@ final class PnfaBuilder
         }
 
         if ($compared && ('pW:' === $name || 'PW:' === $name)) {
-            $word = $this->query('[\p{L}\p{N}_]', $flags);
+            $word = $this->atoms->query('[\p{L}\p{N}_]', $flags);
 
             return 'p' === $name[0] ? $word : CharSet::universe($this->unicode)->subtract($word);
         }
 
-        return $node instanceof LiteralNode ? $this->characterSet((Utf8::decode($node->value, $this->unicode) ?? [])[0] ?? 0, $flags) : $this->charSet($node, $flags);
+        return $node instanceof LiteralNode ? $this->atoms->characterSet((Utf8::decode($node->value, $this->unicode) ?? [])[0] ?? 0, $flags) : $this->atoms->charSet($node, $flags);
     }
 
     /**
@@ -1467,8 +1244,7 @@ final class PnfaBuilder
         [$this->captured, $this->copies] = [$captured, $copies];
         [$this->offset, $this->end] = [$node->getStartPosition(), $node->getEndPosition()];
         $this->unread[$this->offset] ??= \sprintf('construct at offset %d not read', $this->offset);
-        $key = spl_object_id($node).' '.$flags;
-        $first = \array_key_exists($key, $this->firsts) ? $this->firsts[$key] : ($this->firsts[$key] = $this->firstRead($node, $flags, null));
+        $first = $this->groups->first($node, $flags);
 
         return null === $first ? $pnfa->final : $this->char($pnfa, $first, $pnfa->final);
     }
@@ -1480,7 +1256,7 @@ final class PnfaBuilder
 
         return match (true) {
             $node instanceof SequenceNode => $this->sequence($node, $next, $flags, $pnfa, $search),
-            $node instanceof AlternationNode && isset($this->unions[spl_object_id($node)]) => $this->char($pnfa, $this->unions[spl_object_id($node)], $next),
+            $node instanceof AlternationNode && null !== ($union = $this->atoms->readAsUnion($node)) => $this->char($pnfa, $union, $next),
             $node instanceof AlternationNode => $this->alternation($node, $next, $flags, $pnfa, $search),
             $node instanceof GroupNode => $this->group($node, $next, $flags, $pnfa, $search),
             $node instanceof QuantifierNode => $this->quantifier($node, $next, $flags, $pnfa, $search),
@@ -1495,9 +1271,9 @@ final class PnfaBuilder
             // An option the pattern opens with, which reads nothing: no other
             // node ends inside their run.
             0 !== $this->startEnd && $node->getEndPosition() <= $this->startEnd => $next,
-            $this->readsLineCharacter($node, $flags) => $this->lineCharacter($pnfa, $next),
+            $this->atoms->readsLineCharacter($node, $flags) => $this->lineCharacter($pnfa, $next),
             $node instanceof CharTypeNode && 'R' === $node->value => $this->newlineSequence($pnfa, $next),
-            default => $this->char($pnfa, $this->charSet($node, $flags), $next),
+            default => $this->char($pnfa, $this->atoms->charSet($node, $flags), $next),
         };
     }
 
@@ -1506,7 +1282,7 @@ final class PnfaBuilder
         $states = [];
         foreach ($node->children as $child) {
             $states[] = $flags;
-            $flags = $this->flagsAfter($child, $flags);
+            $flags = $this->atoms->flagsAfter($child, $flags);
         }
 
         return $this->inOrder($node->children, $states, $next, $pnfa, $search);
@@ -1524,9 +1300,9 @@ final class PnfaBuilder
      */
     private function inOrder(array $children, array $states, int $next, Pnfa $pnfa, int $search): int
     {
-        foreach ([] === $this->readAgain ? [] : $children as $index => $child) {
-            $numbers = $this->readAfter($child, \array_slice($children, $index + 1));
-            $texts = [] === $numbers ? null : $this->texts($child, $states[$index]);
+        foreach ($children as $index => $child) {
+            $numbers = $this->groups->readAfter($children, $index);
+            $texts = [] === $numbers ? null : $this->groups->texts($child, $states[$index]);
             if (null === $texts) {
                 continue;
             }
@@ -1574,129 +1350,6 @@ final class PnfaBuilder
     }
 
     /**
-     * The characters one of which the node reads first, or, where it may
-     * read nothing, what follows it; more where it is not known which. Null
-     * where that may be any, or none.
-     *
-     * @throws ModelLimitException
-     */
-    private function firstRead(NodeInterface $node, int $flags, ?CharSet $then): ?CharSet
-    {
-        if ($node instanceof SequenceNode) {
-            $states = [];
-            foreach ($node->children as $index => $child) {
-                $states[$index] = $flags;
-                $flags = $this->flagsAfter($child, $flags);
-            }
-
-            for ($index = \count($node->children) - 1; $index >= 0; $index--) {
-                $then = $this->firstRead($node->children[$index], $states[$index], $then);
-            }
-
-            return $then;
-        }
-
-        if ($node instanceof AlternationNode || $node instanceof ConditionalNode) {
-            $first = CharSet::empty();
-            foreach ($node instanceof AlternationNode ? $node->alternatives : [$node->yes, $node->no] as $branch) {
-                $read = $this->firstRead($branch, $flags, $then);
-                if (null === $read) {
-                    return null;
-                }
-
-                $first = $first->union($read);
-                $flags = $this->flagsAfter($branch, $flags);
-            }
-
-            return $first;
-        }
-
-        if ($node instanceof QuantifierNode) {
-            $first = $this->firstRead($node->node, $flags, $then);
-            if (0 !== ($node->bounds->min ?? 0)) {
-                return $first;
-            }
-
-            return null === $first || null === $then ? null : $first->union($then);
-        }
-
-        if ($node instanceof GroupNode) {
-            $readsNothing = $this->isBareOptionSetting($node) || \in_array($node->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative], true);
-
-            return $readsNothing ? $then : $this->firstRead($node->child, $this->innerFlags($node, $flags), $then);
-        }
-
-        if ($node instanceof SubroutineNode || $node instanceof BackrefNode) {
-            return $this->firstReadAgain($node, $flags, $then);
-        }
-
-        if ($node instanceof LiteralNode) {
-            $characters = Utf8::decode($node->value, $this->unicode);
-
-            return [] === $characters ? $then : (null === $characters ? null : $this->characterSet($characters[0], $flags));
-        }
-
-        if ($node instanceof AnchorNode || $node instanceof AssertionNode || $node instanceof KeepNode || $node instanceof CommentNode || $node instanceof DefineNode) {
-            return $then;
-        }
-
-        if ($node instanceof CharTypeNode && 'R' === $node->value) {
-            return $this->newlines();
-        }
-
-        return $this->runSet($node, $flags);
-    }
-
-    /**
-     * firstRead() of what a call runs or a reference reads, in either case
-     * where the reference is under i. Null where that starts with a call or
-     * a reference in turn.
-     *
-     * @throws ModelLimitException
-     */
-    private function firstReadAgain(BackrefNode|SubroutineNode $node, int $flags, ?CharSet $then): ?CharSet
-    {
-        if ($this->readingFirst) {
-            return null;
-        }
-
-        $first = CharSet::empty();
-        $this->readingFirst = true;
-
-        try {
-            foreach ($this->readAgainBy($node) as [$group, $options]) {
-                $read = $this->firstRead($group, $node instanceof BackrefNode ? ($options | ($flags & self::CASELESS)) & ~self::RESTRICT : $options, $then);
-                $first = null === $read ? null : $first?->union($read);
-            }
-        } finally {
-            $this->readingFirst = false;
-        }
-
-        return $first?->isEmpty() ? null : $first;
-    }
-
-    /**
-     * What a call runs, the whole pattern for "(?R)", or the groups whose
-     * text a reference reads, each with the options in force where it stands.
-     *
-     * @return list<array{NodeInterface, int}>
-     */
-    private function readAgainBy(BackrefNode|SubroutineNode $node): array
-    {
-        if ($node instanceof SubroutineNode && $node->callsWholePattern()) {
-            return [[$this->regex->pattern, $this->options]];
-        }
-
-        $groups = [];
-        $index = $this->groups ??= GroupIndex::of($this->regex->pattern);
-        foreach ($node instanceof SubroutineNode ? $index->groupsCalledBy($node) : $index->groupsReferencedBy($node) as $group) {
-            $groups[] = [$group->child, $this->optionsAt($group->getStartPosition(), $this->regex->pattern, $this->options)];
-        }
-
-        return $groups;
-    }
-
-    /**
      * What the call runs, read where the call stands, for a build that ends
      * at what it does not read: a call inside it, of a recursion above all,
      * is not read in turn. Nor is a reference there to a group outside it.
@@ -1708,7 +1361,7 @@ final class PnfaBuilder
     private function call(SubroutineNode $node, int $next, Pnfa $pnfa, int $search): int
     {
         $running = PcreTarget::runtime()->pcreVersion;
-        $called = $this->endsAtTheUnread && !$this->calling && $running === ($this->target->pcreVersion ?? $running) ? $this->readAgainBy($node) : [];
+        $called = $this->endsAtTheUnread && !$this->calling && $running === ($this->target->pcreVersion ?? $running) ? $this->groups->readAgainBy($node) : [];
         if (1 !== \count($called)) {
             throw ModelLimitException::outOfModel('The node SubroutineNode');
         }
@@ -1720,238 +1373,6 @@ final class PnfaBuilder
         } finally {
             [$this->captured, $this->calling] = [$captured, false];
         }
-    }
-
-    /**
-     * The options in force where the group at the offset stands, read from a
-     * node around it.
-     */
-    private function optionsAt(int $offset, NodeInterface $node, int $flags): int
-    {
-        while ($offset !== $node->getStartPosition() || !$node instanceof GroupNode) {
-            $flags = $node instanceof GroupNode ? $this->innerFlags($node, $flags) : $flags;
-            foreach ($node->getChildren() as $child) {
-                if ($offset < $child->getEndPosition() && $offset >= $child->getStartPosition()) {
-                    $node = $child;
-
-                    continue 2;
-                }
-
-                $flags = $this->flagsAfter($child, $flags);
-            }
-
-            break;
-        }
-
-        return $flags;
-    }
-
-    /**
-     * Finds the group each reference reads.
-     */
-    private function resolveReferences(): void
-    {
-        if ([] === $this->references) {
-            return;
-        }
-
-        $groups = $this->groups ??= GroupIndex::of($this->regex->pattern);
-        foreach ($this->references as $reference) {
-            $numbers = [];
-            foreach ($groups->groupsReferencedBy($reference) as $group) {
-                $number = $groups->numberOf($group);
-                if (null !== $number) {
-                    $numbers[$number] = true;
-                    $this->readAgain[] = [$number, $group->getStartPosition(), $reference->getStartPosition()];
-                }
-            }
-
-            $this->referenced[spl_object_id($reference)] = 1 === \count($numbers) ? array_key_first($numbers) : null;
-        }
-    }
-
-    /**
-     * The groups the child holds that the ones after it refer to.
-     *
-     * @param list<NodeInterface> $after
-     *
-     * @return list<int>
-     */
-    private function readAfter(NodeInterface $child, array $after): array
-    {
-        if ([] === $after) {
-            return [];
-        }
-
-        $numbers = [];
-        $from = $after[0]->getStartPosition();
-        $to = $after[\count($after) - 1]->getEndPosition();
-        foreach ($this->readAgain as [$number, $group, $reference]) {
-            if ($group >= $child->getStartPosition() && $group < $child->getEndPosition() && $reference >= $from && $reference < $to) {
-                $numbers[$number] = $number;
-            }
-        }
-
-        return array_values($numbers);
-    }
-
-    /**
-     * The texts the node reads, one for each way through it, in the order
-     * PCRE tries them, each as the characters it reads, with those each
-     * group read: a character read in either case is the set of its cases.
-     * Null where it reads more than a few, or anything but characters.
-     *
-     * @throws ModelLimitException
-     *
-     * @return list<array{list<CharSet>, array<int, list<CharSet>>}>|null
-     */
-    private function texts(NodeInterface $node, int $flags): ?array
-    {
-        if ($node instanceof SequenceNode) {
-            $texts = [[[], []]];
-            foreach ($node->children as $child) {
-                $texts = self::followedBy($texts, $this->texts($child, $flags));
-                if (null === $texts) {
-                    return null;
-                }
-
-                $flags = $this->flagsAfter($child, $flags);
-            }
-
-            return $texts;
-        }
-
-        if ($node instanceof AlternationNode) {
-            $texts = [];
-            foreach ($node->alternatives as $alternative) {
-                $read = $this->texts($alternative, $flags);
-                if (null === $read || \count($texts) + \count($read) > self::MAX_TEXTS) {
-                    return null;
-                }
-
-                $texts = [...$texts, ...$read];
-                $flags = $this->flagsAfter($alternative, $flags);
-            }
-
-            return $texts;
-        }
-
-        if ($node instanceof GroupNode) {
-            return $this->textsOfGroup($node, $flags);
-        }
-
-        if ($node instanceof QuantifierNode) {
-            return $this->textsOfRepeat($node, $flags);
-        }
-
-        if ($node instanceof CommentNode || $node instanceof DefineNode) {
-            return [[[], []]];
-        }
-
-        if ($node instanceof LiteralNode) {
-            $text = [];
-            foreach (Utf8::decode($node->value, $this->unicode) ?? throw ModelLimitException::outOfModel('A literal that is not UTF-8') as $codePoint) {
-                $text[] = $this->characterSet($codePoint, $flags);
-            }
-
-            return [[$text, []]];
-        }
-
-        $characters = self::isCharacter($node) && !$this->readsLineCharacter($node, $flags) ? $this->runSet($node, $flags) : null;
-        if (null === $characters) {
-            return null;
-        }
-
-        $texts = [];
-        foreach ($characters->ranges as [$from, $to]) {
-            for ($codePoint = $from; $codePoint <= $to; $codePoint++) {
-                if (\count($texts) >= self::MAX_TEXTS) {
-                    return null;
-                }
-
-                $set = $this->characterSet($codePoint, $flags);
-                $texts[$set->key()] = [[$set], []];
-            }
-        }
-
-        return array_values($texts);
-    }
-
-    /**
-     * @throws ModelLimitException
-     *
-     * @return list<array{list<CharSet>, array<int, list<CharSet>>}>|null
-     */
-    private function textsOfGroup(GroupNode $node, int $flags): ?array
-    {
-        if (!\in_array($node->type, [GroupType::Capturing, GroupType::Named, GroupType::NonCapturing, GroupType::BranchReset, GroupType::InlineFlags], true)) {
-            return null;
-        }
-
-        if ($this->compilesToNothing($node)) {
-            return [[[], []]];
-        }
-
-        $texts = $this->texts($node->child, $this->innerFlags($node, $flags));
-        if (null === $texts) {
-            return null;
-        }
-
-        foreach ($this->readAgain as [$number, $group]) {
-            if ($group === $node->getStartPosition()) {
-                $texts = array_map(static fn (array $text): array => [$text[0], [$number => $text[0]] + $text[1]], $texts);
-            }
-        }
-
-        return $texts;
-    }
-
-    /**
-     * @throws ModelLimitException
-     *
-     * @return list<array{list<CharSet>, array<int, list<CharSet>>}>|null
-     */
-    private function textsOfRepeat(QuantifierNode $node, int $flags): ?array
-    {
-        $bounds = $node->bounds;
-        if (null === $bounds || null === $bounds->max || $bounds->max > self::MAX_TEXTS || QuantifierType::Possessive === $node->type || isset($this->possessedRepeats[spl_object_id($node)])) {
-            return null;
-        }
-
-        $body = $this->texts($node->node, $flags);
-        $texts = [[[], []]];
-        for ($copy = $bounds->max; $copy > 0 && null !== $texts; $copy--) {
-            $texts = null === $body ? null : self::followedBy($body, $texts);
-            if ($copy > $bounds->min && null !== $texts) {
-                $texts = $this->isLazy($node, $flags) ? [[[], []], ...$texts] : [...$texts, [[], []]];
-            }
-        }
-
-        return null === $texts || \count($texts) > self::MAX_TEXTS ? null : $texts;
-    }
-
-    /**
-     * Each of the first texts followed by each of the others.
-     *
-     * @param list<array{list<CharSet>, array<int, list<CharSet>>}>      $first
-     * @param list<array{list<CharSet>, array<int, list<CharSet>>}>|null $then
-     *
-     * @return list<array{list<CharSet>, array<int, list<CharSet>>}>|null
-     */
-    private static function followedBy(array $first, ?array $then): ?array
-    {
-        if (null === $then || \count($first) * \count($then) > self::MAX_TEXTS) {
-            return null;
-        }
-
-        $texts = [];
-        foreach ($first as [$text, $read]) {
-            foreach ($then as [$rest, $after]) {
-                $texts[] = [[...$text, ...$rest], $after + $read];
-            }
-        }
-
-        return $texts;
     }
 
     /**
@@ -1968,10 +1389,10 @@ final class PnfaBuilder
         }
 
         foreach (array_reverse($text) as $set) {
-            $again = $this->characterSet($set->ranges[0][0], $flags);
+            $again = $this->atoms->characterSet($set->ranges[0][0], $flags);
             // Read in either case, then in the one case it was given; or in
             // one, by the tables of a locale.
-            if ($set->key() !== $again->key() && ($this->localeTables || [] !== $this->lettersOfOneCase || $set->ranges[0][0] !== $set->ranges[\count($set->ranges) - 1][1])) {
+            if ($set->key() !== $again->key() && ($this->atoms->readsCaseByLocale || $set->ranges[0][0] !== $set->ranges[\count($set->ranges) - 1][1])) {
                 throw ModelLimitException::outOfModel('A reference that reads another case than its group');
             }
 
@@ -1990,7 +1411,7 @@ final class PnfaBuilder
     private function branch(ConditionalNode $node, BackrefNode $group, int $next, int $flags, Pnfa $pnfa, int $search): int
     {
         return null === $this->textOf($group, 'A condition on')
-            ? $this->node($node->no, $next, $this->flagsAfter($node->yes, $flags), $pnfa, $search)
+            ? $this->node($node->no, $next, $this->atoms->flagsAfter($node->yes, $flags), $pnfa, $search)
             : $this->node($node->yes, $next, $flags, $pnfa, $search);
     }
 
@@ -2003,7 +1424,7 @@ final class PnfaBuilder
      */
     private function textOf(BackrefNode $node, string $what): ?array
     {
-        $number = $this->referenced[spl_object_id($node)] ?? null;
+        $number = $this->groups->numberReadBy($node);
         if (null === $number || !\array_key_exists($number, $this->captured)) {
             throw ModelLimitException::outOfModel($what.' a group that may read many texts');
         }
@@ -2026,7 +1447,7 @@ final class PnfaBuilder
         foreach ($children as $index => $child) {
             // Copies of an unbounded loop are exact in the model already.
             // A repeat PCRE2 makes possessive is no copy of the ones before.
-            $texts[$index] = self::isZeroWidth($child) || $this->repeatsUnboundedly($child) || isset($this->possessedRepeats[spl_object_id($child)]) ? null : $states[$index].':'.$this->text($child);
+            $texts[$index] = self::isZeroWidth($child) || $this->repeatsUnboundedly($child) || isset($this->possessedRepeats[spl_object_id($child)]) ? null : $states[$index].':'.$this->atoms->text($child);
         }
 
         $count = \count($children);
@@ -2117,7 +1538,7 @@ final class PnfaBuilder
         $states = [];
         foreach ($node->alternatives as $index => $alternative) {
             $states[$index] = $flags;
-            $flags = $this->flagsAfter($alternative, $flags);
+            $flags = $this->atoms->flagsAfter($alternative, $flags);
         }
 
         $targets = [];
@@ -2138,11 +1559,11 @@ final class PnfaBuilder
                 return $this->node($node->child, $next, $flags, $pnfa, $search);
 
             case GroupType::InlineFlags:
-                if ($this->isBareOptionSetting($node)) {
+                if ($this->atoms->isBareOptionSetting($node)) {
                     return $next;
                 }
 
-                return $this->node($node->child, $next, $this->applyOptions($flags, $node->flags ?? ''), $pnfa, $search);
+                return $this->node($node->child, $next, $this->atoms->innerFlags($node, $flags), $pnfa, $search);
 
             case GroupType::LookaheadPositive:
             case GroupType::LookaheadNegative:
@@ -2181,23 +1602,23 @@ final class PnfaBuilder
                 // A run of one character set: the atomic group keeps its longest
                 // run, or its shortest when the quantifier is lazy (under (?U)
                 // too), exactly the minimum.
-                $union = $this->unionOf($node->child, $flags);
+                $union = $this->atoms->unionOf($node->child, $flags);
                 if (null !== $union) {
                     return $this->char($pnfa, $union, $next);
                 }
 
-                $child = $this->unwrap($node->child);
+                $child = AtomReader::unwrap($node->child);
                 // A first alternative allowed no round at all always matches:
                 // the group commits to it, and never tries the others.
                 if ($child instanceof AlternationNode) {
-                    $first = $this->unwrap($child->alternatives[0]);
+                    $first = AtomReader::unwrap($child->alternatives[0]);
                     if ($first instanceof QuantifierNode && 0 === ($first->bounds->min ?? 1)) {
                         $child = $first;
                     }
                 }
 
-                if ($child instanceof QuantifierNode && null !== ($this->runSet($child->node, $flags) ?? $this->unionOf($child->node, $flags) ?? $this->nestedRun($child, $flags))) {
-                    if (!$this->isLazy($child, $flags)) {
+                if ($child instanceof QuantifierNode && null !== ($this->atoms->runSet($child->node, $flags) ?? $this->atoms->unionOf($child->node, $flags) ?? $this->atoms->nestedRun($child, $flags))) {
+                    if (!$this->atoms->isLazy($child, $flags)) {
                         return $this->quantifier($child, $next, $flags, $pnfa, $search, true);
                     }
 
@@ -2236,7 +1657,7 @@ final class PnfaBuilder
         $max = $bounds->max;
         // PCRE2 repeats a lookaround at most once past its minimum: "(?=a)+"
         // is "(?=a){1,2}", two ways on to what follows at one place.
-        if (null === $max && $node->node instanceof GroupNode && \in_array($node->node->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative], true)) {
+        if (null === $max && $node->node instanceof GroupNode && AtomReader::isLookaround($node->node)) {
             $max = $min + 1;
         }
 
@@ -2283,7 +1704,7 @@ final class PnfaBuilder
         }
 
         $possessive = $atomic || QuantifierType::Possessive === $node->type || isset($this->possessedRepeats[spl_object_id($node)]);
-        $greedy = $possessive || !$this->isLazy($node, $flags);
+        $greedy = $possessive || !$this->atoms->isLazy($node, $flags);
         // A bounded possessive repeat of a group a repeat of one character
         // may stand before is kept with every way through it (keptWhole()),
         // and so is a bounded repeat read as unbounded: as a possessive run
@@ -2293,11 +1714,11 @@ final class PnfaBuilder
 
         // A possessive run of one character set leaves only before a
         // character outside the set: the one way PCRE reads it.
-        $run = $exact ? $this->runSet($node->node, $flags) ?? $this->unionOf($node->node, $flags) : null;
+        $run = $exact ? $this->atoms->runSet($node->node, $flags) ?? $this->atoms->unionOf($node->node, $flags) : null;
         $body = $node->node;
         // So does a possessive repeat of a greedy run, "(?:a+)++": its first
         // way out reads the longest run, the one it commits to.
-        $nested = $exact && null === $run ? $this->nestedRun($node, $flags) : null;
+        $nested = $exact && null === $run ? $this->atoms->nestedRun($node, $flags) : null;
         if (null !== $nested) {
             [$run, $body, $min] = $nested;
         }
@@ -2405,7 +1826,7 @@ final class PnfaBuilder
      */
     private function atomicBranches(NodeInterface $body, int $flags): ?array
     {
-        $body = $this->unwrap($body);
+        $body = AtomReader::unwrap($body);
         $alternatives = $body instanceof AlternationNode ? $body->alternatives : [$body];
         $branches = [];
         $starts = null;
@@ -2445,7 +1866,7 @@ final class PnfaBuilder
      */
     private function branchItems(NodeInterface $node): array
     {
-        $node = $this->unwrap($node);
+        $node = AtomReader::unwrap($node);
         if (!$node instanceof SequenceNode || [] === $node->children) {
             return [$node];
         }
@@ -2467,28 +1888,28 @@ final class PnfaBuilder
      */
     private function runStart(NodeInterface $item, int $flags): ?array
     {
-        $item = $this->unwrap($item);
+        $item = AtomReader::unwrap($item);
         if ($item instanceof GroupNode && GroupType::Atomic === $item->type) {
             return $this->atomicStart($item, $flags);
         }
 
         if (!$item instanceof QuantifierNode) {
-            $set = $this->runSet($item, $flags) ?? $this->unionOf($item, $flags);
+            $set = $this->atoms->runSet($item, $flags) ?? $this->atoms->unionOf($item, $flags);
 
             return null === $set ? null : [$set, false];
         }
 
         $bounds = $item->bounds;
-        if (null === $bounds || $this->isLazy($item, $flags)) {
+        if (null === $bounds || $this->atoms->isLazy($item, $flags)) {
             return null;
         }
 
-        $set = $this->runSet($item->node, $flags) ?? $this->unionOf($item->node, $flags);
+        $set = $this->atoms->runSet($item->node, $flags) ?? $this->atoms->unionOf($item->node, $flags);
         if (null !== $set) {
             return [$set, 0 === $bounds->min || 0 === $bounds->max];
         }
 
-        $nested = $this->nestedRun($item, $flags);
+        $nested = $this->atoms->nestedRun($item, $flags);
 
         return null === $nested ? null : [$nested[0], 0 === $nested[2]];
     }
@@ -2502,14 +1923,14 @@ final class PnfaBuilder
      */
     private function atomicStart(GroupNode $node, int $flags): ?array
     {
-        $union = $this->unionOf($node->child, $flags);
+        $union = $this->atoms->unionOf($node->child, $flags);
         if (null !== $union) {
             return [$union, false];
         }
 
-        $child = $this->unwrap($node->child);
-        if ($child instanceof QuantifierNode && null !== $child->bounds && $this->isLazy($child, $flags)) {
-            $set = $this->runSet($child->node, $flags) ?? $this->unionOf($child->node, $flags);
+        $child = AtomReader::unwrap($node->child);
+        if ($child instanceof QuantifierNode && null !== $child->bounds && $this->atoms->isLazy($child, $flags)) {
+            $set = $this->atoms->runSet($child->node, $flags) ?? $this->atoms->unionOf($child->node, $flags);
 
             return null === $set ? null : [$set, 0 === $child->bounds->min];
         }
@@ -2531,7 +1952,7 @@ final class PnfaBuilder
         foreach ($branches as $items) {
             $entry = $next;
             for ($index = \count($items) - 1; $index >= 0; $index--) {
-                $item = $this->unwrap($items[$index]);
+                $item = AtomReader::unwrap($items[$index]);
                 $entry = $item instanceof QuantifierNode
                     ? $this->quantifier($item, $entry, $flags, $pnfa, $search, true)
                     : $this->node($item, $entry, $flags, $pnfa, $search);
@@ -2584,8 +2005,8 @@ final class PnfaBuilder
      */
     private function repeatsAmbiguously(NodeInterface $body, int $flags): bool
     {
-        $atom = $this->unwrap($body);
-        if (null !== $this->runSet($body, $flags) || ($atom instanceof CharTypeNode && 'R' === $atom->value)) {
+        $atom = AtomReader::unwrap($body);
+        if (null !== $this->atoms->runSet($body, $flags) || ($atom instanceof CharTypeNode && 'R' === $atom->value)) {
             return false;
         }
 
@@ -2601,14 +2022,9 @@ final class PnfaBuilder
         return (new AmbiguityFinder(new ItemAutomaton($loop, $this->budget, [ItemAutomaton::CONTEXT_START]), $this->budget))->isAmbiguous();
     }
 
-    private static function isLookaround(GroupNode $node): bool
-    {
-        return \in_array($node->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative], true);
-    }
-
     private static function holdsLookaround(NodeInterface $node): bool
     {
-        if ($node instanceof GroupNode && self::isLookaround($node)) {
+        if ($node instanceof GroupNode && AtomReader::isLookaround($node)) {
             return true;
         }
 
@@ -2645,7 +2061,7 @@ final class PnfaBuilder
     {
         $state = $pnfa->char($set, $next, $this->offset);
         $pnfa->places[$state] = [$this->offset, $this->end];
-        if ($this->approximating > 0 || $set === $this->anyCharacter) {
+        if ($this->approximating > 0 || $this->atoms->isAnyCharacter($set)) {
             $pnfa->approximated[$state] = true;
         }
 
@@ -2710,15 +2126,6 @@ final class PnfaBuilder
         }
     }
 
-    private function isLazy(QuantifierNode $node, int $flags): bool
-    {
-        if (QuantifierType::Possessive === $node->type) {
-            return false;
-        }
-
-        return (QuantifierType::Lazy === $node->type) !== (0 !== ($flags & self::UNGREEDY));
-    }
-
     /**
      * An unbounded loop over one copy of the body. An iteration that read
      * nothing ends the loop, as in PCRE. A loop is numbered before its body
@@ -2757,7 +2164,7 @@ final class PnfaBuilder
         $end = $this->end;
         $asRead = $end - $this->offset === \strlen($node->value);
         for ($index = \count($characters) - 1; $index >= 0; $index--) {
-            $next = $this->char($pnfa, $this->characterSet($characters[$index], $flags), $next);
+            $next = $this->char($pnfa, $this->atoms->characterSet($characters[$index], $flags), $next);
             if ($asRead) {
                 $start = $end - \strlen(Utf8::encode([$characters[$index]], $this->unicode));
                 $pnfa->places[$next] = [$start, $end];
@@ -2771,18 +2178,18 @@ final class PnfaBuilder
     private function anchor(AnchorNode|AssertionNode $node, int $next, int $flags, Pnfa $pnfa): int
     {
         // Under another convention a newline is not the line feed these read.
-        if ('' !== $this->newline && $this->readsNewline($node->value, $flags)) {
-            throw ModelLimitException::outOfModel(\sprintf('The anchor %s under %s', 'Z' === $node->value ? '\\Z' : $node->value, $this->newline));
+        if ('' !== $this->atoms->newline && $this->readsNewline($node->value, $flags)) {
+            throw ModelLimitException::outOfModel(\sprintf('The anchor %s under %s', 'Z' === $node->value ? '\\Z' : $node->value, $this->atoms->newline));
         }
 
         $none = CharSet::empty();
 
         return match ($node->value) {
-            '^' => 0 !== ($flags & self::MULTILINE) ? $pnfa->lineStart($next) : $pnfa->start($next),
+            '^' => 0 !== ($flags & AtomReader::MULTILINE) ? $pnfa->lineStart($next) : $pnfa->start($next),
             'A' => $pnfa->start($next),
             'G' => $pnfa->continuation($next),
             '$' => match (true) {
-                0 !== ($flags & self::MULTILINE) => $pnfa->peek(CharSet::single(0x0A), true, $next),
+                0 !== ($flags & AtomReader::MULTILINE) => $pnfa->peek(CharSet::single(0x0A), true, $next),
                 $this->dollarEndOnly => $pnfa->peek($none, true, $next),
                 default => $this->endOrFinalNewline($next, $pnfa),
             },
@@ -2799,7 +2206,7 @@ final class PnfaBuilder
      */
     private function readsNewline(string $anchor, int $flags): bool
     {
-        $multiline = 0 !== ($flags & self::MULTILINE);
+        $multiline = 0 !== ($flags & AtomReader::MULTILINE);
 
         return match ($anchor) {
             '^' => $multiline,
@@ -2816,7 +2223,7 @@ final class PnfaBuilder
      */
     private function wordSet(int $flags): CharSet
     {
-        $set = $this->query('\\w', $flags);
+        $set = $this->atoms->query('\\w', $flags);
         if (null !== $this->wordSet && $this->wordSet->key() !== $set->key()) {
             throw ModelLimitException::outOfModel('Word boundaries under different ASCII options');
         }
@@ -2835,64 +2242,6 @@ final class PnfaBuilder
         $beforeNewline = $this->char($pnfa, CharSet::single(0x0A), $pnfa->peek($none, true, $next));
 
         return $pnfa->epsilon([$atEnd, $beforeNewline]);
-    }
-
-    /**
-     * The set one character-matching node stands for.
-     */
-    private function charSet(NodeInterface $node, int $flags): CharSet
-    {
-        if ($node instanceof CharLiteralNode || $node instanceof ControlCharNode) {
-            return $this->characterSet($node->codePoint, $flags);
-        }
-
-        if ($node instanceof CharTypeNode && \in_array($node->value, self::OUT_OF_MODEL_TYPES, true)) {
-            throw ModelLimitException::outOfModel('\\'.$node->value);
-        }
-
-        if ($node instanceof CharClassNode) {
-            // Under xx "[a b]" is "[ab]": the engine reads such a class. So
-            // it does a class of a byte and the other case another locale's
-            // tables give it, which PCRE2 reads as the byte, caseless, and
-            // its paths apart (see ClassSetProvider).
-            $readsItsSpaces = 0 === ($flags & self::EXTENDED_MORE) || false === strpbrk($this->text($node), " \t");
-            $direct = 0 === ($flags & self::CASELESS) && $readsItsSpaces && !$this->localeTables ? $this->directClass($node) : null;
-            if (null !== $direct) {
-                return $direct;
-            }
-
-            // A class of a letter alone, "[i]" or "[^i]", is read as the
-            // letter alone (see characterSet()).
-            $letter = 0 !== ($flags & self::CASELESS) ? $this->letterOfOneCase($node) : null;
-            if (null !== $letter) {
-                return $node->isNegated ? CharSet::universe($this->unicode)->subtract($letter) : $letter;
-            }
-
-            return $this->query($this->text($node), $flags);
-        }
-
-        // A type is read by its letter: the look of "[[:<:]]" and "[[:>:]]",
-        // a "\w" PCRE2 writes for them, stands on the edge's own text.
-        if ($node instanceof CharTypeNode) {
-            return $this->query('\\'.$node->value, $flags);
-        }
-
-        if ($node instanceof DotNode || $node instanceof UnicodePropNode || $node instanceof ExtendedCharClassNode) {
-            return $this->query($this->text($node), $flags);
-        }
-
-        throw ModelLimitException::outOfModel('The node '.(new \ReflectionClass($node))->getShortName());
-    }
-
-    /**
-     * Whether the node is the dot without s, or "\N", under "(*CRLF)": one
-     * character, but not a carriage return a line feed follows, which starts
-     * a newline. No set of characters is that.
-     */
-    private function readsLineCharacter(NodeInterface $node, int $flags): bool
-    {
-        return '(*CRLF)' === $this->newline
-            && (($node instanceof DotNode && 0 === ($flags & self::DOT_ALL)) || ($node instanceof CharTypeNode && 'N' === $node->value));
     }
 
     /**
@@ -2933,382 +2282,7 @@ final class PnfaBuilder
         return $pnfa->epsilon([
             $this->char($pnfa, $return, $this->char($pnfa, $feed, $next)),
             $this->char($pnfa, $return, $pnfa->peek(CharSet::universe($this->unicode)->subtract($feed), true, $next)),
-            $this->char($pnfa, $this->newlines()->subtract($return), $next),
+            $this->char($pnfa, $this->atoms->newlines()->subtract($return), $next),
         ]);
-    }
-
-    /**
-     * The characters "\R" reads: the line feed and the carriage return
-     * only under "(*BSR_ANYCRLF)", the last of its kind to stand.
-     */
-    private function newlines(): CharSet
-    {
-        $newlines = $this->anyCrlfBreaks ? [0x0A, 0x0D] : self::NEWLINES;
-
-        return CharSet::fromRanges(array_map(static fn (int $newline): array => [$newline, $newline], $newlines))->intersect(CharSet::universe($this->unicode));
-    }
-
-    private function characterSet(int $codePoint, int $flags): CharSet
-    {
-        if ($codePoint > ($this->unicode ? 0x10FFFF : 0xFF)) {
-            throw ModelLimitException::outOfModel('A character beyond the alphabet');
-        }
-
-        // Under u PCRE2 compares a letter of ASCII written alone by the
-        // tables of the locale: one they give no other case matches alone,
-        // "/^I$/iu" no "i" under glibc's tr_TR.UTF-8.
-        if (0 === ($flags & self::CASELESS) || isset($this->lettersOfOneCase[$codePoint])) {
-            // One shared set per character: the states reading it share a label.
-            return $this->singles[$codePoint] ??= CharSet::single($codePoint);
-        }
-
-        return $this->query(\sprintf('\\x{%X}', $codePoint), $flags);
-    }
-
-    /**
-     * The letter a class holds alone, as a set, where it matches alone
-     * read caselessly: "[i]", "[i-i]" and "[^i]" under u where the tables
-     * of the locale give "i" no other case. Null for any other class.
-     */
-    private function letterOfOneCase(CharClassNode $node): ?CharSet
-    {
-        $expression = $node->expression;
-        if ($expression instanceof RangeNode) {
-            $codePoint = $this->singleCodePoint($expression->start);
-            $codePoint = $codePoint === $this->singleCodePoint($expression->end) ? $codePoint : null;
-        } else {
-            $codePoint = $expression instanceof AlternationNode ? null : $this->singleCodePoint($expression);
-        }
-
-        return null !== $codePoint && isset($this->lettersOfOneCase[$codePoint]) ? $this->singles[$codePoint] ??= CharSet::single($codePoint) : null;
-    }
-
-    /**
-     * The set of a class made of characters and ranges only, without asking
-     * the engine; null when it holds anything else. The scan and the states
-     * read a class more than once: its set is made once, and so is a null.
-     */
-    private function directClass(CharClassNode $node): ?CharSet
-    {
-        $id = spl_object_id($node);
-        if (!\array_key_exists($id, $this->directClasses)) {
-            $this->directClasses[$id] = $this->membersOf($node);
-        }
-
-        return $this->directClasses[$id];
-    }
-
-    private function membersOf(CharClassNode $node): ?CharSet
-    {
-        $members = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
-        $set = CharSet::empty();
-        foreach ($members as $member) {
-            if ($member instanceof RangeNode) {
-                $from = $this->singleCodePoint($member->start);
-                $to = $this->singleCodePoint($member->end);
-                if (null === $from || null === $to) {
-                    return null;
-                }
-
-                $set = $set->union(CharSet::range($from, $to));
-
-                continue;
-            }
-
-            $codePoint = $this->singleCodePoint($member);
-            if (null === $codePoint) {
-                return null;
-            }
-
-            $set = $set->union(CharSet::single($codePoint));
-        }
-
-        return $node->isNegated ? CharSet::universe($this->unicode)->subtract($set) : $set;
-    }
-
-    private function singleCodePoint(NodeInterface $node): ?int
-    {
-        if ($node instanceof CharLiteralNode || $node instanceof ControlCharNode) {
-            return $node->codePoint <= ($this->unicode ? 0x10FFFF : 0xFF) ? $node->codePoint : null;
-        }
-
-        if ($node instanceof LiteralNode) {
-            $characters = Utf8::decode($node->value, $this->unicode);
-
-            return null !== $characters && 1 === \count($characters) ? $characters[0] : null;
-        }
-
-        return null;
-    }
-
-    /**
-     * The one character set a possessive run reads, when the repeated node
-     * is one atom matching one character of a set (an alternation is not:
-     * PCRE commits to the first alternative that matches).
-     */
-    private function runSet(NodeInterface $node, int $flags): ?CharSet
-    {
-        $node = $this->unwrap($node);
-        if ($node instanceof LiteralNode) {
-            $characters = Utf8::decode($node->value, $this->unicode);
-
-            return null !== $characters && 1 === \count($characters) ? $this->characterSet($characters[0], $flags) : null;
-        }
-
-        if ($node instanceof CharLiteralNode || $node instanceof ControlCharNode || $node instanceof CharClassNode
-            || $node instanceof DotNode || $node instanceof UnicodePropNode || $node instanceof ExtendedCharClassNode
-            || ($node instanceof CharTypeNode && !\in_array($node->value, self::OUT_OF_MODEL_TYPES, true))) {
-            return $this->readsLineCharacter($node, $flags) ? null : $this->charSet($node, $flags);
-        }
-
-        return null;
-    }
-
-    /**
-     * The run a repeat of greedy runs reads where it gives nothing back, as
-     * "(?:a+)+" or "((a*)+)+" inside an atomic group or a possessive repeat:
-     * the set, the atom that reads one character of it, and the least
-     * number of characters, 0 or 1. Each repeat is unbounded and taken at
-     * most once at least, so the first way out of the body reads the
-     * longest run, and the body fails only on a character outside the set,
-     * at once: a repeat that must split the run into copies, "(?:a+){30,}",
-     * tries every way to split it before it fails, and is no run. Null for
-     * any other node.
-     *
-     * @return array{CharSet, NodeInterface, int}|null
-     */
-    private function nestedRun(QuantifierNode $node, int $flags): ?array
-    {
-        $bounds = $node->bounds;
-        if (null === $bounds || null !== $bounds->max || $bounds->min > 1 || $this->isLazy($node, $flags)) {
-            return null;
-        }
-
-        $inner = $this->unwrap($node->node);
-        $set = $this->runSet($inner, $flags) ?? $this->unionOf($inner, $flags);
-        if (null !== $set) {
-            return [$set, $inner, $bounds->min];
-        }
-
-        $nested = $inner instanceof QuantifierNode ? $this->nestedRun($inner, $flags) : null;
-
-        return null === $nested ? null : [$nested[0], $nested[1], $bounds->min * $nested[2]];
-    }
-
-    /**
-     * The one character set an alternation of one-character branches reads
-     * where it gives nothing back, inside an atomic group or a possessive
-     * repeat: one character of the union of the branches, the options an
-     * earlier branch sets holding in the later ones. The alternation is
-     * then read as that one set. Null for any other node.
-     */
-    private function unionOf(NodeInterface $node, int $flags): ?CharSet
-    {
-        $node = $this->unwrap($node);
-        if (!$node instanceof AlternationNode) {
-            return null;
-        }
-
-        $union = null;
-        foreach ($node->alternatives as $alternative) {
-            $atom = null;
-            $atomFlags = $flags;
-            foreach ($alternative instanceof SequenceNode ? $alternative->children : [$alternative] as $child) {
-                if ($child instanceof GroupNode && GroupType::InlineFlags === $child->type && $this->isBareOptionSetting($child)) {
-                    $atomFlags = null === $atom ? $this->applyOptions($atomFlags, $child->flags ?? '') : $atomFlags;
-
-                    continue;
-                }
-
-                if ($child instanceof CommentNode || ($child instanceof LiteralNode && '' === $child->value)) {
-                    continue;
-                }
-
-                if (null !== $atom) {
-                    return null;
-                }
-
-                $atom = $child;
-            }
-
-            $set = null === $atom ? null : $this->runSet($atom, $atomFlags);
-            if (null === $set) {
-                return null;
-            }
-
-            $union = $union?->union($set) ?? $set;
-            $flags = $this->flagsAfter($alternative, $flags);
-        }
-
-        if (null !== $union) {
-            $this->unions[spl_object_id($node)] = $union;
-        }
-
-        return $union;
-    }
-
-    private function unwrap(NodeInterface $node): NodeInterface
-    {
-        while ($node instanceof GroupNode
-            && \in_array($node->type, [GroupType::Capturing, GroupType::NonCapturing, GroupType::Named, GroupType::BranchReset], true)) {
-            $node = $node->child;
-        }
-
-        while ($node instanceof SequenceNode && 1 === \count($node->children)) {
-            $node = $this->unwrap($node->children[0]);
-        }
-
-        return $node;
-    }
-
-    private function query(string $atom, int $flags): CharSet
-    {
-        $modifiers = self::modifiers($flags);
-        $written = $atom;
-        $atom = ClassSetProvider::spelledFor($atom, $this->target);
-
-        // A scan of the Unicode range costs the engine tens of milliseconds:
-        // each distinct atom is charged before it runs, the same whether the
-        // set is cached or not, so that the verdict does not depend on what
-        // ran before.
-        if (!isset($this->queried[$modifiers.':'.$written])) {
-            $this->queried[$modifiers.':'.$written] = true;
-            $this->budget->step($this->unicode ? self::UNICODE_SCAN_STEPS : self::BYTE_SCAN_STEPS);
-        }
-
-        // The options are the whole scope: a pattern-wide /r is a bit of
-        // them already, and "(?-r)" takes it off. The start options change
-        // what a class matches, "(*UCP)" without u the bytes past ASCII, and
-        // so do the tables of the locale without u; the newline convention
-        // what the dot and "\N" leave out.
-        $set = null === $atom ? null : ClassSetProvider::query($atom, $this->unicode, $modifiers, $this->startOptions, true, $this->locale, $this->target?->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf), $this->target);
-        if (null !== $set) {
-            return $set;
-        }
-
-        // PCRE refused the atom on its own, or gave up scanning it under its
-        // limits, or the running engine has no name for a property of it as
-        // the target reads it: every character stands for it.
-        // A larger set can hide the continuation that rejects: the states
-        // reading it are marked, so that only an exponential pump through
-        // exact sets is proven.
-        $entry = \sprintf('%s read as any character', $written);
-        if (!\in_array($entry, $this->abstractions, true)) {
-            $this->abstractions[] = $entry;
-        }
-
-        return $this->anyCharacter ??= CharSet::universe($this->unicode);
-    }
-
-    /**
-     * The options in force that change what an atom matches, as an inline
-     * group writes them: the letters set only.
-     */
-    private static function modifiers(int $flags): string
-    {
-        $modifiers = (0 !== ($flags & self::CASELESS) ? 'i' : '')
-            .(0 !== ($flags & self::DOT_ALL) ? 's' : '')
-            .(0 !== ($flags & self::EXTENDED_MORE) ? 'xx' : (0 !== ($flags & self::EXTENDED) ? 'x' : ''))
-            .(0 !== ($flags & self::RESTRICT) ? 'r' : '');
-        foreach (['D' => self::ASCII_DIGIT, 'S' => self::ASCII_SPACE, 'W' => self::ASCII_WORD, 'P' => self::ASCII_POSIX] as $letter => $bit) {
-            if (0 !== ($flags & $bit)) {
-                $modifiers .= 'a'.$letter;
-            }
-        }
-
-        // "aP" holds the digit classes already.
-        if (self::ASCII_POSIX_DIGIT === ($flags & (self::ASCII_POSIX | self::ASCII_POSIX_DIGIT))) {
-            $modifiers .= 'aT';
-        }
-
-        return $modifiers;
-    }
-
-    private function text(NodeInterface $node): string
-    {
-        return substr($this->source, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition());
-    }
-
-    private function isBareOptionSetting(GroupNode $node): bool
-    {
-        $text = $this->text($node);
-        $length = \strlen($text);
-
-        return $length >= 3 && str_starts_with($text, '(?') && str_ends_with($text, ')')
-            && $length - 3 === strspn($text, '^-abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', 2, $length - 3);
-    }
-
-    /**
-     * The options in force after the node: those an option setting changes,
-     * or one written anywhere in a sequence, up to the end of the group
-     * around it. A group's own end restores what was set inside it.
-     */
-    private function flagsAfter(NodeInterface $node, int $flags): int
-    {
-        if ($node instanceof GroupNode && GroupType::InlineFlags === $node->type && $this->isBareOptionSetting($node)) {
-            return $this->applyOptions($flags, $node->flags ?? '');
-        }
-
-        // "(?i)" inside a branch also holds in the branches after it.
-        if ($node instanceof SequenceNode) {
-            foreach ($node->children as $child) {
-                $flags = $this->flagsAfter($child, $flags);
-            }
-        }
-
-        return $flags;
-    }
-
-    private function applyOptions(int $flags, string $options): int
-    {
-        $bits = ['i' => self::CASELESS, 's' => self::DOT_ALL, 'm' => self::MULTILINE, 'U' => self::UNGREEDY, 'r' => self::RESTRICT];
-        if (str_starts_with($options, '^')) {
-            // "(?^" takes i, m, n, s, x, xx and r back off; U and the ASCII
-            // options stay.
-            $flags &= ~(self::CASELESS | self::DOT_ALL | self::MULTILINE | self::EXTENDED | self::EXTENDED_MORE | self::RESTRICT);
-            $options = substr($options, 1);
-        }
-
-        // The group's letters are gathered first and applied together, as
-        // PCRE does: "x" alone takes xx off, so "(?xx)(?x)" leaves a class's
-        // spaces in, while "(?xxix)" keeps xx. "-x" takes both off.
-        $set = 0;
-        $unset = 0;
-        $on = true;
-        $previous = '';
-        $length = \strlen($options);
-        for ($index = 0; $index < $length; $index++) {
-            $letter = $options[$index];
-            $bit = 0;
-            if ('-' === $letter) {
-                $on = false;
-            } elseif ('x' === $letter) {
-                $bit = $on && 'x' !== $previous ? self::EXTENDED : self::EXTENDED | self::EXTENDED_MORE;
-            } elseif ('a' === $letter) {
-                // "a" alone, or "a" and the one letter naming its option.
-                $ascii = self::ASCII_OPTIONS[$options[$index + 1] ?? ''] ?? null;
-                if (null !== $ascii) {
-                    $index++;
-                }
-
-                $bit = $ascii ?? self::ASCII_ALL;
-            } elseif (isset($bits[$letter])) {
-                $bit = $bits[$letter];
-            }
-
-            if ($on) {
-                $set |= $bit;
-            } else {
-                $unset |= $bit;
-            }
-
-            $previous = $letter;
-        }
-
-        if (self::EXTENDED === ($set & (self::EXTENDED | self::EXTENDED_MORE))) {
-            $unset |= self::EXTENDED_MORE;
-        }
-
-        return ($flags | $set) & ~$unset;
     }
 }
