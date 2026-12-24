@@ -51,6 +51,8 @@ use PHPRegex\Psalm\CallTypes;
 use PHPRegex\Psalm\PatternVerdicts;
 use PHPRegex\Psalm\PsalmInternals;
 use PHPRegex\Redos\Backtrack\AmbiguityFinder;
+use PHPRegex\Redos\Backtrack\MatchLoop;
+use PHPRegex\Redos\Backtrack\MatchLoopRuns;
 use PHPRegex\Redos\RedosSearchCost;
 use PHPRegex\Redos\RedosWitness;
 use PHPRegex\Symfony\Analyzer\SecurityAnalyzer;
@@ -135,6 +137,8 @@ final class TypeAliasInventoryTest extends TestCase
         PatternVerdicts::class => ['PatternVerdict'],
         PsalmInternals::class => ['Assertions'],
         AmbiguityFinder::class => ['Verdict', 'Witness'],
+        MatchLoop::class => ['Start'],
+        MatchLoopRuns::class => ['Changes', 'Move', 'Run'],
         SecurityAnalyzer::class => ['SkippedFile'],
         SymfonyLintCommand::class => ['RegexOptions'],
         RouteReachabilityReport::class => ['RouteReach'],
