@@ -55,7 +55,7 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   apart (below). Lookaround constraints are not evaluated (a lookaround may fail); a witness through one is
   checked on the running PCRE2 instead, on a few pumps: its attempt fails, and the lookarounds on its way to the loop
   hold. An exponential pump whose paths run through a lookaround, or through an
-  atomic body kept as written, is proven only where the engine's search on its
+  atomic body kept as written, is proven only where the engine's attempt on its
   witness takes twice the steps a polynomial of the highest degree the pattern could have would take, on more pumps than
   the least length of its loops and what stands outside them read, and exhausts PHP's default limit. A loop past a
   lookaround, or past an atomic body kept as written, adds nothing to a proven degree, which is then a lower bound

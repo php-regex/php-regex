@@ -500,6 +500,7 @@ var_dump($confirmed->replayed);                                         // bool(
 | `mode`             | RedosMode          | off, theoretical, or confirmed            |
 | `complexity`       | RedosComplexity    | linear, polynomial, exponential, or unknown when nothing was proven |
 | `degree`           | int\|null         | Degree of a polynomial verdict (2 or more) |
+| `isLowerBound`     | bool              | Whether the attempt costs the proven degree or more: a worse ambiguity was found, neither proven nor ruled out |
 | `proof`            | RedosProof         | proven, heuristic, budget_exceeded or not_analyzed |
 | `witness`          | RedosWitness\|null | Attack input of a proven vulnerable verdict: `render()`, `build($n)`, `toArray()`, and `$call`, the `WitnessCall` of `preg_match()` it gives up in (`WithMatches`, or `WithoutMatches` when only the call without `$matches` does), and `$minRepetitions`, the least `$n` it costs something from |
 | `replayed`         | bool\|null        | Whether the witness made the running PCRE fail; `null` when not replayed |

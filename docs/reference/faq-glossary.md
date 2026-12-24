@@ -33,7 +33,7 @@ Short answers to common questions plus quick definitions of core terms used thro
       "name": "Does this guarantee ReDoS safety?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Within limits. For the patterns its backtracking model covers, PHPRegex proves the cost of one match attempt: safe (proven) means no input can make that attempt take more than a number of steps proportional to the input's length. Three limits bound that guarantee: it covers one attempt at one position, so the retries of an unanchored search and of preg_match_all() are not counted; it covers the pattern as the analysis read it, and its abstractions say where the analysis simplified a part; and it holds for the PCRE2 release it ran with. Patterns with backreferences, conditionals or recursion are judged by heuristics, and say so."
+        "text": "Within limits. For the patterns its backtracking model covers, PHPRegex proves the cost of one match attempt: safe (proven) means no input can make that attempt take more than a number of steps proportional to the input's length. Three limits bound that guarantee: it covers one attempt at one position, so the retries of an unanchored search and of preg_match_all() are not counted; it covers the pattern as the analysis read it, and its abstractions say where the analysis simplified a part; and it holds for the PCRE2 release it ran with. What the model does not read, such as recursion or a backreference to a group of many texts, is judged by heuristics, and says so."
       }
     },
     {
@@ -130,7 +130,7 @@ preg_match('/\p{L}/u', $text);  // Unicode properties
 
 #### Does this guarantee ReDoS safety?
 
-**Within limits.** For the patterns its backtracking model covers, PHPRegex proves the cost of one match attempt: `safe (proven)` means no input can make that attempt take more than a number of steps proportional to the input's length. Three limits bound that guarantee. It covers one attempt at one position: an unanchored search, which retries along the subject, and `preg_match_all()` repeat the attempt, and those retries are not counted. It covers the pattern as the analysis read it: when the analysis simplifies a part, its `abstractions` say so. And it holds for the PCRE2 release it ran with. Patterns with backreferences, conditionals or recursion are judged by heuristics, and say so. The [ReDoS analysis reference](redos-analysis.md#the-guarantee) lists every limit.
+**Within limits.** For the patterns its backtracking model covers, PHPRegex proves the cost of one match attempt: `safe (proven)` means no input can make that attempt take more than a number of steps proportional to the input's length. Three limits bound that guarantee. It covers one attempt at one position: an unanchored search, which retries along the subject, and `preg_match_all()` repeat the attempt, and those retries are not counted. It covers the pattern as the analysis read it: when the analysis simplifies a part, its `abstractions` say so. And it holds for the PCRE2 release it ran with. What the model does not read, such as recursion or a backreference to a group of many texts, is judged by heuristics, and says so. The [ReDoS analysis reference](redos-analysis.md#the-guarantee) lists every limit.
 
 ```php
 $analysis = Regex::create()->redos('/(a+)+b/');
