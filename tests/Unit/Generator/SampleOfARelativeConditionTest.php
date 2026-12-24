@@ -54,5 +54,47 @@ final class SampleOfARelativeConditionTest extends TestCase
         yield 'the group two before, optional' => ['pattern' => '/^(a)?(b)(?(-2)c|d)$/', 'samples' => ['abc', 'bd']];
         yield 'the group after, not read yet' => ['pattern' => '/^(?(+1)X|Y)(a)$/', 'samples' => ['Ya']];
         yield 'the group after, captured by the turn before' => ['pattern' => '/^(?:(?(+1)X|Y)(a)){2}$/', 'samples' => ['YaXa']];
+        yield 'the group before, in a later branch of a branch reset' => ['pattern' => '/^(?|(a)(b)|(c)(?(-1)x|y))$/', 'samples' => ['ab', 'cx']];
+        yield 'the group before, in the only branch that matches' => ['pattern' => '/^(?|(?!)(a)(b)|(c)(?(-1)x|y))$/', 'samples' => ['cx']];
+        yield 'the group after, of the same branch' => ['pattern' => '/^(?:(?|(?!)(a)(b)|(c)(?(+1)x|y)(d))){2}$/', 'samples' => ['cydcxd']];
+        yield 'the last group of the longest branch, past the branch reset' => ['pattern' => '/^(?|(?!)(a)(b)(q)|(c)(?(-1)x|y))(?(-1)m|n)$/', 'samples' => ['cxn']];
+    }
+
+    /**
+     * A branch reset numbers the groups of each branch from the same one: a
+     * count from a later branch passes over the groups of the others.
+     */
+    #[Test]
+    public function test_the_branch_drawn_near_a_length_is_the_one_the_condition_takes(): void
+    {
+        $pattern = '/^(?|(a)(b)|(c)(?(-1)xxx|yyy))$/';
+        $this->assertSame([1, 0], [preg_match($pattern, 'cxxx'), preg_match($pattern, 'cyyy')]);
+
+        $this->assertSame('cxxx', (new SampleGenerator(seed: 1))->generate($pattern, 4));
+    }
+
+    /**
+     * So do a reference and a call, wherever each is read: drawn, in what a
+     * lookahead asks for, or in a pattern written for a part of this one.
+     */
+    #[Test]
+    #[DataProvider('referencesOfALaterBranch')]
+    public function test_what_a_later_branch_of_a_branch_reset_names_is_in_that_branch(string $pattern, string $sample): void
+    {
+        $this->assertSame(1, preg_match($pattern, $sample), 'Oracle: '.$pattern.' matches '.$sample.'.');
+
+        for ($seed = 1; $seed <= 5; $seed++) {
+            $this->assertSame($sample, (new SampleGenerator(seed: $seed))->generate($pattern), \sprintf('Seed %d.', $seed));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, sample: string}>
+     */
+    public static function referencesOfALaterBranch(): iterable
+    {
+        yield 'a reference' => ['pattern' => '/^(?|(?!)(a)(b)|(c)\g{-1})$/', 'sample' => 'cc'];
+        yield 'a call' => ['pattern' => '/^(?|(?!)(a)(b)|(c)(?-1))$/', 'sample' => 'ca'];
+        yield 'a reference in a lookahead' => ['pattern' => '/^(?|(?!)(a)(b)|(c)(?=(d)\g{-1})(d)d)$/', 'sample' => 'cdd'];
     }
 }

@@ -280,6 +280,11 @@ CHANGELOG
  * A condition that counts its group from where it stands, `(?(-1)...)` or
    `(?(+1)...)`, is drawn as PCRE2 reads it: the branch without the group
    was always taken, and `/^(a)(?(-1)b|c)$/` had no sample. It gives `ab`.
+ * A group counted from where a condition, a reference or a call stands, in a
+   later branch of `(?|...)`, is the one PCRE2 counts, which numbers the groups
+   of each branch from the same one: `/^(?|(a)(b)|(c)(?(-1)x|y))$/` gave `ab`
+   alone, and gives `cx` too; `/^(?|(?!)(a)(b)|(c)\g{-1})$/` had no sample, and
+   gives `cc`.
  * An optional set that holds no character, as `[^\p{Any}]` or `[^\s\S]`,
    takes no turn, and neither does an optional group that needs one:
    `/[^\p{Any}]*+x/u` gave `!x`, whose `!` stands outside the match and is

@@ -1127,7 +1127,9 @@ final class SampleGenerator extends AbstractNodeVisitor
     #[\Override]
     public function visitBackref(BackrefNode $node): string
     {
-        return $this->fixed($this->referenced($node));
+        // A reference to a group that captured nothing fails the match; it
+        // is drawn as no text.
+        return $this->fixed($this->captured($node) ?? '');
     }
 
     #[\Override]
@@ -1279,7 +1281,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $this->recursionDepth++;
         $this->calls[] = \in_array($node->reference, ['R', '0'], true) || !$target instanceof GroupNode
             ? 0
-            : $pattern->groupNumbers[spl_object_id($target)] ?? -1;
+            : $pattern->groups->numberOf($target) ?? -1;
 
         try {
             return $this->acceptedIn($target instanceof GroupNode ? $target->child : $target, inPlace: true);
@@ -1342,62 +1344,20 @@ final class SampleGenerator extends AbstractNodeVisitor
     }
 
     /**
-     * The text a reference repeats: what the group it names captured, or
-     * nothing where it captured none.
+     * What the group a reference names captured, as the draw stands: the
+     * first that did, where several share its name. Null where none did.
      */
-    private function referenced(BackrefNode $node): string
+    private function captured(BackrefNode $reference): ?string
     {
-        $ref = $node->ref;
-
-        // Check numeric reference first
-        if (Ascii::isDigit($ref)) {
-            $key = (int) $ref;
-            if (isset($this->captures[$key])) {
-                return $this->captures[$key];
+        // A node visited on its own has no pattern to number its groups.
+        $groups = null === $this->pattern ? [ltrim($reference->ref, '\\')] : $this->pattern->numbersReferenced($reference);
+        foreach ($groups as $group) {
+            if (isset($this->captures[$group])) {
+                return $this->captures[$group];
             }
         }
 
-        // Check numeric reference with \
-        if (LibraryPcre::match('/^\\\\(\d++)$/', $ref, $matches)) {
-            $key = (int) $matches[1];
-            if (isset($this->captures[$key])) {
-                return $this->captures[$key];
-            }
-        }
-
-        // "\g1", "\g{1}", and relative "\g-1", "\g{-1}", "\g{+1}": relative
-        // ones count the groups opened before the reference.
-        if (LibraryPcre::match('/^\\\\g\{?([+-]?)(\d++)\}?$/', $ref, $matches)) {
-            $number = (int) $matches[2];
-            if ('' !== $matches[1]) {
-                $opened = $this->pattern?->openedBefore($node->startPosition) ?? 0;
-                $number = '-' === $matches[1] ? $opened - $number + 1 : $opened + $number;
-            }
-
-            return $this->captures[$number] ?? '';
-        }
-
-        // Check string/named reference (e.g. for (?&name) conditionals)
-        if (isset($this->captures[$ref])) {
-            return $this->captures[$ref];
-        }
-
-        // "\k<name>", "\k{name}", "\k'name'": several groups may share the
-        // name, and the reference matches the first of them that captured.
-        if (1 === LibraryPcre::match('/^\\\\k[<{\']([^>}\']++)[>}\']$/', $ref, $m)) {
-            foreach ($this->pattern?->groupNumbersByName[$m[1]] ?? [] as $number) {
-                if (isset($this->captures[$number])) {
-                    return $this->captures[$number];
-                }
-            }
-
-            return '';
-        }
-
-        // Backreference to a group that hasn't matched yet
-        // (or doesn't exist). In a real engine, this fails the match.
-        // For generation, we must return empty string.
-        return '';
+        return null;
     }
 
     /**
@@ -1788,19 +1748,14 @@ final class SampleGenerator extends AbstractNodeVisitor
         $result = $node->child->accept($this);
 
         // Store the result if it's a capturing group
-        if (GroupType::Capturing === $node->type) {
-            $groupIndex = $this->pattern?->groupNumbers[spl_object_id($node)] ?? $this->groupCounter++;
-            $result = $this->fitScans($groupIndex, $node, $result);
-            $this->captures[$groupIndex] = $result;
-            $this->groupCounter = max($this->groupCounter, $groupIndex + 1);
-        } elseif (GroupType::Named === $node->type) {
-            $groupIndex = $this->pattern?->groupNumbers[spl_object_id($node)] ?? $this->groupCounter++;
-            $result = $this->fitScans($groupIndex, $node, $result);
-            $this->captures[$groupIndex] = $result;
-            if ($node->name) {
+        if (GroupType::Capturing === $node->type || GroupType::Named === $node->type) {
+            $number = $this->pattern?->groups->numberOf($node) ?? $this->groupCounter++;
+            $result = $this->fitScans($number, $node, $result);
+            $this->captures[$number] = $result;
+            if (null !== $node->name) {
                 $this->captures[$node->name] = $result;
             }
-            $this->groupCounter = max($this->groupCounter, $groupIndex + 1);
+            $this->groupCounter = max($this->groupCounter, $number + 1);
         }
 
         // For non-capturing, etc., just return the child's result
@@ -2199,16 +2154,10 @@ final class SampleGenerator extends AbstractNodeVisitor
                 continue;
             }
 
-            $range = null;
-            foreach ($this->pattern?->numbersReferenced($reference) ?? [] as $number) {
-                if (isset($this->captures[$number])) {
-                    $range = [$this->textLength($this->captures[$number]), $this->textLength($this->captures[$number])];
-
-                    break;
-                }
-            }
-
-            $range ??= $this->plan?->range($reference) ?? [0, null];
+            $captured = $this->captured($reference);
+            $range = null === $captured
+                ? $this->plan?->range($reference) ?? [0, null]
+                : [$this->textLength($captured), $this->textLength($captured)];
             $restMin += $range[0];
             $restMax = null === $restMax || null === $range[1] ? null : $restMax + $range[1];
         }
@@ -2611,7 +2560,7 @@ final class SampleGenerator extends AbstractNodeVisitor
     {
         // Written once for a node of the pattern.
         $write = function () use ($body): string {
-            $opened = $this->pattern?->openedBefore($body->getStartPosition()) ?? 0;
+            $opened = $this->pattern?->openedBefore($body) ?? 0;
 
             return (0 === $opened ? '' : '(?(DEFINE)'.str_repeat('()', $opened).')').'(?:'.$body->accept(PatternPrinter::asWritten()).')';
         };
@@ -2825,7 +2774,7 @@ final class SampleGenerator extends AbstractNodeVisitor
     private function isConditionSatisfied(NodeInterface $condition): bool
     {
         if ($condition instanceof BackrefNode) {
-            return $this->hasCaptured($condition);
+            return null !== $this->captured($condition);
         }
 
         if ($condition instanceof GroupNode) {
@@ -2867,48 +2816,12 @@ final class SampleGenerator extends AbstractNodeVisitor
 
             return match (true) {
                 '' !== $number => (int) $number === $latest,
-                '' !== $name => \in_array($latest, $this->pattern?->groupNumbersByName[$name] ?? [], true),
+                '' !== $name => \in_array($latest, $this->pattern?->groups->numbersNamed($name) ?? [], true),
                 default => null !== $latest,
             };
         }
 
         return 1 === $this->randomInt(0, 1);
-    }
-
-    /**
-     * Whether a group the reference names captured, as the draw stands: one
-     * by its number or its name, or counted from the reference.
-     */
-    private function hasCaptured(BackrefNode $reference): bool
-    {
-        if ($this->hasCaptureForReference($reference->ref)) {
-            return true;
-        }
-
-        foreach ($this->pattern?->numbersReferenced($reference) ?? [] as $number) {
-            if (isset($this->captures[$number])) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function hasCaptureForReference(string $reference): bool
-    {
-        if (Ascii::isDigit($reference)) {
-            return isset($this->captures[(int) $reference]);
-        }
-
-        if (isset($this->captures[$reference])) {
-            return true;
-        }
-
-        if (LibraryPcre::match('/^\\\\(\d++)$/', $reference, $matches)) {
-            return isset($this->captures[(int) $matches[1]]);
-        }
-
-        return false;
     }
 
     /**

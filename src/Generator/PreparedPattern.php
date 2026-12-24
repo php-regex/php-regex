@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Generator;
 
-use PHPRegex\Parser\Analysis\GroupNumberingCollector;
+use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Analysis\PatternInfoAnalyzer;
 use PHPRegex\Parser\Engine\LibraryPcre;
@@ -21,8 +21,6 @@ use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
 use PHPRegex\Parser\Node\BackrefNode;
-use PHPRegex\Parser\Node\ConditionalNode;
-use PHPRegex\Parser\Node\DefineNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
@@ -30,7 +28,6 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RegexNode;
-use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\PcreTarget;
@@ -57,6 +54,11 @@ final class PreparedPattern
     public readonly bool $unicode;
 
     /**
+     * The groups with the numbers PCRE gives them.
+     */
+    public readonly GroupIndex $groups;
+
+    /**
      * The first group PCRE gives each number.
      *
      * @var array<int, GroupNode>
@@ -64,33 +66,16 @@ final class PreparedPattern
     public readonly array $groupsByNumber;
 
     /**
-     * The first group of each name: a call to a name several groups share
-     * runs it.
-     *
-     * @var array<string, GroupNode>
-     */
-    public readonly array $groupsByName;
-
-    /**
-     * The number PCRE gives each capturing group, by the group's object id.
-     *
-     * @var array<int, int>
-     */
-    public readonly array $groupNumbers;
-
-    /**
-     * The numbers of the groups each name is given, as they open.
-     *
-     * @var array<string, array<int>>
-     */
-    public readonly array $groupNumbersByName;
-
-    /**
      * The bodies each group's capture is scanned with, by group number.
      *
      * @var array<int, list<NodeInterface>>
      */
     public readonly array $scansByGroup;
+
+    /**
+     * Whether two groups have one number, as in a branch reset.
+     */
+    private readonly bool $sharesNumbers;
 
     /**
      * @var \WeakMap<NodeInterface, array{0: int, 1: int|null}> the fewest and most characters each node matches
@@ -172,28 +157,22 @@ final class PreparedPattern
         $this->layouts = new \WeakMap();
         $this->texts = new \WeakMap();
 
-        // The groups in the order they open, then the numbers PCRE gives
-        // them: in "(?|(b)|(q))" both are group 2, and a call to 2 runs the
-        // first. Both walks read the tree in the same order, a group before
-        // what it holds.
+        $this->groups = GroupIndex::of($tree->pattern);
         $groups = [];
         $scans = [];
-        $byName = [];
-        self::collect($tree->pattern, $groups, $scans, $byName);
-        $numbering = (new GroupNumberingCollector())->collect($tree);
+        self::collect($tree->pattern, $groups, $scans);
 
+        // In "(?|(b)|(q))" both groups are group 1, and a call to 1 runs the
+        // first.
         $byNumber = [];
-        $numbers = [];
-        foreach ($groups as $order => $group) {
-            $number = $numbering->captureSequence[$order] ?? $order + 1;
-            $numbers[spl_object_id($group)] = $number;
-            $byNumber[$number] ??= $group;
+        foreach ($groups as $group) {
+            $byNumber[(int) $this->groups->numberOf($group)] ??= $group;
         }
 
         $scansByGroup = [];
         foreach ($scans as $scan) {
             foreach ($scan->scannedGroups as $scanned) {
-                $read = Ascii::isDigit($scanned) ? [(int) $scanned] : ($numbering->namedGroups[trim($scanned, "<>'")] ?? []);
+                $read = Ascii::isDigit($scanned) ? [(int) $scanned] : $this->groups->numbersNamed(trim($scanned, "<>'"));
                 foreach ($read as $number) {
                     $scansByGroup[$number][] = $scan->child;
                 }
@@ -201,9 +180,7 @@ final class PreparedPattern
         }
 
         $this->groupsByNumber = $byNumber;
-        $this->groupsByName = $byName;
-        $this->groupNumbers = $numbers;
-        $this->groupNumbersByName = $numbering->namedGroups;
+        $this->sharesNumbers = \count($groups) !== \count($byNumber);
         $this->scansByGroup = $scansByGroup;
     }
 
@@ -234,24 +211,9 @@ final class PreparedPattern
      */
     public function called(SubroutineNode $call): ?NodeInterface
     {
-        $reference = $call->reference;
-        if ('R' === $reference || '0' === $reference) {
-            return $this->tree->pattern;
-        }
-
-        if (Ascii::isDigit($reference)) {
-            return $this->groupsByNumber[(int) $reference] ?? null;
-        }
-
-        // "(?-1)" and "(?+1)" count the groups opened before the call.
-        if (1 === LibraryPcre::match('/^([+-])(\d++)$/', $reference, $matches)) {
-            $opened = $this->openedBefore($call->getStartPosition());
-            $number = '-' === $matches[1] ? $opened - (int) $matches[2] + 1 : $opened + (int) $matches[2];
-
-            return $this->groupsByNumber[$number] ?? null;
-        }
-
-        return $this->groupsByName[$reference] ?? null;
+        return \in_array($call->reference, ['R', '0'], true)
+            ? $this->tree->pattern
+            : $this->groups->groupsCalledBy($call)[0] ?? null;
     }
 
     /**
@@ -264,29 +226,12 @@ final class PreparedPattern
      */
     public function numbersReferenced(BackrefNode $reference): array
     {
-        $written = $reference->ref;
-        if (1 === LibraryPcre::match('/^\\\\?(\d++)$/', $written, $matches)) {
-            return [(int) $matches[1]];
+        $numbers = [];
+        foreach ($this->groups->groupsReferencedBy($reference) as $group) {
+            $numbers[] = (int) $this->groups->numberOf($group);
         }
 
-        // "\g1", "\g{1}", and relative "\g-1", "\g{-1}", "\g{+1}", or the
-        // "-1" and "+1" of a condition: relative ones count the groups
-        // opened before the reference.
-        if (1 === LibraryPcre::match('/^(?|\\\\g\{?([+-]?)(\d++)\}?|([+-])(\d++))$/', $written, $matches)) {
-            $number = (int) $matches[2];
-            if ('' === $matches[1]) {
-                return [$number];
-            }
-
-            $opened = $this->openedBefore($reference->getStartPosition());
-
-            return ['-' === $matches[1] ? $opened - $number + 1 : $opened + $number];
-        }
-
-        // "\k<name>", "\k{name}", "\k'name'", or the name alone.
-        $name = 1 === LibraryPcre::match('/^\\\\k[<{\']([^>}\']++)[>}\']$/', $written, $matches) ? $matches[1] : $written;
-
-        return array_values($this->groupNumbersByName[$name] ?? []);
+        return array_values(array_unique($numbers));
     }
 
     /**
@@ -298,18 +243,7 @@ final class PreparedPattern
      */
     public function groupsReferenced(BackrefNode $reference): array
     {
-        if (\count($this->groupNumbers) !== \count($this->groupsByNumber)) {
-            return [];
-        }
-
-        $groups = [];
-        foreach ($this->numbersReferenced($reference) as $number) {
-            if (isset($this->groupsByNumber[$number])) {
-                $groups[] = $this->groupsByNumber[$number];
-            }
-        }
-
-        return $groups;
+        return $this->sharesNumbers ? [] : $this->groups->groupsReferencedBy($reference);
     }
 
     /**
@@ -371,18 +305,25 @@ final class PreparedPattern
     }
 
     /**
-     * How many numbered groups the pattern opens before a position in it.
+     * How many groups PCRE numbers before those of a part of the pattern:
+     * told by the first group, reference or call in it, and null where it
+     * holds none of them.
      */
-    public function openedBefore(int $position): int
+    public function openedBefore(NodeInterface $part): ?int
     {
-        $opened = 0;
-        foreach ($this->groupsByNumber as $group) {
-            if ($group->startPosition < $position) {
-                $opened++;
+        $next = ($part instanceof GroupNode ? $this->groups->numberOf($part) : null) ?? $this->groups->nextNumberAt($part);
+        if (null !== $next) {
+            return $next - 1;
+        }
+
+        foreach ($part->getChildren() as $child) {
+            $opened = $this->openedBefore($child);
+            if (null !== $opened) {
+                return $opened;
             }
         }
 
-        return $opened;
+        return null;
     }
 
     /**
@@ -496,68 +437,23 @@ final class PreparedPattern
     }
 
     /**
-     * The capturing groups in the order they open, the substring scans,
-     * and the first group of each name.
+     * The capturing groups in the order they open, and the substring scans.
      *
-     * @param list<GroupNode>          $groups
-     * @param list<GroupNode>          $scans
-     * @param array<string, GroupNode> $byName
+     * @param list<GroupNode> $groups
+     * @param list<GroupNode> $scans
      */
-    private static function collect(NodeInterface $node, array &$groups, array &$scans, array &$byName): void
+    private static function collect(NodeInterface $node, array &$groups, array &$scans): void
     {
         if ($node instanceof GroupNode) {
             if (GroupType::ScanSubstring === $node->type) {
                 $scans[] = $node;
-            }
-
-            if (GroupType::Capturing === $node->type || GroupType::Named === $node->type) {
+            } elseif (GroupType::Capturing === $node->type || GroupType::Named === $node->type) {
                 $groups[] = $node;
-                if (null !== $node->name) {
-                    $byName[$node->name] ??= $node;
-                }
             }
-
-            self::collect($node->child, $groups, $scans, $byName);
-
-            return;
         }
 
-        if ($node instanceof SequenceNode) {
-            foreach ($node->children as $child) {
-                self::collect($child, $groups, $scans, $byName);
-            }
-
-            return;
-        }
-
-        if ($node instanceof AlternationNode) {
-            foreach ($node->alternatives as $alternative) {
-                self::collect($alternative, $groups, $scans, $byName);
-            }
-
-            return;
-        }
-
-        if ($node instanceof QuantifierNode) {
-            self::collect($node->node, $groups, $scans, $byName);
-
-            return;
-        }
-
-        if ($node instanceof ConditionalNode) {
-            self::collect($node->condition, $groups, $scans, $byName);
-            self::collect($node->yes, $groups, $scans, $byName);
-            self::collect($node->no, $groups, $scans, $byName);
-
-            return;
-        }
-
-        if ($node instanceof DefineNode) {
-            self::collect($node->content, $groups, $scans, $byName);
-        }
-
-        if ($node instanceof ScriptRunNode && null !== $node->content) {
-            self::collect($node->content, $groups, $scans, $byName);
+        foreach ($node->getChildren() as $child) {
+            self::collect($child, $groups, $scans);
         }
     }
 }
