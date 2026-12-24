@@ -118,6 +118,7 @@ final class PropertyPossessionTest extends TestCase
         yield 'a lazy repeat' => ['left' => '/^\w+?\p{Pc}$/u', 'right' => '/^(?:\w)+?\p{Pc}$/u', 'witness' => 'a__'];
         yield 'a repeat that ends a group' => ['left' => '/^(\w+)\p{Pc}$/u', 'right' => '/^((?:\w)+)\p{Pc}$/u', 'witness' => 'a_'];
         yield 'the other item past one that may be skipped' => ['left' => '/^\w+-?\p{Pc}$/u', 'right' => '/^(?:\w)+-?\p{Pc}$/u', 'witness' => 'a_'];
+        yield 'the other item past an empty branch' => ['left' => '/^\w+(?:|-)\p{Pc}$/u', 'right' => '/^(?:\w)+(?:|-)\p{Pc}$/u', 'witness' => 'a_'];
         yield 'the other item in an atomic group' => ['left' => '/^\w+(?>\p{Pc})$/u', 'right' => '/^(?:\w)+(?>\p{Pc})$/u', 'witness' => 'a_'];
         yield 'the next round of a group counted twice' => ['left' => '/^(?:\p{Pc}\w+){2}$/u', 'right' => '/^(?:\p{Pc}(?:\w)+){2}$/u', 'witness' => '_a_a'];
         yield 'caseless' => ['left' => '/^\w+\p{Pc}$/iu', 'right' => '/^(?:\w)+\p{Pc}$/iu', 'witness' => 'a_'];

@@ -1274,7 +1274,7 @@ final class AutoPossession
             return $node->codePoint < 0x80 ? null : (mb_chr($node->codePoint, 'UTF-8') ?: null);
         }
 
-        return $node instanceof LiteralNode && \ord($node->value) >= 0x80 ? mb_substr($node->value, 0, 1, 'UTF-8') : null;
+        return $node instanceof LiteralNode && ($node->value[0] ?? '') >= "\x80" ? mb_substr($node->value, 0, 1, 'UTF-8') : null;
     }
 
     private static function readsUcp(string $flags, string $source): bool
