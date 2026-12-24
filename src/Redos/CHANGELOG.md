@@ -6,6 +6,12 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * Two loops that read the same characters are proven linear where the
+   engine never reads the second one for two ways out of the first at once:
+   `/(.*)'(.*)'(.*)/i`, `/field_block:.*:.*:(.*)/` and
+   `/<p>(.*?)<\/p>\s*<p>(.*?)<\/p>/` are `safe (proven)`, a run that meets
+   the next separator matching there. They were `Potential backtracking
+   (heuristic)`.
  * A condition on a group that reads eight texts at most is read as the
    branch it takes: `/^(\()?(.*?)(?(1)\))(?:::.+)?$/` is `Polynomial
    backtracking, degree 2 (proven)`, and `/^(x)?(?:(?(1)a|b)|b)+$/`

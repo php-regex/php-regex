@@ -44,7 +44,7 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   match attempt (linear, polynomial of degree k, exponential) and, for a vulnerable pattern, a witness
   string built as `prefix + pump repeated n times + suffix` — a concrete input that triggers the worst case.
 - **Guarantee:** A `safe (proven)` verdict is **sound** for the model: it is given only when the model holds no
-  exponential and no polynomial ambiguity, so in one match attempt at one start position no input drives a
+  exponential and no polynomial ambiguity, but one whose abandoned runs are proven short or read one at a time, so in one match attempt at one start position no input drives a
   backtracking engine that follows PCRE's order beyond a linear number of steps, on the pattern as analysed. PCRE's
   optimizations can only lower that cost. The second search `preg_match()` runs without `$matches` after an empty
   match is covered. A proven vulnerable verdict is **not complete**: it certifies the class of the model, and

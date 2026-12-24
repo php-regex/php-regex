@@ -87,7 +87,7 @@ final class ProofOutcomeTest extends TestCase
     #[Test]
     public function test_an_unwitnessed_ambiguity_keeps_its_ceiling(): void
     {
-        $outcome = self::prove("/(.*)'(.*)'(.*)/i");
+        $outcome = self::prove("/(.*)'(.*)'(.*)'/");
 
         $this->assertNull($outcome->result);
         $this->assertInstanceOf(ModelLimitException::class, $outcome->limit);

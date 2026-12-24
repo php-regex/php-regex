@@ -123,7 +123,7 @@ final class StepBoundTest extends TestCase
      */
     public static function provideUnwitnessedPatterns(): iterable
     {
-        yield 'three wildcards around quotes' => ['pattern' => "/(.*)'(.*)'(.*)/i", 'bound' => 3];
+        yield 'three wildcards around quotes' => ['pattern' => "/(.*)'(.*)'(.*)'/", 'bound' => 3];
         yield 'blank lines' => ['pattern' => '/[\r\n]+[\s\t]*[\r\n]+/', 'bound' => 3];
     }
 
