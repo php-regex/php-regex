@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\NodeVisitor;
 use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Linter\Rule\SuspiciousCharClassRangeRule;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -374,7 +375,9 @@ final class PatternLinterTest extends TestCase
     public function test_redundant_char_class_hints(string $pattern, string $expectedHint): void
     {
         $regex = Regex::create()->parse($pattern);
-        $linter = new PatternLinter();
+        // What "+-=" and "A-z" cover is left to the rule on suspicious ranges
+        // where it is on.
+        $linter = new PatternLinter(rules: [SuspiciousCharClassRangeRule::ID => false]);
         $violations = $linter->analyze($regex);
 
         $issue = $this->findIssueById($violations, 'regex.lint.charclass.redundant');

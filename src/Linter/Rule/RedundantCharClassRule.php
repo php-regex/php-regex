@@ -42,16 +42,14 @@ final class RedundantCharClassRule extends AbstractLintRule
 
     public function check(NodeInterface $node, LintContext $context): array
     {
-        if (!$node instanceof CharClassNode) {
+        if (!$node instanceof CharClassNode || SuspiciousCharClassPipeRule::reports($node, $context)) {
             return [];
         }
 
-        $parts = CharClassSets::collectParts($node->expression);
         // The second "1" of "[1-31]" ends a number: removing it would hide
         // the mistake.
-        if ($context->isRuleEnabled(SuspiciousCharClassRangeRule::ID)) {
-            $parts = CharClassSets::withoutNumberRanges($parts);
-        }
+        $members = CharClassSets::collectParts($node->expression);
+        $parts = array_diff_key($members, SuspiciousCharClassRangeRule::membersNamedIn($node, $context));
 
         $unicodeMode = $context->pattern->unicodeMode;
         $source = $context->pattern->source;
@@ -155,7 +153,7 @@ final class RedundantCharClassRule extends AbstractLintRule
             }
         }
 
-        if ($redundant && !self::isOneLetterReadOtherwiseAlone($parts, $context)) {
+        if ($redundant && !self::isOneLetterReadOtherwiseAlone($members, $context)) {
             return [RuleViolation::at(
                 self::ID,
                 \sprintf('Character class "%s"', SourceQuote::of($node, $context)),

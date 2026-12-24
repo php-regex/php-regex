@@ -55,8 +55,8 @@ final class CharClassSets
      * The ranges of numbers written in the class, "1-12" or "10-20", each
      * with the index of its first and last member and its two numbers. A
      * digit after the range may also stand apart, as in "1-35": a number is
-     * read only where the digits around the range repeat one, or go on from
-     * its ends.
+     * read only where the range holds one digit, as "1-1" in "1-15", or the
+     * digits around it repeat one or go on from its ends.
      *
      * @param list<NodeInterface> $parts
      *
@@ -79,38 +79,24 @@ final class CharClassSets
                 $after .= $digit;
             }
 
-            // "0-235-9" lists the digits but the 4, "1-90" all of them.
+            // "0-235-9" lists the digits but the 4, "1-90" all of them, and
+            // "1-5678" goes on up to the 8.
             $next = $parts[$last + 1] ?? null;
-            if ('' === $after || '190' === $before.$start.$end.$after || ($next instanceof RangeNode && null !== self::digit($next->start))) {
+            if ('' === $after || '190' === $before.$start.$end.$after || ($next instanceof RangeNode && null !== self::digit($next->start))
+                || ($start !== $end && \strlen($after) > 1 && str_contains('0123456789', $end.$after))
+            ) {
                 continue;
             }
 
             $around = array_map(intval(...), Bytes::split($before.$after));
             $goesOn = \in_array((int) $after[0], [$start - 1, $end + 1], true);
             $repeats = \count($around) !== \count(array_unique($around)) || [] !== array_intersect($around, range($start, $end));
-            if (($goesOn || $repeats) && (int) ($before.$start) < (int) ($end.$after)) {
+            if (($start === $end || $goesOn || $repeats) && (int) ($before.$start) < (int) ($end.$after)) {
                 $ranges[] = ['first' => $first, 'last' => $last, 'from' => $before.$start, 'to' => $end.$after];
             }
         }
 
         return $ranges;
-    }
-
-    /**
-     * @param list<NodeInterface> $parts
-     *
-     * @return list<NodeInterface> the members that write no range of numbers
-     */
-    public static function withoutNumberRanges(array $parts): array
-    {
-        $kept = $parts;
-        foreach (self::numberRanges($parts) as $range) {
-            for ($index = $range['first']; $index <= $range['last']; $index++) {
-                unset($kept[$index]);
-            }
-        }
-
-        return array_values($kept);
     }
 
     public static function partCharSet(NodeInterface $node, bool $unicodeMode): ?ByteCharSet

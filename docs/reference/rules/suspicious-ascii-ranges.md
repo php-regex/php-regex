@@ -18,7 +18,9 @@ rule_ids:
 - both ends are letters or digits, of two kinds, and the range takes in the punctuation between the kinds: `[A-z]` includes `` [ \ ] ^ _ ` ``, `[0-z]` also `: ; < = > ? @`;
 - an end is punctuation, and the range takes in the digits or the letters of a kind neither end is: `[+-^]`, often meant as `+`, `-` and `^`, takes in the digits and the uppercase letters.
 
-A range of numbers is reported too: `[1-12]` is the range `1-1` and the character `2`, so it matches one digit, `1` or `2`, and never `5` or `12`. A class reads one character. The rule reads a number where the digits around the range repeat one or go on from its ends: `[1-31]`, `[0-23]`, `[0-255]`, `[10-20]`.
+A range of numbers is reported too: `[1-12]` is the range `1-1` and the character `2`, so it matches one digit, `1` or `2`, and never `5` or `12`. A class reads one character. The rule reads a number where the range holds one digit, as `1-1` in `[1-15]`, or where the digits around it repeat one or go on from its ends: `[1-31]`, `[0-23]`, `[0-255]`, `[10-20]`. The minutes and the hours, `[0-59]` and `[1-24]`, are read as numbers where the class holds nothing else and the pattern reads no digit beside it.
+
+What such a range covers is not reported as repeated: `[A-z_]` holds `_` twice, and needs it once the range is right, `[A-Za-z_]`.
 
 **Example:**
 ```php
@@ -45,14 +47,14 @@ preg_match('/^[1-12]$/', '7');                // 0
 preg_match('/^(?:[1-9]|1[0-2])$/', '7');      // 1
 ```
 
-**Fix:** Split into `[A-Z]` and `[a-z]`, or combine as `[A-Za-z]`; write `[0-9A-Za-z]` for `[0-z]`. When the hyphen is meant as itself, escape it (`[+\-^]`) or put it last in the class (`[+^-]`).
+**Fix:** Split into `[A-Z]` and `[a-z]`, or combine as `[A-Za-z]`; write `[0-9A-Za-z]` for `[0-z]`. When the hyphen is meant as itself, escape it (`[+\-^]`) or put it last in the class (`[+^-]`). Write a range of numbers as an alternation, and where the class is negated, `[^1-12]`, refuse the numbers with a lookahead: `(?!(?:[1-9]|1[0-2])\b)`.
 
 **When it stays silent:**
 
 - A range from punctuation over every digit and letter, or from or to the edge of the printable characters (the space, `!` or `~`), spans a block of them on purpose: `[ -~]`, `[!-~]`, `[!-z]`, and the bytes of an ANSI escape sequence, `[ -?]` and `[@-~]`.
 - A range in a class that writes another range with a punctuation end lists code points on purpose, as the characters a URL allows: `[!#$&-;=?-\[\]_a-z~]`.
 - A range whose ends name every kind it takes in: `[a-z]`, `[0-9]`, `[!-/]`, `[+-9]`.
-- Digits that may be listed one by one: `[1-35]` holds 1, 2, 3 and 5, `[0-59]` holds 0 to 5 and 9, and `[1-90]` every digit.
+- Digits that may be listed one by one: `[1-35]` holds 1, 2, 3 and 5, and `[1-90]` every digit. In `/^1[0-59]\d{8}$/`, the start of a phone number, `[0-59]` lists 0 to 5 and 9.
 - A range with an end written as an escape meant as a code point: `[\x00-\x1F]`, `[\x20-~]`, `[\053-\136]`. An escaped punctuation character is the character itself: `[\+-\^]` is reported as `[+-^]` is.
 
 ---

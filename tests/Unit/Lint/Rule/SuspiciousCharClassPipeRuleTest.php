@@ -73,6 +73,37 @@ final class SuspiciousCharClassPipeRuleTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('provideClassesThatRepeatAMember')]
+    public function test_a_class_read_as_an_or_is_reported_once(string $pattern, string $other): void
+    {
+        $this->assertSame([1, 1], [preg_match($pattern, '|'), preg_match($pattern, 'g')], 'Oracle: the class matches the pipe and one letter.');
+
+        $this->assertSame([self::RULE], self::ids($pattern));
+        $this->assertContains($other, self::ids($pattern, [self::RULE => false]));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, other: string}>
+     */
+    public static function provideClassesThatRepeatAMember(): iterable
+    {
+        yield 'a letter written twice' => ['pattern' => '/[jpg|png|gif]/', 'other' => 'regex.lint.charclass.redundant'];
+        yield 'a shorthand that holds the other' => ['pattern' => '/[\w|\d]/', 'other' => 'regex.lint.charclass.duplicateChars'];
+    }
+
+    #[Test]
+    public function test_the_hint_says_how_to_write_a_pipe_that_is_meant(): void
+    {
+        $this->assertSame([1, 1], [preg_match('/^[W\|F]$/', '|'), preg_match('/^(error|failure)$/', 'error')]);
+
+        $this->assertSame(
+            'Write an alternation, as "(error|failure)", leave the "|" out to match one of the other characters, or write "\|" where the pipe is meant.',
+            self::issues('/[W|F]/')[0]->hint,
+        );
+        $this->assertSame([], self::ids('/[W\|F]/'));
+    }
+
+    #[Test]
     #[DataProvider('provideClassesThatListThePipe')]
     public function test_a_pipe_listed_among_other_characters_is_not_reported(string $pattern): void
     {
@@ -97,6 +128,16 @@ final class SuspiciousCharClassPipeRuleTest extends TestCase
         yield 'between a sign and letters' => ['pattern' => '/[_|abc]/'];
         yield 'escaped between two letters' => ['pattern' => '/[W\|F]/'];
         yield 'written as its code between two letters' => ['pattern' => '/[W\x7CF]/'];
+    }
+
+    /**
+     * @param array<string, bool> $rules
+     *
+     * @return list<string>
+     */
+    private static function ids(string $pattern, array $rules = []): array
+    {
+        return array_column((new PatternLinter(rules: $rules))->analyze(Regex::create(['cache' => null])->parse($pattern)), 'id');
     }
 
     /**

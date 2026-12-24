@@ -49,11 +49,8 @@ final class UselessCharClassRangeRule extends AbstractLintRule
             return [];
         }
 
-        $parts = CharClassSets::collectParts($node->expression);
         // "1-1" in "[1-12]" is the start of a range of numbers.
-        if ($context->isRuleEnabled(SuspiciousCharClassRangeRule::ID)) {
-            $parts = CharClassSets::withoutNumberRanges($parts);
-        }
+        $parts = array_diff_key(CharClassSets::collectParts($node->expression), SuspiciousCharClassRangeRule::membersNamedIn($node, $context));
 
         $unicodeMode = $context->pattern->unicodeMode;
         $issues = [];

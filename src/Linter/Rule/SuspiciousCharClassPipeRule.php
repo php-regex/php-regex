@@ -51,7 +51,7 @@ final class SuspiciousCharClassPipeRule extends AbstractLintRule
 
     public function check(NodeInterface $node, LintContext $context): array
     {
-        if (!$node instanceof CharClassNode || !self::holdsAnOr(CharClassSets::collectParts($node->expression), $context->pattern)) {
+        if (!$node instanceof CharClassNode || !self::reports($node, $context)) {
             return [];
         }
 
@@ -60,9 +60,18 @@ final class SuspiciousCharClassPipeRule extends AbstractLintRule
             \sprintf('Character class "%s"', SourceQuote::of($node, $context)),
             $node->startPosition,
             ' contains "|" which is literal inside []. It looks like an alternation typo.',
-            'Write an alternation, as "(error|failure)", or leave the "|" out to match one of the other characters.',
+            'Write an alternation, as "(error|failure)", leave the "|" out to match one of the other characters, or write "\|" where the pipe is meant.',
             end: $node->getEndPosition(),
         )];
+    }
+
+    /**
+     * Whether the rule is on and names the class: a member the class writes
+     * twice, as the "p" of "[jpg|png]", comes from the same mistake.
+     */
+    public static function reports(CharClassNode $class, LintContext $context): bool
+    {
+        return $context->isRuleEnabled(self::ID) && self::holdsAnOr(CharClassSets::collectParts($class->expression), $context->pattern);
     }
 
     /**

@@ -20,6 +20,8 @@ rule_ids:
 
 A class that really lists the pipe holds it once, beside the other signs, and is not reported: `[|,;]`, `[a-z|]`, `[<|>]`, `[,|\s]`. An escaped `\|` is never reported.
 
+A character such a class writes twice, as the `p` and the `g` of `[jpg|png]`, comes from the same mistake: the rules on repeated members leave the class to this one.
+
 **Example:**
 ```php
 // WARNING: | is literal inside []

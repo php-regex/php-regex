@@ -16,10 +16,13 @@ namespace PHPRegex\Linter\Rule;
 use PHPRegex\Linter\Rule\Support\CharClassSets;
 use PHPRegex\Linter\Rule\Support\CodePoints;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
+use PHPRegex\Parser\Analysis\ByteCharSet;
+use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\RangeNode;
+use PHPRegex\Parser\Node\SequenceNode;
 
 /**
  * Detects ASCII ranges that take in another kind of character than their
@@ -33,6 +36,8 @@ use PHPRegex\Parser\Node\RangeNode;
  * too: only endpoints written as themselves are read.
  *
  * Also a range of numbers, "[1-12]", which matches one digit: "1" or "2".
+ * "[0-59]" and "[1-24]" are read as one where the class holds nothing else
+ * and no digit is read beside it.
  *
  * @internal
  */
@@ -58,6 +63,12 @@ final class SuspiciousCharClassRangeRule extends AbstractLintRule
 
     private const LAST_PRINTABLE = 0x7E;
 
+    /**
+     * The hours and the minutes, whose last digit stands apart from the
+     * range: "0-59" may also list the digits 0 to 5 and 9.
+     */
+    private const CLOCK_NUMBERS = '/\A(?<from>[01])-(?<to>24|59)\z/';
+
     public function getRuleIds(): array
     {
         return [self::ID];
@@ -75,19 +86,107 @@ final class SuspiciousCharClassRangeRule extends AbstractLintRule
         }
 
         $parts = CharClassSets::collectParts($node->expression);
-        $numbers = CharClassSets::numberRanges($parts)[0] ?? null;
-        if (null !== $numbers) {
-            return [RuleViolation::at(
-                self::ID,
-                \sprintf('Suspicious range "%s-%s"', $numbers['from'], $numbers['to']),
-                $parts[$numbers['first']]->getStartPosition(),
-                \sprintf(' matches one digit, not a number from %s to %s.', $numbers['from'], $numbers['to']),
-                'A class matches one character: write the numbers as an alternation, as "(?:[1-9]|1[0-2])" for 1 to 12.',
-                end: $parts[$numbers['last']]->getEndPosition(),
-            )];
+        $issues = self::numberRanges($node, $parts, $context);
+        [, $issue] = self::asciiRange($parts, $context) ?? [null, null];
+
+        return null === $issue ? $issues : [...$issues, $issue];
+    }
+
+    /**
+     * The members of the class the findings of the rule name, keyed by their
+     * index; none when it is off. The rules on repeated members leave them
+     * out: "_" is covered by the "A-z" of "[A-z_]", and "[A-Za-z_]" needs it.
+     *
+     * @return array<int, true>
+     */
+    public static function membersNamedIn(CharClassNode $class, LintContext $context): array
+    {
+        if (!$context->isRuleEnabled(self::ID)) {
+            return [];
         }
 
-        foreach ($parts as $part) {
+        $members = [];
+        $parts = CharClassSets::collectParts($class->expression);
+        foreach (CharClassSets::numberRanges($parts) as $range) {
+            for ($index = $range['first']; $index <= $range['last']; $index++) {
+                $members[$index] = true;
+            }
+        }
+
+        [$index] = self::asciiRange($parts, $context) ?? [null];
+        if (null !== $index) {
+            $members[$index] = true;
+        }
+
+        return $members;
+    }
+
+    /**
+     * @param list<NodeInterface> $parts
+     *
+     * @return list<RuleViolation>
+     */
+    private static function numberRanges(CharClassNode $class, array $parts, LintContext $context): array
+    {
+        $ranges = CharClassSets::numberRanges($parts);
+        if (1 === LibraryPcre::match(self::CLOCK_NUMBERS, SourceQuote::of($class->expression, $context), $numbers) && !self::isBesideADigit($class, $context)) {
+            $ranges = [['first' => 0, 'last' => \count($parts) - 1, 'from' => $numbers['from'], 'to' => $numbers['to']]];
+        }
+
+        $issues = [];
+        foreach ($ranges as $range) {
+            $issues[] = RuleViolation::at(
+                self::ID,
+                \sprintf('Suspicious range "%s-%s"', $range['from'], $range['to']),
+                $parts[$range['first']]->getStartPosition(),
+                \sprintf(' %s one digit, not a number from %s to %s.', $class->isNegated ? 'refuses' : 'matches', $range['from'], $range['to']),
+                $class->isNegated
+                    ? 'A class reads one character: refuse the numbers with a lookahead, as "(?!(?:[1-9]|1[0-2])\b)" for 1 to 12.'
+                    : 'A class matches one character: write the numbers as an alternation, as "(?:[1-9]|1[0-2])" for 1 to 12.',
+                end: $parts[$range['last']]->getEndPosition(),
+            );
+        }
+
+        return $issues;
+    }
+
+    /**
+     * Whether the pattern may read a digit or a dot next to the class: in
+     * "1[0-59]\d{8}" and "8\.[0-24]" it lists the digits a number goes on
+     * with.
+     */
+    private static function isBesideADigit(CharClassNode $class, LintContext $context): bool
+    {
+        $digits = ByteCharSet::fromRange(0x30, 0x39)->union(ByteCharSet::fromChar('.'));
+        $child = $class;
+        foreach (array_reverse($context->parents()) as $parent) {
+            if ($parent instanceof SequenceNode) {
+                $index = (int) array_search($child, $parent->children, true);
+                $before = isset($parent->children[$index - 1]) ? $context->lastChars($parent->children[$index - 1]) : ByteCharSet::empty();
+                $after = isset($parent->children[$index + 1]) ? $context->firstChars($parent->children[$index + 1]) : ByteCharSet::empty();
+                foreach ([$before, $after] as $read) {
+                    if (!$read->isUnknown() && $read->intersects($digits)) {
+                        return true;
+                    }
+                }
+            }
+
+            $child = $parent;
+        }
+
+        return false;
+    }
+
+    /**
+     * The first range of ASCII characters to report, with its index.
+     *
+     * @param list<NodeInterface> $parts
+     *
+     * @return array{int, RuleViolation}|null
+     */
+    private static function asciiRange(array $parts, LintContext $context): ?array
+    {
+        foreach ($parts as $index => $part) {
             if (!$part instanceof RangeNode) {
                 continue;
             }
@@ -120,10 +219,10 @@ final class SuspiciousCharClassRangeRule extends AbstractLintRule
                 }
 
                 if (CodePoints::isAsciiLetter($startOrd) && CodePoints::isAsciiLetter($endOrd)) {
-                    return [RuleViolation::at(self::ID, self::label($part, $context), $part->startPosition, ' includes non-letters'.$between, 'Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).', end: $part->getEndPosition())];
+                    return [$index, RuleViolation::at(self::ID, self::label($part, $context), $part->startPosition, ' includes non-letters'.$between, 'Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).', end: $part->getEndPosition())];
                 }
 
-                return [RuleViolation::at(
+                return [$index, RuleViolation::at(
                     self::ID,
                     self::label($part, $context),
                     $part->startPosition,
@@ -152,7 +251,7 @@ final class SuspiciousCharClassRangeRule extends AbstractLintRule
             // code points, as "[!#$&-;=?-\[\]_a-z~]" lists the characters
             // of a URL.
             if ([] !== $silent && !self::holdsAnotherPunctuationRange($parts, $part)) {
-                return [RuleViolation::at(
+                return [$index, RuleViolation::at(
                     self::ID,
                     self::label($part, $context),
                     $part->startPosition,
@@ -163,7 +262,7 @@ final class SuspiciousCharClassRangeRule extends AbstractLintRule
             }
         }
 
-        return [];
+        return null;
     }
 
     private static function label(RangeNode $range, LintContext $context): string

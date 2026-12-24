@@ -30,9 +30,12 @@ CHANGELOG
    after a class, a type, a dot, a property or a group.
  * `regex.lint.charclass.suspiciousRange` reports a range of numbers in a
    class: `[1-12]`, which matches one digit, `1` or `2`, also `[1-31]`,
-   `[0-255]` and `[10-20]`. `regex.lint.range.useless` said that `1-1` is
-   unnecessary, and `regex.lint.charclass.redundant` to remove the second
-   `1` of `[1-31]`: both leave those digits to it.
+   `[0-255]` and `[10-20]`, and `[0-59]` where the class holds nothing else
+   and no digit is read beside it. `regex.lint.range.useless` said that
+   `1-1` is unnecessary, and `regex.lint.charclass.redundant` to remove the
+   second `1` of `[1-31]`: both leave those digits to it, and so does
+   `regex.lint.charclass.duplicateChars`. In `[A-z_]` the `_` is no longer
+   called redundant: `[A-Za-z_]` needs it.
  * `regex.lint.escape.suspicious` reports a `\b` beside other characters in a
    class, `[\s\b]` or `[^\b]`, where it is a backspace and no word boundary.
    `[\b]`, a list of control characters and `[^\b][\b]` are left alone. An
@@ -53,6 +56,9 @@ CHANGELOG
    `[1|2]`, `[.jpg|png|gif]` and `[\w|\s]` were not reported, for it asked
    for ASCII letters only, and four of them. A pipe listed once beside other
    signs, `[|,;]` or `[a-z|]`, is not reported, and `[abcd|]` no longer is.
+   The hint says to write `\|` where the pipe is meant. A member such a
+   class writes twice, the `p` of `[jpg|png]`, is no longer reported beside
+   it by `regex.lint.charclass.redundant`.
  * `regex.lint.unicode.propertyWithoutU` reports a property inside a class,
    as it does outside one: `/[^ -~\p{L}]/`, which matches a byte of `é`
    without `/u`, was not reported. So does

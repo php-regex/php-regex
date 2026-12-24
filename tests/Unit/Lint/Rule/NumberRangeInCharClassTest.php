@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\Rule\DuplicateCharClassElementsRule;
 use PHPRegex\Linter\Rule\RedundantCharClassRule;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Linter\Rule\SuspiciousCharClassRangeRule;
@@ -38,6 +39,8 @@ final class NumberRangeInCharClassTest extends TestCase
     {
         $this->assertSame(0, preg_match('/^'.$class.'$/', $number), 'Oracle: the class does not match the number.');
 
+        $this->assertSame([1, 0], [preg_match('/^(?:[1-9]|1[0-2])$/', '12'), preg_match('/^(?:[1-9]|1[0-2])$/', '13')], 'Oracle: the alternation the hint writes.');
+
         $violations = $this->lint('/^'.$class.'$/');
 
         $this->assertCount(1, $violations, $class);
@@ -49,20 +52,25 @@ final class NumberRangeInCharClassTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, string, string, int, string, string}>
+     * @return iterable<string, array{class: string, number: string, range: string, offset: int, from: string, to: string}>
      */
     public static function provideNumberRanges(): iterable
     {
-        yield 'the months' => ['[1-12]', '12', '1-12', 2, '1', '12'];
-        yield 'the days' => ['[1-31]', '4', '1-31', 2, '1', '31'];
-        yield 'the hours' => ['[0-23]', '4', '0-23', 2, '0', '23'];
-        yield 'a byte' => ['[0-255]', '3', '0-255', 2, '0', '255'];
-        yield 'a percentage' => ['[1-100]', '5', '1-100', 2, '1', '100'];
-        yield 'two digits at most' => ['[0-99]', '42', '0-99', 2, '0', '99'];
-        yield 'up to fifty' => ['[1-50]', '7', '1-50', 2, '1', '50'];
-        yield 'two digits on both sides' => ['[10-20]', '15', '10-20', 2, '10', '20'];
-        yield 'one ten' => ['[10-19]', '15', '10-19', 2, '10', '19'];
-        yield 'beside other members' => ['[a-z0-12]', '10', '0-12', 5, '0', '12'];
+        yield 'the months' => ['class' => '[1-12]', 'number' => '12', 'range' => '1-12', 'offset' => 2, 'from' => '1', 'to' => '12'];
+        yield 'the days' => ['class' => '[1-31]', 'number' => '4', 'range' => '1-31', 'offset' => 2, 'from' => '1', 'to' => '31'];
+        yield 'the hours' => ['class' => '[0-23]', 'number' => '4', 'range' => '0-23', 'offset' => 2, 'from' => '0', 'to' => '23'];
+        yield 'a byte' => ['class' => '[0-255]', 'number' => '3', 'range' => '0-255', 'offset' => 2, 'from' => '0', 'to' => '255'];
+        yield 'a percentage' => ['class' => '[1-100]', 'number' => '5', 'range' => '1-100', 'offset' => 2, 'from' => '1', 'to' => '100'];
+        yield 'two digits at most' => ['class' => '[0-99]', 'number' => '42', 'range' => '0-99', 'offset' => 2, 'from' => '0', 'to' => '99'];
+        yield 'up to fifty' => ['class' => '[1-50]', 'number' => '7', 'range' => '1-50', 'offset' => 2, 'from' => '1', 'to' => '50'];
+        yield 'two digits on both sides' => ['class' => '[10-20]', 'number' => '15', 'range' => '10-20', 'offset' => 2, 'from' => '10', 'to' => '20'];
+        yield 'one ten' => ['class' => '[10-19]', 'number' => '15', 'range' => '10-19', 'offset' => 2, 'from' => '10', 'to' => '19'];
+        yield 'beside other members' => ['class' => '[a-z0-12]', 'number' => '10', 'range' => '0-12', 'offset' => 5, 'from' => '0', 'to' => '12'];
+        yield 'up to a last digit past the next' => ['class' => '[1-15]', 'number' => '4', 'range' => '1-15', 'offset' => 2, 'from' => '1', 'to' => '15'];
+        yield 'from two, the same digit twice' => ['class' => '[2-25]', 'number' => '7', 'range' => '2-25', 'offset' => 2, 'from' => '2', 'to' => '25'];
+        yield 'a byte of seven bits' => ['class' => '[0-127]', 'number' => '4', 'range' => '0-127', 'offset' => 2, 'from' => '0', 'to' => '127'];
+        yield 'the minutes' => ['class' => '[0-59]', 'number' => '7', 'range' => '0-59', 'offset' => 2, 'from' => '0', 'to' => '59'];
+        yield 'the hours to midnight' => ['class' => '[1-24]', 'number' => '3', 'range' => '1-24', 'offset' => 2, 'from' => '1', 'to' => '24'];
     }
 
     /**
@@ -78,18 +86,73 @@ final class NumberRangeInCharClassTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, string}>
+     * @return iterable<string, array{class: string, matched: string}>
      */
     public static function provideListsOfDigits(): iterable
     {
-        yield 'every digit' => ['[0-9]', '0123456789'];
-        yield 'every digit, the zero last' => ['[1-90]', '1234567890'];
-        yield 'a digit apart' => ['[1-35]', '1235'];
-        yield 'a digit apart, the largest' => ['[0-59]', '0123459'];
-        yield 'two ranges' => ['[2-57-9]', '2345789'];
-        yield 'two ranges and a digit between' => ['[0-235-9]', '012356789'];
-        yield 'a range that goes down once read as numbers' => ['[90-12]', '0129'];
-        yield 'digits before the range only' => ['[13-5]', '1345'];
+        yield 'every digit' => ['class' => '[0-9]', 'matched' => '0123456789'];
+        yield 'every digit, the zero last' => ['class' => '[1-90]', 'matched' => '1234567890'];
+        yield 'a digit apart' => ['class' => '[1-35]', 'matched' => '1235'];
+        yield 'a digit apart, beside others' => ['class' => '[0-59,]', 'matched' => '0123459'];
+        yield 'two ranges' => ['class' => '[2-57-9]', 'matched' => '2345789'];
+        yield 'two ranges and a digit between' => ['class' => '[0-235-9]', 'matched' => '012356789'];
+        yield 'a range that goes down once read as numbers' => ['class' => '[90-12]', 'matched' => '0129'];
+        yield 'the digits that follow the range' => ['class' => '[1-5678]', 'matched' => '12345678'];
+        yield 'digits before the range only' => ['class' => '[13-5]', 'matched' => '1345'];
+    }
+
+    #[Test]
+    #[DataProvider('provideDigitsOfALongerNumber')]
+    public function test_the_digits_a_longer_number_goes_on_with_are_not_reported(string $pattern, string $subject): void
+    {
+        $this->assertSame(1, preg_match($pattern, $subject), 'Oracle: the class reads one digit of the number.');
+
+        $this->assertNotContains(SuspiciousCharClassRangeRule::ID, $this->ids($pattern));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string}>
+     */
+    public static function provideDigitsOfALongerNumber(): iterable
+    {
+        yield 'a digit before and after' => ['pattern' => '/^1[0-59]\d{8}$/', 'subject' => '1912345678'];
+        yield 'the digits out of the group' => ['pattern' => '/^1([0-59])\d{8}$/', 'subject' => '1912345678'];
+        yield 'a version' => ['pattern' => '/^8\.[0-24]$/', 'subject' => '8.4'];
+    }
+
+    #[Test]
+    public function test_a_range_of_numbers_in_a_negated_class_has_its_own_message(): void
+    {
+        $this->assertSame([0, 1], [preg_match('/^[^1-12]$/', '1'), preg_match('/^[^1-12]$/', '7')], 'Oracle: the class refuses two digits.');
+        $this->assertSame([0, 0, 1], array_map(
+            static fn (string $number): int|false => preg_match('/^(?!(?:[1-9]|1[0-2])\b)\d+$/', $number),
+            ['7', '12', '13'],
+        ), 'Oracle: the lookahead the hint writes refuses the numbers.');
+
+        $violations = $this->lint('/^[^1-12]$/');
+
+        $this->assertCount(1, $violations);
+        $this->assertSame('Suspicious range "1-12" at offset 3 refuses one digit, not a number from 1 to 12.', $violations[0]->message);
+        $this->assertSame('A class reads one character: refuse the numbers with a lookahead, as "(?!(?:[1-9]|1[0-2])\b)" for 1 to 12.', $violations[0]->hint);
+    }
+
+    #[Test]
+    public function test_a_range_of_numbers_does_not_hide_another_range(): void
+    {
+        $this->assertSame(1, preg_match('/^[A-z1-12]$/', '^'), 'Oracle: "A-z" takes in the punctuation.');
+
+        $this->assertEqualsCanonicalizing([1, 4], array_column($this->lint('/[A-z1-12]/'), 'offset'));
+        $this->assertSame([1, 6], array_column($this->lint('/[1-12,1-31]/'), 'offset'));
+    }
+
+    #[Test]
+    public function test_a_range_of_numbers_is_not_covered_by_a_shorthand(): void
+    {
+        $this->assertSame([SuspiciousCharClassRangeRule::ID], array_column($this->lint('/[1-12\d]/'), 'id'));
+        $this->assertSame(
+            [DuplicateCharClassElementsRule::ID, DuplicateCharClassElementsRule::ID],
+            array_column($this->lint('/[1-12\d]/', [SuspiciousCharClassRangeRule::ID => false, UselessCharClassRangeRule::ID => false]), 'id'),
+        );
     }
 
     #[Test]
