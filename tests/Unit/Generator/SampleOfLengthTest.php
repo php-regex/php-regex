@@ -18,6 +18,7 @@ use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
@@ -33,6 +34,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class SampleOfLengthTest extends TestCase
 {
+    use LinearTimeAssertions;
     use PcreGates;
     use PhpUnitForwardCompat;
 
@@ -419,33 +421,32 @@ final class SampleOfLengthTest extends TestCase
     }
 
     /**
-     * A sequence is drawn in time that follows the items it holds: sixteen
-     * times as many take about sixteen times as long, where adding up for
-     * each what those after it hold took over a hundred. The limit is
-     * between the two.
+     * A sequence is drawn in time that follows the items it holds, with the
+     * references among them. The two below took over ten seconds of CPU
+     * time where what the items after each one hold was added up again for
+     * each.
      */
     #[Test]
-    public function test_a_long_sequence_is_drawn_in_time_that_follows_its_items(): void
+    #[DataProvider('provideLongSequences')]
+    public function test_a_long_sequence_is_drawn_in_time_that_follows_its_items(string $first, string $item, int $items): void
     {
-        $short = '/^'.str_repeat('a?', 150).'$/';
-        $long = '/^'.str_repeat('a?', 2400).'$/';
-        $generators = [$short => new SampleGenerator(seed: 1), $long => new SampleGenerator(seed: 1)];
+        $pattern = static fn (int $times): string => '/^'.$first.str_repeat($item, $times).'$/';
         $sample = '';
-        $seconds = CpuClock::leastInTurn([
-            'short' => static function () use ($generators, $short): void {
-                for ($draw = 0; $draw < 4; $draw++) {
-                    $generators[$short]->generate($short, 1);
-                }
-            },
-            'long' => static function () use ($generators, $long, &$sample): void {
-                for ($draw = 0; $draw < 4; $draw++) {
-                    $sample = $generators[$long]->generate($long, 1);
-                }
-            },
-        ]);
+        $this->assertLinearTime(static function (int $times) use ($pattern, &$sample): void {
+            $sample = (new SampleGenerator(seed: 1))->generate($pattern($times), 1);
+        }, intdiv($items, 4), $item);
 
-        $this->assertSame(1, preg_match($long, $sample));
-        $this->assertLessThan(48 * $seconds['short'], $seconds['long'], \sprintf('%.4f s for 150 items, %.4f s for 2,400', $seconds['short'], $seconds['long']));
+        $this->assertNotSame('', $sample);
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern($items)), $sample));
+    }
+
+    /**
+     * @return iterable<string, array{first: string, item: string, items: int}>
+     */
+    public static function provideLongSequences(): iterable
+    {
+        yield 'optional letters' => ['first' => '', 'item' => 'a?', 'items' => 9600];
+        yield 'references to one group' => ['first' => '(a?)', 'item' => '\1b?', 'items' => 1600];
     }
 
     /**

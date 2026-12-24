@@ -295,8 +295,11 @@ CHANGELOG
    match of it holds them.
  * A sequence is drawn in time that follows the items it holds where a length
    is asked: `a?` written 2,499 times took over ten times as long as it does,
-   what the items after each one hold being added up again for each. A seed
-   gives the samples it gave.
+   what the items after each one hold being added up again for each. The
+   references are counted once for each group they repeat, so that `(a?)` and
+   1,600 times `\1b?` take a tenth of a second for ten; a sequence of as many
+   groups as references still takes the square of them. A seed gives the
+   samples it gave.
  * A list of distinct samples that stalls once more after it draws wider
    draws near a length, one time in two, each length the pattern allows as
    often as the others: `a?` written a hundred times has 101 samples, of which

@@ -2127,10 +2127,11 @@ final class SampleGenerator extends AbstractNodeVisitor
      * that captured adds its text, and one to the child itself, a group
      * about to capture, adds what the child will hold.
      *
-     * @param array{0: int, 1: int|null} $rest       the fewest and most characters the children after it add, those
-     *                                               references aside
-     * @param array<int, BackrefNode>    $references the references after it
-     * @param array{0: int, 1: int|null} $wanted
+     * @param array{0: int, 1: int|null}                   $rest       the fewest and most characters the children
+     *                                                                 after it add, those references aside
+     * @param array<string, array{0: BackrefNode, 1: int}> $references a reference after it for each group they
+     *                                                                 repeat, and how many repeat that one
+     * @param array{0: int, 1: int|null}                   $wanted
      *
      * @return array{0: int, 1: int|null}
      */
@@ -2138,9 +2139,9 @@ final class SampleGenerator extends AbstractNodeVisitor
     {
         $times = 1;
         [$restMin, $restMax] = $rest;
-        foreach ($references as $reference) {
+        foreach ($references as [$reference, $repeats]) {
             if ([$child] === $this->pattern?->groupsReferenced($reference)) {
-                $times++;
+                $times += $repeats;
 
                 continue;
             }
@@ -2149,8 +2150,8 @@ final class SampleGenerator extends AbstractNodeVisitor
             $range = null === $captured
                 ? $this->plan?->range($reference) ?? [0, null]
                 : [$this->textLength($captured), $this->textLength($captured)];
-            $restMin += $range[0];
-            $restMax = null === $restMax || null === $range[1] ? null : $restMax + $range[1];
+            $restMin += $repeats * $range[0];
+            $restMax = null === $restMax || null === $range[1] ? null : $restMax + $repeats * $range[1];
         }
 
         $own = $this->plan?->range($child) ?? [0, null];
@@ -2178,7 +2179,13 @@ final class SampleGenerator extends AbstractNodeVisitor
         $asksBoundary = true;
         [$rests, $references] = null === $wanted || null === $this->plan ? [[], []] : $this->plan->after($children);
         foreach ($children as $index => $child) {
-            unset($references[$index]);
+            if ([] !== $references && $child instanceof BackrefNode && null !== $this->plan) {
+                // It is no longer among those after the child drawn.
+                $repeated = $this->plan->repeated($child);
+                if (isset($references[$repeated]) && 0 === --$references[$repeated][1]) {
+                    unset($references[$repeated]);
+                }
+            }
             $this->textAhead = $ahead;
             $starts[$index] = \strlen($text);
             if ($child instanceof GroupNode && GroupType::LookaheadPositive === $child->type) {

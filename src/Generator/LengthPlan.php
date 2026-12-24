@@ -80,12 +80,13 @@ final class LengthPlan
 
     /**
      * What the parts of a sequence after each one add together, the
-     * references aside, and those references by where they stand: what one
-     * adds is known once its group was drawn.
+     * references aside, and those references: what one adds is known once
+     * its group was drawn. The references that repeat the same groups add
+     * the same, and are given as the last of them and how many there are.
      *
      * @param list<NodeInterface> $parts
      *
-     * @return array{0: array<int, array{0: int, 1: int|null}>, 1: array<int, BackrefNode>}
+     * @return array{0: array<int, array{0: int, 1: int|null}>, 1: array<string, array{0: BackrefNode, 1: int}>}
      */
     public function after(array $parts): array
     {
@@ -96,13 +97,23 @@ final class LengthPlan
             $after[$index] = $rest;
             $part = $parts[$index];
             if ($part instanceof BackrefNode) {
-                $references[$index] = $part;
+                $repeated = $this->repeated($part);
+                $references[$repeated] ??= [$part, 0];
+                $references[$repeated][1]++;
             } else {
                 $rest = self::sum($rest, $this->range($part));
             }
         }
 
         return [$after, $references];
+    }
+
+    /**
+     * The groups a reference repeats, as what after() gives it under.
+     */
+    public function repeated(BackrefNode $reference): string
+    {
+        return implode(' ', $this->pattern->numbersReferenced($reference));
     }
 
     /**
