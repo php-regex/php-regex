@@ -21,6 +21,7 @@ use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
+use PHPRegex\Tests\Support\ProcessPipes;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -174,6 +175,74 @@ final class LookbehindsUnderTheJitTest extends TestCase
 
         $this->assertSame('b', $sample);
         $this->assertSame(1, preg_match(PcreInterpreter::pattern('/(?<!b?+)b/'), $sample), 'The interpreter matches it.');
+    }
+
+    /**
+     * The setting may change between two calls of one generator: each call
+     * answers for the one in force. "b" is what the interpreter matches and
+     * the JIT refuses.
+     */
+    #[Test]
+    #[DataProvider('provideSettingsInTurn')]
+    public function test_a_generator_answers_for_the_jit_setting_of_each_call(string $first, string $second): void
+    {
+        $this->requiresCompile('/(?<!b?+)b/');
+        $this->requiresJit('The answer of the JIT');
+        $this->assertSame(0, preg_match('/(?<!b?+)b/', 'b'), 'The JIT refuses it.');
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern('/(?<!b?+)b/'), 'b'), 'The interpreter matches it.');
+
+        $generator = new SampleGenerator(seed: 1);
+        $jit = (string) \ini_get('pcre.jit');
+        $given = [];
+
+        try {
+            foreach ([$first, $second] as $setting) {
+                ini_set('pcre.jit', $setting);
+
+                try {
+                    $given[$setting] = $generator->generate('/(?<!b?+)b/');
+                } catch (SampleGenerationException) {
+                    $given[$setting] = null;
+                }
+            }
+        } finally {
+            ini_set('pcre.jit', $jit);
+        }
+
+        $this->assertSame([$first => '1' === $first ? null : 'b', $second => '1' === $second ? null : 'b'], $given);
+    }
+
+    /**
+     * @return iterable<string, array{first: string, second: string}>
+     */
+    public static function provideSettingsInTurn(): iterable
+    {
+        yield 'off, then on' => ['first' => '0', 'second' => '1'];
+        yield 'on, then off' => ['first' => '1', 'second' => '0'];
+    }
+
+    /**
+     * Where ini_get() is disabled, nothing tells whether the JIT runs: it is
+     * taken to, as it does by default, and no string it may refuse is given.
+     */
+    #[Test]
+    public function test_a_lookbehind_is_read_where_the_settings_cannot_be(): void
+    {
+        $this->requiresCompile('/(?<!b?+)b/');
+        $this->assertSame(1, preg_match('/(?<=a)b/', 'ab'), 'What the generator gives is a match.');
+
+        $code = 'require '.var_export(\dirname(__DIR__, 3).'/vendor/autoload.php', true).';'
+            .'echo (new \PHPRegex\Generator\SampleGenerator(seed: 1))->generate("/(?<=a)b/"), " ";'
+            .'try { echo (new \PHPRegex\Generator\SampleGenerator(seed: 1))->generate("/(?<!b?+)b/"); }'
+            .'catch (\PHPRegex\Generator\Exception\SampleGenerationException) { echo "none"; }';
+        $process = proc_open([\PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'auto_prepend_file=', '-d', 'disable_functions=ini_get', '-r', $code], ProcessPipes::descriptors(), $pipes);
+        $this->assertIsResource($process);
+        [$output, $errors] = ProcessPipes::drain($pipes);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+
+        $this->assertSame(0, proc_close($process), $errors.$output);
+        $this->assertSame('ab none', $output);
     }
 
     /**

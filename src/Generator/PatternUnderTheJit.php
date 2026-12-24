@@ -109,11 +109,12 @@ final class PatternUnderTheJit
     }
 
     /**
-     * Whether preg_match() runs the JIT, which a pattern may turn off.
+     * Whether preg_match() runs the JIT, which a pattern may turn off. It
+     * is taken to where the setting cannot be read: it is on by default.
      */
     private static function runsTheJit(RegexNode $tree): bool
     {
-        return IniFlag::isOn((string) \ini_get('pcre.jit')) && !\in_array('NO_JIT', StartOptions::items((string) $tree->source), true);
+        return (!\function_exists('ini_get') || IniFlag::isOn((string) ini_get('pcre.jit'))) && !\in_array('NO_JIT', StartOptions::items((string) $tree->source), true);
     }
 
     /**

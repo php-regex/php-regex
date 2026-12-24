@@ -163,6 +163,12 @@ final class SampleGenerator extends AbstractNodeVisitor
     private ?PreparedPattern $pattern = null;
 
     /**
+     * The "pcre.jit" setting the pattern was read under, which says whether
+     * a string has to be the JIT's answer too; null where it cannot be read.
+     */
+    private ?string $jit = null;
+
+    /**
      * The fewest and most characters the sample being drawn holds, null
      * for no most: what generate() was asked. Null where no length is
      * asked for, and the sample is drawn as the tree alone has it.
@@ -1432,10 +1438,12 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private function prepared(string $regex): PreparedPattern
     {
-        if (null !== $this->pattern && $regex === $this->pattern->regex) {
+        $jit = \function_exists('ini_get') ? (string) ini_get('pcre.jit') : null;
+        if (null !== $this->pattern && $regex === $this->pattern->regex && $jit === $this->jit) {
             return $this->pattern;
         }
 
+        $this->jit = $jit;
         $this->plan = null;
         $this->edits = null;
         $parser = $this->parser ??= RegexParser::create();
