@@ -323,12 +323,12 @@ final class WitnessCost
     }
 
     /**
-     * The repetitions of the pump from which PHP makes an attempt it does
-     * not on fewer; null when it never does. PCRE2 looks for the last code
-     * unit a match needs first, until the subject is too long for that
-     * (LastCodeUnit::CAP), counted from where the attempt starts: sooner for
-     * an anchored search, and for the pinned attempt, which tells whether
-     * that code unit alone is missing.
+     * The bytes, counted from where the attempt starts, from which PHP makes
+     * one it does not on fewer (pumpsFor()); null when it never does. PCRE2
+     * looks for the last code unit a match needs first, until the subject is
+     * too long for that (LastCodeUnit::CAP): sooner for an anchored search,
+     * and for the pinned attempt, which tells whether that code unit alone
+     * is missing.
      *
      * @throws ModelLimitException when the budget runs out
      */
@@ -339,13 +339,21 @@ final class WitnessCost
         }
 
         foreach ([LastCodeUnit::ANCHORED_CAP, LastCodeUnit::CAP] as $bytes) {
-            $pumps = $this->pumpsFor($bytes);
-            if ($this->runs($this->counted, $this->start, $pumps, 1, self::COMPARED_BYTES)) {
-                return $pumps;
+            if ($this->runs($this->counted, $this->start, $this->pumpsFor($bytes), 1, self::COMPARED_BYTES)) {
+                return $bytes;
             }
         }
 
         return null;
+    }
+
+    /**
+     * The least pumps with which so many bytes stand from where the attempt
+     * starts on.
+     */
+    public function pumpsFor(int $bytes): int
+    {
+        return max(1, (int) ceil(($bytes + $this->start - \strlen($this->prefix.$this->suffix)) / \strlen($this->pump)));
     }
 
     /**
@@ -479,14 +487,5 @@ final class WitnessCost
         });
 
         return $exhausted;
-    }
-
-    /**
-     * The least pumps with which so many bytes stand from where the attempt
-     * starts on.
-     */
-    private function pumpsFor(int $bytes): int
-    {
-        return max(1, (int) ceil(($bytes + $this->start - \strlen($this->prefix.$this->suffix)) / \strlen($this->pump)));
     }
 }

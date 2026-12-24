@@ -242,6 +242,51 @@ final class RedosReproducedWitnessTest extends TestCase
     }
 
     /**
+     * A polynomial costs its degree on the witness: twice the pumps take
+     * about two to the degree times as many steps. "^b+.+\w*c" costs the
+     * square of the run on "bc" and "b" repeated, where "\w*" stops at the
+     * "c", and its cube on "b" alone.
+     */
+    #[Test]
+    #[DataProvider('provideDegrees')]
+    public function test_a_polynomial_costs_its_degree_on_the_witness(string $pattern, int $degree, bool $isLowerBound): void
+    {
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, $degree, $isLowerBound], [$analysis->proof, $analysis->degree, $analysis->isLowerBound], $pattern.' is "'.$analysis->headline().'".');
+        $this->assertInstanceOf(RedosWitness::class, $analysis->witness);
+
+        $counted = PcreAttemptSteps::counted('/(*NO_START_OPT)'.substr($pattern, 1));
+        $steps = [PcreAttemptSteps::steps($counted, $analysis->witness->build(32)), PcreAttemptSteps::steps($counted, $analysis->witness->build(64))];
+        $this->assertGreaterThan(2 ** ($degree - 0.5), $steps[1] / $steps[0], \sprintf('Oracle: %s takes %d then %d steps on 32 then 64 pumps of %s.', $pattern, $steps[0], $steps[1], $analysis->witness->render()));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, degree: int, isLowerBound: bool}>
+     */
+    public static function provideDegrees(): iterable
+    {
+        yield 'three runs, on a text all of them read' => ['pattern' => '/^b+.+\w*c/s', 'degree' => 3, 'isLowerBound' => false];
+        yield 'four runs, the third lazy' => ['pattern' => '/^c*[^a]*[^c]+?.+a/s', 'degree' => 3, 'isLowerBound' => true];
+    }
+
+    /**
+     * A bounded repeat takes so many copies at most, and adds no degree to
+     * the loop beside it: the attempt costs what it reads, twenty times
+     * over.
+     */
+    #[Test]
+    public function test_the_copies_of_a_bounded_repeat_add_no_degree(): void
+    {
+        $pattern = '/^(?:(?:.|b\w{1,20}?|[bc])(?:[bc])*?[^a]{1,20})[ab]c/D';
+        $counted = PcreAttemptSteps::counted('/(*NO_START_OPT)'.substr($pattern, 1));
+        $steps = [PcreAttemptSteps::steps($counted, str_repeat('b', 128).'!c'), PcreAttemptSteps::steps($counted, str_repeat('b', 256).'!c')];
+        $this->assertLessThan(2.5 * $steps[0], $steps[1], \sprintf('Oracle: %d then %d steps on 128 then 256 "b".', ...$steps));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertNotSame(RedosProof::Proven, $analysis->proof, $pattern.' is "'.$analysis->headline().'"');
+    }
+
+    /**
      * Without the pattern, the engine is asked nothing: the witness of the
      * model is kept, and a pump through a bounded repeat read as unbounded
      * is not proven.

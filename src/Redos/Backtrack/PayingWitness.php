@@ -75,7 +75,9 @@ final class PayingWitness
      * Where none does, the text the model built may lack that code unit
      * alone: it is an attack once PCRE2 no longer looks for it, from the
      * repetitions given. Or a text costs a lower degree, which is what the
-     * attempt costs, or more. Null when none costs more than reading it.
+     * attempt costs, or more: the highest is published, on 5,000 bytes at
+     * most, for one that needs 5,000,000 is an attack only where no other
+     * is found. Null when none costs more than reading it.
      *
      * @param Verdict              $verdict      one with a witness
      * @param AmbiguityFinder|null $finder       the finder of the verdict, when it is as found
@@ -84,8 +86,8 @@ final class PayingWitness
     public function of(array $verdict, ?AmbiguityFinder $finder, bool $isLowerBound = false): ?ProofResult
     {
         $most = $verdict['degree'] ?? \PHP_INT_MAX;
-        $degree = 1;
-        $best = $verdict;
+        $best = null;
+        $rank = [false, 1, 0];
         $from = 0;
 
         try {
@@ -100,26 +102,23 @@ final class PayingWitness
                     continue;
                 }
 
-                $paid = self::degree($text, $cost);
-                if ($isMade && $paid === $most) {
+                $degree = self::degree($text, $cost);
+                if ($isMade && $degree === $most) {
                     return ProofResult::of($text, $this->unicode, $isLowerBound);
                 }
 
-                $madeFrom = $paid <= $degree ? null : ($isMade ? 0 : $cost->madeFrom());
-                if (null !== $madeFrom) {
-                    [$degree, $best, $from] = [$paid, $text, $madeFrom];
+                $bytes = $degree < 2 ? null : ($isMade ? 0 : $cost->madeFrom());
+                if (null !== $bytes && $rank < $ranked = [$bytes <= LastCodeUnit::ANCHORED_CAP, $degree, -$bytes]) {
+                    $rank = $ranked;
+                    $best = ['degree' => null === $verdict['degree'] ? null : $degree] + $text;
+                    $from = 0 === $bytes ? 0 : $cost->pumpsFor($bytes);
                 }
             }
         } catch (ModelLimitException) {
             // The budget is spent: what is known by now stands.
         }
 
-        return 1 === $degree ? null : ProofResult::of(
-            ['degree' => null === $verdict['degree'] ? null : $degree] + $best,
-            $this->unicode,
-            $isLowerBound || $degree < $most,
-            $from,
-        );
+        return null === $best ? null : ProofResult::of($best, $this->unicode, $isLowerBound || $rank[1] < $most, $from);
     }
 
     /**
@@ -248,7 +247,7 @@ final class PayingWitness
             return $cost->doubles() ? \PHP_INT_MAX : 0;
         }
 
-        return $cost->degree($verdict['degree']) > 1 ? $verdict['degree'] : 0;
+        return $cost->degree($verdict['degree']);
     }
 
     /**

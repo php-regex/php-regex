@@ -3232,7 +3232,7 @@ final class AmbiguityFinder
         $best = 0;
         foreach ($links[$component] ?? [] as $to => $_) {
             if ($to !== $component) {
-                $best = max($best, 1 + $this->longestChain($to, $links, $longest));
+                $best = max($best, ($this->loopsOwn($to) ? 1 : 0) + $this->longestChain($to, $links, $longest));
             }
         }
 
@@ -3396,7 +3396,11 @@ final class AmbiguityFinder
                 continue;
             }
 
-            $best = max($best, 1 + $this->chainOn($pump, $next, $chains));
+            // The copies of a bounded repeat are so many at most: a loop that
+            // goes round them alone adds no degree.
+            $isOwn = [] === $this->automaton->pnfa->abstractedLoops
+                || !isset($this->read([$next => true], $pump, ItemAutomaton::EDGE_LOOKAROUND | ItemAutomaton::EDGE_ATOMIC | ItemAutomaton::EDGE_LOOP)[$next]);
+            $best = max($best, ($isOwn ? 1 : 0) + $this->chainOn($pump, $next, $chains));
         }
 
         return $chains[$state] = $best;
@@ -3541,7 +3545,9 @@ final class AmbiguityFinder
 
                 $target = ($start * $size + $end) * $size + $end;
                 $parents = [($start * $size + $start) * $size + $end => null];
-                $queue = [[$start, $start, $end, $automaton->isApproximated($start) || $automaton->isApproximated($end), false, false, null]];
+                // Whether the first loop, then the second, goes round one of
+                // the pattern.
+                $queue = [[$start, $start, $end, $automaton->isApproximated($start) || $automaton->isApproximated($end), [false, false], false, null]];
                 for ($head = 0; $head < \count($queue); $head++) {
                     $this->budget->step();
                     [$x, $y, $z, $crosses, $real, $lookaround, $outer] = $queue[$head];
@@ -3566,8 +3572,7 @@ final class AmbiguityFinder
                                     continue;
                                 }
 
-                                $loops = $automaton->edges[$x][$xIndex] | $automaton->edges[$z][$zIndex];
-                                $edge = $loops | $automaton->edges[$y][$yIndex];
+                                $edge = $automaton->edges[$x][$xIndex] | $automaton->edges[$y][$yIndex] | $automaton->edges[$z][$zIndex];
 
                                 $this->budget->step();
                                 $next = ($x2 * $size + $y2) * $size + $z2;
@@ -3578,7 +3583,10 @@ final class AmbiguityFinder
                                 $parents[$next] = [$key, $label];
                                 $crossing = $crosses || 0 !== ($edge & ItemAutomaton::EDGE_ATOMIC) || $automaton->isApproximated($x2)
                                     || $automaton->isApproximated($y2) || $automaton->isApproximated($z2);
-                                $loop = $real || 0 !== ($loops & ItemAutomaton::EDGE_LOOP);
+                                $loop = [
+                                    $real[0] || 0 !== ($automaton->edges[$x][$xIndex] & ItemAutomaton::EDGE_LOOP),
+                                    $real[1] || 0 !== ($automaton->edges[$z][$zIndex] & ItemAutomaton::EDGE_LOOP),
+                                ];
                                 $looking = $lookaround || 0 !== ($edge & ItemAutomaton::EDGE_LOOKAROUND);
                                 // The loop the first state goes round is the
                                 // one the pump drives first; a loop holding
@@ -3586,7 +3594,7 @@ final class AmbiguityFinder
                                 $back = $automaton->outerLoops[$x][$xIndex] ?? $outer;
                                 $outermost = null === $outer || null === $back ? $back : min($outer, $back);
                                 if ($next === $target) {
-                                    return [$start, $this->labels($parents, $target), $crossing, $loop, $looking, $end, $outermost];
+                                    return [$start, $this->labels($parents, $target), $crossing, $loop[0] && $loop[1], $looking, $end, $outermost];
                                 }
 
                                 $queue[] = [$x2, $y2, $z2, $crossing, $loop, $looking, $outermost];

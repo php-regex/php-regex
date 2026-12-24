@@ -193,7 +193,8 @@ final class WitnessCostTest extends TestCase
 
         $cost = self::cost($pattern)->on($prefix, 'a', $suffix, false, $start);
         $this->assertSame($made, $cost->isMade());
-        $this->assertSame($from, $made ? null : $cost->madeFrom());
+        $bytes = $made ? null : $cost->madeFrom();
+        $this->assertSame($from, null === $bytes ? null : $cost->pumpsFor($bytes));
     }
 
     /**

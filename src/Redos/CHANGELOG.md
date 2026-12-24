@@ -18,6 +18,10 @@ CHANGELOG
    and `/^(?:\d{4}-?)*+(?:\d+)+$/`, whose possessive group reads the digits
    first, were `Exponential backtracking (proven)` on `"0" x n . "!"`, a
    text that costs either nothing. Both are left to the heuristics.
+ * The degree of a polynomial is the one its text costs: `/^b+.+\w*c/s` was
+   `degree 3 (proven)` on `"bc" . "b" x n`, a text that takes n^2 steps, and
+   has `"b" x n, n >= 5000`, which takes n^3. A higher degree no text was found
+   for is not claimed: the verdict says `degree 2 or more`.
  * A proven degree counts the loops the engine reads for sure. A loop past
    a lookaround, or past an atomic group that may take another way, was
    counted: `/^ba*?a*(?!a)a*c/`, quadratic (134, 464 then 1,724 steps on
