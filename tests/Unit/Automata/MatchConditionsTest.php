@@ -209,6 +209,7 @@ final class MatchConditionsTest extends TestCase
 
         foreach ([[$left, $right], [$right, $left]] as [$one, $other]) {
             $this->assertFalse((new LanguageSolver())->readAlike($one, $other));
+            $this->assertFalse((new LanguageSolver())->rewritesAlikeInPlace($one, $other));
 
             try {
                 (new LanguageSolver())->matchEquivalent($one, $other);
@@ -419,9 +420,9 @@ final class MatchConditionsTest extends TestCase
     /**
      * The JIT of PCRE2 10.39 to 10.42 misreads a character repeated without
      * an upper bound in an atomic group, or in one repeated possessively at
-     * least once (see RunInAtomicGroup): it goes on through a later branch the group
-     * never tried, or finds nothing. 10.44 reads it as the interpreter does.
-     * 10.43, which no PHP release bundles, is not checked.
+     * least once (see RunInAtomicGroup): it goes on through a later branch
+     * the group never tried, or finds nothing. 10.44 reads it as the
+     * interpreter does. 10.43, which no PHP release bundles, is not checked.
      */
     #[Test]
     #[DataProvider('provideRunsInAtomicGroups')]
@@ -442,6 +443,7 @@ final class MatchConditionsTest extends TestCase
             $solver = self::solverFor($release);
             foreach ([[$left, $right], [$right, $left]] as [$one, $other]) {
                 $this->assertFalse($solver->readAlike($one, $other));
+                $this->assertFalse($solver->rewritesAlikeInPlace($one, $other));
                 $this->assertNotSame([], $solver->runsOfEveryCall($one, $other));
 
                 try {
@@ -453,6 +455,23 @@ final class MatchConditionsTest extends TestCase
                 }
             }
         }
+    }
+
+    /**
+     * A part that changed runs alike wherever it stands, but where the JIT
+     * reads the group around it by how it is written.
+     */
+    #[Test]
+    public function test_a_part_beside_a_run_in_an_atomic_group_is_proven_in_place_from_pcre2_10_44(): void
+    {
+        [$left, $right, $witness] = ['/(?>(?:a|b)+c|b)a/', '/(?>[ab]+c|b)a/', 'abac'];
+        $running = PcreTarget::runtime();
+        if (self::runsTheJit() && ($running->pcreAtLeast('10.44') || !$running->pcreAtLeast('10.43'))) {
+            $this->assertSame($running->pcreAtLeast('10.44'), self::found($left, $witness) === self::found($right, $witness), 'Oracle: the JIT finds the same match from 10.44 only.');
+        }
+
+        $this->assertTrue(self::solverFor('10.44')->rewritesAlikeInPlace($left, $right));
+        $this->assertFalse(self::solverFor('10.42')->rewritesAlikeInPlace($left, $right));
     }
 
     /**
@@ -558,18 +577,22 @@ final class MatchConditionsTest extends TestCase
         }
 
         $this->assertTrue(self::solverFor('10.46')->matchEquivalent($left, $right)->isEquivalent);
+        $this->assertTrue(self::solverFor('10.46')->equivalent($left, $right)->isEquivalent);
         foreach (['10.43', '10.44', '10.45'] as $release) {
             $solver = self::solverFor($release);
             foreach ([[$left, $right], [$right, $left]] as [$one, $other]) {
                 $this->assertFalse($solver->readAlike($one, $other));
+                $this->assertFalse($solver->rewritesAlikeInPlace($one, $other));
 
-                try {
-                    $solver->matchEquivalent($one, $other);
-                    $this->fail(\sprintf('%s and %s were compared for PCRE2 %s.', $one, $other, $release));
-                } catch (ComplexityException $refusal) {
-                    $this->assertSame(VaryingLookbehind::AFTER_ONE_LENGTH_MESSAGE, $refusal->getMessage());
-                    $this->assertSame($left, $refusal->pattern);
-                    $this->assertSame(0, $refusal->offset);
+                foreach (['matchEquivalent', 'equivalent'] as $question) {
+                    try {
+                        $solver->{$question}($one, $other);
+                        $this->fail(\sprintf('%s and %s were compared for PCRE2 %s by %s().', $one, $other, $release, $question));
+                    } catch (ComplexityException $refusal) {
+                        $this->assertSame(VaryingLookbehind::AFTER_ONE_LENGTH_MESSAGE, $refusal->getMessage());
+                        $this->assertSame($left, $refusal->pattern);
+                        $this->assertSame(0, $refusal->offset);
+                    }
                 }
             }
         }
