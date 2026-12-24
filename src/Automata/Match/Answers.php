@@ -14,51 +14,44 @@ declare(strict_types=1);
 namespace PHPRegex\Automata\Match;
 
 /**
- * Whether each condition two automata ask for holds at one position of the
- * subject.
+ * The truth of the lookaheads and lookbehinds of two automata at one
+ * position of the subject, as an alternating automaton reads them.
  *
- * What stands behind the position is read: the body of each condition behind
- * runs along the subject, started at every position. What comes next is not:
- * a condition ahead is answered either way, and the answer is owed from there
- * on. One that holds leaves the states of its body one of which must reach
- * the goal, one that does not the states none of which ever may. The subject
- * may only end where nothing must be reached any more. On one subject one way
- * to answer pays what it owes, the right one, so a search that tries them all
- * approximates nothing.
- *
- * What is owed goes from one position to the next as a string: thousands of
- * configurations wait with theirs.
+ * A lookbehind is known: its body ran along the subject, started at every
+ * position, and holds where a run ends here. A lookahead is guessed: said to
+ * hold or not, it leaves a promise the rest of the subject keeps or breaks
+ * (see Promises), unless its body ends at once, never can, or a promise made
+ * before says it already. On one subject one way to guess keeps every
+ * promise, the right one, so a search that tries them all approximates
+ * nothing.
  *
  * @internal
  *
- * @phpstan-type States array<int, true>
- * @phpstan-type Owed array{must: list<array{int, States}>, never: list<array{int, States}>, behind: list<array{int, States}>}
+ * @phpstan-import-type States from Promises
  */
 final class Answers
 {
     /**
-     * Whether no answer contradicts another so far.
+     * Whether a promise is broken here, whatever is guessed.
      */
-    public bool $possible = true;
+    private bool $broken = false;
 
     /**
-     * The states one of which must reach the goal, for each condition that
-     * holds and is not settled.
+     * The positive promises still to keep.
      *
      * @var list<array{int, States}>
      */
-    private array $must = [];
+    private array $positive = [];
 
     /**
-     * The states none of which may ever reach the goal, by goal.
+     * The negative promises, by goal.
      *
      * @var array<int, States>
      */
-    private array $never = [];
+    private array $negative = [];
 
     /**
-     * The states of the body of each condition behind that wait for the next
-     * character, by condition.
+     * Where the body of each lookbehind stands, by condition.
      *
      * @var array<int, States>
      */
@@ -70,72 +63,69 @@ final class Answers
     private array $holds = [];
 
     /**
-     * @var list<bool> the answers only what comes next settles, in the order they were asked
-     */
-    private array $guesses = [];
-
-    /**
-     * @param array<int, States> $arrived the states each condition behind reaches here from an earlier position
-     * @param list<bool>         $given   the first of the answers to guess; those past them are false
+     * @param array<int, States> $arrived the states the body of each lookbehind reaches here from an earlier position
      */
     private function __construct(
         private readonly Conditions $conditions,
         public readonly bool $atSubjectStart,
         private readonly array $arrived,
-        private readonly array $given,
+        private readonly Guesses $guesses,
     ) {}
 
     /**
-     * At the start of the subject, or past it where no condition reads what
+     * At the start of the subject, or past it where no lookbehind reads what
      * stands before.
-     *
-     * @param list<bool> $given
      */
-    public static function first(Conditions $conditions, bool $atSubjectStart, array $given): self
+    public static function first(Conditions $conditions, bool $atSubjectStart, Guesses $guesses): self
     {
-        return new self($conditions, $atSubjectStart, [], $given);
+        return new self($conditions, $atSubjectStart, [], $guesses);
     }
 
     /**
-     * One character further, what is owed read on.
-     *
-     * @param Owed       $owed
-     * @param list<bool> $given
+     * One character past the position the promises were carried from.
      */
-    public static function past(Conditions $conditions, array $owed, Symbols $symbols, int $symbol, array $given): self
+    public static function past(Conditions $conditions, Promises $promises, Symbols $symbols, int $symbol, Guesses $guesses): self
     {
         $arrived = [];
-        foreach ($owed['behind'] as [$condition, $states]) {
-            $arrived[$condition] = self::step($conditions, $symbols, $conditions->list[$condition][1], $states, $symbol);
+        foreach ($promises->behind as $condition => $states) {
+            $arrived[$condition] = self::step($conditions, $symbols, $conditions->condition($condition)[1], $states, $symbol);
         }
 
-        $answers = new self($conditions, false, $arrived, $given);
-        foreach ($owed['never'] as [$goal, $states]) {
-            [$waiting, $reached] = $answers->follow($goal, self::step($conditions, $symbols, $goal, $states, $symbol));
-            if ($reached) {
-                $answers->possible = false;
+        $answers = new self($conditions, false, $arrived, $guesses);
+        foreach ($promises->negative as $goal => $states) {
+            [$waiting, $matched] = $answers->follow($goal, self::step($conditions, $symbols, $goal, $states, $symbol));
+            if ($matched) {
+                $answers->broken = true;
 
                 return $answers;
             }
             if ([] !== $waiting) {
-                // A condition the body asked for may owe the same goal by now.
-                $answers->never[$goal] = ($answers->never[$goal] ?? []) + $waiting;
+                // A lookaround in the body may have made one of the same goal.
+                $answers->negative[$goal] = ($answers->negative[$goal] ?? []) + $waiting;
             }
         }
-        foreach ($owed['must'] as [$goal, $states]) {
-            [$waiting, $reached] = $answers->follow($goal, self::step($conditions, $symbols, $goal, $states, $symbol));
-            if ($reached) {
+        foreach ($promises->positive as [$goal, $states]) {
+            [$waiting, $matched] = $answers->follow($goal, self::step($conditions, $symbols, $goal, $states, $symbol));
+            if ($matched) {
                 continue;
             }
             if ([] === $waiting) {
-                $answers->possible = false;
+                $answers->broken = true;
 
                 return $answers;
             }
-            $answers->must[] = [$goal, $waiting];
+            $answers->positive[] = [$goal, $waiting];
         }
 
         return $answers;
+    }
+
+    /**
+     * Whether a promise is broken here: no thread needs to run.
+     */
+    public function isBroken(): bool
+    {
+        return $this->broken;
     }
 
     /**
@@ -167,117 +157,38 @@ final class Answers
     }
 
     /**
-     * Once every thread asked what it had to: what is owed from here on,
-     * which tells this position from another for the rest of the subject.
-     * Null where two answers contradict each other.
+     * Once every thread asked what it had to, the promises to carry on; null
+     * where one is broken, or two contradict each other.
      */
-    public function settle(): ?string
+    public function promises(): ?Promises
     {
-        if (!$this->possible) {
+        if ($this->broken) {
             return null;
         }
 
-        // The bodies that look behind run on, whether a thread asked or not.
-        foreach ($this->conditions->behind as $condition) {
+        // The body of a lookbehind runs on, whether a thread asked or not.
+        foreach ($this->conditions->behind() as $condition) {
             $this->holds($condition);
         }
 
-        $parts = [];
-        $must = $this->must;
-        foreach ($must as $index => [$goal, $states]) {
-            if (isset($this->never[$goal]) && [] === array_diff_key($states, $this->never[$goal])) {
+        $positive = $this->positive;
+        foreach ($positive as $index => [$goal, $states]) {
+            if ($this->isRefused($goal, $states)) {
                 return null;
             }
 
-            // What another debt says already is dropped.
-            $this->conditions->walked(\count($must));
-            foreach ($must as $other => [$otherGoal, $otherStates]) {
+            // A promise that another one keeps too is dropped.
+            $this->conditions->walked(\count($positive));
+            foreach ($positive as $other => [$otherGoal, $otherStates]) {
                 if ($other !== $index && $otherGoal === $goal && [] === array_diff_key($otherStates, $states)) {
-                    unset($must[$index]);
+                    unset($positive[$index]);
 
-                    continue 2;
-                }
-            }
-            $parts[] = self::written('+', $goal, $states);
-        }
-        foreach ($this->never as $goal => $states) {
-            ksort($states);
-            $parts[] = self::written('-', $goal, $states);
-        }
-        foreach ($this->behind as $condition => $states) {
-            if ([] !== $states) {
-                $parts[] = self::written('<', $condition, $states);
-            }
-        }
-        sort($parts);
-
-        return implode(' ', $parts);
-    }
-
-    /**
-     * What settle() wrote: the goals to reach, those never to, and the
-     * conditions behind, each with its states that wait for the next
-     * character. The subject may end where nothing must be reached.
-     *
-     * @return Owed
-     */
-    public static function owed(string $written): array
-    {
-        $owed = ['must' => [], 'never' => [], 'behind' => []];
-        foreach ('' === $written ? [] : explode(' ', $written) as $part) {
-            [$of, $states] = explode(':', substr($part, 1));
-            $debt = [(int) $of, array_fill_keys(array_map(\intval(...), explode(',', $states)), true)];
-            match ($part[0]) {
-                '+' => $owed['must'][] = $debt,
-                '-' => $owed['never'][] = $debt,
-                default => $owed['behind'][] = $debt,
-            };
-        }
-
-        return $owed;
-    }
-
-    /**
-     * The states that wait for the next character, by automaton.
-     *
-     * @param Owed $owed
-     *
-     * @return iterable<array{int, int}>
-     */
-    public static function waiting(Conditions $conditions, array $owed): iterable
-    {
-        foreach ($owed as $kind => $debts) {
-            foreach ($debts as [$of, $states]) {
-                $goal = 'behind' === $kind ? $conditions->list[$of][1] : $of;
-                foreach (array_keys($states) as $state) {
-                    yield [$conditions->goals[$goal][0], $state];
+                    break;
                 }
             }
         }
-    }
 
-    /**
-     * The next way to guess the answers once this one is done, the last one
-     * that was false turned true; null when each was tried.
-     *
-     * @return list<bool>|null
-     */
-    public function next(): ?array
-    {
-        $given = $this->guesses;
-        while ([] !== $given && $given[\count($given) - 1]) {
-            array_pop($given);
-        }
-
-        return [] === $given ? null : [...\array_slice($given, 0, -1), true];
-    }
-
-    /**
-     * @param States $states in ascending order
-     */
-    private static function written(string $kind, int $of, array $states): string
-    {
-        return $kind.$of.':'.implode(',', array_keys($states));
+        return new Promises(array_values($positive), $this->negative, array_filter($this->behind));
     }
 
     private function holds(int $condition): bool
@@ -286,52 +197,62 @@ final class Answers
             return $this->holds[$condition];
         }
 
-        [$start, $goal, $behind] = $this->conditions->list[$condition];
+        [$start, $goal, $behind] = $this->conditions->condition($condition);
         if ($behind) {
             // The body goes on past its goal: it may end further on too.
-            [$this->behind[$condition], $reached] = $this->follow($goal, [$start => true] + ($this->arrived[$condition] ?? []), true);
+            [$this->behind[$condition], $matched] = $this->follow($goal, [$start => true] + ($this->arrived[$condition] ?? []), true);
 
-            return $this->holds[$condition] = $reached;
+            return $this->holds[$condition] = $matched;
         }
 
-        [$waiting, $reached] = $this->follow($goal, [$start => true]);
+        [$waiting, $matched] = $this->follow($goal, [$start => true]);
 
-        return $this->holds[$condition] = $reached || ([] !== $waiting && $this->guess($goal, $waiting));
+        return $this->holds[$condition] = $matched || ([] !== $waiting && $this->promise($goal, $waiting));
     }
 
     /**
-     * An answer only what comes next settles, unless what is owed already
-     * says it.
+     * Whether a lookahead whose body is in these states is said to hold: the
+     * promises already made say it, or it is guessed and makes one.
      *
      * @param States $states
      */
-    private function guess(int $goal, array $states): bool
+    private function promise(int $goal, array $states): bool
     {
-        if (isset($this->never[$goal]) && [] === array_diff_key($states, $this->never[$goal])) {
+        if ($this->isRefused($goal, $states)) {
             return false;
         }
 
-        foreach ($this->must as [$owed, $some]) {
-            if ($owed === $goal && [] === array_diff_key($some, $states)) {
+        foreach ($this->positive as [$promised, $some]) {
+            if ($promised === $goal && [] === array_diff_key($some, $states)) {
                 return true;
             }
         }
 
-        $holds = $this->given[\count($this->guesses)] ?? false;
-        $this->guesses[] = $holds;
-        if ($holds) {
-            $this->must[] = [$goal, $states];
-        } else {
-            $this->never[$goal] = ($this->never[$goal] ?? []) + $states;
+        if ($this->guesses->make()) {
+            $this->positive[] = [$goal, $states];
+
+            return true;
         }
 
-        return $holds;
+        $this->negative[$goal] = ($this->negative[$goal] ?? []) + $states;
+
+        return false;
+    }
+
+    /**
+     * Whether the negative promises keep each of the states from the goal.
+     *
+     * @param States $states
+     */
+    private function isRefused(int $goal, array $states): bool
+    {
+        return isset($this->negative[$goal]) && [] === array_diff_key($states, $this->negative[$goal]);
     }
 
     /**
      * Where the states lead with nothing read: those that wait for a
-     * character, and whether one reaches the goal, which ends the walk
-     * unless the body goes on.
+     * character, and whether the goal is reached, which ends the walk unless
+     * the body goes on.
      *
      * @param States $states
      *
@@ -339,12 +260,12 @@ final class Answers
      */
     private function follow(int $goal, array $states, bool $goesOn = false): array
     {
-        [$side, $end] = $this->conditions->goals[$goal];
+        [$side, $end] = $this->conditions->goal($goal);
         $nfa = $this->conditions->automata[$side];
         $pending = array_keys($states);
         $seen = [];
         $waiting = [];
-        $reached = false;
+        $matched = false;
         while (null !== $state = array_pop($pending)) {
             if (isset($seen[$state])) {
                 continue;
@@ -357,7 +278,7 @@ final class Answers
 
                     return [[], true];
                 }
-                $reached = true;
+                $matched = true;
 
                 continue;
             }
@@ -394,10 +315,9 @@ final class Answers
                     }
             }
         }
-        ksort($waiting);
         $this->conditions->walked(\count($seen));
 
-        return [$waiting, $reached];
+        return [$waiting, $matched];
     }
 
     /**
@@ -408,7 +328,7 @@ final class Answers
     private static function step(Conditions $conditions, Symbols $symbols, int $goal, array $states, int $symbol): array
     {
         $conditions->walked(\count($states));
-        [$side] = $conditions->goals[$goal];
+        [$side] = $conditions->goal($goal);
         $next = [];
         foreach (array_keys($states) as $state) {
             if ($symbols->reads($side, $state, $symbol)) {

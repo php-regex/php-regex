@@ -28,28 +28,33 @@ use PHPRegex\Automata\Support\WorkBudget;
  * renumbered in order of appearance, so the configurations are finitely
  * many and the search ends.
  *
- * A condition on the text around a position is answered where a thread asks
- * for it. What stands before was read; what comes next is taken both ways, a
- * configuration for each, which the rest of the subject confirms or drops
- * (see Answers).
+ * A lookahead or a lookbehind is answered where a thread asks for it (see
+ * Answers). What stands before was read; what comes next is guessed both
+ * ways, a configuration for each, dropped once the rest of the subject
+ * breaks a promise it carries.
  *
  * @internal
  *
  * @phpstan-type Thread array{int, array<int, int>}
  * @phpstan-type Side array{t: list<Thread>, b: array<int, int>|null}
- * @phpstan-type Configuration array{sides: array{Side, Side}, owed: string, started: bool, key: string}
+ * @phpstan-type Configuration array{sides: array{Side, Side}, promises: string, started: bool, key: string}
  */
 final class MatchExplorer
 {
     private readonly WorkBudget $budget;
 
     /**
-     * @param int|null $maxTransitions the threads the search may step in all,
-     *                                 null for no bound: a configuration of a
-     *                                 wide alternation holds one per branch
-     * @param MatchRun $run            how the engine runs the patterns: from
-     *                                 the start of the subject or past it, a
-     *                                 search or the retry of an empty match
+     * @param int      $maxConfigurations the configurations the search may
+     *                                    keep, and the ways it may guess the
+     *                                    lookaheads at one position
+     * @param int|null $maxTransitions    the work the search may do in all:
+     *                                    the threads stepped, one per branch
+     *                                    for a wide alternation, and the
+     *                                    states the bodies of the lookarounds
+     *                                    go through; null for no bound
+     * @param MatchRun $run               how the engine runs the patterns: from
+     *                                    the start of the subject or past it, a
+     *                                    search or the retry of an empty match
      */
     public function __construct(
         private readonly PriorityNfa $left,
@@ -88,13 +93,13 @@ final class MatchExplorer
         $sameShape = $this->left->hasTheShapeOf($this->right);
         $symbols = new Symbols([$this->left, $this->right], $this->budget);
         $conditions = new Conditions([$this->left, $this->right], $this->budget);
-        $readsBefore = !$this->run->atSubjectStart() && [] !== $conditions->behind;
+        $readsBefore = !$this->run->atSubjectStart() && [] !== $conditions->behind();
 
         /** @var \SplQueue<Configuration> $queue */
         $queue = new \SplQueue();
         /** @var array<string, array{string, int}|null> $previous */
         $previous = [];
-        $first = fn (array $given): Answers => Answers::first($conditions, $readsBefore || $this->run->atSubjectStart(), $given);
+        $first = fn (Guesses $guesses): Answers => Answers::first($conditions, $readsBefore || $this->run->atSubjectStart(), $guesses);
         foreach ($this->configurations($symbols, 0, null, $first, !$readsBefore) as $configuration) {
             $previous[$configuration['key']] = null;
             $queue->enqueue($configuration);
@@ -102,10 +107,10 @@ final class MatchExplorer
 
         while (!$queue->isEmpty()) {
             $from = $queue->dequeue();
-            $owed = Answers::owed($from['owed']);
+            $promises = Promises::read($from['promises']);
             if ($from['started']) {
                 $differ = $this->differ($from['sides'], $sameShape);
-                if ($differ && [] === $owed['must']) {
+                if ($differ && $promises->areKept()) {
                     return $this->subject($from['key'], $previous);
                 }
 
@@ -115,8 +120,8 @@ final class MatchExplorer
                 }
             }
 
-            foreach ($symbols->apart([...self::waiting($from['sides']), ...Answers::waiting($conditions, $owed)]) as $symbol) {
-                $past = static fn (array $given): Answers => Answers::past($conditions, $owed, $symbols, $symbol, $given);
+            foreach ($symbols->apart([...self::waiting($from['sides']), ...$promises->waiting($conditions)]) as $symbol) {
+                $past = static fn (Guesses $guesses): Answers => Answers::past($conditions, $promises, $symbols, $symbol, $guesses);
                 // A run that has not started starts here, or further on.
                 foreach ($from['started'] ? [true] : [false, true] as $started) {
                     foreach ($this->configurations($symbols, $symbol, $from, $past, $started) as $configuration) {
@@ -140,11 +145,11 @@ final class MatchExplorer
 
     /**
      * Where both runs stand one character on, or at their first position:
-     * a configuration for each way to answer what comes next.
+     * a configuration for each way to guess what comes next.
      *
-     * @param Configuration|null            $from    where both stood before the character
-     * @param \Closure(list<bool>): Answers $answers what holds at the position, by the first answers guessed
-     * @param bool                          $started whether the run has started
+     * @param Configuration|null         $from    where both stood before the character
+     * @param \Closure(Guesses): Answers $answers what holds at the position, by the guesses
+     * @param bool                       $started whether the run has started
      *
      * @throws ComplexityException
      *
@@ -154,7 +159,7 @@ final class MatchExplorer
     {
         $fresh = null === $from ? 0 : self::labelCount($from['sides']);
         $starts = $started && !($from['started'] ?? false);
-        $guesses = [];
+        $guesses = new Guesses();
         for ($tried = 0; null !== $guesses; $tried++) {
             if ($tried >= $this->maxConfigurations) {
                 throw $this->tooManyConfigurations();
@@ -163,15 +168,16 @@ final class MatchExplorer
             $here = $answers($guesses);
             $sides = [];
             foreach ([$this->left, $this->right] as $side => $nfa) {
-                $sides[] = $started && $here->possible
+                $sides[] = $started && !$here->isBroken()
                     ? $this->step($nfa, $side, $from['sides'][$side] ?? ['t' => [], 'b' => null], $symbols, $symbol, $fresh, $here, $starts)
                     : ['t' => [], 'b' => null];
             }
-            $owed = $here->settle();
-            $guesses = $here->next();
+            // Asked first: the lookbehinds no thread asked for may guess too.
+            $promises = $here->promises();
+            $guesses = $guesses->next();
 
-            if (null !== $owed) {
-                yield $this->canonical($sides, $owed, $started, $fresh);
+            if (null !== $promises) {
+                yield $this->canonical($sides, $promises->written(), $started, $fresh);
             }
         }
     }
@@ -356,7 +362,7 @@ final class MatchExplorer
      *
      * @return Configuration
      */
-    private function canonical(array $sides, string $owed, bool $started, int $position): array
+    private function canonical(array $sides, string $promises, bool $started, int $position): array
     {
         $labels = [$position => 0];
         $relabel = static function (int $label) use (&$labels): int {
@@ -380,7 +386,7 @@ final class MatchExplorer
             $key .= '#'.(null === $best ? '-' : json_encode($best)).'/';
         }
 
-        return ['sides' => $sides, 'owed' => $owed, 'started' => $started, 'key' => $key.$owed];
+        return ['sides' => $sides, 'promises' => $promises, 'started' => $started, 'key' => $key.$promises];
     }
 
     /**

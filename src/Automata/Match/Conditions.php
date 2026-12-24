@@ -17,13 +17,13 @@ use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\Support\WorkBudget;
 
 /**
- * The conditions two automata set on the text around a position, numbered
- * once for both: two lookarounds whose bodies are written alike, on either
- * side, set one condition.
+ * The lookaheads and lookbehinds of two automata, interned: two whose bodies
+ * are built alike, on either side, are one condition, answered once.
  *
  * A condition holds where a path from its first state reaches its goal, the
  * state that ends its body: from the position on, or up to it from some
- * position behind.
+ * position behind. A choice inside an atomic group sets one on each of its
+ * targets, that the end of the group can be reached from there.
  *
  * @internal
  */
@@ -32,17 +32,17 @@ final class Conditions
     /**
      * @var list<array{int, int, bool}> the first state of each condition, its goal, and whether it looks behind
      */
-    public array $list = [];
+    private array $list = [];
 
     /**
      * @var list<array{int, int}> the automaton of each goal and the state it is
      */
-    public array $goals = [];
+    private array $goals = [];
 
     /**
      * @var array<int, int> the conditions that look behind
      */
-    public array $behind = [];
+    private array $behind = [];
 
     /**
      * @var array<string, int> each condition by how it is written
@@ -74,6 +74,30 @@ final class Conditions
                 }
             }
         }
+    }
+
+    /**
+     * @return array{int, int, bool} its first state, its goal, and whether it looks behind
+     */
+    public function condition(int $condition): array
+    {
+        return $this->list[$condition];
+    }
+
+    /**
+     * @return array{int, int} its automaton and the state it is
+     */
+    public function goal(int $goal): array
+    {
+        return $this->goals[$goal];
+    }
+
+    /**
+     * @return array<int, int> the conditions that look behind
+     */
+    public function behind(): array
+    {
+        return $this->behind;
     }
 
     /**

@@ -133,20 +133,20 @@ final class PriorityNfaBuilder
      *
      * @var array<int, true>
      */
-    private array $committed = [];
+    private array $givingBack = [];
 
     /**
-     * The state that ends the atomic group being built, the innermost: each
-     * choice up to it is one the group makes once. Null outside, as in the
-     * body of a lookaround the group holds, which nothing takes one way of.
+     * The state that ends the innermost atomic group being built. Null
+     * outside of one, and in a lookaround inside one: whether its body
+     * matches is asked of every way there.
      */
-    private ?int $commitEnd = null;
+    private ?int $groupEnd = null;
 
     /**
      * Where the first atomic group or possessive quantifier built as one
      * starts, "\R" left out, as no table decides what it keeps.
      */
-    private ?int $commitsAt = null;
+    private ?int $firstAtomicAt = null;
 
     /**
      * Whether a lookbehind is being built, or something inside one.
@@ -284,11 +284,11 @@ final class PriorityNfaBuilder
         // A possessive quantifier is read as the greedy one first, which most
         // write the same as: only one that may give back is built as an
         // atomic group, the whole automaton built again.
-        $this->committed = [];
+        $this->givingBack = [];
         do {
-            $built = \count($this->committed);
+            $built = \count($this->givingBack);
             $nfa = $this->assemble($hir, $unicode, $tree, $defined, $throughCalls);
-        } while (\count($this->committed) > $built);
+        } while (\count($this->givingBack) > $built);
 
         return $nfa;
     }
@@ -302,8 +302,8 @@ final class PriorityNfaBuilder
     {
         $this->nfa = new PriorityNfa($unicode);
         $this->possessives = [];
-        $this->commitEnd = null;
-        $this->commitsAt = null;
+        $this->groupEnd = null;
+        $this->firstAtomicAt = null;
         $this->behind = false;
         $this->tables = ['bound' => false, 'pastAscii' => false];
         $this->classes = [];
@@ -334,8 +334,8 @@ final class PriorityNfaBuilder
         // What a group is cut from hangs on every character its body and
         // what follows it read alike: with a class the tables decide and a
         // byte past ASCII in the pattern, on those tables.
-        if (null !== $this->commitsAt && $this->tables['bound'] && $this->tables['pastAscii']) {
-            throw new ComplexityException(self::LOCALE_TABLES_MESSAGE, $this->commitsAt, $this->pattern);
+        if (null !== $this->firstAtomicAt && $this->tables['bound'] && $this->tables['pastAscii']) {
+            throw new ComplexityException(self::LOCALE_TABLES_MESSAGE, $this->firstAtomicAt, $this->pattern);
         }
 
         return $this->nfa;
@@ -354,7 +354,7 @@ final class PriorityNfaBuilder
             $hir instanceof LiteralHir => $this->literal($hir->codePoints, $next),
             $hir instanceof ClassHir => $this->classChar($hir, $next),
             $hir instanceof ConcatHir => array_reduce(array_reverse($hir->parts), fn (int $after, Hir $part): int => $this->state($part, $after), $next),
-            $hir instanceof AlternationHir => $this->split(array_map(fn (Hir $branch): int => $this->state($branch, $next), $hir->branches)),
+            $hir instanceof AlternationHir => $this->choice(array_map(fn (Hir $branch): int => $this->state($branch, $next), $hir->branches)),
             $hir instanceof RepetitionHir => $this->repetition($hir, $next),
             $hir instanceof CaptureHir => $this->capture($hir, $next),
             $hir instanceof AssertionHir => $this->assertion($hir, $next),
@@ -381,7 +381,7 @@ final class PriorityNfaBuilder
         for ($copy = \count($this->copies) - 1; $copy >= 0; $copy--) {
             [$copied, $end] = $this->copies[$copy];
             if ($runs === $copied) {
-                $state = $this->split([]);
+                $state = $this->choice([]);
                 $this->copyCalls[$end][] = $state;
                 $this->nfa->targets[$end][] = $next;
 
@@ -428,7 +428,7 @@ final class PriorityNfaBuilder
      */
     private function enter(int $group, int $next): int
     {
-        $end = $this->split([$next]);
+        $end = $this->choice([$next]);
         $this->copies[] = [$group, $end];
 
         return $end;
@@ -528,27 +528,33 @@ final class PriorityNfaBuilder
     }
 
     /**
+     * A choice the pattern leaves the engine: which branch, one turn more or
+     * none. Inside an atomic group the group makes it once, and takes the
+     * first target its end can be reached from.
+     *
      * @param list<int> $targets most preferred first
      */
-    private function split(array $targets): int
+    private function choice(array $targets): int
     {
-        if (null === $this->commitEnd) {
-            return $this->either($targets);
+        if (null === $this->groupEnd) {
+            return $this->epsilon($targets);
         }
 
-        $state = $this->either($targets, PriorityNfa::COMMIT);
-        $this->nfa->ends[$state] = $this->commitEnd;
+        $state = $this->epsilon($targets, PriorityNfa::COMMIT);
+        $this->nfa->ends[$state] = $this->groupEnd;
 
         return $state;
     }
 
     /**
-     * A split of the kind asked, which commits to nothing by itself: an
-     * atomic group asks for one of whose targets at most one goes on.
+     * A state that reads nothing and leads to each target. The two sides of
+     * a word boundary, or the two places a line starts at, are one inside an
+     * atomic group too: one of them at most lets a path through, so there is
+     * nothing to choose.
      *
      * @param list<int> $targets
      */
-    private function either(array $targets, int $kind = PriorityNfa::SPLIT): int
+    private function epsilon(array $targets, int $kind = PriorityNfa::SPLIT): int
     {
         $state = $this->add($kind);
         $this->nfa->targets[$state] = $targets;
@@ -575,14 +581,14 @@ final class PriorityNfaBuilder
         }
 
         if (!LocaleBoundClasses::isNewlineSequence($hir)) {
-            $this->commitsAt ??= $hir->startPosition;
+            $this->firstAtomicAt ??= $hir->startPosition;
         }
 
-        $outside = $this->commitEnd;
-        $this->commitEnd = $this->add(PriorityNfa::COMMIT_END);
-        $this->nfa->next[$this->commitEnd] = $next;
-        $state = $body($this->commitEnd);
-        $this->commitEnd = $outside;
+        $outside = $this->groupEnd;
+        $this->groupEnd = $this->add(PriorityNfa::COMMIT_END);
+        $this->nfa->next[$this->groupEnd] = $next;
+        $state = $body($this->groupEnd);
+        $this->groupEnd = $outside;
 
         return $state;
     }
@@ -605,7 +611,7 @@ final class PriorityNfaBuilder
             }
 
             $first = self::fixedFirst($hir->body);
-            if (null === $first || isset($this->committed[$hir->startPosition])) {
+            if (null === $first || isset($this->givingBack[$hir->startPosition])) {
                 if (1 === $hir->min && 1 === $hir->max && !$this->possessiveOnceIsAtomic) {
                     throw new ComplexityException(self::POSSESSIVE_ONCE_MESSAGE, $hir->startPosition, $this->pattern);
                 }
@@ -664,7 +670,7 @@ final class PriorityNfaBuilder
         $greedy = Greed::Lazy !== $hir->greed;
         if (null === $hir->max) {
             // The loop: one more iteration or out, in the order the greed says.
-            $loop = $this->split([]);
+            $loop = $this->choice([]);
             $body = $this->state($hir->body, $loop);
             $this->nfa->targets[$loop] = $greedy ? [$body, $next] : [$next, $body];
             $state = $loop;
@@ -673,7 +679,7 @@ final class PriorityNfaBuilder
             $state = $next;
             for ($copy = $hir->min; $copy < $hir->max; $copy++) {
                 $body = $this->state($hir->body, $state);
-                $state = $this->split($greedy ? [$body, $next] : [$next, $body]);
+                $state = $this->choice($greedy ? [$body, $next] : [$next, $body]);
             }
         }
 
@@ -784,11 +790,11 @@ final class PriorityNfaBuilder
     {
         $end = $this->add(PriorityNfa::LOOK_END);
         $this->nfa->looks[$end] = $look;
-        [$commitEnd, $behind] = [$this->commitEnd, $this->behind];
-        $this->commitEnd = null;
+        [$groupEnd, $behind] = [$this->groupEnd, $this->behind];
+        $this->groupEnd = null;
         $this->behind = $behind || 0 !== ($look & PriorityNfa::BEHIND);
         $start = $body($end);
-        [$this->commitEnd, $this->behind] = [$commitEnd, $behind];
+        [$this->groupEnd, $this->behind] = [$groupEnd, $behind];
         $state = $this->add($kind);
         $this->nfa->looks[$state] = $look;
         $this->nfa->next[$state] = $next;
@@ -817,13 +823,13 @@ final class PriorityNfaBuilder
         return match ($hir->kind) {
             AssertionKind::SubjectStart => $this->subjectStart($next),
             AssertionKind::SubjectEnd => $this->condition(PriorityNfa::END, PriorityNfa::NEGATIVE, fn (int $end): int => $this->char($this->any(), $end), $next),
-            AssertionKind::EndOrFinalNewline => $this->condition(PriorityNfa::END_OR_FINAL_NEWLINE, PriorityNfa::NEGATIVE, fn (int $end): int => $this->split([
+            AssertionKind::EndOrFinalNewline => $this->condition(PriorityNfa::END_OR_FINAL_NEWLINE, PriorityNfa::NEGATIVE, fn (int $end): int => $this->choice([
                 $this->char($this->any()->subtract($newline), $end),
                 $this->char($newline, $this->char($this->any(), $end)),
             ]), $next),
             AssertionKind::LineEnd => $this->condition(PriorityNfa::LINE_END, PriorityNfa::NEGATIVE, fn (int $end): int => $this->char($this->any()->subtract($newline), $end), $next),
             // A line starts after a newline, but not after the last one.
-            AssertionKind::LineStart => $this->either([
+            AssertionKind::LineStart => $this->epsilon([
                 $this->subjectStart($next),
                 $this->besideA($newline, PriorityNfa::BEHIND, $this->besideA($this->any(), 0, $next)),
             ]),
@@ -849,7 +855,7 @@ final class PriorityNfaBuilder
         $boundary = AssertionKind::WordBoundary === $hir->kind;
         $negative = PriorityNfa::NEGATIVE;
 
-        return $this->either([
+        return $this->epsilon([
             $this->besideA($word, PriorityNfa::BEHIND, $this->besideA($word, $boundary ? $negative : 0, $next)),
             $this->besideA($word, PriorityNfa::BEHIND | $negative, $this->besideA($word, $boundary ? 0 : $negative, $next)),
         ]);
@@ -956,7 +962,7 @@ final class PriorityNfaBuilder
                 if (!$possessive['commits']) {
                     throw new ComplexityException($possessive['message'], $possessive['position'], $this->pattern);
                 }
-                $this->committed[$possessive['position']] = true;
+                $this->givingBack[$possessive['position']] = true;
 
                 continue;
             }
