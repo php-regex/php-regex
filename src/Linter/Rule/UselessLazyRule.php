@@ -99,7 +99,7 @@ final class UselessLazyRule extends AbstractLintRule
         // run a repeat its JIT reads the greedy form otherwise:
         // "/b*?(a*b)c(?1)d/" finds "abcabd" in "abcabcabd", "/b*(a*b)c(?1)d/"
         // finds "bcabd".
-        if ($context->aCallRunsARepeat($node) || !$this->questions->allows() || true !== LanguageQuestions::matchTheSameInEveryCall($context, $end - 1, $end, '')) {
+        if ($context->aCallRunsARepeat($node) || !$this->questions->allows() || true !== LanguageQuestions::matchTheSameFromAnyOffset($context, $end - 1, $end, '')) {
             return [];
         }
 

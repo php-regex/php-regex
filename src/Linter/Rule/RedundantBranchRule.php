@@ -79,7 +79,7 @@ final class RedundantBranchRule extends AbstractLintRule
                 continue;
             }
 
-            if ($this->questions->allows() && true === LanguageQuestions::matchTheSameInEveryCall($context, $branch->getStartPosition(), $node->alternatives[$index + 1]->getStartPosition(), '')) {
+            if ($this->questions->allows() && true === LanguageQuestions::matchTheSameFromAnyOffset($context, $branch->getStartPosition(), $node->alternatives[$index + 1]->getStartPosition(), '')) {
                 $issues[] = RuleViolation::at(
                     self::ID,
                     \sprintf('Alternation branch "%s"', SourceQuote::of($branch, $context)),

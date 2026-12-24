@@ -141,7 +141,7 @@ final class AlwaysEmptyCaptureRule extends AbstractLintRule
         }
 
         $answer = !CaptureWitness::fills($context, $group)
-            && true === LanguageQuestions::matchTheSameInEveryCall($context, $group->child->getStartPosition(), $group->child->getEndPosition(), '');
+            && true === LanguageQuestions::matchTheSameFromAnyOffset($context, $group->child->getStartPosition(), $group->child->getEndPosition(), '');
 
         StaticCaches::register(self::class, static function (): void {
             self::$answers = [];

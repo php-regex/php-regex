@@ -235,7 +235,7 @@ final class LanguageQuestions
      * hold, and the retry preg_match_all() makes after an empty match. Null
      * when the automata cannot say.
      */
-    public static function matchTheSameInEveryCall(LintContext $context, int $start, int $end, string $replacement): ?bool
+    public static function matchTheSameFromAnyOffset(LintContext $context, int $start, int $end, string $replacement): ?bool
     {
         $pattern = $context->pattern;
         $wrap = static fn (string $body): string => $pattern->delimiter.$body.Delimiters::closing($pattern->delimiter).$pattern->flags;
