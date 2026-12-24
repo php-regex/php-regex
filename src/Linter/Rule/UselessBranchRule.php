@@ -427,15 +427,17 @@ final class UselessBranchRule extends AbstractLintRule
 
     private static function unreachable(NodeInterface $branch, NodeInterface $winner, bool $byItsStart, LintContext $context): RuleViolation
     {
-        $quote = SourceQuote::of($branch, $context);
-        $before = SourceQuote::of($winner, $context);
+        [$quote, $before] = SourceQuote::apart($branch, $winner, $context);
+        // Moved before the winner, the branch would match more, or fill its
+        // own group: unless both are the same text.
+        $moves = ($byItsStart || self::holdsACapture($branch)) && LanguageQuestions::text($branch, $context) !== LanguageQuestions::text($winner, $context);
 
         return RuleViolation::at(
             self::ID_UNREACHABLE,
             \sprintf('Alternation branch "%s"', $quote),
             $branch->getStartPosition(),
             \sprintf(' is never taken: "%s" before it %s.', $before, $byItsStart ? 'always matches first' : 'matches all it matches'),
-            $byItsStart || self::holdsACapture($branch) ? \sprintf('Put "%s" before "%s", or remove it.', $quote, $before) : 'Remove it.',
+            $moves ? \sprintf('Put "%s" before "%s", or remove it.', $quote, $before) : 'Remove it.',
             end: $branch->getEndPosition(),
         );
     }

@@ -16,7 +16,7 @@ rule_ids:
 - **The branch starts with a match of an earlier one, and nothing after the alternation can fail.** In `/(temp|templates|tmp)/`, `temp` matches the start of `templates`, the pattern ends there, and the match is `temp`. What follows matters: in `/^(temp|templates)$/`, `$` fails after `temp`, PCRE comes back and takes `templates`, and nothing is reported.
 - **An earlier branch matches all the branch matches.** In `/(?:\s|\t)+x/`, `\s` matches a tab too. When what follows fails after the tab, it fails after the same tab read by `\t`.
 
-Both are proven on the strings the branches match, not guessed from their first letters. The rule stays silent when a branch before it holds an anchor, a lookaround, an atomic group or a possessive repeat, when a back reference or a condition reads a group of these branches, and when a call such as `(?1)` runs the alternation again. A branch written twice is reported by [Duplicate Alternation Branches](duplicate-alternation-branches.md).
+Both are proven on the strings the branches match, not guessed from their first letters. The rule stays silent when a branch before it holds an anchor, a lookaround, an atomic group or a possessive repeat, when a back reference or a condition reads a group of these branches, and when a call such as `(?1)` runs the alternation again. A branch written twice is reported by [Duplicate Alternation Branches](duplicate-alternation-branches.md), unless it holds a capturing group: in `/(a)|(a)/`, `$2` is never set, and this rule says so.
 
 **Message:** `Alternation branch "templates" at offset 6 is never taken: "temp" before it always matches first.`
 

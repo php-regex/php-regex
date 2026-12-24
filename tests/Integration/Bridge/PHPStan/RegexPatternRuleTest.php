@@ -163,6 +163,11 @@ final class RegexPatternRuleTest extends RuleTestCase
                 20,
                 "At offset 4 of the pattern.\nRemove the {1} quantifier; it does not change the match.\nRead more: https://php-regex.com/reference/rules/useless-quantifier/",
             ],
+            [
+                'Alternation branch "(a)*" is never taken: "(a)*" before it matches all it matches.',
+                21,
+                "At offset 8 of the pattern.\nRemove it.\nRead more: https://php-regex.com/reference/rules/unreachable-alternation-branch/",
+            ],
             // The label of a group whose number another group shares says
             // where the group starts, and stays in the message: the two
             // findings read apart by it, the tip names no other offset.

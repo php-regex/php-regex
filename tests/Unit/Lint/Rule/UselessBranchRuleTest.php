@@ -103,6 +103,10 @@ final class UselessBranchRuleTest extends TestCase
             '#/|\/#', '#/#', ['a/b'],
             '\/', 2, '"/" before it matches all it matches', 'Remove it.',
         ];
+        yield 'the same group, twice' => [
+            '/(a)|(a)/', '/(a)|(xa)/', ['a', 'ba', 'aa'],
+            '(a)', 4, '"(a)" before it matches all it matches', 'Remove it.',
+        ];
         yield 'the same word in the other case' => [
             '/^(?:foo|FOO)$/i', '/^(?:foo)$/i', ['FOO', 'foo', 'Foo'],
             'FOO', 8, '"foo" before it matches all it matches', 'Remove it.',
@@ -183,6 +187,20 @@ final class UselessBranchRuleTest extends TestCase
     public function test_each_branch_never_taken_is_reported_where_it_stands(): void
     {
         $this->assertSame([4, 13], array_map(static fn (RuleViolation $violation): ?int => $violation->offset, $this->violationsFor('/(up|up\.b|do|down)/')));
+    }
+
+    #[Test]
+    public function test_two_long_branches_are_quoted_from_where_they_part(): void
+    {
+        $long = 'abcdefghijklmnopqrstuvwxyz0123456789';
+        $this->assertSame(1, preg_match('/'.$long.'|'.$long.'xyz/', $long.'xyz', $matches));
+        $this->assertSame($long, $matches[0], 'Oracle: the first branch wins.');
+
+        $violations = $this->violationsFor('/'.$long.'|'.$long.'xyz/');
+
+        $this->assertCount(1, $violations);
+        $this->assertSame('Alternation branch "…23456789xyz" at offset 37 is never taken: "…23456789" before it always matches first.', $violations[0]->message);
+        $this->assertSame('Put "…23456789xyz" before "…23456789", or remove it.', $violations[0]->hint);
     }
 
     #[Test]
