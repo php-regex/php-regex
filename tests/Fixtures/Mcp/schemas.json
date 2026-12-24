@@ -1720,7 +1720,7 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 50,
-                    "description": "How many different strings to draw. Default 1. A pattern with fewer is refused, and the reason names how many it has."
+                    "description": "How many different strings to draw. Default 1. When fewer are found the call is refused, and the reason says how many were found: the pattern may match others."
                 },
                 "seed": {
                     "type": "integer",

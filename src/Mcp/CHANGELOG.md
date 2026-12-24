@@ -13,8 +13,8 @@ CHANGELOG
  * New tool, `regex_generate`: up to 50 different strings the pattern
    matches, or its near misses, strings it refuses one edit away from a
    match. It answers the document of `regex generate --json`. A string
-   holds 1,000 characters at most, and a pattern longer than 5,000 bytes
-   is refused.
+   holds 1,000 characters at most, and a pattern longer than 500 bytes is
+   refused.
  * New tool, `regex_lint`: what the lint rules find in one pattern, each
    finding as the JSON report of `regex lint` writes it, with the
    validation of a later version that refuses the pattern, and the shorter

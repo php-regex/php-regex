@@ -34,16 +34,16 @@ final class GenerateTool extends AbstractTool
     private const MAX_COUNT = 50;
 
     /**
-     * The most characters a string holds: a client reads them all.
+     * The most characters a string holds: a client reads the strings.
      */
     private const MAX_LENGTH = 1000;
 
     /**
-     * The longest pattern drawn from, in bytes: the time grows with the
-     * square of its length, and MAX_COUNT strings of one of 14,000 bytes
-     * take more than a minute.
+     * The longest pattern drawn from, in bytes. MAX_COUNT near misses of
+     * "a?" repeated between ^ and $ take a minute at this length and more
+     * than two at twice that, and a client stops waiting after one.
      */
-    private const MAX_BYTES = 5000;
+    private const MAX_BYTES = 500;
 
     public function definition(): ToolDefinition
     {
@@ -53,7 +53,7 @@ final class GenerateTool extends AbstractTool
             'Strings a PCRE pattern written as in PHP source (/…/flags) matches, or its near misses: strings it refuses, one edit away from a match, the negative cases of a test. No two are alike, and each one is checked by the PCRE2 that runs the server. A pattern no string is found for is refused with the reason.',
             ToolSchema::input([
                 'near_miss' => ['type' => 'boolean', 'description' => 'Draw strings the pattern refuses, one edit away from a match. Default false.'],
-                'count' => ['type' => 'integer', 'minimum' => 1, 'maximum' => self::MAX_COUNT, 'description' => 'How many different strings to draw. Default 1. A pattern with fewer is refused, and the reason names how many it has.'],
+                'count' => ['type' => 'integer', 'minimum' => 1, 'maximum' => self::MAX_COUNT, 'description' => 'How many different strings to draw. Default 1. When fewer are found the call is refused, and the reason says how many were found: the pattern may match others.'],
                 'seed' => ['type' => 'integer', 'description' => 'Draw the same strings on every call. Default: other ones each time.'],
             ]),
             ToolSchema::output([

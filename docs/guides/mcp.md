@@ -256,13 +256,13 @@ The document of [`regex generate --json`](../reference/json-output.md#generate).
 "GRQ3566"
 ```
 
-A pattern with fewer strings than `count` asks for is refused, and the message names how many it has:
+When fewer different strings are found than `count` asks for, the call is refused, and the message says how many were found: the pattern may match others.
 
 ```text
 Only 2 different samples matching /^(?:yes|no)$/D were found, 5 were asked for.
 ```
 
-A pattern longer than 5,000 bytes is refused as well: fifty strings of a very long one take minutes. The command has no such limit.
+A pattern longer than 500 bytes is refused as well: fifty strings of a longer one can take more than a minute, and a client stops waiting. The command has no such limit.
 
 ### `regex_lint`
 
