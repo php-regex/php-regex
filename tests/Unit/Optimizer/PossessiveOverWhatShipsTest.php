@@ -97,6 +97,9 @@ final class PossessiveOverWhatShipsTest extends TestCase
         yield 'after a lookahead that captures' => ['pattern' => '/(?=(x))x(?:a|b)+c/', 'shipsWithout' => '/(?=(x))x[ab]+c/', 'optimized' => '/(?=(x))x[ab]++c/', 'kinds' => $class, 'subject' => 'xabc', 'inOneStep' => false];
         yield 'after a lookahead that captures, an m nothing reads' => ['pattern' => '/(?=(x))x(?:a|b)+c/m', 'shipsWithout' => '/(?=(x))x[ab]+c/', 'optimized' => '/(?=(x))x[ab]++c/', 'kinds' => [RewriteKind::AlternationToClass, RewriteKind::GroupRemoved, RewriteKind::UnusedFlag, RewriteKind::Possessive], 'subject' => 'xabc', 'inOneStep' => false];
         yield 'after a lookbehind that captures' => ['pattern' => '/(?<=(x))(?:a|b)+c/', 'shipsWithout' => '/(?<=(x))[ab]+c/', 'optimized' => '/(?<=(x))[ab]++c/', 'kinds' => $class, 'subject' => 'xabc', 'inOneStep' => false];
+        // Each step takes a group out, "(?:a|b)" then "(?:de)", and the
+        // rewrite names the kind once.
+        yield 'a kind made in both steps' => ['pattern' => '/(?=(x))x(?:a|b)+c(?:de){1}/', 'shipsWithout' => '/(?=(x))x[ab]+c(?:de)/', 'optimized' => '/(?=(x))x[ab]++cde/', 'kinds' => [RewriteKind::AlternationToClass, RewriteKind::GroupRemoved, RewriteKind::CountOfOne, RewriteKind::Possessive], 'subject' => 'xabcde', 'inOneStep' => false];
     }
 
     /**
