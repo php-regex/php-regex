@@ -209,7 +209,7 @@ up on `"aa" x n . "!"` only without `$matches`.
 When the replay never fails, the verdict stays and its confidence stays `medium`:
 
 ```bash
-vendor/bin/regex analyze "/'(?:\\\\.|''|[^'])*'/s" --redos-mode=confirmed
+vendor/bin/regex analyze '/(?:.|\s)*?;/s' --redos-mode=confirmed
 ```
 
 ```
@@ -217,11 +217,11 @@ vendor/bin/regex analyze "/'(?:\\\\.|''|[^'])*'/s" --redos-mode=confirmed
   Severity   : CRITICAL (score 10)
   Mode       : CONFIRMED
   Confidence : MEDIUM, the attack is proven but PCRE did not reproduce it
-  Attack: "'" . "\\\\\\\\" x n
+  Attack: "  " x n
   Not reproduced on PCRE2 10.50 (PCRE's optimisations defuse it).
 ```
 
-Here no failing subject can hold the closing `'` the pattern requires, as any lets it match: PCRE2 rejects the witness at once below the 5,000,000-byte cap of an unanchored pattern (see [The witness](#the-witness)), far longer than any input the replay builds. The verdict stays proven: past that cap the search is not skipped.
+Any subject that holds the `;` the pattern requires matches at the first one, and PCRE2 rejects a subject that holds none, as the witness, at once below the 5,000,000-byte cap of an unanchored pattern (see [The witness](#the-witness)), far longer than any input the replay builds. The verdict stays proven: past that cap the search is not skipped.
 
 In PHP:
 
