@@ -243,14 +243,15 @@ final class LanguageQuestions
         $edited = $wrap(substr($pattern->source, 0, $start).$replacement.substr($pattern->source, $end));
 
         return self::ask(static function (LanguageSolver $solver) use ($written, $edited): ?bool {
-            // Most edits change what a search from offset 0 finds: the runs
-            // are listed only for one that does not.
+            // Most edits change what a search from offset 0 finds, the first
+            // run of every call: the others are listed only for one that
+            // does not.
             if (!$solver->matchEquivalent($written, $edited, self::options())->isEquivalent) {
                 return false;
             }
 
             $runs = $solver->runsOfEveryCall($written, $edited);
-            foreach ($runs ?? [] as $run) {
+            foreach (\array_slice($runs ?? [], 1) as $run) {
                 if (!$solver->matchEquivalentIn($run, $written, $edited, self::options())->isEquivalent) {
                     return false;
                 }
