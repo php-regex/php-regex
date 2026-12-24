@@ -137,7 +137,7 @@ final class OracleCorpus
                 }
 
                 $value = str_replace(['\\\\', "\\'"], ['\\', "'"], substr($token[1], 1, -1));
-                if (1 === preg_match('/^([\/#~]).+\1[imsxuUDnJ]*$/s', $value)) {
+                if (1 === preg_match('/^([\/#~]).+\1[imsxuUADnJ]*$/s', $value)) {
                     $patterns[] = $value;
                 }
             }

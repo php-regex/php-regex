@@ -208,7 +208,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         $this->lazyRepeats = [];
         $this->written = [];
 
-        $printed = $node->pattern->accept($this);
+        $printed = $this->printFromTheStart($node->pattern);
         $divergence = EmptyRepetition::firstDivergence($node, $this->engine, $this->lazyRepeats);
         if (null !== $divergence) {
             $this->unsupported($divergence[0], $divergence[1]);

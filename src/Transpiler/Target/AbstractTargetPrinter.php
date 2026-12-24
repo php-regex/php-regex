@@ -22,6 +22,7 @@ use PHPRegex\Parser\Analysis\InertCommitments;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Hir\ClassSetProvider;
+use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\ClassSetOperationNode;
@@ -296,6 +297,21 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         $this->context->addNote('Wrote \R in another form, which still keeps "\r\n" whole.');
 
         return '(?:\r\n|(?!\r\n)'.$spaces.')';
+    }
+
+    /**
+     * The pattern printed, "\A" before it under the A flag.
+     */
+    protected function printFromTheStart(NodeInterface $pattern): string
+    {
+        $printed = $pattern->accept($this);
+        if (!str_contains($this->patternFlags, 'A')) {
+            return $printed;
+        }
+
+        $this->context->addNote('Wrote /A as "\A" before the pattern. The two agree on a search from the start of the subject: from an offset, preg_match() takes a match that starts there, and "\A" none.');
+
+        return '\A'.($pattern instanceof AlternationNode ? '(?:'.$printed.')' : $printed);
     }
 
     protected function plainCommitment(string $printed, string $what): string

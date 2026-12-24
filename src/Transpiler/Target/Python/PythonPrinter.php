@@ -121,7 +121,7 @@ final class PythonPrinter extends AbstractTargetPrinter
         $this->enterPattern($node);
         $this->source = $node->source ?? '';
 
-        return ($this->atomic() ? $node->pattern : $this->withLookaheads($node))->accept($this);
+        return $this->printFromTheStart($this->atomic() ? $node->pattern : $this->withLookaheads($node));
     }
 
     #[\Override]

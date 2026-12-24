@@ -213,6 +213,9 @@ final class DifferentialRun
             $ast = $regex->parse($pattern);
             $unicode = str_contains($ast->flags, 'u');
             $readsAFinalNewlineOtherwise = [] !== array_filter($result->warnings, static fn (string $warning): bool => str_contains($warning, 'a newline that ends the subject'));
+            // "\A" written for A holds a match to the start of the subject,
+            // where A holds it to the start of the search: the note says so.
+            $fromTheStart = 'node' !== $this->engine->name && str_contains($ast->flags, 'A');
             $subjects = [];
             $expected = [];
             foreach ($this->corpus->subjects($pattern, $unicode, $parser) as $subject) {
@@ -227,7 +230,7 @@ final class DifferentialRun
                 }
 
                 $characters = preg_split('//u', $subject, -1, \PREG_SPLIT_NO_EMPTY) ?: [];
-                foreach ($whole || !$this->engine->searchesPastTheStart || \count($characters) < 2 ? [0] : [0, 1] as $start) {
+                foreach ($whole || $fromTheStart || !$this->engine->searchesPastTheStart || \count($characters) < 2 ? [0] : [0, 1] as $start) {
                     $php = $this->php($pattern, $subject, $characters, $start, $whole);
                     if (false === $php) {
                         continue;

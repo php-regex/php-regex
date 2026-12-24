@@ -116,7 +116,7 @@ final class TargetRefusalTest extends TestCase
         foreach (['javascript' => 'JavaScript', 'python' => 'Python'] as $target => $name) {
             yield $name.': a grapheme' => ['target' => $target, 'pattern' => '/a\X/', 'message' => 'Unsupported character type in '.$name.': \X.', 'position' => 1];
             yield $name.': a subroutine call' => ['target' => $target, 'pattern' => '/(a)(?1)/', 'message' => 'Subroutine calls are not supported in '.('python' === $target ? 'Python re' : $name).'.', 'position' => 3];
-            yield $name.': two flags it has no equivalent for' => ['target' => $target, 'pattern' => '/a/AJ', 'message' => 'Unsupported PCRE flag(s) for '.$name.': A, J.', 'position' => null];
+            yield $name.': two flags it has no equivalent for' => ['target' => $target, 'pattern' => '/a/JX', 'message' => 'Unsupported PCRE flag(s) for '.$name.': J, X.', 'position' => null];
         }
 
         yield 'JavaScript: a match start reset' => ['target' => 'javascript', 'pattern' => '/a\Kb/', 'message' => '\K is not supported in JavaScript.', 'position' => 1];

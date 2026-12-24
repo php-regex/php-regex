@@ -244,7 +244,8 @@ final class PlainCommitments
     {
         $pattern = new SequenceNode([new AssertionNode('A', 0, 0), ...$items], 0, 0);
 
-        return (new RegexNode($pattern, $this->regex->flags, $this->regex->delimiter, 0, 0))->accept(PatternPrinter::asWritten());
+        // The solver reads no "A", which "\A" says already.
+        return (new RegexNode($pattern, str_replace('A', '', $this->regex->flags), $this->regex->delimiter, 0, 0))->accept(PatternPrinter::asWritten());
     }
 
     /**

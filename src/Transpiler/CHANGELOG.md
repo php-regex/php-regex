@@ -156,6 +156,13 @@ CHANGELOG
    names, `[:xdigit:]`, which takes the fullwidth digits from PCRE2 10.43
    alone, and, under `/iu` for JavaScript, a class whose letters it folds
    otherwise.
+ * The `A` flag, which holds a match to the place the search starts at, is
+   written for every target, which refused it: as the `y` flag in
+   JavaScript, `/a|b/A` as `/a|b/y`, and as `\A` before the pattern in
+   Python, Go and Rust, `\A(?:a|b)`; the HTML pattern takes no padding
+   before it. A note tells the difference left: from an offset,
+   `preg_match()` takes a match that starts there, as `y` does at
+   `lastIndex`, and `\A` none.
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * The advice to add `u` looks at the target: where the target refuses the

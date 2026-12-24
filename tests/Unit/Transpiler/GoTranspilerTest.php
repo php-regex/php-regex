@@ -113,9 +113,9 @@ final class GoTranspilerTest extends TestCase
     public function test_a_flag_go_cannot_carry_is_refused(): void
     {
         $this->expectException(TranspileException::class);
-        $this->expectExceptionMessageIsOrContains('Unsupported PCRE flag(s) for Go: A.');
+        $this->expectExceptionMessageIsOrContains('Unsupported PCRE flag(s) for Go: J.');
 
-        Regex::create(['cache' => null])->transpile('/a/A', 'go');
+        Regex::create(['cache' => null])->transpile('/a/J', 'go');
     }
 
     /**

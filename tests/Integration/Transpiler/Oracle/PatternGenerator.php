@@ -40,7 +40,7 @@ final class PatternGenerator
 
     private const QUANTIFIERS = ['*', '+', '?', '{2}', '{1,3}', '{2,}', '{0}', '{0,1}', '*?', '+?', '??', '{1,2}?', '*+', '++', '?+'];
 
-    private const FLAGS = ['', '', '', 'i', 'm', 's', 'x', 'u', 'U', 'D', 'iu', 'mu', 'su', 'ms', 'im', 'xu', 'Uu', 'Du', 'imsu', 'ix', 'mD'];
+    private const FLAGS = ['', '', '', 'i', 'm', 's', 'x', 'u', 'U', 'D', 'iu', 'mu', 'su', 'ms', 'im', 'xu', 'Uu', 'Du', 'imsu', 'ix', 'mD', 'A', 'iA', 'mA', 'uA'];
 
     private const INLINE_FLAGS = ['i', 'm', 's', 'x', 'U', '-i', 'i-s', '^', 'J', 'n', 'xx'];
 

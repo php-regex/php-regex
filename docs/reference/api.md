@@ -788,6 +788,10 @@ Notes:
   `(?-u:\b)` for every regex and `\b` for Go, and any other writes the edge once.
 - A pattern the engine refuses throws what `validate()` refuses, as `info()` does: `/\N{U+41}/` without `u` has
   nothing to translate. `Transpiler`, called directly, reads the tree as it parses.
+- `/A` holds a match to the place the search starts at. JavaScript gets the `y` flag, which does the same at
+  `lastIndex`; the RegExp keeps `lastIndex` from one call to the next, so it is set before each one. Python, Go and Rust
+  get `\A` before the pattern (`/a|b/A` is `\A(?:a|b)`), which agrees on a search from the start of the subject: from
+  an offset, `preg_match()` takes a match that starts there, and `\A` none. A note says so.
 - A POSIX class is written with the characters PCRE reads it as: ASCII without `u` (`[[:alnum:]]` is `[0-9A-Za-z]` in
   JavaScript, the HTML attribute and Python, which have no POSIX class), the Unicode properties under `u`
   (`[\p{L}\p{N}]`). Under `u`, `[:graph:]`, `[:print:]` and `[:xdigit:]` throw `TranspileException` for every
