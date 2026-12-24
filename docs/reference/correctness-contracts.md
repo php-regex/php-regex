@@ -60,10 +60,11 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   `{m,n}` above 16, and a bounded repeat whose copies can read the same input in two ways, are analysed as `{m,}`; an
   atomic body that is more than one run over one set, or than an alternation of one-character branches, is kept as written. Each abstraction is listed in
   `abstractions`. Verdicts are deterministic per analysis version and PCRE2 release.
-- **Fallbacks:** Backreferences, conditionals, recursion, subroutine calls, verbs, callouts, `\X`, `\R`, non-atomic
-  lookarounds, `\b` and `\B` under two different ASCII scopes in one pattern, bounded repeats whose body can match empty, a pattern over the analysis budget, an
+- **Fallbacks:** Backreferences to a group that may read more than eight texts, conditionals, recursion, subroutine
+  calls, verbs, callouts, `\X`, `\R`, non-atomic lookarounds, `\b` and `\B` under two different ASCII scopes in one pattern, bounded repeats whose body can match empty, a pattern over the analysis budget, an
   ambiguity the analysis cannot witness, and a witness crossing an over-approximated atomic body or character class
-  are judged by the structural heuristics (best-effort), with `proof: heuristic` or `budget_exceeded`. An
+  are judged by the structural heuristics (best-effort), with `proof: heuristic` or `budget_exceeded`, unless an input
+  slows the pattern before any path of the attempt gets past the first character of the construct. An
   invalid pattern is never proven safe: `proof: not_analyzed`, severity `unknown`.
 - **A skip to a name no mark sets**, as in `/^(?:\w+\s?)+(*SKIP:n):/`, is judged as the JIT runs it, PHP's default: it
   ignores the skip, and the pattern is critical. Without the JIT the engine ends an anchored attempt there, in 5 steps

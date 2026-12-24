@@ -155,23 +155,24 @@ final class RedosHeuristicShapesTest extends TestCase
     /**
      * A body read more than one way keeps the reference critical, and the
      * engine goes exponential on 8 -> 12 -> 16 letters then "!": a run
-     * in a branch (896 -> 14 336 -> 229 376), a branch starting with the
+     * in a branch (897 -> 14 337 -> 229 377), a branch starting with the
      * reference, whose first character is not known (139 -> 799 -> 4 612),
      * two branches starting with the same letter (139 -> 799 -> 4 612), a
      * script run of a run (1 024 -> 16 384 -> 262 144), and a call, an item
-     * the reading does not take apart, of an ambiguous alternation (2 044
-     * -> 32 764 -> 524 284 on "ax" units). The finding on the reference
-     * stays, beside any other the pattern holds.
+     * the reading does not take apart, of an ambiguous alternation (2 045
+     * -> 32 765 -> 524 285 on "ax" units). The finding on the reference
+     * stays, beside any other the pattern holds. The first reference of two
+     * of them, which may read nothing, leaves the loop to the heuristics.
      *
      * @return iterable<string, array{pattern: string, unit: string}>
      */
     public static function provideReferencesInALoopReadMoreThanOneWay(): iterable
     {
-        yield 'run in a branch' => ['pattern' => '/^(a+|b\1)+$/', 'unit' => 'a'];
+        yield 'run in a branch' => ['pattern' => '/^(\d?)\1(a+|b\2)+$/', 'unit' => 'a'];
         yield 'branch starting with the reference' => ['pattern' => '/^(a|\1a)+$/', 'unit' => 'a'];
         yield 'branches starting with the same letter' => ['pattern' => '/^(a|a\1)+$/', 'unit' => 'a'];
         yield 'script run of a run in a branch' => ['pattern' => '/^(a(*sr:a*)|b\1)+$/', 'unit' => 'a'];
-        yield 'call in a branch' => ['pattern' => '/^(a(?2)|b\1)+$(?(DEFINE)(x|x))/', 'unit' => 'ax'];
+        yield 'call in a branch' => ['pattern' => '/^(\d?)\1(a(?3)|b\2)+$(?(DEFINE)(x|x))/', 'unit' => 'ax'];
     }
 
     #[Test]
@@ -1543,8 +1544,8 @@ final class RedosHeuristicShapesTest extends TestCase
      * The scan cut past eight items that may match empty still finds the
      * first loop further that meets the one read: in a loop, "a+" and "a+"
      * past nine optional items meet as in "(?:ba+a+z)+", whose work grows
-     * fourfold with each two more "baaaz", and the pattern is rated high,
-     * as with fewer items between them. The scan stops at that first loop,
+     * fourfold with each two more "baaaz", and the heuristics rate the
+     * pattern high, as with fewer items between them; the proof, critical. The scan stops at that first loop,
      * so a run of loops still costs work that grows with its length.
      */
     #[Test]
@@ -1556,8 +1557,13 @@ final class RedosHeuristicShapesTest extends TestCase
             $this->assertGreaterThanOrEqual(3 * $four, $six, 'Oracle: the work of '.$oracle.' grows fourfold with two more units.');
         }
 
-        $this->assertSame(RedosSeverity::High, Regex::create(['cache' => null])->redos($pattern)->severity);
-        $this->assertSame(RedosSeverity::High, Regex::create(['cache' => null])->redos('/^([m-y])(?:ba+c?d?e?f?g?h?a+z)+\1$/')->severity);
+        foreach ([$pattern, '/^([m-y])(?:ba+c?d?e?f?g?h?a+z)+\1$/'] as $read) {
+            $tree = Regex::create(['cache' => null])->parse($read);
+            $profiler = new RedosProfiler(CharSetAnalyzer::forRegex($tree));
+            $tree->accept($profiler);
+            $this->assertSame(RedosSeverity::High, $profiler->getResult()['severity']);
+            $this->assertSame(RedosSeverity::Critical, Regex::create(['cache' => null])->redos($read)->severity);
+        }
     }
 
     /**

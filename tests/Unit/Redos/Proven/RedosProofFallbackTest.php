@@ -61,7 +61,7 @@ final class RedosProofFallbackTest extends TestCase
         // A bare (?R) compiles, then every match fails on 10.49: "JIT stack limit exhausted".
         yield 'bare recursion' => ['/(?R)/'];
         yield 'balanced recursion' => ['/a(?R)?b/'];
-        yield 'subroutine call' => ['/(a+)(?1)$/'];
+        yield 'subroutine call' => ['/(a+)b(?1)$/'];
         yield 'backtracking verb' => ['/a+(*SKIP)b/'];
         yield 'callout' => ['/(?C1)a+/'];
         // \X is out of the model; (\X+)+$ never fails up to n=64 on 10.49.

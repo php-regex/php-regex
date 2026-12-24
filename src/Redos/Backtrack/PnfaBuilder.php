@@ -26,7 +26,9 @@ use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\CommentNode;
+use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\ControlCharNode;
+use PHPRegex\Parser\Node\DefineNode;
 use PHPRegex\Parser\Node\DotNode;
 use PHPRegex\Parser\Node\ExtendedCharClassNode;
 use PHPRegex\Parser\Node\GroupNode;
@@ -41,6 +43,7 @@ use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
@@ -70,6 +73,13 @@ use PHPRegex\Redos\Nullability;
  * the reference reads that text: "(['"])(.*?)\1" is "(?:"(.*?)"|'(.*?)')". A
  * reference to a group that did not match fails. Any other reference is
  * outside the model.
+ *
+ * Built to end at what it does not read, the search takes such a construct,
+ * "(*SKIP)" for one, as a match once the first character of it is read: a
+ * subject the search fails on is one no path gets past that character on,
+ * and the engine tries the same paths there. A call is then read as what it
+ * runs, one level deep. Such a search proves an ambiguity, never that there
+ * is none.
  *
  * Built with its lookarounds in place, the search reads a lookaround's body
  * where it stands, as a branch tried first that ends nowhere: what the body
@@ -296,6 +306,42 @@ final class PnfaBuilder
     private bool $repeated = false;
 
     /**
+     * Whether the pattern calls a group, or itself.
+     */
+    private bool $calls = false;
+
+    /**
+     * Whether what is being built is what a call runs.
+     */
+    private bool $calling = false;
+
+    /**
+     * The options in force at the start of the pattern.
+     */
+    private int $options = 0;
+
+    /**
+     * @var array<int, string> the constructs read as the end, by offset
+     */
+    private array $unread = [];
+
+    /**
+     * @var array<string, CharSet|null> what each of them may read first, by
+     *                                  object id and options in force
+     */
+    private array $firsts = [];
+
+    /**
+     * Whether what a call or a reference reads first is being read.
+     */
+    private bool $readingFirst = false;
+
+    /**
+     * The groups of the pattern, read once a call or a reference needs them.
+     */
+    private ?GroupIndex $groups = null;
+
+    /**
      * @var list<string>
      */
     private array $abstractions = [];
@@ -519,17 +565,20 @@ final class PnfaBuilder
     private readonly array $lettersOfOneCase;
 
     /**
-     * @param PcreTarget|null $target  the PHP, PCRE2 and locale the sets are
-     *                                 read for, each property spelled as the
-     *                                 running engine reads it; the running
-     *                                 engine's reading when null
-     * @param bool            $inPlace whether the lookarounds are read in place, in the
-     *                                 pattern's own search, instead of as searches of
-     *                                 their own
-     * @param bool            $written whether a bounded repeat within the cutoff is built as
-     *                                 its copies even when they read the same input in two
-     *                                 ways, instead of as an unbounded loop: what the engine
-     *                                 reads, for the count of the paths it tries at once
+     * @param PcreTarget|null $target          the PHP, PCRE2 and locale the sets are
+     *                                         read for, each property spelled as the
+     *                                         running engine reads it; the running
+     *                                         engine's reading when null
+     * @param bool            $inPlace         whether the lookarounds are read in place, in the
+     *                                         pattern's own search, instead of as searches of
+     *                                         their own
+     * @param bool            $written         whether a bounded repeat within the cutoff is built as
+     *                                         its copies even when they read the same input in two
+     *                                         ways, instead of as an unbounded loop: what the engine
+     *                                         reads, for the count of the paths it tries at once
+     * @param bool            $endsAtTheUnread whether a construct outside the model is read as a
+     *                                         match once its first character is, instead of
+     *                                         refusing the pattern
      */
     public function __construct(
         private readonly RegexNode $regex,
@@ -538,6 +587,7 @@ final class PnfaBuilder
         private readonly ?PcreTarget $target = null,
         private readonly bool $inPlace = false,
         private readonly bool $written = false,
+        private readonly bool $endsAtTheUnread = false,
     ) {
         $this->locale = $target?->locale;
         $this->unicode = str_contains($regex->flags, 'u');
@@ -585,6 +635,8 @@ final class PnfaBuilder
             }
         }
 
+        $this->options = $flags;
+
         // Read before any state, under the options in force where each
         // repeat stands: which repeats PCRE2 makes possessive decides which
         // groups are kept whole. A pattern without a repeat to read, as one
@@ -631,7 +683,7 @@ final class PnfaBuilder
      */
     public function abstractions(): array
     {
-        return [...$this->abstractions, ...array_values($this->ambiguousRepeats), ...array_values($this->atomicAbstractions)];
+        return [...$this->abstractions, ...array_values($this->ambiguousRepeats), ...array_values($this->atomicAbstractions), ...array_values($this->unread)];
     }
 
     /**
@@ -834,7 +886,7 @@ final class PnfaBuilder
         }
 
         if ($node instanceof GroupNode) {
-            $rest[] = [self::NEXT_END, $node, $flags, self::endOf($node)];
+            $rest[] = [self::NEXT_END, $node, $flags, $this->endOf($node)];
             $this->scanRepeats($node->child, $this->innerFlags($node, $flags), $rest);
 
             return;
@@ -886,7 +938,7 @@ final class PnfaBuilder
             return;
         }
 
-        $end = self::endOf($body);
+        $end = $this->endOf($body);
         $inner = $this->innerFlags($body, $flags);
         $min = $bounds->min ?? 0;
         $max = null === $bounds ? 0 : $bounds->max;
@@ -1033,7 +1085,7 @@ final class PnfaBuilder
                         $rest[] = [self::NEXT_COPIES, $node, $flags, $value - 1];
                     }
 
-                    $rest[] = [self::NEXT_END, $group, $flags, self::endOf($group) | self::END_ENTERED];
+                    $rest[] = [self::NEXT_END, $group, $flags, $this->endOf($group) | self::END_ENTERED];
                 } elseif ($last && (QuantifierType::Possessive === $node->type || self::mayBeSkipped($group))) {
                     // A possessive copy, or one that may match nothing,
                     // repeated without bound: not compared.
@@ -1045,7 +1097,7 @@ final class PnfaBuilder
                         $rest[] = [self::NEXT_COPIES, $node, $flags, $max - $min];
                     }
 
-                    $rest[] = [self::NEXT_END, $group, $flags, ($last ? self::END_STOPS : self::endOf($group)) | self::END_ENTERED];
+                    $rest[] = [self::NEXT_END, $group, $flags, ($last ? self::END_STOPS : $this->endOf($group)) | self::END_ENTERED];
                 }
 
                 $rest[] = [self::NEXT_BRANCHES, $group->child, $this->innerFlags($group, $flags), 0];
@@ -1077,7 +1129,7 @@ final class PnfaBuilder
                     return $outcome | self::LEFT_AS_WRITTEN;
                 }
 
-                $rest[] = [self::NEXT_END, $node, $flags, self::endOf($node) | self::END_ENTERED];
+                $rest[] = [self::NEXT_END, $node, $flags, $this->endOf($node) | self::END_ENTERED];
                 $rest[] = [self::NEXT_BRANCHES, $node->child, $this->innerFlags($node, $flags), 0];
 
                 continue;
@@ -1178,13 +1230,16 @@ final class PnfaBuilder
     /**
      * How PCRE2 reads past the end of the group (follows()): a lookbehind
      * that holds a repeat it compares varies in length, and PCRE2 does not
-     * read past its end. A non-atomic lookaround is outside the model.
+     * read past its end. A non-atomic lookaround is outside the model. Nor
+     * does PCRE2 read past the end of a capturing group of a pattern that
+     * holds a call, whether it calls that group or not.
      */
-    private static function endOf(GroupNode $group): int
+    private function endOf(GroupNode $group): int
     {
         return match ($group->type) {
             GroupType::Atomic, GroupType::LookaheadPositive, GroupType::LookaheadNegative => self::END_ATOMIC,
             GroupType::LookbehindPositive, GroupType::LookbehindNegative => self::END_STOPS,
+            GroupType::Capturing, GroupType::Named => $this->calls ? self::END_STOPS : self::END_PASSES,
             default => self::END_PASSES,
         };
     }
@@ -1387,6 +1442,31 @@ final class PnfaBuilder
 
     private function node(NodeInterface $node, int $next, int $flags, Pnfa $pnfa, int $search): int
     {
+        if (!$this->endsAtTheUnread) {
+            return $this->modelled($node, $next, $flags, $pnfa, $search);
+        }
+
+        [$captured, $copies] = [$this->captured, $this->copies];
+
+        try {
+            return $this->modelled($node, $next, $flags, $pnfa, $search);
+        } catch (ModelLimitException $limit) {
+            if ($limit->budgetExceeded) {
+                throw $limit;
+            }
+        }
+
+        [$this->captured, $this->copies] = [$captured, $copies];
+        [$this->offset, $this->end] = [$node->getStartPosition(), $node->getEndPosition()];
+        $this->unread[$this->offset] ??= \sprintf('construct at offset %d not read', $this->offset);
+        $key = spl_object_id($node).' '.$flags;
+        $first = \array_key_exists($key, $this->firsts) ? $this->firsts[$key] : ($this->firsts[$key] = $this->firstRead($node, $flags, null));
+
+        return null === $first ? $pnfa->final : $this->char($pnfa, $first, $pnfa->final);
+    }
+
+    private function modelled(NodeInterface $node, int $next, int $flags, Pnfa $pnfa, int $search): int
+    {
         $this->offset = $node->getStartPosition();
         $this->end = $node->getEndPosition();
 
@@ -1399,8 +1479,10 @@ final class PnfaBuilder
             $node instanceof LiteralNode => $this->literal($node, $next, $flags, $pnfa),
             $node instanceof AnchorNode, $node instanceof AssertionNode => $this->anchor($node, $next, $flags, $pnfa),
             $this->refusesEmpty && 0 === $search && $node instanceof KeepNode => $pnfa->keep($next),
-            $node instanceof KeepNode, $node instanceof CommentNode => $next,
+            // "(?(DEFINE)...)" is read where it is called only.
+            $node instanceof KeepNode, $node instanceof CommentNode, $node instanceof DefineNode => $next,
             $node instanceof BackrefNode => $this->reference($node, $next, $flags, $pnfa),
+            $node instanceof SubroutineNode => $this->call($node, $next, $pnfa, $search),
             // An option the pattern opens with, which reads nothing: no other
             // node ends inside their run.
             0 !== $this->startEnd && $node->getEndPosition() <= $this->startEnd => $next,
@@ -1482,6 +1564,176 @@ final class PnfaBuilder
     }
 
     /**
+     * The characters one of which the node reads first, or, where it may
+     * read nothing, what follows it; more where it is not known which. Null
+     * where that may be any, or none.
+     *
+     * @throws ModelLimitException
+     */
+    private function firstRead(NodeInterface $node, int $flags, ?CharSet $then): ?CharSet
+    {
+        if ($node instanceof SequenceNode) {
+            $states = [];
+            foreach ($node->children as $index => $child) {
+                $states[$index] = $flags;
+                $flags = $this->flagsAfter($child, $flags);
+            }
+
+            for ($index = \count($node->children) - 1; $index >= 0; $index--) {
+                $then = $this->firstRead($node->children[$index], $states[$index], $then);
+            }
+
+            return $then;
+        }
+
+        if ($node instanceof AlternationNode || $node instanceof ConditionalNode) {
+            $first = CharSet::empty();
+            foreach ($node instanceof AlternationNode ? $node->alternatives : [$node->yes, $node->no] as $branch) {
+                $read = $this->firstRead($branch, $flags, $then);
+                if (null === $read) {
+                    return null;
+                }
+
+                $first = $first->union($read);
+                $flags = $this->flagsAfter($branch, $flags);
+            }
+
+            return $first;
+        }
+
+        if ($node instanceof QuantifierNode) {
+            $first = $this->firstRead($node->node, $flags, $then);
+            if (0 !== ($node->bounds->min ?? 0)) {
+                return $first;
+            }
+
+            return null === $first || null === $then ? null : $first->union($then);
+        }
+
+        if ($node instanceof GroupNode) {
+            $readsNothing = $this->isBareOptionSetting($node) || \in_array($node->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative], true);
+
+            return $readsNothing ? $then : $this->firstRead($node->child, $this->innerFlags($node, $flags), $then);
+        }
+
+        if ($node instanceof SubroutineNode || $node instanceof BackrefNode) {
+            return $this->firstReadAgain($node, $flags, $then);
+        }
+
+        if ($node instanceof LiteralNode) {
+            $characters = Utf8::decode($node->value, $this->unicode);
+
+            return [] === $characters ? $then : (null === $characters ? null : $this->characterSet($characters[0], $flags));
+        }
+
+        if ($node instanceof AnchorNode || $node instanceof AssertionNode || $node instanceof KeepNode || $node instanceof CommentNode || $node instanceof DefineNode) {
+            return $then;
+        }
+
+        if ($node instanceof CharTypeNode && 'R' === $node->value) {
+            return CharSet::fromRanges(array_map(static fn (int $newline): array => [$newline, $newline], self::NEWLINES))->intersect(CharSet::universe($this->unicode));
+        }
+
+        return $this->runSet($node, $flags);
+    }
+
+    /**
+     * firstRead() of what a call runs or a reference reads, in either case
+     * where the reference is under i. Null where that starts with a call or
+     * a reference in turn.
+     *
+     * @throws ModelLimitException
+     */
+    private function firstReadAgain(BackrefNode|SubroutineNode $node, int $flags, ?CharSet $then): ?CharSet
+    {
+        if ($this->readingFirst) {
+            return null;
+        }
+
+        $first = CharSet::empty();
+        $this->readingFirst = true;
+
+        try {
+            foreach ($this->readAgainBy($node) as [$group, $options]) {
+                $read = $this->firstRead($group, $node instanceof BackrefNode ? ($options | ($flags & self::CASELESS)) & ~self::RESTRICT : $options, $then);
+                $first = null === $read ? null : $first?->union($read);
+            }
+        } finally {
+            $this->readingFirst = false;
+        }
+
+        return $first?->isEmpty() ? null : $first;
+    }
+
+    /**
+     * What a call runs, the whole pattern for "(?R)", or the groups whose
+     * text a reference reads, each with the options in force where it stands.
+     *
+     * @return list<array{NodeInterface, int}>
+     */
+    private function readAgainBy(BackrefNode|SubroutineNode $node): array
+    {
+        if ($node instanceof SubroutineNode && \in_array($node->reference, ['R', '0'], true)) {
+            return [[$this->regex->pattern, $this->options]];
+        }
+
+        $groups = [];
+        $index = $this->groups ??= GroupIndex::of($this->regex->pattern);
+        foreach ($node instanceof SubroutineNode ? $index->groupsCalledBy($node) : $index->groupsReferencedBy($node) as $group) {
+            $groups[] = [$group->child, $this->optionsAt($group->getStartPosition(), $this->regex->pattern, $this->options)];
+        }
+
+        return $groups;
+    }
+
+    /**
+     * What the call runs, read where the call stands, for a build that ends
+     * at what it does not read: a call inside it, of a recursion above all,
+     * is not read in turn. Nor is a reference there to a group outside it.
+     *
+     * @throws ModelLimitException
+     */
+    private function call(SubroutineNode $node, int $next, Pnfa $pnfa, int $search): int
+    {
+        $called = $this->endsAtTheUnread && !$this->calling ? $this->readAgainBy($node) : [];
+        if (1 !== \count($called)) {
+            throw ModelLimitException::outOfModel('The node SubroutineNode');
+        }
+
+        [$captured, $this->captured, $this->calling] = [$this->captured, [], true];
+
+        try {
+            return $this->node($called[0][0], $next, $called[0][1], $pnfa, $search);
+        } finally {
+            [$this->captured, $this->calling] = [$captured, false];
+        }
+    }
+
+    /**
+     * The options in force where the group at the offset stands, read from a
+     * node around it.
+     */
+    private function optionsAt(int $offset, NodeInterface $node, int $flags): int
+    {
+        while ($offset !== $node->getStartPosition() || !$node instanceof GroupNode) {
+            $flags = $node instanceof GroupNode ? $this->innerFlags($node, $flags) : $flags;
+            foreach ($node->getChildren() as $child) {
+                if ($offset < $child->getEndPosition() && $offset >= $child->getStartPosition()) {
+                    $node = $child;
+
+                    continue 2;
+                }
+
+                $flags = $this->flagsAfter($child, $flags);
+            }
+
+            break;
+        }
+
+        return $flags;
+    }
+
+    /**
      * Finds the group each reference reads.
      */
     private function resolveReferences(): void
@@ -1490,7 +1742,7 @@ final class PnfaBuilder
             return;
         }
 
-        $groups = GroupIndex::of($this->regex->pattern);
+        $groups = $this->groups ??= GroupIndex::of($this->regex->pattern);
         foreach ($this->references as $reference) {
             $numbers = [];
             foreach ($groups->groupsReferencedBy($reference) as $group) {
@@ -1579,7 +1831,7 @@ final class PnfaBuilder
             return $this->textsOfRepeat($node, $flags);
         }
 
-        if ($node instanceof CommentNode) {
+        if ($node instanceof CommentNode || $node instanceof DefineNode) {
             return [[[], []]];
         }
 
@@ -2371,6 +2623,15 @@ final class PnfaBuilder
     {
         if ($node instanceof BackrefNode) {
             $this->references[] = $node;
+        }
+
+        $this->calls = $this->calls || $node instanceof SubroutineNode;
+        // "(?(R)" asks whether a recursion runs, and calls nothing.
+        if ($node instanceof ConditionalNode && $node->condition instanceof SubroutineNode) {
+            $this->collectAbstractions($node->yes);
+            $this->collectAbstractions($node->no);
+
+            return;
         }
 
         if ($node instanceof QuantifierNode) {

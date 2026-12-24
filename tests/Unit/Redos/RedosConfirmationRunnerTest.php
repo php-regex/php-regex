@@ -88,8 +88,8 @@ final class RedosConfirmationRunnerTest extends TestCase
      */
     public static function providePatternsRequiringACharacter(): iterable
     {
-        yield 'anchored, a colon before a reference' => ['pattern' => '/^(\d)?(?:\w+\s?)+:\1/'];
-        yield 'unanchored, a colon before a reference' => ['pattern' => '/(\d)?(?:\w+\s?)+:\1/'];
+        yield 'anchored, a colon before a reference' => ['pattern' => '/^(\d*)\1(?:\w+\s?)+:\1/'];
+        yield 'unanchored, a colon before a reference' => ['pattern' => '/(\d*)\1(?:\w+\s?)+:\1/'];
     }
 
     #[Test]
@@ -178,11 +178,11 @@ final class RedosConfirmationRunnerTest extends TestCase
      */
     public static function provideShortRuns(): iterable
     {
-        yield 'one byte' => ['pattern' => '/^(\d)?(?:\w+\s?)+:\1/', 'length' => 1, 'subject' => 'a'];
-        yield 'two bytes, no room for the colon' => ['pattern' => '/^(\d)?(?:\w+\s?)+:\1/', 'length' => 2, 'subject' => 'a!'];
-        yield 'three bytes, the colon last' => ['pattern' => '/^(\d)?(?:\w+\s?)+:\1/', 'length' => 3, 'subject' => 'a!:'];
-        yield 'three bytes, no room for a character of two' => ['pattern' => '/^(\d)?(?:\w+\s?)+é\1/u', 'length' => 3, 'subject' => 'aa!'];
-        yield 'four bytes, a character of two last' => ['pattern' => '/^(\d)?(?:\w+\s?)+é\1/u', 'length' => 4, 'subject' => 'a!é'];
+        yield 'one byte' => ['pattern' => '/^(\d*)\1(?:\w+\s?)+:\1/', 'length' => 1, 'subject' => 'a'];
+        yield 'two bytes, no room for the colon' => ['pattern' => '/^(\d*)\1(?:\w+\s?)+:\1/', 'length' => 2, 'subject' => 'a!'];
+        yield 'three bytes, the colon last' => ['pattern' => '/^(\d*)\1(?:\w+\s?)+:\1/', 'length' => 3, 'subject' => 'a!:'];
+        yield 'three bytes, no room for a character of two' => ['pattern' => '/^(\d*)\1(?:\w+\s?)+é\1/u', 'length' => 3, 'subject' => 'aa!'];
+        yield 'four bytes, a character of two last' => ['pattern' => '/^(\d*)\1(?:\w+\s?)+é\1/u', 'length' => 4, 'subject' => 'a!é'];
     }
 
     #[Test]

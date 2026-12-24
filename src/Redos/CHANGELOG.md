@@ -6,6 +6,16 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * A pattern that holds a recursion, a verb, or another construct the model
+   does not read is proven slow where an input slows it before any path of
+   the attempt gets past the first character of that construct; a call is
+   read one level deep. `/\((([^()]*|(?R))*)\)/` is `Exponential
+   backtracking (proven)` on `"(" . "!" x n . "()"`, which PHP gives up on
+   from 17 `!` with `pcre.jit=0`, and `/^<([a-z]+)\s*\s*>.*<\/\1>$/` is
+   `Polynomial backtracking, degree 2 or more (proven)`. Both were
+   `Potential backtracking (heuristic)`, with no attack. `abstractions`
+   lists each `construct at offset N not read`. No such pattern is proven
+   safe.
  * A backreference to a group that reads eight texts at most, a quote above
    all, is part of the proof: the group is read as the alternation of its
    texts, each followed by its own copy of what follows, where the reference

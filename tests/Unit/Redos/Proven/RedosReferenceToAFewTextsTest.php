@@ -108,12 +108,12 @@ final class RedosReferenceToAFewTextsTest extends TestCase
      */
     public static function provideReferencesLeftUnread(): iterable
     {
-        yield 'a run' => ['pattern' => '/^(a+)b*b*\1$/'];
-        yield 'a letter' => ['pattern' => '/^([a-z])b*b*\1$/'];
+        yield 'a run' => ['pattern' => '/^(a+)-\1b*b*$/'];
+        yield 'a letter' => ['pattern' => '/^([a-z])-\1b*b*$/'];
         yield 'a reference before its group' => ['pattern' => '/^(?:\2b*b*|(a)(c))+$/'];
         yield 'a group of an earlier round' => ['pattern' => '/^(?:(a)?b*b*\1)+$/'];
-        yield 'a group in either case' => ['pattern' => '/^((?i)a)b*b*\1$/'];
-        yield 'two groups of one name' => ['pattern' => '/^(?J)(?:(?<n>a)|(?<n>b))c*c*\k<n>$/'];
+        yield 'a group in either case' => ['pattern' => '/^((?i)a)-\1b*b*$/'];
+        yield 'two groups of one name' => ['pattern' => '/^(?J)(?:(?<n>a)|(?<n>b))-\k<n>c*c*$/'];
     }
 
     /**

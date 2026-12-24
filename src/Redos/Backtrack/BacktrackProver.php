@@ -139,7 +139,8 @@ final class BacktrackProver
             $search = null === $finder ? null : [$finder->automaton, $budget];
             $result = null === $finder || $builder->hasApproximatedSets() ? null : self::lowerBound($regex, $pattern, $finder, $target);
             if (null === $result) {
-                return ProofOutcome::limited($limit, $builder->abstractions(), $stepBound, $search);
+                return (null === $pattern || $limit->budgetExceeded || $limit->approximated ? null : $this->beforeTheUnread($regex, $pattern, $target))
+                    ?? ProofOutcome::limited($limit, $builder->abstractions(), $stepBound, $search);
             }
 
             return ProofOutcome::proven($result, [...$builder->abstractions(), ...(null === $limit->abstraction ? [] : [$limit->abstraction])], $stepBound, $search);
@@ -162,16 +163,57 @@ final class BacktrackProver
             return null;
         }
 
-        if (null === $verdict) {
-            return null;
-        }
+        return null === $verdict ? null : self::boundPaid($regex, $pattern, $verdict, $finder, $target);
+    }
 
+    /**
+     * The verdict, as what the attempt costs or more, on a witness the
+     * engine pays that cost on; null when there is none.
+     *
+     * @param Verdict $verdict
+     */
+    private static function boundPaid(RegexNode $regex, ?string $pattern, array $verdict, AmbiguityFinder $finder, ?PcreTarget $target): ?ProofResult
+    {
         $unicode = str_contains($regex->flags, 'u');
         $literal = self::requiredLiterals($regex->pattern, $finder->automaton->pnfa->unicode, LastCodeUnit::of($regex, $target))[0] ?? null;
         $paid = self::reproducing($pattern, $verdict, $literal, $unicode, $target?->locale)
             ?? self::reproducingAnother($pattern, $verdict, $finder, $literal, $unicode, $target?->locale);
 
-        return null === $paid ? null : self::result($paid, $unicode, true);
+        return null === $paid ? null : self::result($paid, $unicode, RedosComplexity::Polynomial === $verdict['complexity']);
+    }
+
+    /**
+     * The ambiguity of a pattern that holds a construct outside the model,
+     * on a witness no path of the attempt gets past the first character of
+     * such a construct on (see PnfaBuilder): the engine tries the same paths
+     * there. What lies past the construct may cost more, and a polynomial is
+     * a lower bound. Null when there is none, on a budget of its own.
+     */
+    private function beforeTheUnread(RegexNode $regex, string $pattern, ?PcreTarget $target): ?ProofOutcome
+    {
+        $budget = $this->budget();
+        $builder = new PnfaBuilder($regex, $budget, $this->boundedRepeatCutoff, $target, endsAtTheUnread: true);
+
+        try {
+            $searches = $builder->build();
+            if ($builder->hasApproximatedSets()) {
+                return null;
+            }
+
+            $pnfa = $searches[0];
+            $jumps = $pnfa->holdsPossessive ? SearchCostProver::jumpsOf($regex, $searches, $target ?? PcreTarget::runtime()) : [];
+            $finder = new AmbiguityFinder(new ItemAutomaton($pnfa, $budget, self::startContexts($pnfa)), $budget, $jumps);
+            $verdict = $finder->find(self::requiredLiterals($regex->pattern, $pnfa->unicode, LastCodeUnit::of($regex, $target)));
+            if (null !== $verdict && null !== $verdict['unwitnessed']) {
+                $verdict = $finder->lowerBound();
+            }
+        } catch (ModelLimitException) {
+            return null;
+        }
+
+        $result = null === $verdict || $verdict['approximated'] ? null : self::boundPaid($regex, $pattern, $verdict, $finder, $target);
+
+        return null === $result ? null : ProofOutcome::proven($result, $builder->abstractions(), null, null);
     }
 
     /**

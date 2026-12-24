@@ -34,18 +34,24 @@ final class RedosTest extends TestCase
         $this->assertSame(RedosSeverity::Medium, $result->severity);
     }
 
+    /**
+     * The lexer of a type, whose possessive runs stand in a loop beside the
+     * recursion: each "{}" is read with one empty round or none, so sixteen
+     * "!{}" after a "{" are read in 2^16 ways before the attempt fails.
+     */
     #[Test]
-    public function test_redos_symfony_route_requirement_is_not_high(): void
+    public function test_redos_recursion_over_possessive_runs_is_exponential(): void
     {
-        $analyzer = new RedosAnalyzer();
         $pattern = '{(\\s++|\\((?:[^()]*+|(?R))*\\)(?: *: *[^ ]++)?|<(?:[^<>]*+|(?R))*>|\\{(?:[^{}]*+|(?R))*\\})}';
-        $result = $analyzer->analyze($pattern);
+        $this->assertSame(1, preg_match($pattern, '{'.str_repeat('!{}', 4)), 'Oracle: a short subject matches past its first brace.');
+        $this->assertFalse(@preg_match($pattern, '{'.str_repeat('!{}', 32)), 'Oracle: 97 bytes are past the default limit.');
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
 
-        $this->assertContains(
-            $result->severity,
-            [RedosSeverity::Safe, RedosSeverity::Low, RedosSeverity::Medium],
-            'Expected ReDoS severity to be SAFE, LOW, or MEDIUM for Symfony route requirements.',
-        );
+        $result = (new RedosAnalyzer())->analyze($pattern);
+
+        $this->assertSame(RedosSeverity::Critical, $result->severity);
+        $this->assertSame('Exponential backtracking (proven)', $result->headline());
+        $this->assertSame('"{" . "!{}" x n', $result->witness?->render());
     }
 
     /**

@@ -275,24 +275,27 @@ final class RedosSoundnessFuzzTest extends TestCase
         $this->assertNoFalseSafeVerdict($patterns, static fn (string $pattern): ?string => self::attack($pattern));
     }
 
+    /**
+     * Recursion (?R), subroutines (?1), the backtracking verbs, the
+     * start-of-pattern verbs, conditionals, \R and \X: what the model does
+     * not read may stand after an ambiguity it proves, and never leaves a
+     * pattern proven safe.
+     */
     #[Test]
-    public function test_recursion_verb_conditional_and_escape_shapes_never_get_a_proven_verdict(): void
+    public function test_recursion_verb_conditional_and_escape_shapes_are_never_proven_safe(): void
     {
         $analyzer = new RedosAnalyzer();
         $patterns = $this->outOfModelPatterns();
         $this->assertGreaterThan(self::OUT_OF_MODEL_PATTERNS / 2, \count($patterns));
 
-        $proven = [];
+        $safe = [];
         foreach ($patterns as $pattern) {
-            if (RedosProof::Proven === $analyzer->analyze($pattern)->proof) {
-                $proven[] = $pattern;
+            if (self::isProvenLinear($analyzer->analyze($pattern))) {
+                $safe[] = $pattern;
             }
         }
 
-        // Recursion (?R), subroutines (?1), the backtracking verbs, the
-        // start-of-pattern verbs, conditionals, \R and \X: all outside the
-        // model, all heuristic by design.
-        $this->assertSame([], $proven, \sprintf("%d out-of-model patterns carry a proof:\n%s", \count($proven), implode("\n", $proven)));
+        $this->assertSame([], $safe, \sprintf("%d out-of-model patterns are proven safe:\n%s", \count($safe), implode("\n", $safe)));
 
         $this->assertNoFalseSafeVerdict($patterns, static fn (string $pattern): ?string => self::attack($pattern), false);
     }
@@ -750,8 +753,8 @@ final class RedosSoundnessFuzzTest extends TestCase
     /**
      * Shapes kept outside the model: recursion, subroutines, the
      * backtracking verbs, the start options that change what the model does
-     * not read, conditionals, \R and \X. None of them may ever carry a
-     * proof.
+     * not read, conditionals, \R and \X. None of them may ever be
+     * proven safe.
      *
      * @return list<string>
      */
