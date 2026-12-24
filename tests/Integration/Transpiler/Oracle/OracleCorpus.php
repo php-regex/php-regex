@@ -41,6 +41,11 @@ final class OracleCorpus
      */
     private const MAX_LENGTH = 40;
 
+    /**
+     * How many patterns of nested commitments join the fixtures.
+     */
+    private const NESTED_COMMITMENTS = 1500;
+
     private const EDGES = [
         '', 'a', 'b', 'ab', 'abc', 'aB', 'A', 'x', 'aaa', 'abab', 'a1_', '1', '12', '_', '-', '.', ' ', 'a b', "\t", "\x0B", "\f", '#', '/', 'k', 'K', 's', 'S',
         "\n", "a\n", "\na", "a\nb", "a\n\n", "\r", "a\r", "a\rb", "\r\n", "a\r\nb", "a\nb\n", "\x00", "a\x1Cb",
@@ -65,8 +70,13 @@ final class OracleCorpus
      */
     public function patterns(int $generated): array
     {
+        $nested = (new PatternGenerator(20261224))->generateNestedCommitments(self::NESTED_COMMITMENTS);
+        foreach ($nested as $pattern) {
+            $this->fixtureSubjects[$pattern] = self::words();
+        }
+
         $patterns = [];
-        foreach ([...$this->unitTestPatterns(), ...$this->fixturePatterns(), ...$this->suitePatterns(), ...(new PatternGenerator(20261020))->generate($generated)] as $pattern) {
+        foreach ([...$this->unitTestPatterns(), ...$this->fixturePatterns(), ...$this->suitePatterns(), ...(new PatternGenerator(20261020))->generate($generated), ...$nested] as $pattern) {
             if (!isset($patterns[$pattern]) && false !== @preg_match($pattern, '')) {
                 $patterns[$pattern] = true;
             }
@@ -120,6 +130,24 @@ final class OracleCorpus
         }
 
         return array_map(strval(...), array_keys($kept));
+    }
+
+    /**
+     * @return list<string> the texts of one to four letters that patterns of nested commitments read
+     */
+    private static function words(): array
+    {
+        $words = $longest = ['a', 'b', 'c'];
+        for ($length = 2; $length <= 4; $length++) {
+            $longer = [];
+            foreach ($longest as $word) {
+                array_push($longer, $word.'a', $word.'b', $word.'c');
+            }
+
+            $words = [...$words, ...$longest = $longer];
+        }
+
+        return $words;
     }
 
     /**

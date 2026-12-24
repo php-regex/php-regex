@@ -42,6 +42,8 @@ final class PatternGenerator
 
     private const FLAGS = ['', '', '', 'i', 'm', 's', 'x', 'u', 'U', 'D', 'iu', 'mu', 'su', 'ms', 'im', 'xu', 'Uu', 'Du', 'imsu', 'ix', 'mD', 'A', 'iA', 'mA', 'uA'];
 
+    private const LETTERS = ['a', 'b', 'c', '[ab]', '[^a]'];
+
     private const INLINE_FLAGS = ['i', 'm', 's', 'x', 'U', '-i', 'i-s', '^', 'J', 'n', 'xx'];
 
     private int $state;
@@ -79,6 +81,50 @@ final class PatternGenerator
         }
 
         return array_keys($patterns);
+    }
+
+    /**
+     * Patterns over three letters where a commitment is followed by a
+     * letter inside another one, and holds lazy repeats and empty branches:
+     * PCRE keeps the first way it tries there, where another may be the only
+     * one the letter can come after.
+     *
+     * @return list<string> $count patterns PCRE compiles, delimited
+     */
+    public function generateNestedCommitments(int $count): array
+    {
+        $patterns = [];
+        $attempts = 0;
+        while (\count($patterns) < $count && $attempts++ < $count * 10) {
+            $pattern = '/'.($this->chance(50) ? '^' : '').$this->commitment($this->number(1, 2)).$this->letters().'/'.$this->pick(['', '', '', 'U', 'i', 's']);
+            if (false !== @preg_match($pattern, '')) {
+                $patterns[$pattern] = true;
+            }
+        }
+
+        return array_keys($patterns);
+    }
+
+    /**
+     * A commitment that holds others down to $depth.
+     */
+    private function commitment(int $depth): string
+    {
+        $branches = [];
+        do {
+            $branches[] = match (true) {
+                0 === $depth => $this->chance(20) ? '' : $this->letters().$this->letters(),
+                $this->chance(80) => $this->letters().$this->commitment($depth - 1).$this->pick(self::LETTERS).$this->letters(),
+                default => $this->letters(),
+            };
+        } while ($this->chance(30));
+
+        return $this->pick(['(?>', '(?>', '(?:', '(?:', '(?U:']).implode('|', $branches).')'.$this->pick(['', '++', '*+', '?+', '{1,2}+', '', '+', '?']);
+    }
+
+    private function letters(): string
+    {
+        return $this->chance(40) ? '' : $this->pick(self::LETTERS).$this->pick(['', '', '+', '*', '?', '+?', '*?', '??', '{1,2}?', '++', '?+', '{2}']);
     }
 
     private function alternation(int $depth): string

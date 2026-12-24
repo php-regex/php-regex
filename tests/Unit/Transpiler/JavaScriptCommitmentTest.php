@@ -133,6 +133,68 @@ final class JavaScriptCommitmentTest extends TestCase
     }
 
     /**
+     * A commitment inside another one keeps the first way it tries, and
+     * where a lazy repeat or an empty branch tries a shorter way first, what
+     * follows may come after a later way alone: PCRE fails there, and so
+     * must the form written.
+     *
+     * @param list<string> $subjects
+     */
+    #[Test]
+    #[DataProvider('provideNestedCommitmentsThatTryAShorterWayFirst')]
+    public function test_keeps_the_first_way_of_a_commitment_inside_another(string $pattern, string $plain, string $literal, array $subjects): void
+    {
+        $differs = false;
+        foreach ($subjects as $subject) {
+            $differs = $differs || self::spans($plain, $subject) !== self::spans($pattern, $subject);
+            $this->assertSame(self::spans($pattern, $subject), self::spans($literal, $subject), $pattern.' on '.json_encode($subject));
+        }
+
+        $this->assertTrue($differs, $pattern.' reads as its plain spelling.');
+        $this->assertSame($literal, Regex::create(['cache' => null])->transpile($pattern, 'javascript')->literal);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, plain: string, literal: string, subjects: list<string>}>
+     */
+    public static function provideNestedCommitmentsThatTryAShorterWayFirst(): iterable
+    {
+        yield 'a lazy option' => ['pattern' => '/^(?:(?>a??)c)++/', 'plain' => '/^(?:(?:a??)c)+/', 'literal' => '/^(?:(?:a{0})c)+(?!(?:a{0})c)/', 'subjects' => ['ac', 'c', 'cac', 'cc']];
+        yield 'a lazy run between quotes' => ['pattern' => '/^(?:(?>"[^"]*?)")++/', 'plain' => '/^(?:(?:"[^"]*?)")+/', 'literal' => '/^(?:(?:"[^"]{0})")+(?!(?:"[^"]{0})")/', 'subjects' => ['"ab"', '""', '"""a"', '']];
+        yield 'an empty branch before another' => ['pattern' => '/^(?>(?>a?|b)c)c?/', 'plain' => '/^(?:(?:a?|b)c)c?/', 'literal' => '/^(?:(?:(?:a|(?!a))|(?!)b)c)c?/', 'subjects' => ['bc', 'ac', 'c', 'acc']];
+        yield 'a lazy run in an option' => ['pattern' => '/^(?>(?:b+?)?+c)c?/', 'plain' => '/^(?:(?:b+?)?c)c?/', 'literal' => '/^(?:(?:(?:b)|(?!b))c)c?/', 'subjects' => ['bbc', 'bc', 'c', 'bcc']];
+        yield 'a run made lazy by U' => ['pattern' => '/^(?U:(?:(?>a+)c)++)/', 'plain' => '/^(?U:(?:(?:a+)c)+)/', 'literal' => '/^(?:(?:(?:a)c)+(?!(?:a)c))/', 'subjects' => ['aac', 'ac', 'acac']];
+        yield 'an empty branch that ends the content' => ['pattern' => '/^(?>(?>a(?:|b))c)c?/', 'plain' => '/^(?:(?:a(?:|b))c)c?/', 'literal' => '/^(?:(?:a(?:|(?!)b))c)c?/', 'subjects' => ['abc', 'ac', 'acc', 'ab']];
+    }
+
+    /**
+     * What follows a lazy repeat inside the commitment is what it stops at,
+     * and an empty branch that comes last is tried last: the first way is
+     * the only one there, and the plain form keeps it.
+     *
+     * @param list<string> $subjects
+     */
+    #[Test]
+    #[DataProvider('provideNestedCommitmentsWithOneWay')]
+    public function test_writes_a_commitment_inside_another_plain_where_its_first_way_is_the_only_one(string $pattern, string $literal, array $subjects): void
+    {
+        foreach ($subjects as $subject) {
+            $this->assertSame(self::spans($pattern, $subject), self::spans($literal, $subject), $pattern.' on '.json_encode($subject));
+        }
+
+        $this->assertSame($literal, Regex::create(['cache' => null])->transpile($pattern, 'javascript')->literal);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, literal: string, subjects: list<string>}>
+     */
+    public static function provideNestedCommitmentsWithOneWay(): iterable
+    {
+        yield 'a lazy run before its own quote' => ['pattern' => '/^(?>(?>"[^"]*?"a*)b)b?/', 'literal' => '/^(?:(?:"[^"]*?"a*)b)b?/', 'subjects' => ['"x"aab', '""b', '""a"b', '"x"bb']];
+        yield 'an empty branch tried last' => ['pattern' => '/^(?>(?>a|b|)c)c?/', 'literal' => '/^(?:(?:a|b|)c)c?/', 'subjects' => ['ac', 'bc', 'c', 'abc']];
+    }
+
+    /**
      * A run of runs reads the same matches as its plain spelling, but
      * written plain a backtracking engine tries every split of the run
      * before it rejects "aaaa…a!": each run is held to its longest.

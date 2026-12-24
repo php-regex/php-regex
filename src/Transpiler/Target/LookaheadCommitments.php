@@ -174,8 +174,12 @@ final class LookaheadCommitments
     /**
      * The node with each commitment under it written so that it keeps what
      * it matched, whatever the pattern holds after $follow, or null where
-     * one has no such form. A repeat nothing gives back to is a greedy one:
-     * "[^}]*+}" is "[^}]*}".
+     * one has no such form.
+     *
+     * A commitment is written plain where the first way it tries is the only
+     * way that a character of $follow can come after: "[^}]*+}" is "[^}]*}".
+     * One way alone is not enough: in "(?>a??)c" only "a" leads to the c of
+     * "ac", and PCRE keeps the empty match it tried first.
      */
     private function exact(NodeInterface $node, ?CharSet $follow): ?NodeInterface
     {
@@ -209,7 +213,7 @@ final class LookaheadCommitments
 
         if ($node instanceof QuantifierNode) {
             $possessive = QuantifierType::Possessive === $node->type;
-            if ($possessive && !$this->repeatsOneWay($node, $follow)) {
+            if ($possessive && (!$this->repeatsOneWay($node, $follow) || $this->mayTryAShorterWayFirst($node->node))) {
                 return $this->firstRepeat($node);
             }
 
@@ -226,7 +230,7 @@ final class LookaheadCommitments
             $node,
             fn (NodeInterface $child): ?NodeInterface => match (true) {
                 self::isAssertion($node) => $this->exact($child, null),
-                GroupType::Atomic === $node->type && !$this->matchesOneWay($child, $follow) => $this->first($child),
+                GroupType::Atomic === $node->type && (!$this->matchesOneWay($child, $follow) || $this->mayTryAShorterWayFirst($child)) => $this->first($child),
                 default => $this->exact($child, $follow),
             },
         );
@@ -328,8 +332,7 @@ final class LookaheadCommitments
             return null;
         }
 
-        $lazy = QuantifierType::Possessive !== $node->type && (QuantifierType::Lazy === $node->type) !== $this->isUngreedy();
-        if ($lazy || $bounds->min === $bounds->max) {
+        if ($this->isLazy($node) || $bounds->min === $bounds->max) {
             return $this->repeat($body, $bounds->min, $bounds->min, $node);
         }
 
@@ -423,6 +426,52 @@ final class LookaheadCommitments
         $counted = null !== $node->bounds && $node->bounds->min === $node->bounds->max;
 
         return ($counted || self::areApart($this->startOf($node->node), $follow)) && $this->matchesOneWay($node->node, $this->followOfItem($node, $follow));
+    }
+
+    /**
+     * Whether the node may try a way that what follows it cannot come after
+     * before the one it can: a lazy repeat stops early, and an empty branch
+     * goes on without the ones after it. What the node itself holds after a
+     * repeat or a branch makes it go on to the next way.
+     */
+    private function mayTryAShorterWayFirst(NodeInterface $node): bool
+    {
+        if ($node instanceof SequenceNode) {
+            foreach ($node->children as $index => $child) {
+                if (null === $this->followOf($node, $index, null) && $this->mayTryAShorterWayFirst($child)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        if ($node instanceof AlternationNode) {
+            $last = \count($node->alternatives) - 1;
+            foreach ($node->alternatives as $index => $alternative) {
+                if (($index < $last && false !== $this->propertiesOf($alternative)->nullable) || $this->mayTryAShorterWayFirst($alternative)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        if ($node instanceof QuantifierNode) {
+            return QuantifierType::Possessive !== $node->type
+                && (($this->isLazy($node) && (null === $node->bounds || $node->bounds->min !== $node->bounds->max)) || $this->mayTryAShorterWayFirst($node->node));
+        }
+
+        if (!$node instanceof GroupNode || GroupType::Atomic === $node->type || self::isAssertion($node)) {
+            return false;
+        }
+
+        $flags = $this->flags;
+        $this->apply($node);
+        $shorter = $this->mayTryAShorterWayFirst($node->child);
+        $this->flags = $flags;
+
+        return $shorter;
     }
 
     /**
@@ -652,6 +701,14 @@ final class LookaheadCommitments
     private function greedy(): QuantifierType
     {
         return $this->isUngreedy() ? QuantifierType::Lazy : QuantifierType::Greedy;
+    }
+
+    /**
+     * Whether a repeat tries its shortest first where the walk stands.
+     */
+    private function isLazy(QuantifierNode $node): bool
+    {
+        return QuantifierType::Possessive !== $node->type && (QuantifierType::Lazy === $node->type) !== $this->isUngreedy();
     }
 
     private function isUngreedy(): bool
