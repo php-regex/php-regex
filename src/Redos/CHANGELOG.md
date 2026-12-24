@@ -1048,7 +1048,9 @@ CHANGELOG
    gets there: `/(?=a*a*a*a*a*a*(?:$|b))(?:a{10}|a{10})*$/`, whose
    attempt on two pumps of 20 `a` and a `!` fails in its lookahead
    without getting to the loop (2,443,520 steps), is no longer
-   exponential (proven) but left to the heuristics. The retry after an
+   exponential (proven) on that witness, but on
+   `"a" . "aaaaaaaaaaaaaaaaaaaa" x n` (259 then 16,387 steps on 3 then
+   6 pumps). The retry after an
    empty match is asked as that retry, the group reading the run before
    it ends the match where the run starts with the retry, which refuses
    an empty one there: `/(?:(?=a*$)(?:a|a)*$|)/`, whose retry fails at
@@ -1088,6 +1090,23 @@ CHANGELOG
    heuristics, as `/(?:(?=b)(?:a|a)+$|a*)/` was.
    `/(?:(?=\Qa\E)(?:a|a)+$|a*)/` stays exponential (258 then 16,386 steps
    on 3 then 6 `aa` and a `!`).
+ * A polynomial witness through a lookaround is asked whether its attempt
+   gets to the loop where its run starts, as an exponential one is.
+   `/^(?:(?=b)a*a*x|a*)/` and `/x(?:(?<=\!)a*a*x|a*)/`, whose lookaround
+   never holds on the run (0.01 ms on 16,000 `a`), were polynomial
+   (proven) and are left to the heuristics; `/^(?:(?=a)a*a*x|a*)/` stays
+   polynomial (11 then 43 ms on 8,000 then 16,000 `a`). The group that
+   ends the match is now read at each round of the loop, since a witness
+   may start its run inside a loop the attempt entered before:
+   `/^(?:(?=a)a{2,}a{2,}x|a*)/` stays polynomial on `"a" . "aa" x n`. A
+   lookbehind may also hold one or two pumps later. Where the attempt
+   never gets to the loop on a suffix, the others are tried, then each of
+   them after what a lookahead asks to read: `/^(?:(?=a*x)(?:a|a)*b|a*)/`
+   and `/^(?:(?![ab]*$)(?:a|a)*b|a*)/`, left to the heuristics, are
+   exponential on `"aa" x n . "x"` and `"aa" x n . "!"` (260 then 16,388,
+   266 then 16,400 steps on 3 then 6 pumps), and
+   `/^(?:(?=a*x)a*a*b|a*)/`, polynomial on `"a" x n`, which the engine
+   reads in 0.01 ms, is so on `"a" x n . "x"`.
  * The confirmed replay tries each witness once more at 5,000 bytes or just
    past, where PCRE2 stops looking for the code unit an anchored pattern
    requires.
