@@ -13,6 +13,9 @@ CHANGELOG
    n >= 4999999`, where it was `"<" . "-" x n`. The new
    `RedosWitness::$minRepetitions`, `min_repetitions` in the JSON, holds
    that number, and 0 for any other witness. The verdict stays proven.
+ * `/^ba*(?=b)?+a*c/` is no longer `safe (proven)`: PCRE2 leaves `a*` as
+   written before a lookaround it may skip, and the pattern takes 1.2,
+   4.2 then 16 ms on 2,000, 4,000 then 8,000 `a`, `pcre.jit=0`.
  * Two loops that read the same characters are proven linear where the
    engine never reads the second one for two ways out of the first at once:
    `/(.*)'(.*)'(.*)/i`, `/field_block:.*:.*:(.*)/` and

@@ -1132,7 +1132,7 @@ final class PnfaBuilder
 
             if ($node instanceof GroupNode) {
                 // PCRE2 does not read into a lookaround.
-                if (\in_array($node->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative], true)) {
+                if (self::isLookaround($node)) {
                     return $outcome | self::LEFT_AS_WRITTEN;
                 }
 
@@ -1146,7 +1146,8 @@ final class PnfaBuilder
             $item = $node;
             if ($node instanceof QuantifierNode) {
                 $bounds = $node->bounds;
-                if (null === $bounds || ($node->node instanceof GroupNode && 0 === $bounds->max)) {
+                // Nor into one it may skip.
+                if (null === $bounds || ($node->node instanceof GroupNode && (0 === $bounds->max || self::isLookaround($node->node)))) {
                     return $outcome | self::LEFT_AS_WRITTEN;
                 }
 
@@ -2597,9 +2598,14 @@ final class PnfaBuilder
         return (new AmbiguityFinder(new ItemAutomaton($loop, $this->budget, [ItemAutomaton::CONTEXT_START]), $this->budget))->isAmbiguous();
     }
 
+    private static function isLookaround(GroupNode $node): bool
+    {
+        return \in_array($node->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative], true);
+    }
+
     private static function holdsLookaround(NodeInterface $node): bool
     {
-        if ($node instanceof GroupNode && \in_array($node->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative], true)) {
+        if ($node instanceof GroupNode && self::isLookaround($node)) {
             return true;
         }
 
