@@ -24,6 +24,7 @@ use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSearchCost;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Redos\SearchCostCause;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -314,21 +315,72 @@ final class RedosMatchLoopSearchCostTest extends TestCase
     }
 
     /**
-     * The loop goes on from where the reported match starts, which "\K"
-     * moves: after the empty match "a\K(?:a+\d)?" reports one "a" in, the
-     * next call starts two characters after the last. Such a pattern is
-     * not read.
+     * The loop goes on from where the reported match ends, one byte on when
+     * "\K" leaves it empty: after the empty match "a\K(?:a+\d)?" reports
+     * one "a" in, the next call starts two characters after the last, and
+     * each reads the rest of the run. The model does not tell which matches
+     * are left empty, and reads both ways on: a witness is given once
+     * replayed, and leaves the search of the loop unread otherwise. PHP
+     * 8.4.29, PCRE2 10.50, pcre.jit=0, on 1,000 then 4,000 run words: 0.26
+     * then 2.49 ms for "a\K(?:a+\d)?" on "a", 11 then 178 ms for
+     * "\Ga\K(?:b.*c)?" on "ab".
      */
     #[Test]
-    public function test_match_loop_search_cost_is_not_reported_for_a_pattern_that_moves_the_start_of_its_match(): void
+    #[DataProvider('provideLoopsWhoseMatchesAreLeftEmpty')]
+    public function test_match_loop_search_cost_is_reported_once_replayed_for_a_pattern_that_moves_the_start_of_its_match(string $pattern, string $run, int $words, int $calls): void
     {
-        $pattern = '/a\K(?:a+\d)?/';
-        $this->assertSame(2 * self::QUARTER, self::matchLoop(PcreInterpreter::pattern($pattern), str_repeat('a', 4 * self::QUARTER)), 'Oracle: the loop of '.$pattern.' makes a call at each character.');
+        $interpreted = PcreInterpreter::pattern($pattern);
+        $this->assertSame($calls, self::matchLoop($interpreted, str_repeat($run, $words)), 'Oracle: the loop of '.$pattern.' makes another number of calls.');
+        $this->assertTrue(self::loopIsQuadratic($interpreted, $run, $words), 'Oracle: the loop of '.$pattern.' is not quadratic.');
 
         $analyzer = new RedosAnalyzer();
-        $this->assertInstanceOf(RedosSearchCost::class, $analyzer->analyze($pattern)->everyMatchSearchCost, 'control: the functions that look for every match are read');
-        $this->assertNull($analyzer->analyzeMatchLoop($pattern)->everyMatchSearchCost, $pattern);
-        $this->assertNull($analyzer->analyzeMatchLoop($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->everyMatchSearchCost, $pattern.' in confirmed mode');
+        $analysis = $analyzer->analyzeMatchLoop($pattern);
+        $this->assertNull($analysis->everyMatchSearchCost, $pattern);
+        $this->assertFalse($analysis->isProvenSafe(), $pattern);
+        $this->assertContains(SearchCostProver::UNREAD, $analysis->abstractions, $pattern);
+
+        $confirmed = $analyzer->analyzeMatchLoop($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
+        $this->assertFalse($confirmed->isProvenSafe(), $pattern.' in confirmed mode');
+        $this->assertSame([SearchCostCause::ShortMatch, true], [$confirmed->everyMatchSearchCost?->cause, $confirmed->everyMatchSearchCost?->replayed], $pattern.' in confirmed mode');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, run: string, words: int, calls: int}>
+     */
+    public static function provideLoopsWhoseMatchesAreLeftEmpty(): iterable
+    {
+        yield 'a word tried' => ['pattern' => '/a\K(?:a+\d)?/', 'run' => 'a', 'words' => 1500, 'calls' => 750];
+        yield 'a word tried, tied to where a call starts' => ['pattern' => '/\Ga\K(?:a+\d)?/', 'run' => 'a', 'words' => 1500, 'calls' => 750];
+        yield 'a run that goes round several cycles in turn' => ['pattern' => '/[ab]\K(?:aaa|bbb|abab|baba|[ab]+c)?/', 'run' => 'aab', 'words' => 500, 'calls' => 750];
+        yield 'one call for each word, past the character after its match' => ['pattern' => '/\Ga\K(?:b.*c)?/', 'run' => 'ab', 'words' => 500, 'calls' => 500];
+    }
+
+    /**
+     * The loop of such a pattern stays proven linear where no call reads
+     * the rest of a run, whichever way it goes on: the empty match comes
+     * first, what is read is bounded, or the match takes what it reads.
+     */
+    #[Test]
+    #[DataProvider('provideLinearLoopsWhoseMatchesAreLeftEmpty')]
+    public function test_match_loop_search_stays_proven_safe_for_a_linear_pattern_that_moves_the_start_of_its_match(string $pattern): void
+    {
+        foreach (['a', 'ab', 'aab'] as $run) {
+            $this->assertFalse(self::loopIsQuadratic(PcreInterpreter::pattern($pattern), $run, 1500), 'Oracle: the loop of '.$pattern.' is quadratic on "'.$run.'".');
+        }
+
+        $analysis = (new RedosAnalyzer())->analyzeMatchLoop($pattern);
+        $this->assertTrue($analysis->isProvenSafe(), $pattern);
+        $this->assertNull($analysis->everyMatchSearchCost, $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideLinearLoopsWhoseMatchesAreLeftEmpty(): iterable
+    {
+        yield 'an empty match first' => ['pattern' => '/a\K(?:a+\d)??/'];
+        yield 'a bounded reach' => ['pattern' => '/a\K(?:a{1,3}\d)?/'];
+        yield 'a match that takes the run' => ['pattern' => '/a\K[ab]*/'];
     }
 
     /**
@@ -358,6 +410,7 @@ final class RedosMatchLoopSearchCostTest extends TestCase
     {
         yield 'a letter of two bytes' => ['pattern' => '/(?:é+\d)?/u', 'run' => 'é'];
         yield 'the first character of two bytes' => ['pattern' => '/(?:\x{80}+\d)?/u', 'run' => "\u{80}"];
+        yield 'a run that goes round several cycles in turn' => ['pattern' => '/(?:ééé|ßßß|éßéß|ßéßé|[éß]+c)?/u', 'run' => 'ßéß'];
     }
 
     /**
@@ -451,6 +504,24 @@ final class RedosMatchLoopSearchCostTest extends TestCase
     public function test_replay_of_the_match_loop_needs_a_place_for_its_verbs(): void
     {
         $this->assertFalse((new SearchCostReplayer())->replaysMatchLoop("_(?:a+\\d)?|[\x01#~%!@;,)}>[]_", '', 'a', ''));
+    }
+
+    /**
+     * Whether the loop takes eight times the CPU time at least on four
+     * times the run words, where a linear one takes four.
+     */
+    private static function loopIsQuadratic(string $pattern, string $run, int $words): bool
+    {
+        $seconds = CpuClock::leastPerRunInTurn([
+            'short' => static function () use ($pattern, $run, $words): void {
+                self::matchLoop($pattern, str_repeat($run, $words));
+            },
+            'long' => static function () use ($pattern, $run, $words): void {
+                self::matchLoop($pattern, str_repeat($run, 4 * $words));
+            },
+        ]);
+
+        return $seconds['long'] >= 8 * $seconds['short'];
     }
 
     /**
