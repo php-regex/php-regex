@@ -85,8 +85,7 @@ CHANGELOG
    neighbours swapped. The engine checks both strings, and no other string
    is given in place of a near miss: a pattern that matches every string
    tried, as `/.*/s`, or a length no edit of a sample holds, throws
-   `SampleGenerationException` with the code `regex.generate.noNearMiss`; a
-   pattern the engine does not compile throws it with `regex.pcre.runtime`.
+   `SampleGenerationException` with the code `regex.generate.noNearMiss`.
    The edits most likely to be refused are tried first, on a sample drawn
    and on the shortest and the longest the pattern has: a character outside
    a class, a character type, a property or the dot of the pattern, so that
@@ -312,3 +311,6 @@ CHANGELOG
    repeat from 10.43. For PHP 8.1, `/^a{,3}$/` was said to match nothing,
    `/a{,3}/` to match every string, and `/^(?(VERSION>=10.43)a|b)$/` gave
    `a`, which PCRE2 10.39 refuses.
+ * A pattern the running engine does not compile gives no string:
+   `SampleGenerationException` is thrown with the code `regex.pcre.runtime`.
+   It gave a sample nothing had checked.

@@ -543,7 +543,8 @@ echo $sample, PHP_EOL; // e.g. Word12
 Visiting the tree draws a sample from the tree alone: an assertion, a condition or a
 backreference can make it one the engine does not match (`/(?!^)a/` draws `a`). `generate()`
 draws again and checks each sample with PCRE2's interpreter, as `Regex::generate()` does, and
-throws `SampleGenerationException` when none matches. It reads and judges the pattern with the
+throws `SampleGenerationException` when none matches, or when the running engine does not
+compile the pattern. It reads and judges the pattern with the
 parser the generator was built with, the first argument of
 `new SampleGenerator(?RegexParser $parser = null, int $maxRepetition = 3, ?int $seed = null)`,
 or with one for the running PHP:

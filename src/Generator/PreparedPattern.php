@@ -129,7 +129,6 @@ final class PreparedPattern
      * @param string|null              $regex       the pattern as generate() was given it; null for a tree visited on its own
      * @param string|null              $checked     the pattern the engine checks each sample with, spelled as it reads what
      *                                              the target means; null for a tree visited on its own
-     * @param bool                     $compiles    whether the running engine compiles the checked pattern
      * @param PcreTarget|null          $target      the PCRE2 the samples are drawn for; null for a tree visited on its own,
      *                                              read as the running engine reads it
      * @param string|null              $asWritten   the pattern as given, which the running engine checks each sample with
@@ -143,7 +142,6 @@ final class PreparedPattern
         public readonly RegexNode $tree,
         public readonly ?string $regex = null,
         public readonly ?string $checked = null,
-        public readonly bool $compiles = false,
         public readonly ?PcreTarget $target = null,
         public readonly ?string $asWritten = null,
         public readonly array $underTheJit = [],

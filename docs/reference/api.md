@@ -989,13 +989,20 @@ the engine gives up on, past `pcre.backtrack_limit` or `pcre.recursion_limit`
 or on an error it meets matching, is no answer either, and another is tried,
 up to eight such samples; when none is found, the exception's message says how many samples the engine
 gave up on and the error it gave, as `Backtrack limit exhausted`. A pattern
-the running PHP cannot compile gets a sample nothing checked. The sample is
+the running PHP cannot compile gets no sample, as nothing would check it:
+`SampleGenerationException` is thrown with the error code
+`regex.pcre.runtime`. A pattern the target reads otherwise than the running
+PCRE2 gets none either, as `/a{,3}/` for PHP 8.1 on PHP 8.4: `{,3}` is a repeat
+from PCRE2 10.43, and text before. The sample is
 drawn and checked as the running PCRE2 spells the target's properties: for
 PHP 8.1, `\p{Hiragana}` is the script alone, and running on PHP 8.1 for PHP
 8.4, `\p{sc=Grek}` is read as `\p{Greek}`. A property the running PCRE2 has
 no name for, as the target reads it (a bare script name, which means its
 script extensions from PHP 8.2, on PHP 8.1; `\p{Sunuwar}` before PCRE2 10.45),
-gives no sample: `SampleGenerationException` is thrown. A pattern that
+gives no sample: `SampleGenerationException` is thrown. The characters of a
+property are those of the running PCRE2, whose Unicode tables a later release
+may have changed: `/^\p{Greek}$/u` for PHP 8.4 (PCRE2 10.44), run on PCRE2
+10.50, may give `·` (U+00B7), which 10.44 does not count as Greek. A pattern that
 does not parse throws the parser's exception (`SyntaxErrorException` for
 `/(/`); one that parses but is invalid, as `/(?1)a/`, throws
 `SampleGenerationException`. So does a pattern whose repeats add nothing to
@@ -1273,8 +1280,8 @@ end the search sooner: the samples edited for one near miss hold 524,288
 bytes in all, beside the shortest and the longest the pattern has and one of
 the length asked for, where a character is changed, and the edits given to
 the engine 67,108,864, after which the message says how many strings were
-tried. A pattern the running PHP does not compile has no near
-miss either: the code is `regex.pcre.runtime`.
+tried. A pattern the running PHP does not compile has no near miss either, as
+it has no sample.
 
 An edit is searched where it starts, under your limits, then at its other
 starts. The engine does not count the characters one step reads, as

@@ -152,9 +152,8 @@ final class SampleSearch
 
             $match = $this->check->sample($draw->text, 0, $steps, $draw->start);
 
-            // Verified, or a pattern this PCRE runtime cannot compile: what
-            // we have. A limit or an error it met checks nothing: another try.
-            if (true === $match->matched || !$this->pattern->compiles) {
+            // A limit or an error the engine met checks nothing: another try.
+            if (true === $match->matched) {
                 if (null === $this->length || AskedLength::isHeldBy($draw->text, $this->length, $this->pattern->unicode)) {
                     return $draw->text;
                 }

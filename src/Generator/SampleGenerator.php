@@ -499,10 +499,12 @@ final class SampleGenerator extends AbstractNodeVisitor
      * @throws LimitException            when the pattern passes a limit of the parser
      * @throws SampleGenerationException when a length is negative, the most is below the fewest or the fewest is
      *                                   past the longest sample drawn (ErrorCode::GenerateInvalidLength); when the
-     *                                   pattern parses but is invalid, as a call to a group that does not exist,
-     *                                   is another pattern to the running engine than to the target, holds a
-     *                                   property it cannot read as the target does, more repeats add nothing than
-     *                                   a sample may hold, no match of it has the length asked for, or no sample
+     *                                   running engine does not compile the pattern (ErrorCode::PcreRuntime); when
+     *                                   the pattern parses but is invalid, as a call to a group that does not
+     *                                   exist, is another pattern to the running engine than to the target, holds
+     *                                   a property it cannot read as the target does, or a lookbehind the JIT may
+     *                                   read otherwise in a way nothing tells, more repeats add nothing than a
+     *                                   sample may hold, no match of it has the length asked for, or no sample
      *                                   the running engine matches was found
      */
     public function generate(string $regex, int $minLength = 0, ?int $maxLength = null): string
@@ -535,8 +537,8 @@ final class SampleGenerator extends AbstractNodeVisitor
      * the draws in a row that brought nothing new held 524,288 bytes, or
      * as many as the samples found hold where those hold more, eight
      * times as many once a draw had something to choose, and the
-     * message then counts those draws and their bytes. A draw counts for
-     * the bytes of the pattern where its sample holds fewer. A list that
+     * message then counts those draws and their bytes. A long pattern ends
+     * it after fewer draws, each of which reads the pattern. A list that
      * asks for every long sample a pattern has may still end short of the
      * last, at a rare seed.
      * No clock is read: a seed gives the same answer on every machine.
@@ -639,16 +641,15 @@ final class SampleGenerator extends AbstractNodeVisitor
      * @throws ParserException           when the pattern does not parse
      * @throws LimitException            when the pattern passes a limit of the parser
      * @throws SampleGenerationException as generate() throws it for wrong lengths and for a pattern with no
-     *                                   sample; when the running engine does not compile the pattern
-     *                                   (ErrorCode::PcreRuntime); when no near miss was found
-     *                                   (ErrorCode::GenerateNoNearMiss): the pattern matches every string that
-     *                                   was tried, no string one edit away from a sample holds the length, or
-     *                                   the engine gave up checking sixteen of the strings tried
+     *                                   sample; when no near miss was found (ErrorCode::GenerateNoNearMiss): the
+     *                                   pattern matches every string that was tried, no string one edit away from
+     *                                   a sample holds the length, or the engine gave up checking sixteen of the
+     *                                   strings tried
      */
     public function generateNearMiss(string $regex, int $minLength = 0, ?int $maxLength = null): string
     {
         $bounds = AskedLength::of($regex, $minLength, $maxLength, 'near miss');
-        $pattern = $this->compiled($regex);
+        $pattern = $this->prepared($regex);
         AskedLength::refuseFewestTheLongestCannotHold($pattern, $bounds, 'near miss');
         $this->restart();
 
@@ -692,7 +693,7 @@ final class SampleGenerator extends AbstractNodeVisitor
     {
         $nearMisses = new DistinctStrings($regex, $count, 'near miss');
         $bounds = AskedLength::of($regex, $minLength, $maxLength, 'near miss');
-        $pattern = $this->compiled($regex);
+        $pattern = $this->prepared($regex);
         AskedLength::refuseFewestTheLongestCannotHold($pattern, $bounds, 'near miss');
         $this->restart();
 
@@ -1388,8 +1389,8 @@ final class SampleGenerator extends AbstractNodeVisitor
      * @throws ParserException           when the pattern does not parse
      * @throws LimitException            when the pattern passes a limit of the parser
      * @throws SampleGenerationException when the pattern is invalid, is another pattern to the running engine than to
-     *                                   the target, holds a property it cannot read as the target does, or a
-     *                                   lookbehind nothing tells the JIT's answer for
+     *                                   the target, holds a property it cannot read as the target does, is one it
+     *                                   does not compile, or holds a lookbehind nothing tells the JIT's answer for
      */
     private function prepared(string $regex): PreparedPattern
     {
@@ -1431,6 +1432,10 @@ final class SampleGenerator extends AbstractNodeVisitor
         $target = $parser->target();
         $targetRuns = $target->pcreVersion === PcreTarget::runtime()->pcreVersion;
         [$drawn, $checked, $asWritten] = $targetRuns ? [$ast, $regex, null] : ClassesOfTheTarget::spelled($ast, $regex, $parser, $this->engine);
+        if (null !== $this->engine->compile($checked)) {
+            // The code validate() gives a pattern PHP refuses to compile.
+            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, does not compile it, and nothing else tells what it matches.', $regex, PcreTarget::runtime()->pcreVersion), null, ErrorCode::PcreRuntime);
+        }
 
         $underTheJit = [];
         foreach (null === $asWritten ? [$checked] : [$checked, $asWritten] as $read) {
@@ -1440,28 +1445,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             }
         }
 
-        // Only a pattern this PHP cannot compile gets a sample nothing checks.
-        return new PreparedPattern($drawn, $regex, $checked, null === $this->engine->compile($checked), $target, $asWritten, $underTheJit, $targetRuns);
-    }
-
-    /**
-     * The pattern a near miss is drawn from: one the running engine
-     * compiles, which alone says what it refuses.
-     *
-     * @throws ParserException           when the pattern does not parse
-     * @throws LimitException            when the pattern passes a limit of the parser
-     * @throws SampleGenerationException as prepared() throws it, or when the running engine does not compile the
-     *                                   pattern
-     */
-    private function compiled(string $regex): PreparedPattern
-    {
-        $pattern = $this->prepared($regex);
-        if (!$pattern->compiles) {
-            // The code validate() gives a pattern PHP refuses to compile.
-            throw new SampleGenerationException(\sprintf('No near miss of %s can be drawn: PCRE2 %s, which runs, does not compile it, and nothing else tells what it refuses.', $regex, PcreTarget::runtime()->pcreVersion), null, ErrorCode::PcreRuntime);
-        }
-
-        return $pattern;
+        return new PreparedPattern($drawn, $regex, $checked, $target, $asWritten, $underTheJit, $targetRuns);
     }
 
     /**
@@ -1591,9 +1575,7 @@ final class SampleGenerator extends AbstractNodeVisitor
 
             $sample = $pattern->tree->accept($this);
             $match = $this->check()->sample($sample, 0, null, $this->drawnAt[$sample] ?? 0);
-            // Verified, or a pattern this PCRE runtime cannot compile: what
-            // we have.
-            if (true === $match->matched || !$pattern->compiles) {
+            if (true === $match->matched) {
                 return $sample;
             }
             $search = new SampleSearch($pattern, $this->check(), null, $this->draw(...));

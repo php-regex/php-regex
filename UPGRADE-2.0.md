@@ -717,7 +717,8 @@ needs them.
 `Regex::generate()` used to return its last attempt when no sample matched,
 as for `a(*FAIL)`: a string the pattern does not match. It now throws
 `PHPRegex\Generator\Exception\SampleGenerationException`. Catch it where a pattern
-may match nothing.
+may match nothing, or where the running PHP may not compile it: nothing would
+check a sample of that one.
 
 #### `php_version` alone always means the PCRE2 that PHP bundles
 

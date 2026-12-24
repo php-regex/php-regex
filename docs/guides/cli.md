@@ -1761,7 +1761,8 @@ match holds, is an error.
 The PCRE2 that runs the command checks every string. Under `--php-version` or
 `--pcre-version`, a pattern the release asked for reads otherwise is an error
 too, as `/a{,3}/` for PHP 8.1: `{,3}` is a repeat from PCRE2 10.43, and text
-before.
+before. So is a pattern that PCRE2 does not compile, which it could check no
+string of.
 
 `--min-length=N` and `--max-length=N` bound what a string holds, a near miss
 included, counted as the pattern counts it: in characters under the `u` flag,
@@ -2343,7 +2344,7 @@ pattern.
 | `graph`                                      | The pattern does not parse, a later version of a range named with `--php-version` refuses it, or it cannot be drawn as an automaton |
 | `transpile`                                  | The pattern is invalid, cannot be written in the dialect, or a later version of a range named with `--php-version` refuses it |
 | `format`                                     | The pattern does not parse, a later version of a range named with `--php-version` refuses it, or the formatter could not prove its output the same pattern; a refusal leaves 0 |
-| `generate`                                   | The pattern does not parse, no string was found for it (no sample PCRE2's interpreter matches, no match of the length asked for, fewer different strings than `--count` asks for, or with `--near-miss` no near miss), or a later version of a range named with `--php-version` refuses it |
+| `generate`                                   | The pattern does not parse, the PCRE2 that runs does not compile it, no string was found for it (no sample PCRE2's interpreter matches, no match of the length asked for, fewer different strings than `--count` asks for, or with `--near-miss` no near miss), or a later version of a range named with `--php-version` refuses it |
 | `debug`                                      | The pattern is invalid, a semantic error such as `/(?<=a+)b/` included, in every format, or a later version of a range named with `--php-version` refuses it |
 | `analyze`, `debug`                           | `--redos-mode=confirmed` reproduces a ReDoS verdict of high severity or more, at or above `--redos-threshold`, on the running PCRE, or proves one it cannot replay because `ini_set()` is disabled |
 | `compare`                                    | The answer is no: the patterns intersect, the first is not a subset of the second, or they differ; or they cannot be compared; or a later version of a range named with `--php-version` refuses either pattern |

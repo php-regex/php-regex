@@ -1114,7 +1114,7 @@ final class NearMissTest extends TestCase
                 $draw(new SampleGenerator(seed: 1));
                 $this->fail('A near miss was drawn.');
             } catch (SampleGenerationException $exception) {
-                $this->assertStringContainsString('does not compile it, and nothing else tells what it refuses.', $exception->getMessage());
+                $this->assertStringContainsString('does not compile it, and nothing else tells what it matches.', $exception->getMessage());
                 // The code of a pattern PHP refuses to compile, as validate() gives it.
                 $this->assertSame(ErrorCode::PcreRuntime, $exception->errorCode);
             }
