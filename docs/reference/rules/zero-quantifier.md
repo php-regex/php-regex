@@ -30,6 +30,8 @@ preg_match('/ac/', $input);
 
 No repeat of zero copies is reported, no group is reported by `regex.lint.group.empty` or `regex.lint.group.redundant`, and neither the optimizer nor the `Modernizer` rewrites anything, in a pattern where a group repeated no time holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a lookahead. PCRE2 passes over the first alternative of such a group alone and reads the second as the item the pattern opens with, so removing the group, or another before it, moves where a match may start: `/(?:x|.*){0}a/` finds nothing in `"ba"`, where `/a/` finds `a`, and `/(?:a|b){0}(?:x|^){0}a/` finds `a` where `/(?:x|^){0}a/` finds nothing, from PCRE2 10.39 to 10.50, with the JIT and without.
 
+Nor is one reported where PCRE2 may look for the character a lookahead asserts in the wrong place, which a repeat of zero copies after the lookahead decides: before PCRE2 10.45, `/(?=a)(?:x){0}a+/` finds nothing in `"a"`, where `/(?=a)a+/` finds it. From 10.45 on that repeat is reported, but not the one of `/(?=a)(?:x){0}A/i`, which still finds nothing in `"a"`.
+
 ---
 
 **Try it.** [Open `/ab{0}c/` in the playground](/#pattern=%2Fab%7B0%7Dc%2F&subject=ac): the finding is in the Diagnostics tab.
