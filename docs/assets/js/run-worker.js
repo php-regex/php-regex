@@ -72,6 +72,7 @@ const mbstrings = new Map();    // index.mjs URL -> the mbstring extension it ex
 let bundle = null;             // the parsed bundle, fetched once
 const instances = new Map();   // "run:8.4" | "play:8.4" | "lib:8.4" -> runtime instance
 const engines = new Map();     // PHP version -> { php, pcre } caption
+const spent = new WeakSet();   // the runtime instances an example ran on
 let job = null;                // the run in flight: { id, capturing, metaOut }
 
 function attach(php) {
@@ -161,15 +162,31 @@ async function libraryInstance(version, bundleUrl, id) {
       FS.writeFile(target, files[path]);
     }
 
-    // The class loader is registered once, in a run of its own, and stays
-    // for the instance's later runs — as the playground's driver does — so
-    // the example itself is run untouched: a declare() or a namespace stays
-    // its first statement.
     progress(id, 'bootstrap');
-    await php.run('<?php require "' + LIBRARY_DIR + '/autoload.php";');
+    await registerClassLoader(php);
     instances.set(key, php);
   }
   return instances.get(key);
+}
+
+// The class loader is registered in a run of its own, and stays for the
+// example's, which is then run untouched: a declare() or a namespace stays
+// its first statement.
+async function registerClassLoader(php) {
+  await php.run('<?php require "' + LIBRARY_DIR + '/autoload.php";');
+}
+
+// What an example declares stays in the engine's memory, and PHP refuses to
+// declare a class or a function twice: PHP starts anew before the next one,
+// on the same files, and the class loader is registered again.
+async function startAnew(php, library) {
+  if (spent.has(php)) {
+    await php.refresh();
+    if (library) {
+      await registerClassLoader(php);
+    }
+  }
+  spent.add(php);
 }
 
 async function run(message) {
@@ -179,6 +196,7 @@ async function run(message) {
     const php = message.library
       ? await libraryInstance(message.version, message.bundleUrl, id)
       : await instance(message.version);
+    await startAnew(php, message.library);
     self.postMessage({ id: id, type: 'ready' });
 
     // The fences carry no opening tag; a full script keeps its own.

@@ -276,6 +276,9 @@ final class PackageManifestTest extends TestCase
             // reads a later alternative of such a repeat as its start is
             // never called removable.
             'Automata\Transform\ZeroRepeatReading',
+            // Nor is a repeat of no copies in a pattern where the target's
+            // PCRE2 may look for an asserted character in the wrong place.
+            'Automata\Transform\AssertedFirstCharacter',
             // An element whose removal would leave a "[." that a ".]" closes
             // is said to go with a backslash, where the parser refuses one.
             'Parser\Syntax\PosixItem',

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Automata\Solver\DfaCacheInterface;
+use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Linter\Rule\Support\Continuation;
 use PHPRegex\Linter\Rule\Support\FlagScope;
@@ -35,6 +36,7 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RangeNode;
+use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
@@ -121,6 +123,14 @@ final class LintContext
      * @var \WeakMap<NodeInterface, bool>|null
      */
     private ?\WeakMap $readInAFewWays = null;
+
+    /**
+     * Whether PCRE2 may look for an asserted character in the wrong place in
+     * the pattern, read once for each pattern: every zero repeat asks.
+     *
+     * @var \WeakMap<NodeInterface, bool>|null
+     */
+    private ?\WeakMap $missesAnAssertedCharacter = null;
 
     /**
      * @param (\Closure(string): bool)|null $ruleEnabled whether the configuration turns a rule on, by its
@@ -451,6 +461,24 @@ final class LintContext
         $this->callsRunARepeat ??= new \WeakMap();
 
         return $this->callsRunARepeat[$pattern] ??= [] !== AutoPossession::repeatingPartsACallRuns($pattern, $this->target);
+    }
+
+    /**
+     * Whether the target's PCRE2 may look for a character a lookahead
+     * asserts in the wrong place in the pattern the node stands in (see
+     * AssertedFirstCharacter), wherever the node stands. An item that
+     * matches nothing decides there where the search looks: before 10.45
+     * "/(?=a)(?:x){0}a/" finds nothing in "a", where "/(?=a)a/" finds it.
+     */
+    public function mayMissAnAssertedCharacter(NodeInterface $node): bool
+    {
+        $pattern = $this->parentStack[0] ?? $node;
+        $this->missesAnAssertedCharacter ??= new \WeakMap();
+
+        return $this->missesAnAssertedCharacter[$pattern] ??= null !== AssertedFirstCharacter::lookahead(
+            new RegexNode($pattern, $this->pattern->flags, $this->pattern->delimiter, $pattern->getStartPosition(), $pattern->getEndPosition(), source: $this->pattern->source),
+            $this->target,
+        );
     }
 
     /**

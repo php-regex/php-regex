@@ -349,9 +349,11 @@ final class RedosMatchLoopSearchCostTest extends TestCase
      */
     public static function provideLoopsWhoseMatchesAreLeftEmpty(): iterable
     {
-        yield 'a word tried' => ['pattern' => '/a\K(?:a+\d)?/', 'run' => 'a', 'words' => 1500, 'calls' => 750];
-        yield 'a word tried, tied to where a call starts' => ['pattern' => '/\Ga\K(?:a+\d)?/', 'run' => 'a', 'words' => 1500, 'calls' => 750];
-        yield 'a run that goes round several cycles in turn' => ['pattern' => '/[ab]\K(?:aaa|bbb|abab|baba|[ab]+c)?/', 'run' => 'aab', 'words' => 500, 'calls' => 750];
+        // Each call costs the same beside what it reads: on shorter runs that
+        // part hides the growth of the other.
+        yield 'a word tried' => ['pattern' => '/a\K(?:a+\d)?/', 'run' => 'a', 'words' => 5000, 'calls' => 2500];
+        yield 'a word tried, tied to where a call starts' => ['pattern' => '/\Ga\K(?:a+\d)?/', 'run' => 'a', 'words' => 5000, 'calls' => 2500];
+        yield 'a run that goes round several cycles in turn' => ['pattern' => '/[ab]\K(?:aaa|bbb|abab|baba|[ab]+c)?/', 'run' => 'aab', 'words' => 1500, 'calls' => 2250];
         yield 'one call for each word, past the character after its match' => ['pattern' => '/\Ga\K(?:b.*c)?/', 'run' => 'ab', 'words' => 500, 'calls' => 500];
     }
 
