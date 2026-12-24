@@ -135,6 +135,8 @@ final class MatchEquivalenceTest extends TestCase
     #[DataProvider('provideRefusedPairs')]
     public function test_patterns_outside_the_readable_fragment_are_refused(string $left, string $right, string $reason, ?string $witness = null): void
     {
+        $this->requiresCompile($left);
+
         if (null !== $witness) {
             $this->assertNotSame(self::matchesOf($left, $witness), self::matchesOf($right, $witness), \sprintf('%s and %s write the same matches on %s.', $left, $right, json_encode($witness)));
         }

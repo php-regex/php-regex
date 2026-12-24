@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Optimizer;
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\Rewriter;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -75,7 +76,7 @@ final class RefusedPossessiveTest extends TestCase
      */
     #[Test]
     #[DataProvider('providePossessivesProvenBesideALookaround')]
-    public function test_a_possessive_proven_beside_a_lookaround_ships_with_the_other_rewrites(string $pattern, string $optimized, array $changes): void
+    public function test_a_possessive_proven_beside_a_lookaround_ships_with_the_other_rewrites(string $pattern, string $optimized, array $changes, string $from = '10.30'): void
     {
         foreach (self::SUBJECTS as $subject) {
             $this->assertSame(self::matched($pattern, $subject), self::matched($optimized, $subject), \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $optimized, $subject));
@@ -83,12 +84,14 @@ final class RefusedPossessiveTest extends TestCase
 
         $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern, new OptimizerOptions(possessive: true));
 
-        $this->assertSame($optimized, $result->optimized);
-        $this->assertSame($changes, $result->changes);
+        // Before that release the pattern stays as written.
+        $ships = PcreTarget::runtime()->pcreAtLeast($from);
+        $this->assertSame($ships ? $optimized : $pattern, $result->optimized);
+        $this->assertSame($ships ? $changes : [], $result->changes);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, optimized: string, changes: list<string>}>
+     * @return iterable<string, array{pattern: string, optimized: string, changes: list<string>, from?: string}>
      */
     public static function providePossessivesProvenBesideALookaround(): iterable
     {
@@ -107,7 +110,7 @@ final class RefusedPossessiveTest extends TestCase
         yield 'a caseless pattern that holds a word boundary' => ['pattern' => '/\d+x\b/is', 'optimized' => '/\d++x\b/i', 'changes' => [Rewriter::POSSESSIVE, Rewriter::UNUSED_FLAG]];
         yield 'an extended pattern that holds a word boundary, laid out as written' => ['pattern' => '/\d+ x \b /xs', 'optimized' => '/\d++ x \b /x', 'changes' => [Rewriter::POSSESSIVE, Rewriter::UNUSED_FLAG]];
         yield 'an atomic group before the repetition' => ['pattern' => '/(?>y)[0-9]+x/s', 'optimized' => '/(?>y)\d++x/', 'changes' => [Rewriter::DIGITS, Rewriter::POSSESSIVE, Rewriter::UNUSED_FLAG]];
-        yield 'an atomic group that reads what follows the repetition' => ['pattern' => '/[0-9]+x(?>[0-9]+|y)/', 'optimized' => '/\d++x(?>\d++|y)/', 'changes' => [Rewriter::DIGITS, Rewriter::POSSESSIVE]];
+        yield 'an atomic group that reads what follows the repetition' => ['pattern' => '/[0-9]+x(?>[0-9]+|y)/', 'optimized' => '/\d++x(?>\d++|y)/', 'changes' => [Rewriter::DIGITS, Rewriter::POSSESSIVE], 'from' => '10.44'];
         yield 'a repetition in a lookahead' => ['pattern' => '/(?=[0-9]+x)1/', 'optimized' => '/(?=\d++x)1/', 'changes' => [Rewriter::DIGITS, Rewriter::POSSESSIVE]];
         yield 'a repetition ending a negative lookahead' => ['pattern' => '/(?!x[0-9]+)x/', 'optimized' => '/(?!x\d++)x/', 'changes' => [Rewriter::DIGITS, Rewriter::POSSESSIVE]];
     }

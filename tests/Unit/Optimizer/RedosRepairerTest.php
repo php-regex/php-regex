@@ -26,6 +26,7 @@ use PHPRegex\Optimizer\RedosRepair;
 use PHPRegex\Optimizer\RedosRepairer;
 use PHPRegex\Parser\Cache\ArrayCache;
 use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Redos\Hotspot;
 use PHPRegex\Redos\RedosAnalyzer;
@@ -156,13 +157,20 @@ final class RedosRepairerTest extends TestCase
      *
      * Where the match solver judges, it says what the engine does, in every
      * call: on the subjects the letters spell, "before" in front of each.
+     * Before PCRE2 10.44 it does not judge a group that captures, repeated
+     * possessively, which the JIT may leave set.
      *
-     * @param list<array{string, bool|null, bool|null}> $repairs
+     * @param list<array{string, bool|null, bool|null}>      $repairs
+     * @param list<array{string, bool|null, bool|null}>|null $before1044 the repairs before 10.44, where others
      */
     #[Test]
     #[DataProvider('provideRepairs')]
-    public function test_the_repairs_of_a_pattern_are_kept(string $pattern, array $repairs, string $letters = '', string $before = ''): void
+    public function test_the_repairs_of_a_pattern_are_kept(string $pattern, array $repairs, string $letters = '', string $before = '', ?array $before1044 = null): void
     {
+        if (null !== $before1044 && !PcreTarget::runtime()->pcreAtLeast('10.44')) {
+            $repairs = $before1044;
+        }
+
         foreach ($repairs as [$repair, , $sameMatches]) {
             if (null !== $sameMatches) {
                 $this->assertSame($sameMatches, self::writesTheSame($pattern, $repair, $letters, $before), \sprintf('Oracle: %s and %s.', $pattern, $repair));
@@ -210,11 +218,12 @@ final class RedosRepairerTest extends TestCase
      * firstRepair() answers what repair() offers first: the same rewrite,
      * with the same proofs, or none.
      *
-     * @param list<array{string, bool|null, bool|null}> $repairs
+     * @param list<array{string, bool|null, bool|null}>      $repairs
+     * @param list<array{string, bool|null, bool|null}>|null $before1044
      */
     #[Test]
     #[DataProvider('provideRepairs')]
-    public function test_the_first_repair_is_the_one_repair_offers_first(string $pattern, array $repairs, string $letters = '', string $before = ''): void
+    public function test_the_first_repair_is_the_one_repair_offers_first(string $pattern, array $repairs, string $letters = '', string $before = '', ?array $before1044 = null): void
     {
         $first = (new RedosRepairer())->firstRepair($pattern);
 
@@ -482,7 +491,7 @@ final class RedosRepairerTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, repairs: list<array{string, bool|null, bool|null}>, letters?: string, before?: string}>
+     * @return iterable<string, array{pattern: string, repairs: list<array{string, bool|null, bool|null}>, letters?: string, before?: string, before1044?: list<array{string, bool|null, bool|null}>}>
      */
     public static function provideRepairs(): iterable
     {
@@ -497,13 +506,23 @@ final class RedosRepairerTest extends TestCase
             ['/^(a+)++$/', null, true],
             ['/^(a++)+$/', null, true],
             ['/^(a++)++$/', null, true],
-        ], 'letters' => 'ab'];
+        ], 'letters' => 'ab', 'before' => '', 'before1044' => [
+            ['/^(a+)$/', true, true],
+            ['/^(a++)+$/', null, true],
+            ['/^(a+)++$/', null, null],
+            ['/^(a++)++$/', null, null],
+        ]];
         yield 'star around plus, group' => ['pattern' => '/^(\\d+)*$/', 'repairs' => [
             ['/^(\\d*)$/', true, false],
             ['/^(\\d+)*+$/', null, true],
             ['/^(\\d++)*$/', null, true],
             ['/^(\\d++)*+$/', null, true],
-        ], 'letters' => '1a'];
+        ], 'letters' => '1a', 'before' => '', 'before1044' => [
+            ['/^(\\d*)$/', true, false],
+            ['/^(\\d++)*$/', null, true],
+            ['/^(\\d+)*+$/', null, null],
+            ['/^(\\d++)*+$/', null, null],
+        ]];
         yield 'star around star' => ['pattern' => '/(?:x*)*y/', 'repairs' => [
             ['/x*y/', true, null],
             ['/(?:x*)*+y/', null, null],
@@ -513,7 +532,10 @@ final class RedosRepairerTest extends TestCase
         yield 'a repeat the automata cannot judge once possessive' => ['pattern' => '/^(\\w+\\s?)+$/', 'repairs' => [
             ['/^(\\w++\\s?)+$/', null, true],
             ['/^(\\w++\\s?)++$/', null, true],
-        ], 'letters' => 'a -'];
+        ], 'letters' => 'a -', 'before' => '', 'before1044' => [
+            ['/^(\\w++\\s?)+$/', null, true],
+            ['/^(\\w++\\s?)++$/', null, null],
+        ]];
         yield 'a possessive run before another' => ['pattern' => '/(x+x+)+y/', 'repairs' => []];
         yield 'a possessive run before the same letter' => ['pattern' => '/^(a*a)+$/', 'repairs' => []];
         yield 'an alternation of the same letter' => ['pattern' => '/^(?:a|a)+$/', 'repairs' => [
@@ -531,13 +553,21 @@ final class RedosRepairerTest extends TestCase
         yield 'a run before an optional separator, a literal after the repeat' => ['pattern' => '/^([a-zA-Z0-9]+[._-]?)*@x$/', 'repairs' => [
             ['/^([a-zA-Z0-9]++[._-]?)*@x$/', null, true],
             ['/^([a-zA-Z0-9]++[._-]?)*+@x$/', null, true],
-        ], 'letters' => 'a-@x'];
+        ], 'letters' => 'a-@x', 'before' => '', 'before1044' => [
+            ['/^([a-zA-Z0-9]++[._-]?)*@x$/', null, true],
+            ['/^([a-zA-Z0-9]++[._-]?)*+@x$/', null, null],
+        ]];
         yield 'a class repeated inside a repeat' => ['pattern' => '/href="([^"]+)*"/', 'repairs' => [
             ['/href="([^"]*)"/', true, false],
             ['/href="([^"]+)*+"/', null, true],
             ['/href="([^"]++)*"/', null, true],
             ['/href="([^"]++)*+"/', null, true],
-        ], 'letters' => '"a', 'before' => 'href="'];
+        ], 'letters' => '"a', 'before' => 'href="', 'before1044' => [
+            ['/href="([^"]*)"/', true, false],
+            ['/href="([^"]++)*"/', null, true],
+            ['/href="([^"]+)*+"/', null, null],
+            ['/href="([^"]++)*+"/', null, null],
+        ]];
         yield 'quantifiers before the nested repeat' => ['pattern' => '/^\\d+\\s+\\d+\\s+\\d+\\s+(?:\\w+)+$/', 'repairs' => [
             ['/^\\d+\\s+\\d+\\s+\\d+\\s+\\w+$/', true, true],
             ['/^\\d+\\s+\\d+\\s+\\d+\\s+(?:\\w+)++$/', null, true],
