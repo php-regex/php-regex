@@ -24,9 +24,11 @@
 #               the release: product.yml says "stable: true" (the pages read
 #               it), and README.md and docs/llms.txt lose the two "composer
 #               config" lines, the ":2.x-dev" suffix and the "is coming"
-#               section. Regex::VERSION is written last: a bump that stopped
-#               halfway runs again, a CHANGELOG section it already dated
-#               included.
+#               section. UPGRADE-2.0.md and the organization's profile lose
+#               what stands between "<!-- dev-channel -->" and
+#               "<!-- /dev-channel -->". Regex::VERSION is written last: a
+#               bump that stopped halfway runs again, a CHANGELOG section it
+#               already dated included.
 #   --next      after a release: sets Regex::VERSION to <version>-DEV and opens
 #               a "## [<version>] - Unreleased" section in the CHANGELOG
 #   --date      the release date written in the CHANGELOG (default: today)
@@ -115,6 +117,8 @@ echo "src/Toolkit/Regex.php: VERSION = '$target', VERSION_ID = $version_id"
 product="$root/docs/_data/product.yml"
 readme="$root/README.md"
 llms="$root/docs/llms.txt"
+upgrade="$root/UPGRADE-2.0.md"
+profile="$root/.github/organization/profile/README.md"
 [ -f "$product" ] || { echo "No docs/_data/product.yml: it says whether a stable release exists, and the version the docs print." >&2; exit 1; }
 stable=$(sed -nE 's/^stable: (true|false)$/\1/p' "$product")
 [ -n "$stable" ] || { echo "docs/_data/product.yml has no \"stable: true|false\" line: it says whether a stable release exists." >&2; exit 1; }
@@ -150,6 +154,19 @@ if [ "$final" -eq 1 ]; then
             echo "$relative: the dev channel removed"
         fi
     done
+    # Two pages say it in a block of their own, between two comments. One
+    # left open, or closed before it opens, would take the rest of the page
+    # with it.
+    for file in "$upgrade" "$profile"; do
+        [ -f "$file" ] || continue
+        relative=${file#"$root/"}
+        awk '
+            $0 == "<!-- dev-channel -->" { if (inside) { exit 1 } inside = 1 }
+            $0 == "<!-- /dev-channel -->" { if (!inside) { stray = 1; exit 1 } inside = 0 }
+            END { if (inside || stray) exit 1 }
+        ' "$file" || { echo "$relative: its dev-channel comments do not pair, each block closed before the next one opens." >&2; exit 1; }
+        if grep -qE '^<!-- dev-channel -->$' "$file"; then echo "$relative: the dev channel removed"; fi
+    done
 fi
 
 if [ "$dry_run" -eq 1 ]; then
@@ -157,14 +174,20 @@ if [ "$dry_run" -eq 1 ]; then
     exit 0
 fi
 
-# Write a file through a temporary copy, so that a failing sed leaves it whole.
-rewrite() { # <file> <sed arguments...>
+# Write a file as a command prints it, into a copy beside it that keeps its
+# mode and then takes its place at once: a step that fails leaves the file
+# whole, and stops the bump there.
+rewrite() { # <file> <command> [<argument>...]
     local file=$1 tmp
     shift
-    tmp=$(mktemp)
-    sed "$@" "$file" > "$tmp" && cat "$tmp" > "$file"
-    rm -f "$tmp"
+    tmp=$(mktemp "$file.XXXXXX")
+    if ! { cp -p "$file" "$tmp" && "$@" "$file" > "$tmp" && mv -f "$tmp" "$file"; }; then
+        rm -f "$tmp"
+        echo "${file#"$root/"} could not be rewritten: the version stays $current. Run the bump again." >&2
+        exit 1
+    fi
 }
+print_changelog() { printf '%s\n' "$new_changelog"; }
 
 # In this order, the version the code reports last: a run that stops before
 # it is run again as it was, and every step before it leaves a file it
@@ -173,18 +196,28 @@ if [ "$final" -eq 1 ]; then
     for file in "$readme" "$llms"; do
         [ -f "$file" ] || continue
         if grep -qE '^## .* is coming$' "$file"; then
-            tmp=$(mktemp)
-            awk 'skip && /^## / { skip = 0 } /^## .* is coming$/ { skip = 1 } !skip { print }' "$file" > "$tmp" && cat "$tmp" > "$file"
-            rm -f "$tmp"
+            rewrite "$file" awk 'skip && /^## / { skip = 0 } /^## .* is coming$/ { skip = 1 } !skip { print }'
         fi
-        rewrite "$file" -E -e '/^composer config (minimum-stability dev|prefer-stable true)$/d' -e "s/:${release_pattern}-dev//g"
+        rewrite "$file" sed -E -e '/^composer config (minimum-stability dev|prefer-stable true)$/d' -e "s/:${release_pattern}-dev//g"
     done
-    rewrite "$product" -E -e 's/^stable: false$/stable: true/' -e "s/^version_label: .*$/version_label: $version/"
+    for file in "$upgrade" "$profile"; do
+        [ -f "$file" ] || continue
+        grep -qE '^<!-- dev-channel -->$' "$file" || continue
+        # The blank line after the block goes with it when one stands before.
+        rewrite "$file" awk '
+            $0 == "<!-- dev-channel -->" { skip = 1; next }
+            $0 == "<!-- /dev-channel -->" { skip = 0; closed = blank; next }
+            skip { next }
+            closed && $0 == "" { closed = 0; next }
+            { closed = 0; blank = ($0 == ""); print }
+        '
+    done
+    rewrite "$product" sed -E -e 's/^stable: false$/stable: true/' -e "s/^version_label: .*$/version_label: $version/"
 fi
 if [ "$prints" -eq 1 ]; then
-    rewrite "$product" -E -e "s/^version: .*$/version: $target/"
+    rewrite "$product" sed -E -e "s/^version: .*$/version: $target/"
 fi
 if [ -n "$new_changelog" ]; then
-    printf '%s\n' "$new_changelog" > "$changelog"
+    rewrite "$changelog" print_changelog
 fi
-rewrite "$regex" -E -e "s/(public const VERSION = ')[^']+(';)/\1$target\2/" -e "s/(public const VERSION_ID = )[0-9]+;/\1$version_id;/"
+rewrite "$regex" sed -E -e "s/(public const VERSION = ')[^']+(';)/\1$target\2/" -e "s/(public const VERSION_ID = )[0-9]+;/\1$version_id;/"
