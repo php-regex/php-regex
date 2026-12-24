@@ -28,7 +28,15 @@ use PHPRegex\Generator\SamplesToEdit;
 use PHPRegex\Generator\SkipsUnderTheJit;
 use PHPRegex\Generator\StartsPastTheFirst;
 use PHPRegex\Generator\StepLimits;
+use PHPRegex\Parser\Analysis\LookbehindLength;
 use PHPRegex\Parser\Hir\ClassSetProvider;
+use PHPRegex\Parser\Validation\CalloutChecks;
+use PHPRegex\Parser\Validation\CompiledLength;
+use PHPRegex\Parser\Validation\ConditionalChecks;
+use PHPRegex\Parser\Validation\EscapeChecks;
+use PHPRegex\Parser\Validation\LookbehindChecks;
+use PHPRegex\Parser\Validation\ReferenceChecks;
+use PHPRegex\Parser\Validation\VerbChecks;
 use PHPRegex\Tests\Support\ProcessPipes;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -49,9 +57,14 @@ final class ColdStartTest extends TestCase
      */
     private const NEEDED_BY = [
         '$generator->generate("/[^a]/");' => [CharactersOfASet::class],
-        '$generator->generate("/(?<=a)b/");' => [StartsPastTheFirst::class, StepLimits::class],
-        '$generator->generate("/a(*SKIP)b|c/");' => [SkipsUnderTheJit::class],
+        '$generator->generate("/(?<=a)b/");' => [LookbehindChecks::class, LookbehindLength::class, StartsPastTheFirst::class, StepLimits::class],
+        '$generator->generate("/a(*SKIP)b|c/");' => [SkipsUnderTheJit::class, VerbChecks::class],
         '$generator->generate("/a+/", 3);' => [AskedLength::class, Draw::class, LengthPlan::class, SampleSearch::class],
+        '$generator->generate("/\\\\x{41}/");' => [EscapeChecks::class],
+        '$generator->generate("/(a)\\\\1/");' => [ReferenceChecks::class],
+        '$generator->generate("/(?(?=a)ab|c)/");' => [ConditionalChecks::class],
+        '$generator->generate("/(?C1)a/");' => [CalloutChecks::class],
+        '$generator->generate("/(?:[é]){900}/u");' => [CompiledLength::class],
         '$generator->generateDistinct("/[ab]/", 2);' => [DistinctStrings::class],
         '$generator->generateNearMiss("/^a+$/");' => [EditCheck::class, NearMissEdits::class, RefusedCharacters::class, SamplesToEdit::class],
         '(new \PHPRegex\Generator\SampleGenerator(\PHPRegex\Parser\RegexParser::create(["pcre_version" => "10.36"])))->generate("/a+/");' => [ClassesOfTheTarget::class, ClassSetProvider::class],
@@ -77,6 +90,7 @@ final class ColdStartTest extends TestCase
         yield 'groups and branches, whatever the case' => ['pattern' => '/^(?:foo|(bar))+\w*$/i'];
         yield 'characters' => ['pattern' => '/[A-Za-z0-9_é]+@\w+\.com/u'];
         yield 'a named group' => ['pattern' => '/(?<year>\d{4})-(?<month>0[1-9]|1[0-2])/'];
+        yield 'a lookahead and a comment' => ['pattern' => '/^(?=\w)(?#name)[a-z]{2,8}$/'];
     }
 
     /**

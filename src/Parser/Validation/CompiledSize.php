@@ -48,6 +48,7 @@ use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\InlineFlags;
 use PHPRegex\Parser\Syntax\StartOptions;
+use PHPRegex\Parser\Syntax\WordEdge;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
@@ -63,19 +64,39 @@ use PHPRegex\Parser\Text\Ascii;
  * Only a pattern between the two is measured, and CompiledLength counts at
  * its floor each item whose length it does not know.
  *
- * The ceiling and the floor are written against the constants of
- * CompiledLength, so the three measures share one limit and one size for
- * each bracket.
+ * The three measures share one limit and one size for each bracket, the
+ * constants below.
  *
  * @internal
  */
 final class CompiledSize
 {
     /**
+     * The largest compiled pattern, in code units, with two-byte links.
+     */
+    public const LIMIT = 65536;
+
+    /**
+     * The opening and closing brackets of a group, with their links.
+     */
+    public const BRACKETS = 6;
+
+    /**
+     * A "|": the alternation marker and its link.
+     */
+    public const ALTERNATION = 3;
+
+    /**
+     * What the "may skip" marker and the brackets nesting the next copy add
+     * to an optional copy of a counted group.
+     */
+    public const OPTIONAL_COPY = 7;
+
+    /**
      * What every compiled pattern holds around its body: the end marker,
      * then the opening and closing brackets.
      */
-    private const FRAME = 1 + CompiledLength::BRACKETS;
+    private const FRAME = 1 + self::BRACKETS;
 
     /**
      * A size no pattern reaches: the floor and the ceiling stop growing
@@ -167,7 +188,7 @@ final class CompiledSize
         $source = $regex->source;
 
         return null !== $source && !str_contains($source, '{') && !str_contains($source, 'ACCEPT')
-            && \strlen($source) * self::MAX_UNITS_PER_BYTE_UNCOUNTED + self::FRAME <= CompiledLength::LIMIT;
+            && \strlen($source) * self::MAX_UNITS_PER_BYTE_UNCOUNTED + self::FRAME <= self::LIMIT;
     }
 
     /**
@@ -180,11 +201,11 @@ final class CompiledSize
     {
         // Under Turkish case rules "i" and "I" are each a property of three
         // units, which the ceiling leaves out: such a pattern is measured.
-        if (!str_contains($this->regex->source ?? '', 'TURKISH_CASING') && $this->ceiling($this->regex->pattern) + self::FRAME <= CompiledLength::LIMIT) {
+        if (!str_contains($this->regex->source ?? '', 'TURKISH_CASING') && $this->ceiling($this->regex->pattern) + self::FRAME <= self::LIMIT) {
             return false;
         }
 
-        if ($this->floor($this->regex->pattern) + self::FRAME > CompiledLength::LIMIT) {
+        if ($this->floor($this->regex->pattern) + self::FRAME > self::LIMIT) {
             return true;
         }
 
@@ -245,7 +266,7 @@ final class CompiledSize
     {
         $size = match (true) {
             $node instanceof SequenceNode => $this->floorOfAll($node->children),
-            $node instanceof AlternationNode => $this->floorOfAll($node->alternatives) + CompiledLength::ALTERNATION * (\count($node->alternatives) - 1),
+            $node instanceof AlternationNode => $this->floorOfAll($node->alternatives) + self::ALTERNATION * (\count($node->alternatives) - 1),
             $node instanceof GroupNode => $this->groupFloor($node),
             $node instanceof ConditionalNode => $this->conditionalFloor($node),
             $node instanceof QuantifierNode => $this->repeatedFloor($node),
@@ -261,8 +282,8 @@ final class CompiledSize
             $node instanceof UnicodePropNode => self::isAnyCharacterProperty($node) ? 1 : 3,
             // A DEFINE group is brackets and a condition never true, a script
             // run brackets, inside an atomic group when atomic.
-            $node instanceof DefineNode => $this->floor($node->content) + CompiledLength::BRACKETS + 1,
-            $node instanceof ScriptRunNode => null === $node->content ? 0 : $this->floor($node->content) + ($node->isAtomic ? 2 : 1) * CompiledLength::BRACKETS,
+            $node instanceof DefineNode => $this->floor($node->content) + self::BRACKETS + 1,
+            $node instanceof ScriptRunNode => null === $node->content ? 0 : $this->floor($node->content) + ($node->isAtomic ? 2 : 1) * self::BRACKETS,
             $node instanceof DotNode, $node instanceof CharLiteralNode => 1,
             // A callout carries its number or its string; a verb its name.
             $node instanceof CalloutNode => \is_string($node->identifier) && $node->isStringIdentifier ? 11 + \strlen($node->identifier) : 6,
@@ -289,11 +310,11 @@ final class CompiledSize
     {
         $size = match (true) {
             $node instanceof SequenceNode => $this->ceilingOfAll($node->children),
-            $node instanceof AlternationNode => $this->ceilingOfAll($node->alternatives) + CompiledLength::ALTERNATION * (\count($node->alternatives) - 1),
+            $node instanceof AlternationNode => $this->ceilingOfAll($node->alternatives) + self::ALTERNATION * (\count($node->alternatives) - 1),
             $node instanceof GroupNode => $this->ceiling($node->child) + $this->groupFrameCeiling($node),
-            $node instanceof ConditionalNode => ($node->condition instanceof GroupNode || $node->condition instanceof SequenceNode ? $this->ceiling($node->condition) : 5) + $this->ceiling($node->yes) + $this->ceiling($node->no) + CompiledLength::BRACKETS + CompiledLength::ALTERNATION,
-            $node instanceof DefineNode => $this->ceiling($node->content) + CompiledLength::BRACKETS + 1,
-            $node instanceof ScriptRunNode => (null === $node->content ? 0 : $this->ceiling($node->content)) + 2 * CompiledLength::BRACKETS,
+            $node instanceof ConditionalNode => ($node->condition instanceof GroupNode || $node->condition instanceof SequenceNode ? $this->ceiling($node->condition) : 5) + $this->ceiling($node->yes) + $this->ceiling($node->no) + self::BRACKETS + self::ALTERNATION,
+            $node instanceof DefineNode => $this->ceiling($node->content) + self::BRACKETS + 1,
+            $node instanceof ScriptRunNode => (null === $node->content ? 0 : $this->ceiling($node->content)) + 2 * self::BRACKETS,
             $node instanceof QuantifierNode => $this->repeatedCeiling($node),
             $node instanceof LiteralNode => 2 * \strlen($node->value) + ($this->caseless ? self::caselessSetBytes($node->value) : 0),
             $node instanceof CharLiteralNode, $node instanceof ControlCharNode => 5,
@@ -305,7 +326,7 @@ final class CompiledSize
             $node instanceof SubroutineNode => 3 + 3 * \count($node->returnedGroups),
             $node instanceof CalloutNode => 9 + $node->getEndPosition() - $node->getStartPosition(),
             // An empty script run reads as a verb: two groups at most.
-            $node instanceof PcreVerbNode => 4 + \strlen($node->verb) + (str_starts_with($node->verb, 'ACCEPT') ? 750 : 0) + (str_ends_with($node->verb, ':') ? 2 * CompiledLength::BRACKETS : 0),
+            $node instanceof PcreVerbNode => 4 + \strlen($node->verb) + (str_starts_with($node->verb, 'ACCEPT') ? 750 : 0) + (str_ends_with($node->verb, ':') ? 2 * self::BRACKETS : 0),
             $node instanceof AnchorNode, $node instanceof AssertionNode, $node instanceof KeepNode => 1,
             $node instanceof CommentNode, $node instanceof LimitMatchNode => 0,
             default => self::CAP, // an extended class, which PHP does not let a pattern open: measured then
@@ -350,14 +371,14 @@ final class CompiledSize
 
     private function groupFrameCeiling(GroupNode $node): int
     {
-        if (CompiledLength::isWordEdge($node, $this->source)) {
+        if (WordEdge::isGroup($node, $this->source)) {
             return 0;
         }
 
         $capture = GroupType::Capturing === $node->type || GroupType::Named === $node->type;
         $branches = $node->child instanceof AlternationNode ? \count($node->child->alternatives) : 1;
 
-        return CompiledLength::BRACKETS + ($capture ? 2 + ($this->mayWrapCaptures ? CompiledLength::BRACKETS : 0) : 0)
+        return self::BRACKETS + ($capture ? 2 + ($this->mayWrapCaptures ? self::BRACKETS : 0) : 0)
             + (\in_array($node->type, [GroupType::LookbehindPositive, GroupType::LookbehindNegative], true) ? 5 * $branches : 0)
             + (GroupType::ScanSubstring === $node->type ? 5 * (\count($node->scannedGroups) + 1) : 0);
     }
@@ -472,7 +493,7 @@ final class CompiledSize
         [$min, $max] = QuantifierCounts::of($node->quantifier);
         $short = (0 === $min && (-1 === $max || 1 === $max)) || (1 === $min && -1 === $max);
         if ($item instanceof CharClassNode || $item instanceof BackrefNode) {
-            return $copy + ($short ? 1 : 5) + ($item instanceof BackrefNode ? CompiledLength::BRACKETS : 0);
+            return $copy + ($short ? 1 : 5) + ($item instanceof BackrefNode ? self::BRACKETS : 0);
         }
 
         $possessive = QuantifierType::Possessive === $node->type;
@@ -487,12 +508,12 @@ final class CompiledSize
 
         // A call or a verb is wrapped in a group to be repeated.
         if ($item instanceof SubroutineNode || $item instanceof PcreVerbNode) {
-            $copy += CompiledLength::BRACKETS;
+            $copy += self::BRACKETS;
         }
 
         $optional = -1 === $max ? 1 : max($max - $min, 0);
 
-        return min(max($min, 1) * $copy + $optional * ($copy + CompiledLength::OPTIONAL_COPY) + ($possessive ? 2 * CompiledLength::BRACKETS : 0) + (0 === $min ? 1 : 0), self::CAP);
+        return min(max($min, 1) * $copy + $optional * ($copy + self::OPTIONAL_COPY) + ($possessive ? 2 * self::BRACKETS : 0) + (0 === $min ? 1 : 0), self::CAP);
     }
 
     /**
@@ -679,7 +700,7 @@ final class CompiledSize
     {
         $no = $this->floor($node->no);
 
-        return $this->floor($node->yes) + $no + CompiledLength::BRACKETS + ($no > 0 ? CompiledLength::ALTERNATION : 0);
+        return $this->floor($node->yes) + $no + self::BRACKETS + ($no > 0 ? self::ALTERNATION : 0);
     }
 
     /**
@@ -706,9 +727,9 @@ final class CompiledSize
             // group, and so is "(?x: )", whose space "x" skips.
             GroupType::InlineFlags === $node->type && $node->child instanceof LiteralNode && '' === $node->child->value && (null === $this->source || InlineFlags::setOptionsOnly($this->source, $node->startPosition)) => 0,
             // "[[:<:]]" is a "\b" and a lookaround, with no brackets of its own.
-            CompiledLength::isWordEdge($node, $this->source) => 0,
-            GroupType::Capturing === $node->type, GroupType::Named === $node->type => CompiledLength::BRACKETS + 2,
-            default => CompiledLength::BRACKETS,
+            WordEdge::isGroup($node, $this->source) => 0,
+            GroupType::Capturing === $node->type, GroupType::Named === $node->type => self::BRACKETS + 2,
+            default => self::BRACKETS,
         };
     }
 
@@ -741,7 +762,7 @@ final class CompiledSize
         // "(*ACCEPT)" is wrapped in a group to be repeated; a name adds its
         // length and three units.
         if ($node->node instanceof PcreVerbNode && 1 === LibraryPcre::match('/^ACCEPT(?::(.*))?$/s', $node->node->verb, $accept)) {
-            $copy = CompiledLength::BRACKETS + 1 + (isset($accept[1]) && '' !== $accept[1] ? 3 + \strlen($accept[1]) : 0);
+            $copy = self::BRACKETS + 1 + (isset($accept[1]) && '' !== $accept[1] ? 3 + \strlen($accept[1]) : 0);
         } elseif (!$node->node instanceof GroupNode && !$node->node instanceof ConditionalNode && !$node->node instanceof SubroutineNode && !$node->node instanceof DefineNode && !$node->node instanceof ScriptRunNode) {
             // A count other than "*", "+", "?", zero or one is at least two
             // units more: "a{2}" is an opcode, the count and the letter.
@@ -763,6 +784,6 @@ final class CompiledSize
 
         $optional = $max - $min;
 
-        return $min * $copy + ($optional > 0 ? ($optional - 1) * ($copy + CompiledLength::OPTIONAL_COPY) + $copy + 1 : 0);
+        return $min * $copy + ($optional > 0 ? ($optional - 1) * ($copy + self::OPTIONAL_COPY) + $copy + 1 : 0);
     }
 }
