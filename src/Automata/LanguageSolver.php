@@ -353,7 +353,8 @@ final class LanguageSolver
 
     /**
      * The runs that prove two patterns write the same results in every
-     * preg_*() call, or null when no run does: a pattern that reports a
+     * preg_*() call, the search from offset 0 first, or null when no run
+     * does: a pattern that reports a
      * match start of its own ("\K"), that holds a possessive quantifier
      * inside a group a call runs, or whose calls run a part that repeats
      * something some number of times, beside another spelling: of such
