@@ -180,6 +180,164 @@ function past_a_while_and_a_counter_whose_matches_is_written_before(string $s): 
 /**
  * @return array<array-key, mixed>
  */
+function past_a_while_whose_body_writes_matches(string $s): array
+{
+    $i = 0;
+    while (preg_match('/(x)/', $s, $m) && $i < 2) {
+        ++$i;
+        $m = ['body'];
+    }
+
+    /** @psalm-trace $m */
+    return $m;
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function past_a_while_that_reads_a_group_in_its_condition(string $s): array
+{
+    $i = 0;
+    while (preg_match('/(x)/', $s, $m) && 'x' === $m[1] && $i < 2) {
+        ++$i;
+    }
+
+    /** @psalm-trace $m */
+    return $m;
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function past_a_while_whose_call_may_not_run_last(string $s): array
+{
+    $m = ['before'];
+    while ('' !== $s && preg_match('/(x)/', $s, $m)) {
+        $s = substr($s, 1);
+    }
+
+    /** @psalm-trace $m */
+    return $m;
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function past_a_while_whose_condition_writes_matches_again(string $s): array
+{
+    $i = 0;
+    while (preg_match('/(x)/', $s, $m) && 1 === \count($m = ['after']) && $i < 2) {
+        ++$i;
+    }
+
+    /** @psalm-trace $m */
+    return $m;
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function past_a_while_whose_condition_gives_matches_to_a_function(string $s): array
+{
+    $i = 0;
+    while (preg_match('/(x)/', $s, $m) && array_push($m, 'given') > 0 && $i < 2) {
+        ++$i;
+    }
+
+    /** @psalm-trace $m */
+    return $m;
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function past_a_while_whose_condition_calls_a_closure_that_writes_matches(string $s): array
+{
+    $i = 0;
+    $m = [];
+    $write = static function () use (&$m): bool {
+        $m = ['closure'];
+
+        return true;
+    };
+    while (preg_match('/(x)/', $s, $m) && $write() && $i < 2) {
+        ++$i;
+    }
+
+    /** @psalm-trace $m */
+    return $m;
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function past_a_while_whose_condition_gives_a_function_a_closure_that_writes_matches(string $s): array
+{
+    $i = 0;
+    $m = [];
+    $write = static function () use (&$m): bool {
+        $m = ['closure'];
+
+        return true;
+    };
+    while (preg_match('/(x)/', $s, $m) && [true] === array_map($write, [1]) && $i < 2) {
+        ++$i;
+    }
+
+    /** @psalm-trace $m */
+    return $m;
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function past_a_while_whose_condition_writes_a_reference_to_matches(string $s): array
+{
+    $i = 0;
+    $m = [];
+    $alias = &$m;
+    while (preg_match('/(x)/', $s, $m) && ($alias = ['alias']) && $i < 2) {
+        ++$i;
+    }
+
+    /** @psalm-trace $m */
+    return $m;
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function past_a_while_that_counts_in_its_condition(string $s): array
+{
+    $limits = [2];
+    $i = 0;
+    while (preg_match('/(x)/', $s, $m) && isset($m[1]) && !(++$i > $limits[0])) {
+        $s .= 'x';
+    }
+
+    /** @psalm-trace $m */
+    return $m;
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function past_a_while_that_only_reads_in_its_condition(string $s): array
+{
+    $bounds = new \DateInterval('P2D');
+    $up = 0;
+    $down = 2;
+    while (preg_match('/(x)/', $s, $m) && !empty($m[1]) && $up++ < $bounds->d && $down-- > -\PHP_INT_MAX && --$down !== \ArrayObject::ARRAY_AS_PROPS) {
+        $s .= 'x';
+    }
+
+    /** @psalm-trace $m */
+    return $m;
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
 function past_a_while_writing_matches_twice(string $s, string $t): array
 {
     while (preg_match('/(x)/', $s, $m) && !preg_match('/(a)(b)?/', $t, $m)) {

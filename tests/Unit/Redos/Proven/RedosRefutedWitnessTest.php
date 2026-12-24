@@ -139,8 +139,8 @@ final class RedosRefutedWitnessTest extends TestCase
         // The engine is asked whether the attempt gets to the loop on the
         // witness, written as code points under "u".
         yield 'a lookbehind of a letter past ASCII' => ['pattern' => '/(?<=é)(?:é|é)*$/u', 'witness' => '"\u{E9}" . "\u{E9}\u{E9}" x n . "!"', 'lead' => 'é', 'unit' => 'éé', 'tail' => '!'];
-        // Nothing can be written inside a quote without being read as
-        // characters: the engine is not asked.
+        // The engine is asked with the group between two quotes: written
+        // inside one, it would be read as characters.
         yield 'a lookbehind before a loop of quoted letters' => ['pattern' => '/(?<=!)(?:\Qa\E|\Qa\E)*$/', 'witness' => '"!" . "aa" x n . "!"', 'lead' => '!', 'unit' => 'aa', 'tail' => '!'];
         // The brace of "\x{61}" would close the pattern: the engine is asked
         // with the pattern between a delimiter its body does not hold.
@@ -276,6 +276,21 @@ final class RedosRefutedWitnessTest extends TestCase
         // it writes before the loop does not hold.
         yield 'a lookbehind in a branch beside a run of the same letters, between colons' => ['pattern' => ':((?<=!!)(\w|a)+$|a*):m', 'subjects' => [['', 'aa', '!'], ['!!', 'aa', '!']]];
         yield 'a lookbehind in a branch beside a run of the same letters, between closing braces' => ['pattern' => '}(?:(?<=!!)(?:\w|a)+$|a*)}m', 'subjects' => [['', 'aa', '!'], ['!!', 'aa', '!']]];
+        // Quoted text is what it reads as: the engine is asked with the group
+        // outside the quotes, wherever they stand and where the last one is
+        // left open.
+        yield 'a quoted lookbehind in a branch beside a run of the same letters' => ['pattern' => '/(?:(?<=\Q!!\E)(?:\w|a)+$|a*)/m', 'subjects' => [['', 'aa', '!'], ['!!', 'aa', '!']]];
+        yield 'a lookahead of a letter no run holds' => ['pattern' => '/(?:(?=b)(?:a|a)+$|a*)/', 'subjects' => [['', 'aa', '!'], ['b', 'aa', '!'], ['', 'aa', 'b']]];
+        yield 'a quoted lookahead of a letter no run holds' => ['pattern' => '/(?:(?=\Qb\E)(?:a|a)+$|a*)/', 'subjects' => [['', 'aa', '!'], ['b', 'aa', '!'], ['', 'aa', 'b']]];
+        yield 'a lookahead of a letter no run holds, before quoted letters' => ['pattern' => '/(?:(?=b)(?:\Qa\E|\Qa\E)+$|a*)/', 'subjects' => [['', 'aa', '!'], ['b', 'aa', '!'], ['', 'aa', 'b']]];
+        yield 'a lookahead of a letter no run holds, a quote left open at the end' => ['pattern' => '/(?:(?=b)(?:a|a)+$|a*)\Q/', 'subjects' => [['', 'aa', '!'], ['b', 'aa', '!'], ['', 'aa', 'b']]];
+        // Two runs one after the other, whose attempt never gets to the
+        // first: no subject makes it pay the square of the run.
+        yield 'two runs after a lookahead of a letter they do not hold' => ['pattern' => '/(?:(?=b)a*a*x|a*)/', 'subjects' => [['', 'a', ''], ['b', 'a', ''], ['', 'a', 'x'], ['', 'a', 'b']]];
+        yield 'two runs after a lookahead of a letter they do not hold, at the start' => ['pattern' => '/^(?:(?=b)a*a*x|a*)/', 'subjects' => [['', 'a', ''], ['b', 'a', ''], ['', 'a', 'x'], ['', 'a', 'b']]];
+        yield 'two runs after a quoted lookahead of a letter they do not hold' => ['pattern' => '/^(?:(?=\Qb\E)a*a*x|a*)/', 'subjects' => [['', 'a', ''], ['b', 'a', ''], ['', 'a', 'x'], ['', 'a', 'b']]];
+        yield 'two runs after a lookbehind of another letter than the one before' => ['pattern' => '/x(?:(?<=\!)a*a*x|a*)/', 'subjects' => [['x', 'a', ''], ['!x', 'a', ''], ['x!', 'a', ''], ['x', 'a', 'x']]];
+        yield 'three runs after a lookahead of the letter that follows a quoted one' => ['pattern' => '/^(?:(?=b)\Qab\E*b*b*x|[ab]*)/', 'subjects' => [['a', 'b', ''], ['', 'b', ''], ['', 'a', ''], ['b', 'a', '']]];
     }
 
     /**
@@ -308,14 +323,16 @@ final class RedosRefutedWitnessTest extends TestCase
     /**
      * PHP gives up on an attempt that exhausts the limits it sets by
      * default, and an attempt it gives up on before the loop never gets
-     * there. On two pumps of 20 "a" and a "!", the lookahead fails after
-     * each way through the six runs, 2,443,520 steps, past the 1,000,000
-     * PHP allows: the loop after it is never read.
+     * there. On two pumps of 20 "a" and a "!", the first lookahead fails
+     * after each way through the six runs, 2,443,520 steps, past the
+     * 1,000,000 PHP allows: the loop after it is never read. The second
+     * lookahead leaves the loop only runs of tens up to the end, which it
+     * matches at once.
      */
     #[Test]
     public function test_a_loop_php_gives_up_before_is_not_proven_exponential(): void
     {
-        $pattern = '/(?=a*a*a*a*a*a*(?:$|b))(?:a{10}|a{10})*$/';
+        $pattern = '/(?=a*a*a*a*a*a*(?:$|b))(?=(?:a{10})*$)(?:a{10}|a{10})*$/';
         $subject = str_repeat('a', 40).'!';
         $previous = ['pcre.backtrack_limit' => ini_get('pcre.backtrack_limit'), 'pcre.recursion_limit' => ini_get('pcre.recursion_limit')];
 
@@ -329,7 +346,12 @@ final class RedosRefutedWitnessTest extends TestCase
         }
 
         $this->assertSame([false, \PREG_BACKTRACK_LIMIT_ERROR], $engine, \sprintf('Oracle: PHP gives up on %s under its default limits.', json_encode($subject)));
-        $this->assertSame(0, PcreAttemptSteps::searchUnderLimit('/(*NO_JIT)(*NO_START_OPT)(?=a*a*a*a*a*a*(?:$|b))(*ACCEPT)(?:a{10}|a{10})*$/A', $subject, 10_000_000), 'Oracle: past those limits, the attempt at the start never gets to the loop.');
+        $this->assertSame(0, PcreAttemptSteps::searchUnderLimit('/(*NO_JIT)(*NO_START_OPT)(?=a*a*a*a*a*a*(?:$|b))(?=(?:a{10})*$)(*ACCEPT)(?:a{10}|a{10})*$/A', $subject, 10_000_000), 'Oracle: past those limits, the attempt at the start never gets to the loop.');
+        $counted = self::counted($pattern);
+        foreach (['', 'a', 'b'] as $tail) {
+            $steps = [self::searchSteps($counted, str_repeat('a', 40).$tail, true), self::searchSteps($counted, str_repeat('a', 80).$tail, true)];
+            $this->assertLessThan(3 * $steps[0], $steps[1], \sprintf('Oracle: %s takes %d then %d steps on 40 then 80 "a" and %s.', $pattern, $steps[0], $steps[1], json_encode($tail)));
+        }
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $this->assertNotSame(
@@ -337,6 +359,25 @@ final class RedosRefutedWitnessTest extends TestCase
             [$analysis->proof, $analysis->complexity],
             \sprintf('%s is "%s" with the witness %s.', $pattern, $analysis->headline(), $analysis->witness?->render() ?? 'none'),
         );
+    }
+
+    /**
+     * Without the second lookahead, PHP gives up before the loop on the "!"
+     * alone. One "a" past the tens, the first lookahead holds at the end of
+     * the subject and the loop fails there, after every way to split the
+     * run: the witness is the one that starts with that "a".
+     */
+    #[Test]
+    public function test_a_loop_php_gives_up_before_on_one_suffix_is_proven_exponential_on_another(): void
+    {
+        $pattern = '/(?=a*a*a*a*a*a*(?:$|b))(?:a{10}|a{10})*$/';
+        $counted = self::counted($pattern);
+        $steps = [self::searchSteps($counted, 'a'.str_repeat('a', 60), true), self::searchSteps($counted, 'a'.str_repeat('a', 120), true)];
+        $this->assertGreaterThanOrEqual(16 * $steps[0], $steps[1], \sprintf('Oracle: %s takes %d then %d steps on 61 then 121 "a".', $pattern, $steps[0], $steps[1]));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Exponential], [$analysis->proof, $analysis->complexity], $pattern.' is "'.$analysis->headline().'".');
+        $this->assertSame('"a" . "aaaaaaaaaaaaaaaaaaaa" x n', $analysis->witness?->render(), $pattern);
     }
 
     /**
@@ -377,8 +418,89 @@ final class RedosRefutedWitnessTest extends TestCase
 
         yield 'a word boundary under an optional group' => ['pattern' => '/(?:\b(?:a|a)*$)?/', 'complexity' => RedosComplexity::Exponential, 'witness' => '"aa" x n . "!"', 'lead' => '', 'unit' => 'aa', 'tail' => '!', 'growth' => $doubling];
         yield 'a lookbehind of the letter before it, under an optional group' => ['pattern' => '/x(?:(?<=x)(?:a|a)*$)?/', 'complexity' => RedosComplexity::Exponential, 'witness' => '"x" . "aa" x n . "!"', 'lead' => 'x', 'unit' => 'aa', 'tail' => '!', 'growth' => $doubling];
+        yield 'a quoted lookahead of the letter the run holds' => ['pattern' => '/(?:(?=\Qa\E)(?:a|a)+$|a*)/', 'complexity' => RedosComplexity::Exponential, 'witness' => '"aa" x n . "!"', 'lead' => '', 'unit' => 'aa', 'tail' => '!', 'growth' => $doubling];
+        yield 'a lookahead of the letter the run holds, before quoted letters' => ['pattern' => '/(?:(?=a)(?:\Qa\E|\Qa\E)+$|a*)/', 'complexity' => RedosComplexity::Exponential, 'witness' => '"aa" x n . "!"', 'lead' => '', 'unit' => 'aa', 'tail' => '!', 'growth' => $doubling];
+        // Where the pump starts the subject, the lookbehind holds one "b"
+        // later: the attempt gets to the loop on the pump after.
+        yield 'a lookbehind that holds one letter into the run' => ['pattern' => '/^(?:b?(?<=b)(?:b|b)*x|b*)/', 'complexity' => RedosComplexity::Exponential, 'witness' => '"bb" x n', 'lead' => '', 'unit' => 'bb', 'tail' => '', 'growth' => $doubling];
         yield 'two runs after a word boundary, under an optional group' => ['pattern' => '/(?:\ba*a*!)?/', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"a" x n', 'lead' => '', 'unit' => 'a', 'tail' => '', 'growth' => $squaring];
         yield 'two runs after a lookbehind of the letter before them, under an optional group' => ['pattern' => '/x(?:(?<=x)a+a+$)?/', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"x" . "a" x n . "!"', 'lead' => 'x', 'unit' => 'a', 'tail' => '!', 'growth' => $squaring];
+        // The same shapes as the runs an attempt never gets to, where the
+        // lookaround asks for what the subject holds.
+        yield 'two runs after a lookahead of the letter they hold' => ['pattern' => '/^(?:(?=a)a*a*x|a*)/', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"a" x n', 'lead' => '', 'unit' => 'a', 'tail' => '', 'growth' => $squaring];
+        yield 'two runs after a quoted lookahead of the letter they hold' => ['pattern' => '/^(?:(?=\Qa\E)a*a*x|a*)/', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"a" x n', 'lead' => '', 'unit' => 'a', 'tail' => '', 'growth' => $squaring];
+        yield 'two runs after a lookbehind of the letter before them, beside a run' => ['pattern' => '/x(?:(?<=x)a*a*x|a*)/', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"x" . "a" x n', 'lead' => 'x', 'unit' => 'a', 'tail' => '', 'growth' => $squaring];
+        // The witness starts its run inside the first loop, past the letters
+        // its quantifier asks for first.
+        yield 'two runs of one letter or more after a lookahead of it' => ['pattern' => '/^(?:(?=a)a+a+x|a*)/', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"a" x n', 'lead' => '', 'unit' => 'a', 'tail' => '', 'growth' => $squaring];
+        yield 'two runs of two letters or more after a lookahead of one' => ['pattern' => '/^(?:(?=a)a{2,}a{2,}x|a*)/', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"a" . "aa" x n', 'lead' => 'a', 'unit' => 'aa', 'tail' => '', 'growth' => $squaring];
+        yield 'two runs of two letters after a lookahead of the first' => ['pattern' => '/^(?:(?=a)(?:ab)*(?:ab)*x|[ab]*)/', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"ab" x n', 'lead' => '', 'unit' => 'ab', 'tail' => '', 'growth' => $squaring];
+        yield 'two runs after a lookbehind that holds two letters into the run' => ['pattern' => '/^(?:(?:bb)?(?<=bb)b*b*x|b*)/', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"b" x n', 'lead' => '', 'unit' => 'b', 'tail' => '', 'growth' => $squaring];
+    }
+
+    /**
+     * The lookahead before the loop asks for a character past the run,
+     * which no suffix the model found holds: the attempt gets to the loop
+     * on none of them. Led by the character the lookahead asks for, one
+     * does, and the loop pays for the run before another way matches or the
+     * search fails: the verdict stands on it. "^(?:(?=a*x)a*a*b|a*)" takes
+     * 21 then 37 steps on 16 then 32 "a", 158 then 566 followed by an "x".
+     *
+     * @param array{int, int, int} $growth the pumps of two runs of the search, and how many times
+     *                                     the steps of the first the second takes
+     */
+    #[Test]
+    #[DataProvider('provideLoopsOnlyTheWordOfALookaheadGetsTo')]
+    public function test_a_suffix_led_by_what_a_lookahead_asks_for_is_tried_where_no_other_gets_to_the_loop(string $pattern, RedosComplexity $complexity, string $witness, string $unit, string $own, string $led, array $growth): void
+    {
+        $counted = self::counted($pattern);
+        $other = [self::searchSteps($counted, str_repeat($unit, 16).$own, true), self::searchSteps($counted, str_repeat($unit, 32).$own, true)];
+        $this->assertLessThan(5 * $other[0], 2 * $other[1], \sprintf('Oracle: %s takes %d then %d steps with $matches on 16 then 32 %s and %s.', $pattern, $other[0], $other[1], json_encode($unit), json_encode($own)));
+        [$few, $more, $factor] = $growth;
+        $steps = [self::searchSteps($counted, str_repeat($unit, $few).$led, true), self::searchSteps($counted, str_repeat($unit, $more).$led, true)];
+        $this->assertGreaterThanOrEqual($factor * $steps[0], $steps[1], \sprintf('Oracle: %s takes %d then %d steps with $matches on %d then %d %s and %s.', $pattern, $steps[0], $steps[1], $few, $more, json_encode($unit), json_encode($led)));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, $complexity], [$analysis->proof, $analysis->complexity], $pattern.' is "'.$analysis->headline().'".');
+        $this->assertSame($witness, $analysis->witness?->render(), $pattern);
+        $this->assertSame(WitnessCall::WithMatches, $analysis->witness->call, $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, complexity: RedosComplexity, witness: string, unit: string, own: string, led: string, growth: array{int, int, int}}>
+     */
+    public static function provideLoopsOnlyTheWordOfALookaheadGetsTo(): iterable
+    {
+        $doubling = [3, 6, 16];
+        $squaring = [16, 32, 3];
+
+        yield 'two runs beside a run' => ['pattern' => '/^(?:(?=a*x)a*a*b|a*)/', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"a" x n . "x"', 'unit' => 'a', 'own' => '', 'led' => 'x', 'growth' => $squaring];
+        yield 'a loop that reads its letter two ways beside a run' => ['pattern' => '/^(?:(?=a*x)(?:a|a)*b|a*)/', 'complexity' => RedosComplexity::Exponential, 'witness' => '"aa" x n . "x"', 'unit' => 'aa', 'own' => '', 'led' => 'x', 'growth' => $doubling];
+        yield 'two runs whose attempt fails on every way' => ['pattern' => '/a?(?=a*x)[ab]+a*x{0,3}\z/m', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"a" x n . "x!"', 'unit' => 'a', 'own' => '!', 'led' => 'x!', 'growth' => $squaring];
+        // The attempt gets to the loop of the last branch on the word of its
+        // own lookahead alone, the eighth.
+        yield 'two runs in the last of eight branches' => ['pattern' => '/^(?:(?=a*b)a*a*!|(?=a*c)a*a*!|(?=a*d)a*a*!|(?=a*e)a*a*!|(?=a*f)a*a*!|(?=a*g)a*a*!|(?=a*h)a*a*!|(?=a*i)a*a*!|a*)/', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"aa" x n . "i"', 'unit' => 'aa', 'own' => '', 'led' => 'i', 'growth' => $squaring];
+    }
+
+    /**
+     * The model says the attempt fails on the end of the subject and on a
+     * "!" after the run. At the end, the negative lookahead before the loop
+     * fails, and the attempt never gets there; the "!" makes it hold: the
+     * verdict stands on that suffix.
+     */
+    #[Test]
+    public function test_the_other_suffixes_of_the_model_are_tried_where_the_first_never_gets_to_the_loop(): void
+    {
+        $pattern = '/^(?:(?![ab]*$)(?:a|a)*b|a*)/';
+        $counted = self::counted($pattern);
+        $end = [self::searchSteps($counted, str_repeat('aa', 16), true), self::searchSteps($counted, str_repeat('aa', 32), true)];
+        $this->assertLessThan(5 * $end[0], 2 * $end[1], \sprintf('Oracle: %s takes %d then %d steps with $matches on 16 then 32 "aa".', $pattern, $end[0], $end[1]));
+        $other = [self::searchSteps($counted, str_repeat('aa', 3).'!', true), self::searchSteps($counted, str_repeat('aa', 6).'!', true)];
+        $this->assertGreaterThanOrEqual(16 * $other[0], $other[1], \sprintf('Oracle: %s takes %d then %d steps with $matches on 3 then 6 "aa" and a "!".', $pattern, $other[0], $other[1]));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Exponential], [$analysis->proof, $analysis->complexity], $pattern.' is "'.$analysis->headline().'".');
+        $this->assertSame('"aa" x n . "!"', $analysis->witness?->render(), $pattern);
     }
 
     /**

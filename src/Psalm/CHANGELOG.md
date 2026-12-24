@@ -104,6 +104,10 @@ CHANGELOG
    the condition the pass before set goes; and on Psalm 6, where
    `if ($found = preg_match(…))` is false, which Psalm 6 read as where it
    is true.
+ * Past `while (preg_match('/(x)/', $s, $m) && $i < 2)`, `$m` is
+   `array<never, never>|list{'x', 'x'}` on Psalm 7.48 and later too, which
+   kept `array<array-key, string>` there, and what the body wrote to `$m` is
+   no longer part of the type on any release.
  * Past a loop, `$matches` holds what the call of its condition left where
    the loop ended: `[]` after `while (preg_match(…))`, the shape after
    `while (!preg_match(…))`, and never one of the two alone where a `break`,
