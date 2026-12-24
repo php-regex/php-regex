@@ -16,7 +16,6 @@ namespace PHPRegex\Generator;
 use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Parser\AbstractNodeVisitor;
 use PHPRegex\Parser\Analysis\LengthRangeCalculator;
-use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Engine\PcreLimits;
@@ -111,17 +110,6 @@ final class SampleGenerator extends AbstractNodeVisitor
     private const MAX_SCAN_DRAWS = 8;
 
     /**
-     * Characters from the common scripts and categories, tried first.
-     */
-    private const COMMON_CHARACTERS = "aZ09_ .,!+\t\n\x00\u{7f}éÀÿ×αΩЖжאب٣कক中あアク한ก\u{301}\u{200b}\u{2028}\u{a0}\u{3000}€∑«»¿\u{e000}\u{378}😀Ａ\u{ff10}";
-
-    /**
-     * Printable characters, letters, digits and marks in turn: tried first
-     * where a character must also fit what stands beside it.
-     */
-    private const USUAL_CHARACTERS = "a b-c.x,Y:Z!0?1/2_9+@#=*%&~'\"()[]{}<>|\\^\$;\t\n\r";
-
-    /**
      * What preg_match() warns of when it is given $matches and "\K" moved
      * the start of the match past its end: the call fails, and the same
      * call without $matches answers 1.
@@ -197,12 +185,6 @@ final class SampleGenerator extends AbstractNodeVisitor
     private const IDLE_DRAWS_BEFORE_WIDER = 8;
 
     private const MAX_REFUSED_WIDER_DRAWS = 8;
-
-    /**
-     * The printable characters of ASCII: a wider draw gives those of them
-     * a set holds, each as often as the others.
-     */
-    private const PRINTABLE_CHARACTERS = ' !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~';
 
     /**
      * How many bytes of a literal a wider draw gives in either case under
@@ -592,16 +574,10 @@ final class SampleGenerator extends AbstractNodeVisitor
     private ?string $bare = null;
 
     /**
-     * Characters found to have a property, by the escape and the mode.
-     *
-     * @var array<string, list<string>>
+     * Asked which characters a set holds; built with the first set that
+     * has to be.
      */
-    private static array $propertySamples = [];
-
-    /**
-     * @var array<int, string>
-     */
-    private static array $codePointChunks = [];
+    private ?CharactersOfASet $characters = null;
 
     /**
      * @var array<int, string>
@@ -1253,7 +1229,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         // Any character starts an extended grapheme cluster: a wider draw
         // gives a printable one.
         $drawn = $this->wide && 'X' === $node->value
-            ? self::PRINTABLE_CHARACTERS[$this->randomInt(0, \strlen(self::PRINTABLE_CHARACTERS) - 1)]
+            ? CharactersOfASet::PRINTABLE[$this->randomInt(0, \strlen(CharactersOfASet::PRINTABLE) - 1)]
             : $this->generateForCharType($node->value);
         if ('X' === $node->value && $this->unicode && null !== $this->wanted && $this->wanted[0] > 1) {
             // An extended grapheme cluster takes the marks that follow its
@@ -1377,7 +1353,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         // when it reads "(?[".
         $written = $node->accept(PatternPrinter::asWritten());
         $class = ClassSetProvider::spelledFor($written, $this->target) ?? $written;
-        $samples = $this->charactersWithProperty($this->caseless ? '(?i)'.$class : $class);
+        $samples = $this->characters()->heldBy($this->caseless ? '(?i)'.$class : $class, $this->unicode);
         if ([] !== $samples) {
             return $this->fitting($this->getRandomChar($samples), $node);
         }
@@ -1431,7 +1407,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $escape = $node->hasBraces
             ? '\\p'.$node->prop
             : ((\strlen($node->prop) > 1 || str_starts_with($node->prop, '^')) ? '\\p{'.$node->prop.'}' : '\\p'.$node->prop);
-        $samples = $this->charactersWithProperty(ClassSetProvider::spelledFor($escape, $this->target) ?? $escape);
+        $samples = $this->characters()->heldBy(ClassSetProvider::spelledFor($escape, $this->target) ?? $escape, $this->unicode);
         if ([] !== $samples) {
             return $this->fitting($this->getRandomChar($samples), $node);
         }
@@ -1454,7 +1430,7 @@ final class SampleGenerator extends AbstractNodeVisitor
     public function visitPosixClass(PosixClassNode $node): string
     {
         // PCRE knows the members, negated classes and UTF mode included.
-        $samples = $this->charactersWithProperty('[[:'.$node->class.':]]');
+        $samples = $this->characters()->heldBy('[[:'.$node->class.':]]', $this->unicode);
         if ([] !== $samples) {
             return $this->getRandomChar($samples);
         }
@@ -2135,7 +2111,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             return [];
         }
 
-        $usual = $pattern->unicode ? mb_str_split(self::COMMON_CHARACTERS, 1, 'UTF-8') : Bytes::split(self::BYTES_A_SET_MAY_REFUSE);
+        $usual = $pattern->unicode ? mb_str_split(CharactersOfASet::COMMON, 1, 'UTF-8') : Bytes::split(self::BYTES_A_SET_MAY_REFUSE);
         $asked = implode('', array_keys($named + array_fill_keys($usual, true)));
         $flags = $pattern->tree->flags;
         $modes = (str_contains($flags, 'i') ? 'i' : '').(str_contains($flags, 's') ? 's' : '');
@@ -2663,102 +2639,12 @@ final class SampleGenerator extends AbstractNodeVisitor
     }
 
     /**
-     * Up to eight characters the escape "\p{...}", or an extended class,
-     * matches: common ones first, then the whole range, one chunk at a time;
-     * bytes without UTF mode. None when the engine refuses it. The usual
-     * characters come before them all where $usualFirst asks: a character
-     * that must also fit what stands beside it is a printable one where
-     * one fits. A wider draw asks for more than eight.
-     *
-     * @return list<string>
+     * What the engine is asked of a set, by the generator and by those
+     * seeded from it.
      */
-    private function charactersWithProperty(string $escape, string $delimiter = '/', bool $usualFirst = false, int $most = 8): array
+    private function characters(): CharactersOfASet
     {
-        $key = ($this->unicode ? 'u' : 'b').($usualFirst ? '+' : '').(8 === $most ? '' : $most.'*').$escape;
-        if (isset(self::$propertySamples[$key])) {
-            return self::$propertySamples[$key];
-        }
-
-        // A written class escapes its "/", so "/" delimits it.
-        $pattern = $delimiter.$escape.$delimiter.($this->unicode ? 'u' : '');
-        $found = [];
-        foreach (self::chunks($this->unicode, $usualFirst) as $chunk) {
-            $matches = $this->engine->matchAll($pattern, $chunk);
-            if (null === $matches) {
-                break;
-            }
-
-            foreach ($matches as $character) {
-                $found[$character] = true;
-                if (\count($found) >= $most) {
-                    break 2;
-                }
-            }
-        }
-
-        self::$propertySamples = StaticCaches::makeRoom(self::$propertySamples);
-        StaticCaches::register(self::class, self::clearCaches(...));
-
-        return self::$propertySamples[$key] = array_map(strval(...), array_keys($found));
-    }
-
-    /**
-     * The chunks are bounded by the code points, 272 of them; the property
-     * samples by StaticCaches::MAX_ENTRIES.
-     */
-    private static function clearCaches(): void
-    {
-        self::$propertySamples = [];
-        self::$codePointChunks = [];
-    }
-
-    /**
-     * The texts the engine is asked about, in turn: the usual characters
-     * where asked, then every code point in UTF mode, every byte without.
-     *
-     * @return \Generator<int, string>
-     */
-    private static function chunks(bool $unicode, bool $usualFirst): \Generator
-    {
-        if ($usualFirst) {
-            yield self::USUAL_CHARACTERS;
-        }
-
-        if (!$unicode) {
-            yield implode('', array_map(\chr(...), range(0, 255)));
-
-            return;
-        }
-
-        foreach (self::codePointChunks() as $chunk) {
-            yield $chunk;
-        }
-    }
-
-    /**
-     * Common characters first, then every code point but the surrogates,
-     * 4096 at a time, built once.
-     *
-     * @return \Generator<int, string>
-     */
-    private static function codePointChunks(): \Generator
-    {
-        yield self::COMMON_CHARACTERS;
-
-        for ($start = 0; $start <= 0x10FFFF; $start += 4096) {
-            if (!isset(self::$codePointChunks[$start])) {
-                $chunk = '';
-                for ($codePoint = $start; $codePoint < $start + 4096 && $codePoint <= 0x10FFFF; $codePoint++) {
-                    if ($codePoint < 0xD800 || $codePoint > 0xDFFF) {
-                        $chunk .= mb_chr($codePoint, 'UTF-8');
-                    }
-                }
-                StaticCaches::register(self::class, self::clearCaches(...));
-                self::$codePointChunks[$start] = $chunk;
-            }
-
-            yield self::$codePointChunks[$start];
-        }
+        return $this->characters ??= new CharactersOfASet($this->engine);
     }
 
     /**
@@ -2768,20 +2654,7 @@ final class SampleGenerator extends AbstractNodeVisitor
     private function sampleForNegatedClass(CharClassNode $node): string
     {
         $compiled = $this->written($node);
-        if (null === $compiled) {
-            return '!';
-        }
-
-        // The class is asked once: the same class under the same modes
-        // holds the same characters, whatever the pattern.
-        $key = ($this->unicode ? 'u' : 'b').($this->caseless ? '^i' : '^').$compiled;
-        $found = self::$propertySamples[$key] ?? null;
-        if (null === $found) {
-            $found = $this->charactersOutside($compiled);
-            self::$propertySamples = StaticCaches::makeRoom(self::$propertySamples);
-            StaticCaches::register(self::class, self::clearCaches(...));
-            self::$propertySamples[$key] = $found;
-        }
+        $found = null === $compiled ? [] : $this->characters()->outside($compiled, $this->unicode, $this->caseless);
 
         // No character was found (or the class could not be compiled into
         // a testable pattern): keep the historical fallback.
@@ -2790,48 +2663,6 @@ final class SampleGenerator extends AbstractNodeVisitor
             1 => $found[0],
             default => $this->getRandomChar($found),
         };
-    }
-
-    /**
-     * The first usual character a negated class holds; where it holds none
-     * of them, as a class of a few control characters, up to eight of the
-     * characters the engine finds in it.
-     *
-     * @return list<string>
-     */
-    private function charactersOutside(string $compiled): array
-    {
-        $candidates = [
-            'a', 'b', 'c', 'd', 'e',
-            'A', 'B', 'C', 'D', 'E',
-            '0', '1', '2', '3', '4',
-            '!', '?', '_', '-', ' ', "\t",
-        ];
-        if ($this->unicode) {
-            // One character each under "u" alone: read as bytes, the class
-            // would take the first of them and the others would follow it
-            // into the sample. A class of bytes that holds none of the
-            // above is asked for its bytes, the high ones included.
-            $candidates = [...$candidates, 'é', '☃'];
-        }
-
-        foreach (['/', '~', '#', '%', '@', ';'] as $delimiter) {
-            if (str_contains($compiled, $delimiter)) {
-                continue;
-            }
-
-            // The class as it reads where it stands: caseless under "i".
-            $classPattern = $delimiter.$compiled.$delimiter.($this->caseless ? 'i' : '').($this->unicode ? 'u' : '');
-            foreach ($candidates as $candidate) {
-                if (true === $this->engine->match($classPattern, $candidate)->matched) {
-                    return [$candidate];
-                }
-            }
-
-            return $this->charactersWithProperty(($this->caseless ? '(?i)' : '').$compiled, $delimiter);
-        }
-
-        return [];
     }
 
     /**
@@ -2885,29 +2716,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             return [];
         }
 
-        // The set is asked once: under the same modes it holds the same
-        // characters, whatever the pattern.
-        $asked = $this->modes().$written;
-        $key = ($this->unicode ? 'u' : 'b').'*'.$asked;
-        if (isset(self::$propertySamples[$key])) {
-            return self::$propertySamples[$key];
-        }
-
-        $found = [];
-        foreach ($this->engine->matchAll("\x01".$asked."\x01".($this->unicode ? 'u' : ''), self::PRINTABLE_CHARACTERS) ?? [] as $character) {
-            $found[$character] = true;
-        }
-        if (\count($found) < 8) {
-            foreach ($this->charactersWithProperty($asked, "\x01", false, 64) as $character) {
-                $found[$character] = true;
-            }
-        }
-
-        self::$propertySamples = StaticCaches::makeRoom(self::$propertySamples);
-        StaticCaches::register(self::class, self::clearCaches(...));
-
-        // A digit alone is a number as a key: a string again.
-        return self::$propertySamples[$key] = array_map(strval(...), array_keys($found));
+        return $this->characters()->printableFirst($this->modes().$written, $this->unicode);
     }
 
     /**
@@ -3009,7 +2818,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         $asked = $outside.(null === $word ? '' : ($word ? '(?=\\w)' : '(?!\\w)'));
-        $characters = $this->charactersWithProperty($asked.$this->modes().$written, "\x01", true);
+        $characters = $this->characters()->heldBy($asked.$this->modes().$written, $this->unicode, "\x01", true);
 
         return [] === $characters ? $drawn : $this->getRandomChar($characters);
     }
@@ -3374,7 +3183,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             return $text;
         }
 
-        $characters = $this->charactersWithProperty(($boundary === $wordAfter ? '(?!\\w)' : '(?=\\w)').$this->modes().$written, "\x01", true);
+        $characters = $this->characters()->heldBy(($boundary === $wordAfter ? '(?!\\w)' : '(?=\\w)').$this->modes().$written, $this->unicode, "\x01", true);
         if ([] === $characters) {
             return $text;
         }
