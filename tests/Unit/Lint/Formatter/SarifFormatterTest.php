@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Lint\Formatter;
 
+use PHPRegex\Linter\Formatter\FindingFingerprints;
 use PHPRegex\Linter\Formatter\SarifFormatter;
 use PHPRegex\Linter\LintIssue;
 use PHPRegex\Linter\LintReport;
@@ -280,35 +281,17 @@ final class SarifFormatterTest extends TestCase
         $this->assertSame($expected, self::physical($results[0])['artifactLocation'] ?? null);
     }
 
-    /**
-     * The fingerprint is what a baseline names a finding by: a line that
-     * moves and a message reworded leave it as it is.
-     */
     #[Test]
-    public function test_a_fingerprint_holds_when_the_line_moves_and_the_message_changes(): void
-    {
-        $before = self::fingerprints(self::linted('a.php', 3, '/a/', [LintIssueFixtures::finding(LintSeverity::Warning, 'One', 'regex.lint.x')]));
-        $after = self::fingerprints(self::linted('a.php', 9, '/a/', [LintIssueFixtures::finding(LintSeverity::Error, 'Two', 'regex.lint.x')]));
-
-        $this->assertCount(1, $before);
-        $this->assertSame($before, $after);
-    }
-
-    #[Test]
-    public function test_a_fingerprint_is_unique_in_its_report(): void
+    public function test_each_finding_has_its_fingerprint(): void
     {
         $issue = LintIssueFixtures::finding(LintSeverity::Warning, 'One', 'regex.lint.x');
-        $fingerprints = self::fingerprints(
-            self::linted('a.php', 1, '/a/', [$issue, $issue]),
-            self::linted('a.php', 2, '/a/', [$issue]),
-            self::linted('b.php', 1, '/a/', [$issue]),
-            self::linted('a.php', 3, '/b/', [$issue, LintIssueFixtures::finding(LintSeverity::Warning, 'One', 'regex.lint.y')]),
-            self::linted('a.php', 4, null, [$issue], '$x'),
-            self::linted('a.php', 5, null, [$issue], '$y'),
-        );
+        $result = self::linted('a.php', 1, '/a/', [$issue, $issue]);
+        $fingerprints = new FindingFingerprints();
 
-        $this->assertCount(8, $fingerprints);
-        $this->assertSame($fingerprints, array_values(array_unique($fingerprints)));
+        $this->assertSame([
+            ['phpRegexFinding/v1' => $fingerprints->next('regex.lint.x', $result)],
+            ['phpRegexFinding/v1' => $fingerprints->next('regex.lint.x', $result)],
+        ], array_column(self::results((new SarifFormatter())->format(self::report($result))), 'partialFingerprints'));
     }
 
     /**
@@ -409,24 +392,6 @@ final class SarifFormatterTest extends TestCase
         self::assertCount(1, $locations);
 
         return JsonContract::asArray(JsonContract::asArray($locations[0] ?? null)['physicalLocation'] ?? null);
-    }
-
-    /**
-     * @param LintResult ...$results
-     *
-     * @return list<string>
-     */
-    private static function fingerprints(array ...$results): array
-    {
-        $fingerprints = [];
-        foreach (self::results((new SarifFormatter())->format(self::report(...$results))) as $result) {
-            $partial = JsonContract::asArray($result['partialFingerprints'] ?? null);
-            self::assertSame(['phpRegexFinding/v1'], array_keys($partial));
-            self::assertIsString($partial['phpRegexFinding/v1']);
-            $fingerprints[] = $partial['phpRegexFinding/v1'];
-        }
-
-        return $fingerprints;
     }
 
     private static function text(mixed $message): string

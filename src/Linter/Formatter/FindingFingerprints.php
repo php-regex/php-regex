@@ -13,15 +13,13 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Formatter;
 
+use PHPRegex\Linter\IssueKey;
 use PHPRegex\Linter\LintReport;
 
 /**
- * What names a finding of a report from one run to the next: its
- * identifier, its file and the exact bytes of its pattern, as a baseline
- * names it, or the argument as the source writes it when it holds no
- * pattern. Neither the line nor the message counts, so the name holds when
- * either changes. Findings alike in the three are told apart by their rank
- * in the report, so a name is unique in one.
+ * The fingerprint of each finding of a report: a hash of its IssueKey, and
+ * of its rank among the findings that share it, so that no two of a report
+ * have the same one.
  *
  * One object serves one report: it counts the findings it has named.
  *
@@ -43,7 +41,7 @@ final class FindingFingerprints
      */
     public function next(string $id, array $result): string
     {
-        $key = $id."\0".$result['file']."\0".hash('xxh128', $result['pattern'] ?? $result['expression'] ?? '');
+        $key = IssueKey::of($id, $result['file'], IssueKey::patternHash($result));
         $this->named[$key] = ($this->named[$key] ?? 0) + 1;
 
         return hash('xxh128', $key."\0".$this->named[$key]);

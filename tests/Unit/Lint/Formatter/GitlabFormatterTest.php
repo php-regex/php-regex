@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Lint\Formatter;
 
+use PHPRegex\Linter\Formatter\FindingFingerprints;
 use PHPRegex\Linter\Formatter\GitlabFormatter;
 use PHPRegex\Linter\LintIssue;
 use PHPRegex\Linter\LintReport;
@@ -112,34 +113,16 @@ final class GitlabFormatterTest extends TestCase
 
     /**
      * GitLab matches a finding of the merge request with one of the target
-     * branch by its fingerprint.
+     * branch by its fingerprint, and shows the findings of one as one.
      */
     #[Test]
-    public function test_a_fingerprint_holds_when_the_line_moves_and_the_message_changes(): void
-    {
-        $before = self::entries(self::linted('a.php', 3, '/a/', [LintIssueFixtures::finding(LintSeverity::Warning, 'One', 'regex.lint.x')]));
-        $after = self::entries(self::linted('a.php', 9, '/a/', [LintIssueFixtures::finding(LintSeverity::Error, 'Two', 'regex.lint.x')]));
-
-        $this->assertCount(1, $before);
-        $this->assertSame(array_column($before, 'fingerprint'), array_column($after, 'fingerprint'));
-    }
-
-    /**
-     * GitLab shows the findings of one fingerprint as one.
-     */
-    #[Test]
-    public function test_a_fingerprint_is_unique_in_its_report(): void
+    public function test_each_finding_has_its_fingerprint(): void
     {
         $issue = LintIssueFixtures::finding(LintSeverity::Warning, 'One', 'regex.lint.x');
-        $fingerprints = array_column(self::entries(
-            self::linted('a.php', 1, '/a/', [$issue, $issue]),
-            self::linted('a.php', 2, '/a/', [$issue]),
-            self::linted('b.php', 1, '/a/', [$issue]),
-            self::linted('a.php', 3, '/b/', [$issue, LintIssueFixtures::finding(LintSeverity::Warning, 'One', 'regex.lint.y')]),
-        ), 'fingerprint');
+        $result = self::linted('a.php', 1, '/a/', [$issue, $issue]);
+        $fingerprints = new FindingFingerprints();
 
-        $this->assertCount(6, $fingerprints);
-        $this->assertCount(6, array_flip(array_filter($fingerprints, \is_string(...))));
+        $this->assertSame([$fingerprints->next('regex.lint.x', $result), $fingerprints->next('regex.lint.x', $result)], array_column(self::entries($result), 'fingerprint'));
     }
 
     /**

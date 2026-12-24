@@ -145,7 +145,7 @@ final class PackageManifestTest extends TestCase
             // The documents name the engine that ran as the lint report does.
             'Linter\PcreRuntimeInfo',
             'Linter\Extraction\InteropPresets',
-            'Linter\Extraction\PatternFunctionRegistry', 'Linter\LintIssue',
+            'Linter\Extraction\PatternFunctionRegistry', 'Linter\IssueKey', 'Linter\LintIssue',
             'Linter\Formatter\ConsoleFormatter', 'Linter\Formatter\FormatterRegistry', 'Linter\Formatter\JsonFormatter',
             'Linter\Formatter\LinkFormatter', 'Linter\Formatter\OutputConfiguration',
             'Linter\Formatter\OutputFormatterInterface', 'Linter\Formatter\RelativePathHelper', 'Linter\Formatter\ReportSpelling',
