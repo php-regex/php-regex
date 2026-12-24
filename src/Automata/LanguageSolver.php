@@ -1418,7 +1418,7 @@ final class LanguageSolver
         // a dot or "\s", as if "\R" took no character they take.
         $besideNewlineSequence = NewlineSequencePossession::repeat($ast);
         if (null !== $besideNewlineSequence) {
-            throw new ComplexityException(PriorityNfaBuilder::NEWLINE_SEQUENCE_MESSAGE, $besideNewlineSequence->getStartPosition(), $pattern);
+            throw new ComplexityException(HirToNfaTransformer::NEWLINE_SEQUENCE_MESSAGE, $besideNewlineSequence->getStartPosition(), $pattern);
         }
 
         // Older releases read some patterns otherwise than they are written.

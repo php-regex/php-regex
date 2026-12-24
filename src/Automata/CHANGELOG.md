@@ -254,6 +254,13 @@ CHANGELOG
    the end of one, stays refused, as the JIT and the interpreter read it
    apart: `/(?<=xa{1,3}+)a/` finds the `a` at offset 4 of `xaaaa` without the
    JIT and the one at offset 2 with it.
+ * `matchEquivalent()` reads `\R`, which keeps the `\n` of a `\r\n`:
+   `/\R\w/` and `/(?:\r\n|[\n\x0B\f\r\x85])\w/` are proven to write the
+   same `$matches`, and with `\s` for `\w` they are told apart on `"\r\n"`.
+   `equivalent()` reads it beside a class the tables of a locale decide, as
+   `\w`, where it asked for the locale. In a lookbehind it is refused by its
+   name, and a repeat PCRE2 makes possessive beside it, `/.*\R/` or
+   `/\R+\N/`, in the words of `equivalent()`.
  * For a target before PCRE2 10.44, a pattern with one character repeated
    without an upper bound in an atomic group, or in a group repeated by
    `{1}+`, `{1,2}+` or `{2,}+`, is refused, and reads like no other: the JIT

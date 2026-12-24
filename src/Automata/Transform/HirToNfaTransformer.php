@@ -422,7 +422,7 @@ final class HirToNfaTransformer
         // "/^c\xE9++b?\w$/" no longer matches "c\xE9\xE9". A proof that
         // reads such a byte, against such a class in the commitment or in
         // what follows it, holds under the tables of C alone.
-        if (null !== $this->localeBound && null !== $this->root && null !== $follow
+        if (null !== $this->localeBound && null !== $this->root && null !== $follow && !LocaleBoundClasses::isNewlineSequence($commitment)
             && (LocaleBoundClasses::pastAscii($follow) || LocaleBoundClasses::readsPastAscii($commitment))
             && ($this->localeBound->bindsSomeIn($commitment) || $this->localeBound->bindsSomeMeeting($this->root, $follow))) {
             throw new ComplexityException(self::LOCALE_TABLES_MESSAGE, $commitment->startPosition, $this->pattern);

@@ -198,7 +198,7 @@ but not all, is refused: under en_IE.ISO8859-1 `\w` takes `\xE9`, and `/c\xE9++b
 nothing in `c\xE9\xE9`, where `/c\xE9+b?\w/` finds it whole. So is an atomic group, or a
 possessive quantifier that may give back, in a pattern that holds such a class or a word boundary
 and names or takes a byte past ASCII, `/(?>\w+)\xE9/`. `[^.]++\.` under `i`, as a route
-host compiles, is read. A target that names its locale is read under its tables.
+host compiles, is read, and so is `\R`, `/\R\w/`: it keeps the `\n` of a `\r\n` under every table. A target that names its locale is read under its tables.
 
 Without `u`, PCRE2 also makes a repeat of the byte 0xFF possessive before `\w`, and a
 repeat of `\w` possessive before that byte, lazy ones too, as if 0xFF were no word
@@ -358,7 +358,7 @@ whatever else the pattern holds: `/(?=(x))xa+b/` and `/(?=(x))xa++b/`, or `/a+(x
 PCRE2's JIT, which PHP runs by default, and its interpreter find other matches of some patterns,
 and the solver refuses them:
 
-- an atomic group in a lookbehind, or a possessive quantifier that may reach the end of one:
+- an atomic group in a lookbehind, `\R` read as one, or a possessive quantifier that may reach the end of one:
   `/(?<=xa{1,3}+)a/` finds the `a` at offset 4 of `xaaaa` without the JIT and the one at offset 2
   with it;
 - a lookbehind with a branch of more than one length, which PCRE2 takes from 10.43 on, that holds
@@ -802,7 +802,7 @@ verbatim:
 | a lookaround inside a lookaround           | `A lookaround inside a lookaround is beyond what the automata solver reads.` |
 | an anchor inside a lookaround              | `An anchor inside a lookaround is beyond what the automata solver reads.` |
 | a non-atomic lookaround, `(*napla:...)`    | `A non-atomic lookaround, (*napla:...) or its kind, backtracks into its body, which the automata solver does not read.` |
-| an atomic group (and `\R`) the solver cannot prove inert | `Atomic groups commit to their first match and never retry, which is ordered behaviour the solver cannot read as a pure language.` |
+| an atomic group (and `\R`, which keeps the `\n` of a `\r\n`) the solver cannot prove inert | `Atomic groups commit to their first match and never retry, which is ordered behaviour the solver cannot read as a pure language.` |
 | `\K` or `\G`                               | `\K and \G read where a match starts or stood before, which the automata solver cannot read as a pure language.` |
 | a possessive quantifier the solver cannot prove inert | `Possessive quantifiers never give back what they matched, which is ordered behaviour the solver cannot read as a pure language.` |
 | a character repeated before an atomic group or a possessive repeat of a group that may match nothing, `a+(?:b)?+a` | `PCRE2 makes a character repeated before a possessive or atomic group that may match nothing possessive, as if the group could not be skipped, which the automata solver does not read.` |

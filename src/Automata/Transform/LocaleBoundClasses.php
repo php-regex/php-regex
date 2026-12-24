@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace PHPRegex\Automata\Transform;
 
 use PHPRegex\Parser\Engine\CharacterTables;
+use PHPRegex\Parser\Hir\AlternationHir;
+use PHPRegex\Parser\Hir\AtomicHir;
 use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassHir;
 use PHPRegex\Parser\Hir\Hir;
@@ -170,6 +172,21 @@ final class LocaleBoundClasses
         }
 
         return false;
+    }
+
+    /**
+     * Whether the group is "\R", or one written as it is read: what it
+     * keeps is the "\n" of a "\r\n", which every table reads alike.
+     */
+    public static function isNewlineSequence(Hir $node): bool
+    {
+        if (!$node instanceof AtomicHir || !$node->body instanceof AlternationHir || 2 !== \count($node->body->branches)) {
+            return false;
+        }
+
+        [$both, $one] = $node->body->branches;
+
+        return $both instanceof LiteralHir && [0x0D, 0x0A] === $both->codePoints && $one instanceof ClassHir;
     }
 
     /**

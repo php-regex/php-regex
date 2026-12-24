@@ -79,7 +79,7 @@ final class PriorityNfaBuilder
 
     public const LOOKAROUND_CAPTURE_MESSAGE = 'Lookarounds that capture a group write text the match does not read, which the match solver does not follow: it compares two patterns that hold one only where it builds the same automaton for both.';
 
-    public const ATOMIC_MESSAGE = 'Atomic groups and possessive quantifiers cut the paths PCRE would try, which the match solver does not read in a lookbehind, nor in a pattern that calls itself.';
+    public const ATOMIC_MESSAGE = 'Atomic groups and possessive quantifiers, and "\R", which keeps the "\n" of a "\r\n", cut the paths PCRE would try, which the match solver does not read in a lookbehind, nor in a pattern that calls itself.';
 
     public const NULLABLE_LOOP_MESSAGE = 'A repeated body that can match empty is stopped by PCRE after an empty iteration, which the match solver does not read.';
 
@@ -104,8 +104,6 @@ final class PriorityNfaBuilder
     public const PROPERTY_MESSAGE = 'PCRE2 makes a repeat of a Unicode property possessive before another one, "\w", "\s" and "\D" being properties under "u", where it looks the two up in a table that holds some apart though they share a character: "\w" and "\p{Pc}", a mark or a connector, "\s" and "\p{Cf}", two scripts, two refused properties before PCRE2 10.50. The match solver does not read that; a class around one of them, "[\p{Pc}]", has PCRE2 read the repeat as written.';
 
     public const LOCALE_TABLES_MESSAGE = 'Without "u", PHP hands PCRE2 the character tables of the locale a program sets: a possessive quantifier proven on a byte past ASCII against a class, or an atomic group in a pattern that reads both, holds under the tables of C alone, and the target names no other locale.';
-
-    public const NEWLINE_SEQUENCE_MESSAGE = 'PCRE2 makes a repeat of the dot possessive before "\R", and one of "\R" before a dot or "\s", as if "\R" took no character they take, which the match solver does not read.';
 
     public const ASSERTED_FIRST_CHARACTER_MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; and it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a", which the match solver does not read.';
 
@@ -146,7 +144,7 @@ final class PriorityNfaBuilder
 
     /**
      * Where the first atomic group or possessive quantifier built as one
-     * starts.
+     * starts, "\R" left out, as no table decides what it keeps.
      */
     private ?int $commitsAt = null;
 
@@ -361,7 +359,7 @@ final class PriorityNfaBuilder
             $hir instanceof CaptureHir => $this->capture($hir, $next),
             $hir instanceof AssertionHir => $this->assertion($hir, $next),
             $hir instanceof LookHir => $this->look($hir, $next),
-            $hir instanceof AtomicHir => $this->atomic($hir->startPosition, fn (int $end): int => $this->state($hir->body, $end), $next),
+            $hir instanceof AtomicHir => $this->atomic($hir, fn (int $end): int => $this->state($hir->body, $end), $next),
             $hir instanceof OpaqueHir && $hir->node instanceof SubroutineNode => $this->call($hir->node, $next),
             default => throw new ComplexityException(self::BACKREFERENCE_MESSAGE, $hir->startPosition, $this->pattern),
         };
@@ -570,13 +568,16 @@ final class PriorityNfaBuilder
      *
      * @throws ComplexityException
      */
-    private function atomic(int $position, \Closure $body, int $next): int
+    private function atomic(AtomicHir|RepetitionHir $hir, \Closure $body, int $next): int
     {
         if ($this->behind || $this->throughCalls) {
-            throw new ComplexityException(self::ATOMIC_MESSAGE, $position, $this->pattern);
+            throw new ComplexityException(self::ATOMIC_MESSAGE, $hir->startPosition, $this->pattern);
         }
 
-        $this->commitsAt ??= $position;
+        if (!LocaleBoundClasses::isNewlineSequence($hir)) {
+            $this->commitsAt ??= $hir->startPosition;
+        }
+
         $outside = $this->commitEnd;
         $this->commitEnd = $this->add(PriorityNfa::COMMIT_END);
         $this->nfa->next[$this->commitEnd] = $next;
@@ -609,7 +610,7 @@ final class PriorityNfaBuilder
                     throw new ComplexityException(self::POSSESSIVE_ONCE_MESSAGE, $hir->startPosition, $this->pattern);
                 }
 
-                return $this->atomic($hir->startPosition, fn (int $end): int => $this->repeat($hir, $end), $next);
+                return $this->atomic($hir, fn (int $end): int => $this->repeat($hir, $end), $next);
             }
 
             $this->possessives[] = ['first' => $first[0], 'class' => $first[1], 'next' => $next, 'position' => $hir->startPosition, 'message' => self::ATOMIC_MESSAGE, 'commits' => !$this->behind && !$this->throughCalls];

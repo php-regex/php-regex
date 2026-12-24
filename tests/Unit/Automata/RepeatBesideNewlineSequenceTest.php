@@ -59,6 +59,11 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
         $this->assertInstanceOf(ComplexityException::class, $refusal, $pattern.' is read.');
         $this->assertStringContainsString(self::MESSAGE, $refusal->getMessage());
 
+        // The match solver refuses it in the same words.
+        $refusal = self::refusal(static fn () => (new LanguageSolver())->matchEquivalent($pattern, '/a/'));
+        $this->assertInstanceOf(ComplexityException::class, $refusal, $pattern.' is run.');
+        $this->assertSame(self::MESSAGE, $refusal->getMessage());
+
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
     }

@@ -20,12 +20,14 @@ use PHPRegex\Automata\Match\PriorityNfaBuilder;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Automata\Transform\VaryingLookbehind;
+use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Hir\AssertionHir;
 use PHPRegex\Parser\Hir\AssertionKind;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\ConditionPatterns;
+use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\MatchRunOracle;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
@@ -43,6 +45,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class MatchConditionsTest extends TestCase
 {
+    use InstalledLocales;
     use PcreGates;
     use PhpUnitForwardCompat;
 
@@ -356,6 +359,61 @@ final class MatchConditionsTest extends TestCase
         yield 'a newline sequence' => ['left' => '/\Ra/', 'right' => '/(?>\r\n|[\n\x0B\f\r\x85])a/', 'letters' => "a\r\n", 'alike' => true];
         yield 'a newline sequence, then a newline' => ['left' => '/\R\n/', 'right' => '/\r\n\n|[\n\x0B\f\x85]\n/', 'letters' => "\r\n", 'alike' => true];
         yield 'a newline sequence and its characters' => ['left' => '/\R\n/', 'right' => '/(?:\r\n|\n|\r)\n/', 'letters' => "\r\n", 'alike' => false];
+    }
+
+    /**
+     * "\R" keeps the "\n" of a "\r\n", which no tables of a locale change:
+     * beside a class or a word boundary they decide it is read, where an
+     * atomic group is refused.
+     */
+    #[Test]
+    #[DataProvider('provideNewlineSequencesBesideAClassOfTheLocale')]
+    public function test_a_newline_sequence_beside_a_class_of_the_locale_is_read(string $left, string $right, bool $alike): void
+    {
+        $letters = "\r\na\xE9";
+        $this->assertAnswersAsTheEngine($left, $right, $letters, $alike);
+
+        $this->requiresLocale('en_IE.ISO8859-1', 'The locale oracle');
+        $under = new \ArrayObject();
+        CharacterTables::under('en_IE.ISO8859-1', static function () use ($left, $right, $letters, $under): void {
+            $under[] = MatchRunOracle::apart(MatchRun::Search, $left, $right, $letters, 4);
+        });
+        $this->assertSame([MatchRunOracle::apart(MatchRun::Search, $left, $right, $letters, 4)], $under->getArrayCopy(), 'Oracle: the locale changes nothing.');
+    }
+
+    /**
+     * @return iterable<string, array{left: string, right: string, alike: bool}>
+     */
+    public static function provideNewlineSequencesBesideAClassOfTheLocale(): iterable
+    {
+        yield 'a word character' => ['left' => '/\R\w/', 'right' => '/(?:\r\n|[\n\x0B\f\r\x85])\w/', 'alike' => true];
+        yield 'a word boundary' => ['left' => '/\R\b/', 'right' => '/(?:\r\n|[\n\x0B\f\r\x85])\b/', 'alike' => true];
+        yield 'a character that is none, the newline one' => ['left' => '/\R[^\w]/', 'right' => '/(?:\r\n|[\n\x0B\f\r\x85])[^\w]/', 'alike' => false];
+        yield 'a space, the newline one' => ['left' => '/\R\s/', 'right' => '/(?:\r\n|[\n\x0B\f\r\x85])\s/', 'alike' => false];
+        yield 'a word character before it' => ['left' => '/\w\R/', 'right' => '/[\w](?:\r\n|[\n\x0B\f\r\x85])/', 'alike' => true];
+    }
+
+    /**
+     * The automata read "\R" beside such a class as well.
+     */
+    #[Test]
+    public function test_the_automata_read_a_newline_sequence_beside_a_class_of_the_locale(): void
+    {
+        $this->assertNull(MatchRunOracle::apart(MatchRun::Search, '/^\R\w$/D', '/^(?:\r\n|[\n\x0B\f\r\x85])\w$/D', "\r\na\xE9", 4), 'Oracle: the two match the same.');
+
+        $this->assertTrue((new LanguageSolver())->equivalent('/^\R\w$/D', '/^(?:\r\n|[\n\x0B\f\r\x85])\w$/D')->isEquivalent);
+    }
+
+    /**
+     * In a lookbehind "\R" is refused as an atomic group is, by its name.
+     */
+    #[Test]
+    public function test_a_newline_sequence_in_a_lookbehind_is_refused_by_its_name(): void
+    {
+        $this->expectException(ComplexityException::class);
+        $this->expectExceptionMessageIsOrContains('Atomic groups and possessive quantifiers, and "\R", which keeps the "\n" of a "\r\n",');
+
+        self::solverFor('10.50')->matchEquivalent('/(?<=\R)a/', '/a/');
     }
 
     /**
