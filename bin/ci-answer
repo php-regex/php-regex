@@ -12,8 +12,8 @@
 # commit is answered by a run started on itself on the branch or, for a merge
 # Git made on its own (no conflict resolved by hand), by a pull request run on
 # the head of its pull request that started once the merge's base was on the
-# branch, as the branch's record of its pushes dates it, so that it tested
-# that very base. A pull request squashed into one commit is answered the same
+# branch and before the merge was, as the branch's record of its pushes dates
+# them, so that it tested that very base. A pull request squashed into one commit is answered the same
 # way, GitHub naming the pull request the commit came from. When there is no
 # such run and nothing the commit changed is read by the workflow (its
 # pull_request paths or paths-ignore, as the commit holds them), the commit
@@ -27,9 +27,13 @@
 #   --branch  the branch the merges landed on (default: 2.x)
 #
 # Prints one line:
-#   run <sha> <status> <conclusion>   the run on <sha> answers
-#   unread <sha> <path>               <sha> changed <path>, which the workflow reads, and no run answers for it
-#   none <n>                          no run within <n> commits, or the workflow is not there
+#   run <sha> <commit> <status> <conclusion>
+#                         the run on <sha> answers for <commit>, HEAD or the
+#                         last commit before it that changed what the workflow
+#                         reads: the same one, or the merge of the pull
+#                         request whose head <sha> is
+#   unread <sha> <path>   <sha> changed <path>, which the workflow reads, and no run answers for it
+#   none <n>              no run within <n> commits, or the workflow is not there
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -167,17 +171,18 @@ merged_on_its_own() { # <commit> <pull request head>
 #
 # A pull request run merges its head into the branch as it stands when the run
 # starts, and is not run again when the branch moves: only a run that started
-# after the base landed tested this merge, and the branch cannot move between
-# the base landing and the merge landing on it. When the base landed, GitHub's
+# while the branch stood on the base tested this merge, after the base landed
+# and before the merge landed on it. The same head may run again later, in
+# another pull request, against another base. When both landed, GitHub's
 # record of the branch's pushes says (a commit's own date is when it was made,
 # and a commit pushed straight to the branch may land long after); past the
-# record's ninety days nothing says, and no run answers. Both times are to the
-# second, so a run created in the second the base landed may have started
-# before it, and is no evidence either.
+# record's ninety days nothing says, and no run answers. The times are to the
+# second, so a run created in the second either landed may have started on the
+# other side of it, and is no evidence either.
 pushes=""
 pushes_read=""
 pull_request_answer() { # <commit> <pull request head>
-    local base landed
+    local base landed merged
     answer=""
     merged_on_its_own "$1" "$2" || return 0
     if [ -z "$pushes_read" ]; then
@@ -191,9 +196,10 @@ pull_request_answer() { # <commit> <pull request head>
         pushes_read=1
     fi
     base=$(git rev-parse "$1^1")
-    landed=$(awk -v base="$base" '$1 == base { print $2; exit }' <<< "$pushes")
-    [ -n "$landed" ] || return 0
-    answer=$(gh run list --commit "$2" --workflow "$workflow" --event pull_request --json conclusion,status,createdAt --jq "[.[] | select(.createdAt > \"$landed\")][0] // empty | \"\\(.status) \\(.conclusion)\"" 2>/dev/null || true)
+    landed=$(awk -v commit="$base" '$1 == commit { print $2; exit }' <<< "$pushes")
+    merged=$(awk -v commit="$1" '$1 == commit { print $2; exit }' <<< "$pushes")
+    if [ -z "$landed" ] || [ -z "$merged" ]; then return 0; fi
+    answer=$(gh run list --commit "$2" --workflow "$workflow" --event pull_request --json conclusion,status,createdAt --jq "[.[] | select(.createdAt > \"$landed\" and .createdAt < \"$merged\")][0] // empty | \"\\(.status) \\(.conclusion)\"" 2>/dev/null || true)
 }
 
 # The head of the pull request a commit squashed, or nothing: its one parent
@@ -225,14 +231,14 @@ while [ -n "$sha" ] && [ "$count" -lt "$limit" ]; do
     # over; a pull request run answers only through a merge, below.
     answer=$(gh run list --commit "$sha" --workflow "$workflow" --json conclusion,status,event --jq '[.[] | select(.event != "pull_request")][0] // empty | "\(.status) \(.conclusion)"' 2>/dev/null || true)
     if [ -n "$answer" ]; then
-        echo "run $(git rev-parse --short "$sha") $answer"
+        echo "run $(git rev-parse --short "$sha") $(git rev-parse --short "$sha") $answer"
         exit 0
     fi
     pull_request_head=$(git rev-parse -q --verify "$sha^2" 2>/dev/null || true)
     if [ -n "$pull_request_head" ]; then
         pull_request_answer "$sha" "$pull_request_head"
         if [ -n "$answer" ]; then
-            echo "run $(git rev-parse --short "$pull_request_head") $answer"
+            echo "run $(git rev-parse --short "$pull_request_head") $(git rev-parse --short "$sha") $answer"
             exit 0
         fi
     fi
@@ -262,7 +268,7 @@ while [ -n "$sha" ] && [ "$count" -lt "$limit" ]; do
                 pull_request_head=$(squashed_head "$sha")
                 [ -z "$pull_request_head" ] || pull_request_answer "$sha" "$pull_request_head"
                 if [ -n "$answer" ]; then
-                    echo "run $(git rev-parse --short "$pull_request_head") $answer"
+                    echo "run $(git rev-parse --short "$pull_request_head") $(git rev-parse --short "$sha") $answer"
                     exit 0
                 fi
             fi

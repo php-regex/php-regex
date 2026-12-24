@@ -110,6 +110,13 @@ final class CiAnswerTest extends TestCase
               - '!src/[a-z].php'
         YAML;
 
+    /**
+     * When a pull request run started by default, once every commit of the
+     * scratch repository landed and before the merge of its pull request.
+     */
+    private const RAN_AT = '2999-01-01T00:00:00Z';
+    private const MERGED_AT = '2999-06-01T00:00:00Z';
+
     private string $root = '';
 
     /**
@@ -201,7 +208,7 @@ final class CiAnswerTest extends TestCase
         $head = $this->commitFiles(['src/A.php' => 'a']);
         $this->ranOn($head, 'tests.yml', 'completed success');
 
-        $this->assertSame('run '.$this->short($head).' completed success', $this->answer('tests.yml'));
+        $this->assertSame('run '.$this->short($head).' '.$this->short($head).' completed success', $this->answer('tests.yml'));
     }
 
     #[Test]
@@ -209,10 +216,10 @@ final class CiAnswerTest extends TestCase
     {
         $this->commitFiles(['src/A.php' => 'a']);
         $pullRequest = $this->branchCommit('feature', ['src/B.php' => 'b']);
-        $this->merge('feature');
+        $merge = $this->merge('feature');
         $this->ranOn($pullRequest, 'tests.yml', 'completed success', 'pull_request');
 
-        $this->assertSame('run '.$this->short($pullRequest).' completed success', $this->answer('tests.yml'));
+        $this->assertSame('run '.$this->short($pullRequest).' '.$this->short($merge).' completed success', $this->answer('tests.yml'));
     }
 
     /**
@@ -239,7 +246,7 @@ final class CiAnswerTest extends TestCase
         $this->commitFiles(['docs/guide.md' => 'prose', 'README.md' => 'prose']);
         $this->commitFiles(['src/Parser/NOTES.md' => 'prose', '.coderabbit.yaml' => 'reviews: {}']);
 
-        $this->assertSame('run '.$this->short($code).' completed success', $this->answer('tests.yml'));
+        $this->assertSame('run '.$this->short($code).' '.$this->short($code).' completed success', $this->answer('tests.yml'));
     }
 
     #[Test]
@@ -250,7 +257,7 @@ final class CiAnswerTest extends TestCase
         $this->branchCommit('prose', ['docs/guide.md' => 'prose']);
         $this->merge('prose');
 
-        $this->assertSame('run '.$this->short($code).' completed success', $this->answer('tests.yml'));
+        $this->assertSame('run '.$this->short($code).' '.$this->short($code).' completed success', $this->answer('tests.yml'));
     }
 
     #[Test]
@@ -282,7 +289,7 @@ final class CiAnswerTest extends TestCase
         $this->ranOn($code, 'tests.yml', 'completed failure');
         $this->commitFiles(['docs/guide.md' => 'prose']);
 
-        $this->assertSame('run '.$this->short($code).' completed failure', $this->answer('tests.yml'));
+        $this->assertSame('run '.$this->short($code).' '.$this->short($code).' completed failure', $this->answer('tests.yml'));
     }
 
     #[Test]
@@ -325,7 +332,7 @@ final class CiAnswerTest extends TestCase
         $this->ranOn($code, 'demo.yml', 'completed success');
         $change = $this->commitFiles([$path => 'changed']);
 
-        $expected = $read ? 'unread '.$this->short($change).' '.$path : 'run '.$this->short($code).' completed success';
+        $expected = $read ? 'unread '.$this->short($change).' '.$path : 'run '.$this->short($code).' '.$this->short($code).' completed success';
         $this->assertSame($expected, $this->answer('demo.yml'));
     }
 
@@ -391,7 +398,7 @@ final class CiAnswerTest extends TestCase
         $this->ranOn($pullRequest, 'tests.yml', 'completed success', 'pull_request');
         $this->git('-c', 'user.name=t', '-c', 'user.email=t@t', 'merge', '-q', '--no-ff', '--no-commit', 'feature');
         file_put_contents($this->root.'/repository/src/B.php', 'b, then changed in the merge');
-        $merge = $this->commitFiles([], 'Merge feature');
+        $merge = $this->merged($this->commitFiles([], 'Merge feature'));
 
         $this->assertSame('unread '.$this->short($merge).' src/B.php', $this->answer('tests.yml'));
     }
@@ -510,11 +517,11 @@ final class CiAnswerTest extends TestCase
     {
         $this->commitFiles(['src/A.php' => 'a']);
         $pullRequest = $this->branchCommit('feature', ['src/B.php' => 'b']);
-        $this->squash('feature', $pullRequest);
+        $squash = $this->squash('feature', $pullRequest);
         $this->ranOn($pullRequest, 'tests.yml', 'completed success', 'pull_request');
         $this->commitFiles(['docs/guide.md' => 'prose']);
 
-        $this->assertSame('run '.$this->short($pullRequest).' completed success', $this->answer('tests.yml'));
+        $this->assertSame('run '.$this->short($pullRequest).' '.$this->short($squash).' completed success', $this->answer('tests.yml'));
     }
 
     /**
@@ -537,12 +544,12 @@ final class CiAnswerTest extends TestCase
         $pullRequest = $this->git('-C', $author, 'rev-parse', 'HEAD');
         $this->assertNotSame('commit', $this->git('cat-file', '-t', $pullRequest));
 
-        $squash = $this->commitFiles(['src/B.php' => 'b']);
+        $squash = $this->merged($this->commitFiles(['src/B.php' => 'b']));
         $this->pulls[] = $squash.' 7 '.$pullRequest.' '.$squash;
         $this->ranOn($pullRequest, 'tests.yml', 'completed success', 'pull_request');
 
         $this->assertStringStartsWith('run ', $this->answer('tests.yml'));
-        $this->assertSame('run '.$this->short($pullRequest).' completed success', $this->answer('tests.yml'));
+        $this->assertSame('run '.$this->short($pullRequest).' '.$this->short($squash).' completed success', $this->answer('tests.yml'));
     }
 
     #[Test]
@@ -565,10 +572,94 @@ final class CiAnswerTest extends TestCase
         $this->ranOn($code, 'tests.yml', 'completed success');
         $pullRequest = $this->branchCommit('feature', ['src/B.php' => 'b']);
         $this->ranOn($pullRequest, 'tests.yml', 'completed success', 'pull_request');
-        $squash = $this->commitFiles(['src/B.php' => 'b, then changed on the way']);
+        $squash = $this->merged($this->commitFiles(['src/B.php' => 'b, then changed on the way']));
         $this->pulls[] = $squash.' 7 '.$pullRequest.' '.$squash;
 
         $this->assertSame('unread '.$this->short($squash).' src/B.php', $this->answer('tests.yml'));
+    }
+
+    /**
+     * The same head may run again after the merge, in another pull request:
+     * that run merged it into the branch as it stood by then, not into the
+     * base this merge holds. Both times are to the second, so one created
+     * in the second the merge landed may have started after it.
+     *
+     * @return iterable<string, array{squashed: bool, at: string}>
+     */
+    public static function provideRunsAfterTheMerge(): iterable
+    {
+        yield 'a merge, a run after it' => ['squashed' => false, 'at' => '2999-07-01T00:00:00Z'];
+        yield 'a merge, a run in its second' => ['squashed' => false, 'at' => self::MERGED_AT];
+        yield 'a squash, a run after it' => ['squashed' => true, 'at' => '2999-07-01T00:00:00Z'];
+        yield 'a squash, a run in its second' => ['squashed' => true, 'at' => self::MERGED_AT];
+    }
+
+    #[Test]
+    #[DataProvider('provideRunsAfterTheMerge')]
+    public function test_a_run_started_once_the_merge_landed_does_not_answer_for_it(bool $squashed, string $at): void
+    {
+        $code = $this->commitFiles(['src/A.php' => 'a']);
+        $this->ranOn($code, 'tests.yml', 'completed success');
+        $pullRequest = $this->branchCommit('feature', ['src/B.php' => 'b']);
+        $merge = $squashed ? $this->squash('feature', $pullRequest) : $this->merge('feature');
+        $this->ranOn($pullRequest, 'tests.yml', 'completed success', 'pull_request', $at);
+        $this->commitFiles(['docs/guide.md' => 'prose']);
+
+        $this->assertSame('unread '.$this->short($merge).' src/B.php', $this->answer('tests.yml'));
+
+        // The run made before the merge landed still answers, whichever
+        // GitHub lists first.
+        $this->ranOn($pullRequest, 'tests.yml', 'completed failure', 'pull_request');
+
+        $this->assertSame('run '.$this->short($pullRequest).' '.$this->short($merge).' completed failure', $this->answer('tests.yml'));
+    }
+
+    /**
+     * Without the second the merge landed, nothing says that a run on its
+     * head came before it.
+     */
+    #[Test]
+    public function test_a_merge_with_no_record_of_its_own_push_is_not_answered_by_the_pull_request_run(): void
+    {
+        $code = $this->commitFiles(['src/A.php' => 'a']);
+        $this->ranOn($code, 'tests.yml', 'completed success');
+        $pullRequest = $this->branchCommit('feature', ['src/B.php' => 'b']);
+        $this->ranOn($pullRequest, 'tests.yml', 'completed success', 'pull_request');
+        $merge = $this->merge('feature');
+        unset($this->pushes[$merge]);
+
+        $this->assertSame('unread '.$this->short($merge).' src/B.php', $this->answer('tests.yml'));
+    }
+
+    /**
+     * bin/status says which commit of the branch a run answers for: a run
+     * on the head of a pull request is no older pass, and "nothing changed
+     * since" is said only of the commits after the one it answers for.
+     */
+    #[Test]
+    public function test_status_names_the_commit_a_pull_request_run_answers_for(): void
+    {
+        file_put_contents($this->root.'/fake/curl', "#!/bin/sh\nexit 7\n");
+        chmod($this->root.'/fake/curl', 0o755);
+        $code = $this->commitFiles(['src/A.php' => 'a']);
+        $this->ranOn($code, 'spelling.yml', 'completed success');
+        $this->ranOn($code, 'demo.yml', 'completed success');
+        $this->assertStringContainsString('✓ spelling.yml passed on '.$this->short($code)."\n", $this->statusOutput());
+
+        $pullRequest = $this->branchCommit('feature', ['src/B.php' => 'b']);
+        $this->ranOn($pullRequest, 'spelling.yml', 'completed success', 'pull_request');
+        $this->ranOn($pullRequest, 'demo.yml', 'completed success', 'pull_request');
+        $squash = $this->squash('feature', $pullRequest);
+        $passed = ' passed on '.$this->short($pullRequest).', the head of the pull request '.$this->short($squash).' merged';
+        $status = $this->statusOutput();
+        $this->assertStringContainsString('✓ spelling.yml'.$passed."\n", $status);
+        $this->assertStringContainsString('✓ demo.yml'.$passed."\n", $status);
+
+        $prose = $this->commitFiles(['docs/guide.md' => 'prose']);
+        $this->ranOn($prose, 'spelling.yml', 'completed success');
+        $status = $this->statusOutput();
+        $this->assertStringContainsString('✓ spelling.yml passed on '.$this->short($prose)."\n", $status);
+        $this->assertStringContainsString('✓ demo.yml'.$passed.", and nothing it reads changed since\n", $status);
     }
 
     /**
@@ -582,7 +673,7 @@ final class CiAnswerTest extends TestCase
         $this->ranOn($code, 'tests.yml', 'completed success');
         $pullRequest = $this->branchCommit('feature', ['src/B.php' => 'b']);
         $this->ranOn($pullRequest, 'tests.yml', 'completed success', 'pull_request');
-        $commit = $this->commitFiles(['src/B.php' => 'b']);
+        $commit = $this->merged($this->commitFiles(['src/B.php' => 'b']));
         $this->pulls[] = $commit.' 7 '.$pullRequest.' '.$code;
 
         $this->assertSame('unread '.$this->short($commit).' src/B.php', $this->answer('tests.yml'));
@@ -765,7 +856,17 @@ final class CiAnswerTest extends TestCase
     {
         $this->git('-c', 'user.name=t', '-c', 'user.email=t@t', 'merge', '-q', '--no-ff', '--no-verify', '-m', 'Merge '.$branch, $branch);
 
-        return $this->pushed();
+        return $this->merged($this->pushed());
+    }
+
+    /**
+     * A commit that merged a pull request, landed after the runs on its head.
+     */
+    private function merged(string $commit): string
+    {
+        $this->pushes[$commit] = self::MERGED_AT;
+
+        return $commit;
     }
 
     /**
@@ -775,7 +876,7 @@ final class CiAnswerTest extends TestCase
     private function squash(string $branch, string $pullRequest): string
     {
         $this->assertStringNotContainsString('fatal', $this->git('-c', 'user.name=t', '-c', 'user.email=t@t', 'merge', '-q', '--squash', $branch));
-        $squash = $this->commitFiles([], 'Change (#7)');
+        $squash = $this->merged($this->commitFiles([], 'Change (#7)'));
         $this->pulls[] = $squash.' 7 '.$pullRequest.' '.$squash;
 
         return $squash;
@@ -786,7 +887,7 @@ final class CiAnswerTest extends TestCase
      * the scratch repository; by default one started by hand on the branch,
      * as runs on 2.x are. A pull request's run names its event.
      */
-    private function ranOn(string $sha, string $workflow, string $state, string $event = 'workflow_dispatch', string $createdAt = '2999-01-01T00:00:00Z'): void
+    private function ranOn(string $sha, string $workflow, string $state, string $event = 'workflow_dispatch', string $createdAt = self::RAN_AT): void
     {
         $this->runs[] = $sha.' '.$workflow.' '.$state.' '.$event.' '.$createdAt;
     }
@@ -816,6 +917,28 @@ final class CiAnswerTest extends TestCase
      */
     private function ciAnswer(array $arguments, array $locale = []): array
     {
+        return $this->script('ci-answer', $arguments, $locale);
+    }
+
+    /**
+     * What bin/status says of the scratch repository.
+     */
+    private function statusOutput(): string
+    {
+        [$code, $output] = $this->script('status', []);
+        $this->assertSame(0, $code, $output);
+
+        return $output;
+    }
+
+    /**
+     * @param list<string>          $arguments
+     * @param array<string, string> $locale
+     *
+     * @return array{int, string, string} the exit code, stdout and stderr together, stdout alone
+     */
+    private function script(string $script, array $arguments, array $locale = []): array
+    {
         file_put_contents($this->root.'/runs', implode("\n", $this->runs)."\n");
         file_put_contents($this->root.'/pushes', implode("\n", array_map(static fn (string $sha, string $at): string => $sha.' '.$at, array_keys($this->pushes), $this->pushes))."\n");
         file_put_contents($this->root.'/pulls', implode("\n", $this->pulls)."\n");
@@ -827,7 +950,7 @@ final class CiAnswerTest extends TestCase
             'GH_PUSHES' => $this->root.'/pushes',
             'GH_PULLS' => $this->root.'/pulls',
         ];
-        $command = [\dirname(__DIR__, 3).'/bin/ci-answer', '--root', $this->root.'/repository', ...$arguments];
+        $command = [\dirname(__DIR__, 3).'/bin/'.$script, '--root', $this->root.'/repository', ...$arguments];
         $process = proc_open($command, ProcessPipes::descriptors(), $pipes, null, $env);
         $this->assertIsResource($process);
         [$stdout, $stderr] = ProcessPipes::drain($pipes);
