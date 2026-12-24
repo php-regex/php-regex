@@ -2337,8 +2337,8 @@ final class AmbiguityFinder
      * goes, and each body every way: its witness is a candidate only. Where
      * the engine leaves no pump two ways, each item read in a loop adds one
      * to the degree at most, those of the lookarounds too: its count of the
-     * steps of the whole search is the proof once it is past what a
-     * polynomial of that degree could take (WitnessCost::outgrows()). The
+     * steps of the attempt is the proof once it is past what a polynomial
+     * of that degree could take (WitnessCost::outgrows()). The
      * items outside loops, the copies of a bounded repeat above all, add
      * ways until the pumps fill them: only the pumps after are compared.
      * A few distinct witnesses are asked at most, each run within the match
@@ -2363,7 +2363,8 @@ final class AmbiguityFinder
         $degree = $this->heaviestPath(static fn (int $items, bool $isCyclic): int => $isCyclic ? $items : 0) + $looped;
         $read = $this->heaviestPath(static fn (int $items): int => $items) + $looking;
         $asked = [];
-        // The engine is asked about the whole search, not about each attempt.
+        // The cost says it all: the engine is not asked whether the attempt
+        // gets to the loop.
         $witnesses = $this->witnesses->unasked();
         foreach ($candidates as [$state, $labels, $outer]) {
             $witness = $witnesses->find($state, $this->pumps($labels));
