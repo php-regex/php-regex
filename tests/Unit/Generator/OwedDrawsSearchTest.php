@@ -187,6 +187,11 @@ final class OwedDrawsSearchTest extends TestCase
         yield 'no match at any start' => [
             'pattern' => '/(?<=x)(?:a|b)+c/', 'subject' => 'x'.$long.'bdc', 'answer' => [0, \PREG_NO_ERROR],
         ];
+        // PHP 8.6 deprecates ord('') and the like, which fails the suite: the
+        // last start is at the end of the string, where no character is.
+        yield 'no match at any start, the last at the end, in characters of two bytes' => [
+            'pattern' => '/(?<=x)(?:é|b)+c/u', 'subject' => 'x'.str_repeat('é', 2500).'bdc', 'answer' => [0, \PREG_NO_ERROR],
+        ];
         yield 'a commit met before the start that would match' => [
             'pattern' => '/y(*COMMIT)z|(?<=x)(?:a|b)+$/', 'subject' => 'yx'.$long, 'answer' => [0, \PREG_NO_ERROR],
         ];

@@ -3958,7 +3958,7 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private static function widthAt(string $text, int $offset, bool $unicode): int
     {
-        $lead = $unicode ? \ord($text[$offset] ?? '') : 0;
+        $lead = $unicode && isset($text[$offset]) ? \ord($text[$offset]) : 0;
 
         return match (true) {
             $lead < 0xC0 => 1,
