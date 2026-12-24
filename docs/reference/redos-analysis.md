@@ -51,7 +51,7 @@ Every consumer prints the same headline, from `RedosAnalysis::headline()`. It ne
 |---|---|
 | `safe (proven)` | proven linear |
 | `Polynomial backtracking, degree 3 (proven)` | proven polynomial, with its degree |
-| `Polynomial backtracking, degree 2 or more (proven)` | proven polynomial of that degree at least: a worse ambiguity was found, neither proven nor ruled out |
+| `Polynomial backtracking, degree 2 or more (proven)` | proven polynomial of that degree at least: a worse class was found possible, neither proven nor ruled out |
 | `Polynomial backtracking (proven)` | proven polynomial, degree not determined |
 | `Exponential backtracking (proven)` | proven exponential |
 | `Potential backtracking (heuristic)` | the heuristics found a risk, inside or over the budget |
@@ -494,6 +494,10 @@ the `a`, n² on the `c`, and n³ on both, `"a" x n . "b" . "c" x n . "!"` (5,062
 20 then 40 of each). A witness repeats one text, so the verdict is `Polynomial backtracking, degree 2
 or more (proven)`, on `"a" x n . "!b"`.
 
+And so does a lookaround that a loop reads again at each of its steps: `/^a*(?=a*a*c)x/` costs n³ on
+`"a" x n . "x"`, is of `degree 2 or more`, and `abstractions` says `lookaround at offset 3 read again
+at each step of a loop`.
+
 What is proven is the cost of the published witness: n² steps, or more. Whether another
 input costs n³, or 2ⁿ, stays open, so the severity is the higher of the proven one and the
 one the heuristics give: an alert is never quieter for being proven. The engine is asked
@@ -567,7 +571,7 @@ Next to `severity`, `score`, `confidence`, `findings`, `hotspots`, `recommendati
 |---|---|---|
 | `complexity` | `RedosComplexity` | `linear`, `polynomial`, `exponential`, or `unknown` when nothing was proven |
 | `degree` | `?int` | the degree of a polynomial verdict, 2 or more; `null` otherwise |
-| `isLowerBound` | `bool` | whether the attempt costs the proven degree or more: a worse ambiguity was found, neither proven nor ruled out |
+| `isLowerBound` | `bool` | whether the attempt costs the proven degree or more: a worse class was found possible, neither proven nor ruled out |
 | `proof` | `RedosProof` | `proven`, `heuristic`, `budget_exceeded` or `not_analyzed` |
 | `witness` | `?RedosWitness` | the attack of a proven vulnerable verdict |
 | `replayed` | `?bool` | whether the witness made the running PCRE fail; `null` when no replay was attempted |

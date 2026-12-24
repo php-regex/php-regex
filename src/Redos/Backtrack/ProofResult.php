@@ -23,7 +23,7 @@ use PHPRegex\Redos\RedosComplexity;
  * replay, whether the witness needs the call without $matches (PHP
  * retries an empty match there, refusing it), where the pattern writes
  * the loop the pump goes round, whether the degree is a lower bound: a
- * worse ambiguity was found, neither witnessed nor disproved, and the
+ * worse class was found possible, neither proven nor ruled out, and the
  * repetitions of the pump the engine tries the witness from
  * (WitnessCost::madeFrom()).
  *
