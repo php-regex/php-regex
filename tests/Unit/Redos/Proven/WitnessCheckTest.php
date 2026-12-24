@@ -597,6 +597,26 @@ final class WitnessCheckTest extends TestCase
     }
 
     /**
+     * Sixty loops take 39,712 steps on three "a", every way to split them,
+     * and more than are ever counted on four: what is counted tells three
+     * loops, and the cost goes on growing so.
+     */
+    #[Test]
+    public function test_degree_of_loops_by_the_dozen_is_three_at_least(): void
+    {
+        $pattern = '/^'.str_repeat('a*', 60).'b/';
+        $counted = substr_replace(PcreAttemptSteps::pinned($pattern), '(*NO_START_OPT)', 1, 0);
+        $steps = [];
+        foreach ([0, 1, 2, 3] as $pumps) {
+            $steps[] = PcreAttemptSteps::steps($counted, str_repeat('a', $pumps).'!');
+        }
+
+        $this->assertSame([2, 62, 1892, 39_712], $steps, 'Oracle: the steps on 0, 1, 2 and 3 "a".');
+
+        $this->assertSame(3, self::cost($pattern)->on('', 'a', '!', false, 0)->degree(60));
+    }
+
+    /**
      * More steps on one pump than are ever counted: nothing is said of how
      * they grow.
      */

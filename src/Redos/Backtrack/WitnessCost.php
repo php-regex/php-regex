@@ -86,7 +86,7 @@ final class WitnessCost
      * pumps apart, loops that read two, three, four or six pumps a round
      * are counted at one place of their round.
      */
-    private const COUNTS = [[16, 12], [16, 6], [8, 6], [4, 6], [8, 3], [4, 2], [2, 2], [1, 1]];
+    private const COUNTS = [[16, 12], [16, 6], [8, 6], [4, 6], [8, 3], [4, 2], [2, 2], [1, 1], [0, 1]];
 
     /**
      * The match limit the counts of one text start from, the most steps one
@@ -238,6 +238,11 @@ final class WitnessCost
      * more pumps, then on 2,000 bytes: "(?!.{9})" stops an attempt whose
      * first pumps cost more and more.
      *
+     * Dozens of loops pass the most counted within a few pumps. The first
+     * text that does takes one step more at least, and the last count only
+     * adds to the one difference it is in, the degree of that being the
+     * highest told.
+     *
      * @throws ModelLimitException when the budget runs out
      */
     public function degree(int $most): int
@@ -252,6 +257,10 @@ final class WitnessCost
         for ($count = 0; $count <= $most; $count++) {
             $steps = $this->steps($first + $count * $apart);
             if (null === $steps) {
+                if ([] !== $counts) {
+                    $counts[] = self::MAX_COUNTED_STEPS + 1;
+                }
+
                 break;
             }
 

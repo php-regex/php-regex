@@ -14,6 +14,8 @@ CHANGELOG
    `degree 3 (proven)` on `"bc" . "b" x n`, which takes n^2 steps, and is on
    `"b" x n, n >= 5000`, which takes n^3. Where no such text is found, the
    verdict claims the degree of the one found: `degree 2 or more`.
+   Sixty `a*` before a `b` were `degree 60` and are `degree 3 or more`, the
+   steps of a text being counted up to 20,000.
  * A loop the engine may never get to adds nothing to a proof.
    `/^ba*?a*(?!a)a*c/`, quadratic, was of degree 3 and is of `degree 2 or
    more`; `/^b(?:ab?)*+(?:a|a)*c/`, linear, was `Exponential backtracking
