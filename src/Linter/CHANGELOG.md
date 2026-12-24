@@ -12,6 +12,18 @@ CHANGELOG
    `templates`, `(\d+\.\d+)` in `/(\d+)|(\d+\.\d+)/`, and `\t` in
    `/(?:\s|\t)+x/`. What follows the alternation is read:
    `/^(temp|templates)$/` takes both branches, and is not reported.
+ * `regex.lint.quantifier.literalBraces`, a warning on by default, reports
+   two counts in braces that are no quantifier: `\d{1-3}`, which matches the
+   text `1{1-3}` and not `12`. `{1.3}`, `{1..3}` and `{1;3}` are read too,
+   after a class, a type, a dot, a property or a group.
+ * `regex.lint.charclass.suspiciousRange` reports a range of numbers in a
+   class: `[1-12]`, which matches one digit, `1` or `2`, also `[1-31]`,
+   `[0-255]` and `[10-20]`. `regex.lint.range.useless` said that `1-1` is
+   unnecessary, and `regex.lint.charclass.redundant` to remove the second
+   `1` of `[1-31]`: both leave those digits to it.
+ * `regex.lint.escape.suspicious` reports a `\b` beside other characters in a
+   class, `[\s\b]` or `[^\b]`, where it is a backspace and no word boundary.
+   `[\b]`, a list of control characters and `[^\b][\b]` are left alone.
  * `regex.lint.literal.unescapedDot`, a warning on by default, reports a dot
    that matches any character where a file name or a host is written:
    `/composer.json$/`, `/^(.*).(tpl|php)$/` and `/^www.example.com$/`. The

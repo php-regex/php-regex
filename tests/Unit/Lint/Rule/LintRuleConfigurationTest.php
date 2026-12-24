@@ -117,6 +117,7 @@ final class LintRuleConfigurationTest extends TestCase
         yield 'alternation.unreachable' => ['key' => 'alternation.unreachable', 'default' => true];
         yield 'alternation.redundant' => ['key' => 'alternation.redundant', 'default' => false];
         yield 'literal.unescapedDot' => ['key' => 'literal.unescapedDot', 'default' => true];
+        yield 'quantifier.literalBraces' => ['key' => 'quantifier.literalBraces', 'default' => true];
     }
 
     /**

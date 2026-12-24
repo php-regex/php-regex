@@ -42,6 +42,7 @@ final class LintRuleExamplesTest extends TestCase
         'regex.lint.alternation.unreachable' => ['/(temp|templates|tmp)/', '/(templates|temp|tmp)/'],
         'regex.lint.alternation.redundant' => ['/^(core|[a-z]+)$/', '/^([a-z]+)$/'],
         'regex.lint.literal.unescapedDot' => ['/composer.json$/', '/composer\.json$/'],
+        'regex.lint.quantifier.literalBraces' => ['/\d{1-3}/', '/\d{1,3}/'],
         'regex.lint.anchor.alternationPrecedence' => ['/^a|b/', '/^(?:a|b)/'],
         'regex.lint.anchor.dollarNewline' => ['/^\d+$/', '/^\d+\z/'],
         'regex.lint.anchor.impossible.end' => ['/a$b/', '/ab$/'],

@@ -1,5 +1,5 @@
 ---
-description: "An escape that names a value PCRE cannot read: a \\x{...} code point past U+10FFFF, an octal escape past \\377 in byte mode, or an unknown \\N{name}."
+description: "An escape that names a value PCRE cannot read, as \\x{110000} or \\777 in byte mode, and a \\b written in a character class, where it is a backspace."
 head_title: "Suspicious escape sequences in a PHP regex"
 parent: /reference/rules/
 rule_category: "Escapes"
@@ -13,7 +13,9 @@ rule_ids:
 
 **When it triggers:** An escape names a value PCRE cannot read: a `\x{...}` code point past U+10FFFF, an octal escape past `\377` in byte mode (`\777` without `/u`), or a `\N{name}` no character answers to (the name lookup needs `intl`). `\d` and the other shorthands are never suspicious, and `\8` is not an escape question at all: PCRE reads it as a backreference, and validation refuses it as `regex.backref.missingGroup`.
 
-The same defects are refused at validation first — `regex.unicode.outOfRange`, `regex.octal.outOfRange`, `regex.escape.unsupported` — so `regex lint` reports the pattern as invalid rather than printing a warning. The lint id is what the linter reports on a parsed tree.
+A `\b` beside other characters in a class is reported as well. There it is a backspace, the character `\x08`, and no word boundary: `[\s\b]` matches a space or a backspace, and `[^\b]` anything but a backspace. In `/(.*::[^\b]+)( with data set (.*))?$/`, `[^\b]+` reads to the end of the line, spaces included. `[\b]` alone, a list of control characters such as `[\b\f\n\r\t]`, and `[^\b][\b]`, a character and the backspace that erases it, are left alone.
+
+The first three defects are refused at validation first — `regex.unicode.outOfRange`, `regex.octal.outOfRange`, `regex.escape.unsupported` — so `regex lint` reports the pattern as invalid rather than printing a warning. The lint id is what the linter reports on a parsed tree.
 
 **Example** (real `regex lint` output):
 ```
@@ -24,7 +26,16 @@ The same defects are refused at validation first — `regex.unicode.outOfRange`,
     FAIL Invalid legacy octal codepoint "\777" (out of range).
 ```
 
-**Fix:** Write a value in range: `\x{10FFFF}` under `/u`, `\777` under `/u`, or `\377` in byte mode.
+**Example:**
+```php
+// WARNING: a space or a backspace before "foo", so not at the start
+preg_match('/[\s\b]foo/', 'foo');          // 0
+
+// PREFERRED: the boundary outside the class
+preg_match('/(?:\s|\b)foo/', 'foo');       // 1
+```
+
+**Fix:** Write a value in range: `\x{10FFFF}` under `/u`, `\777` under `/u`, or `\377` in byte mode. Move a word boundary out of the class, and write a backspace `\x08`.
 
 ---
 

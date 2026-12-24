@@ -125,6 +125,7 @@ final class RuleCatalog
         UselessBranchRule::ID_UNREACHABLE => ['Warn about an alternation branch never taken, a branch before it always matching first, as "templates" in (temp|templates).', true, 'https://php-regex.com/reference/rules/unreachable-alternation-branch/'],
         UselessBranchRule::ID_REDUNDANT => ['Report an alternation branch the pattern matches alike without, a later branch matching all it matches, as "core" in ^(core|[a-z]+)$ (style).', false, 'https://php-regex.com/reference/rules/redundant-alternation-branch/'],
         UnescapedDotRule::ID => ['Warn about an unescaped dot in a file name or a host, where it matches any character, as in /composer.json$/ or /^www.example.com$/.', true, 'https://php-regex.com/reference/rules/unescaped-dot-in-a-name/'],
+        LiteralBracesRule::ID => ['Warn about two counts in braces that are no quantifier, as in \d{1-3}: without a comma PCRE reads the braces as text.', true, 'https://php-regex.com/reference/rules/braces-read-as-text/'],
     ];
 
     /**

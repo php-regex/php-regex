@@ -13,6 +13,8 @@ rule_ids:
 
 **When it triggers:** A range spans one character, as `[a-a]`: the author meant a character or a wider range. A range of two consecutive characters, `[a-b]` or `[0-1]`, is correct as written and the list `[ab]` saves one character only, so it is not reported: a generated Unicode table holds them by the thousand.
 
+The `1-1` of `[1-12]` is not reported here: it starts a range of numbers, which [Suspicious ASCII Ranges](suspicious-ascii-ranges.md) reports.
+
 **Example:**
 ```php
 // WARNING: Range only spans one character

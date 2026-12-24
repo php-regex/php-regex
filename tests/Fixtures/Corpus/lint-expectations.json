@@ -4558,6 +4558,7 @@
     {
         "pattern": "/[\\b<](.+@.+)[\\b>]/i",
         "issues": [
+            "regex.lint.escape.suspicious",
             "regex.lint.flag.useless.i"
         ]
     },
@@ -8435,6 +8436,7 @@
     {
         "pattern": "/(.*)\\b(\\d+)[\\b|\\/](.*)/i",
         "issues": [
+            "regex.lint.escape.suspicious",
             "regex.lint.flag.useless.i"
         ]
     },

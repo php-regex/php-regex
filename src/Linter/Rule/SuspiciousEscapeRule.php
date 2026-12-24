@@ -13,14 +13,20 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Linter\Rule\Support\CharClassSets;
+use PHPRegex\Linter\Rule\Support\CodePoints;
 use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CharLiteralType;
+use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\RangeNode;
 
 /**
- * Detects out-of-range Unicode and octal escapes and unknown Unicode
- * character names.
+ * Detects out-of-range Unicode and octal escapes, unknown Unicode character
+ * names, and a "\b" meant as a word boundary in a class, "[\s\b]", where it
+ * is a backspace.
  *
  * @internal
  */
@@ -35,11 +41,15 @@ final class SuspiciousEscapeRule extends AbstractLintRule
 
     public function getNodeTypes(): array
     {
-        return [CharLiteralNode::class];
+        return [CharLiteralNode::class, CharClassNode::class];
     }
 
     public function check(NodeInterface $node, LintContext $context): array
     {
+        if ($node instanceof CharClassNode) {
+            return self::boundaryInClass($node, $context);
+        }
+
         if (!$node instanceof CharLiteralNode) {
             return [];
         }
@@ -83,5 +93,45 @@ final class SuspiciousEscapeRule extends AbstractLintRule
         }
 
         return [];
+    }
+
+    /**
+     * "\b" is a backspace in a class. It is meant as one alone, "[\b]",
+     * beside another control character, "[\b\f\n]", or in a pattern that
+     * also writes it alone, as "[^\b][\b]" erases a character.
+     *
+     * @return list<RuleViolation>
+     */
+    private static function boundaryInClass(CharClassNode $class, LintContext $context): array
+    {
+        $source = $context->pattern->source;
+        $parts = CharClassSets::collectParts($class->expression);
+        if ((1 === \count($parts) && !$class->isNegated) || str_contains($source, '[\b]')) {
+            return [];
+        }
+
+        $boundary = null;
+        foreach ($parts as $part) {
+            if ($part instanceof LiteralNode && '\b' === substr($source, $part->getStartPosition(), $part->getEndPosition() - $part->getStartPosition())) {
+                $boundary ??= $part;
+
+                continue;
+            }
+
+            foreach ($part instanceof RangeNode ? [$part->start, $part->end] : [$part] as $character) {
+                if ((CodePoints::fromNode($character, $context->pattern->unicodeMode) ?? 0x20) < 0x20) {
+                    return [];
+                }
+            }
+        }
+
+        return null === $boundary ? [] : [RuleViolation::at(
+            self::ID,
+            'Escape "\b"',
+            $boundary->getStartPosition(),
+            ' is a backspace in a character class, not a word boundary.',
+            'Write the boundary outside the class, as "(?:\s|\b)", or "\x08" for a backspace.',
+            end: $boundary->getEndPosition(),
+        )];
     }
 }

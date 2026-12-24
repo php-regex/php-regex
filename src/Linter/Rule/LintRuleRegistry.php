@@ -89,6 +89,7 @@ final class LintRuleRegistry
         $this->register(new JitUnsupportedRule());
         $this->register(new UselessBranchRule());
         $this->register(new UnescapedDotRule());
+        $this->register(new LiteralBracesRule());
     }
 
     /**

@@ -23,6 +23,7 @@ use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Parser\Text\Bytes;
 
 /**
  * Character-class decomposition and CharSet construction helpers shared by
@@ -48,6 +49,68 @@ final class CharClassSets
         }
 
         return [$node];
+    }
+
+    /**
+     * The ranges of numbers written in the class, "1-12" or "10-20", each
+     * with the index of its first and last member and its two numbers. A
+     * digit after the range may also stand apart, as in "1-35": a number is
+     * read only where the digits around the range repeat one, or go on from
+     * its ends.
+     *
+     * @param list<NodeInterface> $parts
+     *
+     * @return list<array{first: int, last: int, from: string, to: string}>
+     */
+    public static function numberRanges(array $parts): array
+    {
+        $ranges = [];
+        foreach ($parts as $index => $part) {
+            $start = $part instanceof RangeNode ? self::digit($part->start) : null;
+            $end = $part instanceof RangeNode ? self::digit($part->end) : null;
+            if (null === $start || null === $end || $start > $end) {
+                continue;
+            }
+
+            for ($first = $index, $before = ''; null !== $digit = self::digit($parts[$first - 1] ?? null); $first--) {
+                $before = $digit.$before;
+            }
+            for ($last = $index, $after = ''; null !== $digit = self::digit($parts[$last + 1] ?? null); $last++) {
+                $after .= $digit;
+            }
+
+            // "0-235-9" lists the digits but the 4, "1-90" all of them.
+            $next = $parts[$last + 1] ?? null;
+            if ('' === $after || '190' === $before.$start.$end.$after || ($next instanceof RangeNode && null !== self::digit($next->start))) {
+                continue;
+            }
+
+            $around = array_map(intval(...), Bytes::split($before.$after));
+            $goesOn = \in_array((int) $after[0], [$start - 1, $end + 1], true);
+            $repeats = \count($around) !== \count(array_unique($around)) || [] !== array_intersect($around, range($start, $end));
+            if (($goesOn || $repeats) && (int) ($before.$start) < (int) ($end.$after)) {
+                $ranges[] = ['first' => $first, 'last' => $last, 'from' => $before.$start, 'to' => $end.$after];
+            }
+        }
+
+        return $ranges;
+    }
+
+    /**
+     * @param list<NodeInterface> $parts
+     *
+     * @return list<NodeInterface> the members that write no range of numbers
+     */
+    public static function withoutNumberRanges(array $parts): array
+    {
+        $kept = $parts;
+        foreach (self::numberRanges($parts) as $range) {
+            for ($index = $range['first']; $index <= $range['last']; $index++) {
+                unset($kept[$index]);
+            }
+        }
+
+        return array_values($kept);
     }
 
     public static function partCharSet(NodeInterface $node, bool $unicodeMode): ?ByteCharSet
@@ -165,5 +228,10 @@ final class CharClassSets
         }
 
         return !$candidate->intersects($other->complement());
+    }
+
+    private static function digit(?NodeInterface $node): ?int
+    {
+        return $node instanceof LiteralNode && 1 === \strlen($node->value) && Ascii::isDigit($node->value) ? (int) $node->value : null;
     }
 }

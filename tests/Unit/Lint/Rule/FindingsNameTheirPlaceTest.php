@@ -967,6 +967,33 @@ final class FindingsNameTheirPlaceTest extends TestCase
             ],
         ];
 
+        yield 'two counts in braces, twice' => [
+            'pattern' => '/^\d{1-3}[a-z]{2..4}$/',
+            'ruleId' => 'regex.lint.quantifier.literalBraces',
+            'messages' => [
+                'Braces "{1-3}" at offset 3 are no quantifier: PCRE reads them as text.',
+                'Braces "{2..4}" at offset 13 are no quantifier: PCRE reads them as text.',
+            ],
+        ];
+
+        yield 'ranges of numbers in two classes' => [
+            'pattern' => '/^[1-12][0-59]?[10-20]$/',
+            'ruleId' => 'regex.lint.charclass.suspiciousRange',
+            'messages' => [
+                'Suspicious range "1-12" at offset 2 matches one digit, not a number from 1 to 12.',
+                'Suspicious range "10-20" at offset 15 matches one digit, not a number from 10 to 20.',
+            ],
+        ];
+
+        yield 'word boundaries in two classes' => [
+            'pattern' => '/[\s\b]foo[^\b]/',
+            'ruleId' => 'regex.lint.escape.suspicious',
+            'messages' => [
+                'Escape "\b" at offset 3 is a backspace in a character class, not a word boundary.',
+                'Escape "\b" at offset 11 is a backspace in a character class, not a word boundary.',
+            ],
+        ];
+
         yield 'dots of two names' => [
             'pattern' => '~^www.example.com/(.*).php$~',
             'ruleId' => 'regex.lint.literal.unescapedDot',

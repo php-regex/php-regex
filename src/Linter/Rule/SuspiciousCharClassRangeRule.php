@@ -32,6 +32,8 @@ use PHPRegex\Parser\Node\RangeNode;
  * written with an escape meant as a code point, as "[\x00-\x1F]", is meant
  * too: only endpoints written as themselves are read.
  *
+ * Also a range of numbers, "[1-12]", which matches one digit: "1" or "2".
+ *
  * @internal
  */
 final class SuspiciousCharClassRangeRule extends AbstractLintRule
@@ -73,6 +75,18 @@ final class SuspiciousCharClassRangeRule extends AbstractLintRule
         }
 
         $parts = CharClassSets::collectParts($node->expression);
+        $numbers = CharClassSets::numberRanges($parts)[0] ?? null;
+        if (null !== $numbers) {
+            return [RuleViolation::at(
+                self::ID,
+                \sprintf('Suspicious range "%s-%s"', $numbers['from'], $numbers['to']),
+                $parts[$numbers['first']]->getStartPosition(),
+                \sprintf(' matches one digit, not a number from %s to %s.', $numbers['from'], $numbers['to']),
+                'A class matches one character: write the numbers as an alternation, as "(?:[1-9]|1[0-2])" for 1 to 12.',
+                end: $parts[$numbers['last']]->getEndPosition(),
+            )];
+        }
+
         foreach ($parts as $part) {
             if (!$part instanceof RangeNode) {
                 continue;

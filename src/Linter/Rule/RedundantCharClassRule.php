@@ -47,6 +47,12 @@ final class RedundantCharClassRule extends AbstractLintRule
         }
 
         $parts = CharClassSets::collectParts($node->expression);
+        // The second "1" of "[1-31]" ends a number: removing it would hide
+        // the mistake.
+        if ($context->isRuleEnabled(SuspiciousCharClassRangeRule::ID)) {
+            $parts = CharClassSets::withoutNumberRanges($parts);
+        }
+
         $unicodeMode = $context->pattern->unicodeMode;
         $source = $context->pattern->source;
 
