@@ -152,6 +152,32 @@ final class AlwaysEmptyCaptureTest extends TestCase
         yield 'any run after the very end' => ['pattern' => '/^a*\z(.*)/s', 'group' => 'Capturing group 1 "(.*)"', 'number' => 1];
     }
 
+    #[Test]
+    #[DataProvider('provideHints')]
+    public function test_the_hint_says_why_the_group_stays_empty(string $pattern, string $hint): void
+    {
+        $this->assertNotFalse(preg_match_all($pattern, "ab\nb\n", $all));
+        $this->assertSame([], array_filter($all[1], static fn (string $text): bool => '' !== $text), 'Oracle: the group stays empty.');
+
+        $violations = (new PatternLinter())->analyze(Regex::create()->parse($pattern));
+
+        $this->assertSame([$hint], array_column($violations, 'hint'));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, hint: string}>
+     */
+    public static function provideHints(): iterable
+    {
+        $taken = 'Remove the group, or check what precedes it: a greedy repeat may take everything the group could read.';
+        $ended = 'Remove the group, or move it before the end anchor: nothing is left to read after it.';
+
+        yield 'after a greedy repeat' => ['pattern' => '/^a+(a*)b/', 'hint' => $taken];
+        yield 'after a dollar' => ['pattern' => '/^.*$(.*)/', 'hint' => $ended];
+        yield 'after the very end' => ['pattern' => '/b\z(.*)/s', 'hint' => $ended];
+        yield 'before an end anchor' => ['pattern' => '/^.*(.*)$/', 'hint' => $taken];
+    }
+
     /**
      * "$" also matches before a final newline, which the group may read.
      */

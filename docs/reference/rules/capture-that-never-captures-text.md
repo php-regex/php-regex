@@ -43,7 +43,7 @@ preg_match('/^(\w+)(\d*)$/', 'abc123', $m);  // ["abc123", "abc123", ""]
 preg_match('/^([a-z]+)(\d*)$/', 'abc123', $m);  // ["abc123", "abc", "123"]
 ```
 
-**Fix:** Remove the group, or narrow what precedes it so the group can read text.
+**Fix:** Remove the group, or narrow what precedes it so the group can read text. Move a group written after an end anchor before it, or remove it: nothing is left to read there.
 
 ---
 

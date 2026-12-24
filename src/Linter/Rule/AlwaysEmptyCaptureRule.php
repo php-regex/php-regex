@@ -109,12 +109,15 @@ final class AlwaysEmptyCaptureRule extends AbstractLintRule
             return [];
         }
 
-        if (!self::standsAtTheEnd($node, $context) && (!$this->questions->allows() || !self::alwaysEmpty($node, $context))) {
+        $ended = self::standsAtTheEnd($node, $context);
+        if (!$ended && (!$this->questions->allows() || !self::alwaysEmpty($node, $context))) {
             return [];
         }
 
         $after = ' never captures any text: it is empty or unset wherever the pattern matches.';
-        $hint = 'Remove the group, or check what precedes it: a greedy repeat may take everything the group could read.';
+        $hint = $ended
+            ? 'Remove the group, or move it before the end anchor: nothing is left to read after it.'
+            : 'Remove the group, or check what precedes it: a greedy repeat may take everything the group could read.';
         $label = GroupLabel::of($node, $context);
         if (null === $label) {
             // A group whose number is not known is quoted where it starts.
