@@ -26,9 +26,13 @@ namespace PHPRegex\Automata\Match;
  * to answer pays what it owes, the right one, so a search that tries them all
  * approximates nothing.
  *
+ * What is owed goes from one position to the next as a string: thousands of
+ * configurations wait with theirs.
+ *
  * @internal
  *
  * @phpstan-type States array<int, true>
+ * @phpstan-type Owed array{must: list<array{int, States}>, never: list<array{int, States}>, behind: list<array{int, States}>}
  */
 final class Answers
 {
@@ -95,18 +99,19 @@ final class Answers
     /**
      * One character further, what is owed read on.
      *
+     * @param Owed       $owed
      * @param list<bool> $given
      */
-    public function past(Symbols $symbols, int $symbol, array $given): self
+    public static function past(Conditions $conditions, array $owed, Symbols $symbols, int $symbol, array $given): self
     {
         $arrived = [];
-        foreach ($this->behind as $condition => $states) {
-            $arrived[$condition] = $this->step($symbols, $this->conditions->list[$condition][1], $states, $symbol);
+        foreach ($owed['behind'] as [$condition, $states]) {
+            $arrived[$condition] = self::step($conditions, $symbols, $conditions->list[$condition][1], $states, $symbol);
         }
 
-        $answers = new self($this->conditions, false, $arrived, $given);
-        foreach ($this->never as $goal => $states) {
-            [$waiting, $reached] = $answers->follow($goal, $this->step($symbols, $goal, $states, $symbol));
+        $answers = new self($conditions, false, $arrived, $given);
+        foreach ($owed['never'] as [$goal, $states]) {
+            [$waiting, $reached] = $answers->follow($goal, self::step($conditions, $symbols, $goal, $states, $symbol));
             if ($reached) {
                 $answers->possible = false;
 
@@ -117,8 +122,8 @@ final class Answers
                 $answers->never[$goal] = ($answers->never[$goal] ?? []) + $waiting;
             }
         }
-        foreach ($this->must as [$goal, $states]) {
-            [$waiting, $reached] = $answers->follow($goal, $this->step($symbols, $goal, $states, $symbol));
+        foreach ($owed['must'] as [$goal, $states]) {
+            [$waiting, $reached] = $answers->follow($goal, self::step($conditions, $symbols, $goal, $states, $symbol));
             if ($reached) {
                 continue;
             }
@@ -144,41 +149,111 @@ final class Answers
     }
 
     /**
-     * Once every thread asked what it had to: reads the conditions behind
-     * nothing asked for, whose bodies run on, and drops what another debt
-     * says already.
+     * The target a choice inside an atomic group takes: the first one the
+     * end of the group can be reached from. Where none is, the last one
+     * leads nowhere either.
      */
-    public function settle(): void
+    public function taken(int $side, int $state): int
     {
+        $targets = $this->conditions->automata[$side]->targets[$state];
+        $last = \count($targets) - 1;
+        for ($index = 0; $index < $last; $index++) {
+            if ($this->holds($this->conditions->ofTarget($side, $state, $targets[$index]))) {
+                return $targets[$index];
+            }
+        }
+
+        return $targets[$last];
+    }
+
+    /**
+     * Once every thread asked what it had to: what is owed from here on,
+     * which tells this position from another for the rest of the subject.
+     * Null where two answers contradict each other.
+     */
+    public function settle(): ?string
+    {
+        if (!$this->possible) {
+            return null;
+        }
+
+        // The bodies that look behind run on, whether a thread asked or not.
         foreach ($this->conditions->behind as $condition) {
             $this->holds($condition);
         }
 
+        $parts = [];
         $must = $this->must;
         foreach ($must as $index => [$goal, $states]) {
             if (isset($this->never[$goal]) && [] === array_diff_key($states, $this->never[$goal])) {
-                $this->possible = false;
-
-                return;
+                return null;
             }
 
+            // What another debt says already is dropped.
+            $this->conditions->walked(\count($must));
             foreach ($must as $other => [$otherGoal, $otherStates]) {
                 if ($other !== $index && $otherGoal === $goal && [] === array_diff_key($otherStates, $states)) {
                     unset($must[$index]);
 
-                    break;
+                    continue 2;
                 }
             }
+            $parts[] = self::written('+', $goal, $states);
         }
-        $this->must = array_values($must);
+        foreach ($this->never as $goal => $states) {
+            ksort($states);
+            $parts[] = self::written('-', $goal, $states);
+        }
+        foreach ($this->behind as $condition => $states) {
+            if ([] !== $states) {
+                $parts[] = self::written('<', $condition, $states);
+            }
+        }
+        sort($parts);
+
+        return implode(' ', $parts);
     }
 
     /**
-     * Whether the subject may end here.
+     * What settle() wrote: the goals to reach, those never to, and the
+     * conditions behind, each with its states that wait for the next
+     * character. The subject may end where nothing must be reached.
+     *
+     * @return Owed
      */
-    public function mayEnd(): bool
+    public static function owed(string $written): array
     {
-        return [] === $this->must;
+        $owed = ['must' => [], 'never' => [], 'behind' => []];
+        foreach ('' === $written ? [] : explode(' ', $written) as $part) {
+            [$of, $states] = explode(':', substr($part, 1));
+            $debt = [(int) $of, array_fill_keys(array_map(\intval(...), explode(',', $states)), true)];
+            match ($part[0]) {
+                '+' => $owed['must'][] = $debt,
+                '-' => $owed['never'][] = $debt,
+                default => $owed['behind'][] = $debt,
+            };
+        }
+
+        return $owed;
+    }
+
+    /**
+     * The states that wait for the next character, by automaton.
+     *
+     * @param Owed $owed
+     *
+     * @return iterable<array{int, int}>
+     */
+    public static function waiting(Conditions $conditions, array $owed): iterable
+    {
+        foreach ($owed as $kind => $debts) {
+            foreach ($debts as [$of, $states]) {
+                $goal = 'behind' === $kind ? $conditions->list[$of][1] : $of;
+                foreach (array_keys($states) as $state) {
+                    yield [$conditions->goals[$goal][0], $state];
+                }
+            }
+        }
     }
 
     /**
@@ -198,52 +273,11 @@ final class Answers
     }
 
     /**
-     * The states that wait for the next character, by automaton.
-     *
-     * @return iterable<array{int, int}>
+     * @param States $states in ascending order
      */
-    public function waiting(): iterable
+    private static function written(string $kind, int $of, array $states): string
     {
-        foreach ($this->owed() as [$goal, $states]) {
-            foreach (array_keys($states) as $state) {
-                yield [$this->conditions->goals[$goal][0], $state];
-            }
-        }
-    }
-
-    /**
-     * What tells this position from another for the rest of the subject.
-     */
-    public function key(): string
-    {
-        $parts = [];
-        foreach ($this->must as [$goal, $states]) {
-            $parts[] = '+'.$goal.':'.implode(',', array_keys($states));
-        }
-        foreach ($this->never as $goal => $states) {
-            ksort($states);
-            $parts[] = '-'.$goal.':'.implode(',', array_keys($states));
-        }
-        foreach ($this->behind as $condition => $states) {
-            $parts[] = '<'.$condition.':'.implode(',', array_keys($states));
-        }
-        sort($parts);
-
-        return implode('', $parts);
-    }
-
-    /**
-     * @return iterable<array{int, States}>
-     */
-    private function owed(): iterable
-    {
-        yield from $this->must;
-        foreach ($this->never as $goal => $states) {
-            yield [$goal, $states];
-        }
-        foreach ($this->behind as $condition => $states) {
-            yield [$this->conditions->list[$condition][1], $states];
-        }
+        return $kind.$of.':'.implode(',', array_keys($states));
     }
 
     private function holds(int $condition): bool
@@ -319,6 +353,8 @@ final class Answers
 
             if ($state === $end) {
                 if (!$goesOn) {
+                    $this->conditions->walked(\count($seen));
+
                     return [[], true];
                 }
                 $reached = true;
@@ -335,6 +371,12 @@ final class Answers
                     array_push($pending, ...$nfa->targets[$state]);
 
                     break;
+                case PriorityNfa::COMMIT:
+                    // Whether the end of the group can be reached is asked of
+                    // every way there: the group takes one of them.
+                    array_push($pending, ...$nfa->ends[$state] === $end ? $nfa->targets[$state] : [$this->taken($side, $state)]);
+
+                    break;
                 case PriorityNfa::START:
                     if ($this->atSubjectStart) {
                         $pending[] = $nfa->next[$state];
@@ -342,6 +384,7 @@ final class Answers
 
                     break;
                 case PriorityNfa::TAG:
+                case PriorityNfa::COMMIT_END:
                     $pending[] = $nfa->next[$state];
 
                     break;
@@ -352,6 +395,7 @@ final class Answers
             }
         }
         ksort($waiting);
+        $this->conditions->walked(\count($seen));
 
         return [$waiting, $reached];
     }
@@ -361,13 +405,14 @@ final class Answers
      *
      * @return States
      */
-    private function step(Symbols $symbols, int $goal, array $states, int $symbol): array
+    private static function step(Conditions $conditions, Symbols $symbols, int $goal, array $states, int $symbol): array
     {
-        [$side] = $this->conditions->goals[$goal];
+        $conditions->walked(\count($states));
+        [$side] = $conditions->goals[$goal];
         $next = [];
         foreach (array_keys($states) as $state) {
             if ($symbols->reads($side, $state, $symbol)) {
-                $next[$this->conditions->automata[$side]->next[$state]] = true;
+                $next[$conditions->automata[$side]->next[$state]] = true;
             }
         }
 

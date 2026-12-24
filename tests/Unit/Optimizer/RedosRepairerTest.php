@@ -446,21 +446,21 @@ final class RedosRepairerTest extends TestCase
     {
         yield 'nested plus' => ['pattern' => '/^(?:a+)+$/', 'repairs' => [
             ['/^a+$/', true, true],
-            ['/^(?:a+)++$/', null, null],
-            ['/^(?:a++)+$/', null, null],
-            ['/^(?:a++)++$/', null, null],
+            ['/^(?:a+)++$/', null, true],
+            ['/^(?:a++)+$/', null, true],
+            ['/^(?:a++)++$/', null, true],
         ]];
         yield 'nested plus in a group' => ['pattern' => '/^(a+)+$/', 'repairs' => [
             ['/^(a+)$/', true, true],
-            ['/^(a+)++$/', null, null],
-            ['/^(a++)+$/', null, null],
-            ['/^(a++)++$/', null, null],
+            ['/^(a+)++$/', null, true],
+            ['/^(a++)+$/', null, true],
+            ['/^(a++)++$/', null, true],
         ]];
         yield 'star around plus, group' => ['pattern' => '/^(\\d+)*$/', 'repairs' => [
             ['/^(\\d*)$/', true, false],
-            ['/^(\\d+)*+$/', null, null],
-            ['/^(\\d++)*$/', null, null],
-            ['/^(\\d++)*+$/', null, null],
+            ['/^(\\d+)*+$/', null, true],
+            ['/^(\\d++)*$/', null, true],
+            ['/^(\\d++)*+$/', null, true],
         ]];
         yield 'star around star' => ['pattern' => '/(?:x*)*y/', 'repairs' => [
             ['/x*y/', true, null],
@@ -469,58 +469,58 @@ final class RedosRepairerTest extends TestCase
             ['/(?:x*+)*+y/', null, null],
         ]];
         yield 'a repeat the automata cannot judge once possessive' => ['pattern' => '/^(\\w+\\s?)+$/', 'repairs' => [
-            ['/^(\\w++\\s?)+$/', null, null],
-            ['/^(\\w++\\s?)++$/', null, null],
+            ['/^(\\w++\\s?)+$/', null, true],
+            ['/^(\\w++\\s?)++$/', null, true],
         ]];
         yield 'a possessive run before another' => ['pattern' => '/(x+x+)+y/', 'repairs' => []];
         yield 'a possessive run before the same letter' => ['pattern' => '/^(a*a)+$/', 'repairs' => []];
         yield 'an alternation of the same letter' => ['pattern' => '/^(?:a|a)+$/', 'repairs' => [
             ['/^a+$/', true, true],
-            ['/^(?:a|a)++$/', null, null],
+            ['/^(?:a|a)++$/', null, true],
         ]];
         yield 'no culprit and no hotspot named' => ['pattern' => '/^a*b?a*$/', 'repairs' => [
-            ['/^a*+b?a*$/', null, null],
-            ['/^a*+b?a*+$/', null, null],
+            ['/^a*+b?a*$/', null, true],
+            ['/^a*+b?a*+$/', null, true],
         ]];
         yield 'a run meeting the next one past a space that may be empty' => ['pattern' => '/^\\s*(?:\\w+\\s*)*$/', 'repairs' => [
-            ['/^\\s*(?:\\w++\\s*)*$/', null, null],
-            ['/^\\s*+(?:\\w++\\s*+)*+$/', null, null],
+            ['/^\\s*(?:\\w++\\s*)*$/', null, true],
+            ['/^\\s*+(?:\\w++\\s*+)*+$/', null, true],
         ]];
         yield 'a run before an optional separator, a literal after the repeat' => ['pattern' => '/^([a-zA-Z0-9]+[._-]?)*@x$/', 'repairs' => [
-            ['/^([a-zA-Z0-9]++[._-]?)*@x$/', null, null],
-            ['/^([a-zA-Z0-9]++[._-]?)*+@x$/', null, null],
+            ['/^([a-zA-Z0-9]++[._-]?)*@x$/', null, true],
+            ['/^([a-zA-Z0-9]++[._-]?)*+@x$/', null, true],
         ]];
         yield 'a class repeated inside a repeat' => ['pattern' => '/href="([^"]+)*"/', 'repairs' => [
             ['/href="([^"]*)"/', true, false],
-            ['/href="([^"]+)*+"/', null, null],
-            ['/href="([^"]++)*"/', null, null],
-            ['/href="([^"]++)*+"/', null, null],
+            ['/href="([^"]+)*+"/', null, true],
+            ['/href="([^"]++)*"/', null, true],
+            ['/href="([^"]++)*+"/', null, true],
         ]];
         yield 'quantifiers before the nested repeat' => ['pattern' => '/^\\d+\\s+\\d+\\s+\\d+\\s+(?:\\w+)+$/', 'repairs' => [
             ['/^\\d+\\s+\\d+\\s+\\d+\\s+\\w+$/', true, true],
-            ['/^\\d+\\s+\\d+\\s+\\d+\\s+(?:\\w+)++$/', null, null],
-            ['/^\\d+\\s+\\d+\\s+\\d+\\s+(?:\\w++)+$/', null, null],
-            ['/^\\d++\\s++\\d++\\s++\\d++\\s++(?:\\w++)++$/', null, null],
+            ['/^\\d+\\s+\\d+\\s+\\d+\\s+(?:\\w+)++$/', null, true],
+            ['/^\\d+\\s+\\d+\\s+\\d+\\s+(?:\\w++)+$/', null, true],
+            ['/^\\d++\\s++\\d++\\s++\\d++\\s++(?:\\w++)++$/', null, true],
         ]];
         yield 'quantifiers no subject reaches' => ['pattern' => '/(?:x+x+x+){0}^(?:a+)+$/', 'repairs' => [
             ['/(?:x+x+x+){0}^a+$/', true, true],
-            ['/(?:x+x+x+){0}^(?:a+)++$/', null, null],
-            ['/(?:x+x+x+){0}^(?:a++)+$/', null, null],
-            ['/(?:x++x++x++){0}^(?:a++)++$/', null, null],
+            ['/(?:x+x+x+){0}^(?:a+)++$/', null, true],
+            ['/(?:x+x+x+){0}^(?:a++)+$/', null, true],
+            ['/(?:x++x++x++){0}^(?:a++)++$/', null, true],
         ]];
         // The automata read neither pattern: there is no subject to put to
         // the engine, and each rewrite proven linear is listed uncertified.
         yield 'a possessive the automata do not read' => ['pattern' => '/^x++(?:a+)+$/', 'repairs' => [
             ['/^x++a+$/', null, true],
-            ['/^x++(?:a+)++$/', null, null],
-            ['/^x++(?:a++)+$/', null, null],
-            ['/^x++(?:a++)++$/', null, null],
+            ['/^x++(?:a+)++$/', null, true],
+            ['/^x++(?:a++)+$/', null, true],
+            ['/^x++(?:a++)++$/', null, true],
         ]];
         yield 'an atomic group the automata do not read' => ['pattern' => '/^(?>x+)(?:a+)+$/', 'repairs' => [
-            ['/^(?>x+)a+$/', null, null],
-            ['/^(?>x+)(?:a+)++$/', null, null],
-            ['/^(?>x+)(?:a++)+$/', null, null],
-            ['/^(?>x++)(?:a++)++$/', null, null],
+            ['/^(?>x+)a+$/', null, true],
+            ['/^(?>x+)(?:a+)++$/', null, true],
+            ['/^(?>x+)(?:a++)+$/', null, true],
+            ['/^(?>x++)(?:a++)++$/', null, true],
         ]];
         yield 'linear' => ['pattern' => '/^\\d{3}-\\d{4}$/', 'repairs' => []];
         yield 'one loop' => ['pattern' => '/^a+b$/', 'repairs' => []];

@@ -214,9 +214,10 @@ CHANGELOG
    changes a quantifier outside every group a call runs:
    `/a+b(x(?1)?y)/` now becomes `/a++b(x(?1)?y)/`, where the check
    refused it.
- * The check of a rewrite reads lookarounds, `\b`, `\B`, and `^` and `$`
-   under `m`, in every call a pattern may go to: under the possessive option
-   `/\d+y\b/s` now becomes `/\d++y\b/`, `/^[0-9]+x/m` becomes `/^\d++x/m` and
+ * The check of a rewrite reads lookarounds, `\b`, `\B`, `^` and `$` under
+   `m`, and atomic groups, in every call a pattern may go to: under the
+   possessive option `/\d+y\b/s` now becomes `/\d++y\b/`, `/^[0-9]+x/m`
+   becomes `/^\d++x/m`, `/(?>y)[0-9]+x/` becomes `/(?>y)\d++x/` and
    `/a+b/m` becomes `/a++b/`, which shipped without a possessive, and
    `/(?<!x)((?:_|%))(?1)/` becomes `/(?<!x)([_%])(?1)/`, which shipped as
    written.

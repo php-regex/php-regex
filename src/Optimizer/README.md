@@ -92,10 +92,11 @@ The possessive quantifiers are then offered again over what ships, and proven
 there: the proof compares two patterns that hold a lookaround that captures as
 it builds them, so that a possessive quantifier written beside another rewrite
 is refused with it. `/(?=(x))x(?:a|b)+c/` becomes `/(?=(x))x[ab]++c/`.
-A lookaround is read, and so are `\b`, `\B` and the `^` and `$` of `m`:
+A lookaround is read, and so are `\b`, `\B`, the `^` and `$` of `m`, and an
+atomic group:
 `/(?=x)xa+b/` becomes `/(?=x)xa++b/`, `/\d+x(?!y)/s` becomes `/\d++x(?!y)/`,
-`/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`, `/\d+y\b/s` becomes `/\d++y\b/` and
-`/^[0-9]+x/m` becomes `/^\d++x/m`. A
+`/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`, `/\d+y\b/s` becomes `/\d++y\b/`,
+`/^[0-9]+x/m` becomes `/^\d++x/m` and `/(?>y)[0-9]+x/` becomes `/(?>y)\d++x/`. A
 repetition right before a lookaround is made possessive where the lookaround
 cannot hold once the repetition gave back: `/a+(?=b)/` becomes `/a++(?=b)/`,
 the lookahead failing on the `a` given back, and `/a+(?!b)c/` becomes

@@ -267,7 +267,7 @@ final class PossessiveProofLimitsTest extends TestCase
      * over its letters; under a Latin-1 locale the witness tells it apart.
      * The target names no other locale, so the solver cannot know the
      * tables are C's, and refuses; one that names the Latin-1 locale reads
-     * its tables, where the possessive gives back.
+     * its tables, where the possessive gives back, and tells the pair apart.
      */
     #[Test]
     #[DataProvider('provideLocaleBoundPossessives')]
@@ -296,8 +296,14 @@ final class PossessiveProofLimitsTest extends TestCase
             $this->assertStringContainsString(self::LOCALE_TABLES, $refusal->getMessage());
         }
 
-        $this->expectException(ComplexityException::class);
-        (new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => self::LATIN1])))->matchEquivalent($left, $right);
+        $shortest = (new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => self::LATIN1])))->matchEquivalent($left, $right)->counterExample;
+        $this->assertNotNull($shortest);
+        $this->assertLessThanOrEqual(\strlen($witness), \strlen($shortest));
+        $told = new \ArrayObject();
+        CharacterTables::under(self::LATIN1, static function () use ($left, $right, $shortest, $told): void {
+            $told[] = self::matchesOf($left, $shortest) !== self::matchesOf($right, $shortest);
+        });
+        $this->assertSame([true], $told->getArrayCopy(), 'So do they on the subject the solver names.');
     }
 
     /**

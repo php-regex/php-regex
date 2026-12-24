@@ -41,9 +41,13 @@ use PHPRegex\Parser\Node\SubroutineNode;
 /**
  * Builds the priority NFA of a pattern, for the fragment where trying the
  * paths in priority order, all at once, picks the match PCRE's backtracking
- * picks: no backreference or atomic group, no possessive quantifier that
- * could have to give anything back, no loop over a body that can match
- * empty, anchors only where they test the edges of the subject.
+ * picks: no backreference, no atomic group in a lookbehind, no loop over a
+ * body that can match empty.
+ *
+ * An atomic group takes the first way its body matches: each choice in it
+ * leads to the first of its paths from which the group ends, asked as a
+ * lookahead is. A possessive quantifier that gives nothing back is built as
+ * the greedy one, and another as the atomic group around its repeat.
  *
  * The body of a lookaround is built apart, between a state that leads to
  * what follows the lookaround and a state that ends the body, and an end
@@ -75,7 +79,7 @@ final class PriorityNfaBuilder
 
     public const LOOKAROUND_CAPTURE_MESSAGE = 'Lookarounds that capture a group write text the match does not read, which the match solver does not follow: it compares two patterns that hold one only where it builds the same automaton for both.';
 
-    public const ATOMIC_MESSAGE = 'Atomic groups and possessive quantifiers cut the paths PCRE would try, which the match solver does not read.';
+    public const ATOMIC_MESSAGE = 'Atomic groups and possessive quantifiers cut the paths PCRE would try, which the match solver does not read in a lookbehind, nor in a pattern that calls itself.';
 
     public const NULLABLE_LOOP_MESSAGE = 'A repeated body that can match empty is stopped by PCRE after an empty iteration, which the match solver does not read.';
 
@@ -89,6 +93,8 @@ final class PriorityNfaBuilder
 
     public const SKIPPED_GROUP_MESSAGE = 'PCRE2 makes a character repeated before a possessive or atomic group that may match nothing possessive, as if the group could not be skipped, which the match solver does not read.';
 
+    public const LAZY_IN_ATOMIC_MESSAGE = 'Before PCRE2 10.44 the JIT may miss a match where an atomic group holds a lazy quantifier, which the match solver does not read.';
+
     public const POSSESSIVE_CAPTURE_MESSAGE = 'Before PCRE2 10.44 the JIT may leave a group of a possessive repeat set from an earlier start of the match, which the match solver does not read.';
 
     public const LAST_BYTE_MESSAGE = 'Without "u", PCRE2 makes a repeat of the byte 0xFF possessive before "\w", and one of "\w" before that byte, as if 0xFF were no word character, which the tables of a locale may make it: the match solver does not read that, and the target names no locale whose tables leave 0xFF out of "\w".';
@@ -97,7 +103,9 @@ final class PriorityNfaBuilder
 
     public const PROPERTY_MESSAGE = 'PCRE2 makes a repeat of a Unicode property possessive before another one, "\w", "\s" and "\D" being properties under "u", where it looks the two up in a table that holds some apart though they share a character: "\w" and "\p{Pc}", a mark or a connector, "\s" and "\p{Cf}", two scripts, two refused properties before PCRE2 10.50. The match solver does not read that; a class around one of them, "[\p{Pc}]", has PCRE2 read the repeat as written.';
 
-    public const LOCALE_TABLES_MESSAGE = 'Without "u", PHP hands PCRE2 the character tables of the locale a program sets: a possessive quantifier proven on a byte past ASCII against a class holds under the tables of C alone, and the target names no other locale.';
+    public const LOCALE_TABLES_MESSAGE = 'Without "u", PHP hands PCRE2 the character tables of the locale a program sets: a possessive quantifier proven on a byte past ASCII against a class, or an atomic group in a pattern that reads both, holds under the tables of C alone, and the target names no other locale.';
+
+    public const NEWLINE_SEQUENCE_MESSAGE = 'PCRE2 makes a repeat of the dot possessive before "\R", and one of "\R" before a dot or "\s", as if "\R" took no character they take, which the match solver does not read.';
 
     public const ASSERTED_FIRST_CHARACTER_MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; and it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a", which the match solver does not read.';
 
@@ -117,9 +125,43 @@ final class PriorityNfaBuilder
      * the refusal it meets where it may give back, checked once the whole
      * automaton is built.
      *
-     * @var list<array{first: CharSet, class: Hir, next: int, position: int, message: string}>
+     * @var list<array{first: CharSet, class: Hir, next: int, position: int, message: string, commits: bool}>
      */
     private array $possessives = [];
+
+    /**
+     * The possessive quantifiers that may give back, by the offset each
+     * starts at: built as the atomic groups they are.
+     *
+     * @var array<int, true>
+     */
+    private array $committed = [];
+
+    /**
+     * The state that ends the atomic group being built, the innermost: each
+     * choice up to it is one the group makes once. Null outside, as in the
+     * body of a lookaround the group holds, which nothing takes one way of.
+     */
+    private ?int $commitEnd = null;
+
+    /**
+     * Where the first atomic group or possessive quantifier built as one
+     * starts.
+     */
+    private ?int $commitsAt = null;
+
+    /**
+     * Whether a lookbehind is being built, or something inside one.
+     */
+    private bool $behind = false;
+
+    /**
+     * Whether the pattern holds a class or a word boundary the tables of an
+     * unknown locale decide, and whether it names or takes a byte past ASCII.
+     *
+     * @var array{bound: bool, pastAscii: bool}
+     */
+    private array $tables = ['bound' => false, 'pastAscii' => false];
 
     /**
      * The repeats of one character PCRE2 may make possessive, by the
@@ -214,12 +256,16 @@ final class PriorityNfaBuilder
      *                                                            tables of an unknown locale decide; null when
      *                                                            the tables read are the ones the pattern
      *                                                            runs under
+     * @param bool                    $lazyRunsStartedAgain       whether the JIT of the PCRE2 judged runs a lazy
+     *                                                            repeat of an atomic group anew from each start
+     *                                                            of the match, as it does from 10.44
      */
     public function __construct(
         private readonly int $maxStates,
         private readonly string $pattern,
         private readonly bool $groupsOfPossessivesCleared = true,
         private readonly ?LocaleBoundClasses $localeBound = null,
+        private readonly bool $lazyRunsStartedAgain = true,
     ) {}
 
     /**
@@ -237,8 +283,31 @@ final class PriorityNfaBuilder
      */
     public function build(Hir $hir, bool $unicode, NodeInterface $tree, array $defined, bool $throughCalls = false): PriorityNfa
     {
+        // A possessive quantifier is read as the greedy one first, which most
+        // write the same as: only one that may give back is built as an
+        // atomic group, the whole automaton built again.
+        $this->committed = [];
+        do {
+            $built = \count($this->committed);
+            $nfa = $this->assemble($hir, $unicode, $tree, $defined, $throughCalls);
+        } while (\count($this->committed) > $built);
+
+        return $nfa;
+    }
+
+    /**
+     * @param list<Hir> $defined
+     *
+     * @throws ComplexityException
+     */
+    private function assemble(Hir $hir, bool $unicode, NodeInterface $tree, array $defined, bool $throughCalls): PriorityNfa
+    {
         $this->nfa = new PriorityNfa($unicode);
         $this->possessives = [];
+        $this->commitEnd = null;
+        $this->commitsAt = null;
+        $this->behind = false;
+        $this->tables = ['bound' => false, 'pastAscii' => false];
         $this->classes = [];
         $this->madePossessive = null;
         $this->keptBy = null;
@@ -262,7 +331,14 @@ final class PriorityNfaBuilder
         }
         ksort($this->nfa->names);
 
-        $this->assertPossessivesNeverGiveBack();
+        $this->readPossessives();
+
+        // What a group is cut from hangs on every character its body and
+        // what follows it read alike: with a class the tables decide and a
+        // byte past ASCII in the pattern, on those tables.
+        if (null !== $this->commitsAt && $this->tables['bound'] && $this->tables['pastAscii']) {
+            throw new ComplexityException(self::LOCALE_TABLES_MESSAGE, $this->commitsAt, $this->pattern);
+        }
 
         return $this->nfa;
     }
@@ -285,7 +361,7 @@ final class PriorityNfaBuilder
             $hir instanceof CaptureHir => $this->capture($hir, $next),
             $hir instanceof AssertionHir => $this->assertion($hir, $next),
             $hir instanceof LookHir => $this->look($hir, $next),
-            $hir instanceof AtomicHir => throw new ComplexityException(self::ATOMIC_MESSAGE, $hir->startPosition, $this->pattern),
+            $hir instanceof AtomicHir => $this->atomic($hir->startPosition, fn (int $end): int => $this->state($hir->body, $end), $next),
             $hir instanceof OpaqueHir && $hir->node instanceof SubroutineNode => $this->call($hir->node, $next),
             default => throw new ComplexityException(self::BACKREFERENCE_MESSAGE, $hir->startPosition, $this->pattern),
         };
@@ -424,6 +500,7 @@ final class PriorityNfaBuilder
     {
         foreach (array_reverse($codePoints) as $codePoint) {
             $next = $this->char(CharSet::single($codePoint), $next);
+            $this->tables['pastAscii'] = $this->tables['pastAscii'] || ($codePoint > 0x7F && $codePoint <= 0xFF);
         }
 
         return $next;
@@ -442,6 +519,12 @@ final class PriorityNfaBuilder
     {
         $state = $this->char($class->set, $next);
         $this->classes[$state] = $class;
+        if (null !== $this->localeBound) {
+            $this->tables = [
+                'bound' => $this->tables['bound'] || $this->localeBound->binds($class),
+                'pastAscii' => $this->tables['pastAscii'] || LocaleBoundClasses::pastAscii($class->set),
+            ];
+        }
 
         return $state;
     }
@@ -451,8 +534,54 @@ final class PriorityNfaBuilder
      */
     private function split(array $targets): int
     {
-        $state = $this->add(PriorityNfa::SPLIT);
+        if (null === $this->commitEnd) {
+            return $this->either($targets);
+        }
+
+        $state = $this->either($targets, PriorityNfa::COMMIT);
+        $this->nfa->ends[$state] = $this->commitEnd;
+
+        return $state;
+    }
+
+    /**
+     * A split of the kind asked, which commits to nothing by itself: an
+     * atomic group asks for one of whose targets at most one goes on.
+     *
+     * @param list<int> $targets
+     */
+    private function either(array $targets, int $kind = PriorityNfa::SPLIT): int
+    {
+        $state = $this->add($kind);
         $this->nfa->targets[$state] = $targets;
+
+        return $state;
+    }
+
+    /**
+     * A body the engine never backtracks into once it matched: each choice
+     * in it goes the first way that leads to its end.
+     *
+     * In a lookbehind PCRE2's interpreter and its JIT read one apart (see
+     * readFirst()), and through calls the end of a group leads to more
+     * places than the engine returns to.
+     *
+     * @param \Closure(int): int $body the first state of the body, by the state that ends it
+     *
+     * @throws ComplexityException
+     */
+    private function atomic(int $position, \Closure $body, int $next): int
+    {
+        if ($this->behind || $this->throughCalls) {
+            throw new ComplexityException(self::ATOMIC_MESSAGE, $position, $this->pattern);
+        }
+
+        $this->commitsAt ??= $position;
+        $outside = $this->commitEnd;
+        $this->commitEnd = $this->add(PriorityNfa::COMMIT_END);
+        $this->nfa->next[$this->commitEnd] = $next;
+        $state = $body($this->commitEnd);
+        $this->commitEnd = $outside;
 
         return $state;
     }
@@ -462,16 +591,19 @@ final class PriorityNfaBuilder
      */
     private function repetition(RepetitionHir $hir, int $next): int
     {
+        // The JIT of PCRE2 10.39 to 10.42 takes a lazy repeat that failed
+        // from one start to fail from the next one too, which is only so
+        // where it may take more: with "a+?" in an atomic group before "b",
+        // it finds nothing in "aab".
+        if (Greed::Lazy === $hir->greed && null !== $this->commitEnd && !$this->lazyRunsStartedAgain) {
+            throw new ComplexityException(self::LAZY_IN_ATOMIC_MESSAGE, $hir->startPosition, $this->pattern);
+        }
+
         // A possessive quantifier writes what the greedy one writes when the
         // greedy one never has to give anything back: its body goes one
         // fixed way, and nothing after it can start where an iteration
         // started. That is checked once what follows it is built.
         if (Greed::Possessive === $hir->greed) {
-            $first = self::fixedFirst($hir->body);
-            if (null === $first) {
-                throw new ComplexityException(self::ATOMIC_MESSAGE, $hir->startPosition, $this->pattern);
-            }
-
             // The JIT of PCRE2 10.39 to 10.42 keeps what "(a)*+" captured
             // at an earlier start: "/a(a)*+b/" writes "a" to group 1 on
             // "aacab".
@@ -479,7 +611,12 @@ final class PriorityNfaBuilder
                 throw new ComplexityException(self::POSSESSIVE_CAPTURE_MESSAGE, $hir->startPosition, $this->pattern);
             }
 
-            $this->possessives[] = ['first' => $first[0], 'class' => $first[1], 'next' => $next, 'position' => $hir->startPosition, 'message' => self::ATOMIC_MESSAGE];
+            $first = self::fixedFirst($hir->body);
+            if (null === $first || isset($this->committed[$hir->startPosition])) {
+                return $this->atomic($hir->startPosition, fn (int $end): int => $this->repeat($hir, $end), $next);
+            }
+
+            $this->possessives[] = ['first' => $first[0], 'class' => $first[1], 'next' => $next, 'position' => $hir->startPosition, 'message' => self::ATOMIC_MESSAGE, 'commits' => !$this->behind && !$this->throughCalls];
         } elseif (Greed::Greedy === $hir->greed && isset(($this->madePossessive ??= AutoPossession::repeatsBeforeSkippableGroups($this->tree))[$hir->startPosition])) {
             // PCRE2 makes a character repeated before a possessive or atomic
             // group that may match nothing possessive, as if the group could
@@ -491,9 +628,19 @@ final class PriorityNfaBuilder
                 throw new ComplexityException(self::SKIPPED_GROUP_MESSAGE, $hir->startPosition, $this->pattern);
             }
 
-            $this->possessives[] = ['first' => $first[0], 'class' => $first[1], 'next' => $next, 'position' => $hir->startPosition, 'message' => self::SKIPPED_GROUP_MESSAGE];
+            $this->possessives[] = ['first' => $first[0], 'class' => $first[1], 'next' => $next, 'position' => $hir->startPosition, 'message' => self::SKIPPED_GROUP_MESSAGE, 'commits' => false];
         }
 
+        return $this->repeat($hir, $next);
+    }
+
+    /**
+     * The body repeated, its turns tried in the order the greed says.
+     *
+     * @throws ComplexityException
+     */
+    private function repeat(RepetitionHir $hir, int $next): int
+    {
         // A call matches what the body of its group matches, which its own
         // form does not say.
         $body = $hir->body instanceof OpaqueHir && $hir->body->node instanceof SubroutineNode ? $this->calledGroup($hir->body->node) ?? $hir->body : $hir->body;
@@ -640,7 +787,11 @@ final class PriorityNfaBuilder
     {
         $end = $this->add(PriorityNfa::LOOK_END);
         $this->nfa->looks[$end] = $look;
+        [$commitEnd, $behind] = [$this->commitEnd, $this->behind];
+        $this->commitEnd = null;
+        $this->behind = $behind || 0 !== ($look & PriorityNfa::BEHIND);
         $start = $body($end);
+        [$this->commitEnd, $this->behind] = [$commitEnd, $behind];
         $state = $this->add($kind);
         $this->nfa->looks[$state] = $look;
         $this->nfa->next[$state] = $next;
@@ -675,7 +826,7 @@ final class PriorityNfaBuilder
             ]), $next),
             AssertionKind::LineEnd => $this->condition(PriorityNfa::LINE_END, PriorityNfa::NEGATIVE, fn (int $end): int => $this->char($this->any()->subtract($newline), $end), $next),
             // A line starts after a newline, but not after the last one.
-            AssertionKind::LineStart => $this->split([
+            AssertionKind::LineStart => $this->either([
                 $this->subjectStart($next),
                 $this->besideA($newline, PriorityNfa::BEHIND, $this->besideA($this->any(), 0, $next)),
             ]),
@@ -697,10 +848,11 @@ final class PriorityNfaBuilder
             throw new ComplexityException(self::UNKNOWN_WORD_MESSAGE, $hir->startPosition, $this->pattern);
         }
 
+        $this->tables['bound'] = $this->tables['bound'] || null !== $this->localeBound;
         $boundary = AssertionKind::WordBoundary === $hir->kind;
         $negative = PriorityNfa::NEGATIVE;
 
-        return $this->split([
+        return $this->either([
             $this->besideA($word, PriorityNfa::BEHIND, $this->besideA($word, $boundary ? $negative : 0, $next)),
             $this->besideA($word, PriorityNfa::BEHIND | $negative, $this->besideA($word, $boundary ? 0 : $negative, $next)),
         ]);
@@ -787,7 +939,9 @@ final class PriorityNfaBuilder
 
     /**
      * Each possessive quantifier read as a greedy one, checked against what
-     * follows it now that the whole automaton is built.
+     * follows it now that the whole automaton is built: one that may give
+     * back is noted, to be built as the atomic group it is, or refused where
+     * none is read.
      *
      * Without "u" the tables of the locale decide what a class takes past
      * ASCII: under en_IE.ISO8859-1 "\w" takes "\xE9", and "/c\xE9++b?\w/"
@@ -797,12 +951,17 @@ final class PriorityNfaBuilder
      *
      * @throws ComplexityException
      */
-    private function assertPossessivesNeverGiveBack(): void
+    private function readPossessives(): void
     {
         foreach ($this->possessives as $possessive) {
             $read = $this->readFirst($possessive['first'], $possessive['next']);
             if (null === $read) {
-                throw new ComplexityException($possessive['message'], $possessive['position'], $this->pattern);
+                if (!$possessive['commits']) {
+                    throw new ComplexityException($possessive['message'], $possessive['position'], $this->pattern);
+                }
+                $this->committed[$possessive['position']] = true;
+
+                continue;
             }
 
             if (null === $this->localeBound) {
@@ -892,6 +1051,7 @@ final class PriorityNfaBuilder
 
                     break;
                 case PriorityNfa::SPLIT:
+                case PriorityNfa::COMMIT:
                     array_push($pending, ...$this->nfa->targets[$state]);
 
                     break;

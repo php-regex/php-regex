@@ -319,6 +319,10 @@ final class MatchEquivalenceTest extends TestCase
         yield 'possessive over a sequence of a letter and a class' => ['left' => '/(?:a[bc])++d/', 'right' => '/(?:a[bc])+d/', 'letters' => 'abcd'];
         yield 'possessive over a group' => ['left' => '/(a)++b/', 'right' => '/(a)+b/', 'letters' => 'ab'];
         yield 'possessive before branches that both may be skipped' => ['left' => '/a++(?:b?|c?)d/', 'right' => '/a+(?:b?|c?)d/', 'letters' => 'abcd'];
+        yield 'atomic group' => ['left' => '/(?>a+)b/', 'right' => '/a+b/', 'letters' => 'ab'];
+        yield 'possessive in a loop that takes it again' => ['left' => '/(?:a++b?)+/', 'right' => '/(?:a+b?)+/', 'letters' => 'ab'];
+        yield 'possessive over a newline before a dollar' => ['left' => '/[a\n]++$/', 'right' => '/[a\n]+$/', 'letters' => "ab\n"];
+        yield 'possessive before a start anchor' => ['left' => '/a*+\Ab/', 'right' => '/a*\Ab/', 'letters' => 'ab'];
     }
 
     /**
@@ -339,6 +343,10 @@ final class MatchEquivalenceTest extends TestCase
         yield 'a group inside a group repeated no time' => ['left' => '/(?:c(a)){0}b/', 'right' => '/b/', 'shortest' => 'b'];
         yield 'a group repeated no time, another name' => ['left' => '/(?<x>a){0}b/', 'right' => '/(?<y>a){0}b/', 'shortest' => 'b'];
         yield 'dollar and end of subject' => ['left' => '/^ab$/', 'right' => '/^ab\z/', 'shortest' => "ab\n"];
+        yield 'possessive before what it would give back' => ['left' => '/a++a/', 'right' => '/a+a/', 'shortest' => 'aa'];
+        yield 'possessive whose body gives back' => ['left' => '/(?:ab?)++b/', 'right' => '/(?:ab?)+b/', 'shortest' => 'ab'];
+        yield 'possessive before an alternation' => ['left' => '/a++(?:a|b)/', 'right' => '/a+(?:a|b)/', 'shortest' => 'aa'];
+        yield 'anchor before more text, after a possessive that gives back' => ['left' => '/a++a$b/', 'right' => '/ab/', 'shortest' => 'ab'];
         yield 'group moves' => ['left' => '/a(b)c/', 'right' => '/(a)bc/', 'shortest' => 'abc'];
         yield 'language differs' => ['left' => '/ab/', 'right' => '/ac/', 'shortest' => 'ab'];
         yield 'empty match against none' => ['left' => '/a*/', 'right' => '/a+/', 'shortest' => ''];
@@ -352,15 +360,9 @@ final class MatchEquivalenceTest extends TestCase
     public static function provideRefusedPairs(): iterable
     {
         yield 'backreference' => ['left' => '/(a)\1/', 'right' => '/(a)a/', 'reason' => 'Backreferences'];
-        yield 'atomic group' => ['left' => '/(?>a+)b/', 'right' => '/a+b/', 'reason' => 'Atomic groups and possessive quantifiers'];
-        yield 'possessive before what it would give back' => ['left' => '/a++a/', 'right' => '/a+a/', 'reason' => 'Atomic groups and possessive quantifiers'];
-        yield 'possessive whose body gives back' => ['left' => '/(?:ab?)++b/', 'right' => '/(?:ab?)+b/', 'reason' => 'Atomic groups and possessive quantifiers'];
-        yield 'possessive in a loop that takes it again' => ['left' => '/(?:a++b?)+/', 'right' => '/(?:a+b?)+/', 'reason' => 'Atomic groups and possessive quantifiers'];
-        yield 'possessive over a newline before a dollar' => ['left' => '/[a\n]++$/', 'right' => '/[a\n]+$/', 'reason' => 'Atomic groups and possessive quantifiers'];
-        yield 'possessive before a start anchor' => ['left' => '/a*+\Ab/', 'right' => '/a*\Ab/', 'reason' => 'Atomic groups and possessive quantifiers'];
-        yield 'possessive before an alternation' => ['left' => '/a++(?:a|b)/', 'right' => '/a+(?:a|b)/', 'reason' => 'Atomic groups and possessive quantifiers'];
         yield 'a group a lookahead captures' => ['left' => '/(?=(a|ab))ab/', 'right' => '/(?=(ab|a))ab/', 'reason' => 'Lookarounds that capture a group', 'witness' => 'ab'];
         yield 'loop on a body that can match empty' => ['left' => '/(a*)*/', 'right' => '/(a*)/', 'reason' => 'A repeated body that can match empty'];
+        yield 'possessive in a lookbehind, at its end' => ['left' => '/(?<=a{1,2}+)b/', 'right' => '/(?<=a{1,2})b/', 'reason' => 'Atomic groups and possessive quantifiers'];
         yield 'the position the search starts at' => ['left' => '/\Ga/', 'right' => '/a/', 'reason' => '"\G" holds where the search starts'];
         yield 'the match start moved' => ['left' => '/a\Kb/', 'right' => '/(?<=a)b/', 'reason' => '"\K" moves where the match does'];
         // PHP 8.4.27 / PCRE2 10.49: on "\tb" the left one of each of the
@@ -372,7 +374,6 @@ final class MatchEquivalenceTest extends TestCase
         yield 'a lookahead in a group repeated no time, in a capture' => ['left' => '/((?:x|(?=a)){0})\w/', 'right' => '/()\w/', 'reason' => 'in a group repeated no time still moves where PCRE2 tries a match'];
         yield 'a callout in a group repeated no time' => ['left' => '/(?:x|(?C1)){0}b/', 'right' => '/b/', 'reason' => 'Backreferences, subroutines, conditionals, callouts and control verbs'];
         yield 'a conditional in a group repeated no time' => ['left' => '/(?:x|(?(?=a)a|b)){0}c/', 'right' => '/c/', 'reason' => 'Backreferences, subroutines, conditionals, callouts and control verbs'];
-        yield 'anchor before more text, after a possessive that gives back' => ['left' => '/a++a$b/', 'right' => '/ab/', 'reason' => 'Atomic groups and possessive quantifiers'];
         yield 'anchored flag' => ['left' => '/a/A', 'right' => '/a/', 'reason' => 'Unsupported regex flags for the match solver: A.'];
         yield 'utf mode on one side' => ['left' => '/a/u', 'right' => '/a/', 'reason' => 'Both patterns must read the subject the same way'];
         // On "ab\r\n" the left one captures "\r" in $2 and the right one

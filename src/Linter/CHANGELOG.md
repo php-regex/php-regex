@@ -30,6 +30,12 @@ CHANGELOG
    the shorthand to ASCII as well, as in `/(?a)(?aW)\w/u`, the hint takes
    the option off, `Change "(?aW)" to "(?-aW)"`: removing `(?aW)` alone
    leaves `\w` to ASCII.
+ * `regex.lint.group.alwaysEmptyCapture`, `regex.lint.quantifier.lazyToClass`
+   and `regex.lint.quantifier.uselessLazy` are proven in a pattern that holds
+   a lookaround, `\b`, `\B`, an anchor under `m` or an atomic group too, from
+   any offset and with any text before it: `/\ba+?b/`, `/(?<=x)(a+?)b/` and
+   `/(?>x)a+?b/` are reported by `uselessLazy`, which left such a pattern
+   alone.
  * `regex.lint.unicode.shorthandWithoutU` says of `\W`, `\D` and `\S` that
    they exclude only ASCII, `Shorthand "\W" at offset 0 excludes only ASCII
    without /u flag.`, where it said they match only ASCII: `/\W/` matches

@@ -17,6 +17,7 @@ use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Match\MatchRun;
 use PHPRegex\Automata\Match\PriorityNfaBuilder;
+use PHPRegex\Automata\Transform\VaryingLookbehind;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -95,20 +96,26 @@ final class PossessiveBesideLookaroundTest extends TestCase
         yield 'at the end of a lookahead in a lookbehind' => ['greedy' => '/(?<=x(?=a+))a/', 'possessive' => '/(?<=x(?=a++))a/'];
     }
 
+    /**
+     * One that gives back is run as the atomic group it is, and the pair is
+     * told apart by a subject no longer than the witness.
+     */
     #[Test]
     #[DataProvider('providePossessivesThatGiveBack')]
-    public function test_a_possessive_that_gives_back_beside_a_lookaround_is_refused(string $greedy, string $possessive, string $witness): void
+    public function test_a_possessive_that_gives_back_beside_a_lookaround_is_told_apart(string $greedy, string $possessive, string $witness): void
     {
         $this->requiresCompile($possessive);
 
-        // The interpreter alone: PCRE2's JIT reads the subject as ending
-        // where a lookbehind stands.
-        $this->assertNotSame(self::written(self::interpreted($greedy), $witness), self::written(self::interpreted($possessive), $witness), \sprintf('Oracle: %s and %s match alike on "%s".', $greedy, $possessive, $witness));
+        $this->assertNotSame(self::written($greedy, $witness), self::written($possessive, $witness), \sprintf('Oracle: %s and %s match alike on "%s".', $greedy, $possessive, $witness));
 
-        $this->expectException(ComplexityException::class);
-        $this->expectExceptionMessageIsOrContains(PriorityNfaBuilder::ATOMIC_MESSAGE);
+        foreach ([[$greedy, $possessive], [$possessive, $greedy]] as [$left, $right]) {
+            $shortest = (new LanguageSolver())->matchEquivalent($left, $right)->counterExample;
 
-        (new LanguageSolver())->matchEquivalent($greedy, $possessive);
+            $this->assertNotNull($shortest);
+            $this->assertLessThanOrEqual(\strlen($witness), \strlen($shortest));
+            $this->assertNotSame(self::written($greedy, $shortest), self::written($possessive, $shortest), \sprintf('Oracle: %s and %s match alike on "%s".', $greedy, $possessive, $shortest));
+            $this->assertNotSame(self::written(self::interpreted($greedy), $shortest), self::written(self::interpreted($possessive), $shortest), \sprintf('Oracle: %s and %s match alike on "%s" without the JIT.', $greedy, $possessive, $shortest));
+        }
     }
 
     /**
@@ -128,10 +135,35 @@ final class PossessiveBesideLookaroundTest extends TestCase
         yield 'before a non-atomic lookbehind, then the end' => ['greedy' => '/[ab]+(*naplb:a)/', 'possessive' => '/[ab]++(*naplb:a)/', 'witness' => 'ab'];
         yield 'before a lookahead of the start of the subject' => ['greedy' => '/a*(?=\A)/', 'possessive' => '/a*+(?=\A)/', 'witness' => 'a'];
         yield 'before a negative lookahead, in a lookahead' => ['greedy' => '/(?=a+(?!b))a/', 'possessive' => '/(?=a++(?!b))a/', 'witness' => 'aab'];
-        yield 'at the end of a lookbehind' => ['greedy' => '/(?<=xa{1,3})a/', 'possessive' => '/(?<=xa{1,3}+)a/', 'witness' => 'xaaaa'];
-        yield 'at the end of a negative lookbehind' => ['greedy' => '/(?<!xa{1,3})ab/', 'possessive' => '/(?<!xa{1,3}+)ab/', 'witness' => 'xaab'];
-        yield 'at the end of a non-atomic lookbehind' => ['greedy' => '/(*naplb:xa{1,3})a/', 'possessive' => '/(*naplb:xa{1,3}+)a/', 'witness' => 'xaaaa'];
         yield 'before a negative lookahead, at the end of a non-atomic lookahead' => ['greedy' => '/(*napla:xa+(?!b))x/', 'possessive' => '/(*napla:xa++(?!b))x/', 'witness' => 'xaab'];
+    }
+
+    /**
+     * The interpreter gives nothing back at the end of a lookbehind, where
+     * the JIT, for which the subject ends there, may: neither is read.
+     */
+    #[Test]
+    #[DataProvider('providePossessivesEndingALookbehind')]
+    public function test_a_possessive_that_gives_back_in_a_lookbehind_is_refused(string $greedy, string $possessive, string $witness, string $reason): void
+    {
+        $this->requiresCompile($possessive);
+
+        $this->assertNotSame(self::written(self::interpreted($greedy), $witness), self::written(self::interpreted($possessive), $witness), \sprintf('Oracle: %s and %s match alike on "%s".', $greedy, $possessive, $witness));
+
+        $this->expectException(ComplexityException::class);
+        $this->expectExceptionMessageIsOrContains($reason);
+
+        (new LanguageSolver())->matchEquivalent($greedy, $possessive);
+    }
+
+    /**
+     * @return iterable<string, array{greedy: string, possessive: string, witness: string, reason: string}>
+     */
+    public static function providePossessivesEndingALookbehind(): iterable
+    {
+        yield 'at the end of a lookbehind' => ['greedy' => '/(?<=xa{1,3})a/', 'possessive' => '/(?<=xa{1,3}+)a/', 'witness' => 'xaaaa', 'reason' => PriorityNfaBuilder::ATOMIC_MESSAGE];
+        yield 'at the end of a negative lookbehind' => ['greedy' => '/(?<!xa{1,3})ab/', 'possessive' => '/(?<!xa{1,3}+)ab/', 'witness' => 'xaab', 'reason' => PriorityNfaBuilder::ATOMIC_MESSAGE];
+        yield 'at the end of a non-atomic lookbehind' => ['greedy' => '/(*naplb:xa{1,3})a/', 'possessive' => '/(*naplb:xa{1,3}+)a/', 'witness' => 'xaaaa', 'reason' => VaryingLookbehind::MESSAGE];
     }
 
     /**
@@ -219,7 +251,7 @@ final class PossessiveBesideLookaroundTest extends TestCase
     public static function provideLookaroundsThatCapture(): iterable
     {
         yield 'a lookahead and a non-atomic one' => ['left' => '/(?=(a|ab))ab/', 'right' => '/(?*(a|ab))ab/', 'holder' => '/(?=(a|ab))ab/', 'offset' => 0];
-        yield 'a lookbehind and a non-atomic one' => ['left' => '/(?<=(a|ab))b/', 'right' => '/(?<*(a|ab))b/', 'holder' => '/(?<=(a|ab))b/', 'offset' => 0];
+        yield 'a lookbehind and a non-atomic one' => ['left' => '/(?<=(a|ab))b/', 'right' => '/(?<*(aa|ab))b/', 'holder' => '/(?<=(a|ab))b/', 'offset' => 0];
         yield 'a group on the right only' => ['left' => '/(a)/', 'right' => '/b(?=(a))a/', 'holder' => '/b(?=(a))a/', 'offset' => 1];
         yield 'a group in the second of two lookaheads' => ['left' => '/x(?=a)(?=([ab]))a/', 'right' => '/x(?=a)(?=(a|b))a/', 'holder' => '/x(?=a)(?=([ab]))a/', 'offset' => 6];
         yield 'a group in a lookahead a lookahead holds' => ['left' => '/x(?=(?=([ab])))a/', 'right' => '/x(?=(?=(a|b)))a/', 'holder' => '/x(?=(?=([ab])))a/', 'offset' => 1];

@@ -126,24 +126,40 @@ its paths, a new start at each position until a match is found. It keeps positio
 as far as their equality goes, so the search over every subject ends, and the first
 subject on which the two differ is the shortest.
 
-It reads the fragment where that run picks the match PCRE's backtracking picks. It refuses,
+A condition on the text around a position runs with the match. What stands before the position
+was read already. What comes after it is not known yet: the solver goes on with both answers, and
+the rest of the subject keeps the right one. Lookarounds, `\b`, `\B`, the anchors, with `m` or
+without, and atomic groups are read this way:
+
+```php
+$solver->matchEquivalent('/(?!a)b/', '/b/')->isEquivalent;                       // true
+$solver->matchEquivalent('/^(?=.*\d)\w+$/', '/^\w*\d\w*$/')->isEquivalent;        // true
+$solver->matchEquivalent('/\bfoo\b/', '/(?<!\w)foo(?!\w)/')->isEquivalent;      // true
+$solver->matchEquivalent('/^a$/m', '/(?<![^\n])a(?![^\n])/')->isEquivalent;     // true
+$solver->matchEquivalent('/(?>a+)b/', '/a+b/')->isEquivalent;                   // true
+$solver->matchEquivalent('/\bfoo/', '/foo/')->counterExample;                    // "0foo"
+$solver->matchEquivalent('/(?=a)b/', '/c/')->counterExample;                     // "c"
+```
+
+When the target is the PHP and the PCRE2 the solver runs on, both patterns are run on the
+counter-example before it is returned. Where the engine does not confirm it, as when it stops at
+`pcre.backtrack_limit`, a `ComplexityException` says so.
+
+The solver reads the fragment where that run picks the match PCRE's backtracking picks. It refuses,
 each with its reason: backreferences, conditionals and control verbs; a call that may run
 its own group again (`(?R)`, `/(a(?1)?b)/`), and a call that returns groups (`(?1(2))`);
-two patterns that hold a lookaround and are not built alike (see below);
-atomic groups, and a possessive quantifier that could have to give back what
-it matched (one whose body may match more than one way, or that something after it may
-start like it does: `/a++a/`, `/(?:ab?)++b/`, `\s++$`); a loop over a body that can match
-empty, which PCRE stops after an empty iteration; word boundaries, multiline anchors, `\G`
-and `\K`; a newline convention other than `\n` where `$` or `\Z` reads it, and a dot or
+two patterns that hold a lookaround that captures a group and are not built alike (see below);
+the lookbehinds and the atomic groups that PCRE2's JIT and its interpreter run apart (see below);
+a loop over a body that can match empty, which PCRE stops after an empty
+iteration; `\G`, which holds where the search starts, and `\K`, which moves the start of the match;
+a newline convention other than `\n` where `$` or `\Z` reads it, and a dot or
 `\N` under `(*CRLF)`, which reads a `\r` alone but not one before a `\n`; under
 `(*CRLF)`, `(*ANYCRLF)` and `(*ANY)`, a pattern that may match empty or start with a `\n`
 and that writes neither a `\r` nor a `\n`, or that a `^` or a `.*` leads, as a search
 may skip the start between a `\r` and the `\n` after it (without the JIT,
 `/(*ANYCRLF)\sa/` finds no match in `"\r\na"`, and `/(*ANYCRLF)\sa|[^\s\S]\n/`, whose
 dead branch writes a `\n`, finds `"\na"`: the second is read); `(*NOTEMPTY)` and
-`(*NOTEMPTY_ATSTART)`, as `equivalent()` refuses them; an end anchor
-followed by more of the pattern, another turn of the loop it stands
-in included (`/(?:a$)*\n/`, `/(?:a$)*/`); an anchor, an assertion or a lookaround in a group
+`(*NOTEMPTY_ATSTART)`, as `equivalent()` refuses them; an anchor, an assertion or a lookaround in a group
 repeated no time, which PCRE2 still reads to choose where it tries a match (`/(?:x|(?=a)){0}\w/`
 finds no match in `"\tb"`, where `/\w/` finds `b`), and so a dot repeated from zero without
 bound in an alternative after the first of such a group: PCRE2 passes over the first alternative
@@ -175,7 +191,9 @@ PCRE2 the tables of the locale a program sets, so under a target that names no l
 C a possessive quantifier proven on a byte past ASCII against `\w`, `\s`, their negations,
 a POSIX class, or a class under `i` that holds some of the letters and the bytes past ASCII
 but not all, is refused: under en_IE.ISO8859-1 `\w` takes `\xE9`, and `/c\xE9++b?\w/` finds
-nothing in `c\xE9\xE9`, where `/c\xE9+b?\w/` finds it whole. `[^.]++\.` under `i`, as a route
+nothing in `c\xE9\xE9`, where `/c\xE9+b?\w/` finds it whole. So is an atomic group, or a
+possessive quantifier that may give back, in a pattern that holds such a class or a word boundary
+and names or takes a byte past ASCII, `/(?>\w+)\xE9/`. `[^.]++\.` under `i`, as a route
 host compiles, is read. A target that names its locale is read under its tables.
 
 Without `u`, PCRE2 also makes a repeat of the byte 0xFF possessive before `\w`, and a
@@ -317,39 +335,35 @@ it. For such a target `readAlike()`, `rewritesAlikeInPlace()` and `runsOfEveryCa
 prove nothing of a pattern that names the byte 0xFF, however it is written, and the
 pattern is kept as written.
 
-A lookaround is read, and never run. Two patterns that hold one write the same `$matches`
-when the solver builds one automaton for both, the lookaround and its body included:
-`/(?=x)[0-9]/` and `/(?=x)\d/`, or `/(?<=x)a{2}/` and `/(?<=x)aa/`. Two patterns it builds
-other automata for are not compared, `/(?=a|b)a/` and `/(?=[ab])a/` no more than `/(?=a)b/`
-and `/(?!a)b/`: `Lookarounds look past the match, which the match solver does not run: it
-compares two patterns that hold one only where it builds the same automaton for both.`
+A lookaround that captures a group is read, and never run: the group holds text the match does
+not read. Two patterns that hold one write the same `$matches` when the solver builds one
+automaton for both, the lookaround and its body included: `/(?=(x))[0-9]/` and `/(?=(x))\d/`, or
+`/(?<=(x))a{2}/` and `/(?<=(x))aa/`. Two patterns it builds other automata for are not compared,
+as `/(?=(a|ab))ab/` and `/(?=(ab|a))ab/`: `Lookarounds that capture a group write text the match
+does not read, which the match solver does not follow: it compares two patterns that hold one
+only where it builds the same automaton for both.` What a negative lookaround captures is taken
+back, and such a pattern is run.
 
-A possessive quantifier beside a lookaround is read as the greedy one where it gives
-nothing back, as anywhere else: `/(?=x)xa+b/` and `/(?=x)xa++b/` write the same `$matches`,
-and so do `/(?<!x)a+b/` and `/(?<!x)a++b/`, `/a+(?=b)/` and `/a++(?=b)/`, `/(?=xa+)x/` and
-`/(?=xa++)x/`. Where the greedy quantifier would give back, a character it repeats comes
-next, and what follows is read against it:
+An atomic group takes the first way its body matches, and no other: `/(?>a|ab)c/` and `/ac/` write
+the same `$matches`, and `/(?>a|ab)c/` and `/(?:a|ab)c/` differ on `abc`. A possessive quantifier
+is an atomic group around its repeat: `/a++a/` matches nothing, and is told apart from `/a+a/` on
+`aa`. One that gives nothing back writes what the greedy one writes, and the two are built alike,
+whatever else the pattern holds: `/(?=(x))xa+b/` and `/(?=(x))xa++b/`, or `/a+(x(?1)?y)/` and
+`/a++(x(?1)?y)/`.
 
-- a lookahead holds where its body matches, so what its body may start with counts as what
-  follows the quantifier does: `/a++(?=a)/` is refused, as `/a+(?=a)/` finds `a` in `aa` and
-  `/a++(?=a)/` nothing;
-- a negative lookahead or a lookbehind may hold there and not after the last repetition, so
-  past one the pattern must read another character before it ends: `/a++(?!c)b/` is read,
-  `/a++(?!b)/` is refused, as `/a+(?!b)/` finds `a` in `aab` and `/a++(?!b)/` nothing;
-- the end of a lookahead ends what follows. Nothing after an atomic lookahead backtracks
-  into it, and past the end of a non-atomic one, `(*napla:...)` or `(?*...)`, the engine
-  reads what follows from where the lookahead stands, whatever its body matched, and
-  backtracks into the body only to fail there again on every way it ends:
-  `/(*napla:xa++)x/` is read, as `/(*napla:xa++b)x/` is. What follows would tell those ways
-  apart only by reading what a group of the body captured, `/^(*napla:x(a+b?))x[ab-]*\1$/`
-  matching `xaaba`, where group 1 gives an `a` back to the reference, and
-  `/^(*napla:x(a++b?))x[ab-]*\1$/` not; the solver reads no reference. The end of a
-  lookbehind does not end what follows. Its body must end where the lookbehind stands,
-  which PCRE2's interpreter and its JIT read apart for a possessive quantifier that ends
-  it: `/(?<=xa{1,3}+)a/` finds the `a` at offset 4 of `xaaaa` without the JIT and the one at
-  offset 2 with it, as `/(?<=xa{1,3})a/` does either way, and so does
-  `/(*naplb:xa{1,3}+)a/`. A possessive quantifier that may reach the end of a lookbehind is
-  refused.
+PCRE2's JIT, which PHP runs by default, and its interpreter find other matches of some patterns,
+and the solver refuses them:
+
+- an atomic group in a lookbehind, or a possessive quantifier that may reach the end of one:
+  `/(?<=xa{1,3}+)a/` finds the `a` at offset 4 of `xaaaa` without the JIT and the one at offset 2
+  with it;
+- a lookbehind with a branch of more than one length, which PCRE2 takes from 10.43 on, that holds
+  `\b`, `\B`, an end anchor, `^` under `m` or a lookahead, or that is not atomic: the JIT takes the
+  subject as ending where the lookbehind stands. `/(?<=(?:\b|xy))a/` finds the `a` of `a` without
+  the JIT and nothing with it. `/(?<=\b|xy)a/`, whose branches have one length each, finds it
+  either way, and is read;
+- for a PCRE2 before 10.44, a lazy quantifier in an atomic group: `/(?>a+?)b/` finds `ab` in `aab`
+  without the JIT and nothing with it.
 
 Any other call of a group, `(?1)`, `(?-1)`, `(?+1)`, `(?&n)`, `(?P>n)` or `\g<n>`, runs the
 body of the group where the call stands, as PCRE2 runs it from 10.30 on, older than any
@@ -408,8 +422,7 @@ runs out proves nothing. Where the match solver does not read a pattern, or give
 only a rewrite that reads as the pattern does is offered (the same normal form, as `[0-9]`
 and `\d`), or one whose changed parts are each proven alone: the strings two patterns
 match prove no `$matches`. `/a(?!b)/` and `/a/` match the same strings whole, yet on `"ab"`
-only the second matches; `/(?:a|ab)(?!c)/` and `/(?:ab|a)(?!c)/` match `"a"` and `"ab"`
-there. Two patterns read alike only when their `(?(DEFINE)...)` groups are written alike:
+only the second matches. Two patterns read alike only when their `(?(DEFINE)...)` groups are written alike:
 the normal form leaves out what a DEFINE holds, which only a subroutine call runs. Under
 `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` the starts a search tries hang on what a pattern
 spells, a `\r` or a `\n` above all (see [Lookarounds](#lookarounds)): a rewrite is
@@ -454,13 +467,11 @@ the first and one with the second. After an empty match, `preg_match_all()`,
 `/a??/` and `/(?:)/` write the same `$matches`, yet `preg_replace()` gives `---` and `-a-`
 on `"a"`. So a pattern with `^` or `\A` is checked again from past the start of the
 subject, and one that may match empty in that retry as well, all by the match solver,
-which alone models them. A pattern that reads the text before where the search starts (a
-lookbehind, `\b`, `\B`, `^` under `m`) or that moves the start of its match (`\K`) is
-proven by no such check, and its rewrite is offered only when it reads as the pattern
-does (the same normal form, as `[0-9]` and `\d`, or a flag dropped that changes nothing),
-when each part it changed is proven alone, or, beside a lookbehind, when the match solver
-builds one automaton for both, which then run alike wherever a search starts: `/(?<=x)a+b/`
-becomes `/(?<=x)a++b/`.
+which alone models them. So is a pattern that reads the text before where the search starts,
+with a lookbehind, `\b`, `\B` or `^` under `m`: the check then reads that text too. A pattern
+that moves the start of its match (`\K`) is proven by no such check, and its rewrite is offered
+only when it reads as the pattern does (the same normal form, as `[0-9]` and `\d`, or a flag
+dropped that changes nothing), or when each part it changed is proven alone.
 The same holds for a route requirement, which the router splices into a larger pattern:
 `a|ab` and `ab|a` write the same `$matches` anchored at both ends, yet before a `b?` they
 capture other text.

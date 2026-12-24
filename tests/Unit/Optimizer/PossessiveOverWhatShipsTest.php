@@ -212,7 +212,7 @@ final class PossessiveOverWhatShipsTest extends TestCase
         yield 'a possessive refused over a rewrite made without the check' => ['pattern' => '/x(?:c|cd|c)\K-a+b/', 'verifyWithAutomata' => false, 'shipsWithout' => '/x(?:c|cd)\K-a+b/', 'optimized' => '/x(?:c|cd)\K-a+b/', 'kinds' => [RewriteKind::DuplicateAlternative]];
         // The one repetition to make possessive stood in the group the
         // first step took out.
-        yield 'nothing left to make possessive over what ships' => ['pattern' => '/(?:a+b){0}(?:c|cd|c)\b(?>-)/', 'verifyWithAutomata' => false, 'shipsWithout' => '/(?:c|cd)\b(?>-)/', 'optimized' => '/(?:c|cd)\b(?>-)/', 'kinds' => [RewriteKind::RepeatOfZero, RewriteKind::DuplicateAlternative]];
+        yield 'nothing left to make possessive over what ships' => ['pattern' => '/(?:a+b){0}(?:c|cd|c)\K(?>-)/', 'verifyWithAutomata' => false, 'shipsWithout' => '/(?:c|cd)\K(?>-)/', 'optimized' => '/(?:c|cd)\K(?>-)/', 'kinds' => [RewriteKind::RepeatOfZero, RewriteKind::DuplicateAlternative]];
     }
 
     /**

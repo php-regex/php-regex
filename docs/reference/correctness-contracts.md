@@ -357,8 +357,7 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   `/m` as the engine does. `A` is refused, and so are a dot or `\N` under `(*CRLF)` inside a lookaround, a search under `(*CRLF)`,
   `(*ANYCRLF)` or `(*ANY)` that may find a match only from between a `\r` and a `\n`, and `(*NOTEMPTY)` and
   `(*NOTEMPTY_ATSTART)`, which refuse an empty match without the JIT and which PHP's JIT ignores.
-  `matchEquivalent()` reads the same flags except `m`, which
-  it refuses, refuses the same start options, the newline conventions where `$` or `\Z` reads them, and a dot or
+  `matchEquivalent()` reads the same flags, refuses the same start options, the newline conventions where `$` or `\Z` reads them, and a dot or
   `\N` under `(*CRLF)`, which reads a `\r` alone but not one before a `\n`. A search that writes a `\r` or a `\n`
   as a character of its own, in a class too, and that no `^` nor `.*` leads, tries every start, the one between a `\r` and a `\n`
   too, with the JIT and without: the solvers read it as written. One that writes neither, read as bytes, that matches
@@ -368,7 +367,9 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
 - **Lookarounds and anchors:** Lookaheads and lookbehinds, positive and negative, are read, and so are `\b` and `\B`,
   as the lookarounds they stand for. `^`, `$`, `\A`, `\z` and `\Z` are read wherever they stand, under `/m` too:
   `/(?:^|,)a/` and `/^\d+$/m` are answered. A lookaround inside a lookaround, an anchor or word boundary inside a
-  lookaround, and a non-atomic lookaround (`(?*...)`, `(*napla:...)`) are refused.
+  lookaround, and a non-atomic lookaround (`(?*...)`, `(*napla:...)`) are refused. `matchEquivalent()` reads all
+  three, and atomic groups outside a lookbehind, and refuses a lookaround that captures a group in two patterns it
+  does not build alike.
 - **Fallbacks:** None — there is no approximation. A construct outside the subset raises `ComplexityException` with
   one message per reason (backreferences, subroutines, callouts and control verbs, conditionals, nested lookarounds,
   anchors inside a lookaround, non-atomic lookarounds, atomic groups, `\K` and `\G`, unsafe possessives, the flag `A`,
@@ -376,7 +377,7 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   `/u`, which PCRE refuses to compile); the list is in
   [the logic solver reference](logic-solver.md#what-the-solver-refuses). Atomic groups and possessive quantifiers commit to
   what they first matched and never retry — ordered behaviour the solver cannot read as a pure language
-  (`/^a*+a$/` matches nothing at all), so they are refused — except a possessive quantifier nothing that follows can
+  (`/^a*+a$/` matches nothing at all), so all but `matchEquivalent()` refuse them — except a possessive quantifier nothing that follows can
   take back from: the first characters of everything after it, through the followers that may be skipped, share none
   with its atom (`a++` before `(?:ab)?` stays refused — PCRE rejects `aaab` there — while `b++` before `c?d` holds).
   Symfony's `[^/]++` route requirements keep being analyzed.

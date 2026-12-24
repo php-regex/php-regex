@@ -25,7 +25,8 @@ use PHPRegex\Parser\Hir\CharSet;
  *
  * A lookaround is a state that leads to what follows it and holds its body
  * apart, which ends at a state of its own. An end anchor is one too: a
- * negative lookahead of what stands where the subject does not end.
+ * negative lookahead of what stands where the subject does not end. The body
+ * of an atomic group stands on the way, and a split in it takes one target.
  *
  * @internal
  */
@@ -68,6 +69,17 @@ final class PriorityNfa
      * The end of the subject or before a newline: "$" under /m.
      */
     public const LINE_END = 9;
+
+    /**
+     * A choice inside an atomic group: the first target the end of the group
+     * can be reached from is taken, and no other.
+     */
+    public const COMMIT = 10;
+
+    /**
+     * The end of the body of an atomic group.
+     */
+    public const COMMIT_END = 11;
 
     /**
      * What a lookaround is, for the state that opens it and the state that
@@ -114,7 +126,8 @@ final class PriorityNfa
     public array $looks = [];
 
     /**
-     * The state that ends the body of the lookaround each state opens.
+     * The state that ends the body of the lookaround each state opens, or of
+     * the atomic group each COMMIT chooses in.
      *
      * @var array<int, int>
      */

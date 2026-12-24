@@ -17,11 +17,17 @@ use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Match\MatchRun;
 use PHPRegex\Automata\Match\PriorityNfaBuilder;
+use PHPRegex\Automata\Options\SolverOptions;
+use PHPRegex\Automata\Transform\VaryingLookbehind;
 use PHPRegex\Parser\Hir\AssertionHir;
 use PHPRegex\Parser\Hir\AssertionKind;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\ConditionPatterns;
 use PHPRegex\Tests\Support\MatchRunOracle;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
+use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -36,6 +42,7 @@ use PHPUnit\Framework\TestCase;
 final class MatchConditionsTest extends TestCase
 {
     use PcreGates;
+    use PhpUnitForwardCompat;
 
     #[Test]
     #[DataProvider('provideLookarounds')]
@@ -178,6 +185,302 @@ final class MatchConditionsTest extends TestCase
     }
 
     /**
+     * In a lookbehind that has a branch of more than one length, the JIT
+     * takes the subject as ending where the lookbehind stands: what reads
+     * further on there, a boundary, an end anchor or a lookahead, finds
+     * nothing. A group is all that makes "(?<=(?:\b|xy))" such a one, and
+     * "(?<=\b|xy)" none.
+     */
+    #[Test]
+    #[DataProvider('provideLookbehindsOfSeveralLengths')]
+    public function test_a_lookbehind_of_several_lengths_that_reads_ahead_is_refused(string $left, string $right, string $witness): void
+    {
+        $this->requiresCompile($left);
+        $this->requiresCompile($right);
+        $this->assertSame(self::found(PcreInterpreter::pattern($left), $witness), self::found(PcreInterpreter::pattern($right), $witness), 'Oracle: the interpreter finds the same match.');
+        if (self::runsTheJit()) {
+            $this->assertNotSame(self::found($left, $witness), self::found($right, $witness), 'Oracle: the JIT does not.');
+        }
+
+        foreach ([[$left, $right], [$right, $left]] as [$one, $other]) {
+            $this->assertFalse((new LanguageSolver())->readAlike($one, $other));
+
+            try {
+                (new LanguageSolver())->matchEquivalent($one, $other);
+                $this->fail(\sprintf('%s and %s were compared.', $one, $other));
+            } catch (ComplexityException $refusal) {
+                $this->assertStringContainsString('the JIT of PCRE2 takes the subject as ending where it stands', $refusal->getMessage());
+                $this->assertSame($left, $refusal->pattern);
+                $this->assertSame(0, $refusal->offset);
+            }
+        }
+    }
+
+    /**
+     * Where the group stands in both, the engine runs the lookbehind alike.
+     */
+    #[Test]
+    public function test_a_lookbehind_of_several_lengths_written_alike_reads_alike(): void
+    {
+        [$left, $right] = ['/(?<=(?:\b|xy))[0-9]/', '/(?<=(?:\b|xy))\d/'];
+        $this->requiresCompile($left);
+        foreach (['1', 'xy1', 'x1', '-1', 'xy-1', "\n1"] as $subject) {
+            $this->assertSame(self::found($left, $subject), self::found($right, $subject));
+            $this->assertSame(self::found(PcreInterpreter::pattern($left), $subject), self::found(PcreInterpreter::pattern($right), $subject));
+        }
+
+        $this->assertTrue((new LanguageSolver())->readAlike($left, $right));
+        $this->assertSame([], (new LanguageSolver())->runsOfEveryCall($left, $right));
+        $this->assertTrue((new LanguageSolver())->readAlike('/(?<=(?:a|bc))[0-9]/', '/(?<=a|bc)\d/'), 'Nothing reads ahead in it.');
+    }
+
+    /**
+     * @return iterable<string, array{left: string, right: string, witness: string}>
+     */
+    public static function provideLookbehindsOfSeveralLengths(): iterable
+    {
+        yield 'a boundary or two letters, in a group' => ['left' => '/(?<=(?:\b|xy))a/', 'right' => '/(?<=\b|xy)a/', 'witness' => 'a'];
+        yield 'a lookahead or two letters, in a group' => ['left' => '/(?<=(?:(?=a)|xy))a/', 'right' => '/(?<=(?=a)|xy)a/', 'witness' => 'a'];
+        yield 'a negative lookahead, in a negative lookbehind' => ['left' => '/(?<!(?:(?!a)|xy))a/', 'right' => '/(?<!(?!a)|xy)a/', 'witness' => 'a'];
+        yield 'the start of a line or a comma, in a group' => ['left' => '/(?<=(?:^|,))a/m', 'right' => '/(?<=^|,)a/m', 'witness' => "\na"];
+        yield 'a boundary after an optional letter' => ['left' => '/(?<=x?\b)a/', 'right' => '/(?<=\b)a/', 'witness' => 'a'];
+        yield 'a boundary beside a branch of two lengths' => ['left' => '/(?<=\b|x?y)a/', 'right' => '/(?<=\b|xy|y)a/', 'witness' => 'a'];
+        yield 'a boundary in a lookbehind inside' => ['left' => '/(?<=x?(?<=\b))a/', 'right' => '/(?<=\b)a/', 'witness' => 'a'];
+        yield 'an end of the subject' => ['left' => '/(?<=(?:x|xy)$)a?/', 'right' => '/(?<=x$|xy$)a?/', 'witness' => 'xa'];
+        yield 'no boundary, non-atomic' => ['left' => '/(*naplb:x?\B)a/', 'right' => '/(*naplb:\B)a/', 'witness' => 'xa'];
+    }
+
+    /**
+     * Past a non-atomic lookbehind of several lengths, the JIT of PCRE2 10.44
+     * still takes the subject as ending where it stands; that of 10.50 does
+     * not. It is refused for every target.
+     */
+    #[Test]
+    public function test_a_non_atomic_lookbehind_of_several_lengths_is_refused(): void
+    {
+        $varying = '/(*naplb:\w{0,2})(?!a)/';
+        $this->requiresCompile($varying);
+        $this->assertSame([['', 2]], self::found(PcreInterpreter::pattern($varying), 'aa'));
+        $this->assertSame([['', 2]], self::found('/(?!a)/', 'aa'));
+        if (self::runsTheJit() && !PcreTarget::runtime()->pcreAtLeast('10.45')) {
+            $this->assertSame([['a', 1]], self::found($varying, 'aa'), 'Oracle: the JIT reads the end of the subject after the first "a", and goes on from there.');
+        }
+        $this->assertTrue((new LanguageSolver())->matchEquivalent('/(*naplb:\w\w)(?!a)/', '/(?<=\w\w)(?!a)/')->isEquivalent, 'One length is read.');
+
+        $this->expectException(ComplexityException::class);
+        $this->expectExceptionMessageIsOrContains(VaryingLookbehind::MESSAGE);
+
+        (new LanguageSolver())->matchEquivalent($varying, '/(?!a)/');
+    }
+
+    /**
+     * Every branch of one length each, or nothing that reads ahead: the JIT
+     * and the interpreter read alike.
+     */
+    #[Test]
+    #[DataProvider('provideLookbehindsTheEngineReadsAsWritten')]
+    public function test_a_lookbehind_the_engine_reads_as_written_is_answered(string $left, string $right, string $letters, bool $alike): void
+    {
+        $this->requiresCompile($left);
+        $this->requiresCompile($right);
+
+        $this->assertAnswersAsTheEngine($left, $right, $letters, $alike);
+    }
+
+    /**
+     * @return iterable<string, array{left: string, right: string, letters: string, alike: bool}>
+     */
+    public static function provideLookbehindsTheEngineReadsAsWritten(): iterable
+    {
+        yield 'the start of a line or a comma' => ['left' => '/(?<=^|,)a/m', 'right' => '/(?<=,|^)a/m', 'letters' => "a,\n", 'alike' => true];
+        yield 'the start of the subject or a comma, in a group' => ['left' => '/(?<=(?:^|,))a/', 'right' => '/(?<=^|,)a/', 'letters' => 'a,b', 'alike' => true];
+        yield 'two branches of two lengths' => ['left' => '/(?<=\b|-a)a/', 'right' => '/\ba|(?<=-a)a/', 'letters' => 'a-', 'alike' => true];
+        yield 'letters of two lengths, in a group' => ['left' => '/(?<=(?:b|ab))c/', 'right' => '/(?<=b)c/', 'letters' => 'abc', 'alike' => true];
+        yield 'an optional letter' => ['left' => '/(?<=ab?)c/', 'right' => '/(?<=a|ab)c/', 'letters' => 'abc', 'alike' => true];
+        yield 'a boundary after a group of one length' => ['left' => '/(?<=(?:a|b)\b)-/', 'right' => '/(?<=[ab])-/', 'letters' => 'ab-', 'alike' => true];
+        yield 'a letter and the end, one length a branch' => ['left' => '/(?<=a$|ab$)\n?/', 'right' => '/(?<=a$)\n?|(?<=ab$)\n?/', 'letters' => "ab\n", 'alike' => true];
+    }
+
+    /**
+     * An atomic group takes the first way its body matches and no other,
+     * and a possessive quantifier is one around its repeat.
+     */
+    #[Test]
+    #[DataProvider('provideAtomicGroups')]
+    public function test_atomic_groups_are_answered_as_the_engine_runs_them(string $left, string $right, string $letters, bool $alike): void
+    {
+        $this->assertAnswersAsTheEngine($left, $right, $letters, $alike);
+    }
+
+    /**
+     * @return iterable<string, array{left: string, right: string, letters: string, alike: bool}>
+     */
+    public static function provideAtomicGroups(): iterable
+    {
+        yield 'what the group gives back is never needed' => ['left' => '/(?>a+)b/', 'right' => '/a+b/', 'letters' => 'ab', 'alike' => true];
+        yield 'the first branch, then no other' => ['left' => '/(?>a|ab)c/', 'right' => '/ac/', 'letters' => 'abc', 'alike' => true];
+        yield 'the branch it does not go back to' => ['left' => '/(?>a|ab)c/', 'right' => '/(?:a|ab)c/', 'letters' => 'abc', 'alike' => false];
+        yield 'the longer branch first' => ['left' => '/(?>ab|a)c/', 'right' => '/ab?c/', 'letters' => 'abc', 'alike' => true];
+        yield 'a run that keeps what follows needs' => ['left' => '/(?>a+)a/', 'right' => '/[^\s\S]/', 'letters' => 'ab', 'alike' => true];
+        yield 'a possessive that gives back' => ['left' => '/a++a/', 'right' => '/a+a/', 'letters' => 'ab', 'alike' => false];
+        yield 'a possessive that may take nothing' => ['left' => '/a*+b/', 'right' => '/a*b/', 'letters' => 'ab', 'alike' => true];
+        yield 'a possessive option' => ['left' => '/a?+a/', 'right' => '/aa/', 'letters' => 'ab', 'alike' => true];
+        yield 'a possessive counted range' => ['left' => '/a{1,2}+a/', 'right' => '/a{3}/', 'letters' => 'ab', 'alike' => true];
+        yield 'a possessive over a choice' => ['left' => '/(?:a|ab)++c/', 'right' => '/a+c/', 'letters' => 'abc', 'alike' => true];
+        yield 'a possessive over a possessive' => ['left' => '/(?>a+|b)++a/', 'right' => '/[^\s\S]/', 'letters' => 'ab', 'alike' => true];
+        yield 'a group repeated' => ['left' => '/(?>a|b)+c/', 'right' => '/[ab]+c/', 'letters' => 'abc', 'alike' => true];
+        yield 'a group repeated, kept whole' => ['left' => '/(?>a*b)*+c/', 'right' => '/(?:a*b)*c/', 'letters' => 'abc', 'alike' => true];
+        yield 'a lazy run in the group' => ['left' => '/(?>a+?)b/', 'right' => '/ab/', 'letters' => 'ab', 'alike' => true];
+        yield 'a lazy option in the group' => ['left' => '/(?>a??)b/', 'right' => '/b/', 'letters' => 'ab', 'alike' => true];
+        yield 'a lazy option the group itself needs' => ['left' => '/(?>a??b)/', 'right' => '/a?b/', 'letters' => 'ab', 'alike' => true];
+        yield 'an empty branch' => ['left' => '/(?>a|)b/', 'right' => '/a?b/', 'letters' => 'ab', 'alike' => true];
+        yield 'a group in a group' => ['left' => '/(?>(?>a|ab)c|abd)/', 'right' => '/ac|abd/', 'letters' => 'abcd', 'alike' => true];
+        yield 'a run that takes the end of the subject' => ['left' => '/(?>.*)b/', 'right' => '/[^\s\S]/', 'letters' => 'ab', 'alike' => true];
+        yield 'a run that takes the last of a letter' => ['left' => '/(?>.*b)/', 'right' => '/.*b/', 'letters' => 'ab', 'alike' => true];
+        yield 'a run that takes the last of a letter, and what follows it' => ['left' => '/(?>.*b)a/', 'right' => '/.*ba/', 'letters' => 'ab', 'alike' => false];
+        yield 'what the group captures' => ['left' => '/(?>(a|ab)(b)?)c/', 'right' => '/(a)(b)?c/', 'letters' => 'abc', 'alike' => true];
+        yield 'what follows the group captures' => ['left' => '/(?>(a|ab))(b)?/', 'right' => '/(a)(b)?/', 'letters' => 'ab', 'alike' => true];
+        yield 'a group in a lookahead' => ['left' => '/(?=(?>a|ab)c)a/', 'right' => '/(?=ac)a/', 'letters' => 'abc', 'alike' => true];
+        yield 'a lookahead in the group' => ['left' => '/(?>a(?=b)|ab)/', 'right' => '/a(?=b)/', 'letters' => 'ab', 'alike' => true];
+        yield 'the end of a line in the group' => ['left' => '/(?>a$|ab)/m', 'right' => '/a$|ab/m', 'letters' => "ab\n", 'alike' => true];
+        yield 'a possessive word before its end' => ['left' => '/\w++\b/', 'right' => '/\w+/', 'letters' => 'ab-', 'alike' => true];
+        yield 'a word that never ends inside' => ['left' => '/(?>\w+)\B/', 'right' => '/[^\s\S]/', 'letters' => 'ab-', 'alike' => true];
+        yield 'a newline sequence' => ['left' => '/\Ra/', 'right' => '/(?>\r\n|[\n\x0B\f\r\x85])a/', 'letters' => "a\r\n", 'alike' => true];
+        yield 'a newline sequence, then a newline' => ['left' => '/\R\n/', 'right' => '/\r\n\n|[\n\x0B\f\x85]\n/', 'letters' => "\r\n", 'alike' => true];
+        yield 'a newline sequence and its characters' => ['left' => '/\R\n/', 'right' => '/(?:\r\n|\n|\r)\n/', 'letters' => "\r\n", 'alike' => false];
+    }
+
+    /**
+     * The JIT of PCRE2 10.39 to 10.42 misses a match where a lazy repeat in
+     * an atomic group is reached again from the next start: "/(?>a+?)b/"
+     * finds nothing in "aab". 10.44 finds it, as the interpreter does.
+     * 10.43, which no PHP release bundles, is not checked.
+     */
+    #[Test]
+    #[DataProvider('provideLazyRepeatsInAtomicGroups')]
+    public function test_a_lazy_repeat_in_an_atomic_group_is_refused_before_pcre2_10_44(string $left, string $right, string $witness): void
+    {
+        $this->assertSame(self::found(PcreInterpreter::pattern($right), $witness), self::found(PcreInterpreter::pattern($left), $witness), 'Oracle: the interpreter finds the same match.');
+        if (self::runsTheJit()) {
+            $running = PcreTarget::runtime();
+            if ($running->pcreAtLeast('10.44')) {
+                $this->assertSame(self::found($right, $witness), self::found($left, $witness), 'Oracle: so does the JIT.');
+            } elseif (!$running->pcreAtLeast('10.43')) {
+                $this->assertSame([], self::found($left, $witness), 'Oracle: the JIT finds none.');
+                $this->assertNotSame([], self::found($right, $witness));
+            }
+        }
+
+        $this->assertTrue(self::solverFor('10.44')->matchEquivalent($left, $right)->isEquivalent);
+        foreach (['10.39', '10.42', '10.43'] as $release) {
+            try {
+                self::solverFor($release)->matchEquivalent($left, $right);
+                $this->fail(\sprintf('%s and %s were compared for PCRE2 %s.', $left, $right, $release));
+            } catch (ComplexityException $refusal) {
+                $this->assertStringContainsString('Before PCRE2 10.44 the JIT may miss a match', $refusal->getMessage());
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{left: string, right: string, witness: string}>
+     */
+    public static function provideLazyRepeatsInAtomicGroups(): iterable
+    {
+        yield 'a lazy run' => ['left' => '/(?>a+?)b/', 'right' => '/ab/', 'witness' => 'aab'];
+        yield 'a lazy run in a group of the group' => ['left' => '/(?>(?>a+?)b)/', 'right' => '/ab/', 'witness' => 'aab'];
+        yield 'a lazy run of a class' => ['left' => '/(?>\w+?)b/', 'right' => '/\wb/', 'witness' => 'aab'];
+    }
+
+    /**
+     * Drawn pairs, each asked in every run a call may make, against the
+     * engine on every subject of up to four letters: the solver says alike
+     * where the engine never tells them apart there, and names a subject
+     * that does otherwise, no longer than the engine's first.
+     */
+    #[Test]
+    #[DataProvider('provideSeeds')]
+    public function test_drawn_pairs_are_answered_as_the_engine_runs_them(int $seed): void
+    {
+        $solver = new LanguageSolver();
+        $answers = ['alike' => 0, 'apart' => 0];
+        foreach ((new ConditionPatterns($seed))->pairs(300) as ['left' => $left, 'right' => $right, 'letters' => $letters]) {
+            foreach ($solver->runsOfEveryCall($left, $right) ?? [] as $run) {
+                try {
+                    $result = $solver->matchEquivalentIn($run, $left, $right);
+                } catch (ComplexityException) {
+                    continue;
+                }
+
+                $witness = MatchRunOracle::apart($run, $left, $right, $letters, 4);
+                $named = $result->counterExample;
+                if (null === $named) {
+                    $this->assertNull($witness, \sprintf('%s and %s are no match for each other on %s in the %s run.', $left, $right, json_encode($witness), $run->name));
+                    $answers['alike']++;
+
+                    continue;
+                }
+
+                $this->assertTrue(MatchRunOracle::differ($run, $left, $right, $named) || MatchRunOracle::differ($run, $left, $right, 'a'.$named), \sprintf('%s and %s run alike on %s in the %s run.', $left, $right, json_encode($named), $run->name));
+                if (null !== $witness) {
+                    $this->assertLessThanOrEqual(\strlen($witness), \strlen($named));
+                }
+                $answers['apart']++;
+            }
+        }
+
+        // Most are answered, either way.
+        $this->assertGreaterThan(200, $answers['alike']);
+        $this->assertGreaterThan(120, $answers['apart']);
+    }
+
+    /**
+     * @return iterable<string, array{seed: int}>
+     */
+    public static function provideSeeds(): iterable
+    {
+        yield 'one seed' => ['seed' => 1];
+        yield 'another seed' => ['seed' => 2];
+    }
+
+    /**
+     * What the conditions walk is counted with what the threads step: a
+     * pattern whose positions ask many of them is refused at the same
+     * budget, whatever the configurations.
+     */
+    #[Test]
+    #[DataProvider('provideConditionsThatPileUp')]
+    public function test_conditions_that_pile_up_stop_at_the_budget(string $left, string $right): void
+    {
+        $this->assertNotFalse(preg_match($left, ''));
+        $this->assertNotFalse(preg_match($right, ''));
+
+        try {
+            (new LanguageSolver())->matchEquivalent($left, $right, new SolverOptions(maxDfaStates: 1_000_000, maxTransitionsProcessed: 50_000));
+            $this->fail('The search went on past its budget.');
+        } catch (ComplexityException $refusal) {
+            $this->assertTrue($refusal->isLimitReached());
+            $this->assertSame('match exploration', $refusal->phase);
+            $this->assertSame(50_000, $refusal->limit);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{left: string, right: string}>
+     */
+    public static function provideConditionsThatPileUp(): iterable
+    {
+        $lookaheads = '';
+        for ($index = 0; $index < 12; $index++) {
+            $lookaheads .= '(?=.{'.$index.'}[ab])';
+        }
+        yield 'lookaheads of many lengths at one position' => ['left' => '/(?:'.$lookaheads.'.)+/', 'right' => '/(?:'.$lookaheads.'[^\n])+c?/'];
+        yield 'negative lookaheads of long runs' => ['left' => '/(?!(?:.a){200})(?!(?:.b){200})[ab]/', 'right' => '/(?!(?:.b){200})(?!(?:.a){200})[ab]/'];
+        yield 'atomic groups in atomic groups' => ['left' => '/'.str_repeat('(?>a?', 40).'b'.str_repeat('|c)', 40).'d/', 'right' => '/'.str_repeat('(?>a?', 40).'b'.str_repeat('|c)', 40).'(?:d|[^\s\S])/'];
+        yield 'a run of optional choices kept' => ['left' => '/(?>(?:a|ab){1,40})c/', 'right' => '/(?>(?:a|ab){1,40}(?:))c|[^\s\S]/'];
+    }
+
+    /**
      * Where the characters "\w" takes for a target are not known, a word
      * boundary is refused: read against no word character, it would never
      * hold.
@@ -188,7 +491,7 @@ final class MatchConditionsTest extends TestCase
         $tree = RegexParser::create(['cache' => null])->parse('/\b/')->pattern;
 
         $this->expectException(ComplexityException::class);
-        $this->expectExceptionMessage('The characters "\w" takes for this target are not known, which the match solver needs to read a word boundary.');
+        $this->expectExceptionMessageIsOrContains('The characters "\w" takes for this target are not known, which the match solver needs to read a word boundary.');
 
         (new PriorityNfaBuilder(100, '/\b/'))->build(new AssertionHir(AssertionKind::WordBoundary), false, $tree, []);
     }
@@ -217,6 +520,21 @@ final class MatchConditionsTest extends TestCase
 
         $this->assertFalse($gaveUp, 'Oracle: past the limit the engine gives no answer.');
         $this->assertSame('The running engine does not confirm the first subject the match solver tells these patterns apart on, so the solver gives no answer.', $refusal?->getMessage());
+    }
+
+    private static function solverFor(string $pcre): LanguageSolver
+    {
+        return new LanguageSolver(RegexParser::create(['cache' => null, 'pcre_version' => $pcre]));
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private static function found(string $pattern, string $subject): array
+    {
+        preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE);
+
+        return $matches;
     }
 
     /**

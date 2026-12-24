@@ -14,9 +14,8 @@ rule_ids:
 **When it triggers:** A capturing group is empty or unset wherever the pattern matches: in
 `/a+(a*)/` the greedy `a+` takes every `a`, so `$1` is always `""`; in `/^\w+(\d*)$/` `\w+`
 takes the digits. The automata prove it: the pattern with the group's body removed writes the
-same `$matches` on every subject, from offset 0 and, for a pattern with a start anchor, again
-with the anchor failing, as it does where `preg_match_all()` goes on (`/^.|.(c)/s` fills `$1`
-there). It stays silent on a group with nothing in it (`()` is a marker), on a group in a branch
+same `$matches` on every subject, from offset 0 and from past it, with any text before, as
+`preg_match_all()` goes on (`/^.|.(c)/s` fills `$1` there). It stays silent on a group with nothing in it (`()` is a marker), on a group in a branch
 reset (`(?|...)`), whose number another alternative may fill, in a pattern that may match the empty string (`preg_match_all()` tries again after an
 empty match, where another path may fill the group, as `/(x|)(?:(?1)|(a))/` fills `$2` on `a`,
 through a call of a group that may match nothing), where `quantifier.lazyEnd` already says

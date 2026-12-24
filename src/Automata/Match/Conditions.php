@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Automata\Match;
 
+use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\Support\WorkBudget;
 
 /**
@@ -67,7 +68,7 @@ final class Conditions
         // when: each is known before the first character is read.
         foreach ($automata as $side => $nfa) {
             foreach (array_keys($nfa->ends) as $state) {
-                if (0 !== ($nfa->looks[$state] & PriorityNfa::BEHIND)) {
+                if (0 !== (($nfa->looks[$state] ?? 0) & PriorityNfa::BEHIND)) {
                     $condition = $this->ofLook($side, $state);
                     $this->behind[$condition] = $condition;
                 }
@@ -84,6 +85,26 @@ final class Conditions
         $nfa = $this->automata[$side];
 
         return $this->between($side, $nfa->targets[$state][0], $nfa->ends[$state], 0 !== ($nfa->looks[$state] & PriorityNfa::BEHIND));
+    }
+
+    /**
+     * Counts the states a condition walks at one position, which the threads
+     * of the runs do not tell.
+     *
+     * @throws ComplexityException
+     */
+    public function walked(int $states): void
+    {
+        $this->budget->consume($states);
+    }
+
+    /**
+     * The condition a choice inside an atomic group sets on one of its
+     * targets: the end of the group can be reached from there.
+     */
+    public function ofTarget(int $side, int $state, int $target): int
+    {
+        return $this->between($side, $target, $this->automata[$side]->ends[$state], false);
     }
 
     private function between(int $side, int $start, int $end, bool $behind): int
@@ -125,7 +146,13 @@ final class Conditions
 
             $this->budget->consume();
             $spelled .= '|'.$numbers[$state].' '.$nfa->kinds[$state].' '.($nfa->looks[$state] ?? '').' '.(isset($nfa->sets[$state]) ? $nfa->sets[$state]->key() : '');
-            foreach ([...$nfa->targets[$state] ?? [], ...isset($nfa->next[$state]) ? [$nfa->next[$state]] : []] as $next) {
+            $after = [...$nfa->targets[$state] ?? [], ...isset($nfa->next[$state]) ? [$nfa->next[$state]] : []];
+            if (PriorityNfa::COMMIT === $nfa->kinds[$state]) {
+                // Which group it chooses in: the one the walk ends with, or
+                // one inside it.
+                $after[] = $nfa->ends[$state];
+            }
+            foreach ($after as $next) {
                 if (!isset($numbers[$next])) {
                     $numbers[$next] = \count($numbers);
                     $pending[] = $next;

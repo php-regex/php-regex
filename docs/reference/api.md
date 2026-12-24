@@ -669,8 +669,8 @@ ship: `/\d+y\K/s` becomes `/\d+y\K/`, the `\K` keeping the solver from proving `
 are then offered again over what ships, and proven there: the solver compares two patterns that hold a lookaround that
 captures as it builds them, so that `/(?=(x))x(?:a|b)+c/` becomes `/(?=(x))x[ab]++c/` in two steps. A rewrite refused for a group repeated from zero it made possessive, which the solver does not prove
 after a repeated character that could give back, is made once more with such groups left greedy:
-`/[bc]*(?:aa)*c\d+x/` becomes `/[bc]*(?:aa)*c\d++x/`. Beside a lookaround, a
-possessive quantifier that gives nothing back is proven: `/\d+x(?!y)/s` becomes `/\d++x(?!y)/`,
+`/[bc]*(?:aa)*c\d+x/` becomes `/[bc]*(?:aa)*c\d++x/`. Beside a lookaround, a word boundary or an
+atomic group, a possessive quantifier that gives nothing back is proven: `/\d+x(?!y)/s` becomes `/\d++x(?!y)/`,
 `/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`, and `/a+(?=b)/`, whose lookahead fails on an `a` given back, becomes
 `/a++(?=b)/`, while `/a+(?!b)/` stays greedy. A rewrite refused whole
 still loses the `s` or the `m` nothing in the pattern reads: the flag moves no bracket and no repeat, and goes

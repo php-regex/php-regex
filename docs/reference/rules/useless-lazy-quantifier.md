@@ -28,7 +28,7 @@ preg_match('/(\d+)\D/', 'ab12x', $m);   // "12x", "12"
 
 ### How the rule decides
 
-- The automata prove the two patterns equivalent before the rule speaks, from any offset (a pattern with a start anchor is asked again with the anchor failing).
+- The automata prove the two patterns equivalent before the rule speaks, from any offset, with any text before it: `/\ba+?b/` and `/(?<=x)(a+?)b/` are reported.
 
 ### When the rule stays silent
 

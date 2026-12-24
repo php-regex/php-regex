@@ -37,7 +37,7 @@ use PHPRegex\Automata\Support\WorkBudget;
  *
  * @phpstan-type Thread array{int, array<int, int>}
  * @phpstan-type Side array{t: list<Thread>, b: array<int, int>|null}
- * @phpstan-type Configuration array{sides: array{Side, Side}, answers: Answers, started: bool, key: string}
+ * @phpstan-type Configuration array{sides: array{Side, Side}, owed: string, started: bool, key: string}
  */
 final class MatchExplorer
 {
@@ -102,9 +102,10 @@ final class MatchExplorer
 
         while (!$queue->isEmpty()) {
             $from = $queue->dequeue();
+            $owed = Answers::owed($from['owed']);
             if ($from['started']) {
                 $differ = $this->differ($from['sides'], $sameShape);
-                if ($differ && $from['answers']->mayEnd()) {
+                if ($differ && [] === $owed['must']) {
                     return $this->subject($from['key'], $previous);
                 }
 
@@ -114,8 +115,8 @@ final class MatchExplorer
                 }
             }
 
-            foreach ($symbols->apart($this->waiting($from)) as $symbol) {
-                $past = static fn (array $given): Answers => $from['answers']->past($symbols, $symbol, $given);
+            foreach ($symbols->apart([...self::waiting($from['sides']), ...Answers::waiting($conditions, $owed)]) as $symbol) {
+                $past = static fn (array $given): Answers => Answers::past($conditions, $owed, $symbols, $symbol, $given);
                 // A run that has not started starts here, or further on.
                 foreach ($from['started'] ? [true] : [false, true] as $started) {
                     foreach ($this->configurations($symbols, $symbol, $from, $past, $started) as $configuration) {
@@ -166,13 +167,11 @@ final class MatchExplorer
                     ? $this->step($nfa, $side, $from['sides'][$side] ?? ['t' => [], 'b' => null], $symbols, $symbol, $fresh, $here, $starts)
                     : ['t' => [], 'b' => null];
             }
-            if ($here->possible) {
-                $here->settle();
-            }
+            $owed = $here->settle();
             $guesses = $here->next();
 
-            if ($here->possible) {
-                yield $this->canonical($sides, $here, $started, $fresh);
+            if (null !== $owed) {
+                yield $this->canonical($sides, $owed, $started, $fresh);
             }
         }
     }
@@ -183,21 +182,19 @@ final class MatchExplorer
     }
 
     /**
-     * The states that wait for the next character, by automaton.
+     * The states the threads wait at, by automaton.
      *
-     * @param Configuration $configuration
+     * @param array{Side, Side} $sides
      *
      * @return iterable<array{int, int}>
      */
-    private function waiting(array $configuration): iterable
+    private static function waiting(array $sides): iterable
     {
-        foreach ($configuration['sides'] as $side => $stands) {
+        foreach ($sides as $side => $stands) {
             foreach ($stands['t'] as [$state]) {
                 yield [$side, $state];
             }
         }
-
-        yield from $configuration['answers']->waiting();
     }
 
     /**
@@ -294,6 +291,12 @@ final class MatchExplorer
                 }
 
                 return;
+            case PriorityNfa::COMMIT:
+                $this->add($nfa, $side, $threads, $visited, $here->taken($side, $state), $registers, $label, $here);
+
+                return;
+            case PriorityNfa::COMMIT_END:
+                break;
             case PriorityNfa::TAG:
                 $registers[$nfa->slots[$state]] = $label;
 
@@ -353,7 +356,7 @@ final class MatchExplorer
      *
      * @return Configuration
      */
-    private function canonical(array $sides, Answers $answers, bool $started, int $position): array
+    private function canonical(array $sides, string $owed, bool $started, int $position): array
     {
         $labels = [$position => 0];
         $relabel = static function (int $label) use (&$labels): int {
@@ -377,7 +380,7 @@ final class MatchExplorer
             $key .= '#'.(null === $best ? '-' : json_encode($best)).'/';
         }
 
-        return ['sides' => $sides, 'answers' => $answers, 'started' => $started, 'key' => $key.$answers->key()];
+        return ['sides' => $sides, 'owed' => $owed, 'started' => $started, 'key' => $key.$owed];
     }
 
     /**

@@ -115,7 +115,7 @@ final class TypeAliasInventoryTest extends TestCase
 
         // Internal homes: shapes shared inside one subsystem.
         RegexOccurrence::class => ['Position', 'Range'],
-        Answers::class => ['States'],
+        Answers::class => ['Owed', 'States'],
         MatchExplorer::class => ['Configuration', 'Side', 'Thread'],
         LookaroundProduct::class => ['ProductState', 'PromisePair'],
         AnalyzeCommand::class => ['AnalyzeArguments'],

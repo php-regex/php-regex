@@ -46,6 +46,7 @@ use PHPRegex\Automata\Transform\LocaleBoundClasses;
 use PHPRegex\Automata\Transform\NewlineSequencePossession;
 use PHPRegex\Automata\Transform\RegularSubsetValidator;
 use PHPRegex\Automata\Transform\SearchStarts;
+use PHPRegex\Automata\Transform\VaryingLookbehind;
 use PHPRegex\Automata\Unicode\CodePointHelper;
 use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\DelimitedPattern;
@@ -276,11 +277,12 @@ final class LanguageSolver
      * part included, and with the JIT "/(?:x){0}(a+b)c(?1)d/" finds
      * "abcabd" in "abcabcabd" where "/(a+b)c(?1)d/" finds nothing.
      *
-     * A lookaround runs with the pattern, but one that captures a group: two
-     * patterns that hold such a one are equivalent where one automaton is
-     * built for both, each possessive quantifier that gives nothing back
-     * read as the greedy one, "/(?=(x))xa+b/" and "/(?=(x))xa++b/", and are
-     * refused otherwise.
+     * Lookarounds, anchors, word boundaries, atomic groups and possessive
+     * quantifiers run with the pattern: "/(?!a)b/" and "/b/" are equivalent,
+     * and "/a++a/" and "/a+a/" differ on "aa". A lookaround that captures a
+     * group does not: two patterns that hold one are equivalent where one
+     * automaton is built for both, "/(?=(x))xa+b/" and "/(?=(x))xa++b/", and
+     * are refused otherwise.
      *
      * Where the running engine is the one judged, it runs both patterns on
      * the counter-example before the result names it.
@@ -947,7 +949,9 @@ final class LanguageSolver
      * spliced. So does PCRE2 a repeat of the dot before
      * "\R", and one of "\R" before a dot, as if "\R" took no character the
      * dot takes, which a dot written in a group or as a class escapes (see
-     * NewlineSequencePossession).
+     * NewlineSequencePossession). A group is all that tells a lookbehind the
+     * JIT hides what follows from, "(?<=(?:\b|xy))", from one it does not,
+     * "(?<=\b|xy)" (see VaryingLookbehind).
      * And under (*CRLF), (*ANYCRLF) or (*ANY) the starts a search tries
      * hang on what each pattern spells (see triesTheSameStarts()).
      */
@@ -959,6 +963,7 @@ final class LanguageSolver
             && AutoPossession::shape($leftAst->pattern, $spliced) === AutoPossession::shape($rightAst->pattern, $spliced)
             && !self::holdsRepeatMadePossessiveAmiss($target, $leftAst, $rightAst)
             && null === NewlineSequencePossession::repeat($leftAst) && null === NewlineSequencePossession::repeat($rightAst)
+            && VaryingLookbehind::readAlike($leftAst, $leftHir, $rightAst, $rightHir)
             && !self::holdsLookaheadLookedForAmiss($target, $leftAst, $rightAst)
             && (!$spliced || (!AutoPossession::meetsLastByteWhereSpliced($leftAst, $target) && !AutoPossession::meetsLastByteWhereSpliced($rightAst, $target)
                 && !AutoPossession::meetsNonSpaceWhereSpliced($leftAst, $target) && !AutoPossession::meetsNonSpaceWhereSpliced($rightAst, $target)
@@ -1401,6 +1406,13 @@ final class LanguageSolver
             throw new ComplexityException(PriorityNfaBuilder::PROPERTY_MESSAGE, $besideProperty->getStartPosition(), $pattern);
         }
 
+        // So does it a repeat of the dot before "\R", and one of "\R" before
+        // a dot or "\s", as if "\R" took no character they take.
+        $besideNewlineSequence = NewlineSequencePossession::repeat($ast);
+        if (null !== $besideNewlineSequence) {
+            throw new ComplexityException(PriorityNfaBuilder::NEWLINE_SEQUENCE_MESSAGE, $besideNewlineSequence->getStartPosition(), $pattern);
+        }
+
         $translator = new HirTranslator($target);
         $form = $translator->translate($ast);
 
@@ -1409,6 +1421,13 @@ final class LanguageSolver
         $lastByteAlone = LastByteLookedForAlone::in($form, $target, $ast->isUnicode());
         if (null !== $lastByteAlone) {
             throw new ComplexityException(LastByteLookedForAlone::MESSAGE, $lastByteAlone->startPosition, $pattern);
+        }
+
+        // The JIT hides what follows from a lookbehind that has a branch of
+        // more than one length, and the interpreter does not.
+        $varying = VaryingLookbehind::readingAhead($ast, $form, ...$translator->defined());
+        if (null !== $varying) {
+            throw new ComplexityException(VaryingLookbehind::MESSAGE, $varying->startPosition, $pattern);
         }
 
         // Under "(*CRLF)" a dot reads a "\r" alone but not one before a
@@ -1437,6 +1456,7 @@ final class LanguageSolver
             $pattern,
             groupsOfPossessivesCleared: $target->supports(PcreFeature::PossessiveRepeatGroupsClearedEachStart),
             localeBound: LocaleBoundClasses::of($ast, $target),
+            lazyRunsStartedAgain: $target->pcreAtLeast('10.44'),
         );
         $nfa = $builder->build($form, $ast->isUnicode(), $ast->pattern, $translator->defined(), $throughCalls);
 

@@ -242,25 +242,31 @@ CHANGELOG
    for two patterns that hold a lookbehind, `\b`, `\B` or `^` under `m`,
    which it named no run for: the match solver reads the text before the
    search with them.
- * `matchEquivalent()` reads a possessive quantifier beside a lookaround as
-   the greedy one where it gives nothing back: `/(?=x)xa+b/` and
-   `/(?=x)xa++b/`, `/a+(?=b)/` and `/a++(?=b)/`, `/(?=xa+)x/` and
-   `/(?=xa++)x/` are proven. Where the quantifier would give back, a
-   lookahead reads the character it gave back (`/a++(?=a)/` is refused); a
-   negative lookahead or a lookbehind may hold there and not after the last
-   repetition, so the pattern must read another character before it ends
-   (`/a++(?!c)b/` is read, `/a++(?!b)/` refused, as `/a+(?!b)/` finds `a`
-   in `aab`); and nothing is known past the end of a lookbehind, whose body
-   must end where it stands (`/(?<=xa{1,3}+)a/` finds the `a` at offset 4
-   of `xaaaa` without the JIT and the one at offset 2 with it): a
-   possessive quantifier that may reach it is refused. Past the end of a
-   non-atomic lookahead, `(*napla:...)`, the engine reads from where the
-   lookahead stands, whatever its body matched, and what follows fails
-   again on every way the body ends, as no reference reads a group of it:
-   `/(*napla:xa+)x/` and `/(*napla:xa++)x/` are proven. `runsOfEveryCall()`
-   asks for no run of two patterns that hold a lookbehind when one
-   automaton is built for both, which run alike wherever a search starts:
-   `/(?<=x)a+b/` and `/(?<=x)a++b/`.
+ * `matchEquivalent()` runs atomic groups, and reads a possessive quantifier
+   as the atomic group around its repeat: the first way the body matches is
+   kept, and no other is tried. `/(?>a+)b/` and `/a+b/`, `/(?>a|ab)c/` and
+   `/ac/`, `/^\w+\s++$/` and `/^\w+\s+$/` are proven to write the same
+   `$matches`, and `/a++a/` and `/a+a/` are told apart on `aa`, where all
+   four pairs were refused. A possessive quantifier that gives nothing back
+   is built as the greedy one, beside a lookaround too: `/(?=(x))xa+b/` and
+   `/(?=(x))xa++b/`, `/(*napla:xa+)x/` and `/(*napla:xa++)x/` are proven. An
+   atomic group in a lookbehind, or a possessive quantifier that may reach
+   the end of one, stays refused, as the JIT and the interpreter read it
+   apart: `/(?<=xa{1,3}+)a/` finds the `a` at offset 4 of `xaaaa` without the
+   JIT and the one at offset 2 with it.
+ * `matchEquivalent()` refuses an atomic group that holds a lazy quantifier
+   for a target before PCRE2 10.44, whose JIT misses matches of it:
+   `/(?>a+?)b/` finds nothing in `aab` with the JIT of 10.39 to 10.42, and
+   `ab` without it.
+ * From PCRE2 10.43 a lookbehind may hold a branch of more than one length.
+   With one, the JIT takes the subject as ending where the lookbehind
+   stands, for all its branches: `/(?<=(?:\b|xy))a/` finds nothing in `a`
+   with the JIT and the `a` without it, where `/(?<=\b|xy)a/` finds it either
+   way. `readAlike()` said that the two match alike. `matchEquivalent()` now
+   refuses such a lookbehind when it holds `\b`, `\B`, an end anchor, `^`
+   under `m` or a lookahead, or is not atomic, `(*naplb:...)`, and
+   `readAlike()` says that two patterns match alike only where both hold it
+   at the same places.
  * PCRE2 makes a character repeated before an atomic group, or a
    possessive repeat of a group, that may match nothing possessive, as if
    the group could not be skipped: `/a+(?:b)?+a/` finds nothing in `aa`,
