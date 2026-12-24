@@ -2170,11 +2170,14 @@ final class SampleGenerator extends AbstractNodeVisitor
      * is changed: where it is shorter than what the lookbehind reads, what
      * it lacks is put before it all; else the lookbehind's text is laid
      * over its end.
+     *
+     * One that asks for nothing where the sample starts, as "(?<=a?)", is
+     * given its text by one wider draw in two.
      */
     private function layBehind(NodeInterface $body): void
     {
         $before = $this->concatenate(...$this->textsBefore);
-        if ($this->holds($body, $before, '', '\\z')) {
+        if ($this->holds($body, $before, '', '\\z') && (!$this->wide || '' !== $before || 1 === $this->randomInt(0, 1))) {
             return;
         }
 

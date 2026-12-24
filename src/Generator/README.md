@@ -140,8 +140,9 @@ try {
 Distinct samples, in the order drawn. A seeded generator gives the same list again. A count of 0 gives none, and a
 negative one throws with the code `regex.generate.invalidCount`. The first sample is the one `generate()` draws;
 a list that stalls, eight draws in a row bringing nothing new, or fewer that held 65,536 bytes, draws wider, a
-class then giving any of the printable characters it holds, a letter either case under `i`, and an alternation each
-of its branches as often as the others; once it stalls again, one draw in two is made near a length, each of those the
+class then giving any of the printable characters it holds, a letter either case under `i`, an alternation each
+of its branches as often as the others, and a lookbehind that asks for nothing where the sample starts, as in
+`/(?<=[ab]?)c/`, its text one time in two; once it stalls again, one draw in two is made near a length, each of those the
 pattern allows as often as the others, up to where as many samples as asked for would hold 1,048,576 characters in
 all. Where fewer different samples were found than asked for,
 `SampleGenerationException` with the code `regex.generate.tooFew` says how many were found, not how many the

@@ -1185,7 +1185,9 @@ The first sample is the one `generate()` draws, and the others go on from
 it. A list that stalls draws wider: once eight draws in a row bring nothing
 new, or fewer that held 65,536 bytes, a class gives any of the printable
 characters it holds, a letter either case under `i`, and an alternation each
-of its branches as often as the others. Where it stalls again, one draw in two
+of its branches as often as the others; a lookbehind that asks for nothing
+where the sample starts is given its text one time in two, so that
+`/(?<=[ab]?)c/` gives `ac`, `bc` and `c`. Where it stalls again, one draw in two
 is made near a length, each of those the pattern allows as often as the
 others: the 101 samples of `a?` written a hundred times are found, where parts
 drawn each on its own give the same few lengths. Those lengths stop where as

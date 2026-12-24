@@ -18,6 +18,7 @@ use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -593,6 +594,54 @@ final class DistinctSamplesTest extends TestCase
         $this->expectException(SampleGenerationException::class);
         $this->expectExceptionMessageMatches('{^Only 6 different samples matching .+ were found, 7 were asked for\.$}');
         (new SampleGenerator(seed: 1))->generateDistinct($pattern, 7);
+    }
+
+    /**
+     * A lookbehind that asks for nothing at the start of a sample may be
+     * given text all the same: a list drawn wider holds the samples with it.
+     *
+     * @param list<string> $expected every sample there is, in the order of their bytes
+     */
+    #[Test]
+    #[DataProvider('provideOptionalLookbehinds')]
+    public function test_the_samples_with_the_text_of_an_optional_lookbehind_are_found(string $pattern, array $expected): void
+    {
+        $this->requiresCompile($pattern);
+        foreach ($expected as $subject) {
+            $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $subject), json_encode($subject, \JSON_THROW_ON_ERROR));
+        }
+
+        $samples = (new SampleGenerator(seed: 1))->generateDistinct($pattern, \count($expected));
+        sort($samples);
+
+        $this->assertSame($expected, $samples);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: list<string>}>
+     */
+    public static function provideOptionalLookbehinds(): iterable
+    {
+        yield 'a class' => ['pattern' => '/(?<=[ab]?)c/', 'expected' => ['ac', 'bc', 'c']];
+        yield 'possessive, which takes the match where it is empty' => ['pattern' => '/(?<=[ab]?+)a/', 'expected' => ['aa', 'ba']];
+        yield 'a branch of nothing' => ['pattern' => '/(?<=x|yy|)z/', 'expected' => ['xz', 'yyz', 'z']];
+        yield 'at the start alone' => ['pattern' => '/^(?<=x{0,20})[ab]/', 'expected' => ['a', 'b']];
+    }
+
+    /**
+     * A possessive repeat takes the character after the lookbehind too,
+     * unless it holds its most: two characters stand before the match.
+     */
+    #[Test]
+    public function test_a_lookbehind_that_takes_the_match_where_it_is_short_has_a_sample(): void
+    {
+        $pattern = '/(?s)(?<=.{0,2}+)x/';
+        $this->requiresCompile($pattern);
+        $this->assertSame([0, 0, 1], array_map(static fn (string $subject): int|false => preg_match(PcreInterpreter::pattern($pattern), $subject), ['x', 'ax', 'aax']));
+
+        foreach (range(1, 20) as $seed) {
+            $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), (new SampleGenerator(seed: $seed))->generate($pattern)));
+        }
     }
 
     /**

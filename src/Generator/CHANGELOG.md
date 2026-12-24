@@ -325,3 +325,7 @@ CHANGELOG
    too, and a pattern the target reads as another one has none:
    `/^(?(VERSION>=10.43)a|b)$/` for PHP 8.3 (PCRE2 10.42) had `a` among the
    matching cases and `b` among the others.
+ * A lookbehind that asks for nothing where a sample starts is given its text
+   by one wider draw in two: a list of `/(?<=[ab]?)c/` holds `ac`, `bc` and
+   `c`, where it held `c` alone, and `/(?s)(?<=.{0,2}+)x/`, which only
+   matches after two characters or more, has a sample where it had none.
