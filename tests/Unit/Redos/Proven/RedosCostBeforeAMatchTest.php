@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Redos\Proven;
+
+use PHPRegex\Redos\RedosAnalyzer;
+use PHPRegex\Redos\RedosComplexity;
+use PHPRegex\Redos\RedosProof;
+use PHPRegex\Redos\RedosWitness;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * An attempt that matches may have paid first. In ~^(.*?) *$~m a lazy loop
+ * tries " *$" at each space of a run, reads the rest of the run, fails, and
+ * reads one space more: on " " x n . "a" it matches, after n^2/2 steps. Only
+ * what is tried before the loop reads on has to fail.
+ *
+ * PHP 8.4.29 / PCRE2 10.50, counted with "(*NO_AUTO_POSSESS)": 157, 565,
+ * 2,149 and 8,389 steps on 16, 32, 64 and 128 spaces.
+ */
+final class RedosCostBeforeAMatchTest extends TestCase
+{
+    #[Test]
+    #[DataProvider('provideLazyLoopsThatMatchInTheEnd')]
+    public function test_the_cost_paid_before_a_match_is_proven(string $pattern, int $degree): void
+    {
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $message = $pattern.' is "'.$analysis->headline().'"';
+
+        $this->assertSame(RedosProof::Proven, $analysis->proof, $message);
+        $this->assertSame(RedosComplexity::Polynomial, $analysis->complexity, $message);
+        $this->assertSame($degree, $analysis->degree, $message);
+
+        $witness = $analysis->witness;
+        $this->assertInstanceOf(RedosWitness::class, $witness, $message);
+        $message .= ' on '.$witness->render();
+        $this->assertSame(1, preg_match($pattern, $witness->build(20)), 'Oracle: '.$message);
+        $counted = PcreAttemptSteps::counted($pattern);
+        $short = PcreAttemptSteps::steps($counted, $witness->build(40));
+        $long = PcreAttemptSteps::steps($counted, $witness->build(80));
+        $this->assertGreaterThan(0.85 * 2 ** $degree, $long / $short, \sprintf('%s: %d -> %d steps.', $message, $short, $long));
+        $this->assertLessThan(1.15 * 2 ** $degree, $long / $short, \sprintf('%s: %d -> %d steps.', $message, $short, $long));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, degree: int}>
+     */
+    public static function provideLazyLoopsThatMatchInTheEnd(): iterable
+    {
+        yield 'spaces before the end of the line' => ['pattern' => '~^(.*?) *$~m', 'degree' => 2];
+        yield 'spaces on both sides' => ['pattern' => '/^(\s*)(.*?)(\s*)$/us', 'degree' => 2];
+        yield 'three ways to go on, two of them loops' => ['pattern' => '/.*ORDER\s+BY\s+(.*?)(?:\s+LIMIT|\s*;|\s*$)/is', 'degree' => 2];
+        yield 'two loops after the lazy one' => ['pattern' => '/^(.*?) * *$/s', 'degree' => 3];
+        // Without the ">" every match needs, PCRE2 tries nothing: the text
+        // that holds it is one the attempt matches.
+        yield 'a character PCRE2 looks for first' => ['pattern' => '/<img ([^>]+?)[\/ ]*>/', 'degree' => 2];
+        yield 'a letter PCRE2 looks for first' => ['pattern' => '/^.*?a*b/s', 'degree' => 2];
+    }
+
+    /**
+     * Under m, "$" holds before a newline of the run: no text ends the
+     * attempt after a run of newlines, and one does after a run of ">".
+     */
+    #[Test]
+    public function test_the_word_of_another_step_of_the_loop_has_the_witness(): void
+    {
+        $pattern = '/^(<.*?>)([^\0]*)$/ms';
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $message = $pattern.' is "'.$analysis->headline().'"';
+
+        $this->assertSame(RedosProof::Proven, $analysis->proof, $message);
+        $this->assertSame(2, $analysis->degree, $message);
+        $this->assertFalse($analysis->isLowerBound, $message);
+
+        $witness = $analysis->witness;
+        $this->assertInstanceOf(RedosWitness::class, $witness, $message);
+        $message .= ' on '.$witness->render();
+        $this->assertSame(0, preg_match($pattern, $witness->build(20)), 'Oracle: '.$message);
+        $counted = PcreAttemptSteps::counted($pattern);
+        $short = PcreAttemptSteps::steps($counted, $witness->build(40));
+        $long = PcreAttemptSteps::steps($counted, $witness->build(80));
+        $this->assertGreaterThan(3.4, $long / $short, \sprintf('%s: %d -> %d steps.', $message, $short, $long));
+        $this->assertLessThan(4.6, $long / $short, \sprintf('%s: %d -> %d steps.', $message, $short, $long));
+    }
+
+    /**
+     * The loop tries the optional branch at each "a", with every way its
+     * runs share the rest of them, gives it up for want of the last letter,
+     * and matches. Two more loops of the branch on the same letter, one more
+     * degree: a floor, since a word with the last letter may cost more.
+     *
+     * @param int<2, max> $degree
+     */
+    #[Test]
+    #[DataProvider('provideBranchesALoopTriesAndGivesUp')]
+    public function test_the_runs_of_a_branch_the_loop_gives_up_are_a_lower_bound(string $pattern, int $degree): void
+    {
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $message = $pattern.' is "'.$analysis->headline().'"';
+
+        $this->assertSame(RedosProof::Proven, $analysis->proof, $message);
+        $this->assertSame(RedosComplexity::Polynomial, $analysis->complexity, $message);
+        $this->assertSame($degree, $analysis->degree, $message);
+        $this->assertTrue($analysis->isLowerBound, $message);
+
+        $witness = $analysis->witness;
+        $this->assertInstanceOf(RedosWitness::class, $witness, $message);
+        $message .= ' on '.$witness->render();
+        $this->assertSame(1, preg_match($pattern, $witness->build(20)), 'Oracle: '.$message);
+        $counted = PcreAttemptSteps::counted($pattern);
+        $short = PcreAttemptSteps::steps($counted, $witness->build(20));
+        $long = PcreAttemptSteps::steps($counted, $witness->build(40));
+        $this->assertGreaterThan(0.8 * 2 ** $degree, $long / $short, \sprintf('%s: %d -> %d steps.', $message, $short, $long));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, degree: int}>
+     */
+    public static function provideBranchesALoopTriesAndGivesUp(): iterable
+    {
+        yield 'one run' => ['pattern' => '/(?:a(?:a*c)?)+/', 'degree' => 2];
+        yield 'two runs' => ['pattern' => '/(?:a(?:a*a*c)?)+/', 'degree' => 3];
+        yield 'two runs before an assertion' => ['pattern' => '/(?:a(?:a*a*\Bb)?)+/', 'degree' => 3];
+    }
+
+    /**
+     * Read on first, the loop reaches the end of the run in one go: what
+     * follows is tried from there, and the attempt matches at once. Nor is
+     * a match met before the loop reads on a cost.
+     */
+    #[Test]
+    #[DataProvider('provideLoopsThatMatchAtOnce')]
+    public function test_a_match_met_first_costs_nothing(string $pattern, string $run, string $breaker): void
+    {
+        $counted = PcreAttemptSteps::counted($pattern);
+        $short = PcreAttemptSteps::steps($counted, str_repeat($run, 100).$breaker);
+        $long = PcreAttemptSteps::steps($counted, str_repeat($run, 200).$breaker);
+        $this->assertLessThan(2.2, $long / $short, \sprintf('Oracle: %s takes %d -> %d steps.', $pattern, $short, $long));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertNull($analysis->witness, $pattern.' is "'.$analysis->headline().'"');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, run: string, breaker: string}>
+     */
+    public static function provideLoopsThatMatchAtOnce(): iterable
+    {
+        yield 'greedy' => ['pattern' => '/^(.*) *$/s', 'run' => ' ', 'breaker' => 'a'];
+        yield 'lazy, then a run any character ends' => ['pattern' => '/^.*? *./s', 'run' => ' ', 'breaker' => 'a'];
+        yield 'lazy, then an optional run' => ['pattern' => '/^.*?(?: *a)?/s', 'run' => ' ', 'breaker' => 'b'];
+    }
+}

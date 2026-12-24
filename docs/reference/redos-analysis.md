@@ -127,7 +127,7 @@ A proven vulnerable verdict certifies the class of the model. Its confidence is 
 
 ## The witness
 
-Every proven vulnerable verdict carries a witness, the family of inputs that drives the worst case: a prefix, a pump repeated n times, and a suffix that makes the attempt fail.
+Every proven vulnerable verdict carries a witness, the family of inputs that drives the worst case: a prefix, a pump repeated n times, and a suffix that makes the attempt fail, or, after a lazy loop, match once the cost is paid.
 
 ```bash
 vendor/bin/regex analyze '/(a|aa)*$/'
@@ -159,6 +159,8 @@ echo preg_last_error_msg(), "\n";                                 // Backtrack l
 {: data-run="library" }
 
 `toArray()` gives the three parts, escaped and unquoted, as the JSON output carries them.
+
+A text that matches can be as slow as one that fails. In `~^(.*?) *$~m` the lazy loop tries ` *$` at each space of a run, reads the rest of the run, fails, and reads one space more: on `" " x n . "!"` the pattern matches, after 157 steps for 16 spaces, 565 for 32 and 2,149 for 64. Only what is tried before the loop reads on has to fail. A greedy loop pays nothing there: `/^(.*) *$/s` reads the whole run at once and matches from its end.
 
 A short witness can look harmless on the engine and still be the attack. PCRE2 looks for the last code unit every match needs (`;` in `/color\s*:\s*[^;]+;/`) before it tries the pattern, and gives up at once on a subject without it, but only on a subject shorter than a cap: 5,000 code units for an anchored pattern, 5,000,000 for an unanchored one (PCRE2 10.49). Past it the search is skipped and the cost is paid. Measured without the JIT, `/^color\s*:\s*[^;]+;/` on its witness `"color:" . " " x n` takes 0.00 ms at 4,996 bytes, 6.4 ms at 5,016 and 75 to 200 ms at 16,006; `/color\s*:\s*[^;]+;/` 0.16 ms at 4,999,006 bytes, and was stopped after 8 seconds at 5,000,106. The witness holds that code unit, and not a longer literal that would let the pattern match, after the start of its attempt, where PCRE2 looks for it, followed by a character that makes the attempt fail where the code unit would end the match, or after the shortest input that does, as `"!\n"` before the `}` of `/{(field|fieldgroup)\s+(.*?)}/i`, whose dot does not cross a line break: `/^(?:\n|\n)+x+(?>|y)$/` is exponential on `"\n\n" x n . "!x"`, `/(?<=!)(?:[^b]|a){1,}b?xy/` on `"!" . "aa" x n . "!y"` and `/(?:.|a){0,}b?x++y?+\Z/s` on `"aa" x n . "x!"`, which PHP gives up on from 9 or 10 pumps, where it fails at once on `"\n\n" x n . "!y"`, `"!" . "aa" x n` and `"aa" x n`. When no failing subject can hold that code unit (any `;` lets `[^;]+;` match), the witness is still the attack: it needs a subject past the cap, which PHP's default `post_max_size` of 8M lets in. The verdict stays proven.
 

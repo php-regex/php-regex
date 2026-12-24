@@ -168,7 +168,8 @@ final class BacktrackProver
 
         $unicode = str_contains($regex->flags, 'u');
         $literal = self::requiredLiterals($regex->pattern, $finder->automaton->pnfa->unicode, LastCodeUnit::of($regex, $target))[0] ?? null;
-        $paid = self::reproducing($pattern, $verdict, $literal, $unicode, $target?->locale);
+        $paid = self::reproducing($pattern, $verdict, $literal, $unicode, $target?->locale)
+            ?? self::reproducingAnother($pattern, $verdict, $finder, $literal, $unicode, $target?->locale);
 
         return null === $paid ? null : self::result($paid, $unicode, true);
     }
@@ -271,6 +272,7 @@ final class BacktrackProver
         // then no attempt is proven linear.
         $beyond = false;
         $best = null;
+        $ownVerdict = null;
         // The verdicts of the lookarounds' bodies, and whether the best
         // verdict is one of them.
         $inside = [];
@@ -335,6 +337,7 @@ final class BacktrackProver
                 : $finder->find($literals, null === $pnfa->parent && null !== $pattern && $pnfa->looksBehindStart ? new WitnessCheck($pattern, new PcreEngine(), $target?->locale) : null);
             if (null === $pnfa->parent) {
                 $own = $finder;
+                $ownVerdict = $verdict;
             }
 
             // Past the margin of the paths tried at once, a search found
@@ -450,7 +453,9 @@ final class BacktrackProver
         // it on is published, the verdict as it is. A witness PHP gave up
         // on at its default limits needs none.
         if (!$bestInside && !$best['abstracted']) {
-            $best = self::reproducing($pattern, $best, $literal, $unicode, $target?->locale) ?? $best;
+            $best = self::reproducing($pattern, $best, $literal, $unicode, $target?->locale)
+                ?? (null !== $own && $best === $ownVerdict ?self::reproducingAnother($pattern, $best, $own, $literal, $unicode, $target?->locale) : null)
+                ?? $best;
         }
 
         return self::result($best, $unicode);
@@ -1026,6 +1031,35 @@ final class BacktrackProver
         } catch (InvalidRegexOptionException) {
             // Tables of a locale the machine cannot set: the engine cannot
             // be asked under them.
+        }
+
+        return null;
+    }
+
+    /**
+     * The verdict on another witness of its pump the engine pays its cost
+     * on, where it pays it on none reproducing() asks about.
+     *
+     * @param Verdict        $verdict one of the finder
+     * @param list<int>|null $literal
+     *
+     * @return Verdict|null
+     */
+    private static function reproducingAnother(?string $pattern, array $verdict, AmbiguityFinder $finder, ?array $literal, bool $unicode, ?string $locale): ?array
+    {
+        if (null === $pattern) {
+            return null;
+        }
+
+        try {
+            foreach ($finder->otherWitnesses($verdict) as $other) {
+                $paid = self::reproducing($pattern, $other, $literal, $unicode, $locale);
+                if (null !== $paid) {
+                    return $paid;
+                }
+            }
+        } catch (ModelLimitException) {
+            // The verdict is proven whatever its other witnesses are.
         }
 
         return null;

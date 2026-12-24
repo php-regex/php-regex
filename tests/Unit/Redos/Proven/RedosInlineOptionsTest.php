@@ -358,9 +358,11 @@ final class RedosInlineOptionsTest extends TestCase
 
     /**
      * The caret keeps U: the engine matches "a" with "/^(?U)(?^)a+/" on
-     * "aaa", as with "/^a+/U". No verdict class turns on U alone on a
-     * failing attempt, so the row asks that "(?U)(?^)" read as "(?U)"
-     * does, on a loop whose verdict U changes, and not as "(?U)(?-U)".
+     * "aaa", as with "/^a+/U". The row asks that "(?U)(?^)" read as "(?U)"
+     * does, on a loop whose verdict U changes, and not as "(?U)(?-U)": on
+     * spaces and an "a", the lazy dot tries the run of spaces at each step
+     * before it matches, 0.3 then 4 ms on 1,000 then 4,000 without the JIT,
+     * where the greedy one matches at once.
      */
     #[Test]
     public function test_caret_reset_keeps_ungreedy(): void
@@ -371,7 +373,7 @@ final class RedosInlineOptionsTest extends TestCase
         $this->assertSame(['aaa'], $matches);
 
         $analyzer = new RedosAnalyzer();
-        $loop = '(?:x*?.*?(?:a+)+)*';
+        $loop = '^(?s:.*) *\z';
         $ungreedy = $analyzer->analyze('/(?U)'.$loop.'/');
         $greedy = $analyzer->analyze('/(?U)(?-U)'.$loop.'/');
         $this->assertNotSame($greedy->headline(), $ungreedy->headline(), 'The row no longer turns on U.');

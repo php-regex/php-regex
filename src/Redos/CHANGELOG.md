@@ -6,6 +6,13 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The cost of an attempt that matches in the end is proven too. A lazy
+   loop tries what follows it at each step, and only those tries have to
+   fail: `~^(.*?) *$~m` is `Polynomial backtracking, degree 2 (proven)` on
+   `" " x n . "!"` and `/<img ([^>]+?)[\/ ]*>/` on `"<img " . "/" x n . "!>"`,
+   both of which match. The first was `Potential backtracking (heuristic)`,
+   and the text published for the second, `"<img " . "/" x n`, cost nothing
+   under 5,000,000 bytes, for want of the `>` that PCRE2 looks for first.
  * An ambiguity found without an input that drives it no longer hides the
    one below it that has its own: `/<html.*?>.*?<body.*?>/is` and
    `~1.*hidden.*2.*hidden~` are `Polynomial backtracking, degree 2 or more
