@@ -35,7 +35,12 @@ final class CaseFolding
      */
     private readonly array $alike;
 
-    public function __construct()
+    /**
+     * @param CharSet $unassigned the characters PCRE2 does not have yet, of a
+     *                            version of Unicode past its own: no set can
+     *                            hold them, so none leaves out a case there
+     */
+    public function __construct(CharSet $unassigned)
     {
         $alike = [];
         for ($block = 0; $block < self::END; $block += 0x100) {
@@ -53,8 +58,8 @@ final class CaseFolding
             $folds = unpack('N*', $folded);
             foreach ($folds as $index => $fold) {
                 $codePoint = $block + $index - 1;
-                if ($fold !== $codePoint) {
-                    $alike[$fold] ??= [$fold];
+                if ($fold !== $codePoint && !$unassigned->contains($codePoint)) {
+                    $alike[$fold] ??= $unassigned->contains($fold) ? [] : [$fold];
                     $alike[$fold][] = $codePoint;
                 }
             }

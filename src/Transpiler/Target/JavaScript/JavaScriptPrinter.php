@@ -1078,6 +1078,11 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
         $this->context->addNote('Spelled /i out: each letter is written with every case it matches, as [aA].');
     }
 
+    private function folding(): CaseFolding
+    {
+        return $this->folding ??= new CaseFolding(ClassSetProvider::query('\p{Cn}', true, '') ?? CharSet::empty());
+    }
+
     /**
      * Refuses a set that holds one case of an ASCII letter and leaves out
      * another, and warns of one that does so past ASCII: under "iu"
@@ -1097,7 +1102,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
 
         $written = $this->textOf($node);
         $held = ClassSetProvider::query($set ?? $written, true, 'i', '', true);
-        $split = null === $held ? CharSet::empty() : ($this->folding ??= new CaseFolding())->splitBy($held);
+        $split = null === $held ? CharSet::empty() : $this->folding()->splitBy($held);
         if (!$split->intersect(CharSet::fromRanges([[0x41, 0x5A], [0x61, 0x7A]]))->isEmpty()) {
             $this->unsupported('Under /i and u JavaScript folds the case of what "'.$written.'" holds, where PCRE does not: leave out i, and write both cases where they matter.', $node);
         }

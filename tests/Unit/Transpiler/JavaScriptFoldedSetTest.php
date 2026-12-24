@@ -13,10 +13,12 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Transpiler;
 
+use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Exception\TranspileException;
+use PHPRegex\Transpiler\Target\JavaScript\CaseFolding;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -115,6 +117,21 @@ final class JavaScriptFoldedSetTest extends TestCase
         }
 
         $this->assertSame(['10.42' => ['\w' => true, '\b' => true], '10.44' => ['\w' => false, '\b' => false]], $warned);
+    }
+
+    /**
+     * PHP and the PCRE2 it runs may follow two versions of Unicode: PHP 8.4
+     * pairs U+0264 with U+A7CB, a character PCRE2 10.44 does not have yet,
+     * and "\p{L}" leaves out no case of the first there.
+     */
+    #[Test]
+    public function test_a_character_pcre_does_not_have_yet_is_no_case_of_another(): void
+    {
+        $letters = CharSet::fromRanges([[0x4B, 0x4B], [0x6B, 0x6B]]);
+
+        $this->assertSame([[0x4B, 0x4B], [0x6B, 0x6B], [0x212A, 0x212A]], (new CaseFolding(CharSet::empty()))->splitBy($letters)->ranges);
+        $this->assertSame([], (new CaseFolding(CharSet::single(0x212A)))->splitBy($letters)->ranges);
+        $this->assertSame([], (new CaseFolding(CharSet::single(0x4B)))->splitBy($letters->union(CharSet::single(0x212A)))->ranges);
     }
 
     #[Test]
