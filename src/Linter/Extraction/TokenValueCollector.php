@@ -2526,6 +2526,12 @@ final class TokenValueCollector
                 $this->bailScope($index);
             } elseif (InFileValueResolver::DEFINING === $resolved) {
                 $this->define($index, $close, $this->functionNames($function, $context), $context);
+            } elseif (InFileValueResolver::ASKING_DEFINED === $resolved) {
+                $asked = $this->argumentValue($index + 1, $close);
+                $asked = null === $asked ? '' : $this->tokens[$asked];
+                if (\is_array($asked) && \T_CONSTANT_ENCAPSED_STRING === $asked[0]) {
+                    $this->values->askDefined(PhpTokens::stringValue($asked[1]));
+                }
             } elseif (('array_walk' === $resolved || 'array_walk_recursive' === $resolved) && !$this->walksLiteralArray($index, $close)) {
                 // array_walk() over an object writes each of its properties,
                 // private ones included, from any scope.

@@ -79,6 +79,8 @@ final class YesOrNoCallTest extends TestCase
         yield 'a pattern another call reads its groups from' => ['code' => 'const P = \'/a*/\'; preg_match(P, $s, $m); if (preg_match(P, $s)) {}'];
         yield 'a variable another call replaces with' => ['code' => 'function g($s) { $p = \'/a*/\'; preg_replace($p, \'\', $s); if (preg_match($p, $s)) {} }'];
         yield 'a variable another call splits with' => ['code' => 'function g($s) { $p = \'/a*/\'; preg_split($p, $s); if (preg_match($p, $s)) {} }'];
+        yield 'a constant defined once' => ['code' => 'define(\'P\', \'/a*/\'); if (preg_match(P, $s)) {}'];
+        yield 'a constant beside one the project may define' => ['code' => 'if (!defined(\'Q\')) { define(\'Q\', \'/b/\'); } define(\'P\', \'/a*/\'); if (preg_match(P, $s)) {}'];
         yield 'a match arm' => ['code' => '$x = match (true) { !preg_match(\'/a*/\', $s) => 1, default => 2 };'];
     }
 
@@ -115,6 +117,14 @@ final class YesOrNoCallTest extends TestCase
         yield 'one of several patterns' => ['code' => '$p = $y ? \'/a*/\' : \'/b/\'; if (preg_match($p, $s)) {}'];
         yield 'one of several patterns, written in the call' => ['code' => 'if (preg_match($y ? \'/a*/\' : \'/b/\', $s)) {}'];
         yield 'every item of a list' => ['code' => 'foreach ([\'/a*/\', \'/b/\'] as $p) { if (preg_match($p, $s)) {} }'];
+        yield 'a constant the project may define first' => ['code' => 'if (!defined(\'P\')) { define(\'P\', \'/a*/\'); } if (preg_match(P, $s)) {}'];
+        yield 'a constant the project may define first, a short circuit' => ['code' => '\defined("P") || define(\'P\', \'/a*/\'); if (preg_match(P, $s)) {}'];
+        yield 'a constant the project may define first, after a return' => ['code' => 'if (defined(\'P\')) { return; } define(\'P\', \'/a*/\'); if (preg_match(P, $s)) {}'];
+        yield 'a part of the pattern the project may define first' => ['code' => 'defined(\'P\') or define(\'P\', \'a\'); if (preg_match(\'/\'.P.\'*/\', $s)) {}'];
+        yield 'a constant named from one the project may define first' => ['code' => 'defined(\'P\') or define(\'P\', \'/a*/\'); final class A { const Q = P; function f($s) { if (preg_match(self::Q, $s)) {} } }'];
+        yield 'a property of a constant the project may define first' => ['code' => 'defined(\'P\') or define(\'P\', \'/a*/\'); final class A { private $q = P; function f($s) { if (preg_match($this->q, $s)) {} } }'];
+        yield 'a variable of a constant the project may define first' => ['code' => 'defined(\'P\') or define(\'P\', \'/a*/\'); function f($s) { $q = P; $p = $q; if (preg_match($p, $s)) {} }'];
+        yield 'an item of a list the project may define first' => ['code' => 'defined(\'P\') or define(\'P\', [\'/a*/\']); if (preg_match(P[0], $s)) {}'];
         yield 'preg_match_all' => ['code' => 'if (preg_match_all(\'/a*/\', $s)) {}'];
         yield 'preg_grep' => ['code' => 'if (preg_grep(\'/a*/\', $s)) {}'];
         yield 'a function of the same name' => ['code' => 'if ($s->preg_match(\'/a*/\', $s)) {}'];

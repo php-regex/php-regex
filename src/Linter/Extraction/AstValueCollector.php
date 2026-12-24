@@ -1106,6 +1106,11 @@ final class AstValueCollector extends NodeVisitorAbstract
 
             if (InFileValueResolver::DEFINING === $name) {
                 $this->define($call, self::functionNames($call->name));
+            } elseif (InFileValueResolver::ASKING_DEFINED === $name) {
+                $asked = $call->getRawArgs()[0] ?? null;
+                if ($asked instanceof Arg && $asked->value instanceof String_) {
+                    $this->values->askDefined($asked->value->value);
+                }
             }
 
             // array_walk() over an object writes each of its properties,

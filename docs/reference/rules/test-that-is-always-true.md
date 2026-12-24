@@ -43,7 +43,9 @@ Nothing is reported when:
 - its result is assigned, returned, passed on, or compared with `false`;
 - the pattern has the modifier `u`: `preg_match('//u', $text)` checks that the text is UTF-8, and
   returns `false` when it is not;
-- the pattern is one of several the code chooses from, as `$strict ? '/^\d+$/' : '/.*/'`.
+- the pattern is one of several the code chooses from, as `$strict ? '/^\d+$/' : '/.*/'`;
+- the pattern reads a constant the project may define first, as
+  `defined('NAME_RE') || define('NAME_RE', '/.*/')`.
 
 `regex lint` and the editor read how the call is used. The PHPStan, Psalm and Rector packages see
 the call alone and do not report this rule.

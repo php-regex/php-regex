@@ -42,7 +42,8 @@ To write the text itself, put a backslash before the dollar sign: `\${year}`, in
 
 Nothing is reported when:
 
-- the pattern or the replacement is not known whole;
+- the pattern or the replacement is not known whole, or reads a constant the project may define
+  first, as `defined('DATE_RE') || define('DATE_RE', '/(\d+)/')`;
 - the code chooses between several patterns and one of them has the group;
 - `$name` is written bare and no group of the pattern has this name.
 

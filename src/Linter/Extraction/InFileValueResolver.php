@@ -151,6 +151,11 @@ final class InFileValueResolver
     public const DEFINING = 'define';
 
     /**
+     * The function of PHP that says whether a constant is declared yet.
+     */
+    public const ASKING_DEFINED = 'defined';
+
+    /**
      * The functions of PHP that call a closure they are given as a
      * callback and let it go: none of them keeps it, hands it on or binds
      * it, so a closure written there keeps the class it is written in.
@@ -446,6 +451,11 @@ final class InFileValueResolver
      *                                                   when the call reaches the function of PHP
      */
     private array $defined = [];
+
+    /**
+     * @var array<string, true> the constants the file asks defined() for
+     */
+    private array $askedDefined = [];
 
     /**
      * @var array<string, list<ValueExpr>> constant of PLATFORM => its values
@@ -781,6 +791,17 @@ final class InFileValueResolver
     }
 
     /**
+     * A constant the file asks defined() for: the value the file gives it
+     * is a default, and the project may define it first.
+     *
+     * @param string $name the constant's fully qualified name
+     */
+    public function askDefined(string $name): void
+    {
+        $this->askedDefined[ValueExpr::constantKey($name)] = true;
+    }
+
+    /**
      * A function the file declares, by its fully qualified name: a call
      * that reaches it is not a call to the function of PHP of that name.
      */
@@ -953,20 +974,8 @@ final class InFileValueResolver
         $pending = [$expr];
         while ([] !== $pending) {
             $current = array_pop($pending);
-            foreach ($current->parts as $part) {
+            foreach (self::within($current) as $part) {
                 $pending[] = $part;
-            }
-
-            foreach ($current->alternatives as $alternative) {
-                $pending[] = $alternative;
-            }
-
-            foreach ($current->items as [$key, $item]) {
-                if (null !== $key) {
-                    $pending[] = $key;
-                }
-
-                $pending[] = $item;
             }
 
             $scope = $current->scope;
@@ -1068,7 +1077,7 @@ final class InFileValueResolver
                 }
             }
 
-            $use = PatternUse::Test === $function->use && \count($alternatives) > 1 ? PatternUse::Match : $function->use;
+            $use = PatternUse::Test === $function->use && (\count($alternatives) > 1 || $this->readsADefault($expr)) ? PatternUse::Match : $function->use;
             foreach ($alternatives as [$literal, $location]) {
                 if ('' === $literal->value) {
                     continue;
@@ -1208,6 +1217,9 @@ final class InFileValueResolver
     public function replacements(ValueExpr $pattern, ValueExpr $replacement, PatternFunction $function): array
     {
         $this->settleCalls();
+        if ($this->readsADefault($pattern) || $this->readsADefault($replacement)) {
+            return [];
+        }
 
         $patterns = $this->values($pattern);
         $texts = $this->values($replacement);
@@ -1240,6 +1252,83 @@ final class InFileValueResolver
         }
 
         return $facts;
+    }
+
+    /**
+     * Whether the value reads, directly or through the names it goes by, a
+     * constant the file asks defined() for: what it gives is then a
+     * default, and the project may have given it another value.
+     */
+    private function readsADefault(ValueExpr $value): bool
+    {
+        $defaults = array_intersect_key($this->askedDefined, $this->constants);
+        $seen = [];
+        $pending = [] === $defaults ? [] : [$value];
+        while ([] !== $pending) {
+            $current = array_pop($pending);
+            $named = [];
+            switch ($current->kind) {
+                case ValueExpr::CONSTANT:
+                    foreach ($current->names as $name) {
+                        if (isset($defaults[$name])) {
+                            return true;
+                        }
+
+                        $named['g:'.$name] = [$this->constants[$name] ?? null];
+                    }
+
+                    break;
+                case ValueExpr::CLASS_CONSTANT:
+                    $named['c:'.$current->class.'::'.$current->value] = [null === $current->class ? null : $this->inherited($current->class, $current->value, false)[0] ?? null];
+
+                    break;
+                case ValueExpr::PROPERTY:
+                    $named['p:'.$current->class.'::'.$current->value] = [$this->properties[$current->class.'::'.$current->value] ?? null];
+
+                    break;
+                case ValueExpr::VARIABLE:
+                    $scope = $current->scope ?? -1;
+                    $named['v:'.$scope.'|'.$current->value] = [
+                        ...array_column($this->assignments[$scope][$current->value] ?? [], 0),
+                        ...array_column($this->targets[$scope][$current->value] ?? [], 0),
+                    ];
+
+                    break;
+                default:
+                    foreach (self::within($current) as $part) {
+                        $pending[] = $part;
+                    }
+            }
+
+            foreach ($named as $key => $held) {
+                foreach (isset($seen[$key]) ? [] : array_filter($held) as $value) {
+                    $pending[] = $value;
+                }
+
+                $seen[$key] = true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The expressions an expression is made of, in no order that matters.
+     *
+     * @return list<ValueExpr>
+     */
+    private static function within(ValueExpr $value): array
+    {
+        $within = [...$value->parts, ...$value->alternatives];
+        foreach ($value->items as [$key, $item]) {
+            if (null !== $key) {
+                $within[] = $key;
+            }
+
+            $within[] = $item;
+        }
+
+        return $within;
     }
 
     /**
