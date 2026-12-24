@@ -55,8 +55,7 @@ final class RegexFactory
     }
 
     /**
-     * The facade judging for the floor of the call's target, with nothing
-     * the calls before it left in memory: that would add up over a session.
+     * The facade judging for the floor of the call's target.
      *
      * @param array<string, mixed> $arguments the call's arguments; php_version and pcre_version, when given, win over the server's
      *
@@ -75,10 +74,6 @@ final class RegexFactory
                 }
                 $sources[$key][$source] = (string) $value;
             }
-        }
-
-        foreach ($this->instances as $regex) {
-            $regex->clearCaches();
         }
 
         $target = self::resolve($sources);

@@ -295,7 +295,7 @@ final class PackageManifestTest extends TestCase
             'Linter\AnalysisService', 'Linter\Formatter\JsonFinding', 'Linter\LintReport', 'Linter\LintRequest',
             'Linter\LintService', 'Linter\Source\PatternSourceCollection',
             'Linter\Config\ProjectTarget', 'Linter\RangeFindings', 'Linter\RangePoints',
-            'Parser\Json\JsonDocument', 'Parser\Printer\DisplayEscaper', 'Parser\Text\Ascii',
+            'Parser\Cache\StaticCaches', 'Parser\Json\JsonDocument', 'Parser\Printer\DisplayEscaper', 'Parser\Text\Ascii',
             'Toolkit\Report\Comparison',
         ],
         // The modernizer reads (*UCP) among the opening verbs the parser

@@ -20,8 +20,8 @@ CHANGELOG
    validation of a later version that refuses the pattern, and the shorter
    forms that match the same.
  * The server raises PHP's default `memory_limit` of 128 MB to 512 MB,
-   which a long pattern can take, and keeps any other value. Each call
-   starts without what the calls before it left in memory.
+   which a long pattern can take, and keeps any other value. What a
+   call leaves in the caches of the library is dropped before the next one.
  * The text of an answer spells a byte no UTF-8 character takes as `\xNN`,
    as its structured document does: `regex_format` laying `/é{2}/` out at a
    narrow width, which puts the two bytes of `é` on two lines, was answered

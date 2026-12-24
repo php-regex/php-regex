@@ -19,6 +19,7 @@ use PHPRegex\Mcp\ToolCatalog;
 use PHPRegex\Mcp\ToolDefinition;
 use PHPRegex\Mcp\ToolInterface;
 use PHPRegex\Mcp\ToolResult;
+use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Text\Path;
 use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Toolkit\Regex;
@@ -345,12 +346,63 @@ final class StdioServerTest extends TestCase
         }
     }
 
+    /**
+     * What a call leaves in the library's caches would add up over a
+     * session until PHP ends the server: they are emptied after each one.
+     */
+    #[Test]
+    public function test_a_call_leaves_nothing_in_the_caches_of_the_library(): void
+    {
+        $kept = [];
+        StaticCaches::register(__METHOD__, static function () use (&$kept): void {
+            $kept = [];
+        });
+
+        $this->callTool(static function () use (&$kept): string {
+            $kept[] = 'what the call left';
+
+            return 'answered';
+        });
+
+        $this->assertSame([], $kept);
+    }
+
     #[Test]
     public function test_the_end_of_input_ends_the_session_with_zero(): void
     {
         [$exitCode] = $this->serveRaw([self::request(1, 'ping')]);
 
         $this->assertSame(0, $exitCode);
+    }
+
+    /**
+     * The answers of a session that calls a tool of the test's own, the
+     * call being the request 2.
+     *
+     * @param \Closure(): string $text what the tool answers
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function callTool(\Closure $text): array
+    {
+        $tool = new class($text) implements ToolInterface {
+            /**
+             * @param \Closure(): string $text
+             */
+            public function __construct(private readonly \Closure $text) {}
+
+            public function execute(array $arguments): ToolResult
+            {
+                return ToolResult::document(($this->text)(), ['answered' => true]);
+            }
+        };
+        $catalog = ToolCatalog::create()->with(new ToolDefinition('regex_probe', 'Probe', 'Answers the test.', ['type' => 'object', 'properties' => [], 'additionalProperties' => false], ['type' => 'object'], $tool));
+
+        return $this->serve([
+            self::request(1, 'initialize', self::INITIALIZE),
+            self::notification('notifications/initialized'),
+            self::request(2, 'tools/call', ['name' => 'regex_probe', 'arguments' => (object) []]),
+        ], [], $catalog);
     }
 
     /**

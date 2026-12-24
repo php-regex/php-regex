@@ -24,6 +24,7 @@ use Mcp\Server\Transport\StdioTransport;
 use PHPRegex\Mcp\ServerInterface;
 use PHPRegex\Mcp\ToolCatalog;
 use PHPRegex\Mcp\ToolDefinition;
+use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Toolkit\Regex;
 use Psr\Log\LoggerInterface;
 
@@ -91,7 +92,12 @@ final class SdkServer implements ServerInterface
 
             public function execute(array $arguments, ClientGateway $gateway): CallToolResult
             {
-                $result = $this->definition->tool->execute($arguments);
+                try {
+                    $result = $this->definition->tool->execute($arguments);
+                } finally {
+                    // What each call leaves would add up over the session.
+                    StaticCaches::clear();
+                }
 
                 return new CallToolResult([new TextContent($result->text)], $result->isError, $result->structured);
             }
