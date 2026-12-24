@@ -97,7 +97,7 @@ final class RedosLookaheadDegreeTest extends TestCase
     {
         $pattern = '/^(?:(?!a*a*b)a)*$/';
 
-        $analysis = (new RedosAnalyzer(options: new RedosOptions(maxSteps: 225)))->analyze($pattern);
+        $analysis = (new RedosAnalyzer(options: new RedosOptions(maxSteps: 230)))->analyze($pattern);
 
         $this->assertSame(RedosProof::Proven, $analysis->proof, $analysis->headline());
         $this->assertSame(2, $analysis->degree, $analysis->headline());

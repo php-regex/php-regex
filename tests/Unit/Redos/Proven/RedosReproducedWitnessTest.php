@@ -182,9 +182,9 @@ final class RedosReproducedWitnessTest extends TestCase
      */
     public static function provideWitnessesNoSubjectRepairs(): iterable
     {
-        yield 'a short prefix' => ['pattern' => '/^color\s*:\s*[^;]+;/', 'lead' => 'color:', 'expected' => '"color:" . " " x n'];
+        yield 'a short prefix' => ['pattern' => '/^color\s*:\s*[^;]+;/', 'lead' => 'color:', 'expected' => '"color:" . " " x n, n >= 4994'];
         $word = str_repeat('abcdefghij', 7);
-        yield 'a prefix with more places than repairs tried' => ['pattern' => '/^'.$word.'\s*:\s*[^;]+;/', 'lead' => $word.':', 'expected' => '"'.$word.':" . " " x n'];
+        yield 'a prefix with more places than repairs tried' => ['pattern' => '/^'.$word.'\s*:\s*[^;]+;/', 'lead' => $word.':', 'expected' => '"'.$word.':" . " " x n, n >= 4929'];
     }
 
     /**
@@ -195,9 +195,9 @@ final class RedosReproducedWitnessTest extends TestCase
     #[Test]
     public function test_a_tree_proven_without_its_pattern_asks_the_engine_nothing(): void
     {
-        $repaired = '/(\.[^{]+)\s*\{\s*([^}]+)\s*}/m';
+        $repaired = '#<img[^>]+src[^=]*=\"\/([^>]*?[^>]*)>#sim';
         $counted = PcreAttemptSteps::counted($repaired);
-        $this->assertSame(1, PcreAttemptSteps::steps($counted, '.!{'.str_repeat(' ', 64)), 'PCRE2 rejects the model\'s witness at once.');
+        $this->assertSame(1, PcreAttemptSteps::steps($counted, '<IMG'.str_repeat('!SRC="/', 64).'!src'), 'PCRE2 rejects the model\'s witness at once.');
         $bounded = '/^(?:a|a){1,40}$/';
         $this->assertTrue(self::givesUpOn($bounded, str_repeat('a', 40).'!'), 'PHP gives up on the bounded repeat.');
 
@@ -207,7 +207,7 @@ final class RedosReproducedWitnessTest extends TestCase
 
         $result = $prover->prove($parser->parse($repaired))->result;
         $this->assertInstanceOf(ProofResult::class, $result);
-        $this->assertSame(['.!{', ' '], [$result->prefix, $result->pump]);
+        $this->assertSame(['<IMG', '!SRC="/', '!src'], [$result->prefix, $result->pump, $result->suffix]);
 
         $outcome = $prover->prove($parser->parse($bounded));
         $this->assertNull($outcome->result);

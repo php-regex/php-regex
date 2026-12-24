@@ -37,10 +37,10 @@ final class LintCommandDisabledIniTest extends TestCase
     private const REDOS_SOURCE = "<?php\npreg_match('/^(a|a)+\$/', \$x);\n";
 
     /**
-     * Two patterns the proof leaves to the heuristic (a subroutine call, a
-     * backreference), each on a line of its own: lines 2 and 3.
+     * Two patterns the proof leaves to the heuristic (a reference to a run
+     * of digits, before the loop), each on a line of its own: lines 2 and 3.
      */
-    private const HEURISTIC_SOURCE = "<?php\npreg_match('/(a+)+(?1)\$/', \$s);\npreg_match('/((a+)+)\\\\2\$/', \$s);\n";
+    private const HEURISTIC_SOURCE = "<?php\npreg_match('/(\\d*)\\\\1(a+)+\$/', \$s);\npreg_match('/(\\d*)\\\\1((a+)+)\$/', \$s);\n";
 
     private string $directory = '';
 

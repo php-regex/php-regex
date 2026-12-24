@@ -230,7 +230,8 @@ final class RedosProfileNodeVisitorEdgeCasesTest extends TestCase
 
     /**
      * A DEFINE block is analysed on its own, outside the loops around it,
-     * with the nesting of its own loops counted from none.
+     * with the nesting of its own loops counted from none. The "\X" leaves
+     * the pattern to the heuristics.
      */
     #[Test]
     public function test_the_loops_of_a_define_block_nest_from_none(): void
@@ -241,14 +242,14 @@ final class RedosProfileNodeVisitorEdgeCasesTest extends TestCase
             $analyzer->analyze($pattern)->findings,
         );
 
-        $unbounded = $messages('/(?(DEFINE)(?<x>(a+)+))b/');
+        $unbounded = $messages('/(?(DEFINE)(?<x>(a+)+))\X/');
         $this->assertContains('critical a+: Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++).', $unbounded);
 
-        $bounded = $messages('/(?(DEFINE)(?<x>(?:a{1,3}){1,3}))b/');
+        $bounded = $messages('/(?(DEFINE)(?<x>(?:a{1,3}){1,3}))\X/');
         $this->assertContains('low a{1,3}: Nested bounded quantifiers detected. May cause polynomial backtracking. Consider simplifying the pattern or using atomic groups (?>...).', $bounded);
 
         // A loop of the block counts as no loop of the pattern around it.
-        $outside = $messages('/^(?:c(?(DEFINE)(?<x>a+)))+$/');
+        $outside = $messages('/^(?:c(?(DEFINE)(?<x>a+)))+\X$/');
         $this->assertNotContains('critical a+: Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++).', $outside);
     }
 
