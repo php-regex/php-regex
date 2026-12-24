@@ -45,6 +45,7 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Text\Bytes;
@@ -98,8 +99,9 @@ final class TestCaseGenerator extends AbstractNodeVisitor
      * which runs the JIT by default, answers otherwise in the cases
      * SampleGenerator::generate() lists. A string the JIT may answer
      * otherwise at a skip or a lookbehind is no case: the interpreter is
-     * asked for the pattern as the JIT reads it too. A pattern the engine
-     * refuses has no case. The non-matching cases start with one near miss,
+     * asked for the pattern as the JIT reads it too. Nor is a string the
+     * parser's target answers otherwise. A pattern the engine refuses, or
+     * the target reads as another pattern, has no case. The non-matching cases start with one near miss,
      * a matching case with one edit the engine refuses, and go on with the
      * cases built from the pattern.
      *
@@ -110,17 +112,22 @@ final class TestCaseGenerator extends AbstractNodeVisitor
     #[\Override]
     public function visitRegex(RegexNode $node): array
     {
-        // No case is kept for a pattern the engine refuses: none is built,
-        // however long its counts would make each one.
+        // No case is kept for a pattern the engine cannot be asked for: none
+        // is built, however long its counts would make each one.
         $pattern = $node->accept(PatternPrinter::asWritten());
-        if (null !== $this->engine->compile($pattern)) {
+
+        try {
+            // What a target reads otherwise is written again where it stands
+            // in the text: the tree is that of the text.
+            $tree = $this->parser->target()->pcreVersion === PcreTarget::runtime()->pcreVersion ? $node : $this->parser->parse($pattern);
+            $checked = CheckedPattern::of($tree, $pattern, $this->parser, $this->engine);
+        } catch (RegexException) {
             return ['matching' => [], 'non_matching' => []];
         }
 
-        $candidates = $node->pattern->accept($this);
-        $underTheJit = PatternUnderTheJit::of($pattern, $this->parser, $this->engine);
+        $candidates = $checked->tree->pattern->accept($this);
 
-        $matching = $this->kept($pattern, $underTheJit, $candidates['matching'], true);
+        $matching = $this->kept($checked, $candidates['matching'], true);
         if ([] === $matching) {
             // The sample generator reads what the heuristics skip, such as a
             // reference to a group, with this generator's parser; fixed seeds
@@ -133,10 +140,10 @@ final class TestCaseGenerator extends AbstractNodeVisitor
                     break;
                 }
             }
-            $matching = $this->kept($pattern, $underTheJit, [...$matching, ...$samples], true);
+            $matching = $this->kept($checked, $samples, true);
         }
 
-        $nonMatching = $this->kept($pattern, $underTheJit, [...$this->nearMiss($node, $pattern, $underTheJit, $matching, $candidates['non_matching']), ...$candidates['non_matching']], false);
+        $nonMatching = $this->kept($checked, [...$this->nearMiss($checked, $matching, $candidates['non_matching']), ...$candidates['non_matching']], false);
         if (\count($nonMatching) < self::MAX_SAMPLES) {
             // Strings near the matching ones, each checked the same way.
             $near = [''];
@@ -145,7 +152,7 @@ final class TestCaseGenerator extends AbstractNodeVisitor
                 $near[] = substr($sample, 1);
             }
             $near[] = "\x00";
-            $nonMatching = $this->kept($pattern, $underTheJit, [...$nonMatching, ...$near], false);
+            $nonMatching = $this->kept($checked, [...$nonMatching, ...$near], false);
         }
 
         return [
@@ -652,17 +659,17 @@ final class TestCaseGenerator extends AbstractNodeVisitor
      *
      * @return list<string> the near miss, or none
      */
-    private function nearMiss(RegexNode $node, string $pattern, ?PatternUnderTheJit $underTheJit, array $matching, array $built): array
+    private function nearMiss(CheckedPattern $checked, array $matching, array $built): array
     {
         if ([] === $matching) {
             return [];
         }
 
-        $edits = NearMissEdits::of(new PreparedPattern($node));
+        $edits = NearMissEdits::of(new PreparedPattern($checked->tree));
         $twister = new MersenneTwister(1);
         // A case the heuristics built is no near miss to add: it is read
         // as a match, and the next edit is tried.
-        $matches = fn (string $edited): ?bool => \in_array($edited, $built, true) ? true : $this->answer($pattern, $underTheJit, $edited);
+        $matches = fn (string $edited): ?bool => \in_array($edited, $built, true) ? true : $this->answer($checked, $edited);
         foreach ($matching as $case) {
             if (\strlen($case) > self::MAX_EDITED_LENGTH) {
                 continue;
@@ -680,18 +687,17 @@ final class TestCaseGenerator extends AbstractNodeVisitor
     /**
      * The candidates preg_match() matches (or does not, for $matching
      * false), duplicates and those the engine errors on left out, with
-     * those the JIT may answer otherwise; three at most. A pattern the
-     * engine refuses keeps none.
+     * those the target or the JIT may answer otherwise; three at most.
      *
      * @param array<string> $candidates
      *
      * @return list<string>
      */
-    private function kept(string $pattern, ?PatternUnderTheJit $underTheJit, array $candidates, bool $matching): array
+    private function kept(CheckedPattern $checked, array $candidates, bool $matching): array
     {
         $kept = [];
         foreach (array_unique($candidates) as $candidate) {
-            if (\count($kept) < self::MAX_SAMPLES && $matching === $this->answer($pattern, $underTheJit, $candidate)) {
+            if (\count($kept) < self::MAX_SAMPLES && $matching === $this->answer($checked, $candidate)) {
                 $kept[] = $candidate;
             }
         }
@@ -700,19 +706,31 @@ final class TestCaseGenerator extends AbstractNodeVisitor
     }
 
     /**
-     * What both the interpreter and the JIT answer for a string, the
-     * interpreter alone being given it: null where it gives up, or where
-     * the JIT answers otherwise, or may.
-     *
-     * @param PatternUnderTheJit|null $underTheJit null where both read the pattern alike
+     * What the target, the running engine and its JIT all answer for a
+     * string: null where the engine gives up, or where one of them answers
+     * otherwise, or may.
      */
-    private function answer(string $pattern, ?PatternUnderTheJit $underTheJit, string $subject): ?bool
+    private function answer(CheckedPattern $checked, string $subject): ?bool
     {
-        $matched = $this->engine->match($pattern, $subject)->matched;
-        if (null === $underTheJit || null === $matched) {
-            return $matched;
+        $matched = $this->engine->match($checked->regex, $subject)->matched;
+        if (null === $matched || (null !== $checked->asWritten && $matched !== $this->engine->match($checked->asWritten, $subject)->matched)) {
+            return null;
+        }
+        foreach ($checked->underTheJit as $underTheJit) {
+            if ($matched !== $this->underTheJit($underTheJit, $subject, $matched)) {
+                return null;
+            }
         }
 
+        return $matched;
+    }
+
+    /**
+     * What the JIT answers for a string the interpreter answered for, that
+     * one alone being given it: null where nothing tells.
+     */
+    private function underTheJit(PatternUnderTheJit $underTheJit, string $subject, bool $matched): ?bool
+    {
         $read = $underTheJit->reads($subject) > SampleCheck::MAX_SEARCHED_BYTES ? SkipsUnderTheJit::untold() : $underTheJit->on($subject);
         if (null === $read) {
             return $matched;
@@ -734,7 +752,7 @@ final class TestCaseGenerator extends AbstractNodeVisitor
             return false;
         }
 
-        return $matched === $this->engine->match($read->pattern, $subject)->matched ? $matched : null;
+        return $this->engine->match($read->pattern, $subject)->matched;
     }
 
     /**

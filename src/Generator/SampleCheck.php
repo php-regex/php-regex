@@ -177,7 +177,7 @@ final class SampleCheck
      */
     public function sample(string $text, int $start, ?int $steps, int $drawnAt = 0): PcreMatch
     {
-        $match = $this->ofSample((string) $this->pattern?->checked, $text, $start, $steps, $drawnAt);
+        $match = $this->ofSample((string) $this->pattern?->checked?->regex, $text, $start, $steps, $drawnAt);
 
         return true === $match->matched && !$this->readAlike($text, $start, $steps, $drawnAt) ? new PcreMatch(false) : $match;
     }
@@ -354,12 +354,12 @@ final class SampleCheck
      */
     private function readAlike(string $text, int $start, ?int $steps, int $drawnAt): bool
     {
-        $asWritten = $this->pattern?->asWritten;
+        $asWritten = $this->pattern?->checked?->asWritten;
         if (null !== $asWritten && !$this->matchedToo($asWritten, $text, $start, $steps, $drawnAt)) {
             return false;
         }
 
-        foreach ($this->pattern->underTheJit ?? [] as $underTheJit) {
+        foreach ($this->pattern?->checked->underTheJit ?? [] as $underTheJit) {
             $read = $this->mayRead($underTheJit->reads($text)) ? $underTheJit->on($text) : SkipsUnderTheJit::untold();
             if (null === $read || (null !== $read->unskipped && true === $this->atItsStart($read->unskipped, $text, 0, null !== $steps)->matched)) {
                 continue;
@@ -513,7 +513,7 @@ final class SampleCheck
      */
     private function mayEndTheSearch(string $pattern): bool
     {
-        return null !== $this->pattern && $pattern === $this->pattern->checked
+        return $pattern === $this->pattern?->checked?->regex
             ? $this->pattern->mayEndTheSearch()
             : str_contains($pattern, '(*COMMIT') || str_contains($pattern, '(*SKIP');
     }
@@ -546,7 +546,7 @@ final class SampleCheck
      */
     private function skipsToAName(string $pattern): bool
     {
-        return null !== $this->pattern && $pattern === $this->pattern->checked
+        return $pattern === $this->pattern?->checked?->regex
             ? $this->pattern->skipsToAName()
             : str_contains($pattern, '(*SKIP:');
     }

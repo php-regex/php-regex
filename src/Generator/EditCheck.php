@@ -118,16 +118,17 @@ final class EditCheck
             throw $this->noneFound(true);
         }
 
-        $match = $this->answered((string) $this->pattern->checked, $text);
-        if (false === $match->matched && null !== $this->pattern->asWritten) {
+        $checked = $this->pattern->checked;
+        $match = $this->answered((string) $checked?->regex, $text);
+        if (false === $match->matched && null !== $checked?->asWritten) {
             // A string the running engine matches as written is no
             // near miss, whatever the target makes of it.
-            $match = $this->answered($this->pattern->asWritten, $text);
+            $match = $this->answered($checked->asWritten, $text);
         }
 
         $this->tried++;
         $this->triedBytes += \strlen($text);
-        foreach (false === $match->matched ? $this->pattern->underTheJit : [] as $underTheJit) {
+        foreach (false === $match->matched ? $checked->underTheJit ?? [] : [] as $underTheJit) {
             $reads = $underTheJit->reads($text);
             if ($reads > SampleCheck::MAX_SEARCHED_BYTES - $this->searchedBytes) {
                 $match = new PcreMatch(null, [], self::PAST_THE_SEARCHED_BYTES);

@@ -314,3 +314,7 @@ CHANGELOG
  * A pattern the running engine does not compile gives no string:
    `SampleGenerationException` is thrown with the code `regex.pcre.runtime`.
    It gave a sample nothing had checked.
+ * The cases of `TestCaseGenerator` are those of the target of its parser
+   too, and a pattern the target reads as another one has none:
+   `/^(?(VERSION>=10.43)a|b)$/` for PHP 8.3 (PCRE2 10.42) had `a` among the
+   matching cases and `b` among the others.

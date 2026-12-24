@@ -14,9 +14,11 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Generator;
 
 use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Generator\TestCaseGenerator;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -61,6 +63,9 @@ final class SampleOfATargetSyntaxTest extends TestCase
                 $this->assertSame(ErrorCode::GenerateNoMatch, $exception->errorCode);
             }
         }
+
+        $parser = RegexParser::create(['cache' => null, 'pcre_version' => $target]);
+        $this->assertSame(['matching' => [], 'non_matching' => []], $parser->parse($pattern)->accept(new TestCaseGenerator($parser)));
     }
 
     /**
@@ -87,6 +92,10 @@ final class SampleOfATargetSyntaxTest extends TestCase
 
         $this->assertSame(1, preg_match($pattern, $regex->generate($pattern)));
         $this->assertSame(0, preg_match($pattern, $regex->generateNearMiss($pattern)));
+
+        $parser = RegexParser::create(['cache' => null, 'pcre_version' => $regex->target()->pcreVersion]);
+        $cases = $parser->parse($pattern)->accept(new TestCaseGenerator($parser));
+        $this->assertSame([1, 0], [preg_match($pattern, $cases['matching'][0] ?? ''), preg_match($pattern, $cases['non_matching'][0] ?? '')]);
     }
 
     /**

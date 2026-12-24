@@ -212,7 +212,7 @@ final class StartsPastTheFirst
             return [0, 0];
         }
 
-        $checked = (string) $pattern->checked;
+        $checked = (string) $pattern->checked?->regex;
         [$fewest, $most] = $pattern->lengthRange($pattern->tree->pattern);
         $fewest = str_contains($checked, '(*ACCEPT') || str_contains($checked, '(*NO_START_OPT') ? 0 : min($fewest, 65535);
         $most = $pattern->readsAround() || null === $most ? \strlen($text) : min(\strlen($text), $most * ($pattern->unicode ? 4 : 1));

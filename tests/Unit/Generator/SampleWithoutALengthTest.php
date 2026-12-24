@@ -348,7 +348,7 @@ final class SampleWithoutALengthTest extends TestCase
         $prepared = (new \ReflectionMethod(SampleGenerator::class, 'prepared'))->invoke($generator, $pattern);
         $this->assertInstanceOf(PreparedPattern::class, $prepared);
         $this->assertNotNull($prepared->checked);
-        $match = (new SampleCheck(new PcreEngine(), $prepared))->ofSample($prepared->checked, $subject, 1);
+        $match = (new SampleCheck(new PcreEngine(), $prepared))->ofSample($prepared->checked->regex, $subject, 1);
 
         $this->assertTrue($match->matched, (string) $match->error);
     }

@@ -563,7 +563,9 @@ echo (new SampleGenerator())->generate('/(?!^)a/'), PHP_EOL; // aa
 **Purpose:** Generates test cases for the pattern, useful for QA tooling. Every case is
 checked by PCRE2's interpreter, the running one: it gives 1 on each matching case and 0 on each
 non-matching one, and the JIT, which `preg_match()` runs by default, answers otherwise in the
-cases the [API reference](../reference/api.md) lists for `generate()`. A pattern the engine refuses has no case, and one that matches every subject
+cases the [API reference](../reference/api.md) lists for `generate()`. Where the parser it is given
+targets another PCRE2 release, a string that release answers otherwise is no case. A pattern the engine refuses has no case,
+nor has one the target reads as another pattern, and one that matches every subject
 (`/a*/`) has no non-matching case. The non-matching cases start with one near miss, a matching
 case with one edit (a character removed, added or changed, or two neighbours swapped) which the
 engine refuses, ahead of the cases built from the pattern. No case is longer than 1,048,576 bytes, the longest sample

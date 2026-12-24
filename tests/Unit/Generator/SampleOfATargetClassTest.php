@@ -15,9 +15,11 @@ namespace PHPRegex\Tests\Unit\Generator;
 
 use PHPRegex\Generator\ClassesOfTheTarget;
 use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Generator\TestCaseGenerator;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -59,6 +61,24 @@ final class SampleOfATargetClassTest extends TestCase
             $label = $pattern.' on PCRE2 '.$pcre.': '.json_encode($sample, \JSON_THROW_ON_ERROR);
             $this->assertSame(1, preg_match($pattern, $sample), 'The running engine: '.$label);
             $this->assertSame(1, preg_match($alike, $sample), 'The target: '.$label);
+        }
+    }
+
+    #[Test]
+    #[DataProvider('provideClasses')]
+    public function test_a_case_is_one_for_the_target_and_the_running_engine(string $pattern, PcreFeature $feature, string $pcre, string $alike): void
+    {
+        $parser = RegexParser::create(['cache' => null, 'pcre_version' => $pcre]);
+        $cases = $parser->parse($pattern)->accept(new TestCaseGenerator($parser));
+        self::assertTheWordsReadAsTheRelease($pattern, $feature, $pcre, $alike, array_values([...$cases['matching'], ...$cases['non_matching']]));
+
+        foreach (['matching' => 1, 'non_matching' => 0] as $kind => $answer) {
+            $this->assertNotSame([], $cases[$kind]);
+            foreach ($cases[$kind] as $case) {
+                $label = $pattern.' on PCRE2 '.$pcre.': '.json_encode($case, \JSON_THROW_ON_ERROR);
+                $this->assertSame($answer, preg_match($pattern, $case), 'The running engine: '.$label);
+                $this->assertSame($answer, preg_match($alike, $case), 'The target: '.$label);
+            }
         }
     }
 

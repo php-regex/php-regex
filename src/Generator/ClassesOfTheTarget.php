@@ -100,7 +100,8 @@ final class ClassesOfTheTarget
     public static function spelled(RegexNode $tree, string $regex, RegexParser $parser, PcreEngine $engine): array
     {
         $target = $parser->target();
-        if (null === $engine->compile($regex) && !self::isTheSamePattern($tree, $regex, $parser)) {
+        $compiles = null === $engine->compile($regex);
+        if ($compiles && !self::isTheSamePattern($tree, $regex, $parser)) {
             throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads the pattern otherwise than PCRE2 %s, and nothing else tells what that release matches.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
         }
 
@@ -118,19 +119,22 @@ final class ClassesOfTheTarget
             throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, has no name for a property of it as PCRE2 %s reads it.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
         }
 
-        $asWritten = $theirWay === $regex || null !== $engine->compile($regex) ? null : $regex;
-
         try {
             $drawn = $bothWays === $regex ? $tree : $parser->parse($bothWays);
         } catch (LimitException) {
-            $drawn = null;
+            throw self::tooLong($regex, $target);
         }
 
-        if (null === $drawn || (null !== $asWritten && null !== $engine->compile($checked))) {
-            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads a class of it otherwise than PCRE2 %s, and the pattern is too long once written with the characters of that release.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
-        }
+        return [$drawn, $checked, $compiles && $theirWay !== $regex ? $regex : null];
+    }
 
-        return [$drawn, $checked, $asWritten];
+    /**
+     * The failure of a pattern that passes a limit, of the parser or of the
+     * engine, once its classes are written as the target reads them.
+     */
+    public static function tooLong(string $regex, PcreTarget $target): SampleGenerationException
+    {
+        return new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads a class of it otherwise than PCRE2 %s, and the pattern is too long once written with the characters of that release.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
     }
 
     /**

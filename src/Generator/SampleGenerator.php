@@ -1399,10 +1399,8 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         // The setting that turns the JIT on may change between two calls.
-        foreach ($this->pattern->underTheJit as $underTheJit) {
-            if (!$underTheJit->lookbehindsAreTold()) {
-                throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: the JIT, which preg_match() runs, may read a lookbehind of several lengths otherwise than the interpreter of PCRE2, which checks the samples, and nothing tells how where that lookbehind holds a verb or shares a captured group with the rest of the pattern.', $regex));
-            }
+        if (false === $this->pattern->checked?->lookbehindsAreTold()) {
+            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: the JIT, which preg_match() runs, may read a lookbehind of several lengths otherwise than the interpreter of PCRE2, which checks the samples, and nothing tells how where that lookbehind holds a verb or shares a captured group with the rest of the pattern.', $regex));
         }
 
         return $this->pattern;
@@ -1427,25 +1425,9 @@ final class SampleGenerator extends AbstractNodeVisitor
             throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: %s', $regex, (string) $validation->error), null, $validation->errorCode ?? ErrorCode::GenerateNoMatch);
         }
 
-        // The release that runs reads the pattern as the target does where
-        // it is the target, and is given it as written.
-        $target = $parser->target();
-        $targetRuns = $target->pcreVersion === PcreTarget::runtime()->pcreVersion;
-        [$drawn, $checked, $asWritten] = $targetRuns ? [$ast, $regex, null] : ClassesOfTheTarget::spelled($ast, $regex, $parser, $this->engine);
-        if (null !== $this->engine->compile($checked)) {
-            // The code validate() gives a pattern PHP refuses to compile.
-            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, does not compile it, and nothing else tells what it matches.', $regex, PcreTarget::runtime()->pcreVersion), null, ErrorCode::PcreRuntime);
-        }
+        $checked = CheckedPattern::of($ast, $regex, $parser, $this->engine);
 
-        $underTheJit = [];
-        foreach (null === $asWritten ? [$checked] : [$checked, $asWritten] as $read) {
-            $readByTheJit = PatternUnderTheJit::of($read, $parser, $this->engine);
-            if (null !== $readByTheJit) {
-                $underTheJit[] = $readByTheJit;
-            }
-        }
-
-        return new PreparedPattern($drawn, $regex, $checked, $target, $asWritten, $underTheJit, $targetRuns);
+        return new PreparedPattern($checked->tree, $regex, $checked, $parser->target());
     }
 
     /**
@@ -1826,7 +1808,7 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private function spelled(string $set): string
     {
-        return null === $this->target || false !== $this->pattern?->targetRuns ? $set : ClassSetProvider::spelledFor($set, $this->target) ?? $set;
+        return null === $this->target || $this->target->pcreVersion === PcreTarget::runtime()->pcreVersion ? $set : ClassSetProvider::spelledFor($set, $this->target) ?? $set;
     }
 
     /**
