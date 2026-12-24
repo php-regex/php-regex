@@ -88,16 +88,14 @@ final class BacktrackProver
     {
         $budget = $this->budget();
         $builder = new PnfaBuilder($regex, $budget, $this->boundedRepeatCutoff, $target);
-        $stepBound = null;
-        $finder = null;
-        $check = null;
+        $proof = new PartialProof($budget);
         // Every question to the engine, whatever proof asks it, draws on one
         // budget: a text the engine takes seconds on costs the pattern its
         // proof, never those seconds.
         $asking = new Budget(self::MAX_ENGINE_STEPS, 1, $this->pool);
 
         try {
-            $result = $this->attempt($regex, $pattern, $builder, $budget, $asking, $stepBound, $finder, $check, $target);
+            $result = $this->attempt($regex, $pattern, $builder, $budget, $asking, $proof, $target);
         } catch (ModelLimitException $limit) {
             $proven = null;
             if ($limit->unwitnessed) {
@@ -110,35 +108,41 @@ final class BacktrackProver
                 return $proven;
             }
 
-            $search = null === $finder ? null : [$finder->automaton, $budget];
-            $result = null === $finder || null === $check || $builder->hasApproximatedSets() ? null : self::lowerBound($regex, $finder, $check, $target);
+            $result = $builder->hasApproximatedSets() ? null : $proof->lowerBound();
             if (null === $result) {
                 return (null === $pattern || $limit->budgetExceeded || $limit->approximated ? null : $this->beforeTheUnread($regex, $pattern, $asking, $target))
-                    ?? ProofOutcome::limited($limit, $builder->abstractions(), $stepBound, $search);
+                    ?? ProofOutcome::limited($limit, $builder->abstractions(), $proof->stepBound, $proof->search());
             }
 
-            return ProofOutcome::proven($result, [...$builder->abstractions(), ...(null === $limit->abstraction ? [] : [$limit->abstraction])], $stepBound, $search);
+            return ProofOutcome::proven($result, [...$builder->abstractions(), ...(null === $limit->abstraction ? [] : [$limit->abstraction])], $proof->stepBound, $proof->search());
         }
 
-        return ProofOutcome::proven($result, $builder->abstractions(), $stepBound, null === $finder ? null : [$finder->automaton, $budget]);
+        return ProofOutcome::proven($result, $builder->abstractions(), $proof->stepBound, $proof->search());
     }
 
     /**
-     * The polynomial that stands below the ambiguity the proof stopped at,
-     * on a text the engine pays its cost on: the attempt costs that degree
-     * or more. Null when there is none, or when the engine cannot be asked.
+     * What a proof reads the pattern's own search with: what finds its
+     * ambiguities, the literals every match holds, what asks the engine
+     * about its attempts, as written: each check leaves its limits out
+     * (WitnessCheck::withoutLimits()), and what looks for a text the engine
+     * pays a verdict on; the last two null where it cannot be asked.
+     *
+     * @param list<Pnfa> $searches
+     *
+     * @throws ModelLimitException
+     *
+     * @return array{AmbiguityFinder, list<list<int>>, WitnessCheck|null, PayingWitness|null}
      */
-    private static function lowerBound(RegexNode $regex, AmbiguityFinder $finder, WitnessCheck $check, ?PcreTarget $target): ?ProofResult
+    private static function ownSearch(RegexNode $regex, ?string $pattern, array $searches, Budget $budget, Budget $asking, ?PcreTarget $target): array
     {
-        try {
-            $verdict = $finder->lowerBound();
-        } catch (ModelLimitException) {
-            return null;
-        }
+        $check = null === $pattern ? null : self::check($pattern, $regex, $searches, $asking, $target);
+        // A possessive or atomic run PCRE2 moves to the end of the subject in
+        // one step costs the loops before it nothing.
+        $jumps = $searches[0]->holdsPossessive ? SearchCostProver::jumpsOf($regex, $searches, $target ?? PcreTarget::runtime()) : [];
+        $finder = new AmbiguityFinder(new ItemAutomaton($searches[0], $budget, self::startContexts($searches[0])), $budget, $jumps);
+        $literals = self::requiredLiterals($regex->pattern, $searches[0]->unicode, LastCodeUnit::of($regex, $target));
 
-        $literals = self::requiredLiterals($regex->pattern, $finder->automaton->pnfa->unicode, LastCodeUnit::of($regex, $target));
-
-        return null === $verdict ? null : self::paying($regex, $check, $literals)?->of($verdict, $finder, true);
+        return [$finder, $literals, $check, null === $check?->cost ? null : new PayingWitness($check->cost, $searches[0]->unicode, $literals[0] ?? null)];
     }
 
     /**
@@ -155,17 +159,6 @@ final class BacktrackProver
         $isTied = str_contains($regex->flags, 'A') || \in_array(Pnfa::CONTINUATION, $searches[0]->kinds, true);
 
         return new WitnessCheck($pattern, $asking, $engine, $target->locale, WitnessCost::of($pattern, $countable, $engine, $asking, $target->locale, $isTied));
-    }
-
-    /**
-     * What looks for a text the engine pays the class of a verdict on; null
-     * where the engine cannot be asked.
-     *
-     * @param list<list<int>> $literals those every match holds, the code unit PCRE2 requires first
-     */
-    private static function paying(RegexNode $regex, ?WitnessCheck $check, array $literals): ?PayingWitness
-    {
-        return null === $check?->cost ? null : new PayingWitness($check->cost, str_contains($regex->flags, 'u'), $literals[0] ?? null);
     }
 
     /**
@@ -186,13 +179,8 @@ final class BacktrackProver
                 return null;
             }
 
-            $pnfa = $searches[0];
-            $jumps = $pnfa->holdsPossessive ? SearchCostProver::jumpsOf($regex, $searches, $target ?? PcreTarget::runtime()) : [];
-            $contexts = self::startContexts($pnfa);
-            $finder = new AmbiguityFinder(new ItemAutomaton($pnfa, $budget, $contexts), $budget, $jumps);
-            $literals = self::requiredLiterals($regex->pattern, $pnfa->unicode, LastCodeUnit::of($regex, $target));
-            $check = self::check($pattern, $regex, $searches, $asking, $target);
-            $verdict = self::asked($check, self::lookaroundWords($finder->automaton, $searches, 0), $finder, $contexts, $budget, $literals);
+            [$finder, $literals, $check, $paying] = self::ownSearch($regex, $pattern, $searches, $budget, $asking, $target);
+            $verdict = self::asked($check, self::lookaroundWords($finder->automaton, $searches, 0), $finder, $budget, $literals);
             if (null !== $verdict && null !== $verdict['unwitnessed']) {
                 $verdict = $finder->lowerBound();
             }
@@ -200,7 +188,7 @@ final class BacktrackProver
             return null;
         }
 
-        $result = null === $verdict || $verdict['approximated'] ? null : self::paying($regex, $check, $literals)?->of($verdict, $finder, RedosComplexity::Polynomial === $verdict['complexity']);
+        $result = null === $verdict || $verdict['approximated'] ? null : $paying?->of($verdict, $finder, RedosComplexity::Polynomial === $verdict['complexity']);
 
         return null === $result ? null : ProofOutcome::proven($result, $builder->abstractions(), null, null);
     }
@@ -252,39 +240,28 @@ final class BacktrackProver
     {
         $budget = $this->budget();
         $builder = new PnfaBuilder($regex, $budget, $cutoff, $target);
-        $stepBound = null;
-        $finder = null;
-        $check = null;
+        $proof = new PartialProof($budget);
 
         try {
-            $result = $this->attempt($regex, $pattern, $builder, $budget, $asking, $stepBound, $finder, $check, $target);
+            $result = $this->attempt($regex, $pattern, $builder, $budget, $asking, $proof, $target);
         } catch (ModelLimitException) {
             return null;
         }
 
-        return RedosComplexity::Linear === $result->complexity ? null : ProofOutcome::proven($result, $builder->abstractions(), $stepBound, null === $finder ? null : [$finder->automaton, $budget]);
+        return RedosComplexity::Linear === $result->complexity ? null : ProofOutcome::proven($result, $builder->abstractions(), $proof->stepBound, $proof->search());
     }
 
     /**
-     * The proof itself. What a caller reads whichever way it ends is handed
-     * back as soon as it is known: the bound once every search was read, the
-     * finder of the pattern's own search once it was searched, and what asks
-     * the engine about the pattern, as written: each check leaves its limits
-     * out (WitnessCheck::withoutLimits()).
-     *
-     * @param-out int|null $stepBound
-     * @param-out AmbiguityFinder|null $own
-     * @param-out WitnessCheck|null $check
+     * The proof itself, which hands over what it reads as soon as it is
+     * known (PartialProof).
      *
      * @throws ModelLimitException
      */
-    private function attempt(RegexNode $regex, ?string $pattern, PnfaBuilder $builder, Budget $budget, Budget $asking, ?int &$stepBound, ?AmbiguityFinder &$own, ?WitnessCheck &$check, ?PcreTarget $target): ProofResult
+    private function attempt(RegexNode $regex, ?string $pattern, PnfaBuilder $builder, Budget $budget, Budget $asking, PartialProof $proof, ?PcreTarget $target): ProofResult
     {
         $searches = $builder->build();
-        $check = null === $pattern ? null : self::check($pattern, $regex, $searches, $asking, $target);
-        // A possessive or atomic run PCRE2 moves to the end of the subject in
-        // one step costs the loops before it nothing.
-        $jumps = $searches[0]->holdsPossessive ? SearchCostProver::jumpsOf($regex, $searches, $target ?? PcreTarget::runtime()) : [];
+        [$own, $ownLiterals, $check, $paying] = self::ownSearch($regex, $pattern, $searches, $budget, $asking, $target);
+        $proof->paying = $paying;
 
         // A search's automaton is kept only while a lookaround of it is still
         // to analyse: the others are released as soon as they are read, but
@@ -317,7 +294,6 @@ final class BacktrackProver
         // lookarounds (PayingWitness::ofClaims()).
         $leads = [];
         $refusals = [];
-        $paying = null;
         /** @var list<list<int>> $lookaroundPumps */
         $lookaroundPumps = [];
         // A lookaround runs within the attempt that meets it: the bounds of
@@ -340,14 +316,14 @@ final class BacktrackProver
                 $reach[$index] = [];
             }
 
-            $automaton = new ItemAutomaton($pnfa, $budget, $contexts);
+            $finder = null === $pnfa->parent ? $own : new AmbiguityFinder(new ItemAutomaton($pnfa, $budget, $contexts), $budget, $own->jumps);
+            $automaton = $finder->automaton;
             if (isset($parents[$index])) {
                 $automata[$index] = $automaton;
             }
 
             // A lookaround's body runs once for each path through its mark:
             // the paths of the search around it multiply its own.
-            $finder = new AmbiguityFinder($automaton, $budget, $jumps);
             if (\count($searches) > 1) {
                 $marks[$index] = $finder->checkWays(null === $pnfa->parent || null === $pnfa->mark ? 1 : max(1, $marks[$pnfa->parent][$pnfa->mark] ?? 1));
             }
@@ -355,19 +331,12 @@ final class BacktrackProver
             $bound = null === $bound ? null : $this->boundOf($automaton, $bound);
             $words = self::lookaroundWords($automaton, $searches, $index);
             if (null === $pnfa->parent) {
-                $literals = self::requiredLiterals($regex->pattern, $pnfa->unicode, LastCodeUnit::of($regex, $target));
                 [$leads, , $refusals] = $words;
-                $paying = self::paying($regex, $check, $literals);
-            } else {
-                $literals = self::requiredLiterals($pnfa->body, $pnfa->unicode);
-            }
-
-            $verdict = null === $pnfa->parent && null !== $check
-                ? self::asked($check, $words, $finder, $contexts, $budget, $literals)
-                : $finder->find($literals);
-            if (null === $pnfa->parent) {
-                $own = $finder;
+                $verdict = self::asked($check, $words, $finder, $budget, $ownLiterals);
+                $proof->own = $finder;
                 $ownVerdict = $verdict;
+            } else {
+                $verdict = $finder->find(self::requiredLiterals($pnfa->body, $pnfa->unicode));
             }
 
             // Past the margin of the paths tried at once, a search found
@@ -406,7 +375,7 @@ final class BacktrackProver
         // Known before any verdict is refused: a ceiling needs no witness,
         // but its factor is out of the model past the margin of the paths
         // tried at once.
-        $stepBound = $beyond ? null : $bound;
+        $proof->stepBound = $beyond ? null : $bound;
 
         if (null !== $best && null !== $best['unwitnessed']) {
             throw ModelLimitException::unwitnessed($best['unwitnessed']);
@@ -423,13 +392,13 @@ final class BacktrackProver
             // Each search linear, a negative lookahead read again in a loop
             // may still cost a product, which the search read in place
             // proves where the body fails all over its witness.
-            $best = $this->throughFailingLookaheads($regex, $searches, $target, null, $lookaroundPumps, $jumps);
+            $best = $this->throughFailingLookaheads($regex, $searches, $target, null, $lookaroundPumps, $own->jumps);
             if (null === $best) {
                 if ($beyond) {
                     throw ModelLimitException::outOfModel(\sprintf('One attempt tried more than %d paths at once', AmbiguityFinder::MAX_ACYCLIC_AMBIGUITY));
                 }
 
-                $this->rereadLookarounds($regex, $searches, $target, $jumps);
+                $this->rereadLookarounds($regex, $searches, $target, $own->jumps);
 
                 return new ProofResult(RedosComplexity::Linear, null, null, null, null, [], $unicode);
             }
@@ -453,7 +422,7 @@ final class BacktrackProver
         // attempt the model reads is asked with them, with what is missing.
         $claims = [];
         if (RedosComplexity::Polynomial === $best['complexity']) {
-            $raised = $this->throughFailingLookaheads($regex, $searches, $target, $best, $lookaroundPumps, $jumps);
+            $raised = $this->throughFailingLookaheads($regex, $searches, $target, $best, $lookaroundPumps, $own->jumps);
             if ($raised !== $best) {
                 $claims[] = [$raised, []];
             }
@@ -588,19 +557,18 @@ final class BacktrackProver
      * it fail.
      *
      * @param array{list<list<int>>, list<list<int>>, list<list<int>>, int, int} $words    as for throughLookarounds()
-     * @param list<int>                                                          $contexts
      * @param list<list<int>>                                                    $literals
      *
      * @throws ModelLimitException
      *
      * @return Verdict|null
      */
-    private static function asked(WitnessCheck $check, array $words, AmbiguityFinder $finder, array $contexts, Budget $budget, array $literals): ?array
+    private static function asked(?WitnessCheck $check, array $words, AmbiguityFinder $finder, Budget $budget, array $literals): ?array
     {
         $pnfa = $finder->automaton->pnfa;
 
-        return [] !== $pnfa->marks
-            ? self::throughLookarounds($check, $words, $finder, $contexts, $budget, $literals)
+        return null !== $check && [] !== $pnfa->marks
+            ? self::throughLookarounds($check, $words, $finder, $budget, $literals)
             : $finder->find($literals, $pnfa->looksBehindStart || [] !== $pnfa->keptWhole ? $check : null);
     }
 
@@ -615,14 +583,13 @@ final class BacktrackProver
      * unwitnessed.
      *
      * @param array{list<list<int>>, list<list<int>>, list<list<int>>, int, int} $words    what the lookarounds of the search ask of the subject (lookaroundWords())
-     * @param list<int>                                                          $contexts
      * @param list<list<int>>                                                    $literals
      *
      * @throws ModelLimitException
      *
      * @return Verdict|null
      */
-    private static function throughLookarounds(WitnessCheck $check, array $words, AmbiguityFinder $finder, array $contexts, Budget $budget, array $literals): ?array
+    private static function throughLookarounds(WitnessCheck $check, array $words, AmbiguityFinder $finder, Budget $budget, array $literals): ?array
     {
         $automaton = $finder->automaton;
         $pnfa = $automaton->pnfa;
@@ -645,7 +612,7 @@ final class BacktrackProver
             return $verdict;
         }
 
-        $again = (new AmbiguityFinder(new ItemAutomaton($pnfa, $budget, $contexts, $held), $budget, $finder->jumps))->find($literals, $check, ...$words);
+        $again = (new AmbiguityFinder(new ItemAutomaton($pnfa, $budget, self::startContexts($pnfa), $held), $budget, $finder->jumps))->find($literals, $check, ...$words);
         if (null === $again || null !== $again['unwitnessed'] || self::outranks($verdict['complexity'], $verdict['degree'], $again['complexity'], $again['degree'])) {
             return $verdict;
         }
