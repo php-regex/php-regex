@@ -439,8 +439,9 @@ final class PythonPrinter extends AbstractTargetPrinter
         $properties = array_values(array_filter($members, static fn (NodeInterface $member): bool => $member instanceof UnicodePropNode));
         if ([] !== $properties) {
             foreach ($members as $member) {
-                if ($this->unicode && $member instanceof PosixClassNode) {
-                    $this->refuseAPosixClassOfNoProperty($member, 'Python re');
+                if ($member instanceof PosixClassNode) {
+                    // Refused where no target says it.
+                    $this->posixMembers($member, 'Python re');
                 }
             }
 
@@ -528,14 +529,19 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitPosixClass(PosixClassNode $node): string
     {
-        if ($this->unicode) {
-            $this->refuseAPosixClassOfNoProperty($node, 'Python re');
-            if ('digit' === ltrim($node->class, '^')) {
-                return '\d';
-            }
+        $members = $this->posixMembers($node, 'Python re');
+        if (['Nd'] === $members) {
+            return '\d';
         }
 
-        return $this->posixSet($node) ?? $this->unsupported('Under u PCRE reads [:'.$node->class.':] with the Unicode properties, which Python re does not name: write the characters to match, or leave out u where they are ASCII.', $node);
+        $ranges = array_values(array_filter($members, \is_array(...)));
+        if (\count($ranges) !== \count($members)) {
+            return $this->unsupported('Under u PCRE reads [:'.$node->class.':] with the Unicode properties, which Python re does not name: write the characters to match, or leave out u where they are ASCII.', $node);
+        }
+
+        $this->context->addNote('Converted [:'.$node->class.':] to character class.');
+
+        return $this->rangesOf(CharSet::fromRanges($ranges));
     }
 
     #[\Override]
@@ -803,7 +809,7 @@ final class PythonPrinter extends AbstractTargetPrinter
 
     /**
      * The characters of a set, written inside a class: ranges joined by
-     * "-", a letter or a digit as itself, anything else as an escape.
+     * "-", a letter, a digit or "_" as itself, anything else as an escape.
      */
     private function rangesOf(CharSet $set): string
     {
@@ -817,7 +823,7 @@ final class PythonPrinter extends AbstractTargetPrinter
 
     private function classCharacter(int $codePoint): string
     {
-        return $codePoint < 0x80 && Ascii::isAlnum(\chr($codePoint)) ? \chr($codePoint) : $this->formatCodePoint($codePoint);
+        return $codePoint < 0x80 && ('_' === \chr($codePoint) || Ascii::isAlnum(\chr($codePoint))) ? \chr($codePoint) : $this->formatCodePoint($codePoint);
     }
 
     /**

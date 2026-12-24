@@ -458,6 +458,8 @@ final class PackageManifestTest extends TestCase
             // The version of Unicode the characters of a property are
             // listed by, for a target that names no property.
             'Parser\Syntax\PropertyNameTables',
+            // The bytes a POSIX class takes without u.
+            'Parser\Engine\CharacterTables',
         ],
     ];
 

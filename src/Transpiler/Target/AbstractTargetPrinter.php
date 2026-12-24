@@ -19,6 +19,7 @@ use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\AbstractNodeVisitor;
 use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\Analysis\InertCommitments;
+use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Hir\CharSet;
@@ -82,6 +83,13 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     protected const VERTICAL_SPACES = '\x0A-\x0D\x85\u2028\u2029';
 
     /**
+     * What "\h", "\v" and "\s" match under u, as ranges.
+     */
+    protected const HORIZONTAL_SPACE_RANGES = [[0x09, 0x09], [0x20, 0x20], [0xA0, 0xA0], [0x1680, 0x1680], [0x180E, 0x180E], [0x2000, 0x200A], [0x202F, 0x202F], [0x205F, 0x205F], [0x3000, 0x3000]];
+    protected const VERTICAL_SPACE_RANGES = [[0x0A, 0x0D], [0x85, 0x85], [0x2028, 0x2029]];
+    protected const SPACE_RANGES = [[0x09, 0x0D], [0x20, 0x20], [0x85, 0x85], [0xA0, 0xA0], [0x1680, 0x1680], [0x180E, 0x180E], [0x2000, 0x200A], [0x2028, 0x2029], [0x202F, 0x202F], [0x205F, 0x205F], [0x3000, 0x3000]];
+
+    /**
      * What a refusal says to write instead of a construct the target lacks.
      */
     protected const INSTEAD_OF_A_KEEP = ' Capture what follows it and read the group, as "a(b)" for "a\Kb".';
@@ -102,21 +110,23 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     private const BYTE_VERTICAL_SPACES = '\x0A-\x0D\x85';
 
     /**
-     * The POSIX classes, written for a class: what the tables of C hold,
-     * which PCRE reads without u.
+     * What a POSIX class takes under u, which PHP reads with UCP: each a
+     * property, by its name, or the characters of a range. The others are
+     * refused.
      */
-    private const POSIX_CLASSES = [
-        'alnum' => '0-9A-Za-z', 'alpha' => 'A-Za-z', 'ascii' => '\x00-\x7F', 'blank' => '\t ', 'cntrl' => '\x00-\x1F\x7F',
-        'digit' => '0-9', 'graph' => '\x21-\x7E', 'lower' => 'a-z', 'print' => '\x20-\x7E',
-        'punct' => '\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E', 'space' => '\t-\r ', 'upper' => 'A-Z', 'word' => '0-9A-Z_a-z',
-        'xdigit' => '0-9A-Fa-f',
+    private const UNICODE_POSIX_CLASSES = [
+        'alnum' => ['L', 'N'],
+        'alpha' => ['L'],
+        'ascii' => [[0x00, 0x7F]],
+        'blank' => self::HORIZONTAL_SPACE_RANGES,
+        'cntrl' => [[0x00, 0x1F], [0x7F, 0x9F]],
+        'digit' => ['Nd'],
+        'lower' => ['Ll'],
+        'punct' => ['P', [0x24, 0x24], [0x2B, 0x2B], [0x3C, 0x3E], [0x5E, 0x5E], [0x60, 0x60], [0x7C, 0x7C], [0x7E, 0x7E]],
+        'space' => self::SPACE_RANGES,
+        'upper' => ['Lu'],
+        'word' => ['L', 'N', [0x5F, 0x5F]],
     ];
-
-    /**
-     * What a POSIX class takes under u, where the characters are few or
-     * the same in every version of Unicode.
-     */
-    private const UNICODE_POSIX_CLASSES = ['ascii' => '\x00-\x7F', 'blank' => self::HORIZONTAL_SPACES, 'cntrl' => '\x00-\x1F\x7F-\x9F', 'space' => self::UNICODE_SPACES];
 
     private const LOOKAROUNDS = [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative];
 
@@ -670,31 +680,31 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     }
 
     /**
-     * What "[:alnum:]" or "[:^alnum:]" names, written for a class, or null
-     * where the target is to write a property of Unicode.
+     * What "[:alnum:]" or "[:^alnum:]" names, for the target to write: each
+     * a property, by its name, or the characters of a range.
+     *
+     * @throws TranspileException where no target says it
+     *
+     * @return list<string|array{int, int}>
      */
-    protected function posixSet(PosixClassNode $node): ?string
-    {
-        $this->context->addNote('Converted [:'.$node->class.':] to character class.');
-        $name = ltrim($node->class, '^');
-
-        return $this->unicode ? self::UNICODE_POSIX_CLASSES[$name] ?? null : self::POSIX_CLASSES[$name] ?? null;
-    }
-
-    /**
-     * @throws TranspileException
-     */
-    protected function refuseAPosixClassOfNoProperty(PosixClassNode $node, string $target): void
+    protected function posixMembers(PosixClassNode $node, string $target): array
     {
         $name = ltrim($node->class, '^');
-        if ('graph' === $name || 'print' === $name) {
+        if ($this->unicode && ('graph' === $name || 'print' === $name)) {
             // They leave out U+061C, U+180E and U+2066 to U+2069.
             $this->unsupported('Under u no property holds what PCRE reads [:'.$node->class.':] as, for '.$target.' to name: write the characters to match, as [!-~] for those of ASCII.', $node);
         }
 
-        if ('xdigit' === $name) {
+        if ($this->unicode && 'xdigit' === $name) {
             $this->unsupported('Under u [:'.$node->class.':] takes the fullwidth digits and letters from PCRE2 10.43, and not before: write [0-9A-Fa-f], or the ranges to match.', $node);
         }
+
+        $members = $this->unicode ? self::UNICODE_POSIX_CLASSES[$name] ?? [] : CharacterTables::builtIn()->bytesOf($name);
+        if ([] === $members) {
+            $this->unsupported('The POSIX class [:'.$node->class.':] is not supported in '.$target.'.', $node);
+        }
+
+        return 'word' === $name && $this->unicode && $this->context->wordTakesMarks ? [...$members, 'Mn', 'Pc'] : $members;
     }
 
     /**

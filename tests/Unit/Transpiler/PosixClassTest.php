@@ -61,14 +61,14 @@ final class PosixClassTest extends TestCase
         yield 'letters and digits' => ['class' => '[[:alnum:]]', 'flags' => '', 'alike' => '[0-9A-Za-z]', 'printed' => $everywhere('[0-9A-Za-z]')];
         yield 'letters' => ['class' => '[[:alpha:]]', 'flags' => '', 'alike' => '[A-Za-z]', 'printed' => $everywhere('[A-Za-z]')];
         yield 'ASCII' => ['class' => '[[:ascii:]]', 'flags' => '', 'alike' => '[\x00-\x7F]', 'printed' => $everywhere('[\x00-\x7F]')];
-        yield 'blanks' => ['class' => '[[:blank:]]', 'flags' => '', 'alike' => '[\t ]', 'printed' => $everywhere('[\t ]')];
+        yield 'blanks' => ['class' => '[[:blank:]]', 'flags' => '', 'alike' => '[\t ]', 'printed' => $everywhere('[\x09\x20]')];
         yield 'controls' => ['class' => '[[:cntrl:]]', 'flags' => '', 'alike' => '[\x00-\x1F\x7F]', 'printed' => $everywhere('[\x00-\x1F\x7F]')];
         yield 'digits' => ['class' => '[[:digit:]]', 'flags' => '', 'alike' => '[0-9]', 'printed' => $everywhere('[0-9]')];
         yield 'visible characters' => ['class' => '[[:graph:]]', 'flags' => '', 'alike' => '[\x21-\x7E]', 'printed' => $everywhere('[\x21-\x7E]')];
         yield 'lowercase letters' => ['class' => '[[:lower:]]', 'flags' => '', 'alike' => '[a-z]', 'printed' => $everywhere('[a-z]')];
         yield 'printed characters' => ['class' => '[[:print:]]', 'flags' => '', 'alike' => '[\x20-\x7E]', 'printed' => $everywhere('[\x20-\x7E]')];
         yield 'punctuation' => ['class' => '[[:punct:]]', 'flags' => '', 'alike' => '[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]', 'printed' => $everywhere('[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]')];
-        yield 'spaces, the vertical tab one of them' => ['class' => '[[:space:]]', 'flags' => '', 'alike' => '[\t-\r ]', 'printed' => $everywhere('[\t-\r ]')];
+        yield 'spaces, the vertical tab one of them' => ['class' => '[[:space:]]', 'flags' => '', 'alike' => '[\t-\r ]', 'printed' => $everywhere('[\x09-\x0D\x20]')];
         yield 'uppercase letters' => ['class' => '[[:upper:]]', 'flags' => '', 'alike' => '[A-Z]', 'printed' => $everywhere('[A-Z]')];
         yield 'word characters' => ['class' => '[[:word:]]', 'flags' => '', 'alike' => '[0-9A-Z_a-z]', 'printed' => $everywhere('[0-9A-Z_a-z]')];
         yield 'hexadecimal digits' => ['class' => '[[:xdigit:]]', 'flags' => '', 'alike' => '[0-9A-Fa-f]', 'printed' => $everywhere('[0-9A-Fa-f]')];
@@ -82,7 +82,7 @@ final class PosixClassTest extends TestCase
         yield 'negated twice' => ['class' => '[^[:^alnum:]a]', 'flags' => '', 'alike' => '[0-9A-Zb-z]', 'printed' => $everywhere('(?:(?![a])[0-9A-Za-z])')];
         yield 'two negated' => ['class' => '[^[:^alnum:][:^digit:]]', 'flags' => '', 'alike' => '[0-9]', 'printed' => $everywhere('(?:(?=[0-9A-Za-z])[0-9])')];
 
-        $spaces = '\t-\r \x85\xA0\u1680\u180E\u2000-\u200A\u2028\u2029\u202F\u205F\u3000';
+        $spaces = '\x09-\x0D\x20\x85\xA0\u1680\u180E\u2000-\u200A\u2028\u2029\u202F\u205F\u3000';
         yield 'spaces under u' => ['class' => '[[:space:]]', 'flags' => 'u', 'alike' => '[\s]', 'printed' => $everywhere('['.$spaces.']')];
         yield 'blanks under u' => ['class' => '[[:blank:]]', 'flags' => 'u', 'alike' => '[\h]', 'printed' => $everywhere('[\x09\x20\xA0\u1680\u180E\u2000-\u200A\u202F\u205F\u3000]')];
         yield 'controls under u' => ['class' => '[[:cntrl:]]', 'flags' => 'u', 'alike' => '[\x{0}-\x{1F}\x{7F}-\x{9F}]', 'printed' => $everywhere('[\x00-\x1F\x7F-\x9F]') + ['go' => '[\x00-\x1F\x7F-\x9F]', 'rust' => '[\x00-\x1F\x7F-\x9F]']];

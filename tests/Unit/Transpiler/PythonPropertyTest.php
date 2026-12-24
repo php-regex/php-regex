@@ -60,12 +60,12 @@ final class PythonPropertyTest extends TestCase
         yield 'a caret' => ['pattern' => '\p{^Cc}', 'flags' => 'u', 'alike' => '[^\x{0}-\x{1F}\x{7F}-\x{9F}]', 'printed' => '[^\x00-\x1F\x7F-\x9F]'];
         yield 'the spaces, past the first plane none' => ['pattern' => '\pZ', 'flags' => 'u', 'alike' => '[ \x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}]', 'printed' => '[\x20\xA0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]'];
         yield 'the private use, past it' => ['pattern' => '\p{Co}', 'flags' => 'u', 'alike' => '[\x{E000}-\x{F8FF}\x{F0000}-\x{FFFFD}\x{100000}-\x{10FFFD}]', 'printed' => '[\uE000-\uF8FF\U000F0000-\U000FFFFD\U00100000-\U0010FFFD]'];
-        yield 'in a class' => ['pattern' => '[\p{Zl}_a\p{Cc}]', 'flags' => 'u', 'alike' => '[\x{0}-\x{1F}_a\x{7F}-\x{9F}\x{2028}]', 'printed' => '[\x00-\x1F\x5Fa\x7F-\x9F\u2028]'];
+        yield 'in a class' => ['pattern' => '[\p{Zl}_a\p{Cc}]', 'flags' => 'u', 'alike' => '[\x{0}-\x{1F}_a\x{7F}-\x{9F}\x{2028}]', 'printed' => '[\x00-\x1F_a\x7F-\x9F\u2028]'];
         yield 'in a negated class' => ['pattern' => '[^\p{Cc}a-z]', 'flags' => 'u', 'alike' => '[^\x{0}-\x{1F}a-z\x{7F}-\x{9F}]', 'printed' => '[^\x00-\x1Fa-z\x7F-\x9F]'];
         yield 'beside its complement' => ['pattern' => '[\p{Cc}\P{Cc}]', 'flags' => 'u', 'alike' => '[\x{0}-\x{10FFFF}]', 'printed' => '[\s\S]'];
         // The case of what a property takes is folded by Python alone.
         yield 'under i' => ['pattern' => '[\p{Cc}k]', 'flags' => 'iu', 'alike' => '[\x{0}-\x{1F}Kk\x{7F}-\x{9F}\x{212A}]', 'printed' => '(?-i:[\x00-\x1FKk\x7F-\x9F\u212A])'];
-        yield 'without u, in ASCII' => ['pattern' => '[\p{Nd}_]', 'flags' => '', 'alike' => '[0-9_]', 'printed' => '[0-9\x5F]'];
+        yield 'without u, in ASCII' => ['pattern' => '[\p{Nd}_]', 'flags' => '', 'alike' => '[0-9_]', 'printed' => '[0-9_]'];
         yield 'any character' => ['pattern' => '\p{Any}', 'flags' => 'u', 'alike' => '[\x{0}-\x{10FFFF}]', 'printed' => '[\s\S]'];
     }
 

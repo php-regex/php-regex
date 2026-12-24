@@ -514,7 +514,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitPosixClass(PosixClassNode $node): string
     {
-        $set = $this->posixMembers($node);
+        $set = $this->posixSet($node);
 
         // Only the v flag reads a class inside a class: composeComplements()
         // takes "[:^alpha:]" out of the class without it.
@@ -638,31 +638,20 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     /**
      * What a POSIX class names, "^" left out, written for a class.
      */
-    private function posixMembers(PosixClassNode $node): string
+    private function posixSet(PosixClassNode $node): string
     {
-        $name = ltrim($node->class, '^');
-        if ($this->unicode) {
-            $this->refuseAPosixClassOfNoProperty($node, 'JavaScript');
-            if ($this->caseless && !$this->unicodeSets && \in_array($name, ['alnum', 'alpha', 'ascii', 'lower', 'upper'], true)) {
-                return $this->unsupported('Under /i and u JavaScript folds the case of what [:'.$node->class.':] holds, where PCRE does not: leave out i, and write both cases where they matter.', $node);
-            }
+        $members = $this->posixMembers($node, 'JavaScript');
+        if ($this->unicode && $this->caseless && !$this->unicodeSets && \in_array(ltrim($node->class, '^'), ['alnum', 'alpha', 'ascii', 'lower', 'upper'], true)) {
+            return $this->unsupported('Under /i and u JavaScript folds the case of what [:'.$node->class.':] holds, where PCRE does not: leave out i, and write both cases where they matter.', $node);
         }
 
-        $set = $this->posixSet($node);
-        if (null !== $set) {
-            return $set;
+        $this->context->addNote('Converted [:'.$node->class.':] to character class.');
+        $set = '';
+        foreach ($members as $member) {
+            $set .= \is_string($member) ? '\p{'.$member.'}' : $this->classSet(CharSet::fromRanges([$member]));
         }
 
-        return match ($name) {
-            'alnum' => '\p{L}\p{N}',
-            'alpha' => '\p{L}',
-            'digit' => '\p{Nd}',
-            'lower' => '\p{Ll}',
-            'punct' => '\p{P}\x24\x2B\x3C-\x3E\x5E\x60\x7C\x7E',
-            'upper' => '\p{Lu}',
-            'word' => $this->unicodeSet('w'),
-            default => $this->unsupported('The POSIX class [:'.$node->class.':] is not supported in JavaScript.', $node),
-        };
+        return $set;
     }
 
     /**
@@ -694,7 +683,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
         $complements = [];
         foreach ($members as $member) {
             if ($member instanceof PosixClassNode && str_starts_with($member->class, '^')) {
-                $complements[] = $this->posixMembers($member);
+                $complements[] = $this->posixSet($member);
             } elseif ($member instanceof CharTypeNode && \in_array($member->value, $this->unicode ? ['S', 'W'] : ['S'], true)) {
                 $complements[] = $this->unicode ? $this->unicodeSet(Ascii::lower($member->value)) : self::BYTE_SPACES;
             } else {

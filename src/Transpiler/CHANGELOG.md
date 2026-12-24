@@ -149,7 +149,7 @@ CHANGELOG
  * A POSIX class is written with the characters PCRE reads it as, for the
    targets that have none: `/[[:alnum:]_]+/` is `/[0-9A-Za-z_]+/` in
    JavaScript and `[0-9A-Za-z_]+` in Python, and `/[[:^space:]]/` is
-   `/(?:[^\t-\r ])/`; both refused every one. Under `u`, which PHP
+   `/(?:[^\x09-\x0D\x20])/`; both refused every one. Under `u`, which PHP
    compiles with UCP, `/[[:alpha:]]/u` is `/[\p{L}]/u`, and Python, which
    names no property, gets `[:ascii:]`, `[:blank:]`, `[:cntrl:]`,
    `[:digit:]` and `[:space:]`. Refused there, with what to write:

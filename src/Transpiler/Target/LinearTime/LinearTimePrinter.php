@@ -93,28 +93,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         '\\' => true, ']' => true, '[' => true, '^' => true, '-' => true, '&' => true, '~' => true,
     ];
 
-    /**
-     * The POSIX classes PCRE, Go and Rust name alike, and read alike in
-     * ASCII.
-     */
-    private const POSIX_CLASSES = ['alnum', 'alpha', 'ascii', 'blank', 'cntrl', 'digit', 'graph', 'lower', 'print', 'punct', 'space', 'upper', 'word', 'xdigit'];
-
-    /**
-     * What "\h" matches under u.
-     */
-    private const HORIZONTAL_SPACE_RANGES = [[0x09, 0x09], [0x20, 0x20], [0xA0, 0xA0], [0x1680, 0x1680], [0x180E, 0x180E], [0x2000, 0x200A], [0x202F, 0x202F], [0x205F, 0x205F], [0x3000, 0x3000]];
-
-    /**
-     * What "\v" matches under u.
-     */
-    private const VERTICAL_SPACE_RANGES = [[0x0A, 0x0D], [0x85, 0x85], [0x2028, 0x2029]];
-
     private const NO_CHARACTER = '[^\x00-\x{10FFFF}]';
-
-    /**
-     * What "\s" matches under u.
-     */
-    private const SPACE_RANGES = [...self::HORIZONTAL_SPACE_RANGES, ...self::VERTICAL_SPACE_RANGES];
 
     /**
      * The bytes "\h" takes without u, each read as the character of its
@@ -670,12 +649,10 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitPosixClass(PosixClassNode $node): string
     {
-        $name = ltrim($node->class, '^');
-        if (!\in_array($name, self::POSIX_CLASSES, true)) {
-            return $this->unsupported('The POSIX class [:'.$node->class.':] is not supported in '.$this->engine->label().'.', $node);
-        }
+        $members = $this->posixMembers($node, $this->engine->label());
 
-        return $this->unicode ? $this->unicodePosixClass($node) : '[:'.$node->class.':]';
+        // PCRE, Go and Rust name them alike, and read them alike in ASCII.
+        return $this->unicode ? $this->unicodePosixClass($node, $members) : '[:'.$node->class.':]';
     }
 
     #[\Override]
@@ -1147,45 +1124,36 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     /**
      * A POSIX class as PCRE reads it under u, which PHP compiles with UCP,
      * where both engines read it in ASCII.
+     *
+     * @param list<string|array{int, int}> $members
      */
-    private function unicodePosixClass(PosixClassNode $node): string
+    private function unicodePosixClass(PosixClassNode $node, array $members): string
     {
-        $this->refuseAPosixClassOfNoProperty($node, $this->engine->label());
         $this->context->addNote('Wrote [:'.$node->class.':] with the characters PCRE reads it as under u: '.$this->engine->label().' reads it in ASCII.');
-        $name = ltrim($node->class, '^');
-        $negated = $name !== $node->class;
-        $ranges = match ($name) {
-            'ascii' => [[0x00, 0x7F]],
-            'blank' => self::HORIZONTAL_SPACE_RANGES,
-            'cntrl' => [[0x00, 0x1F], [0x7F, 0x9F]],
-            'space' => self::SPACE_RANGES,
-            default => null,
-        };
-        if (null !== $ranges) {
-            $set = CharSet::fromRanges($ranges);
-
-            return self::rangesOf(($negated ? CharSet::universe(true)->subtract($set) : $set)->ranges);
+        $negated = str_starts_with($node->class, '^');
+        if ($this->caseless && (['Ll'] === $members || ['Lu'] === $members)) {
+            $this->refuseACaseProperty($node);
         }
 
-        $property = ['alpha' => 'L', 'digit' => 'Nd', 'lower' => 'Ll', 'upper' => 'Lu'][$name] ?? null;
-        if (null !== $property) {
-            if ($this->caseless && \in_array($name, ['lower', 'upper'], true)) {
-                $this->refuseACaseProperty($node);
-            }
-
-            return ($negated ? '\P{' : '\p{').$property.'}';
+        $set = '';
+        foreach ($members as $member) {
+            $set .= \is_string($member) ? '\p{'.$member.'}' : self::rangesOf([$member]);
         }
 
-        $members = match ($name) {
-            'alnum' => '\p{L}\p{N}',
-            'punct' => '\p{P}'.self::rangesOf([[0x24, 0x24], [0x2B, 0x2B], [0x3C, 0x3E], [0x5E, 0x5E], [0x60, 0x60], [0x7C, 0x7C], [0x7E, 0x7E]]),
-            default => $this->unicodeWord(),
-        };
         if (!$negated) {
-            return $members;
+            return $set;
         }
 
-        return $this->engine->nestsClasses() ? '[^'.$members.']' : $this->unsupported('Go regexp has no class inside a class to write "[:'.$node->class.':]" under u with.', $node);
+        if (1 === \count($members) && \is_string($members[0])) {
+            return '\P{'.$members[0].'}';
+        }
+
+        $ranges = array_values(array_filter($members, \is_array(...)));
+        if ($ranges === $members) {
+            return self::rangesOf(CharSet::universe(true)->subtract(CharSet::fromRanges($ranges))->ranges);
+        }
+
+        return $this->engine->nestsClasses() ? '[^'.$set.']' : $this->unsupported('Go regexp has no class inside a class to write "[:'.$node->class.':]" under u with.', $node);
     }
 
     /**
