@@ -38,12 +38,13 @@ final class SpelledSetOracleTest extends TestCase
     /**
      * A set written with the properties of the target follows its version
      * of Unicode, not PCRE's: no edge past this character is asked about,
-     * and the versions agree on those up to it, but for U+0295, a letter
-     * without case from Unicode 17.
+     * and the versions from Unicode 16 agree on those up to it, but for
+     * U+0295, a letter without case from Unicode 17, and U+0320, a mark of
+     * Latin in Unicode 16 only.
      */
     private const LAST_OF_EVERY_UNICODE = 0x052F;
 
-    private const MOVED = 0x0295;
+    private const MOVED = [0x0295, 0x0320];
 
     /**
      * Characters every set is asked about: letters past ASCII, those that
@@ -302,7 +303,7 @@ final class SpelledSetOracleTest extends TestCase
         $characters = [...range(0, 0x7F), ...self::TELLING];
         foreach (ClassSetProvider::query($set, $unicode, $modifiers)->ranges ?? [] as [$from, $to]) {
             foreach ([max(0, $from - 1), $from, $to, min(0x10FFFF, $to + 1)] as $edge) {
-                if ($edge <= $last && self::MOVED !== $edge && ($edge < 0xD800 || $edge > 0xDFFF)) {
+                if ($edge <= $last && !\in_array($edge, self::MOVED, true) && ($edge < 0xD800 || $edge > 0xDFFF)) {
                     $characters[] = $edge;
                 }
             }
