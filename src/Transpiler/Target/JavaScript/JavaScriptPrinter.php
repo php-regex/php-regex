@@ -52,6 +52,8 @@ use PHPRegex\Parser\NodeFinder;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPRegex\Transpiler\Target\AbstractTargetPrinter;
+use PHPRegex\Transpiler\Target\ScriptNames;
+use PHPRegex\Transpiler\Target\UnicodeProperties;
 use PHPRegex\Transpiler\TranspileContext;
 
 /**
@@ -876,7 +878,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     {
         $separator = strcspn($prop, ':=');
         if ($separator === \strlen($prop)) {
-            $property = JavaScriptProperties::javaScriptName($prop);
+            $property = UnicodeProperties::unicodeName($prop);
             if ('Bidi_Mirrored' === $property) {
                 return $this->unsupported('PCRE2 reads \p{Bidi_Mirrored} as the characters that have a mirror image, and JavaScript as all that are mirrored, "∑" among them: write the characters to match.', $node);
             }
@@ -885,7 +887,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
                 return $property;
             }
 
-            $script = ScriptNames::javaScriptName($prop);
+            $script = ScriptNames::unicodeName($prop);
 
             return null === $script ? $this->unsupported('Unsupported Unicode property in JavaScript: '.$prop.'.', $node) : self::scriptProperty($script, !$this->context->scriptsAlone);
         }
@@ -898,7 +900,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
             return $this->unsupported(\in_array($name, ['bc', 'bidiclass'], true) ? 'Bidi_Class properties are not supported in JavaScript.' : 'Unsupported Unicode property in JavaScript: '.$prop.'.', $node);
         }
 
-        $script = ScriptNames::javaScriptName($value);
+        $script = ScriptNames::unicodeName($value);
         if (null === $script) {
             return $this->unsupported('The script '.$value.' has no JavaScript name.', $node);
         }

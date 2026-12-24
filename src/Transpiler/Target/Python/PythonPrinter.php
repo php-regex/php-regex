@@ -53,8 +53,8 @@ use PHPRegex\Parser\Syntax\PropertyNameTables;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPRegex\Transpiler\Target\AbstractTargetPrinter;
-use PHPRegex\Transpiler\Target\JavaScript\JavaScriptProperties;
-use PHPRegex\Transpiler\Target\JavaScript\ScriptNames;
+use PHPRegex\Transpiler\Target\ScriptNames;
+use PHPRegex\Transpiler\Target\UnicodeProperties;
 
 /**
  * Compiles PCRE AST nodes into Python 're' compatible regex source.
@@ -782,12 +782,12 @@ final class PythonPrinter extends AbstractTargetPrinter
         $release = explode(' ', \PCRE_VERSION)[0];
         foreach ($properties as $property) {
             $name = ltrim(trim($property->prop, '{}'), '^');
-            $category = JavaScriptProperties::javaScriptName($name);
+            $category = UnicodeProperties::unicodeName($name);
             $this->refuseACaseProperty($category, 'Python re', $property);
 
             // A bare script name takes the characters the script is used
             // with from 10.40, and the script alone before.
-            if (null === $category && null !== ScriptNames::javaScriptName($name) && $this->context->scriptsAlone === PcreTarget::runtime()->supports(PcreFeature::LoosePropertyNames)) {
+            if (null === $category && null !== ScriptNames::unicodeName($name) && $this->context->scriptsAlone === PcreTarget::runtime()->supports(PcreFeature::LoosePropertyNames)) {
                 return $this->unsupported('Python re names no property, and PCRE2 '.$release.', which lists the characters here, reads "'.substr($this->source, $property->startPosition, $property->endPosition - $property->startPosition).'" otherwise than the release the pattern is read for: write the characters to match.', $property);
             }
         }

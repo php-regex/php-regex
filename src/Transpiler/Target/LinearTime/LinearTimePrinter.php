@@ -54,8 +54,8 @@ use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Text\Bytes;
 use PHPRegex\Transpiler\Target\AbstractTargetPrinter;
-use PHPRegex\Transpiler\Target\JavaScript\JavaScriptProperties;
-use PHPRegex\Transpiler\Target\JavaScript\ScriptNames;
+use PHPRegex\Transpiler\Target\ScriptNames;
+use PHPRegex\Transpiler\Target\UnicodeProperties;
 use PHPRegex\Transpiler\TranspileContext;
 
 /**
@@ -1213,7 +1213,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     {
         $separator = strcspn($prop, ':=');
         if ($separator === \strlen($prop)) {
-            $category = JavaScriptProperties::javaScriptName($prop);
+            $category = UnicodeProperties::unicodeName($prop);
             if (null !== $category) {
                 // Rust's text holds no surrogate, and it names none. Go's "C"
                 // and "Cn" are written by assignedBesides().
@@ -1224,7 +1224,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
                 return $category;
             }
 
-            $script = ScriptNames::javaScriptName($prop);
+            $script = ScriptNames::unicodeName($prop);
             if (null === $script) {
                 return $this->unsupported('Unsupported Unicode property in '.$this->engine->label().': '.$prop.'.', $node);
             }
@@ -1238,7 +1238,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             return $this->unsupported('Unsupported Unicode property in '.$this->engine->label().': '.$prop.'.', $node);
         }
 
-        $script = ScriptNames::javaScriptName(substr($prop, $separator + 1));
+        $script = ScriptNames::unicodeName(substr($prop, $separator + 1));
         if (null === $script) {
             return $this->unsupported('The script '.substr($prop, $separator + 1).' has no name in '.$this->engine->label().'.', $node);
         }
