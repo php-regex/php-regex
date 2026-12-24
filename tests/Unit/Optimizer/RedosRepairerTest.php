@@ -165,6 +165,37 @@ final class RedosRepairerTest extends TestCase
     }
 
     /**
+     * The same $matches are those of every call, not of the first search
+     * alone: with "^" as its first branch each pattern finds the empty
+     * string at the start of the subject whatever the second one reads, and
+     * preg_match_all() goes on.
+     */
+    #[Test]
+    #[DataProvider('provideRepairsAnotherCallTellsApart')]
+    public function test_a_repair_another_call_tells_apart_does_not_write_the_same_matches(string $pattern, string $repair, string $subject): void
+    {
+        $this->assertSame(1, preg_match($pattern, $subject, $before));
+        $this->assertSame(1, preg_match($repair, $subject, $after));
+        $this->assertSame($before, $after, 'Oracle: the first search writes the same.');
+        $this->assertNotSame(preg_match_all($pattern, $subject), preg_match_all($repair, $subject), 'Oracle: the next ones do not.');
+
+        $repairs = array_filter((new RedosRepairer())->repair($pattern), static fn (RedosRepair $offered): bool => $offered->pattern === $repair);
+        $this->assertCount(1, $repairs);
+        $offered = reset($repairs);
+        $this->assertInstanceOf(RedosRepair::class, $offered);
+        $this->assertFalse($offered->sameMatches);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, repair: string, subject: string}>
+     */
+    public static function provideRepairsAnotherCallTellsApart(): iterable
+    {
+        yield 'the start of a line' => ['pattern' => '/^|(?m:^)(?:b+)+b$/', 'repair' => '/^|(?m:^)(?:b+)++b$/', 'subject' => "\nbb"];
+        yield 'a word boundary' => ['pattern' => '/^|\b(?:b+)+b$/', 'repair' => '/^|\b(?:b++)+b$/', 'subject' => '-bb'];
+    }
+
+    /**
      * firstRepair() answers what repair() offers first: the same rewrite,
      * with the same proofs, or none.
      *

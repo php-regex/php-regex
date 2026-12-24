@@ -372,6 +372,10 @@ CHANGELOG
    and later they are written as before.
  * `OptimizerOptions` exports `OptimizerOptionsArray`, the closed shape of
    the array `optimize()` takes, so PHPStan checks each key and value.
+ * `RedosRepair::$sameMatches` answers for every call, no longer for the
+   first search of a subject alone: `/^|(?m:^)(?:b+)+b$/` and
+   `/^|(?m:^)(?:b+)++b$/` both find the empty string first, then the first
+   finds `bb` in a line below and the second nothing.
  * `RedosRepairer` tries the rewrites of the quantifiers the analysis blames
    first, then every other as before; it proves each rewrite without the
    heuristics and the search cost of a full analysis, and keeps no tree of a

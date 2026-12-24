@@ -24,7 +24,7 @@ final class RedosRepair
      * @internal built by RedosRepairer::repair()
      *
      * @param bool|null $sameSubjects whether the automata prove it matches the subjects the pattern matches; null when they cannot judge
-     * @param bool|null $sameMatches  whether preg_match() also writes the same $matches; null when the match solver cannot judge
+     * @param bool|null $sameMatches  whether every call, preg_match_all() included, also writes the same $matches; null when the match solver cannot judge
      */
     public function __construct(
         public readonly string $pattern,

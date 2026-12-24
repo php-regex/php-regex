@@ -600,7 +600,8 @@ It tries a repeat of a repeat flattened, `(?:a+)+` to `a+`; the optimizer's own 
 each greedy quantifier made possessive, then all of them. The rewrites of the quantifiers
 under a hotspot of the analysis are tried first, and none is left out: `/^\s*(?:\w+\s*)*$/`
 is repaired though the analysis names no hotspot in it. A rewrite proven to match other
-subjects is dropped. One the automata cannot judge stays listed with `sameSubjects` set to
+subjects is dropped. `sameMatches` speaks of every call, the searches `preg_match_all()` goes
+on with included, and is `null` where the match solver cannot judge. One the automata cannot judge stays listed with `sameSubjects` set to
 `null`, after the certified ones: the possessive forms mostly, as `/^(\w++\s?)+$/` for
 `/^(\w+\s?)+$/`, linear for sure, the same subjects for you to check. With ReDoS checks on,
 the PHPStan rule prints a certified repair in the tip of the error.
