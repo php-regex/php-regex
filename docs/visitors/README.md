@@ -808,6 +808,8 @@ echo Regex::create()->highlight('/\d+/'), PHP_EOL;
 
 ```php
 use PHPRegex\Parser\AbstractNodeVisitor;
+use PHPRegex\Parser\Node;
+use PHPRegex\Toolkit\Regex;
 
 class LiteralCountVisitor extends AbstractNodeVisitor
 {
@@ -836,6 +838,7 @@ $count = $ast->accept($visitor);
 
 echo $count, PHP_EOL; // 11, one literal per character
 ```
+{: data-run="library" }
 
 ---
 
@@ -843,6 +846,8 @@ echo $count, PHP_EOL; // 11, one literal per character
 
 ```php
 use PHPRegex\Parser\AbstractTraversingVisitor;
+use PHPRegex\Parser\Node;
+use PHPRegex\Toolkit\Regex;
 
 class GroupCollectorVisitor extends AbstractTraversingVisitor
 {
@@ -870,6 +875,7 @@ $ast->accept($visitor);
 
 echo json_encode($visitor->getGroupNames()), PHP_EOL; // ["year","month"]
 ```
+{: data-run="library" }
 
 ---
 

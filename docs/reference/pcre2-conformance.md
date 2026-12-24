@@ -71,9 +71,9 @@ for each release against it: [the release table below](#every-releases-own-suite
 - **Compile verdict, error offset and code:** the library judged for each release agrees with that release on every
   one of those cases, apart from `\C` under `u`, which the library refuses on purpose (see
   [PCRE](../concepts/pcre.md)) and which no release treats differently.
-- **Upcoming releases:** the development branch of PCRE2, measured at 10.50-DEV, was compiled the same way: it judges
-  every case as 10.49 does, and the few cases its suite adds all compile. The extraction tool takes such a build
-  with `--compare` and prints every case it compiles another way.
+- **Upcoming releases:** a build of PCRE2's development branch is compiled the same way before it is released: the
+  extraction tool takes it with `--compare` and prints every case it compiles another way. The last one, 10.50-DEV,
+  judged every case as 10.49 does, and the few cases its suite added all compiled.
 - **Analysis:** on the 7,500 or so patterns PHP compiles in the 10.49 suite, with the suite's own subject lines
   replayed through PHP, the recompiled tree and `optimize()` match exactly what the pattern matches, and the length
   range and `literals()` hold for every match they apply to. `generate()` finds a sample PHP matches for about 98% of

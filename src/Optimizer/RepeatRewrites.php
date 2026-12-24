@@ -176,17 +176,25 @@ final class RepeatRewrites
             return $node->node;
         }
 
-        // A group repeated zero times still takes its number, and can still
-        // be called or referred to. One holding an assertion still tells
-        // PCRE2 where a match may start: "(?:x|(?=a)){0}\w" never matches
-        // "\tb", where "\w" does.
-        if (('{0}' === $quantifier || '{0,0}' === $quantifier) && !$this->isCaptureSensitive($node->node) && !self::holdsAssertion($node->node)) {
+        if ($this->isRemovedRepeat($node)) {
             $this->state->changed(Rewriter::REPEAT_OF_ZERO);
 
             return new LiteralNode('', $node->startPosition, $node->endPosition);
         }
 
         return $node;
+    }
+
+    /**
+     * Whether the item is repeated zero times and goes with its quantifier.
+     * A group still takes its number, and can still be called or referred
+     * to. One holding an assertion still tells PCRE2 where a match may
+     * start: "(?:x|(?=a)){0}\w" never matches "\tb", where "\w" does.
+     */
+    public function isRemovedRepeat(QuantifierNode $node): bool
+    {
+        return ('{0}' === $node->quantifier || '{0,0}' === $node->quantifier)
+            && !$this->isCaptureSensitive($node->node) && !self::holdsAssertion($node->node);
     }
 
     /**
