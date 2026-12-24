@@ -17,6 +17,10 @@ use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Linter\Rule\UselessBranchRule;
+use PHPRegex\Parser\ParserOptions;
+use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -157,6 +161,34 @@ final class UselessBranchRuleTest extends TestCase
         yield 'a group a condition reads' => ['/(?:(a)|a)(?(1)b|c)/', '/(?:(a))(?(1)b|c)/', 'ac'];
         yield 'a group a reference reads' => ['/^(?:(a)|a)(?!\1)/', '/^(?:(a))(?!\1)/', 'aa'];
         yield 'only a part of what it matches' => ['/(\d|\w)+x/', '/(\d)+x/', 'ax'];
+        yield 'a dot that refuses the line break of two characters' => ['/(*CRLF)(?:.|\r)\n/', '/(*CRLF)(?:.)\n/', "\r\n"];
+        yield 'any character but that line break' => ['/(*CRLF)(?:\N|\r)\n/', '/(*CRLF)(?:\N)\n/', "\r\n"];
+        yield 'the only line break written, under ANYCRLF' => ['/(*NO_JIT)(*ANYCRLF)(?:\s|\n)a/', '/(*NO_JIT)(*ANYCRLF)(?:\s)a/', "\r\na"];
+        yield 'the only line break written, under ANY' => ['/(*NO_JIT)(*ANY)(?:\s|\n)a/', '/(*NO_JIT)(*ANY)(?:\s)a/', "\r\na"];
+        yield 'the only line break written, under CRLF' => ['/(*CRLF)(?:\s|\r)\z/', '/(*CRLF)(?:\s)\z/', "\r\n"];
+    }
+
+    #[Test]
+    #[DataProvider('provideScansOfAGroup')]
+    public function test_a_group_a_scan_reads_is_not_reported(string $pattern, string $without): void
+    {
+        $target = new PcreTarget(80400, '10.50');
+        if (PcreTarget::runtime()->supports(PcreFeature::ScanSubstring)) {
+            $this->assertSame([1, 0], [preg_match($pattern, 'ba'), preg_match($without, 'ba')], 'Oracle: the scan reads what the group kept from the round before, which the branch leaves as it was.');
+        }
+
+        $violations = (new PatternLinter($target))->analyze(RegexParser::fromOptions(new ParserOptions(target: $target))->parse($pattern));
+
+        $this->assertNotContains(UselessBranchRule::ID_UNREACHABLE, array_map(static fn (RuleViolation $violation): string => $violation->id, $violations));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string}>
+     */
+    public static function provideScansOfAGroup(): iterable
+    {
+        yield 'by its number' => ['pattern' => '/^(?:(\w)|a)+(*scs:(1)b)$/', 'without' => '/^(?:(\w))+(*scs:(1)b)$/'];
+        yield 'by its name' => ['pattern' => '/^(?:(?<n>\w)|a)+(*scan_substring:(<n>)b)$/', 'without' => '/^(?:(?<n>\w))+(*scan_substring:(<n>)b)$/'];
     }
 
     #[Test]

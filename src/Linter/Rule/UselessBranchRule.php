@@ -30,6 +30,7 @@ use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\CommentNode;
 use PHPRegex\Parser\Node\ConditionalNode;
+use PHPRegex\Parser\Node\ControlCharNode;
 use PHPRegex\Parser\Node\DotNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
@@ -40,6 +41,7 @@ use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
@@ -121,7 +123,7 @@ final class UselessBranchRule extends AbstractLintRule
             // An option set in the branch holds in the branches after it,
             // which then read otherwise without it.
             $setsNoOption = ($flags[$index + 1] ?? $flags[$index]) === $flags[$index];
-            if ($index > 0 && $setsNoOption && !isset($written[$source]) && !self::holdsACalledGroup($branch, $context)) {
+            if ($index > 0 && $setsNoOption && !isset($written[$source]) && !self::holdsACalledGroup($branch, $context) && !self::movesTheSearch($branch, $context)) {
                 $winner = null === $texts[$index] ? null : self::startingText($texts[$index], $places, $lengths, $nothingFails);
                 $winner = null === $winner
                     ? $this->provenWinner($node, $index, $flags, $race, $places, $lengths, $nothingFails, $context)
@@ -256,7 +258,7 @@ final class UselessBranchRule extends AbstractLintRule
         $branches = [];
         foreach ($order as $index) {
             $branch = $node->alternatives[$index];
-            if (null === $texts[$index] && self::givesBackEveryString($branch)) {
+            if (null === $texts[$index] && self::givesBackEveryString($branch, $context)) {
                 $branches[] = self::scoped($branch, $flags[$index], $spelled, $context)
                     .(self::winsByItsStart($branch, $nothingFails) ? '' : '\z')
                     .'(*:'.$index.')';
@@ -280,7 +282,7 @@ final class UselessBranchRule extends AbstractLintRule
     private function provenWinner(AlternationNode $node, int $index, array $flags, ?string $race, array $places, array $lengths, bool $nothingFails, LintContext $context): ?array
     {
         $branch = $node->alternatives[$index];
-        $string = null === $race || !self::givesBackEveryString($branch) ? null : CaptureWitness::textOf($branch, $context->pattern->unicodeMode);
+        $string = null === $race || !self::givesBackEveryString($branch, $context) ? null : CaptureWitness::textOf($branch, $context->pattern->unicodeMode);
         if (null === $string) {
             return null;
         }
@@ -340,14 +342,19 @@ final class UselessBranchRule extends AbstractLintRule
     /**
      * Whether the engine tries every string the node matches, whatever
      * stands around it, when what follows fails: characters, repeats that
-     * give back, and groups of them. "\R" and "\X" give nothing back.
+     * give back, and groups of them. "\R" and "\X" give nothing back, and
+     * under (*CRLF) a dot reads a "\r" but where a "\n" follows.
      */
-    private static function givesBackEveryString(NodeInterface $node): bool
+    private static function givesBackEveryString(NodeInterface $node, LintContext $context): bool
     {
         if ($node instanceof LiteralNode || $node instanceof CharLiteralNode || $node instanceof CharClassNode
-            || $node instanceof DotNode || $node instanceof UnicodePropNode || $node instanceof CommentNode
+            || $node instanceof UnicodePropNode || $node instanceof CommentNode
         ) {
             return true;
+        }
+
+        if ($node instanceof DotNode || ($node instanceof CharTypeNode && 'N' === $node->value)) {
+            return 'CRLF' !== StartOptions::newline($context->pattern->source);
         }
 
         if ($node instanceof CharTypeNode) {
@@ -363,7 +370,7 @@ final class UselessBranchRule extends AbstractLintRule
         }
 
         foreach ($node->getChildren() as $child) {
-            if (!self::givesBackEveryString($child)) {
+            if (!self::givesBackEveryString($child, $context)) {
                 return false;
             }
         }
@@ -384,7 +391,7 @@ final class UselessBranchRule extends AbstractLintRule
         }
 
         if ((self::holdsACapture($branch) || self::holdsACapture($winner))
-            && self::holds($root, static fn (NodeInterface $node): bool => $node instanceof BackrefNode || $node instanceof ConditionalNode)
+            && self::holds($root, static fn (NodeInterface $node): bool => $node instanceof BackrefNode || $node instanceof ConditionalNode || ($node instanceof GroupNode && GroupType::ScanSubstring === $node->type))
         ) {
             return false;
         }
@@ -395,6 +402,18 @@ final class UselessBranchRule extends AbstractLintRule
             && null === AutoPossession::repeatMadePossessiveBesideLastByte($regex, $context->target)
             && null === AutoPossession::repeatMadePossessiveBesideNonSpace($regex, $context->target)
             && null === NewlineSequencePossession::repeat($regex);
+    }
+
+    /**
+     * Whether the branch may decide where a search goes on without ever being
+     * taken: where "\r\n" is one line break, a search goes past the "\n" after
+     * a "\r" unless the pattern writes one of the two.
+     */
+    private static function movesTheSearch(NodeInterface $branch, LintContext $context): bool
+    {
+        return \in_array(StartOptions::newline($context->pattern->source), ['CRLF', 'ANYCRLF', 'ANY'], true)
+            && self::holds($branch, static fn (NodeInterface $node): bool => ($node instanceof LiteralNode && false !== strpbrk($node->value, "\r\n"))
+                || (($node instanceof CharLiteralNode || $node instanceof ControlCharNode) && \in_array($node->codePoint, [0x0A, 0x0D], true)));
     }
 
     private static function holdsACalledGroup(NodeInterface $branch, LintContext $context): bool
