@@ -155,7 +155,7 @@ final class GroupIndex
     public function recursesWhole(): bool
     {
         foreach ($this->calls as $call) {
-            if ('R' === $call->reference || '0' === $call->reference) {
+            if ($call->callsWholePattern()) {
                 return true;
             }
         }

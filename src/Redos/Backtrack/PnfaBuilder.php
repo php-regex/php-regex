@@ -1683,7 +1683,7 @@ final class PnfaBuilder
      */
     private function readAgainBy(BackrefNode|SubroutineNode $node): array
     {
-        if ($node instanceof SubroutineNode && \in_array($node->reference, ['R', '0'], true)) {
+        if ($node instanceof SubroutineNode && $node->callsWholePattern()) {
             return [[$this->regex->pattern, $this->options]];
         }
 

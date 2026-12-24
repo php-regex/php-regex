@@ -57,6 +57,9 @@ CHANGELOG
    development\R-+\R/m` and `/\R{2,}/u` are `safe (proven)`, and
    `/^(?:\R|\n)+$/D` is `Exponential backtracking (proven)`, on newlines.
    All three were `Potential backtracking (heuristic)`.
+ * `(?&R)` calls the group named `R`, not the whole pattern:
+   `/(?&R)(?(DEFINE)(?<R>a))/` is no longer reported as a recursion PCRE
+   stops at its first step.
  * A pattern that holds a recursion, a verb, or another construct the model
    does not read is proven slow where an input slows it before any path of
    the attempt gets past the first character of that construct; a call is

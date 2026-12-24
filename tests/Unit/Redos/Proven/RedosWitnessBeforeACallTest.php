@@ -13,7 +13,10 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Redos\Proven;
 
+use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Redos\FirstTriedStep;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosProof;
@@ -62,6 +65,7 @@ final class RedosWitnessBeforeACallTest extends TestCase
         yield 'a call of the group around it' => ['pattern' => '/^(\[(?:[^\[\]]+|(?1))*\])$/'];
         yield 'a call after the loop' => ['pattern' => '/^(\d+),(?:a|a)+(?1)$/'];
         yield 'a call of a defined group' => ['pattern' => '/(?(DEFINE)(?<sign>[+-]))^(?:a|a)+(?&sign)$/'];
+        yield 'a call of a group named R' => ['pattern' => '/^b(?&R)$(?(DEFINE)(?<R>(?:a|a)*c))/'];
         yield 'a reference after the loop' => ['pattern' => '/^<([a-z]+)([^<]+)*<\/\1>$/i'];
         yield 'a verb after the loop' => ['pattern' => '/^(?:a+b?)+c(*SKIP)(*F)|x/'];
         yield 'a condition after the loop' => ['pattern' => '/^(\d+)?(?:a|a)+b(?(1)c|d)/'];
@@ -157,16 +161,38 @@ final class RedosWitnessBeforeACallTest extends TestCase
     }
 
     /**
-     * PCRE2 10.39 to 10.42 take ten steps for each "!{}" of "{" . "!{}" x n,
-     * and 10.44 and 10.50 twice as many with each: 106 steps on ten there,
-     * 16,374 here. What a call costs is the release's own, so the engine
-     * that runs answers for its release alone.
+     * "(?R)" calls the whole pattern, "(?&R)" a group that bears the name:
+     * the attempt reads the "a" the group reads first, where a recursion
+     * there would never end.
+     */
+    #[Test]
+    public function test_a_call_of_a_group_named_r_is_no_recursion(): void
+    {
+        $pattern = '/(?&R)(?(DEFINE)(?<R>a))/';
+        $this->assertSame(1, preg_match($pattern, 'ba'));
+        $this->assertFalse(@preg_match('/(*NO_JIT)(?R)a/', 'ba'));
+        $this->assertSame(\PREG_INTERNAL_ERROR, preg_last_error());
+
+        $regex = RegexParser::create()->parse($pattern);
+
+        $this->assertFalse($regex->accept(new FirstTriedStep()));
+        $this->assertFalse(GroupIndex::of($regex->pattern)->recursesWhole());
+        foreach (['(?R)', '(?0)', '\g<0>', "\g'0'"] as $call) {
+            $this->assertTrue(GroupIndex::of(RegexParser::create()->parse('/a'.$call.'?/')->pattern)->recursesWhole(), $call);
+        }
+    }
+
+    /**
+     * The interpreter of PCRE2 10.39 to 10.42 takes ten steps for each "!{}"
+     * of "{" . "!{}" x n, and that of 10.44 and 10.50 twice as many with
+     * each: 106 steps on ten there, 16,374 here. What a call costs is the
+     * release's own, so the engine that runs answers for its release alone.
      */
     #[Test]
     public function test_a_call_is_proven_slow_for_the_release_that_runs_alone(): void
     {
         $pattern = '{\{([^{}]*+|(?R))*\}}';
-        $counted = '{(*NO_START_OPT)'.substr($pattern, 1);
+        $counted = '{(*NO_JIT)(*NO_START_OPT)'.substr($pattern, 1);
         $doubles = PcreAttemptSteps::steps($counted, '{'.str_repeat('!{}', 10)) > 32 * PcreAttemptSteps::steps($counted, '{'.str_repeat('!{}', 4));
         $running = PcreTarget::runtime()->pcreVersion;
         $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.43'), $doubles, 'Oracle: the steps on 4 then 10 "!{}" with PCRE2 '.$running.'.');
