@@ -967,6 +967,15 @@ final class FindingsNameTheirPlaceTest extends TestCase
             ],
         ];
 
+        yield 'dots of two names' => [
+            'pattern' => '~^www.example.com/(.*).php$~',
+            'ruleId' => 'regex.lint.literal.unescapedDot',
+            'messages' => [
+                'Unescaped dot in "www.example.com" at offset 1 matches any character.',
+                'Unescaped dot in ".php" at offset 21 matches any character.',
+            ],
+        ];
+
         yield 'branches a later one makes useless' => [
             'pattern' => '/^(?:core|\d|\w+)$/',
             'ruleId' => 'regex.lint.alternation.redundant',

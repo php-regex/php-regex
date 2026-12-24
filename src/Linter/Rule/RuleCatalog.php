@@ -124,6 +124,7 @@ final class RuleCatalog
         JitUnsupportedRule::ID => ['Warn when the JIT of the target\'s PCRE2 does not compile the pattern and PHP warns at each compile: (*ACCEPT) in a non-atomic assertion, as (*napla:a(*ACCEPT)).', true, 'https://php-regex.com/reference/rules/pattern-the-jit-does-not-compile/'],
         UselessBranchRule::ID_UNREACHABLE => ['Warn about an alternation branch never taken, a branch before it always matching first, as "templates" in (temp|templates).', true, 'https://php-regex.com/reference/rules/unreachable-alternation-branch/'],
         UselessBranchRule::ID_REDUNDANT => ['Report an alternation branch the pattern matches alike without, a later branch matching all it matches, as "core" in ^(core|[a-z]+)$ (style).', false, 'https://php-regex.com/reference/rules/redundant-alternation-branch/'],
+        UnescapedDotRule::ID => ['Warn about an unescaped dot in a file name or a host, where it matches any character, as in /composer.json$/ or /^www.example.com$/.', true, 'https://php-regex.com/reference/rules/unescaped-dot-in-a-name/'],
     ];
 
     /**

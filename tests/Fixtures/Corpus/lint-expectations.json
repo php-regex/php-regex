@@ -1861,12 +1861,14 @@
     {
         "pattern": "#^http(s)?://i[\\d]{1}.wp.com#",
         "issues": [
+            "regex.lint.literal.unescapedDot",
             "regex.lint.quantifier.useless"
         ]
     },
     {
         "pattern": "#^i[\\d]{1}.wp.com$#i",
         "issues": [
+            "regex.lint.literal.unescapedDot",
             "regex.lint.quantifier.useless"
         ]
     },
@@ -2704,6 +2706,7 @@
     {
         "pattern": "#https?://twitter.com/(.*?)(/.*?|$)#i",
         "issues": [
+            "regex.lint.literal.unescapedDot",
             "regex.lint.quantifier.lazyEnd"
         ]
     },
@@ -4536,7 +4539,8 @@
     {
         "pattern": "/option \\(google.api.default_host\\) =[\\n\\r\\s]+\"(.*).googleapis.com\";/",
         "issues": [
-            "regex.lint.charclass.duplicateChars"
+            "regex.lint.charclass.duplicateChars",
+            "regex.lint.literal.unescapedDot"
         ]
     },
     {
@@ -9941,6 +9945,7 @@
     {
         "pattern": "/^(?:\\s*<!ENTITY\\s+\\S+\\s+(?:\"(?:&[^\"%&;]{1,64};|(?:[^\"%&]|&amp;|&quot;){0,255})\"|'(?:&[^'%&;]{1,64};|(?:[^'%&]|&amp;|&apos;){0,255})')\\s*>|\\s*<!--(?:[^-]|-[^-])*-->|\\s*<!ATTLIST svg xmlns:xlink CDATA #FIXED \"http:\\/\\/www.w3.org\\/1999\\/xlink\">)*\\s*$/",
         "issues": [
+            "regex.lint.literal.unescapedDot",
             "regex.lint.overlap.charset",
             "regex.lint.quantifier.nested"
         ]

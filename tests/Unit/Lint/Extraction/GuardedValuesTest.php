@@ -132,12 +132,14 @@ final class GuardedValuesTest extends TestCase
     }
 
     #[Test]
-    public function test_the_lint_reports_nothing_on_the_loop_of_pie(): void
+    public function test_the_lint_reports_no_rejected_value_on_the_loop_of_pie(): void
     {
-        $this->assertTrue(EngineProbe::compiles("|^Remi's RPM repository <https://rpms.remirepo.net/>|"), 'PCRE compiles the one pattern the loop passes: there is nothing to report.');
+        $remi = "|^Remi's RPM repository <https://rpms.remirepo.net/>|";
+        $this->assertTrue(EngineProbe::compiles($remi), 'PCRE compiles the one pattern the loop passes: no value the guard rejects is reported.');
+        $this->assertSame(1, preg_match($remi, "Remi's RPM repository <https://rpms-remirepo-net/>"), 'Its dots match any character.');
 
         foreach ([PhpParserExtractionStrategy::class, TokenBasedExtractionStrategy::class] as $strategy) {
-            $this->assertSame([], self::issues($this->lint($strategy, self::PIE)), $strategy);
+            $this->assertSame(['Unescaped dot in "rpms.remirepo.net" at offset 32 matches any character.'], self::issues($this->lint($strategy, self::PIE)), $strategy);
         }
     }
 

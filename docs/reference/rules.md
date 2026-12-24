@@ -329,6 +329,7 @@ at 0; an info, `style` included, is printed under an `INFO` badge and leaves the
 | Escapes     | `regex.lint.escape.suspicious`                                                            | warning  | Fix the escape sequence           |
 | Literals    | `regex.lint.literal.multipleSpaces` (off by default)                                      | style    | Count the spaces                  |
 | Literals    | `regex.lint.literal.invisible`                                                            | warning  | Write the escape                  |
+| Literals    | `regex.lint.literal.unescapedDot`                                                         | warning  | Escape the dot                    |
 | Unicode     | `regex.lint.unicode.multibyteInClassWithoutU`, `.quantifiedMultibyteWithoutU`, `.propertyWithoutU`, `.bracedHexWithoutU` | error | Add the `/u` flag |
 | Unicode     | `regex.lint.unicode.shorthandWithoutU` (off by default)                                   | style    | Add the `/u` flag                 |
 | Inline      | `regex.lint.flag.redundant`, `.override`                                                  | warning  | Remove or scope the inline flag   |

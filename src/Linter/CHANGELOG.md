@@ -12,6 +12,11 @@ CHANGELOG
    `templates`, `(\d+\.\d+)` in `/(\d+)|(\d+\.\d+)/`, and `\t` in
    `/(?:\s|\t)+x/`. What follows the alternation is read:
    `/^(temp|templates)$/` takes both branches, and is not reported.
+ * `regex.lint.literal.unescapedDot`, a warning on by default, reports a dot
+   that matches any character where a file name or a host is written:
+   `/composer.json$/`, `/^(.*).(tpl|php)$/` and `/^www.example.com$/`. The
+   name ends on a known file extension, last in its part of the pattern, or
+   on `com`, `net` or `org`; any other dot is left alone.
  * `regex.lint.alternation.redundant`, a style finding off by default, reports
    a branch the pattern matches alike without, because a later branch matches
    all it matches: `core` in `/^(core|[a-z][a-z0-9_]+)$/`. The `$matches` of

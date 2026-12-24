@@ -1,0 +1,44 @@
+---
+description: "In /composer.json$/ the dot matches any character, so composer-json matches too. Which dots the rule reports, which it leaves alone, and the fix."
+head_title: "An unescaped dot in a file name or a host"
+parent: /reference/rules/
+rule_category: "Literals"
+rule_order: 3
+rule_ids:
+  - regex.lint.literal.unescapedDot
+---
+# Unescaped Dot in a Name
+
+**Identifier:** `regex.lint.literal.unescapedDot`
+
+**When it triggers:** A dot stands in a file name or a host, where it was written for the character `.`. In a pattern, `.` matches any character: `/composer.json$/` matches `composer-json`, and `/^www.example.com$/` matches `www-example-com`, which is another host.
+
+Nothing in a pattern says what a dot was meant for, so the rule reports two shapes only. Both are made of letters, digits, `_` and `-` joined by dots:
+
+- **A file name.** It ends on a known file extension, such as `php`, `json`, `twig` or `png`, or on a group that lists extensions, `(tpl|php)`. Nothing follows it but the end of its part of the pattern, an end anchor or `\b`.
+- **A host.** It ends on `com`, `net` or `org`, after a name of two characters or more, and no letter or digit can follow.
+
+Every other dot is left alone: `/^date.time$/`, an extension that is an English word (`/^change.log$/`), and a media type, where the dot may stand for `/` (`/^text.html$/`).
+
+**Message:** `Unescaped dot in "composer.json" at offset 0 matches any character.`
+
+**Example:**
+```php
+// WARNING: also matches "composer-json"
+preg_match('/composer.json$/', $path);
+
+// PREFERRED
+preg_match('/composer\.json$/', $path);
+
+// WARNING: also matches "https://www-example-com/"
+preg_match('~^https://www.example.com/~', $url);
+
+// PREFERRED
+preg_match('~^https://www\.example\.com/~', $url);
+```
+
+**Fix:** Write `\.` for the dot itself. For a name held in a variable, call [`preg_quote()`](https://www.php.net/preg_quote) with the delimiter. When the dot does mean any character, silence the finding on that line with `// @regex-ignore literal.unescapedDot`.
+
+---
+
+**Try it.** [Open `/composer.json$/` in the playground](/#pattern=%2Fcomposer.json%24%2F&subject=composer-json): the finding is in the Diagnostics tab.

@@ -928,6 +928,7 @@ analyzed for a limit is published as a Warning carrying the limit's code,
 | `regex.lint.group.alwaysEmptyCapture` | Warning | `a+(a*)`: `$1` is always empty |
 | `regex.lint.anchor.dollarNewline` | Information | `/^\d+$/` accepts `"123\n"` (off by default) |
 | `regex.lint.literal.invisible` | Warning | a raw tab or zero-width space in the pattern; a double-quoted `"\t"` is not one |
+| `regex.lint.literal.unescapedDot` | Warning | `/composer.json$/`, `/^www.example.com$/`: the dot matches any character |
 | `regex.lint.charclass.literalMetachar` | Information | `[\w*]` holds a literal `*`, not a repeat |
 | `regex.lint.charclass.single` | Information | `[a]` is `a` (style, off by default) |
 | `regex.lint.literal.multipleSpaces` | Information | a run of literal spaces, ` {2}` (style, off by default) |

@@ -88,6 +88,7 @@ final class LintRuleRegistry
         $this->register(new JitBackrefRangeRule());
         $this->register(new JitUnsupportedRule());
         $this->register(new UselessBranchRule());
+        $this->register(new UnescapedDotRule());
     }
 
     /**

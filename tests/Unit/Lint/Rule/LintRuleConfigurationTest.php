@@ -116,6 +116,7 @@ final class LintRuleConfigurationTest extends TestCase
         yield 'compat.jitUnsupported' => ['key' => 'compat.jitUnsupported', 'default' => true];
         yield 'alternation.unreachable' => ['key' => 'alternation.unreachable', 'default' => true];
         yield 'alternation.redundant' => ['key' => 'alternation.redundant', 'default' => false];
+        yield 'literal.unescapedDot' => ['key' => 'literal.unescapedDot', 'default' => true];
     }
 
     /**
