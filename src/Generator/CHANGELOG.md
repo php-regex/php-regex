@@ -270,3 +270,8 @@ CHANGELOG
  * A condition that counts its group from where it stands, `(?(-1)...)` or
    `(?(+1)...)`, is drawn as PCRE2 reads it: the branch without the group
    was always taken, and `/^(a)(?(-1)b|c)$/` had no sample. It gives `ab`.
+ * An optional set that holds no character, as `[^\p{Any}]` or `[^\s\S]`,
+   takes no turn, and neither does an optional group that needs one:
+   `/[^\p{Any}]*+x/u` gave `!x`, whose `!` stands outside the match and is
+   read by nothing; it gives `x`. Asked for three characters, `/[^\s\S]*x/`
+   throws `SampleGenerationException`, as no match of it holds them.

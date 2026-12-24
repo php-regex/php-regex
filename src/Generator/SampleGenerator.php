@@ -899,6 +899,11 @@ final class SampleGenerator extends AbstractNodeVisitor
             [$from, $to] = LengthPlan::turns([$wanted[0], $wanted[1] ?? SampleCheck::MAX_SAMPLE_LENGTH], $turn, $min, null === $node->bounds ? 0 : $node->bounds->max, $max, $this->maxRepetition);
             $repeats = $from === $to ? $from : $this->randomInt($from, $to);
         }
+        // No text matches the item, optional: any drawn for it would stand
+        // outside the match, where nothing reads it.
+        if (0 === $min && 0 !== $repeats && $this->matchesNothing($node->node)) {
+            $repeats = 0;
+        }
 
         // What the turns before added stands before each turn, as the text
         // of a sequence stands before its children.
@@ -1166,10 +1171,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         // PCRE knows which characters have the property: ask it.
-        $escape = $node->hasBraces
-            ? '\\p'.$node->prop
-            : ((\strlen($node->prop) > 1 || str_starts_with($node->prop, '^')) ? '\\p{'.$node->prop.'}' : '\\p'.$node->prop);
-        $samples = $this->characters()->heldBy($this->spelled($escape), $this->unicode);
+        $samples = $this->characters()->heldBy($this->spelled(self::escapeOf($node)), $this->unicode);
         if ([] !== $samples) {
             return $this->fitting($this->getRandomChar($samples), $node);
         }
@@ -1762,6 +1764,14 @@ final class SampleGenerator extends AbstractNodeVisitor
     }
 
     /**
+     * A property as an escape: "\p{Lu}", "\pL", "\p{^Lu}".
+     */
+    private static function escapeOf(UnicodePropNode $node): string
+    {
+        return !$node->hasBraces && (\strlen($node->prop) > 1 || str_starts_with($node->prop, '^')) ? '\\p{'.$node->prop.'}' : '\\p'.$node->prop;
+    }
+
+    /**
      * What the engine is asked of a set, by the generator and by those
      * seeded from it.
      */
@@ -1893,6 +1903,30 @@ final class SampleGenerator extends AbstractNodeVisitor
             $node instanceof ExtendedCharClassNode, $node instanceof CharLiteralNode, $node instanceof ControlCharNode => true,
             $node instanceof CharTypeNode => !\in_array($node->value, ['R', 'X'], true),
             $node instanceof LiteralNode => 1 === $this->textLength($node->value),
+            default => false,
+        };
+    }
+
+    /**
+     * Whether no text matches the node: a set that holds no character, or a
+     * group or a sequence that needs one.
+     */
+    private function matchesNothing(NodeInterface $node): bool
+    {
+        $node = $this->groupedSet($node);
+        if ($node instanceof SequenceNode) {
+            foreach ($node->children as $child) {
+                if ($this->matchesNothing($child)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return match (true) {
+            $node instanceof CharClassNode => $node->isNegated && null !== ($set = $this->written($node)) && [] === $this->characters()->outside($set, $this->unicode, $this->caseless),
+            $node instanceof UnicodePropNode => [] === $this->characters()->heldBy($this->spelled(self::escapeOf($node)), $this->unicode),
             default => false,
         };
     }

@@ -65,6 +65,7 @@ final class SeededOutputsTest extends TestCase
         yield 'a reference by number' => ['pattern' => '/^(["\'])[a-z]*\1$/', 'digest' => '85b7cbc6f87bcb4ade94f037113420cc'];
         yield 'references by name and place' => ['pattern' => '/^(?<a>x|yz)(b)\k<a>\g{-1}\g1$/', 'digest' => '9d0af5ab66b90caba5c06a3c34a84298'];
         yield 'a reference inside a repeat' => ['pattern' => '/^(?:(a|bc)\1){2,3}$/', 'digest' => 'ab95de8c64753487b5f0cb3114c55da9'];
+        yield 'an optional part that repeats its own quote' => ['pattern' => '/^[a-z]+(?:=(["\'])[^"\']*\1)?$/', 'digest' => '359e34c666309991252a3b32d3c78dec'];
         yield 'a call and a recursion' => ['pattern' => '/^(\((?:[a-z]|(?1))*\))$/', 'digest' => '54b7cf98ce3ddc6c3af41a0c6566eb82'];
         yield 'the whole pattern called' => ['pattern' => '/a(?R)?b/', 'digest' => 'd5a7fc6167c8104990c3ff3c92258f9c'];
         yield 'a call ahead and a call by name' => ['pattern' => '/^(?+1)(?<n>[xy]{2})(?&n)$/', 'digest' => 'de546469250a6406eba7ce67789167bf'];
