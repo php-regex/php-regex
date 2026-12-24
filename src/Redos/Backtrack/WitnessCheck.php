@@ -190,11 +190,11 @@ final class WitnessCheck
      * whatever byte it ends at: no arrival. An attempt that exhausts the
      * limits PHP sets by default is no arrival either: PHP gives up on it,
      * and whatever way it would take past them, it never gets there. Null
-     * when the engine cannot be asked: the pattern sets that mark itself,
-     * stands between a delimiter the group holds with every other one in
-     * its body, or no longer compiles. An item between "\Q" and "\E" has
-     * the group between two quotes: "\Qab\E" is asked as "\Qa\E", the
-     * group, then "\Qb\E".
+     * when the engine cannot tell: the budget is spent, the pattern sets
+     * that mark itself, stands between a delimiter the group holds with
+     * every other one in its body, or no longer compiles. An item between
+     * "\Q" and "\E" has the group between two quotes: "\Qab\E" is asked as
+     * "\Qa\E", the group, then "\Qb\E".
      *
      * An item a quantifier repeats is got to at each of its rounds. Told
      * where the item ends, the pattern is asked with the group and the item
@@ -262,11 +262,11 @@ final class WitnessCheck
         $probed = $open.substr_replace($body, $group, $at, $length).$close.$flags;
         $subject = $head.Utf8::encode($rest, $unicode);
         $match = $this->run($probed, $subject, $offset, \PREG_OFFSET_CAPTURE);
-        if (null === $match || \PREG_BACKTRACK_LIMIT_ERROR === $match->pcreError || \PREG_RECURSION_LIMIT_ERROR === $match->pcreError) {
+        if (\in_array($match?->pcreError, [\PREG_BACKTRACK_LIMIT_ERROR, \PREG_RECURSION_LIMIT_ERROR], true)) {
             return false;
         }
 
-        if (null === $match->matched) {
+        if (null === $match?->matched) {
             return null;
         }
 

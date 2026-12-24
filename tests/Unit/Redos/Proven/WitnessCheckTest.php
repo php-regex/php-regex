@@ -233,6 +233,20 @@ final class WitnessCheckTest extends TestCase
     }
 
     /**
+     * Past the budget the engine is not asked: whether the attempt gets to
+     * the item stays unknown, as for a pattern it cannot be asked about.
+     */
+    #[Test]
+    public function test_arrives_says_nothing_once_the_budget_is_spent(): void
+    {
+        $this->assertSame(1, preg_match('/(*NO_JIT)(*NO_START_OPT)a(?:(?(?=aa\z)(*MARK:arrived)(*ACCEPT))(?:a))+/A', 'aaaa', $matches), 'Oracle: the attempt gets to the item.');
+        $this->assertSame('arrived', $matches['MARK'] ?? null, 'Oracle: with the mark of the group.');
+
+        $this->assertTrue((new WitnessCheck('/aa+/', new Budget(250_000, 1)))->arrives('aa', [0x61, 0x61], 0, 1, false, false, 2));
+        $this->assertNull((new WitnessCheck('/aa+/', new Budget(1, 1)))->arrives('aa', [0x61, 0x61], 0, 1, false, false, 2));
+    }
+
+    /**
      * The group holds a colon, braces and "=": a pattern between one of
      * them would end inside it. The engine is asked with the pattern
      * between a delimiter its body does not hold, and not asked where the
