@@ -533,6 +533,10 @@ final class PythonPrinter extends AbstractTargetPrinter
     {
         $members = $this->posixMembers($node, 'Python re');
         if (['Nd'] === $members) {
+            $release = explode(' ', \PCRE_VERSION)[0];
+            $unicode = PropertyNameTables::RELEASES[$release] ?? null;
+            $this->context->addNote('Wrote [:digit:] as "\d", the digits of the Unicode Python has: PCRE2 '.$release.' reads those of '.(null === $unicode ? 'its own' : 'Unicode '.$unicode).'.');
+
             return '\d';
         }
 

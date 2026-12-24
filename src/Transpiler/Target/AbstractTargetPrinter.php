@@ -372,7 +372,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
             return $printed;
         }
 
-        $this->context->addNote('Wrote /A as "\A" before the pattern. The two agree on a search from the start of the subject: from an offset, preg_match() takes a match that starts there, and "\A" none.');
+        $this->context->addNote('Wrote /A as "\A" before the pattern. The two agree on one search from the start of the subject: A holds a search from an offset, and each further one of preg_match_all(), preg_replace() or preg_split(), to the place it starts at, where "\A" matches nothing.');
 
         return '\A'.($pattern instanceof AlternationNode ? '(?:'.$printed.')' : $printed);
     }

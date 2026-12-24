@@ -61,7 +61,7 @@ final class JavaScriptTarget implements TargetInterface
 
             if ('A' === $flag) {
                 $normalized .= 'y';
-                $context->addNote('Wrote /A as the y flag, which holds a match to lastIndex as preg_match() holds it to its offset. The RegExp keeps lastIndex from one call to the next: set it before each one.');
+                $context->addNote('Wrote /A as the y flag, which holds a match to lastIndex as preg_match() holds it to its offset. The RegExp keeps lastIndex from one call to the next: set it before each one. split() leaves y out, and splits at every match.');
 
                 continue;
             }

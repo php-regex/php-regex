@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Transpiler;
 
 use PHPRegex\Parser\Hir\ClassSetProvider;
+use PHPRegex\Parser\Syntax\PropertyNameTables;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Exception\TranspileException;
@@ -99,6 +100,21 @@ final class PosixClassTest extends TestCase
         yield 'two properties negated under u' => ['class' => '[[:^alnum:]-]', 'flags' => 'u', 'alike' => '[^\p{L}\p{N}]', 'printed' => ['javascript' => '(?:[\-]|[^\p{L}\p{N}])', 'rust' => '[[^\p{L}\p{N}]\-]']];
         yield 'spaces under iu beside a letter' => ['class' => '[^[:space:]S]', 'flags' => 'iu', 'alike' => '[^\sSs\x{17F}]', 'printed' => ['javascript' => '[^'.$spaces.'S]', 'python' => '(?-i:[^\x09-\x0D\x20Ss\x85\xA0\u017F\u1680\u180E\u2000-\u200A\u2028\u2029\u202F\u205F\u3000])', 'go' => '[^\t-\r \x85\xA0\x{1680}\x{180E}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}S]']];
         yield 'letters under iu beside another' => ['class' => '[[:alpha:]!]', 'flags' => 'iu', 'alike' => '[\p{L}!]', 'printed' => ['go' => '(?-i:[\p{L}!])', 'rust' => '(?-i:[\p{L}!])']];
+    }
+
+    /**
+     * Python has its own digits: those of the Unicode of its release.
+     */
+    #[Test]
+    public function test_the_digits_of_python_are_noted_under_u(): void
+    {
+        $release = explode(' ', \PCRE_VERSION)[0];
+        $unicode = PropertyNameTables::RELEASES[$release] ?? null;
+
+        $this->assertSame(
+            ['Wrote [:digit:] as "\d", the digits of the Unicode Python has: PCRE2 '.$release.' reads those of '.(null === $unicode ? 'its own' : 'Unicode '.$unicode).'.'],
+            Regex::create()->transpile('/[[:digit:]]/u', 'python')->notes,
+        );
     }
 
     #[Test]

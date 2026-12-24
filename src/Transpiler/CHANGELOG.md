@@ -161,9 +161,11 @@ CHANGELOG
    written for every target, which refused it: as the `y` flag in
    JavaScript, `/a|b/A` as `/a|b/y`, and as `\A` before the pattern in
    Python, Go and Rust, `\A(?:a|b)`; the HTML pattern takes no padding
-   before it. A note tells the difference left: from an offset,
-   `preg_match()` takes a match that starts there, as `y` does at
-   `lastIndex`, and `\A` none.
+   before it. A note tells the difference left. A search from an offset,
+   and each further one of `preg_replace()`, takes a match that starts
+   there, as `y` does at `lastIndex`, and `\A` none: `/a/A` replaces both
+   `a` at the start of `aaba`, and `re.sub(r"\Aa", …)` the first alone.
+   JavaScript's `split()` leaves `y` out.
  * A Unicode property is written for Python, whose `re` names none, by the
    characters PCRE takes for it, where they are 100 ranges at most:
    `/\p{Zs}/u` is `[\x20\xA0\u1680\u2000-\u200A\u202F\u205F\u3000]`, and

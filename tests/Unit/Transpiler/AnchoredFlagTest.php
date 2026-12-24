@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class AnchoredFlagTest extends TestCase
 {
-    private const NOTE = 'Wrote /A as "\A" before the pattern. The two agree on a search from the start of the subject: from an offset, preg_match() takes a match that starts there, and "\A" none.';
+    private const NOTE = 'Wrote /A as "\A" before the pattern. The two agree on one search from the start of the subject: A holds a search from an offset, and each further one of preg_match_all(), preg_replace() or preg_split(), to the place it starts at, where "\A" matches nothing.';
 
     /**
      * @param array<string, string> $printed the literal each target is given
@@ -124,6 +124,21 @@ final class AnchoredFlagTest extends TestCase
 
         $this->assertSame('y', $result->flags);
         $this->assertSame('new RegExp("b", "y")', $result->constructor);
-        $this->assertSame(['Wrote /A as the y flag, which holds a match to lastIndex as preg_match() holds it to its offset. The RegExp keeps lastIndex from one call to the next: set it before each one.'], $result->notes);
+        $this->assertSame(['Wrote /A as the y flag, which holds a match to lastIndex as preg_match() holds it to its offset. The RegExp keeps lastIndex from one call to the next: set it before each one. split() leaves y out, and splits at every match.'], $result->notes);
+    }
+
+    /**
+     * Each search of preg_replace() and preg_split() starts where the last
+     * match ended, and A holds it there: JavaScript gives "xxba" for
+     * "aaba".replace(/a/gy, "x") as well, and Python "xaba" for
+     * re.sub(r"\Aa", "x", "aaba"), while "bab".split(/a/y) is cut in two.
+     */
+    #[Test]
+    public function test_a_repeated_search_holds_each_match_where_the_last_ended(): void
+    {
+        $this->assertSame(['xxba', 'xaba'], [preg_replace('/a/A', 'x', 'aaba'), preg_replace('/\Aa/', 'x', 'aaba')]);
+        $this->assertSame([['bab'], ['b', 'b']], [preg_split('/a/A', 'bab'), preg_split('/a/', 'bab')]);
+
+        $this->assertSame([self::NOTE], Regex::create()->transpile('/a/A', 'go')->notes);
     }
 }
