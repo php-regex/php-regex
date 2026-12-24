@@ -234,6 +234,12 @@ final class ItemAutomaton
     private array $successes = [];
 
     /**
+     * @var array<string, list<int>|false> the rejecting suffix found from a set
+     *                                     of items, false when there is none
+     */
+    private array $suffixes = [];
+
+    /**
      * @var array<string, int>
      */
     private array $ids = [];
@@ -456,6 +462,23 @@ final class ItemAutomaton
         }
 
         return 0;
+    }
+
+    /**
+     * The character each class stands for in a witness.
+     *
+     * @param list<int> $classes
+     *
+     * @return list<int>
+     */
+    public function charactersOf(array $classes): array
+    {
+        $characters = [];
+        foreach ($classes as $class) {
+            $characters[] = $this->representatives[$class];
+        }
+
+        return $characters;
     }
 
     /**
@@ -701,6 +724,120 @@ final class ItemAutomaton
         }
 
         return false;
+    }
+
+    /**
+     * The reading items the word leads to from the items, on the paths the
+     * engine takes for sure unless told otherwise: none past a lookaround,
+     * which may fail, nor through an atomic body kept with every way
+     * through it, where the engine takes the first.
+     *
+     * @param array<int, true> $items
+     * @param list<int>        $word    classes
+     * @param int              $avoided what no path goes through (EDGE_*)
+     *
+     * @throws ModelLimitException
+     *
+     * @return array<int, true>
+     */
+    public function follow(array $items, array $word, int $avoided = self::EDGE_LOOKAROUND | self::EDGE_ATOMIC): array
+    {
+        foreach ($word as $class) {
+            $next = [];
+            foreach ($items as $item => $_) {
+                $this->budget->step();
+                if ($this->isFinal($item) || !self::has($this->masks[$item], $class)) {
+                    continue;
+                }
+
+                foreach ($this->successors[$item] as $index => $successor) {
+                    if (0 === ($this->edges[$item][$index] & $avoided)) {
+                        $next[$successor] = true;
+                    }
+                }
+            }
+
+            $items = $next;
+        }
+
+        ksort($items);
+
+        return $items;
+    }
+
+    /**
+     * The shortest input, as classes, after which no item of the set reaches
+     * success, the end of the subject included; one character at least when
+     * asked.
+     *
+     * @param array<int, true> $items
+     *
+     * @throws ModelLimitException
+     *
+     * @return list<int>|null
+     */
+    public function rejectingSuffix(array $items, bool $nonEmpty = false): ?array
+    {
+        $origin = self::key($items);
+        if (isset($this->suffixes[$origin]) && (!$nonEmpty || false === $this->suffixes[$origin])) {
+            return false === $this->suffixes[$origin] ? null : $this->suffixes[$origin];
+        }
+
+        $classes = $this->classCount();
+        $queue = [[$items, []]];
+        $seen = [$origin => true];
+
+        for ($head = 0; $head < \count($queue); $head++) {
+            $this->budget->step();
+            [$current, $suffix] = $queue[$head];
+            if ((!$nonEmpty || [] !== $suffix) && !$this->acceptsAtEnd($current)) {
+                if ($nonEmpty) {
+                    return $suffix;
+                }
+
+                return $this->suffixes[$origin] = $suffix;
+            }
+
+            for ($class = 0; $class < $classes; $class++) {
+                $next = $this->stepSet($current, $class);
+                if (null === $next) {
+                    continue;
+                }
+
+                $key = self::key($next);
+                if (isset($seen[$key])) {
+                    continue;
+                }
+
+                // Known to reject nothing: neither does anything after it.
+                if (false === ($this->suffixes[$key] ?? null)) {
+                    continue;
+                }
+
+                $seen[$key] = true;
+                $queue[] = [$next, [...$suffix, $class]];
+            }
+        }
+
+        // Every set met rejects nothing either: all it reaches was searched.
+        // The first one may still reject at once when a character was asked.
+        foreach ($seen as $key => $_) {
+            if (!$nonEmpty || $key !== $origin) {
+                $this->suffixes[$key] = false;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The set, as a key.
+     *
+     * @param array<int, true> $items
+     */
+    public static function key(array $items): string
+    {
+        return implode(',', array_keys($items));
     }
 
     public static function has(string $mask, int $class): bool
