@@ -33,6 +33,12 @@ use PHPRegex\Parser\Engine\PcreMatch;
 final class SampleCheck
 {
     /**
+     * The longest sample built and checked, in bytes: past it, repeats of
+     * references or calls would outgrow any subject worth testing with.
+     */
+    public const MAX_SAMPLE_LENGTH = 1048576;
+
+    /**
      * How many bytes the strings of one search may hold without bringing
      * what is searched: the strings the engine was given for a sample not
      * found yet, the draws in a row that brought a list nothing new, the
