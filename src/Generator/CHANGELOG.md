@@ -275,3 +275,10 @@ CHANGELOG
    `/[^\p{Any}]*+x/u` gave `!x`, whose `!` stands outside the match and is
    read by nothing; it gives `x`. Asked for three characters, `/[^\s\S]*x/`
    throws `SampleGenerationException`, as no match of it holds them.
+ * Where the target is another PCRE2 release than the one that runs, and the
+   two read the pattern otherwise, no string is given, and the message says
+   so: the running engine, which checks the strings, tells nothing of that
+   release. PCRE2 reads `a{,3}` and `a{ 2 }` as text up to 10.42 and as a
+   repeat from 10.43. For PHP 8.1, `/^a{,3}$/` was said to match nothing,
+   `/a{,3}/` to match every string, and `/^(?(VERSION>=10.43)a|b)$/` gave
+   `a`, which PCRE2 10.39 refuses.

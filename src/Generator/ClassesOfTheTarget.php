@@ -26,10 +26,16 @@ use PHPRegex\Parser\Hir\ConditionalHir;
 use PHPRegex\Parser\Hir\Hir;
 use PHPRegex\Parser\Hir\HirTranslator;
 use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\NodeWalker;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Printer\NodeDumper;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Parser\Syntax\VersionCondition;
+use PHPRegex\Parser\TraversalAction;
 
 /**
  * A pattern with each class the target's release reads otherwise than the
@@ -84,8 +90,9 @@ final class ClassesOfTheTarget
      * as the characters the target puts in it, and drawn from those both put
      * in it: the running engine checks the pattern as written too.
      *
-     * @throws SampleGenerationException when a class cannot be written with the characters of the target, or when the
-     *                                   running engine has no name for a property as the target reads it
+     * @throws SampleGenerationException when the running engine reads the text as another pattern than the target,
+     *                                   when a class cannot be written with the characters of the target, or when
+     *                                   the running engine has no name for a property as the target reads it
      *
      * @return array{RegexNode, string, string|null} the tree samples are drawn from, the pattern they are checked
      *                                               with, and the pattern as given where they are checked with it too
@@ -93,6 +100,10 @@ final class ClassesOfTheTarget
     public static function spelled(RegexNode $tree, string $regex, RegexParser $parser, PcreEngine $engine): array
     {
         $target = $parser->target();
+        if (null === $engine->compile($regex) && !self::isTheSamePattern($tree, $regex, $parser)) {
+            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads the pattern otherwise than PCRE2 %s, and nothing else tells what that release matches.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
+        }
+
         $written = self::written($tree, $regex, $target);
         if (null === $written) {
             throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads a class of it otherwise than PCRE2 %s, and it cannot be written with the characters of that release.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
@@ -222,6 +233,27 @@ final class ClassesOfTheTarget
         $delimiter = substr(self::DELIMITERS, strspn(self::DELIMITERS, $body), 1);
 
         return '' === $delimiter ? null : $delimiter.$body.$delimiter.$modifiers;
+    }
+
+    /**
+     * Whether the running engine reads the text into the tree the target
+     * reads, "a{,3}" being text up to PCRE2 10.42 and a repeat from 10.43,
+     * and takes the branch the target takes at each "(?(VERSION>=10.43)".
+     */
+    private static function isTheSamePattern(RegexNode $tree, string $regex, RegexParser $parser): bool
+    {
+        $target = $parser->target();
+        $engine = new PcreTarget($target->phpVersionId, PcreTarget::runtime()->pcreVersion, $target->locale);
+        $same = $tree->accept(new NodeDumper()) === $parser->withTarget($engine)->parse($regex)->accept(new NodeDumper());
+        NodeWalker::walk($tree, static function (NodeInterface $node) use ($target, $engine, &$same): ?TraversalAction {
+            if ($node instanceof VersionConditionNode) {
+                $same = $same && VersionCondition::holdsOn($node->operator, $node->version, $target) === VersionCondition::holdsOn($node->operator, $node->version, $engine);
+            }
+
+            return $same ? null : TraversalAction::Stop;
+        });
+
+        return $same;
     }
 
     private static function mayReadOtherwise(string $regex, PcreTarget $target, PcreTarget $engine): bool

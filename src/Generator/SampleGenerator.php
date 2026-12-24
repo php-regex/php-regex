@@ -453,7 +453,9 @@ final class SampleGenerator extends AbstractNodeVisitor
      * property it reads otherwise is written as it reads the target's (see
      * ClassSetProvider::spelledFor()). A pattern with a property it has no
      * name for, as the target reads it, gets no sample: no character of
-     * the property can be drawn or checked.
+     * the property can be drawn or checked. Neither does a text it reads
+     * as another pattern, as "a{,3}", a repeat from PCRE2 10.43 alone:
+     * nothing else tells what the target matches.
      *
      * The pattern is read and judged with the parser the generator was
      * built with, once: the samples that follow of the same pattern are
@@ -499,9 +501,10 @@ final class SampleGenerator extends AbstractNodeVisitor
      * @throws SampleGenerationException when a length is negative, the most is below the fewest or the fewest is
      *                                   past the longest sample drawn (ErrorCode::GenerateInvalidLength); when the
      *                                   pattern parses but is invalid, as a call to a group that does not exist,
-     *                                   holds a property the running engine cannot read as the target does, more
-     *                                   repeats add nothing than a sample may hold, no match of it has the length
-     *                                   asked for, or no sample the running engine matches was found
+     *                                   is another pattern to the running engine than to the target, holds a
+     *                                   property it cannot read as the target does, more repeats add nothing than
+     *                                   a sample may hold, no match of it has the length asked for, or no sample
+     *                                   the running engine matches was found
      */
     public function generate(string $regex, int $minLength = 0, ?int $maxLength = null): string
     {
@@ -1407,8 +1410,8 @@ final class SampleGenerator extends AbstractNodeVisitor
      *
      * @throws ParserException           when the pattern does not parse
      * @throws LimitException            when the pattern passes a limit of the parser
-     * @throws SampleGenerationException when the pattern is invalid, or holds a property the running engine cannot
-     *                                   read as the target does
+     * @throws SampleGenerationException when the pattern is invalid, is another pattern to the running engine than to
+     *                                   the target, or holds a property it cannot read as the target does
      */
     private function prepared(string $regex): PreparedPattern
     {

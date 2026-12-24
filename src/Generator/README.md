@@ -57,6 +57,7 @@ Configuration
 - `maxRepetition` (int, default `3`, second argument of `SampleGenerator`): extra repetitions drawn for `*`, `+` and `{n,}`
 - `seed` (`?int`, default `null`, third argument of `SampleGenerator`): locks the random source of the instance for reproducible samples; each sample drawn starts again from it, and the draws `generate()` checks before it settles on one go on from one another
 - What a class or a property holds is asked of the running PCRE engine, whose interpreter checks every sample and every case
+- Where the target of the parser is another PCRE2 release than the running one and the two read the pattern otherwise, as `a{,3}`, text up to PCRE2 10.42 and a repeat from 10.43, or `(?(VERSION>=10.43)a|b)`, no string is given: `generate()` throws a `SampleGenerationException` that names both releases
 
 Usage
 -----

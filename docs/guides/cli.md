@@ -1758,6 +1758,11 @@ No other string is printed in place of a near miss: a pattern that matches
 every string tried, as `/.*/s`, or a length no string one edit away from a
 match holds, is an error.
 
+The PCRE2 that runs the command checks every string. Under `--php-version` or
+`--pcre-version`, a pattern the release asked for reads otherwise is an error
+too, as `/a{,3}/` for PHP 8.1: `{,3}` is a repeat from PCRE2 10.43, and text
+before.
+
 `--min-length=N` and `--max-length=N` bound what a string holds, a near miss
 included, counted as the pattern counts it: in characters under the `u` flag,
 in bytes otherwise. The length is the string's: the match, and the text an
