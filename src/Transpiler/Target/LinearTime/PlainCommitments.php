@@ -33,7 +33,7 @@ use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
-use PHPRegex\Parser\Syntax\InlineFlags;
+use PHPRegex\Transpiler\Target\AbstractTargetPrinter;
 
 /**
  * Whether a pattern finds the same match, with the same groups, when its
@@ -115,7 +115,7 @@ final class PlainCommitments
         // follows it and "U" are left out: each reads the parts otherwise
         // than their own text does.
         $source = $regex->source ?? '';
-        if (str_contains($regex->flags, 'U') || str_starts_with($source, '(*') || self::holds($regex->pattern, static fn (NodeInterface $node): bool => $node instanceof GroupNode && GroupType::InlineFlags === $node->type && (str_contains((string) $node->flags, 'U') || InlineFlags::setOptionsOnly($source, $node->startPosition)))) {
+        if (str_contains($regex->flags, 'U') || str_starts_with($source, '(*') || self::holds($regex->pattern, static fn (NodeInterface $node): bool => AbstractTargetPrinter::isBareOptionSetting($node) || ($node instanceof GroupNode && GroupType::InlineFlags === $node->type && str_contains((string) $node->flags, 'U')))) {
             return [null, self::FINDS_ANOTHER_MATCH];
         }
 
@@ -369,6 +369,9 @@ final class PlainCommitments
     }
 
     /**
+     * Whether a node outside the classes is what is asked: the members of a
+     * class are an alternation too.
+     *
      * @param \Closure(NodeInterface): bool $is
      */
     private static function holds(NodeInterface $node, \Closure $is): bool

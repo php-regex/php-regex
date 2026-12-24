@@ -28,7 +28,6 @@ use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
-use PHPRegex\Parser\Node\CharLiteralType;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\ClassSetOperationNode;
 use PHPRegex\Parser\Node\ExtendedCharClassNode;
@@ -43,9 +42,9 @@ use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\NodeFinder;
 use PHPRegex\Parser\Syntax\Delimiters;
 use PHPRegex\Parser\Text\Ascii;
-use PHPRegex\Parser\Text\Utf8;
 use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPRegex\Transpiler\TranspileContext;
 
@@ -204,6 +203,11 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     private string $body = '';
 
     /**
+     * The bytes above 0x7F the body writes, where the pattern has no u.
+     */
+    private WrittenBytes $bytes;
+
+    /**
      * Whether the pattern, which has a class of bytes above 0x7F, takes the
      * characters of a subject whole.
      */
@@ -227,6 +231,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     public function __construct(protected readonly TranspileContext $context)
     {
         $this->inert = new InertCommitments();
+        $this->bytes = new WrittenBytes('');
     }
 
     #[\Override]
@@ -288,7 +293,10 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         $this->root = $node->pattern;
         $this->groupIndex = null;
         $this->inert = InertCommitments::of($node);
-        $this->takesWholeCharacters = !$this->unicode && self::writesAByteInAClass($node->pattern) && WholeCharacters::areTakenBy($node);
+        $this->bytes = new WrittenBytes($body);
+        $this->takesWholeCharacters = !$this->unicode
+            && null !== NodeFinder::findFirst($node->pattern, static fn (NodeInterface $inside): bool => $inside instanceof CharClassNode && null !== WrittenBytes::firstIn($inside))
+            && WholeCharacters::areTakenBy($node);
 
         // PCRE2 reads the second alternative of a group repeated no time as
         // the item the pattern opens with, where the target skips the group.
@@ -572,7 +580,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      */
     protected function refuseALoneByte(LiteralNode|CharLiteralNode $node): void
     {
-        $lone = $node instanceof LiteralNode ? !mb_check_encoding($node->value, 'UTF-8') : $node->codePoint > 0x7F && !self::isSpelledByItsBytes($node);
+        $lone = $node instanceof LiteralNode ? !mb_check_encoding($node->value, 'UTF-8') : $node->codePoint > 0x7F && !$this->bytes->isCharacter($node);
         if ($lone && !$this->unicode) {
             $this->refuseByte($node);
         }
@@ -580,9 +588,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
 
     /**
      * The items of a sequence, the bytes written one by one that make a
-     * character, as "\xC2\xA0", read as that character: it is written as an
-     * escape too, unless a target would need more than that for it, a flag
-     * for a character of four bytes or both cases under i.
+     * character read as that character.
      *
      * @param array<int, NodeInterface> $items
      *
@@ -590,33 +596,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      */
     protected function withWholeCharacters(array $items): array
     {
-        $items = array_values($items);
-        if ($this->unicode) {
-            return $items;
-        }
-
-        $read = [];
-        for ($index = 0; $index < \count($items); $index++) {
-            $item = $items[$index];
-            $bytes = '';
-            for ($end = $index; $end < $index + 4 && ($items[$end] ?? null) instanceof CharLiteralNode && $items[$end]->codePoint > 0x7F; $end++) {
-                $bytes .= \chr($items[$end]->codePoint);
-                if (mb_check_encoding($bytes, 'UTF-8')) {
-                    $codePoint = mb_ord($bytes, 'UTF-8');
-                    [$from, $to] = [$item->getStartPosition(), $items[$end]->getEndPosition()];
-                    $item = $this->caseless || $codePoint > 0xFFFF
-                        ? new LiteralNode($bytes, $from, $to)
-                        : new CharLiteralNode(substr($this->body, $from, $to - $from), $codePoint, CharLiteralType::Unicode, $from, $to);
-                    $index = $end;
-
-                    break;
-                }
-            }
-
-            $read[] = $item;
-        }
-
-        return $read;
+        return $this->unicode ? array_values($items) : $this->bytes->asCharacters($items, $this->caseless);
     }
 
     /**
@@ -631,7 +611,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      */
     protected function classOfBytes(CharClassNode $node): ?CharSet
     {
-        $byte = $this->unicode ? null : self::byteIn($node);
+        $byte = $this->unicode ? null : WrittenBytes::firstIn($node);
         if (null === $byte) {
             return null;
         }
@@ -650,7 +630,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         }
 
         if (!$bytes->subtract($set)->isEmpty()) {
-            if ($this->writesAByteOfACharacter($byte)) {
+            if ($this->bytes->startsACharacter($byte)) {
                 $this->unsupported('A multibyte character in a class has no equivalent in this target, which reads characters, not bytes: without the u flag PCRE reads each of its bytes as a member of its own. '.$this->utf8Advice(), $byte);
             }
 
@@ -730,7 +710,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         // The bytes above 0x7F the set takes, as the running PCRE says of
         // it under the "xx" in force: a set it cannot be asked about is
         // taken to reach them.
-        if (!self::holdsAProperty($node) && true === ClassSetProvider::query('(?=[\x80-\xFF])'.$written, false, $this->extendedMore ? 'xx' : '')?->isEmpty()) {
+        if ([] === NodeFinder::findInstanceOf($node, UnicodePropNode::class) && true === ClassSetProvider::query('(?=[\x80-\xFF])'.$written, false, $this->extendedMore ? 'xx' : '')?->isEmpty()) {
             return;
         }
 
@@ -752,17 +732,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
 
     protected static function holdsCapture(NodeInterface $node): bool
     {
-        if ($node instanceof GroupNode && (GroupType::Capturing === $node->type || GroupType::Named === $node->type)) {
-            return true;
-        }
-
-        foreach ($node->getChildren() as $child) {
-            if (self::holdsCapture($child)) {
-                return true;
-            }
-        }
-
-        return false;
+        return null !== NodeFinder::findFirst($node, static fn (NodeInterface $inside): bool => $inside instanceof GroupNode && (GroupType::Capturing === $inside->type || GroupType::Named === $inside->type));
     }
 
     /**
@@ -826,7 +796,8 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      */
     private function warnOfARepeatMadePossessive(RegexNode $node): void
     {
-        $greedy = self::namesUngreedy($node->pattern)
+        $namesUngreedy = null !== NodeFinder::findFirst($node->pattern, static fn (NodeInterface $inside): bool => $inside instanceof GroupNode && str_contains((string) $inside->flags, 'U'));
+        $greedy = $namesUngreedy
             ? [QuantifierType::Greedy, QuantifierType::Lazy]
             : [$this->ungreedy ? QuantifierType::Lazy : QuantifierType::Greedy];
         $read = AutoPossession::repeatBesideSkippableGroup($node, $greedy);
@@ -854,98 +825,6 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
             substr($this->body, $group->getStartPosition(), $group->getEndPosition() - $group->getStartPosition()),
             $group->getStartPosition(),
         ));
-    }
-
-    /**
-     * Whether an inline option names "U" anywhere under the node, setting
-     * it or unsetting it.
-     */
-    private static function namesUngreedy(NodeInterface $node): bool
-    {
-        if ($node instanceof GroupNode && str_contains((string) $node->flags, 'U')) {
-            return true;
-        }
-
-        foreach ($node->getChildren() as $child) {
-            if (self::namesUngreedy($child)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static function holdsAProperty(NodeInterface $node): bool
-    {
-        if ($node instanceof UnicodePropNode) {
-            return true;
-        }
-
-        foreach ($node->getChildren() as $child) {
-            if (self::holdsAProperty($child)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Whether a class of the pattern has a byte above 0x7F written in it.
-     */
-    private static function writesAByteInAClass(NodeInterface $node): bool
-    {
-        if ($node instanceof CharClassNode && null !== self::byteIn($node)) {
-            return true;
-        }
-
-        foreach ($node->getChildren() as $child) {
-            if (self::writesAByteInAClass($child)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * The first member of a class without u that has a byte above 0x7F
-     * written in it: the byte, or a range from it or to it.
-     */
-    private static function byteIn(CharClassNode $class): ?NodeInterface
-    {
-        foreach ($class->expression instanceof AlternationNode ? $class->expression->alternatives : [$class->expression] as $member) {
-            foreach ($member instanceof RangeNode ? [$member->start, $member->end] : [$member] as $character) {
-                if (($character instanceof CharLiteralNode && $character->codePoint > 0x7F) || ($character instanceof LiteralNode && 1 === LibraryPcre::match('/[\x80-\xFF]/', $character->value))) {
-                    return $member;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Whether the node is one withWholeCharacters() made: an escape without
-     * u writes one byte.
-     */
-    private static function isSpelledByItsBytes(CharLiteralNode $node): bool
-    {
-        return strrpos($node->originalRepresentation, '\\') > 0;
-    }
-
-    /**
-     * Whether the byte the node writes starts a multibyte character the
-     * pattern writes as valid UTF-8: without u the parser reads each byte of
-     * it in a class as a member of its own, as PCRE does, the first byte
-     * first, which is where the target refuses the class.
-     */
-    private function writesAByteOfACharacter(NodeInterface $node): bool
-    {
-        $at = $node->getEndPosition() - 1;
-        $width = Utf8::width($this->body, $at);
-
-        return $width > 1 && mb_check_encoding(substr($this->body, $at, $width), 'UTF-8');
     }
 
     /**

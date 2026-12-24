@@ -48,6 +48,7 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\NodeFinder;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Text\Ascii;
@@ -978,7 +979,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     private function spelledClass(CharClassNode $node): string
     {
         $text = substr($this->source, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition());
-        if (self::holds($node, UnicodePropNode::class)) {
+        if ([] !== NodeFinder::findInstanceOf($node, UnicodePropNode::class)) {
             return $this->unsupported('A class that holds a property under /i without u cannot be carried into '.$this->engine->label().': add u.', $node);
         }
 
@@ -1390,23 +1391,5 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             $codePoint <= 0xFF => '\x'.Ascii::upper(str_pad(dechex($codePoint), 2, '0', \STR_PAD_LEFT)),
             default => '\x{'.Ascii::upper(dechex($codePoint)).'}',
         };
-    }
-
-    /**
-     * @param class-string<NodeInterface> $class
-     */
-    private static function holds(NodeInterface $node, string $class): bool
-    {
-        if ($node instanceof $class) {
-            return true;
-        }
-
-        foreach ($node->getChildren() as $child) {
-            if (self::holds($child, $class)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }
