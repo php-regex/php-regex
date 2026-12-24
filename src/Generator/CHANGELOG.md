@@ -256,3 +256,14 @@ CHANGELOG
    bytes, the first start undecided and the one the match was drawn at are
    tried under the caller's limits. A string that matches from another start
    alone, one that needs more steps, is refused.
+ * A sample is matched, and a near miss refused, by PCRE2's JIT as well as
+   by its interpreter where the two read a skip otherwise, and so are the
+   cases of `TestCaseGenerator`: `/^(?:a(*SKIP:n)b|ac)/` had the near miss
+   `ac`, which the JIT matches, passing over a skip whose mark was not met
+   where the interpreter fails; `/a(*SKIP)b|c/A` had it too, the JIT going
+   on from where the skip moves the search; and
+   `/(?:a(*:m)a(*SKIP:m)(*SKIP:n)b|aad)/` had the sample `aad`, which the
+   JIT refuses. The JIT is still given no string: the interpreter is asked
+   for the pattern as the JIT reads it. A string the JIT may answer
+   otherwise, where a `(*MARK:NAME)` sets the name or under `A`, is passed
+   over, and the message says how many were where none is left.

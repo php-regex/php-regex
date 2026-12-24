@@ -470,6 +470,12 @@ final class SampleGenerator extends AbstractNodeVisitor
 
     private int $startsUnsearched = 0;
 
+    /**
+     * How many strings the interpreter matched and the JIT refuses, or may
+     * refuse, at a skip the two read otherwise.
+     */
+    private int $refusedByTheJit = 0;
+
     private bool $longStart = false;
 
     private int $restartedSearches = 0;
@@ -685,7 +691,10 @@ final class SampleGenerator extends AbstractNodeVisitor
      * exhausts the stack of the JIT; from PCRE2 10.43, a lookbehind of
      * several lengths that ends in a possessive repeat, an atomic group
      * or "\R"; and, from PCRE2 10.44 and given no $matches, a recursion
-     * that may match nothing.
+     * that may match nothing. A "(*SKIP:NAME)" whose mark was not met, and
+     * a "(*SKIP)" under the "A" modifier, are read otherwise too: the
+     * interpreter is also asked for the pattern as the JIT reads them, and
+     * a string the two may answer otherwise is not given.
      *
      * The engine reads the pattern as it spells what the target means: a
      * property it reads otherwise is written as it reads the target's (see
@@ -825,7 +834,8 @@ final class SampleGenerator extends AbstractNodeVisitor
      * a string it matches, a character removed, added or changed, or two
      * neighbours swapped. It holds the length asked for, counted as
      * generate() counts it. A seed draws the same one. Both answers are
-     * those of PCRE2's interpreter, as for generate().
+     * those of PCRE2's interpreter, as for generate(): it refuses the near
+     * miss as the JIT reads the skips of the pattern too.
      *
      * The string it is one edit away from is a sample of the pattern: one
      * drawn for the near miss, then the shortest and the longest the
@@ -1709,8 +1719,16 @@ final class SampleGenerator extends AbstractNodeVisitor
             throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads a class of it otherwise than PCRE2 %s, and the pattern is too long once written with the characters of that release.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
         }
 
+        $skips = [];
+        foreach (null === $asWritten ? [$checked] : [$checked, $asWritten] as $read) {
+            $underTheJit = SkipsUnderTheJit::of($read, $parser);
+            if (null !== $underTheJit) {
+                $skips[$read] = $underTheJit;
+            }
+        }
+
         // Only a pattern this PHP cannot compile gets a sample nothing checks.
-        return $this->pattern = new PreparedPattern($drawn, $regex, $checked, $compiles, $target, $asWritten);
+        return $this->pattern = new PreparedPattern($drawn, $regex, $checked, $compiles, $target, $asWritten, $skips);
     }
 
     /**
@@ -2026,21 +2044,26 @@ final class SampleGenerator extends AbstractNodeVisitor
                 default => $engine.', '.$search,
             };
         };
-        $none = static function (bool $cut, int $gaveUp, string $error, int $tried, int $unsearched) use ($pattern, $holding, $why): SampleGenerationException {
+        // A string the interpreter refuses and the JIT matches, or may, at a
+        // skip the two read otherwise, is no near miss either, and is not
+        // said to match.
+        $matchedByTheJit = 0;
+        $none = static function (bool $cut, int $gaveUp, string $error, int $tried, int $unsearched, int $matchedByTheJit) use ($pattern, $holding, $why): SampleGenerationException {
             $regex = (string) $pattern->regex;
+            $jit = 0 === $matchedByTheJit ? '' : \sprintf(' The JIT matches, or may match, %d of the strings, which the interpreter refuses.', $matchedByTheJit);
 
             return new SampleGenerationException(match (true) {
                 0 === $unsearched && $gaveUp > 0 => \sprintf('No near miss of %s was found: %s, and matches the others.', $regex, $why($gaveUp, $error, 0)),
                 $unsearched > 0 => \sprintf('No near miss of %s was found: %s, and the engine matches the others.', $regex, $why($gaveUp, $error, $unsearched)),
                 $cut => \sprintf('No near miss of %s was found: it matches every string%s that was tried, and the search ended at %d of them.', $regex, $holding, $tried),
                 default => \sprintf('No near miss of %s was found: it matches every string%s that was tried.', $regex, $holding),
-            }, null, ErrorCode::GenerateNoNearMiss);
+            }.$jit, null, ErrorCode::GenerateNoNearMiss);
         };
         $shared = [0, null] === $bounds;
         $searched = 0;
-        $matches = function (string $text) use ($checked, $pattern, $none, $why, $shared, &$gaveUp, &$error, &$unsearched, &$tried, &$triedBytes, &$searched): ?bool {
+        $matches = function (string $text) use ($checked, $pattern, $none, $why, $shared, &$gaveUp, &$error, &$unsearched, &$matchedByTheJit, &$tried, &$triedBytes, &$searched): ?bool {
             if ($triedBytes >= self::MAX_EDITED_BYTES) {
-                throw $none(true, $gaveUp, $error, $tried, $unsearched);
+                throw $none(true, $gaveUp, $error, $tried, $unsearched, $matchedByTheJit);
             }
 
             $match = $this->edited($pattern, $checked, $text, $shared, $searched);
@@ -2052,6 +2075,17 @@ final class SampleGenerator extends AbstractNodeVisitor
 
             $tried++;
             $triedBytes += \strlen($text);
+            foreach (false === $match->matched ? $pattern->skips : [] as $skips) {
+                $match = null === $skips->pattern ? new PcreMatch(true) : $this->edited($pattern, $skips->pattern, $text, $shared, $searched, $skips);
+                if (true === $match->matched) {
+                    $matchedByTheJit++;
+
+                    return null;
+                }
+                if (null === $match->matched) {
+                    break;
+                }
+            }
             if (null === $match->matched) {
                 if (self::PAST_THE_SEARCHED_BYTES === $match->error) {
                     $unsearched++;
@@ -2077,7 +2111,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             }
         }
 
-        throw $none($cut, $gaveUp, $error, $tried, $unsearched);
+        throw $none($cut, $gaveUp, $error, $tried, $unsearched, $matchedByTheJit);
     }
 
     /**
@@ -2431,7 +2465,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             // is no part of a sample the engine matches without it, as one
             // an empty branch matches: the same answer as with no length.
             $bare = $this->bare;
-            if (null !== $bounds && null !== $bare && $this->fits($bare, $bounds) && true === $this->checked($checked, $bare, 0, 0, null)->matched && $this->matchedAsWritten($pattern, $bare, 0, null)) {
+            if (null !== $bounds && null !== $bare && $this->fits($bare, $bounds) && true === $this->checked($checked, $bare, 0, 0, null)->matched && $this->matchedByAll($pattern, $bare, 0, null)) {
                 return $bare;
             }
 
@@ -2452,7 +2486,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             }
 
             $match = $this->checked($checked, $sample, 0, 0, $steps);
-            if (true === $match->matched && !$this->matchedAsWritten($pattern, $sample, 0, $steps)) {
+            if (true === $match->matched && !$this->matchedByAll($pattern, $sample, 0, $steps)) {
                 $match = new PcreMatch(false);
             }
 
@@ -2513,7 +2547,7 @@ final class SampleGenerator extends AbstractNodeVisitor
                     // in the second layout. One that does not hold the
                     // length is not the answer: the engine is not asked.
                     $start = 1 === $layout ? 0 : \strlen($padding);
-                    if ((null === $bounds || $this->fits($padded, $bounds)) && true === $this->checked($checked, $padded, 0, $start)->matched && $this->matchedAsWritten($pattern, $padded, $start, self::MAX_CHECK_STEPS)) {
+                    if ((null === $bounds || $this->fits($padded, $bounds)) && true === $this->checked($checked, $padded, 0, $start)->matched && $this->matchedByAll($pattern, $padded, $start, self::MAX_CHECK_STEPS)) {
                         return $padded;
                     }
                 }
@@ -2538,6 +2572,9 @@ final class SampleGenerator extends AbstractNodeVisitor
     private function noneFound(PreparedPattern $pattern, ?array $bounds): SampleGenerationException
     {
         $unsearched = 0 === $this->startsUnsearched ? '' : \sprintf(' The other starts of %d of the strings tried were not searched, as they may read more than %d bytes.', $this->startsUnsearched, self::MAX_SEARCHED_BYTES);
+        if ($this->refusedByTheJit > 0) {
+            $unsearched .= \sprintf(' The JIT refuses, or may refuse, %d of the strings, which the interpreter matches.', $this->refusedByTheJit);
+        }
         if (null === $bounds) {
             return new SampleGenerationException(\sprintf('No sample matching %s was found: the pattern may match nothing, or its assertions ask for more than the samples give.%s', (string) $pattern->regex, $unsearched));
         }
@@ -3567,18 +3604,45 @@ final class SampleGenerator extends AbstractNodeVisitor
     }
 
     /**
-     * Whether the running engine matches a text drawn for a sample with
-     * the pattern as written too, where a class of it was written as the
-     * target reads it: a sample holds characters both read alike. It is
-     * asked where the sample starts first, then at the other starts under
-     * the steps and the bytes checked() counts.
+     * Whether a text drawn for a sample, which the pattern checked matches,
+     * is matched by what else reads it: by the pattern as written, where a
+     * class of it was written as the target reads it, as a sample holds
+     * characters both read alike; and by the JIT, where it reads a skip of
+     * the pattern otherwise.
+     *
+     * The JIT is not given the text. Where the interpreter matches it at
+     * its first start alone, the attempt came back to no skip, and the JIT
+     * makes the same. Otherwise the pattern is asked as the JIT reads its
+     * skips, where none of them may move the search.
      */
-    private function matchedAsWritten(PreparedPattern $pattern, string $text, int $start, ?int $steps): bool
+    private function matchedByAll(PreparedPattern $pattern, string $text, int $start, ?int $steps): bool
     {
-        $written = $pattern->asWritten;
-        if (null === $written) {
-            return true;
+        if (null !== $pattern->asWritten && !$this->matchedToo($pattern->asWritten, $text, $start, $steps)) {
+            return false;
         }
+
+        foreach ($pattern->skips as $read => $skips) {
+            if (true === $this->atItsStart($read, $text, 0, 0, null !== $steps)->matched) {
+                continue;
+            }
+            if (!$skips->exact || null === $skips->pattern || !$this->matchedToo($skips->pattern, $text, $start, $steps)) {
+                $this->refusedByTheJit++;
+
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether the running engine matches a text drawn for a sample with a
+     * pattern that stands beside the one checked. It is asked where the
+     * sample starts first, then at the other starts under the steps and
+     * the bytes checked() counts.
+     */
+    private function matchedToo(string $written, string $text, int $start, ?int $steps): bool
+    {
         if (null === $steps && !$this->skipsToAName($written)) {
             return true === $this->owed($written, $text)->matched;
         }
@@ -3922,10 +3986,12 @@ final class SampleGenerator extends AbstractNodeVisitor
      * one that may read "\G", or holds a verb that moves or ends the
      * search past a start, is searched from its first start.
      *
-     * @param bool $shared   whether no length is asked
-     * @param int  $searched the bytes the other starts of the edits before may have read
+     * @param bool                  $shared   whether no length is asked
+     * @param int                   $searched the bytes the other starts of the edits before may have read
+     * @param SkipsUnderTheJit|null $skips    what the pattern checked was written by, where it is the one near miss
+     *                                        is of as the JIT reads its skips; null for the pattern itself
      */
-    private function edited(PreparedPattern $pattern, string $checked, string $text, bool $shared, int &$searched): PcreMatch
+    private function edited(PreparedPattern $pattern, string $checked, string $text, bool $shared, int &$searched, ?SkipsUnderTheJit $skips = null): PcreMatch
     {
         // No share, where the caller's backtrack limit is lower, leaves the
         // caller's limits: they do not bound the bytes a step reads, which
@@ -3938,11 +4004,16 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
         // An empty string has no other start: the engine refuses an offset
         // past the end.
-        if (false !== $first->matched || '' === $text || str_contains($pattern->tree->flags, 'A') || $pattern->startsAnchored()) {
+        $everyStart = null !== $skips && $skips->everyStart;
+        if (false !== $first->matched || '' === $text || (!$everyStart && str_contains($pattern->tree->flags, 'A')) || $pattern->startsAnchored()) {
+            return $first;
+        }
+        if (null !== $skips?->unmoved && true === $this->engine->match($skips->unmoved, $text)->matched) {
+            // No skip was met that moves the JIT past the first start.
             return $first;
         }
 
-        $reads = self::readByTheOtherStarts($pattern, $text);
+        $reads = $everyStart ? \strlen($text) * \strlen($text) : self::readByTheOtherStarts($pattern, $text);
         if ($reads > self::MAX_SEARCHED_BYTES - $searched) {
             return new PcreMatch(null, [], self::PAST_THE_SEARCHED_BYTES);
         }
@@ -4405,6 +4476,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $this->searchedBytes = 0;
         $this->readAgain = 0;
         $this->startsUnsearched = 0;
+        $this->refusedByTheJit = 0;
         $this->longStart = false;
         $this->restartedSearches = 0;
     }

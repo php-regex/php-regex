@@ -360,15 +360,20 @@ Known limits
 - A long sample of a pattern that calls itself is slow to draw, and each way of sharing its length is drawn once
   before the search ends: a million bytes of `/^(?<x>\[(?:(?&x)|,)*\])$/` take ten seconds or more to be refused,
   the engine giving up on both draws.
-- A sample is one PCRE2's interpreter matches, and a near miss one it refuses. The JIT, which `preg_match()` runs
-  by default (`pcre.jit=1`), is never given a drawn subject, since it
-  [crashes PHP on some of them](https://php-regex.com/concepts/pcre/#a-known-jit-crash). It answers otherwise in
-  two cases. A long sample of a group that is repeated exhausts its stack: `generate('/^(a|b)+$/', 8000, 8000)`
-  gives a sample for which `preg_match()` returns `false`, with "JIT stack limit exhausted". And from PCRE2
-  10.43, where a lookbehind takes several lengths, the JIT does not hold a possessive repeat, an atomic group or
-  `\R` at the end of one as the interpreter does: `"\r\n"` is the sample of `/^\r(?<!\R)\n$/`, which the JIT
-  refuses, and `a!` is a near miss of `/^.(?<=.{1,2}+).?$/s`, which the JIT matches. The cases of
-  `TestCaseGenerator` hold the same two.
+- A sample is one PCRE2's interpreter matches, and a near miss one it refuses. The JIT, which `preg_match()` runs by
+  default (`pcre.jit=1`), is never given a drawn subject, since it [crashes PHP on some of
+  them](https://php-regex.com/concepts/pcre/#a-known-jit-crash). It is known to answer otherwise in two cases. A long
+  sample of a group that is repeated exhausts its stack: `generate('/^(a|b)+$/', 8000, 8000)` gives a sample for which
+  `preg_match()` returns `false`, with "JIT stack limit exhausted". And from PCRE2 10.43, where a lookbehind takes
+  several lengths, the JIT does not hold a possessive repeat, an atomic group or `\R` at the end of one as the
+  interpreter does: `"\r\n"` is the sample of `/^\r(?<!\R)\n$/`, which the JIT refuses, and `a!` is a near miss of
+  `/^.(?<=.{1,2}+).?$/s`, which the JIT matches. The cases of `TestCaseGenerator` hold the same two.
+- The JIT passes over a `(*SKIP:NAME)` whose mark was not met, where the interpreter starts the attempt again without
+  it and fails if the pattern is anchored; and under the `A` modifier it goes on from where a skip moves the search,
+  where the interpreter tries the first start alone. The interpreter is asked for both readings: `ac`, which
+  `/^(?:a(*SKIP:n)b|ac)/` and `/a(*SKIP)b|c/A` match under the JIT alone, is neither a sample nor a near miss of
+  them. Where a `(*MARK:NAME)` of the pattern sets the name, or under `A`, a string the JIT may answer otherwise is
+  passed over, whether it does or not, and a pattern may be left with none.
 - A sample of a recursion that may match nothing, as the empty string for `/^(?R)??a*$/`, is one `preg_match()`
   matches when it is given `$matches`: given none, from PCRE2 10.44, which PHP 8.4 bundles, it returns `false`
   with "Internal error", as `preg_replace()` does, or with "Backtrack limit exhausted" where the pattern holds a

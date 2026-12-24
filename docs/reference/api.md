@@ -1022,9 +1022,9 @@ sample of that length was drawn.
 The check is the interpreter's, never the JIT's: the JIT, which
 `preg_match()` runs by default (`pcre.jit=1`), is not given a drawn subject,
 since it [crashes PHP on some of them](../concepts/pcre.md#a-known-jit-crash).
-The two answer alike but in two cases. A long sample of a group that is
-repeated exhausts the stack of the JIT: `preg_match()` returns `false`, with
-"JIT stack limit exhausted", for the 8,000 characters
+The two are known to answer otherwise in two cases. A long sample of a group
+that is repeated exhausts the stack of the JIT: `preg_match()` returns
+`false`, with "JIT stack limit exhausted", for the 8,000 characters
 `generate('/^(a|b)+$/', 8000, 8000)` gives. And from PCRE2 10.43, where a
 lookbehind takes several lengths, the JIT does not hold a possessive repeat,
 an atomic group or `\R` at the end of one as the interpreter does: it refuses
@@ -1035,6 +1035,19 @@ matched by `preg_match()` given `$matches`, and from PCRE2 10.44, which PHP
 8.4 bundles, the call given none returns `false` with "Internal error", or
 with "Backtrack limit exhausted" where the pattern holds a `\K` in a negative
 lookahead beside a call as `(?1)`.
+
+They read a skip otherwise too, and that is settled before a string is
+given. At a `(*SKIP:NAME)` whose mark was not met, the JIT goes on as if the
+skip were not there. The interpreter starts the attempt again without it,
+and fails where the pattern is anchored: `/^(?:a(*SKIP:n)b|ac)/` matches `ac`
+under the JIT alone, and `/(?:a(*:m)a(*SKIP:m)(*SKIP:n)b|aad)/` matches `aad`
+under the interpreter alone. Under the `A` modifier, the JIT goes on from
+where a skip moves the search, and `/a(*SKIP)b|c/A` matches `ac` under it
+alone. The interpreter is so also asked for the pattern as the JIT reads its
+skips: both match a sample, and both refuse a near miss. Where a
+`(*MARK:NAME)` of the pattern sets the name of a skip, or under `A`, a string
+the JIT may answer otherwise is not given, whether it does or not. The
+message says how many there were where no other string was found.
 
 The longest sample drawn holds 1,048,576 bytes, whatever the unit the
 pattern counts in, so `$minLength` is 1,048,576 at most; `$maxLength` may be
