@@ -1489,6 +1489,7 @@ final class PnfaBuilder
             // "(?(DEFINE)...)" is read where it is called only.
             $node instanceof KeepNode, $node instanceof CommentNode, $node instanceof DefineNode => $next,
             $node instanceof BackrefNode => $this->reference($node, $next, $flags, $pnfa),
+            $node instanceof ConditionalNode && $node->condition instanceof BackrefNode => $this->branch($node, $node->condition, $next, $flags, $pnfa, $search),
             $node instanceof SubroutineNode => $this->call($node, $next, $pnfa, $search),
             // An option the pattern opens with, which reads nothing: no other
             // node ends inside their run.
@@ -1957,12 +1958,7 @@ final class PnfaBuilder
      */
     private function reference(BackrefNode $node, int $next, int $flags, Pnfa $pnfa): int
     {
-        $number = $this->referenced[spl_object_id($node)] ?? null;
-        if (null === $number || !\array_key_exists($number, $this->captured)) {
-            throw ModelLimitException::outOfModel('A reference to a group that may read many texts');
-        }
-
-        $text = $this->captured[$number];
+        $text = $this->textOf($node, 'A reference to');
         if (null === $text) {
             return $pnfa->epsilon();
         }
@@ -1979,6 +1975,36 @@ final class PnfaBuilder
         }
 
         return $next;
+    }
+
+    /**
+     * The branch a condition on a group takes where the group took part in
+     * the match, or left out. An option set in the first holds in the second.
+     *
+     * @throws ModelLimitException
+     */
+    private function branch(ConditionalNode $node, BackrefNode $group, int $next, int $flags, Pnfa $pnfa, int $search): int
+    {
+        return null === $this->textOf($group, 'A condition on')
+            ? $this->node($node->no, $next, $this->flagsAfter($node->yes, $flags), $pnfa, $search)
+            : $this->node($node->yes, $next, $flags, $pnfa, $search);
+    }
+
+    /**
+     * What the group read where the node stands, null where it was left out.
+     *
+     * @throws ModelLimitException
+     *
+     * @return list<CharSet>|null
+     */
+    private function textOf(BackrefNode $node, string $what): ?array
+    {
+        $number = $this->referenced[spl_object_id($node)] ?? null;
+        if (null === $number || !\array_key_exists($number, $this->captured)) {
+            throw ModelLimitException::outOfModel($what.' a group that may read many texts');
+        }
+
+        return $this->captured[$number];
     }
 
     /**

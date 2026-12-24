@@ -130,7 +130,7 @@ PHPRegex separates what it can guarantee from what is heuristic:
 - Guaranteed: parsing and AST structure for the targeted PHP/PCRE version.
 - Measured: syntax validation and error offsets follow PHP's engine; the [PCRE2 conformance page](https://php-regex.com/reference/pcre2-conformance/) publishes how closely, case by case.
 - Proven: a ReDoS verdict marked `(proven)` holds for one match attempt on a model of PCRE's backtracking; `safe (proven)` means no input can make that attempt take more than a number of steps proportional to the input's length (a linear number): matching time grows with the text, never faster. The [ReDoS analysis reference](https://php-regex.com/reference/redos-analysis/#the-guarantee) lists its limits.
-- Heuristic: patterns outside that model (conditionals, recursion, a backreference to a group of many texts, …) are judged by structural rules, marked `(heuristic)`; treat those as potential risk unless confirmed.
+- Heuristic: patterns outside that model (recursion, a backreference to a group of many texts, or a condition on one, …) are judged by structural rules, marked `(heuristic)`; treat those as potential risk unless confirmed.
 - Context matters: PCRE version, JIT, and backtrack/recursion limits change practical impact.
 
 ### Tested against the real engine

@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * A condition on a group that reads eight texts at most is read as the
+   branch it takes: `/^(\()?(.*?)(?(1)\))(?:::.+)?$/` is `Polynomial
+   backtracking, degree 2 (proven)`, and `/^(x)?(?:(?(1)a|b)|b)+$/`
+   exponential where the `x` is left out. Both were `Potential
+   backtracking (heuristic)`, with no attack.
  * `\R` is read by the model, `\r\n` as one: `/^([^\s]+) under
    development\R-+\R/m` and `/\R{2,}/u` are `safe (proven)`, and
    `/^(?:\R|\n)+$/D` is `Exponential backtracking (proven)`, on newlines.

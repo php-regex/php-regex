@@ -57,7 +57,7 @@ final class RedosProofFallbackTest extends TestCase
         yield 'backreference' => ['/(a+)\1+/'];
         // A bare (?(1)a|b) is refused by PCRE ("reference to non-existent subpattern"):
         // the group is defined here so the pattern compiles.
-        yield 'conditional' => ['/(a)?(?(1)a|b)/'];
+        yield 'conditional' => ['/(\d)?(?(1)a|b)/'];
         // A bare (?R) compiles, then every match fails on 10.49: "JIT stack limit exhausted".
         yield 'bare recursion' => ['/(?R)/'];
         yield 'balanced recursion' => ['/a(?R)?b/'];
