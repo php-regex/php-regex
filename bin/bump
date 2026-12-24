@@ -154,15 +154,18 @@ if [ "$final" -eq 1 ]; then
             echo "$relative: the dev channel removed"
         fi
     done
-    # Two pages say it in a block of their own, between two comments. A block
-    # left open would take the rest of the page with it.
+    # Two pages say it in a block of their own, between two comments. One
+    # left open, or closed before it opens, would take the rest of the page
+    # with it.
     for file in "$upgrade" "$profile"; do
         [ -f "$file" ] || continue
         relative=${file#"$root/"}
-        opened=$(grep -cE '^<!-- dev-channel -->$' "$file" || true)
-        closed=$(grep -cE '^<!-- /dev-channel -->$' "$file" || true)
-        [ "$opened" -eq "$closed" ] || { echo "$relative opens $opened dev-channel blocks and closes $closed." >&2; exit 1; }
-        [ "$opened" -eq 0 ] || echo "$relative: the dev channel removed"
+        awk '
+            $0 == "<!-- dev-channel -->" { if (inside) { exit 1 } inside = 1 }
+            $0 == "<!-- /dev-channel -->" { if (!inside) { stray = 1; exit 1 } inside = 0 }
+            END { if (inside || stray) exit 1 }
+        ' "$file" || { echo "$relative: its dev-channel comments do not pair, each block closed before the next one opens." >&2; exit 1; }
+        if grep -qE '^<!-- dev-channel -->$' "$file"; then echo "$relative: the dev channel removed"; fi
     done
 fi
 
@@ -171,12 +174,17 @@ if [ "$dry_run" -eq 1 ]; then
     exit 0
 fi
 
-# Write a file through a temporary copy, so that a failing sed leaves it whole.
-rewrite() { # <file> <sed arguments...>
+# Write a file as a command prints it, through a temporary copy: a command
+# that fails leaves the file whole, and stops the bump there.
+rewrite() { # <file> <command> [<argument>...]
     local file=$1 tmp
     shift
     tmp=$(mktemp)
-    sed "$@" "$file" > "$tmp" && cat "$tmp" > "$file"
+    if ! { "$@" "$file" > "$tmp" && cat "$tmp" > "$file"; }; then
+        rm -f "$tmp"
+        echo "${file#"$root/"} could not be rewritten: the version stays $current. Run the bump again." >&2
+        exit 1
+    fi
     rm -f "$tmp"
 }
 
@@ -187,32 +195,28 @@ if [ "$final" -eq 1 ]; then
     for file in "$readme" "$llms"; do
         [ -f "$file" ] || continue
         if grep -qE '^## .* is coming$' "$file"; then
-            tmp=$(mktemp)
-            awk 'skip && /^## / { skip = 0 } /^## .* is coming$/ { skip = 1 } !skip { print }' "$file" > "$tmp" && cat "$tmp" > "$file"
-            rm -f "$tmp"
+            rewrite "$file" awk 'skip && /^## / { skip = 0 } /^## .* is coming$/ { skip = 1 } !skip { print }'
         fi
-        rewrite "$file" -E -e '/^composer config (minimum-stability dev|prefer-stable true)$/d' -e "s/:${release_pattern}-dev//g"
+        rewrite "$file" sed -E -e '/^composer config (minimum-stability dev|prefer-stable true)$/d' -e "s/:${release_pattern}-dev//g"
     done
     for file in "$upgrade" "$profile"; do
         [ -f "$file" ] || continue
         grep -qE '^<!-- dev-channel -->$' "$file" || continue
-        tmp=$(mktemp)
         # The blank line after the block goes with it when one stands before.
-        awk '
+        rewrite "$file" awk '
             $0 == "<!-- dev-channel -->" { skip = 1; next }
             $0 == "<!-- /dev-channel -->" { skip = 0; closed = blank; next }
             skip { next }
             closed && $0 == "" { closed = 0; next }
             { closed = 0; blank = ($0 == ""); print }
-        ' "$file" > "$tmp" && cat "$tmp" > "$file"
-        rm -f "$tmp"
+        '
     done
-    rewrite "$product" -E -e 's/^stable: false$/stable: true/' -e "s/^version_label: .*$/version_label: $version/"
+    rewrite "$product" sed -E -e 's/^stable: false$/stable: true/' -e "s/^version_label: .*$/version_label: $version/"
 fi
 if [ "$prints" -eq 1 ]; then
-    rewrite "$product" -E -e "s/^version: .*$/version: $target/"
+    rewrite "$product" sed -E -e "s/^version: .*$/version: $target/"
 fi
 if [ -n "$new_changelog" ]; then
     printf '%s\n' "$new_changelog" > "$changelog"
 fi
-rewrite "$regex" -E -e "s/(public const VERSION = ')[^']+(';)/\1$target\2/" -e "s/(public const VERSION_ID = )[0-9]+;/\1$version_id;/"
+rewrite "$regex" sed -E -e "s/(public const VERSION = ')[^']+(';)/\1$target\2/" -e "s/(public const VERSION_ID = )[0-9]+;/\1$version_id;/"
