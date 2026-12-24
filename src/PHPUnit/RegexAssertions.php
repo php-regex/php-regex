@@ -103,12 +103,10 @@ trait RegexAssertions
      * again where each match ends, which a pattern linear for preg_match()
      * may pay a run again for at each match.
      *
-     * It fails on a witness of a quadratic search of every match, and on a
-     * search of every match the analysis did not read: not on every
-     * pattern those functions search in quadratic time. The analysis does
-     * not read the short matches of a run that goes round several cycles of
-     * a loop in turn: "[ab](?:aaa|bbb|abab|baba|[ab]+c)?" passes, and is
-     * quadratic through preg_match_all() on a run of "aab".
+     * It fails on a witness of a quadratic search of every match, as that
+     * of "a(?:b.*c)?" on a run of "ab", and on a search of every match the
+     * analysis did not read: a loop that holds more than it reads, or a
+     * cost found through a lookaround that no replay confirmed.
      *
      * The failure's first line carries the same stable prefixes:
      * "proven unsafe:" for a witness of a quadratic search of every match

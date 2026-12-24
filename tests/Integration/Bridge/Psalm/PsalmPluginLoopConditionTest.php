@@ -24,7 +24,8 @@ use Psalm\Internal\Analyzer\IssueData;
  * there. Past "while (preg_match(…))" that is [], past
  * "while (!preg_match(…))" the pattern's shape; past any other condition,
  * and past a loop a break may leave, either of the two, beside what Psalm
- * kept of the variable. Never the shape alone, which held inside the body.
+ * kept of the variable unless the call is the last to write it. Never the
+ * shape alone, which held inside the body.
  *
  * A throw leaves a loop with what its body held, and Psalm gives a catch
  * and a finally what the variable held before the try and at its end: past
@@ -112,6 +113,62 @@ final class PsalmPluginLoopConditionTest extends TestCase
         $this->assertSame([], array_map(PsalmRun::describe(...), $issues));
     }
 
+    /**
+     * PHP 8.5's |> calls what stands on its right, here a closure that takes
+     * $matches by reference. Earlier releases cannot parse it, so the test
+     * writes the file, and the engine runs it where it can.
+     */
+    #[Test]
+    public function test_plugin_keeps_the_type_of_psalm_where_the_condition_pipes_into_a_closure(): void
+    {
+        $directory = sys_get_temp_dir().'/php-regex-psalm-'.bin2hex(random_bytes(4));
+        mkdir($directory);
+
+        try {
+            file_put_contents($directory.'/pipe.php', <<<'PHP'
+                <?php
+
+                declare(strict_types=1);
+
+                /**
+                 * @return array<array-key, mixed>
+                 */
+                function past_a_while_whose_condition_pipes_into_a_closure_that_writes_matches(string $s): array
+                {
+                    $i = 0;
+                    $m = [];
+                    $write = static function (int $n) use (&$m): bool {
+                        $m = ['closure'];
+
+                        return $n > 0;
+                    };
+                    while (preg_match('/(x)/', $s, $m) && (1 |> $write) && $i < 2) {
+                        ++$i;
+                    }
+
+                    /** @psalm-trace $m */
+                    return $m;
+                }
+
+                return past_a_while_whose_condition_pipes_into_a_closure_that_writes_matches(...);
+                PHP);
+
+            $issues = PsalmRun::issues(['pipe.php'], '8.5', [], baseDir: $directory);
+            if (\PHP_VERSION_ID >= 80500) {
+                $loop = require $directory.'/pipe.php';
+                $this->assertIsCallable($loop);
+                $this->assertSame([], $loop(''));
+                $this->assertSame(['closure'], $loop('x'));
+            }
+        } finally {
+            @unlink($directory.'/pipe.php');
+            @rmdir($directory);
+        }
+
+        $traces = array_values(array_filter($issues, static fn (IssueData $issue): bool => 'Trace' === $issue->type));
+        $this->assertSame(['$m: array<array-key, string>'], array_map(static fn (IssueData $issue): string => $issue->message, $traces));
+    }
+
     #[Test]
     public function test_plugin_types_every_loop_of_the_fixture(): void
     {
@@ -157,7 +214,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'while (call && counter): [] where it returned 0, the shape where the counter ended the loop' => [
             'function' => 'past_a_while_and_a_counter',
-            'expected' => self::eitherPastTheLoop("list{'x', 'x'}"),
+            'expected' => PsalmRun::besideTheEmptyArray("list{'x', 'x'}"),
             'knownPastTheLoop' => false,
             'runs' => [
                 ['arguments' => [''], 'leaves' => []],
@@ -166,7 +223,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'while (!call && counter): the shape where it returned 1, [] where the counter ended the loop' => [
             'function' => 'past_a_negated_while_and_a_counter',
-            'expected' => self::eitherPastTheLoop("list{'x', 'x'}", PsalmRun::readsWhatANegatedCallAssertsInTheConditionOfALoop()),
+            'expected' => PsalmRun::besideTheEmptyArray("list{'x', 'x'}"),
             'knownPastTheLoop' => false,
             'runs' => [
                 ['arguments' => ['x'], 'leaves' => ['x', 'x']],
@@ -192,7 +249,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'for (; call && counter;): either' => [
             'function' => 'past_a_for_and_a_counter',
-            'expected' => self::eitherPastTheLoop("list{'x', 'x'}"),
+            'expected' => PsalmRun::besideTheEmptyArray("list{'x', 'x'}"),
             'knownPastTheLoop' => false,
             'runs' => [
                 ['arguments' => [''], 'leaves' => []],
@@ -227,12 +284,106 @@ final class PsalmPluginLoopConditionTest extends TestCase
         ];
         yield 'while (call && counter), $matches written before: either' => [
             'function' => 'past_a_while_and_a_counter_whose_matches_is_written_before',
-            // Psalm keeps the type of its stub past such a loop, which holds both.
-            'expected' => 'array<array-key, string>',
+            'expected' => PsalmRun::besideTheEmptyArray("list{'x', 'x'}"),
             'knownPastTheLoop' => true,
             'runs' => [
                 ['arguments' => ['x'], 'leaves' => ['x', 'x']],
                 ['arguments' => [''], 'leaves' => []],
+            ],
+        ];
+        yield 'while (call && counter), $matches written in the body: either, never what the body wrote' => [
+            'function' => 'past_a_while_whose_body_writes_matches',
+            'expected' => PsalmRun::besideTheEmptyArray("list{'x', 'x'}"),
+            'knownPastTheLoop' => false,
+            'runs' => [
+                ['arguments' => [''], 'leaves' => []],
+                ['arguments' => ['x'], 'leaves' => ['x', 'x']],
+            ],
+        ];
+        yield 'while (call && group && counter): either' => [
+            'function' => 'past_a_while_that_reads_a_group_in_its_condition',
+            'expected' => PsalmRun::besideTheEmptyArray("list{'x', 'x'}"),
+            'knownPastTheLoop' => false,
+            'runs' => [
+                ['arguments' => [''], 'leaves' => []],
+                ['arguments' => ['x'], 'leaves' => ['x', 'x']],
+            ],
+        ];
+        yield 'while (operand && call): what it held before, where the operand ended the loop' => [
+            'function' => 'past_a_while_whose_call_may_not_run_last',
+            // The call may never run: the type Psalm kept stays beside what the call left.
+            'expected' => 'array<array-key, string>',
+            'knownPastTheLoop' => true,
+            'runs' => [
+                ['arguments' => [''], 'leaves' => ['before']],
+                ['arguments' => ['a'], 'leaves' => []],
+                ['arguments' => ['x'], 'leaves' => ['x', 'x']],
+            ],
+        ];
+        yield 'while (call && $matches = …): the plugin types nothing, and the type is the one of the release' => [
+            'function' => 'past_a_while_whose_condition_writes_matches_again',
+            // Psalm 7.23 to 7.47 keep what the condition wrote last where it
+            // held, although the call that returned 0 left [].
+            'expected' => PsalmRun::givesPastALoopTheTypeItsConditionWrote() ? 'array<array-key, string>' : "list{'after'}",
+            'knownPastTheLoop' => false,
+            'runs' => [
+                ['arguments' => [''], 'leaves' => []],
+                ['arguments' => ['x'], 'leaves' => ['after']],
+            ],
+        ];
+        yield 'while (call && function($matches)): what the function wrote by reference' => [
+            'function' => 'past_a_while_whose_condition_gives_matches_to_a_function',
+            // Where Psalm reads in the condition what the call asserts, it adds to the shape what array_push() wrote.
+            'expected' => PsalmRun::readsWhatACallAssertsInTheConditionOfALoop() && !PsalmRun::givesPastALoopTheTypeItsConditionWrote() ? "list{0?: 'x', 1?: 'x', 2?: 'given', ...<'given'>}" : 'array<array-key, string>',
+            'knownPastTheLoop' => false,
+            'runs' => [
+                ['arguments' => [''], 'leaves' => []],
+                ['arguments' => ['x'], 'leaves' => ['x', 'x', 'given']],
+            ],
+        ];
+        yield 'while (call && $closure()): what the closure wrote by reference' => [
+            'function' => 'past_a_while_whose_condition_calls_a_closure_that_writes_matches',
+            'expected' => 'array<array-key, string>',
+            'knownPastTheLoop' => true,
+            'runs' => [
+                ['arguments' => [''], 'leaves' => []],
+                ['arguments' => ['x'], 'leaves' => ['closure']],
+            ],
+        ];
+        yield 'while (call && function($closure)): what the closure wrote by reference' => [
+            'function' => 'past_a_while_whose_condition_gives_a_function_a_closure_that_writes_matches',
+            'expected' => 'array<array-key, string>',
+            'knownPastTheLoop' => true,
+            'runs' => [
+                ['arguments' => [''], 'leaves' => []],
+                ['arguments' => ['x'], 'leaves' => ['closure']],
+            ],
+        ];
+        yield 'while (call && $alias = …): what the condition wrote through the reference' => [
+            'function' => 'past_a_while_whose_condition_writes_a_reference_to_matches',
+            'expected' => PsalmRun::readsTheConditionOfACallFromItsAssertions() ? "array<never, never>|list{'alias'}|list{'x', 'x'}" : "list{0?: 'alias'|'x', 1?: 'x'}",
+            'knownPastTheLoop' => true,
+            'runs' => [
+                ['arguments' => [''], 'leaves' => []],
+                ['arguments' => ['x'], 'leaves' => ['alias']],
+            ],
+        ];
+        yield 'while (call && isset(group) && ++counter): either' => [
+            'function' => 'past_a_while_that_counts_in_its_condition',
+            'expected' => PsalmRun::besideTheEmptyArray("list{'x', 'x'}"),
+            'knownPastTheLoop' => false,
+            'runs' => [
+                ['arguments' => [''], 'leaves' => []],
+                ['arguments' => ['x'], 'leaves' => ['x', 'x']],
+            ],
+        ];
+        yield 'while (call && reads and comparisons): either' => [
+            'function' => 'past_a_while_that_only_reads_in_its_condition',
+            'expected' => PsalmRun::besideTheEmptyArray("list{'x', 'x'}"),
+            'knownPastTheLoop' => false,
+            'runs' => [
+                ['arguments' => [''], 'leaves' => []],
+                ['arguments' => ['x'], 'leaves' => ['x', 'x']],
             ],
         ];
         yield 'while (call && !call) writing the same $matches: what either call left' => [
@@ -376,8 +527,9 @@ final class PsalmPluginLoopConditionTest extends TestCase
     }
 
     /**
-     * The same past a loop no throw leaves: from 7.48 on, Psalm keeps there
-     * the type of its stub, which holds both, and the plugin adds them to it.
+     * The same past a loop a break may leave, outside a try: from 7.48 on,
+     * Psalm keeps there the type of its stub, which holds both, and the
+     * plugin adds them to it.
      */
     private static function eitherPastTheLoop(string $shape, bool $readInTheBody = false): string
     {

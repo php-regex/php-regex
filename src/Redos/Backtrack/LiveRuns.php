@@ -87,11 +87,6 @@ final class LiveRuns
     private array $moves = [];
 
     /**
-     * @var array<int, array<int, true>> the classes each reading item reads
-     */
-    private array $read = [];
-
-    /**
      * @param array<int, true>                                          $first  the items of the attempt at the subject's start
      * @param array<int, array<int, true>>                              $later  the items of the attempt started after a character of each class
      * @param array<int, list<int>>                                     $graph  the reading items a run may go on to after each reading item
@@ -135,22 +130,10 @@ final class LiveRuns
      */
     public function runs(): \Generator
     {
-        // A run goes round a cycle of the items.
-        $loops = [];
-        foreach (StronglyConnectedComponents::of($this->graph, $this->budget)->components as $members) {
-            if (\count($members) > 1 || \in_array($members[0], $this->graph[$members[0]], true)) {
-                $loops += array_fill_keys($members, true);
-            }
-        }
-
-        if ([] === $loops) {
-            return;
-        }
-
         // The items a word leads back to themselves while an attempt
         // started in that word reaches them, whatever succeeds on the way:
         // without one, no run exists, and no set is read.
-        $loops = $this->repeated($loops);
+        $loops = RepeatedItems::of($this->automaton, $this->graph, $this->entered(), $this->budget, self::MAX_STATES, $this->walked);
         if ([] === $loops) {
             return;
         }
@@ -173,7 +156,7 @@ final class LiveRuns
 
                 $this->budget->step();
                 $next = [];
-                foreach (array_intersect_key($this->moves[$set], $this->classesOf($item)) as $after) {
+                foreach (array_intersect_key($this->moves[$set], $this->automaton->classesOf($item)) as $after) {
                     foreach ($this->graph[$item] as $successor) {
                         if (isset($loops[$successor])) {
                             $next[$after * $count + $successor] = true;
@@ -224,7 +207,7 @@ final class LiveRuns
         foreach ($within as $pair => $_) {
             $set = intdiv($pair, $count);
             $item = $pair % $count;
-            foreach (array_intersect_key($this->moves[$set], $this->classesOf($item)) as $class => $after) {
+            foreach (array_intersect_key($this->moves[$set], $this->automaton->classesOf($item)) as $class => $after) {
                 foreach ($this->graph[$item] as $successor) {
                     if (isset($within[$after * $count + $successor])) {
                         $classes[$class] = true;
@@ -239,40 +222,13 @@ final class LiveRuns
     }
 
     /**
-     * The classes a reading item reads.
+     * Where an attempt may stand after its first character, by the class
+     * of that character: at an item of the graph, or not started, -1.
      *
-     * @return array<int, true>
+     * @return array<int, array<int, true>>
      */
-    private function classesOf(int $item): array
+    private function entered(): array
     {
-        if (!isset($this->read[$item])) {
-            $this->read[$item] = [];
-            for ($class = 0; $class < $this->automaton->classCount(); $class++) {
-                if ($this->automaton->reads($item, $class)) {
-                    $this->read[$item][$class] = true;
-                }
-            }
-        }
-
-        return $this->read[$item];
-    }
-
-    /**
-     * The items on a cycle that a word leads back to themselves while an
-     * attempt started in that word reaches them: the walks of runsWithin()
-     * with no set, so that every success is left out, and an attempt may
-     * start after any character. Every item a run goes round is one of
-     * them. Null when the walks stop short.
-     *
-     * @param array<int, true> $loops the items on a cycle
-     *
-     * @throws ModelLimitException
-     *
-     * @return array<int, true>|null
-     */
-    private function repeated(array $loops): ?array
-    {
-        // Where an attempt stands after its first character, by class.
         $starters = $this->first;
         foreach ($this->later as $items) {
             $starters += $items;
@@ -280,70 +236,14 @@ final class LiveRuns
 
         $entered = array_fill(0, $this->automaton->classCount(), [-1 => true]);
         foreach ($starters as $item => $_) {
-            foreach (isset($this->graph[$item]) ? $this->classesOf($item) : [] as $class => $_) {
+            foreach (isset($this->graph[$item]) ? $this->automaton->classesOf($item) : [] as $class => $_) {
                 if (null === $this->starts || isset($this->starts[$class])) {
                     $entered[$class] += array_fill_keys($this->graph[$item], true);
                 }
             }
         }
 
-        $width = $this->automaton->count() + 1;
-        $ids = [];
-        $states = [];
-        foreach ($loops as $item => $_) {
-            $ids[$item * $width] = \count($states);
-            $states[] = [$item, -1];
-        }
-
-        $edges = [];
-        for ($state = 0; $state < \count($states); $state++) {
-            $this->budget->step();
-            [$item, $attempt] = $states[$state];
-            $next = [];
-            foreach ($this->classesOf($item) as $class => $_) {
-                $attempts = match (true) {
-                    -1 === $attempt => $entered[$class],
-                    isset($this->classesOf($attempt)[$class]) => array_fill_keys($this->graph[$attempt], true),
-                    default => [],
-                };
-                foreach ($this->graph[$item] as $successor) {
-                    if (!isset($loops[$successor])) {
-                        continue;
-                    }
-
-                    foreach ($attempts as $to => $_) {
-                        $key = $successor * $width + $to + 1;
-                        if (!isset($ids[$key])) {
-                            if (++$this->walked > self::MAX_STATES) {
-                                return null;
-                            }
-
-                            $ids[$key] = \count($states);
-                            $states[] = [$successor, $to];
-                        }
-
-                        $next[$ids[$key]] = true;
-                    }
-                }
-            }
-
-            if ($attempt === $item) {
-                $next[$ids[$item * $width]] = true;
-            }
-
-            $edges[$state] = array_keys($next);
-        }
-
-        $componentOf = StronglyConnectedComponents::of($edges, $this->budget)->componentOf;
-        $repeated = [];
-        foreach ($loops as $item => $_) {
-            $reached = $ids[$item * $width + $item + 1] ?? null;
-            if (null !== $reached && $componentOf[$ids[$item * $width]] === $componentOf[$reached]) {
-                $repeated[$item] = true;
-            }
-        }
-
-        return $repeated;
+        return $entered;
     }
 
     /**
@@ -377,7 +277,7 @@ final class LiveRuns
                     continue;
                 }
 
-                foreach ($this->classesOf($item) as $class => $_) {
+                foreach ($this->automaton->classesOf($item) as $class => $_) {
                     $readers[$class][] = $item;
                 }
             }
@@ -461,7 +361,7 @@ final class LiveRuns
             $item = $pair % $count;
             $edges[$state] = [];
             $classes[$state] = [];
-            foreach (array_intersect_key($this->moves[$set], $this->classesOf($item)) as $class => $after) {
+            foreach (array_intersect_key($this->moves[$set], $this->automaton->classesOf($item)) as $class => $after) {
                 $attempts = $this->attemptsAfter($set, $attempt, $class);
                 foreach ($this->graph[$item] as $successor) {
                     $next = $after * $count + $successor;
@@ -501,7 +401,8 @@ final class LiveRuns
             $rounds[$state][] = $target;
         }
 
-        $componentOf = StronglyConnectedComponents::of($rounds, $this->budget)->componentOf;
+        $components = StronglyConnectedComponents::of($rounds, $this->budget);
+        $componentOf = $components->componentOf;
         $runs = [];
         $done = [];
         foreach ($within as $pair => $_) {
@@ -512,7 +413,7 @@ final class LiveRuns
             }
 
             $done[$componentOf[$source]] = true;
-            $runs[] = $this->runBetween($source, $target, $componentOf, $states, $edges, $classes, $count);
+            $runs[] = $this->runAlong($components->way($source, $target, $edges, $this->budget), $states, $classes, $count);
         }
 
         return $runs;
@@ -528,7 +429,7 @@ final class LiveRuns
     private function attemptsAfter(int $set, int $attempt, int $class): array
     {
         if (-1 !== $attempt) {
-            return isset($this->classesOf($attempt)[$class]) ? array_fill_keys($this->graph[$attempt], true) : [];
+            return isset($this->automaton->classesOf($attempt)[$class]) ? array_fill_keys($this->graph[$attempt], true) : [];
         }
 
         $attempts = [-1 => true];
@@ -537,7 +438,7 @@ final class LiveRuns
         }
 
         foreach ($this->opened[$set] as $item => $_) {
-            if (isset($this->graph[$item]) && isset($this->classesOf($item)[$class])) {
+            if (isset($this->graph[$item]) && isset($this->automaton->classesOf($item)[$class])) {
                 $attempts += array_fill_keys($this->graph[$item], true);
             }
         }
@@ -552,38 +453,19 @@ final class LiveRuns
      * where it would, the same characters lead there with none started
      * yet.
      *
-     * @param array<int, int>             $componentOf
+     * @param non-empty-list<int>         $way     the states of that way, both ends among them
      * @param list<array{int, int}>       $states
-     * @param array<int, list<int>>       $edges       the states after each state, a character later
-     * @param array<int, array<int, int>> $classes     the class each edge reads
-     *
-     * @throws ModelLimitException
+     * @param array<int, array<int, int>> $classes the class each edge reads
      *
      * @return array{list<int>, non-empty-list<int>, array<int, true>}
      */
-    private function runBetween(int $source, int $target, array $componentOf, array $states, array $edges, array $classes, int $count): array
+    private function runAlong(array $way, array $states, array $classes, int $count): array
     {
-        $previous = [$source => $source];
-        $queue = [$source];
-        for ($head = 0; $head < \count($queue) && !isset($previous[$target]); $head++) {
-            $this->budget->step();
-            foreach ($edges[$queue[$head]] as $next) {
-                if ($componentOf[$next] === $componentOf[$source] && !isset($previous[$next])) {
-                    $previous[$next] = $queue[$head];
-                    $queue[] = $next;
-                }
-            }
-        }
-
-        $way = [];
-        for ($state = $target; $state !== $source; $state = $previous[$state]) {
-            $way[] = [$previous[$state], $state];
-        }
-
         $word = [];
         $turn = 0;
         $set = 0;
-        foreach (array_reverse($way) as [$before, $after]) {
+        for ($step = 1; $step < \count($way); $step++) {
+            [$before, $after] = [$way[$step - 1], $way[$step]];
             if (-1 === $states[$before][1] && -1 !== $states[$after][1]) {
                 $turn = \count($word);
                 $set = intdiv($states[$before][0], $count);

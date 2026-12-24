@@ -192,10 +192,12 @@ each empty match in a run of `a` reads the rest of the run.
 `preg_replace()` past the first starts where `^` fails, and `\s+$` reads the
 rest of a run of spaces from each offset.
 
-That is not every pattern those functions search in quadratic time. The
-analysis does not read the short matches of a run that goes round several
-cycles of a loop in turn: `/[ab](?:aaa|bbb|abab|baba|[ab]+c)?/` passes both
-assertions and is quadratic through `preg_match_all()` on a run of `aab`. The
+So does `/a(?:b.*c)?/`: `preg_match_all()` on a run of `ab` finds an `a` at
+each call, once `.*` has read the rest of the run.
+
+The second assertion fails too when the analysis could not read that search
+to its end, as it does for a loop that holds more than it reads, or for a
+cost found through a lookaround that no replay confirmed. The
 [correctness contracts](../reference/correctness-contracts.md) list those
 limits of the search of every match, with their measures.
 

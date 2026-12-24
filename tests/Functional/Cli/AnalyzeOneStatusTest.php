@@ -180,8 +180,8 @@ final class AnalyzeOneStatusTest extends TestCase
         foreach (['analyze', 'debug'] as $command) {
             yield $command.', proven, not replayed' => ['command' => $command, 'arguments' => ['/^(a+)+$/'], 'confidence' => 'MEDIUM, the attack is proven but not replayed on PCRE (--redos-mode=confirmed replays it)'];
             yield $command.', proven, replayed' => ['command' => $command, 'arguments' => ['/^(a+)+$/', '--redos-mode=confirmed'], 'confidence' => 'HIGH, the attack is proven and PCRE reproduced it'];
-            // The quotes of a SQL string never let the run fail as the witness says it should.
-            yield $command.', proven, not reproduced' => ['command' => $command, 'arguments' => ["/'(?:\\\\.|''|[^'])*'/s", '--redos-mode=confirmed'], 'confidence' => 'MEDIUM, the attack is proven but PCRE did not reproduce it'];
+            // A subject that holds a ";" matches at the first one, and PCRE2 does not try one that holds none.
+            yield $command.', proven, not reproduced' => ['command' => $command, 'arguments' => ['/(?:.|\s)*?;/s', '--redos-mode=confirmed'], 'confidence' => 'MEDIUM, the attack is proven but PCRE did not reproduce it'];
             // A polynomial verdict is never replayed: neither mode offers to.
             yield $command.', proven polynomial' => ['command' => $command, 'arguments' => ['/^a*a*a*$/'], 'confidence' => 'MEDIUM, the attack is proven but a polynomial one is never replayed on PCRE'];
             yield $command.', proven polynomial, confirmed mode' => ['command' => $command, 'arguments' => ['/^a*a*a*$/', '--redos-mode=confirmed'], 'confidence' => 'MEDIUM, the attack is proven but a polynomial one is never replayed on PCRE'];
@@ -246,7 +246,7 @@ final class AnalyzeOneStatusTest extends TestCase
     {
         foreach (['analyze', 'debug'] as $command) {
             yield $command.', reproduced' => ['command' => $command, 'arguments' => ['/^(a+)+$/', '--redos-mode=confirmed'], 'confirmed' => 'yes'];
-            yield $command.', not reproduced' => ['command' => $command, 'arguments' => ["/'(?:\\\\.|''|[^'])*'/s", '--redos-mode=confirmed'], 'confirmed' => 'no'];
+            yield $command.', not reproduced' => ['command' => $command, 'arguments' => ['/(?:.|\s)*?;/s', '--redos-mode=confirmed'], 'confirmed' => 'no'];
         }
     }
 

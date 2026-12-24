@@ -200,6 +200,14 @@ final class Pnfa
     public array $offsets = [];
 
     /**
+     * @var array<int, array{int, int}> from which byte to which the pattern
+     *                                  writes the one character a reading
+     *                                  state reads: "b" alone of the literal
+     *                                  "ab", whose offset is the "a"
+     */
+    public array $places = [];
+
+    /**
      * Whether the search holds "^" under /m.
      */
     public bool $hasLineStart = false;
