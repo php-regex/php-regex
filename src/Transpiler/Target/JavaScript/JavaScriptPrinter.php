@@ -48,6 +48,7 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\NodeFinder;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPRegex\Transpiler\Target\AbstractTargetPrinter;
@@ -102,7 +103,10 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
      */
     private bool $unicodeText = false;
 
-    private string $source = '';
+    /**
+     * Made for the first set read under "iu".
+     */
+    private ?CaseFolding $folding = null;
 
     /**
      * How many lookbehinds the printer stands in.
@@ -131,7 +135,6 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
         $pattern = $this->withLookaheads($node);
         if ($this->unicodeSets) {
             $this->unicodeText = $node->isUnicode();
-            $this->source = $node->source ?? '';
         }
 
         $printed = $pattern->accept($this);
@@ -349,6 +352,10 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
             return '\\'.$node->value;
         }
 
+        if (!$this->inCharClass && 'w' === Ascii::lower($node->value)) {
+            $this->checkCasesOf($node, '['.$this->unicodeSet('w').']');
+        }
+
         // Under u PHP compiles with UCP: the types read Unicode, JavaScript's ASCII.
         return match ($node->value) {
             'd' => '\p{Nd}',
@@ -436,17 +443,19 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
         $this->warnOfASetPastAscii($node);
 
         try {
-            $negation = $node->isNegated ? '^' : '';
-            if (!$this->unicodeSets && !$wasInCharClass) {
-                $composed = $this->composeComplements($node);
-                if (null !== $composed) {
-                    return $composed;
-                }
+            $composed = $this->unicodeSets || $wasInCharClass ? null : $this->composeComplements($node);
+            $body = $composed ?? $node->expression->accept($this);
+            // PCRE folds the letters and the ranges of a class, as
+            // JavaScript does.
+            if (null !== NodeFinder::findFirst($node, fn (NodeInterface $inside): bool => $inside instanceof UnicodePropNode || ($this->unicode && ($inside instanceof PosixClassNode || $inside instanceof CharTypeNode)))) {
+                $this->checkCasesOf($node);
             }
 
-            $body = $node->expression->accept($this);
+            if (null !== $composed) {
+                return $composed;
+            }
 
-            return $this->spellsCase() && !$wasInCharClass ? $this->caselessClass($body, $node) : '['.$negation.$body.']';
+            return $this->spellsCase() && !$wasInCharClass ? $this->caselessClass($body, $node) : '['.($node->isNegated ? '^' : '').$body.']';
         } finally {
             $this->inCharClass = $wasInCharClass;
         }
@@ -503,12 +512,17 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
 
         $this->context->requireFlag('u', 'Added /u for Unicode property escapes.');
         $prop = $this->javaScriptProperty($prop, $node);
-        if ($this->caseless && !$this->unicodeSets && \in_array($prop, ['Lu', 'Ll', 'Lt'], true)) {
-            return $this->unsupported('A case property under /i cannot be carried into JavaScript: PCRE2 reads \\p{Lu}, \\p{Ll} and \\p{Lt} as any cased letter from 10.45 and as themselves before, JavaScript folds them otherwise.', $node);
+        if (!$this->unicodeSets) {
+            $this->refuseACaseProperty($prop, 'JavaScript', $node);
         }
+
+        if (!$this->inCharClass) {
+            $this->checkCasesOf($node);
+        }
+
         $printed = $isNegated ? '\\P{'.$prop.'}' : '\\p{'.$prop.'}';
 
-        return $this->spellsCase() && !$this->inCharClass ? $this->caselessAtom($printed, $this->text($node), $node) : $printed;
+        return $this->spellsCase() && !$this->inCharClass ? $this->caselessAtom($printed, $this->textOf($node), $node) : $printed;
     }
 
     #[\Override]
@@ -640,14 +654,13 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
      */
     private function posixSet(PosixClassNode $node): string
     {
-        $members = $this->posixMembers($node, 'JavaScript');
-        if ($this->unicode && $this->caseless && !$this->unicodeSets && \in_array(ltrim($node->class, '^'), ['alnum', 'alpha', 'ascii', 'lower', 'upper'], true)) {
-            return $this->unsupported('Under /i and u JavaScript folds the case of what [:'.$node->class.':] holds, where PCRE does not: leave out i, and write both cases where they matter.', $node);
-        }
-
         $this->context->addNote('Converted [:'.$node->class.':] to character class.');
         $set = '';
-        foreach ($members as $member) {
+        foreach ($this->posixMembers($node, 'JavaScript') as $member) {
+            if (\is_string($member) && !$this->unicodeSets) {
+                $this->refuseACaseProperty($member, 'JavaScript', $node);
+            }
+
             $set .= \is_string($member) ? '\p{'.$member.'}' : $this->classSet(CharSet::fromRanges([$member]));
         }
 
@@ -665,6 +678,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
         }
 
         $word = '['.$this->unicodeSet('w').']';
+        $this->checkCasesOf($node, $word);
 
         return $boundary
             ? '(?:(?<='.$word.')(?!'.$word.')|(?<!'.$word.')(?='.$word.'))'
@@ -978,7 +992,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     private function caselessClass(string $body, CharClassNode $node): string
     {
         $negation = $node->isNegated ? '^' : '';
-        [$sensitive, $caseless] = $this->caselessSets($this->text($node), $node);
+        [$sensitive, $caseless] = $this->caselessSets($this->textOf($node), $node);
         if ($caseless->key() === $sensitive->key()) {
             return '['.$negation.$body.']';
         }
@@ -1058,8 +1072,45 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
         $this->context->addNote('Spelled /i out: each letter is written with every case it matches, as [aA].');
     }
 
-    private function text(NodeInterface $node): string
+    /**
+     * Refuses a set that holds one case of an ASCII letter and leaves out
+     * another, and warns of one that does so past ASCII: under "iu"
+     * JavaScript folds what a property holds, "\p{Uppercase}" taking "a",
+     * where PCRE folds a letter and a range alone.
+     *
+     * @param string|null $set the set as PCRE writes it, where that is not
+     *                         what the node writes
+     *
+     * @throws TranspileException
+     */
+    private function checkCasesOf(NodeInterface $node, ?string $set = null): void
     {
-        return substr($this->source, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition());
+        if (!$this->caseless || $this->unicodeSets) {
+            return;
+        }
+
+        $written = $this->textOf($node);
+        $held = ClassSetProvider::query($set ?? $written, true, 'i', '', true);
+        $split = null === $held ? CharSet::empty() : ($this->folding ??= new CaseFolding())->splitBy($held);
+        if (!$split->intersect(CharSet::fromRanges([[0x41, 0x5A], [0x61, 0x7A]]))->isEmpty()) {
+            $this->unsupported('Under /i and u JavaScript folds the case of what "'.$written.'" holds, where PCRE does not: leave out i, and write both cases where they matter.', $node);
+        }
+
+        // Without u the set has its warning past ASCII already.
+        if (!$this->unicode || $split->isEmpty()) {
+            return;
+        }
+
+        $characters = [];
+        foreach ($split->ranges as [$from, $to]) {
+            array_push($characters, ...range($from, $to));
+        }
+
+        $named = array_map(static fn (int $character): string => \sprintf('U+%04X', $character), \array_slice($characters, 0, 4));
+        if (\count($characters) > 4) {
+            $named[] = (\count($characters) - 4).' more';
+        }
+
+        $this->context->addWarning('Under /i and u JavaScript folds the case of what "'.$written.'" holds, where PCRE does not: the two may differ on a subject that holds one of '.implode(', ', \array_slice($named, 0, -1)).' and '.implode('', \array_slice($named, -1)).'.');
     }
 }

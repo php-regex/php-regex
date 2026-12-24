@@ -155,8 +155,8 @@ CHANGELOG
    `[:digit:]` and `[:space:]`. Refused there, with what to write:
    `[:graph:]` and `[:print:]`, which leave out characters no property
    names, `[:xdigit:]`, which takes the fullwidth digits from PCRE2 10.43
-   alone, and, under `/iu` for JavaScript, a class whose letters it folds
-   otherwise.
+   alone, and, under `/iu` for JavaScript, `[:ascii:]`, `[:lower:]` and
+   `[:upper:]`.
  * The `A` flag, which holds a match to the place the search starts at, is
    written for every target, which refused it: as the `y` flag in
    JavaScript, `/a|b/A` as `/a|b/y`, and as `\A` before the pattern in
@@ -196,6 +196,15 @@ CHANGELOG
    `(?:a|ab){2}+`, which Python reads without ever going back into the
    first copy, and which finds nothing there. A group repeated from zero or
    from one, and a single character, keep the possessive quantifier.
+ * JavaScript under `/iu` refuses a set that holds one case of an ASCII
+   letter alone: `/^\p{Uppercase}$/iu`, `\p{Lowercase}`, `\p{ASCII}`, which
+   leaves out the long s and the Kelvin sign, and a class that holds one.
+   JavaScript folds what a property holds and PCRE does not: the pattern
+   was written as it stands, without a word, and took `a` there. A set
+   that leaves out a case past ASCII is written with a warning that names
+   the characters: `/\p{L}/iu` takes U+0345 in JavaScript, the iota below,
+   and not in PCRE. A set that holds every case, `\w`, `\p{N}`,
+   `\p{Latin}`, goes without one.
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * The advice to add `u` looks at the target: where the target refuses the

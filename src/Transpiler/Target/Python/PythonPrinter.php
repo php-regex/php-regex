@@ -778,9 +778,7 @@ final class PythonPrinter extends AbstractTargetPrinter
         foreach ($properties as $property) {
             $name = ltrim(trim($property->prop, '{}'), '^');
             $category = JavaScriptProperties::javaScriptName($name);
-            if ($this->caseless && \in_array($category, ['Lu', 'Ll', 'Lt'], true)) {
-                return $this->unsupported('A case property under /i cannot be carried into Python re: PCRE2 reads \p{Lu}, \p{Ll} and \p{Lt} as any cased letter from 10.45 and as themselves before.', $property);
-            }
+            $this->refuseACaseProperty($category, 'Python re', $property);
 
             // A bare script name takes the characters the script is used
             // with from 10.40, and the script alone before.

@@ -124,15 +124,16 @@ final class PosixClassTest extends TestCase
             yield 'hexadecimal digits, '.$target => ['pattern' => '/[[:xdigit:]]/u', 'target' => $target, 'message' => 'Under u [:xdigit:] takes the fullwidth digits and letters from PCRE2 10.43, and not before: write [0-9A-Fa-f], or the ranges to match.'];
         }
 
-        foreach (['alpha', 'alnum', 'ascii', 'lower', 'upper'] as $name) {
-            yield $name.' under iu, javascript' => ['pattern' => '/[[:'.$name.':]]/iu', 'target' => 'javascript', 'message' => 'Under /i and u JavaScript folds the case of what [:'.$name.':] holds, where PCRE does not: leave out i, and write both cases where they matter.'];
+        foreach (['lower', 'upper'] as $name) {
+            foreach (['javascript' => 'JavaScript', 'go' => 'Go regexp'] as $target => $label) {
+                yield $name.' under iu, '.$target => ['pattern' => '/[[:'.$name.':]]/iu', 'target' => $target, 'message' => 'A case property under /i cannot be carried into '.$label.': PCRE2 reads'];
+            }
         }
 
         foreach (['alpha', 'alnum', 'lower', 'upper', 'word', 'punct'] as $name) {
             yield $name.' under u, python' => ['pattern' => '/[[:'.$name.':]]/u', 'target' => 'python', 'message' => 'Under u PCRE reads [:'.$name.':] with the Unicode properties, which Python re does not name: write the characters to match, or leave out u where they are ASCII.'];
         }
 
-        yield 'one case under iu, go' => ['pattern' => '/[[:lower:]]/iu', 'target' => 'go', 'message' => 'A case property under /i cannot be carried into Go regexp'];
         yield 'two properties negated, go' => ['pattern' => '/[[:^alnum:]-]/u', 'target' => 'go', 'message' => 'Go regexp has no class inside a class to write "[:^alnum:]" under u with.'];
     }
 }

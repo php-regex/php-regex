@@ -616,10 +616,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         $this->warnOfASetPastAscii($node);
 
         [$name, $negated] = $this->named($node);
-        if ($this->caseless && \in_array($name, ['Lu', 'Ll', 'Lt'], true)) {
-            $this->refuseACaseProperty($node);
-        }
-
+        $this->refuseACaseProperty($name, $this->engine->label(), $node);
         if ('LC' === $name && LinearTimeEngine::Go === $this->engine) {
             // Go names no cased letter: it is one of three categories.
             if ($this->inCharClass) {
@@ -696,11 +693,6 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     public function visitCallout(CalloutNode $node): string
     {
         return $this->unsupported('Callouts are not supported in '.$this->engine->label().'.', $node);
-    }
-
-    private function refuseACaseProperty(NodeInterface $node): void
-    {
-        $this->unsupported('A case property under /i cannot be carried into '.$this->engine->label().': PCRE2 reads \\p{Lu}, \\p{Ll} and \\p{Lt} as any cased letter from 10.45 and as themselves before.', $node);
     }
 
     private function withoutCommitment(string $printed, string $what, bool $inert): string
@@ -1130,12 +1122,12 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     {
         $this->context->addNote('Wrote [:'.$node->class.':] with the characters PCRE reads it as under u: '.$this->engine->label().' reads it in ASCII.');
         $negated = str_starts_with($node->class, '^');
-        if ($this->caseless && (['Ll'] === $members || ['Lu'] === $members)) {
-            $this->refuseACaseProperty($node);
-        }
-
         $set = '';
         foreach ($members as $member) {
+            if (\is_string($member)) {
+                $this->refuseACaseProperty($member, $this->engine->label(), $node);
+            }
+
             $set .= \is_string($member) ? '\p{'.$member.'}' : self::rangesOf([$member]);
         }
 

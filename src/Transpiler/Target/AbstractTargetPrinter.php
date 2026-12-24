@@ -260,6 +260,26 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     }
 
     /**
+     * The node as the pattern writes it.
+     */
+    protected function textOf(NodeInterface $node): string
+    {
+        return substr($this->body, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition());
+    }
+
+    /**
+     * Refuses a property of one case under i, by its short name.
+     *
+     * @throws TranspileException
+     */
+    protected function refuseACaseProperty(?string $property, string $target, NodeInterface $node): void
+    {
+        if ($this->caseless && \in_array($property, ['Lu', 'Ll', 'Lt'], true)) {
+            $this->unsupported('A case property under /i cannot be carried into '.$target.': PCRE2 reads \p{Lu}, \p{Ll} and \p{Lt} as any cased letter from 10.45 and as themselves before.', $node);
+        }
+    }
+
+    /**
      * Refuse a construct the target has no way to express.
      *
      * @throws TranspileException
@@ -628,7 +648,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
             return null;
         }
 
-        $written = substr($this->body, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition());
+        $written = $this->textOf($node);
         $set = ClassSetProvider::query($written, false, ($this->caseless ? 'i' : '').($this->extendedMore ? 'xx' : ''));
         if (null === $set) {
             return null;
@@ -717,8 +737,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
             return;
         }
 
-        $offset = $node->getStartPosition();
-        $written = substr($this->body, $offset, $node->getEndPosition() - $offset);
+        $written = $this->textOf($node);
         // The bytes above 0x7F the set takes, as the running PCRE says of
         // it under the "xx" in force: a set it cannot be asked about is
         // taken to reach them.
@@ -727,7 +746,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         }
 
         $this->warnedOfASet = true;
-        $this->context->addLastWarning(\sprintf('Without the u flag "%s" at offset %d takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. %s', $written, $offset, $this->utf8Advice()));
+        $this->context->addLastWarning(\sprintf('Without the u flag "%s" at offset %d takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. %s', $written, $node->getStartPosition(), $this->utf8Advice()));
     }
 
     /**
@@ -818,10 +837,10 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
             if (null !== $repeat) {
                 $this->context->addLastWarning(\sprintf(
                     'PCRE2 makes "%s" at offset %d possessive before %s, as if the two shared no character, and this target does not: the two differ on a subject where the repeat must give a character back. Write "(?:%s)%s", which PCRE2 runs as written.',
-                    substr($this->body, $repeat->startPosition, $repeat->endPosition - $repeat->startPosition),
+                    $this->textOf($repeat),
                     $repeat->startPosition,
                     $repeat->node instanceof CharTypeNode && 'R' === $repeat->node->value ? 'a dot, "\N" or "\s"' : '"\R"',
-                    substr($this->body, $repeat->node->getStartPosition(), $repeat->node->getEndPosition() - $repeat->node->getStartPosition()),
+                    $this->textOf($repeat->node),
                     substr($this->body, $repeat->node->getEndPosition(), $repeat->endPosition - $repeat->node->getEndPosition()),
                 ));
             }
@@ -832,9 +851,9 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         [$repeat, $group] = $read;
         $this->context->addLastWarning(\sprintf(
             'PCRE2 makes "%s" at offset %d possessive before "%s" at offset %d, as if that group could not be skipped, and this target does not: the two differ on a subject where the repeat must give back to what follows the group.',
-            substr($this->body, $repeat->getStartPosition(), $repeat->getEndPosition() - $repeat->getStartPosition()),
+            $this->textOf($repeat),
             $repeat->getStartPosition(),
-            substr($this->body, $group->getStartPosition(), $group->getEndPosition() - $group->getStartPosition()),
+            $this->textOf($group),
             $group->getStartPosition(),
         ));
     }

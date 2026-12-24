@@ -795,8 +795,12 @@ Notes:
 - A POSIX class is written with the characters PCRE reads it as: ASCII without `u` (`[[:alnum:]]` is `[0-9A-Za-z]` in
   JavaScript, the HTML attribute and Python, which have no POSIX class), the Unicode properties under `u`
   (`[\p{L}\p{N}]`). Under `u`, `[:graph:]`, `[:print:]` and `[:xdigit:]` throw `TranspileException` for every
-  target, a class of letters or of punctuation does for Python, which names no property, and `[:alnum:]`, `[:alpha:]`,
-  `[:ascii:]`, `[:lower:]` and `[:upper:]` do under `/iu` for JavaScript, which folds their case where PCRE does not.
+  target, and a class of letters or of punctuation does for Python, which names no property.
+- Under `/iu` JavaScript folds what a property or a POSIX class holds, where PCRE folds a letter and a range alone:
+  `\p{Uppercase}` takes `a` there. A set that holds one case of an ASCII letter alone (`\p{Uppercase}`,
+  `\p{Lowercase}`, `\p{ASCII}`, `[[:ascii:]]`) throws `TranspileException`: leave out `i`, and write both cases where
+  they matter. One that leaves out a case past ASCII is written, and a warning names the characters: `U+0345`,
+  `U+0399`, `U+03B9` and `U+1FBE` for `\p{L}`. `\w`, `\p{N}`, `\p{Han}` or `\p{Latin}` hold every case, and get none.
 - Python's `re` names no Unicode property: `\p{…}`, and a class that holds one, is written by the characters the running
   PCRE2 takes for it, 100 ranges at most (`\p{Zs}`, `\p{Han}`, `[\p{Latin}\p{Greek}\p{Cyrillic}]`), with a note that
   names the PCRE2 and the version of Unicode they come from. One of more ranges throws `TranspileException`:
