@@ -277,9 +277,9 @@ final class RedosSoundnessFuzzTest extends TestCase
 
     /**
      * Recursion (?R), subroutines (?1), the backtracking verbs, the
-     * start-of-pattern verbs, conditionals, \R and \X: what the model does
-     * not read may stand after an ambiguity it proves, and never leaves a
-     * pattern proven safe.
+     * start-of-pattern verbs, conditionals and \X: what the model does not
+     * read may stand after an ambiguity it proves, and never leaves a
+     * pattern proven safe. "\R" is read, and attacked.
      */
     #[Test]
     public function test_recursion_verb_conditional_and_escape_shapes_are_never_proven_safe(): void
@@ -290,14 +290,14 @@ final class RedosSoundnessFuzzTest extends TestCase
 
         $safe = [];
         foreach ($patterns as $pattern) {
-            if (self::isProvenLinear($analyzer->analyze($pattern))) {
+            if (!str_contains($pattern, '\R') && self::isProvenLinear($analyzer->analyze($pattern))) {
                 $safe[] = $pattern;
             }
         }
 
         $this->assertSame([], $safe, \sprintf("%d out-of-model patterns are proven safe:\n%s", \count($safe), implode("\n", $safe)));
 
-        $this->assertNoFalseSafeVerdict($patterns, static fn (string $pattern): ?string => self::attack($pattern), false);
+        $this->assertNoFalseSafeVerdict($patterns, static fn (string $pattern): ?string => self::attack($pattern) ?? self::attack($pattern, [''], ["\n", "\r", "\r\n", "a\r\n"], ['', '!', 'b']), false);
     }
 
     #[Test]
@@ -753,8 +753,7 @@ final class RedosSoundnessFuzzTest extends TestCase
     /**
      * Shapes kept outside the model: recursion, subroutines, the
      * backtracking verbs, the start options that change what the model does
-     * not read, conditionals, \R and \X. None of them may ever be
-     * proven safe.
+     * not read, conditionals and \X, with \R, which it reads, among them.
      *
      * @return list<string>
      */

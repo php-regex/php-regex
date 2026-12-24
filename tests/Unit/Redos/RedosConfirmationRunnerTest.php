@@ -124,7 +124,7 @@ final class RedosConfirmationRunnerTest extends TestCase
     /**
      * A loop whose set starts at a control character is run on a printable
      * byte it reads, not on an "a" it leaves out: "\s" starts at the tab,
-     * "\W" at NUL, and both read the space. A reference after the loop puts
+     * "\W" at NUL, and both read the space. A reference beside the loop puts
      * the pattern out of the model. A set of control characters alone,
      * "\R" and "\n", is run on its lowest byte, the newline. Oracle (JIT
      * off, the backtrack limit of the options): fifty "a" then "!" are
@@ -137,7 +137,7 @@ final class RedosConfirmationRunnerTest extends TestCase
     {
         yield 'nested runs of white space before a reference' => ['pattern' => '/^(\s+)+\1$/', 'run' => ' ', 'end' => '!'];
         yield 'nested runs of non-word characters before a reference' => ['pattern' => '/^(\W+)+\1a/', 'run' => ' ', 'end' => '0a'];
-        yield 'a loop over line breaks alone' => ['pattern' => '/^(?:\R|\n)*x/', 'run' => "\n", 'end' => '!x'];
+        yield 'a loop over line breaks alone' => ['pattern' => '/^(\d*)\1(?:\R|\n)*x/', 'run' => "\n", 'end' => '!x'];
     }
 
     #[Test]

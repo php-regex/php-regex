@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `\R` is read by the model, `\r\n` as one: `/^([^\s]+) under
+   development\R-+\R/m` and `/\R{2,}/u` are `safe (proven)`, and
+   `/^(?:\R|\n)+$/D` is `Exponential backtracking (proven)`, on newlines.
+   All three were `Potential backtracking (heuristic)`.
  * A pattern that holds a recursion, a verb, or another construct the model
    does not read is proven slow where an input slows it before any path of
    the attempt gets past the first character of that construct; a call is

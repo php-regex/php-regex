@@ -526,6 +526,11 @@ final class PnfaBuilder
      */
     private readonly int $startEnd;
 
+    /**
+     * Whether "\R" reads "\r\n", "\r" and "\n" only.
+     */
+    private readonly bool $anyCrlfBreaks;
+
     private readonly bool $caselessRestrict;
 
     /**
@@ -602,6 +607,8 @@ final class PnfaBuilder
         $newline = [] === $options ? 'LF' : StartOptions::newline($this->source);
         $this->newline = 'LF' === $newline ? '' : '(*'.$newline.')';
         $this->startOptions = $this->newline.(\in_array('UCP', $options, true) ? '(*UCP)' : '');
+        $breaks = array_values(array_intersect($options, ['BSR_ANYCRLF', 'BSR_UNICODE']));
+        $this->anyCrlfBreaks = [] !== $breaks && 'BSR_ANYCRLF' === $breaks[\count($breaks) - 1];
         $this->caselessRestrict = \in_array('CASELESS_RESTRICT', $options, true);
         $this->refusesEmpty = \in_array('NOTEMPTY', $options, true);
         $this->autoPossesses = !\in_array('NO_AUTO_POSSESS', $options, true);
@@ -1487,6 +1494,7 @@ final class PnfaBuilder
             // node ends inside their run.
             0 !== $this->startEnd && $node->getEndPosition() <= $this->startEnd => $next,
             $this->readsLineCharacter($node, $flags) => $this->lineCharacter($pnfa, $next),
+            $node instanceof CharTypeNode && 'R' === $node->value => $this->newlineSequence($pnfa, $next),
             default => $this->char($pnfa, $this->charSet($node, $flags), $next),
         };
     }
@@ -1631,7 +1639,7 @@ final class PnfaBuilder
         }
 
         if ($node instanceof CharTypeNode && 'R' === $node->value) {
-            return CharSet::fromRanges(array_map(static fn (int $newline): array => [$newline, $newline], self::NEWLINES))->intersect(CharSet::universe($this->unicode));
+            return $this->newlines();
         }
 
         return $this->runSet($node, $flags);
@@ -2542,11 +2550,12 @@ final class PnfaBuilder
 
     /**
      * Whether repeating the body reads some input in two ways: the loop over
-     * it is ambiguous. A body of one character never is.
+     * it is ambiguous. A body of one character never is, nor "\R".
      */
     private function repeatsAmbiguously(NodeInterface $body, int $flags): bool
     {
-        if (null !== $this->runSet($body, $flags)) {
+        $atom = $this->unwrap($body);
+        if (null !== $this->runSet($body, $flags) || ($atom instanceof CharTypeNode && 'R' === $atom->value)) {
             return false;
         }
 
@@ -2874,6 +2883,34 @@ final class PnfaBuilder
             $this->char($pnfa, $universe->subtract($return), $next),
             $this->char($pnfa, $return, $pnfa->peek($universe->subtract(CharSet::single(0x0A)), true, $next)),
         ]);
+    }
+
+    /**
+     * "\R": a carriage return and the line feed after it, read as one, or
+     * one newline alone, which a carriage return is where no line feed
+     * follows it. PCRE2 never gives back the line feed alone.
+     */
+    private function newlineSequence(Pnfa $pnfa, int $next): int
+    {
+        $feed = CharSet::single(0x0A);
+        $return = CharSet::single(0x0D);
+
+        return $pnfa->epsilon([
+            $this->char($pnfa, $return, $this->char($pnfa, $feed, $next)),
+            $this->char($pnfa, $return, $pnfa->peek(CharSet::universe($this->unicode)->subtract($feed), true, $next)),
+            $this->char($pnfa, $this->newlines()->subtract($return), $next),
+        ]);
+    }
+
+    /**
+     * The characters "\R" reads: the line feed and the carriage return
+     * only under "(*BSR_ANYCRLF)", the last of its kind to stand.
+     */
+    private function newlines(): CharSet
+    {
+        $newlines = $this->anyCrlfBreaks ? [0x0A, 0x0D] : self::NEWLINES;
+
+        return CharSet::fromRanges(array_map(static fn (int $newline): array => [$newline, $newline], $newlines))->intersect(CharSet::universe($this->unicode));
     }
 
     private function characterSet(int $codePoint, int $flags): CharSet

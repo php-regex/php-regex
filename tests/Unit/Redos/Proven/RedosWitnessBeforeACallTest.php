@@ -96,7 +96,7 @@ final class RedosWitnessBeforeACallTest extends TestCase
         yield 'a call after the loops' => ['pattern' => '/^(\d+)a*a*(?1)$/', 'degree' => 2];
         yield 'loops after a call' => ['pattern' => '/^(\w)-(?1)a*a*$/', 'degree' => 2];
         yield 'a reference after the loops' => ['pattern' => '/^(\d+)a*a*a*\1$/', 'degree' => 3];
-        yield 'a line break after the loops' => ['pattern' => '/^a*a*\R$/', 'degree' => 2];
+        yield 'a character cluster after the loops' => ['pattern' => '/^a*a*-\X$/', 'degree' => 2];
         yield 'a recursion in one of the loops' => ['pattern' => '/^\{\s*([^{}]*(?:\{(?1)\}[^{}]*)*)\}$/', 'degree' => 2];
     }
 
