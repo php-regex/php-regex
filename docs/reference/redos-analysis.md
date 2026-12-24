@@ -487,6 +487,11 @@ $analysis->isLowerBound;   // true
 $analysis->abstractions;   // ["ambiguity without witness at offset 5"]
 ```
 
+So does a second ambiguity after the first one, on a word of its own: `/^a*a*bc*c*$/` costs n² on
+the `a`, n² on the `c`, and n³ on both, `"a" x n . "b" . "c" x n . "!"` (5,062 then 36,122 steps for
+20 then 40 of each). A witness repeats one text, so the verdict is `Polynomial backtracking, degree 2
+or more (proven)`, on `"a" x n . "!b"`.
+
 What is proven is the cost of the published witness: n² steps, or more. Whether another
 input costs n³, or 2ⁿ, stays open, so the severity is the higher of the proven one and the
 one the heuristics give: an alert is never quieter for being proven. The engine is asked

@@ -58,6 +58,10 @@ CHANGELOG
    `RedosAnalysis::$isLowerBound`, `lower_bound` in the JSON, says that a
    worse class was neither proven nor ruled out; the severity is the higher
    of the proven one and that of the heuristics.
+ * Two ambiguities that read two words, one after the other, multiply their
+   costs, and the degree says so: `/^a*a*bc*c*$/`, which takes n^3 steps on
+   `"a" x n . "b" . "c" x n . "!"`, was `degree 2 (proven)` and is `degree
+   2 or more (proven)`.
  * The search of every match is read past the run words, whatever word
    repeats: over what the calls of the loop leave alive at each character,
    in the order PCRE2 tries their paths. `/a(?:b.*c)?/`,

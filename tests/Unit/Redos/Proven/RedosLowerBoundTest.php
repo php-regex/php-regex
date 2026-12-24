@@ -75,6 +75,31 @@ final class RedosLowerBoundTest extends TestCase
     }
 
     /**
+     * Two pairs of loops that read two words one after the other multiply
+     * their costs: a pump drives one of them, the subject drives both.
+     */
+    #[Test]
+    #[DataProvider('provideAmbiguitiesApart')]
+    public function test_a_second_ambiguity_after_the_first_multiplies_its_cost(string $pattern, string $first, string $between, string $second, string $end): void
+    {
+        $counted = PcreAttemptSteps::counted($pattern);
+        $short = PcreAttemptSteps::steps($counted, str_repeat($first, 30).$between.str_repeat($second, 30).$end);
+        $long = PcreAttemptSteps::steps($counted, str_repeat($first, 60).$between.str_repeat($second, 60).$end);
+        $this->assertGreaterThan(6.0, $long / $short, \sprintf('Oracle: %s takes %d -> %d steps.', $pattern, $short, $long));
+
+        $this->assertSame('Polynomial backtracking, degree 2 or more (proven)', (new RedosAnalyzer())->analyze($pattern)->headline(), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, first: string, between: string, second: string, end: string}>
+     */
+    public static function provideAmbiguitiesApart(): iterable
+    {
+        yield 'two pairs around a letter' => ['pattern' => '/^a*a*bc*c*$/', 'first' => 'a', 'between' => 'b', 'second' => 'c', 'end' => '!'];
+        yield 'two pairs around a loop of their own' => ['pattern' => '/^a*a*b(?:cd*e)*fg*g*$/', 'first' => 'a', 'between' => 'bf', 'second' => 'g', 'end' => '!'];
+    }
+
+    /**
      * The class above is not disproved, so the alert is never quieter than
      * the one the structure of the pattern alone gives.
      */

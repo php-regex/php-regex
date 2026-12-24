@@ -2847,8 +2847,10 @@ final class AmbiguityFinder
         $best = null;
         $bestDegree = 0;
         $unwitnessed = null;
+        $costly = [];
         foreach ($links as $from => $targets) {
             foreach ($targets as $to => $link) {
+                $costly[$from][$to] = $link[0];
                 $degree = ($from === $to ? $this->loopsAtMost($to) : 2) + $this->longestChain($to, $links, $longest);
                 $witnessed = 0;
                 $further = $this->furtherLinks[$from][$to];
@@ -2886,6 +2888,8 @@ final class AmbiguityFinder
                     // The runs tried and abandoned in the second loop are
                     // bounded: the link costs nothing.
                     if (1 === $tried && $this->abandonsShortRuns($end)) {
+                        unset($costly[$from][$to]);
+
                         continue 2;
                     }
 
@@ -2907,11 +2911,71 @@ final class AmbiguityFinder
             }
         }
 
+        if (!$exact && null !== $best) {
+            $known = [];
+            foreach (array_keys($costly) as $from) {
+                [$length, $state] = $this->linksInARow($from, $costly, $known);
+                if ($length >= max($bestDegree, $unwitnessed[0] ?? 0)) {
+                    $unwitnessed = [$length + 1, $state];
+                }
+            }
+        }
+
         if (!$exact && null !== $unwitnessed && (null === $best || $unwitnessed[0] > $bestDegree)) {
             return $this->unwitnessed(RedosComplexity::Polynomial, $unwitnessed[0], $unwitnessed[1]);
         }
 
         return $best;
+    }
+
+    /**
+     * The most links that follow one another from the component on, each
+     * from a component the one before it reaches, whatever is read between
+     * them, with the state of the last. "^a*a*bc*c*$" has two, on two words:
+     * one subject holds both, and their costs multiply, n^3.
+     *
+     * @param array<int, array<int, int>> $links the state of each link, by component
+     * @param array<int, array{int, int}> $known
+     *
+     * @return array{int, int}
+     */
+    private function linksInARow(int $component, array $links, array &$known): array
+    {
+        if (isset($known[$component])) {
+            return $known[$component];
+        }
+
+        $longest = $known[$component] = [0, 0];
+        $seen = array_fill_keys($this->cyclic[$component], true);
+        $queue = $this->cyclic[$component];
+        $from = [$component => true];
+        for ($head = 0; $head < \count($queue); $head++) {
+            $this->budget->step();
+            $reached = $this->component[$queue[$head]] ?? null;
+            if (null !== $reached) {
+                $from[$reached] = true;
+            }
+
+            foreach ($this->automaton->successors[$queue[$head]] as $successor) {
+                if (!isset($seen[$successor]) && !$this->automaton->isFinal($successor)) {
+                    $seen[$successor] = true;
+                    $queue[] = $successor;
+                }
+            }
+        }
+
+        foreach (array_keys(array_intersect_key($links, $from)) as $first) {
+            $inside = isset($links[$first][$first]) ? $this->loopsAtMost($first) - 1 : 0;
+            foreach ($links[$first] as $to => $state) {
+                [$after, $last] = $to === $first ? [0, 0] : $this->linksInARow($to, $links, $known);
+                $length = $inside + ($to === $first ? 0 : 1) + $after;
+                if ($length > $longest[0]) {
+                    $longest = [$length, 0 === $after ? $state : $last];
+                }
+            }
+        }
+
+        return $known[$component] = $longest;
     }
 
     /**
