@@ -824,9 +824,10 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
             $repeat = NewlineSequencePossession::repeat($node);
             if (null !== $repeat) {
                 $this->context->addLastWarning(\sprintf(
-                    'PCRE2 makes "%s" at offset %d possessive beside "\R", as if the two shared no character, and this target does not: the two differ on a subject where the repeat must give a character back. Write "(?:%s)%s", which PCRE2 runs as written.',
+                    'PCRE2 makes "%s" at offset %d possessive before %s, as if the two shared no character, and this target does not: the two differ on a subject where the repeat must give a character back. Write "(?:%s)%s", which PCRE2 runs as written.',
                     substr($this->body, $repeat->startPosition, $repeat->endPosition - $repeat->startPosition),
                     $repeat->startPosition,
+                    $repeat->node instanceof CharTypeNode && 'R' === $repeat->node->value ? 'a dot, "\N" or "\s"' : '"\R"',
                     substr($this->body, $repeat->node->getStartPosition(), $repeat->node->getEndPosition() - $repeat->node->getStartPosition()),
                     substr($this->body, $repeat->node->getEndPosition(), $repeat->endPosition - $repeat->node->getEndPosition()),
                 ));

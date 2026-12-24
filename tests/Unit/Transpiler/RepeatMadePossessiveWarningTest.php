@@ -100,7 +100,7 @@ final class RepeatMadePossessiveWarningTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideRepeatsBesideALineBreak')]
-    public function test_a_repeat_pcre_makes_possessive_beside_a_line_break_is_warned_of(string $pattern, string $subject, string $dialect, string $repeat, int $at, string $written): void
+    public function test_a_repeat_pcre_makes_possessive_beside_a_line_break_is_warned_of(string $pattern, string $subject, string $dialect, string $repeat, int $at, string $before, string $written): void
     {
         $asWritten = $pattern[0].'(*NO_AUTO_POSSESS)'.substr($pattern, 1);
         $inAGroup = substr_replace($pattern, $written, $at + 1, \strlen($repeat));
@@ -109,22 +109,22 @@ final class RepeatMadePossessiveWarningTest extends TestCase
 
         $transpiler = new Transpiler(RegexParser::create(['cache' => null]));
 
-        $this->assertContains(\sprintf('PCRE2 makes "%s" at offset %d possessive beside "\R", as if the two shared no character, and this target does not: the two differ on a subject where the repeat must give a character back. Write "%s", which PCRE2 runs as written.', $repeat, $at, $written), $transpiler->transpile($pattern, $dialect)->warnings);
+        $this->assertContains(\sprintf('PCRE2 makes "%s" at offset %d possessive before %s, as if the two shared no character, and this target does not: the two differ on a subject where the repeat must give a character back. Write "%s", which PCRE2 runs as written.', $repeat, $at, $before, $written), $transpiler->transpile($pattern, $dialect)->warnings);
         $this->assertSame([], preg_grep('/possessive/', $transpiler->transpile($inAGroup, $dialect)->warnings));
     }
 
     /**
-     * @return iterable<string, array{pattern: string, subject: string, dialect: string, repeat: string, at: int, written: string}>
+     * @return iterable<string, array{pattern: string, subject: string, dialect: string, repeat: string, at: int, before: string, written: string}>
      */
     public static function provideRepeatsBesideALineBreak(): iterable
     {
         foreach (['javascript', 'html_pattern', 'python', 'go', 'rust'] as $dialect) {
-            yield 'dots before a line break, for '.$dialect => ['pattern' => '/^.*\R/', 'subject' => "a\r", 'dialect' => $dialect, 'repeat' => '.*', 'at' => 1, 'written' => '(?:.)*'];
-            yield 'line breaks before a dot, for '.$dialect => ['pattern' => '/^\R?./', 'subject' => "\r", 'dialect' => $dialect, 'repeat' => '\R?', 'at' => 1, 'written' => '(?:\R)?'];
+            yield 'dots before a line break, for '.$dialect => ['pattern' => '/^.*\R/', 'subject' => "a\r", 'dialect' => $dialect, 'repeat' => '.*', 'at' => 1, 'before' => '"\R"', 'written' => '(?:.)*'];
+            yield 'line breaks before a dot, for '.$dialect => ['pattern' => '/^\R?./', 'subject' => "\r", 'dialect' => $dialect, 'repeat' => '\R?', 'at' => 1, 'before' => 'a dot, "\N" or "\s"', 'written' => '(?:\R)?'];
         }
 
-        yield 'line breaks before a space, for JavaScript' => ['pattern' => '/^\R+\s/', 'subject' => "\n\n", 'dialect' => 'javascript', 'repeat' => '\R+', 'at' => 1, 'written' => '(?:\R)+'];
-        yield 'as few line breaks as may be before a space, for Python' => ['pattern' => '/^\R+?\s/', 'subject' => "\n\n", 'dialect' => 'python', 'repeat' => '\R+?', 'at' => 1, 'written' => '(?:\R)+?'];
+        yield 'line breaks before a space, for JavaScript' => ['pattern' => '/^\R+\s/', 'subject' => "\n\n", 'dialect' => 'javascript', 'repeat' => '\R+', 'at' => 1, 'before' => 'a dot, "\N" or "\s"', 'written' => '(?:\R)+'];
+        yield 'as few line breaks as may be before a space, for Python' => ['pattern' => '/^\R+?\s/', 'subject' => "\n\n", 'dialect' => 'python', 'repeat' => '\R+?', 'at' => 1, 'before' => 'a dot, "\N" or "\s"', 'written' => '(?:\R)+?'];
     }
 
     /**
