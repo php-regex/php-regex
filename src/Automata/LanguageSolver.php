@@ -994,6 +994,17 @@ final class LanguageSolver
     }
 
     /**
+     * Whether the pattern spells what misread() looks for: a lookbehind, an
+     * atomic group or a count, which a "+" makes possessive, a space or a
+     * comment before it under "x".
+     */
+    private static function mayMisread(PcreTarget $target, string $pattern): bool
+    {
+        return ((str_contains($pattern, '(?<') || str_contains($pattern, '(*')) && !$target->supports(PcreFeature::LookbehindBranchReadAfterOneOfOneLength))
+            || ((str_contains($pattern, '(?>') || str_contains($pattern, '}')) && !$target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched));
+    }
+
+    /**
      * Refuses a pattern whose matches the target's PCRE2 may miss, looking
      * for the character a lookahead opening it asserts in the wrong place:
      * its language holds every match the engine finds, and some it does
@@ -1019,9 +1030,7 @@ final class LanguageSolver
                 }
             }
 
-            // Every atomic group, group repeated possessively and lookbehind
-            // opens with a bracket.
-            $misread = str_contains($pattern, '(') ? self::misread($target, $this->parser->parse($pattern)) : null;
+            $misread = self::mayMisread($target, $pattern) ? self::misread($target, $this->parser->parse($pattern)) : null;
             if (null !== $misread) {
                 throw new ComplexityException($misread[1], $misread[0]->getStartPosition(), $pattern);
             }

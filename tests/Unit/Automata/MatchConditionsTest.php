@@ -441,6 +441,7 @@ final class MatchConditionsTest extends TestCase
         $this->assertTrue(self::solverFor('10.44')->matchEquivalent($left, $right)->isEquivalent);
         foreach (['10.39', '10.40', '10.42', '10.43'] as $release) {
             $solver = self::solverFor($release);
+            $this->assertSame(RunInAtomicGroup::MESSAGE, self::refusalOf(static fn () => $solver->compile($left)));
             foreach ([[$left, $right], [$right, $left]] as [$one, $other]) {
                 $this->assertFalse($solver->readAlike($one, $other));
                 $this->assertFalse($solver->rewritesAlikeInPlace($one, $other));
@@ -491,6 +492,8 @@ final class MatchConditionsTest extends TestCase
         yield 'two runs after an option' => ['left' => '/b?(?>.+a+)b/', 'right' => '/b?(?>(?:.)+(?:a)+)b/', 'witness' => 'baba'];
         yield 'a run in a group repeated once possessively' => ['left' => '/(?:b+a|){1}+b/', 'right' => '/(?:(?:b)+a|){1}+b/', 'witness' => 'bba'];
         yield 'a run in a group repeated up to twice possessively' => ['left' => '/(?:a+|.){1,2}+b/', 'right' => '/(?:(?:a)+|.){1,2}+b/', 'witness' => 'aaab'];
+        yield 'a run in a group repeated possessively, a space before the sign' => ['left' => '/(?:b+a|){1} +b/x', 'right' => '/(?:(?:b)+a|){1} +b/x', 'witness' => 'bba'];
+        yield 'a run in an atomic group spelled by its name' => ['left' => '/(*atomic:b+|)b/', 'right' => '/(*atomic:(?:b)+|)b/', 'witness' => 'bb'];
         yield 'a lazy run' => ['left' => '/(?>a+?)b/', 'right' => '/ab/', 'witness' => 'aab'];
         yield 'a lazy run in a group of the group' => ['left' => '/(?>(?>a+?)b)/', 'right' => '/ab/', 'witness' => 'aab'];
         yield 'a lazy run of a class' => ['left' => '/(?>\w+?)b/', 'right' => '/\wb/', 'witness' => 'aab'];
@@ -742,6 +745,20 @@ final class MatchConditionsTest extends TestCase
 
         $this->assertFalse($gaveUp, 'Oracle: past the limit the engine gives no answer.');
         $this->assertSame('The running engine does not confirm that these patterns differ on "ab", the first subject the match solver tells them apart on, so the solver gives no answer.', $refusal?->getMessage());
+    }
+
+    /**
+     * @param \Closure(): mixed $question
+     */
+    private static function refusalOf(\Closure $question): ?string
+    {
+        try {
+            $question();
+        } catch (ComplexityException $refusal) {
+            return $refusal->getMessage();
+        }
+
+        return null;
     }
 
     private static function solverFor(string $pcre): LanguageSolver
