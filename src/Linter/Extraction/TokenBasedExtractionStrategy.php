@@ -390,6 +390,10 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
             }
         }
 
+        if ($arguments && null !== $resolver) {
+            array_push($occurrences, ...$resolver->quotings($file, $content));
+        }
+
         // A literal several calls read is reported at the first, with the
         // loops over every match of the others.
         return $resolver?->withEveryMatchElsewhere($occurrences, $file) ?? $occurrences;

@@ -59,11 +59,17 @@ final class ValueExpr
     public const VALUES = 'values';
 
     /**
+     * A hole whose text the code settles.
+     */
+    public const SETTLED = 'settled';
+
+    /**
      * @param string                             $kind         one of the constants above
      * @param string                             $value        the literal's value, the name of the constant,
      *                                                         variable or property, the operator of a
-     *                                                         fallback, "?:" or "??", or what a loop takes of
-     *                                                         an array, its keys or its values
+     *                                                         fallback, "?:" or "??", what a loop takes of an
+     *                                                         array, its keys or its values, or that a hole is
+     *                                                         settled
      * @param int                                $offset       where the expression starts in the file
      * @param int                                $line         the line it starts on
      * @param list<self>                         $parts        the operands of a concatenation; the two sides of a
@@ -71,7 +77,8 @@ final class ValueExpr
      *                                                         arguments; the separator of an implode(), when it is
      *                                                         given one, and its items; an array and the key
      *                                                         of the item read in it; the array a loop
-     *                                                         iterates
+     *                                                         iterates; the text preg_quote() is given, when
+     *                                                         the call says which delimiter it escapes
      * @param list<array{0: self|null, 1: self}> $items        the key, if any, and the value of each array item
      * @param string|null                        $class        the lowercase class a class constant or a property
      *                                                         belongs to; null when no class of the file is known
@@ -102,6 +109,8 @@ final class ValueExpr
      *                                                         it is written in may reach: the class is the one
      *                                                         around them when each is a function of PHP that
      *                                                         calls its closure and lets it go
+     * @param int                                $end          where a call ends in the file, past its last byte,
+     *                                                         -1 when unknown
      */
     private function __construct(
         public readonly string $kind,
@@ -123,6 +132,7 @@ final class ValueExpr
         public readonly array $alternatives = [],
         public readonly ?int $integer = null,
         public readonly array $calls = [],
+        public readonly int $end = -1,
     ) {}
 
     public static function literal(string $value, int $offset, int $line, ?string $file = null, ?int $column = null, ?TargetConstraint $guard = null): self
@@ -267,6 +277,42 @@ final class ValueExpr
     public static function hole(bool $quoted, ?string $delimiter, string $written, array $names = []): self
     {
         return new self(self::HOLE, names: $names, written: $written, quoted: $quoted, delimiter: $delimiter);
+    }
+
+    /**
+     * A call to preg_quote(), whose text is known at run time only.
+     *
+     * @param string|null  $delimiter its second argument, when a string literal gives it
+     * @param list<string> $names     the lowercase functions the call may reach, in the order PHP tries them
+     * @param self|null    $text      the text it is given, when the call says which delimiter it escapes: none,
+     *                                or that of a string literal
+     * @param int          $end       where the call ends, past its last byte
+     */
+    public static function quotedText(?string $delimiter, array $names, ?self $text, int $offset, int $line, int $end): self
+    {
+        return new self(self::HOLE, offset: $offset, line: $line, parts: null === $text ? [] : [$text], names: $names, quoted: true, delimiter: $delimiter, end: $end);
+    }
+
+    /**
+     * What any other function returns: known at run time only.
+     *
+     * @param list<string> $names the lowercase functions the call may reach, in the order PHP tries them
+     * @param int          $end   where the call ends, past its last byte
+     */
+    public static function returned(array $names, int $offset, int $end): self
+    {
+        return new self(self::HOLE, offset: $offset, names: $names, end: $end);
+    }
+
+    /**
+     * A text the code settles, though it is not read here: the value of a
+     * constant of another file, the name of a class.
+     */
+    public static function settled(): self
+    {
+        static $settled = null;
+
+        return $settled ??= new self(self::HOLE, self::SETTLED);
     }
 
     /**

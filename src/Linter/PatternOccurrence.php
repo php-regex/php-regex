@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter;
 
 use PHPRegex\Linter\Config\TargetConstraint;
+use PHPRegex\Linter\Extraction\CallFact;
 use PHPRegex\Linter\Extraction\IgnoreMarker;
 use PHPRegex\Linter\Extraction\TargetMarker;
 use PHPRegex\Linter\Parallel\PropertySerialization;
@@ -51,6 +52,11 @@ use PHPRegex\Linter\Parallel\PropertySerialization;
  * says what is known of the argument before any text reaches it, as one of
  * the values of ArgumentState, where the argument starts, and, in
  * $expression, how the source writes it.
+ *
+ * One with a $call stands for what a call does around the pattern it
+ * reads, a preg_quote() that leaves the delimiter for instance: it holds no
+ * pattern either, and is placed where the code to change starts, which
+ * $expression gives as the source writes it.
  *
  * $everyMatch names the preg function a call runs the pattern in when it
  * looks for every match: preg_match_all(), preg_replace(), preg_filter(),
@@ -163,6 +169,10 @@ final class PatternOccurrence
          * @internal
          */
         public readonly PatternUse $use = PatternUse::Unknown,
+        /**
+         * @internal
+         */
+        public readonly ?CallFact $call = null,
     ) {}
 
     /**
@@ -204,6 +214,30 @@ final class PatternOccurrence
     public static function argument(string $state, string $file, int $line, ?int $column, ?int $fileOffset, string $source, string $expression): self
     {
         return new self('', $file, $line, $source, column: $column, fileOffset: $fileOffset, state: $state, expression: $expression);
+    }
+
+    /**
+     * What a call does around the pattern it reads, placed where the code
+     * to change starts and written there as $expression. $source names the
+     * call.
+     *
+     * @internal
+     */
+    public static function aroundPattern(CallFact $call, string $file, int $line, ?int $column, ?int $fileOffset, string $source, string $expression): self
+    {
+        return new self('', $file, $line, $source, column: $column, fileOffset: $fileOffset, expression: $expression, call: $call);
+    }
+
+    /**
+     * Whether the occurrence holds a pattern, or stands for a file whose
+     * patterns nobody read: neither a file read, a pattern argument nor a
+     * fact of a call holds one.
+     *
+     * @internal
+     */
+    public function holdsPattern(): bool
+    {
+        return null === $this->parserFallback && null === $this->ignores && null === $this->state && null === $this->call;
     }
 
     /**

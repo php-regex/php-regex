@@ -261,7 +261,7 @@ final class RuleCatalogTest extends TestCase
         $this->assertIsArray($rules);
         $this->assertIsArray($rules['properties'] ?? null);
 
-        $this->assertSame([...RuleCatalog::lintRuleIds(), 'redos.search', 'compat.meaningChanges'], array_keys($rules['properties']));
+        $this->assertSame([...RuleCatalog::lintRuleIds(), 'redos.search', 'compat.meaningChanges', 'quote.missingDelimiter'], array_keys($rules['properties']));
         foreach ($rules['properties'] as $id => $property) {
             $this->assertIsArray($property);
             $this->assertSame(RuleCatalog::description((string) $id), $property['description'] ?? null, (string) $id);

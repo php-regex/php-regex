@@ -56,6 +56,8 @@ use PhpParser\Node\Scalar\DNumber;
 use PhpParser\Node\Scalar\Encapsed;
 use PhpParser\Node\Scalar\EncapsedStringPart;
 use PhpParser\Node\Scalar\LNumber;
+use PhpParser\Node\Scalar\MagicConst\Class_ as MagicClass;
+use PhpParser\Node\Scalar\MagicConst\Namespace_ as MagicNamespace;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Block;
@@ -398,6 +400,10 @@ final class AstValueCollector extends NodeVisitorAbstract
 
         if ($expr instanceof ConstFetch) {
             return $this->constant($expr->name);
+        }
+
+        if ($expr instanceof MagicClass || $expr instanceof MagicNamespace) {
+            return ValueExpr::settled();
         }
 
         if ($expr instanceof Variable) {
@@ -750,7 +756,7 @@ final class AstValueCollector extends NodeVisitorAbstract
 
         $joins = isset(InFileValueResolver::JOINING[$name]);
         if (InFileValueResolver::FORMATTING !== $name && !$joins) {
-            return ValueExpr::unknown();
+            return [] === $names || $call->isFirstClassCallable() ? ValueExpr::unknown() : ValueExpr::returned($names, max(0, $call->getStartFilePos()), $call->getEndFilePos() + 1);
         }
 
         $arguments = [];
@@ -777,15 +783,17 @@ final class AstValueCollector extends NodeVisitorAbstract
     /**
      * A call to preg_quote(): a quoted text, with the delimiter its second
      * argument gives, by position or by name, when that is a string
-     * literal.
+     * literal, and the text it is given when the call says that much of
+     * its delimiter: one or none.
      *
      * @param list<string> $names the lowercase functions the call may reach
      */
     private function quotedText(FuncCall $call, array $names): ValueExpr
     {
         $position = 0;
-        $positional = null;
-        $named = null;
+        $positional = [];
+        $named = [];
+        $spread = false;
         foreach ($call->getRawArgs() as $arg) {
             // preg_quote(...) is a closure, not a text.
             if (!$arg instanceof Arg) {
@@ -793,21 +801,23 @@ final class AstValueCollector extends NodeVisitorAbstract
             }
 
             if (null !== $arg->name) {
-                if ('delimiter' === $arg->name->toString()) {
-                    $named ??= $arg;
-                }
+                $named[$arg->name->toString()] ??= $arg->value;
             } elseif ($arg->unpack) {
                 // A spread makes every later position unknowable; a name
                 // still passes the argument.
-                $position = \PHP_INT_MIN;
-            } elseif (1 === $position++) {
-                $positional ??= $arg;
+                $spread = true;
+            } elseif (!$spread) {
+                $positional[$position++] = $arg->value;
             }
         }
 
-        $delimiter = ($positional ?? $named)?->value;
+        $text = $positional[0] ?? $named['str'] ?? null;
+        $given = $positional[1] ?? $named['delimiter'] ?? null;
+        $delimiter = $given instanceof String_ ? $given->value : null;
+        $absent = null === $given ? !$spread : $given instanceof ConstFetch && 'null' === $given->name->toLowerString();
+        $offset = max(0, $call->getStartFilePos());
 
-        return ValueExpr::hole(true, $delimiter instanceof String_ ? $delimiter->value : null, '', $names);
+        return ValueExpr::quotedText($delimiter, $names, null !== $text && ($absent || null !== $delimiter) ? $this->expression($text) : null, $offset, $call->getStartLine(), $call->getEndFilePos() + 1);
     }
 
     private function enterClass(ClassLike $class): void
@@ -1342,8 +1352,12 @@ final class AstValueCollector extends NodeVisitorAbstract
 
     private function classConstant(ClassConstFetch $fetch): ValueExpr
     {
-        if (!$fetch->class instanceof Name || !$fetch->name instanceof Identifier || 'class' === $fetch->name->toLowerString()) {
+        if (!$fetch->class instanceof Name || !$fetch->name instanceof Identifier) {
             return ValueExpr::unknown();
+        }
+
+        if ('class' === $fetch->name->toLowerString()) {
+            return ValueExpr::settled();
         }
 
         $original = $fetch->class->getAttribute('originalName');

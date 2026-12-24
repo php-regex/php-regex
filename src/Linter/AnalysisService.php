@@ -162,9 +162,21 @@ final class AnalysisService
             RedosVerdict::ISSUE_ID === $identifier => RedosMode::Off === $this->redosMode,
             RedosVerdict::SEARCH_ISSUE_ID === $identifier => RedosMode::Off === $this->redosMode || !$this->shouldReportSearchCostRule(),
             self::ISSUE_ID_MEANING_CHANGES === $identifier => !$this->comparesTrees() || [] === $this->range,
-            RuleId::isLintRule($identifier) => !$this->lintEnabled || !RuleCatalog::enables($this->lintRules, $identifier),
+            RuleId::isLintRule($identifier), \in_array($identifier, RuleCatalog::CALL_ISSUES, true) => !$this->lintEnabled || !RuleCatalog::enables($this->lintRules, $identifier),
             default => false,
         };
+    }
+
+    /**
+     * The mistakes of the calls around their patterns.
+     *
+     * @param list<PatternOccurrence> $calls each a fact of a call
+     *
+     * @return list<LintIssue>
+     */
+    public function lintCalls(array $calls): array
+    {
+        return $this->lintEnabled ? (new CallAnalyzer($this->lintRules))->analyze($calls) : [];
     }
 
     /**
@@ -341,7 +353,7 @@ final class AnalysisService
     {
         // A file read with the tokenizer instead of the PHP parser is
         // counted in the stats, never reported.
-        if ($occurrence->isIgnored || null !== $occurrence->parserFallback || null !== $occurrence->ignores || null !== $occurrence->state) {
+        if ($occurrence->isIgnored || !$occurrence->holdsPattern()) {
             return [];
         }
 
@@ -749,7 +761,7 @@ final class AnalysisService
      */
     private function suggestOptimization(PatternOccurrence $occurrence, int $minSavings, OptimizerOptions $options, ?array $analyzed = null): ?array
     {
-        if ($occurrence->isIgnored || null !== $occurrence->unread || null !== $occurrence->parserFallback || null !== $occurrence->ignores || null !== $occurrence->state) {
+        if ($occurrence->isIgnored || null !== $occurrence->unread || !$occurrence->holdsPattern()) {
             return null;
         }
 

@@ -123,7 +123,7 @@ final class LintService
      */
     public function analyze(array $patterns, LintRequest $request, ?LintProgress $progress = null): LintReport
     {
-        [$occurrences, $markers, $targets, $arguments] = self::readScans($patterns);
+        [$occurrences, $markers, $targets, $arguments, $calls] = self::readScans($patterns);
         $progress?->step(LintProgress::STEP_ANALYSIS, \count($occurrences));
         // The optimizations take what the analysis read: no pattern is
         // parsed or validated twice.
@@ -136,7 +136,7 @@ final class LintService
         // Compared here, where the issues of every worker are together:
         // the patterns of one argument may be analysed by two of them.
         $issues = $this->heldOnSomeSystemsOnly($issues, $occurrences);
-        $issues = $this->deduplicateIssues($issues);
+        $issues = $this->deduplicateIssues([...$issues, ...$this->analysis->lintCalls($calls)]);
 
         /** @var array<array{file: string, line: int, optimization: OptimizationResult, savings: int, source?: string}> $optimizations */
         $optimizations = [];
@@ -158,7 +158,7 @@ final class LintService
             array_push($issues, ...self::unmatchedIgnores($markers, $used, fn (string $identifier): bool => $this->leavesOff($identifier, $request)));
         }
 
-        $results = $this->combineResults($issues, $optimizations, $occurrences, $reported);
+        $results = $this->combineResults($issues, $optimizations, $occurrences, [...$reported, ...$calls]);
 
         // The arguments are counted whatever the run reports of them.
         $stats = LintStatsCounter::count($results, $patterns);
@@ -197,13 +197,13 @@ final class LintService
 
     /**
      * The occurrences to analyse, the inline markers of each file read,
-     * and the pattern arguments of the calls: an occurrence a marker
-     * silences whole is analysed all the same when the markers of its file
-     * are known, its issues dropped afterwards.
+     * the pattern arguments of the calls and the facts of the calls: an
+     * occurrence a marker silences whole is analysed all the same when the
+     * markers of its file are known, its issues dropped afterwards.
      *
      * @param array<PatternOccurrence> $patterns
      *
-     * @return array{list<PatternOccurrence>, array<string, list<IgnoreMarker>>, array<string, list<TargetMarker>>, list<PatternOccurrence>}
+     * @return array{list<PatternOccurrence>, array<string, list<IgnoreMarker>>, array<string, list<TargetMarker>>, list<PatternOccurrence>, list<PatternOccurrence>}
      */
     private static function readScans(array $patterns): array
     {
@@ -218,15 +218,22 @@ final class LintService
 
         $occurrences = [];
         $arguments = [];
+        $calls = [];
         foreach ($patterns as $pattern) {
             // A file read holds no pattern.
             if (null !== $pattern->ignores) {
                 continue;
             }
 
-            // Neither does the state of an argument.
+            // Neither does the state of an argument, nor a fact of a call.
             if (null !== $pattern->state) {
                 $arguments[] = $pattern;
+
+                continue;
+            }
+
+            if (null !== $pattern->call) {
+                $calls[] = $pattern;
 
                 continue;
             }
@@ -234,7 +241,7 @@ final class LintService
             $occurrences[] = $pattern->isIgnored && isset($markers[$pattern->file]) ? $pattern->analysed() : $pattern;
         }
 
-        return [$occurrences, $markers, $targets, $arguments];
+        return [$occurrences, $markers, $targets, $arguments, $calls];
     }
 
     /**

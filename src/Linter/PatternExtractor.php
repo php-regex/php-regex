@@ -16,6 +16,7 @@ namespace PHPRegex\Linter;
 use PHPRegex\Linter\Config\TargetConstraint;
 use PHPRegex\Linter\Exception\LintException;
 use PHPRegex\Linter\Extraction\ArgumentAwareInterface;
+use PHPRegex\Linter\Extraction\CallFact;
 use PHPRegex\Linter\Extraction\DeclarationFiles;
 use PHPRegex\Linter\Extraction\ExtractorInterface;
 use PHPRegex\Linter\Extraction\IgnoreMarker;
@@ -45,6 +46,7 @@ final class PatternExtractor
     private const WORKER_ALLOWED_CLASSES = [
         PatternOccurrence::class,
         PatternUse::class,
+        CallFact::class,
         IgnoreMarker::class,
         TargetMarker::class,
         TargetConstraint::class,
@@ -559,8 +561,8 @@ final class PatternExtractor
         foreach ($occurrences as $occurrence) {
             // A file read with the tokenizer, or not read at all, holds no
             // pattern a marker could silence; neither does a pattern
-            // argument, which is passed on as it is.
-            if (!$occurrence instanceof PatternOccurrence || null !== $occurrence->unread || null !== $occurrence->parserFallback || null !== $occurrence->state) {
+            // argument or a fact of a call, which is passed on as it is.
+            if (!$occurrence instanceof PatternOccurrence || null !== $occurrence->unread || !$occurrence->holdsPattern()) {
                 $result[] = $occurrence;
 
                 continue;

@@ -276,6 +276,10 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
             }
         }
 
+        if ($arguments && null !== $values) {
+            array_push($occurrences, ...$values->quotings($file, $content));
+        }
+
         // A literal several calls read is reported at the first, with the
         // loops over every match of the others.
         return $values?->withEveryMatchElsewhere($occurrences, $file) ?? $occurrences;

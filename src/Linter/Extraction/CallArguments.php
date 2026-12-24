@@ -387,7 +387,7 @@ final class CallArguments
      *
      * @return array{int, int}|false|null
      */
-    private static function given(array $tokens, int $startIndex, int $totalTokens, array $parameter, array $closers): array|false|null
+    public static function given(array $tokens, int $startIndex, int $totalTokens, array $parameter, array $closers): array|false|null
     {
         $position = 0;
         $value = false;

@@ -386,6 +386,12 @@ final class InFileValueResolver
     private \WeakMap $variants;
 
     /**
+     * @var \WeakMap<Hole, ValueExpr> what each part of a composition known at run time only stands for, when the
+     *                                file says something of it
+     */
+    private \WeakMap $holes;
+
+    /**
      * @var \WeakMap<ValueExpr, true> the arrays a variable is assigned as an array literal
      */
     private \WeakMap $localArrays;
@@ -590,10 +596,16 @@ final class InFileValueResolver
      */
     private array $reported = [];
 
+    /**
+     * @var array<int, array<array{ValueExpr, string}>> offset => the preg_quote() call there and each delimiter it leaves
+     */
+    private array $quotings = [];
+
     public function __construct()
     {
         $this->sources = new \WeakMap();
         $this->variants = new \WeakMap();
+        $this->holes = new \WeakMap();
         $this->localArrays = new \WeakMap();
         $this->keyedItems = new \WeakMap();
     }
@@ -1154,6 +1166,138 @@ final class InFileValueResolver
     }
 
     /**
+     * The preg_quote() calls of the arguments states() was asked for that
+     * leave the delimiter of their pattern as it is, each once, whatever
+     * reads it, where the call is written, in the order of the source.
+     *
+     * @param string $file    the file read
+     * @param string $content its text, the columns are counted in
+     *
+     * @return list<PatternOccurrence>
+     */
+    public function quotings(string $file, string $content): array
+    {
+        ksort($this->quotings);
+        $occurrences = [];
+        foreach ($this->quotings as $offset => $delimiters) {
+            foreach ($delimiters as [$call, $delimiter]) {
+                if ($this->mayHold($call, $delimiter, $content)) {
+                    $occurrences[] = PatternOccurrence::aroundPattern(CallFact::quoting($delimiter), $file, $call->line, PendingPattern::column($content, $offset), $offset, self::QUOTING.'()', substr($content, $offset, $call->end - $offset));
+
+                    break;
+                }
+            }
+        }
+
+        return $occurrences;
+    }
+
+    /**
+     * Notes the preg_quote() calls of a pattern that leave its delimiter:
+     * one PHP escapes only when the call names it, which the call does not.
+     * Nothing is read past what closes the pattern: modifiers follow.
+     */
+    private function readQuotings(ValueExpr $pattern): void
+    {
+        $opening = ValueExpr::CONCAT === $pattern->kind && ValueExpr::LITERAL === ($pattern->parts[0] ?? null)?->kind ? Ascii::trimLeadingSpaces($pattern->parts[0]->value) : '';
+        $delimiter = $opening[0] ?? "\0";
+        // PHP takes no letter, digit, backslash or NUL for a delimiter; it
+        // escapes every bracket, so what is left closes what it opens.
+        if (Ascii::isAlnum($delimiter) || "\0" === $delimiter || preg_quote($delimiter) !== $delimiter) {
+            return;
+        }
+
+        foreach ($pattern->parts as $rank => $part) {
+            if (ValueExpr::LITERAL === $part->kind && self::holdsUnescaped(0 === $rank ? substr($opening, 1) : $part->value, $delimiter)) {
+                return;
+            }
+
+            // Without its text, the call does not say what it escapes.
+            if (ValueExpr::HOLE === $part->kind && $part->quoted && [] !== $part->parts && ($part->delimiter[0] ?? '') !== $delimiter) {
+                $this->quotings[$part->offset][$delimiter] = [$part, $delimiter];
+            }
+        }
+    }
+
+    /**
+     * Whether a text holds the delimiter with no backslash that escapes it.
+     */
+    private static function holdsUnescaped(string $text, string $delimiter): bool
+    {
+        for ($at = strcspn($text, '\\'.$delimiter); $at < \strlen($text); $at += strcspn($text, '\\'.$delimiter, $at)) {
+            if ($delimiter === $text[$at]) {
+                return true;
+            }
+
+            $at += 2;
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the text a preg_quote() call is given may hold the delimiter:
+     * a literal part shows it; a part known at run time only may, unless
+     * the code settles it, as a constant, or handles the delimiter itself.
+     */
+    private function mayHold(ValueExpr $call, string $delimiter, string $content): bool
+    {
+        $values = $this->values($call->parts[0]);
+        $mayHold = [] === $values;
+        foreach ($values as $value) {
+            foreach (ValueExpr::CONCAT === $value->kind ? $value->parts : [$value] as $part) {
+                if (ValueExpr::LITERAL === $part->kind && str_contains($part->value, $delimiter)) {
+                    return true;
+                }
+
+                $mayHold = $mayHold || !\in_array($part->kind, [ValueExpr::LITERAL, ValueExpr::NON_STRING], true)
+                    && ValueExpr::SETTLED !== $part->value && !self::handles($part, $delimiter, $content);
+            }
+        }
+
+        if (!$mayHold || self::handles($call, $delimiter, $content)) {
+            return false;
+        }
+
+        // A variable assigned from itself, or a parameter assigned again,
+        // proves no value, but one of the assignments may handle it.
+        $text = $call->parts[0];
+        foreach (ValueExpr::VARIABLE === $text->kind && null !== $text->scope ? $this->assignments[$text->scope][$text->value] ?? [] : [] as [$assigned]) {
+            if (self::handles($assigned, $delimiter, $content)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether a call handles the delimiter: its arguments name it, as
+     * str_replace('/', '', $path), and may take it away, or it returns the
+     * name of a file, which holds no "/".
+     */
+    private static function handles(ValueExpr $call, string $delimiter, string $content): bool
+    {
+        if (-1 === $call->end) {
+            return false;
+        }
+
+        $arguments = substr($content, $call->offset, $call->end - $call->offset);
+        $arguments = substr($arguments, (int) strpos($arguments, '('));
+        if (str_contains($arguments, $delimiter)) {
+            return true;
+        }
+
+        return '/' === $delimiter && match ($call->names[\count($call->names) - 1]) {
+            'basename' => true,
+            // Without a flag it returns an array, and PATHINFO_DIRNAME asks
+            // for the directory.
+            'pathinfo' => str_contains($arguments, 'PATHINFO_BASENAME') || str_contains($arguments, 'PATHINFO_EXTENSION') || str_contains($arguments, 'PATHINFO_FILENAME'),
+            default => false,
+        };
+    }
+
+    /**
      * Notes the loop over every match of a call that reads a literal
      * reported at an earlier one.
      *
@@ -1505,7 +1649,7 @@ final class InFileValueResolver
      *
      * @return list<string|Hole>
      */
-    private static function parts(ValueExpr $value, bool $operand): array
+    private function parts(ValueExpr $value, bool $operand): array
     {
         switch ($value->kind) {
             case ValueExpr::LITERAL:
@@ -1515,12 +1659,19 @@ final class InFileValueResolver
                 return $operand && null !== $value->integer ? [(string) $value->integer] : [self::unread()];
 
             case ValueExpr::HOLE:
-                return [$value->quoted ? new Hole(true, $value->delimiter) : self::unread()];
+                if ($value === self::rawHole()) {
+                    return [self::unread()];
+                }
+
+                $hole = new Hole($value->quoted, $value->delimiter);
+                $this->holes[$hole] = $value;
+
+                return [$hole];
 
             case ValueExpr::CONCAT:
                 $parts = [];
                 foreach ($value->parts as $part) {
-                    foreach (self::parts($part, true) as $piece) {
+                    foreach ($this->parts($part, true) as $piece) {
                         $parts[] = $piece;
                     }
                 }
@@ -1539,7 +1690,11 @@ final class InFileValueResolver
     {
         $states = [];
         foreach ($this->arguments($expr, $function) as $alternatives) {
-            $states[] = PatternArgument::state(array_map(static fn (array $alternative): array => self::parts($alternative[0], false), $alternatives))->value;
+            foreach ($alternatives as [$alternative]) {
+                $this->readQuotings($alternative);
+            }
+
+            $states[] = PatternArgument::state(array_map(fn (array $alternative): array => $this->parts($alternative[0], false), $alternatives))->value;
         }
 
         return $states;
@@ -2832,8 +2987,8 @@ final class InFileValueResolver
                 return [$expr];
 
             case ValueExpr::HOLE:
-                // A function the file declares is not the preg_quote() of PHP.
-                return [$expr->quoted && !$this->isNative($expr->names) ? self::rawHole() : $expr];
+                // A function the file declares is not the one of PHP.
+                return [[] !== $expr->names && !$this->isNative($expr->names) ? self::rawHole() : $expr];
 
             case ValueExpr::CONCAT:
                 return $this->concatenation($expr, $depth, $height, $source);
@@ -2923,14 +3078,14 @@ final class InFileValueResolver
             case ValueExpr::CLASS_CONSTANT:
                 $class = $expr->class;
                 if (null === $class) {
-                    return [self::rawHole()];
+                    return [ValueExpr::settled()];
                 }
 
                 // A closure a function of the file or of the project is
                 // given may be bound there to another class.
                 foreach ($expr->calls as $names) {
                     if (!$this->isNative($names)) {
-                        return [self::rawHole()];
+                        return [ValueExpr::settled()];
                     }
                 }
 
@@ -2942,7 +3097,7 @@ final class InFileValueResolver
                 // static:: names the class the method is called on: a
                 // subclass may declare its own constant.
                 if (null === $constant || ($expr->lateStatic && !$final && !$constant[1])) {
-                    return [self::rawHole()];
+                    return [ValueExpr::settled()];
                 }
 
                 return $this->fold('c:'.$class.'::'.$expr->value, $constant[0], $depth, $height, $source);
@@ -2960,11 +3115,11 @@ final class InFileValueResolver
                     if (\array_key_exists($name, $this->constants)) {
                         $value = $this->constants[$name];
 
-                        return null === $value ? [self::rawHole()] : $this->fold('g:'.$name, $value, $depth, $height, $source);
+                        return null === $value ? [ValueExpr::settled()] : $this->fold('g:'.$name, $value, $depth, $height, $source);
                     }
 
                     if (isset(self::predefinedConstants()[$name])) {
-                        return [self::rawHole()];
+                        return [ValueExpr::settled()];
                     }
 
                     // A constant the file does not declare may be another
@@ -2972,11 +3127,11 @@ final class InFileValueResolver
                     if (true === $this->project?->declaresGlobal($name)) {
                         $value = $this->project->globalConstant($name);
 
-                        return null === $value ? [self::rawHole()] : $this->fold('g:'.$name, $value, $depth, $height, $source);
+                        return null === $value ? [ValueExpr::settled()] : $this->fold('g:'.$name, $value, $depth, $height, $source);
                     }
                 }
 
-                return [self::rawHole()];
+                return [ValueExpr::settled()];
 
             default:
                 return [self::rawHole()];
@@ -3406,7 +3561,7 @@ final class InFileValueResolver
         foreach ($expr->parts as $part) {
             $partHeight = 0;
             $partSource = null;
-            $alternatives = $this->followedBy($alternatives, $variants, $driver, $this->resolve($part, $depth, $partHeight, $partSource), $partSource, static fn (ValueExpr $value): array => self::parts($value, true));
+            $alternatives = $this->followedBy($alternatives, $variants, $driver, $this->resolve($part, $depth, $partHeight, $partSource), $partSource, fn (ValueExpr $value): array => $this->parts($value, true));
             if (null === $alternatives) {
                 return [];
             }
@@ -3548,7 +3703,7 @@ final class InFileValueResolver
                     $driver,
                     $values,
                     $argumentSource,
-                    static fn (ValueExpr $value): array => !$integer || null !== $value->integer ? self::parts($value, true) : [self::unread()],
+                    fn (ValueExpr $value): array => !$integer || null !== $value->integer ? $this->parts($value, true) : [self::unread()],
                 );
             }
 
@@ -3687,7 +3842,7 @@ final class InFileValueResolver
                     $text = null;
                 }
 
-                $pieces[] = $part->quoted ? ValueExpr::hole(true, $part->delimiter, '') : self::rawHole();
+                $pieces[] = $this->holes[$part] ?? self::rawHole();
             }
 
             if ([] === $pieces) {

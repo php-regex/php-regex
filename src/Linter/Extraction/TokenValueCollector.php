@@ -1037,7 +1037,11 @@ final class TokenValueCollector
         if (\is_array($operator) && \T_DOUBLE_COLON === $operator[0]) {
             $class = \is_array($token) && \T_STATIC === $token[0] ? 'static' : PhpTokens::name($token);
 
-            return null === $class || 'class' === Ascii::lower($name) ? ValueExpr::unknown() : $this->classConstant($class, $name, $first, $context);
+            if (null === $class) {
+                return ValueExpr::unknown();
+            }
+
+            return 'class' === Ascii::lower($name) ? ValueExpr::settled() : $this->classConstant($class, $name, $first, $context);
         }
 
         if (\is_array($token) && \T_VARIABLE === $token[0] && '$this' === $token[1] && \is_array($operator) && \T_OBJECT_OPERATOR === $operator[0]
@@ -1069,6 +1073,10 @@ final class TokenValueCollector
 
         if (\T_VARIABLE === $token[0]) {
             return '$this' === $token[1] ? ValueExpr::unknown() : ValueExpr::variable($this->scopeAt($index), substr($token[1], 1), $this->offsets[$index]);
+        }
+
+        if (\T_CLASS_C === $token[0] || \T_NS_C === $token[0]) {
+            return ValueExpr::settled();
         }
 
         $name = PhpTokens::name($token);
@@ -1183,9 +1191,10 @@ final class TokenValueCollector
      * A call to a function by its name, from $first to $last, its
      * arguments opening at $open: preg_quote() is a quoted text, with the
      * delimiter its second argument gives, by position or by name, when
-     * that is a string literal; sprintf(), implode() and join() are read
-     * with their arguments, each given by its position. Any other call is
-     * not followed.
+     * that is a string literal, and the text it is given when the call says
+     * that much of its delimiter: one or none; sprintf(), implode() and
+     * join() are read with their arguments, each given by its position. Any
+     * other call is not followed.
      */
     private function callTo(string $function, int $first, int $open, int $last, NameResolutionContext $context): ValueExpr
     {
@@ -1194,17 +1203,27 @@ final class TokenValueCollector
         $count = \count($this->tokens);
         $joins = isset(InFileValueResolver::JOINING[$name]);
         // preg_quote(...) is a closure, not a text.
-        if ((InFileValueResolver::QUOTING !== $name && InFileValueResolver::FORMATTING !== $name && !$joins)
-            || CallArguments::isPartialApplication($this->tokens, $open + 1, $count, $this->closers)) {
+        if (CallArguments::isPartialApplication($this->tokens, $open + 1, $count, $this->closers)) {
             return ValueExpr::unknown();
+        }
+
+        $offset = $this->offsets[$first];
+        $end = $this->offsets[$last] + 1;
+        if (InFileValueResolver::QUOTING !== $name && InFileValueResolver::FORMATTING !== $name && !$joins) {
+            return ValueExpr::returned($names, $offset, $end);
         }
 
         if (InFileValueResolver::QUOTING === $name) {
             $argument = CallArguments::find($this->tokens, $open + 1, $count, 1, ['delimiter'], $this->closers);
             $bounds = null === $argument ? null : $this->bounds($argument[0], $argument[1]);
-            $delimiter = null === $bounds ? null : $this->operand($bounds[0], $bounds[1], $context);
+            $given = null === $bounds ? null : $this->operand($bounds[0], $bounds[1], $context);
+            $delimiter = null !== $given && ValueExpr::LITERAL === $given->kind ? $given->value : null;
+            $absent = null === $bounds
+                ? false === CallArguments::given($this->tokens, $open + 1, $count, [1, 'delimiter'], $this->closers)
+                : 'null' === Ascii::lower(ltrim(CallArguments::soleName($this->tokens, $bounds[0], $bounds[1] + 1) ?? '', '\\'));
+            $text = $absent || null !== $delimiter ? CallArguments::find($this->tokens, $open + 1, $count, 0, ['str'], $this->closers) : null;
 
-            return ValueExpr::hole(true, null !== $delimiter && ValueExpr::LITERAL === $delimiter->kind ? $delimiter->value : null, '', $names);
+            return ValueExpr::quotedText($delimiter, $names, null === $text ? null : $this->expression($text[0], $text[1], $context), $offset, $this->lineAt($offset), $end);
         }
 
         $arguments = [];
@@ -1224,7 +1243,6 @@ final class TokenValueCollector
             $arguments[] = $this->expression($from, $to, $context);
         }
 
-        $offset = $this->offsets[$first];
         if ([] === $arguments || ($joins && \count($arguments) > 2)) {
             return ValueExpr::unknown();
         }

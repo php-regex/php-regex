@@ -6,6 +6,12 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.quote.missingDelimiter`, on by default, warns about a
+   `preg_quote()` call that leaves the delimiter of its pattern as it is:
+   `'/\b' . preg_quote($word) . '\b/'`, which a word such as `km/h` ends
+   early. PHP escapes `#`, `!` and every bracket by itself, so a text in
+   `#...#` is not reported, nor is one known to hold no delimiter. The
+   finding stands at the call. Nothing was reported.
  * `regex.lint.unicode.shorthandWithoutU` reports a shorthand an option of
    `a` keeps to ASCII under `/u`, as it does under `(*UCP)`: `/(?aW)\w/u`,
    which does not match `é`, was not reported. Where the option alone

@@ -67,8 +67,8 @@ final class GuardRegions
      * The occurrences, each of $file judged for the versions the guards
      * around its literal keep; one of another file, read through a
      * constant, is judged by that file's own guards, and left as it is.
-     * A pattern argument holds no pattern to judge, and is left as it is
-     * too.
+     * A pattern argument and a fact of a call hold no pattern to judge, and
+     * are left as they are too.
      *
      * @param list<PatternOccurrence> $occurrences
      * @param string                  $file        the file the regions are read from
@@ -81,6 +81,6 @@ final class GuardRegions
             return $occurrences;
         }
 
-        return array_map(fn (PatternOccurrence $occurrence): PatternOccurrence => $occurrence->file === $file && null === $occurrence->state ? $occurrence->guardedBy($this->at($occurrence->fileOffset)) : $occurrence, $occurrences);
+        return array_map(fn (PatternOccurrence $occurrence): PatternOccurrence => $occurrence->file === $file && $occurrence->holdsPattern() ? $occurrence->guardedBy($this->at($occurrence->fileOffset)) : $occurrence, $occurrences);
     }
 }
