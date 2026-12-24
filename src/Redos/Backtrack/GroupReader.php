@@ -58,11 +58,17 @@ final class GroupReader
     private readonly array $referenced;
 
     /**
-     * @var list<array{int, int, int}> the number of a group a reference
-     *                                 reads, where the group starts and
-     *                                 where the reference does
+     * @var array<int, array{int, list<int>}> the number of each group a
+     *                                        reference reads and where those
+     *                                        references start, by where the
+     *                                        group does
      */
     private readonly array $readAgain;
+
+    /**
+     * @var list<int> where the groups a reference reads start, in order
+     */
+    private readonly array $starts;
 
     /**
      * The groups of the pattern, read once a call or a reference needs them.
@@ -99,7 +105,9 @@ final class GroupReader
                 $number = $groups->numberOf($group);
                 if (null !== $number) {
                     $numbers[$number] = true;
-                    $readAgain[] = [$number, $group->getStartPosition(), $reference->getStartPosition()];
+                    $start = $group->getStartPosition();
+                    $readAgain[$start] ??= [$number, []];
+                    $readAgain[$start][1][] = $reference->getStartPosition();
                 }
             }
 
@@ -107,7 +115,9 @@ final class GroupReader
         }
 
         $this->referenced = $referenced;
+        ksort($readAgain);
         $this->readAgain = $readAgain;
+        $this->starts = array_keys($readAgain);
     }
 
     /**
@@ -133,13 +143,19 @@ final class GroupReader
             return [];
         }
 
-        $child = $children[$index];
         $numbers = [];
+        $end = $children[$index]->getEndPosition();
         $from = $children[$index + 1]->getStartPosition();
         $to = $children[\count($children) - 1]->getEndPosition();
-        foreach ($this->readAgain as [$number, $group, $reference]) {
-            if ($group >= $child->getStartPosition() && $group < $child->getEndPosition() && $reference >= $from && $reference < $to) {
-                $numbers[$number] = $number;
+        $count = \count($this->starts);
+        for ($at = $this->firstFrom($children[$index]->getStartPosition()); $at < $count && $this->starts[$at] < $end; $at++) {
+            [$number, $references] = $this->readAgain[$this->starts[$at]];
+            foreach ($references as $reference) {
+                if ($reference >= $from && $reference < $to) {
+                    $numbers[$number] = $number;
+
+                    break;
+                }
             }
         }
 
@@ -198,7 +214,21 @@ final class GroupReader
         if ($node instanceof SequenceNode) {
             $texts = [[[], []]];
             foreach ($node->children as $child) {
-                $texts = self::followedBy($texts, $this->texts($child, $flags));
+                $then = $this->texts($child, $flags);
+                if (null !== $then && 1 === \count($then)) {
+                    // One text is written at the end of each: joined to a
+                    // copy, a long run of characters would cost its square.
+                    [$rest, $after] = $then[0];
+                    foreach (array_keys($texts) as $way) {
+                        array_push($texts[$way][0], ...$rest);
+                        foreach ($after as $number => $read) {
+                            $texts[$way][1][$number] = $read;
+                        }
+                    }
+                } else {
+                    $texts = self::followedBy($texts, $then);
+                }
+
                 if (null === $texts) {
                     return null;
                 }
@@ -285,13 +315,23 @@ final class GroupReader
             return null;
         }
 
-        foreach ($this->readAgain as [$number, $group]) {
-            if ($group === $node->getStartPosition()) {
-                $texts = array_map(static fn (array $text): array => [$text[0], [$number => $text[0]] + $text[1]], $texts);
-            }
+        $number = $this->readAgain[$node->getStartPosition()][0] ?? null;
+
+        return null === $number ? $texts : array_map(static fn (array $text): array => [$text[0], [$number => $text[0]] + $text[1]], $texts);
+    }
+
+    /**
+     * The index of the first of the starts at the position or past it.
+     */
+    private function firstFrom(int $position): int
+    {
+        [$low, $high] = [0, \count($this->starts)];
+        while ($low < $high) {
+            $middle = intdiv($low + $high, 2);
+            [$low, $high] = $this->starts[$middle] < $position ? [$middle + 1, $high] : [$low, $middle];
         }
 
-        return $texts;
+        return $low;
     }
 
     /**

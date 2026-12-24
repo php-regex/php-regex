@@ -1295,19 +1295,26 @@ final class PnfaBuilder
      *
      * @param list<NodeInterface> $children
      * @param list<int>           $states   the options in force before each child
+     * @param int                 $from     the child to start from: the ones before it are read already
      *
      * @throws ModelLimitException
      */
-    private function inOrder(array $children, array $states, int $next, Pnfa $pnfa, int $search): int
+    private function inOrder(array $children, array $states, int $next, Pnfa $pnfa, int $search, int $from = 0): int
     {
-        foreach ($children as $index => $child) {
+        $end = \count($children);
+        for ($index = $from; $index < $end; $index++) {
+            $child = $children[$index];
             $numbers = $this->groups->readAfter($children, $index);
             $texts = [] === $numbers ? null : $this->groups->texts($child, $states[$index]);
             if (null === $texts) {
                 continue;
             }
 
-            [$captured, $copies] = [$this->captured, $this->copies];
+            // Of what the groups read, the texts of these alone change: the
+            // whole list, kept for each of a row of groups, would hold its
+            // square.
+            $captured = array_intersect_key($this->captured, array_flip($numbers));
+            $copies = $this->copies;
             $this->copies *= \count($texts);
             if ($this->copies > self::MAX_COPIES) {
                 throw ModelLimitException::outOfModel('What follows groups that read many texts');
@@ -1324,7 +1331,7 @@ final class PnfaBuilder
                     $this->captured[$number] = $read[$number] ?? null;
                 }
 
-                $entry = $this->inOrder(\array_slice($children, $index + 1), \array_slice($states, $index + 1), $next, $pnfa, $search);
+                $entry = $this->inOrder($children, $states, $next, $pnfa, $search, $index + 1);
                 [$this->offset, $this->end] = [$child->getStartPosition(), $child->getEndPosition()];
                 foreach (array_reverse($text) as $set) {
                     $entry = $this->char($pnfa, $set, $entry);
@@ -1333,15 +1340,18 @@ final class PnfaBuilder
                 $entries[] = $entry;
             }
 
-            [$this->captured, $this->copies] = [$captured, $copies];
+            foreach ($numbers as $number) {
+                unset($this->captured[$number]);
+            }
+            $this->captured += $captured;
+            $this->copies = $copies;
             $next = 1 === \count($entries) ? $entries[0] : $pnfa->epsilon($entries);
-            $children = \array_slice($children, 0, $index);
-            $states = \array_slice($states, 0, $index);
+            $end = $index;
 
             break;
         }
 
-        [$children, $states] = $this->normalized($children, $states);
+        [$children, $states] = $this->normalized(\array_slice($children, $from, $end - $from), \array_slice($states, $from, $end - $from));
         for ($index = \count($children) - 1; $index >= 0; $index--) {
             $next = $this->node($children[$index], $next, $states[$index], $pnfa, $search);
         }
