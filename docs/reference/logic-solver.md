@@ -132,6 +132,10 @@ the rest of the subject keeps the right one. Lookarounds, `\b`, `\B`, the anchor
 without, and atomic groups are read this way:
 
 ```php
+use PHPRegex\Automata\LanguageSolver;
+
+$solver = new LanguageSolver();
+
 $solver->matchEquivalent('/(?!a)b/', '/b/')->isEquivalent;                       // true
 $solver->matchEquivalent('/^(?=.*\d)\w+$/', '/^\w*\d\w*$/')->isEquivalent;        // true
 $solver->matchEquivalent('/\bfoo\b/', '/(?<!\w)foo(?!\w)/')->isEquivalent;      // true
