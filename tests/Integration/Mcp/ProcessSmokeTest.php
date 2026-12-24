@@ -44,6 +44,7 @@ final class ProcessSmokeTest extends TestCase
         'regex_transpile' => ['pattern' => '/a+/', 'dialect' => 'js'],
         'regex_redos' => ['pattern' => '/a+/'],
         'regex_compare' => ['pattern1' => '/a+/', 'pattern2' => '/a/'],
+        'regex_generate' => ['pattern' => '/a+/'],
     ];
 
     /**
@@ -64,7 +65,7 @@ final class ProcessSmokeTest extends TestCase
 
         try {
             $tools = array_map(static fn (Tool $tool): string => $tool->name, $client->listTools()->tools);
-            $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos', 'regex_compare'], $tools);
+            $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos', 'regex_compare', 'regex_generate'], $tools);
 
             $answer = $client->callTool('regex_validate', ['pattern' => '/a+/']);
             $this->assertFalse($answer->isError);

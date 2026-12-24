@@ -11,6 +11,10 @@ CHANGELOG
    they match the same ones, with a subject that shows it. It answers the
    document of `regex compare --json`, and refuses two patterns that take
    more than 4,000 states to compare.
+ * New tool, `regex_generate`: up to 50 different strings the pattern
+   matches, or its near misses, strings it refuses one edit away from a
+   match. It answers the document of `regex generate --json`, and a string
+   holds 1,000 characters at most.
  * The text of an answer spells a byte no UTF-8 character takes as `\xNN`,
    as its structured document does: `regex_format` laying `/é{2}/` out at a
    narrow width, which puts the two bytes of `é` on two lines, was answered

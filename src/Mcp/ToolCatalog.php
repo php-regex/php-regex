@@ -17,6 +17,7 @@ use PHPRegex\Mcp\Exception\UnknownToolException;
 use PHPRegex\Mcp\Tool\CompareTool;
 use PHPRegex\Mcp\Tool\ExplainTool;
 use PHPRegex\Mcp\Tool\FormatTool;
+use PHPRegex\Mcp\Tool\GenerateTool;
 use PHPRegex\Mcp\Tool\RedosTool;
 use PHPRegex\Mcp\Tool\TranspileTool;
 use PHPRegex\Mcp\Tool\ValidateTool;
@@ -186,6 +187,26 @@ final class ToolCatalog
                     'elapsed_ms' => ['type' => 'number'],
                 ], ['pattern1', 'pattern2', 'method', 'disjoint', 'subset', 'equivalent', 'example', 'counterexample', 'left_only_example', 'right_only_example', 'algorithms', 'elapsed_ms'], ['pattern1_range', 'pattern2_range']),
                 new CompareTool($regexes),
+            ))
+            ->with(new ToolDefinition(
+                'regex_generate',
+                'Draw example subjects for a regex pattern',
+                'Strings a PCRE pattern written as in PHP source (/…/flags) matches, or its near misses: strings it refuses, one edit away from a match, the negative cases of a test. No two are alike, and each one is checked by the PCRE2 that runs the server. A pattern no string is found for is refused with the reason.',
+                self::input([
+                    'near_miss' => ['type' => 'boolean', 'description' => 'Draw strings the pattern refuses, one edit away from a match. Default false.'],
+                    'count' => ['type' => 'integer', 'minimum' => 1, 'maximum' => GenerateTool::MAX_COUNT, 'description' => 'How many different strings to draw. Default 1. A pattern with fewer is refused, and the reason names how many it has.'],
+                    'seed' => ['type' => 'integer', 'description' => 'Draw the same strings on every call. Default: other ones each time.'],
+                ]),
+                self::output([
+                    'pattern' => ['type' => 'string'],
+                    'samples' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'The strings, written as "encoding" says.'],
+                    'encoding' => ['type' => 'string', 'description' => '"utf-8" when every string is UTF-8; "hex", two digits a byte, when one is not.'],
+                    'near_miss' => ['type' => 'boolean'],
+                    'seed' => ['type' => ['integer', 'null']],
+                    'min_length' => ['type' => 'integer'],
+                    'max_length' => ['type' => 'integer'],
+                ], ['pattern', 'samples', 'encoding', 'near_miss', 'seed', 'min_length', 'max_length']),
+                new GenerateTool($regexes),
             ));
     }
 

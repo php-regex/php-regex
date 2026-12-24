@@ -5,7 +5,7 @@ head_title: "PHPRegex as an MCP server for a coding agent"
 
 # MCP Server Guide
 
-This guide covers the PHPRegex MCP server, which serves the library's read-only questions about a pattern to any client of the Model Context Protocol: a coding agent that writes a `preg_match()` call can ask whether the pattern compiles on your PHP, what it means, how it lays out, how it reads in JavaScript, HTML, Python, Go or Rust, whether it backtracks catastrophically, and how it compares with another one.
+This guide covers the PHPRegex MCP server, which serves the library's read-only questions about a pattern to any client of the Model Context Protocol: a coding agent that writes a `preg_match()` call can ask whether the pattern compiles on your PHP, what it means, how it lays out, how it reads in JavaScript, HTML, Python, Go or Rust, whether it backtracks catastrophically, how it compares with another one, and which subjects it matches or narrowly refuses.
 
 <div class="page-filter">
   <label class="visually-hidden" for="page-filter-input">Filter the MCP guide</label>
@@ -28,6 +28,7 @@ The server speaks the Model Context Protocol over stdin and stdout, one JSON doc
 | `regex_transpile` | How does this pattern read in JavaScript, in an HTML `pattern` attribute, in Python, in Go, in Rust, and what is lost on the way? |
 | `regex_redos` | Does this pattern backtrack catastrophically? With the witness input, the hotspots and the recommendations |
 | `regex_compare` | Do two patterns share a subject, does one match all the other does, do they match the same ones? With a subject that shows it |
+| `regex_generate` | Which strings does this pattern match, and which ones does it refuse by one edit? |
 
 Every tool is read-only and idempotent, and tells the client so. Every tool takes the pattern as written in PHP source, delimiters and flags included (`/^\d+$/i`), and judges it for a PHP version and the PCRE2 release it bundles.
 
@@ -227,6 +228,31 @@ Both patterns match the whole of "/blog/0".
 ```
 
 A pattern the comparison cannot read, one with a back reference say, is refused with its reason, never approximated. So are two patterns that take more than 4,000 states to compare, where the command goes up to 10,000: the server has to keep serving.
+
+### `regex_generate`
+
+| Argument | Meaning |
+|----------|---------|
+| `pattern` | The pattern |
+| `near_miss` | `true` to draw strings the pattern refuses, one edit away from a match: the negative cases of a test |
+| `count` | How many different strings to draw, 1 to 50; 1 by default |
+| `seed` | An integer, to draw the same strings on every call |
+| `php_version`, `pcre_version` | The target |
+
+The document of [`regex generate --json`](../reference/json-output.md#generate). A string holds 1,000 characters at most, and each one is checked by the PCRE2 that runs the server. The text quotes one string a line. Three near misses of `/^[A-Z]{3}-\d{4}$/`, with the seed 7:
+
+```text
+3 near misses, which the pattern refuses:
+"MEF-798A"
+"KYT8605"
+"GRQ3566"
+```
+
+A pattern with fewer strings than `count` asks for is refused, and the message names how many it has:
+
+```text
+Only 2 different samples matching /^(?:yes|no)$/D were found, 5 were asked for.
+```
 
 ---
 

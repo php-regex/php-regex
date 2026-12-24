@@ -862,6 +862,9 @@ the bytes of the longest string drawn, or a `--max-length` below
 | `target` | object | The PHP versions the pattern was judged for, as [lint's target](#target-linttarget): the command's own output is the floor's |
 | `range` | list of objects | The verdict of each PHP version judged, the floor first: one [range point](#range-point-range_point) each |
 
+The MCP server's `regex_generate` tool answers this document as its
+structured content, its `max_length` always 1000.
+
 ## Validate
 
 `regex validate <pattern> --format=json` prints the verdict of the target

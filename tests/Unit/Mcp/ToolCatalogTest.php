@@ -39,7 +39,7 @@ final class ToolCatalogTest extends TestCase
     {
         $names = array_map(static fn (ToolDefinition $tool): string => $tool->name, ToolCatalog::create()->tools());
 
-        $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos', 'regex_compare'], $names);
+        $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos', 'regex_compare', 'regex_generate'], $names);
     }
 
     /**
@@ -194,6 +194,9 @@ final class ToolCatalogTest extends TestCase
         yield 'compare, two different patterns' => ['tool' => 'regex_compare', 'arguments' => ['pattern1' => '/ab?/', 'pattern2' => '/ac?/', 'method' => 'equivalence'], 'isError' => false];
         yield 'compare, a refusal' => ['tool' => 'regex_compare', 'arguments' => ['pattern1' => '/(a)\1/', 'pattern2' => '/aa/'], 'isError' => true];
         yield 'compare, an invalid pattern' => ['tool' => 'regex_compare', 'arguments' => ['pattern1' => '/a/', 'pattern2' => '/(a/'], 'isError' => true];
+        yield 'generate, matches' => ['tool' => 'regex_generate', 'arguments' => ['pattern' => '/^[a-z]+$/D', 'count' => 3], 'isError' => false];
+        yield 'generate, near misses that are no UTF-8' => ['tool' => 'regex_generate', 'arguments' => ['pattern' => '/^\xE9{3}$/D', 'near_miss' => true, 'seed' => 1], 'isError' => false];
+        yield 'generate, a refusal' => ['tool' => 'regex_generate', 'arguments' => ['pattern' => '/^a$/D', 'count' => 2], 'isError' => true];
         yield 'an unknown target' => ['tool' => 'regex_validate', 'arguments' => ['pattern' => '/a/', 'php_version' => 'eight'], 'isError' => true];
     }
 

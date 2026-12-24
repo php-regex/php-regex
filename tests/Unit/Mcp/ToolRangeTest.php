@@ -84,6 +84,7 @@ final class ToolRangeTest extends TestCase
         yield 'explain' => ['tool' => 'regex_explain', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
         yield 'format' => ['tool' => 'regex_format', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
         yield 'redos' => ['tool' => 'regex_redos', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
+        yield 'generate' => ['tool' => 'regex_generate', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
         // The translator refuses "\K" at any PHP: the warning row only.
         yield 'transpile' => ['tool' => 'regex_transpile', 'arguments' => ['dialect' => 'js'], 'pattern' => RangePatterns::QUANTIFIER_WITHOUT_MIN];
     }
@@ -185,6 +186,7 @@ final class ToolRangeTest extends TestCase
         yield 'explain' => ['tool' => 'regex_explain', 'arguments' => []];
         yield 'format' => ['tool' => 'regex_format', 'arguments' => []];
         yield 'redos' => ['tool' => 'regex_redos', 'arguments' => []];
+        yield 'generate' => ['tool' => 'regex_generate', 'arguments' => []];
         yield 'transpile' => ['tool' => 'regex_transpile', 'arguments' => ['dialect' => 'js']];
     }
 

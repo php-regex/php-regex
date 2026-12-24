@@ -190,7 +190,7 @@ deptrac:
     Toolkit: [Parser, ParserInternal, Explain, Optimizer, Automata, Generator, ReDoS, Transpiler, Linter, LinterInternal]
     # The language server is started by its class name, when its package is installed.
     Cli: [Toolkit, Parser, ParserInternal, Explain, Optimizer, Generator, Automata, AutomataInternal, ReDoS, RedosInternal, Linter, LinterInternal, LanguageServerInternal]
-    Mcp: [Toolkit, Parser, ParserInternal, Automata, ReDoS, Transpiler, Linter, LinterInternal]
+    Mcp: [Toolkit, Parser, ParserInternal, Automata, Generator, ReDoS, Transpiler, Linter, LinterInternal]
     LanguageServer: [Toolkit, Parser, ParserInternal, Explain, ReDoS, Linter, LinterInternal, LanguageServerInternal]
     LanguageServerInternal: [LanguageServer, Toolkit, Parser, ParserInternal, Explain, ReDoS, Linter, LinterInternal]
     PHPStan: [Parser, ParserInternal, Linter, LinterInternal, ReDoS, Automata, Optimizer]
