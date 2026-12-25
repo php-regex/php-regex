@@ -116,6 +116,20 @@ final class CallAnalyzerTest extends TestCase
         $this->assertCount(1, $this->issuesOf(new ReplacementFact([[['/(a)/'], ['$1-$2', '$2']]])));
     }
 
+    /**
+     * The patterns of a file come with the facts of its calls: one that
+     * holds no fact is judged by the rules on patterns.
+     */
+    #[Test]
+    public function test_a_pattern_with_no_fact_of_its_call_is_left_out(): void
+    {
+        $this->assertSame('', self::replaced('/(a)/', '$2', 'a'));
+
+        $pattern = new PatternOccurrence('/(a)/', 'a.php', 3, 'preg_replace()');
+        $call = PatternOccurrence::aroundPattern(new ReplacementFact([[['/(a)/'], ['$2']]]), 'a.php', 4, 5, 40, 'preg_replace()', "'$2'");
+        $this->assertSame([4], array_map(static fn (LintIssue $issue): int => $issue->line, (new CallAnalyzer(RegexParser::create()))->analyze([$pattern, $call])));
+    }
+
     #[Test]
     public function test_a_run_with_the_lint_off_says_nothing_of_a_call(): void
     {

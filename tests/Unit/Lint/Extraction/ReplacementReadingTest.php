@@ -65,6 +65,7 @@ final class ReplacementReadingTest extends TestCase
         yield 'constants asked for by a closure' => ['code' => '<?php define(\'P\', \'/(a)/\'); $known = array_filter($names, defined(...)); preg_replace(P, \'$2\', $s);', 'expected' => []];
         yield 'a constant of the language beside a name in a variable' => ['code' => '<?php const P = \'/(a)/\'; defined($n) || define(\'Q\', \'b\'); preg_replace(P, \'$2\', $s);', 'expected' => [['$2', ['/(a)/']]]];
         yield 'a text that joins a constant' => ['code' => '<?php const R = \'$2\'; preg_replace(\'/(a)/\', \'<\' . R . \'>\', $s); preg_replace(\'/(b)/\', "<" . R . ">", $s);', 'expected' => [['<$2>', ['/(a)/']], ['<$2>', ['/(b)/']]]];
+        yield 'a text joined from a list' => ['code' => '<?php function f($s) { $to = implode(\'-\', [\'$2\', \'b\']); preg_replace(implode(\'\', [\'/(a)\', \'/\']), $to, $s); }', 'expected' => [['$2-b', ['/(a)/']]]];
         yield 'one of the texts refers to nothing' => ['code' => '<?php preg_replace(\'/(a)/\', $c ? \'$2\' : \'-\', $s);', 'expected' => []];
         yield 'one of the texts is known at run time' => ['code' => '<?php preg_replace(\'/(a)/\', $c ? \'$2\' : $text, $s);', 'expected' => []];
         yield 'one of the texts made at run time, for one of two patterns' => ['code' => '<?php function f($c, $s) { $r = $c ? sprintf(\'<%s>$1\', $c) : \'$2-$1\'; if (!$c) { return preg_replace(\'/(a)(b)/\', $r, $s); } return preg_replace(\'/(a)/\', $r, $s); }', 'expected' => []];

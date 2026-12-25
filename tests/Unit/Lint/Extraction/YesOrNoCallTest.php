@@ -168,6 +168,28 @@ final class YesOrNoCallTest extends TestCase
         }
     }
 
+    /**
+     * The tokens of a source half typed in an editor may end after the
+     * call, close a brace nothing opens, or quote nothing.
+     */
+    #[Test]
+    public function test_a_call_of_a_half_typed_source_is_read(): void
+    {
+        $this->assertSame(1, preg_match('/a*/', 'b'), 'Oracle: a pattern PHP reads.');
+
+        $strategy = new TokenBasedExtractionStrategy([], PatternFunctionRegistry::native());
+        foreach ([
+            'preg_match(\'/a*/\', $s)' => PatternUse::Match,
+            'if (preg_match(\'/a*/\', $s)' => PatternUse::Match,
+            '} [$q] = f(); $p = \'/a*/\'; if (preg_match($p, $s)) {}' => PatternUse::Test,
+            'if (preg_match(\'/a*/\', $s)) { $s = \'/\' . preg_quote(()) . \'/\'; preg_match($s, $s); }' => PatternUse::Test,
+        ] as $code => $use) {
+            $file = $this->makeProject(['subject.php' => '<?php '.$code]).'/subject.php';
+
+            $this->assertSame([['/a*/', $use]], $this->usesWith($strategy, $file, '/a*/'), $code);
+        }
+    }
+
     #[Test]
     public function test_a_method_of_the_same_name_reads_no_pattern(): void
     {
