@@ -22,7 +22,6 @@ use PHPRegex\Symfony\Security\SecurityConfigExtractor;
 use PHPRegex\Symfony\Security\SecurityConfigLocator;
 use PHPRegex\Symfony\Security\SecurityFirewallAnalyzer;
 use PHPRegex\Tests\Support\JsonContract;
-use PHPRegex\Tests\Support\TemporaryProject;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Toolkit\Report\ConsoleReportFormatter;
 use PHPRegex\Toolkit\Report\JsonReportFormatter;
@@ -42,9 +41,9 @@ use Symfony\Component\Routing\RouterInterface;
  */
 final class AnalyzeJsonContractTest extends TestCase
 {
-    use TemporaryProject;
-
     private const SECURITY_FIXTURE = __DIR__.'/../../../../Fixtures/Symfony/security_access_control.yaml';
+
+    private const RULES_NOT_COMPARED = __DIR__.'/../../../../Fixtures/Symfony/security_rules_not_compared.yaml';
 
     /**
      * @param array<string, mixed> $options
@@ -96,15 +95,12 @@ final class AnalyzeJsonContractTest extends TestCase
     {
         $this->assertSame([1, 1], [preg_match('{^/(a|b)/\1}', '/a/a'), preg_match('{^/a/a}', '/a/a')]);
 
-        $project = $this->makeProject([
-            'security.yaml' => "security:\n    access_control:\n        - { path: '^/(a|b)/\\1', roles: PUBLIC_ACCESS }\n        - { path: '^/a/a', roles: ROLE_ADMIN }\n",
-        ]);
-        $access = $this->sections(['--config' => [$project.'/security.yaml'], '--only' => ['security']])['security_access'];
+        $access = $this->sections(['--config' => [self::RULES_NOT_COMPARED], '--only' => ['security']])['security_access'];
 
         $warning = JsonContract::asArray(JsonContract::asArray($access['warnings'])[0]);
         $this->assertSame('warn', $warning['severity']);
         $this->assertIsString($warning['message']);
-        $this->assertMatchesRegularExpression('/^1 pairs of access_control rules could not be compared: #1 \(.*security\.yaml:3\) with #2 \(.*security\.yaml:4\)\.$/', $warning['message']);
+        $this->assertMatchesRegularExpression('/^1 pairs of access_control rules could not be compared: #1 \(.*security_rules_not_compared\.yaml:3\) with #2 \(.*security_rules_not_compared\.yaml:4\)\.$/', $warning['message']);
         $this->assertSame([['severity' => 'warn', 'message' => 'No access_control conflicts detected, but not every rule could be compared.']], $access['summary']);
         $this->assertSame([], $access['issues']);
     }
