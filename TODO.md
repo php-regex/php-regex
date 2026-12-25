@@ -23,22 +23,11 @@ then 2.0.0.
   `/(?:b|^)(?:x*)+b/` finds it too, and `/(?:b|^)x*b/`, which the hint of
   `regex.lint.quantifier.emptyRepeat` writes, does not. The interpreter and
   the releases from 10.44 on find it.
-- **To check**: `PatternInfoAnalyzer`, `RequiredLiteralAnalyzer` and
-  `bin/regex graph` translate the pattern as the PCRE2 that runs reads it,
-  not as the release the caller names: whether an answer changes, as with
-  `\w` under `u` on each side of 10.43.
 - **Three lint rules advise an edit that loses a match beside `\R`**:
   `regex.lint.quantifier.zero` on `/^.+(?:a){0}\R$/`, `regex.lint.group.redundant`
   on `/^(?:.)+\R$/` and `regex.lint.group.empty` on `/^.+?(?:)\R$/`. Each finds
   `"a\r"`, and nothing once edited: PCRE2 makes `.+` possessive before `\R`.
   The rules do not ask `NewlineSequencePossession`, as the optimizer does.
-- **Asking whether a pattern compiles may take for ever**: `PcreEngine::compile()`
-  matches the empty string, and `/(?:|(?=)){13}(*SKIP:n)(*F)/` takes 5 s
-  there, twice as much or more for each choice added, as each skip whose mark is not
-  found starts the attempt again. Under a backtrack limit of 1 it answers at
-  once, and an error met while matching is no compilation error already. The
-  Generator asks with the `A` modifier since #558; PHPStan, Psalm, the
-  Optimizer, Infection, Rector, PHPUnit and the Transpiler ask as before.
 - **A negative lookaround that holds inside a character is not warned of**
   when a pattern without `u` is transpiled: `/(?!^)/` and `/(?!é)/` match
   after the first byte of `é` in PCRE2, and at its end in JavaScript. It is
@@ -63,12 +52,6 @@ then 2.0.0.
   parameter, and `regex lint app` reads none of its calls.
 - **A usage error prints its argument raw**: `regex $'foo\nFAIL: x' -q` writes
   two lines where the guide says one, and an escape sequence goes through.
-- **The analysis version of the ReDoS reports was never raised**, though
-  verdicts moved since RC1: raise it before RC2, with a line in the
-  changelog of the Parser for version 24 of the capture shapes.
-- **The attack of a `preg_match()` with an offset is shown at another offset**:
-  "from offset 1" for a call that starts at 5. Say that a longer prefix
-  reaches any later one.
 - **The transpiler's oracle excuses a character by its release alone**, for any
   property: key the table by the property as well. A test tool, no user sees
   it.
