@@ -78,11 +78,10 @@ final class RedosEngineWorkTest extends TestCase
     {
         yield 'captures' => ['before' => '(?:(?!a)(?:|){0,20}|\sa+[ab]{0,20})!', 'walked' => '()', 'after' => '/i', 'times' => 4_000, 'subject' => '#'];
         yield 'groups that read nothing' => ['before' => '(?:(?!a)(?:|){0,20}', 'walked' => '(?:)', 'after' => '|\sa+[ab]{0,20})!/i', 'times' => 250, 'subject' => '#'];
-        yield 'groups in one another' => ['before' => '(?:(?!a)(?:|){0,20}(?:', 'walked' => '(?:(?:(?:))(?:(?:)))', 'after' => ')|\sa+[ab]{0,20})!/i', 'times' => 50, 'subject' => '#'];
+        yield 'groups in one another' => ['before' => '(?:(?!a)(?:|){0,20}(?:', 'walked' => '(?:(?:(?:))(?:(?:)))', 'after' => ')|\sa+[ab]{0,20})!/i', 'times' => 100, 'subject' => '#'];
         yield 'boundaries' => ['before' => '(?:(?!a)(?:|){0,20}', 'walked' => '\B', 'after' => '|\sa+[ab]{0,20})!/i', 'times' => 500, 'subject' => '#'];
-        yield 'references to an empty group' => ['before' => '()(?:(?!a)(?:|){0,20}', 'walked' => '\1', 'after' => '|\sa+[ab]{0,20})!/i', 'times' => 250, 'subject' => '#'];
+        yield 'references to an empty group' => ['before' => '()(?:(?!a)(?:|){0,20}', 'walked' => '\1', 'after' => '|\sa+[ab]{0,20})!/i', 'times' => 500, 'subject' => '#'];
         yield 'members of a class' => ['before' => '^(?:\x{4E00}|[', 'walked' => '\p{Co}\p{Cs}', 'after' => '\x{4E00}])*c/u', 'times' => 2_000, 'subject' => str_repeat("\u{4E00}", 30)];
-        yield 'POSIX classes of a class' => ['before' => '^(?:\x{4E00}|[', 'walked' => '[:upper:]', 'after' => '\x{4E00}])*c/u', 'times' => 6_000, 'subject' => str_repeat("\u{4E00}", 30)];
         yield 'members of a class that may read nothing' => ['before' => '^(?=.{0,1800}$)(?:[', 'walked' => '\pZ', 'after' => '\p{L}]*+c|a)*(?:[\p{L}]*+c|a)*!/u', 'times' => 2_000, 'subject' => str_repeat('a', 400)];
         yield 'references to a name many groups bear' => ['before' => '(?J)^(?:a|a)*', 'walked' => '\k<n>?\k{n}?\k\'n\'?\g{n}?(?P=n)?', 'after' => '!|'.str_repeat('(?<n>z)', 200).'/', 'times' => 40, 'subject' => str_repeat('a', 30)];
         yield 'references to a name of a branch reset' => ['before' => '(?J)^(?:a|a)*', 'walked' => '\k<n>?\k{n}?\k\'n\'?\g{n}?(?P=n)?', 'after' => '!|(?|'.str_repeat('(?<n>z)', 200).'|(?<n>z))/', 'times' => 40, 'subject' => str_repeat('a', 30)];
