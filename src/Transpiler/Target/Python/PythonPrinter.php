@@ -13,10 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Transpiler\Target\Python;
 
-use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Hir\CharSet;
-use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
@@ -48,9 +46,14 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Syntax\PropertyNameTables;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPRegex\Transpiler\Target\AbstractTargetPrinter;
+use PHPRegex\Transpiler\Target\ScriptNames;
+use PHPRegex\Transpiler\Target\UnicodeProperties;
 
 /**
  * Compiles PCRE AST nodes into Python 're' compatible regex source.
@@ -75,6 +78,12 @@ final class PythonPrinter extends AbstractTargetPrinter
     ];
 
     private const SUPPORTED_CHAR_TYPES = ['d', 's', 'w', 'D', 'S', 'W'];
+
+    /**
+     * The most ranges written for a property: a script or a few together
+     * take less, a kilobyte or so, and the letters over 600.
+     */
+    private const MAX_LISTED_RANGES = 100;
 
     /**
      * The letters PCRE takes in a group name that re.compile() refuses
@@ -121,7 +130,7 @@ final class PythonPrinter extends AbstractTargetPrinter
         $this->enterPattern($node);
         $this->source = $node->source ?? '';
 
-        return $node->pattern->accept($this);
+        return $this->printFromTheStart($this->atomic() ? $node->pattern : $this->withLookaheads($node));
     }
 
     #[\Override]
@@ -152,7 +161,7 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitSequence(SequenceNode $node): string
     {
-        return $this->printSequence($node->children);
+        return $this->printSequence($this->withWholeCharacters($node->children));
     }
 
     #[\Override]
@@ -177,8 +186,9 @@ final class PythonPrinter extends AbstractTargetPrinter
 
         $this->refuseNonAtomic($node, 'Python re');
         $this->refuseAGroupName($node, 'Python re', self::NAME_REFUSED, self::NAME_REFUSED_FIRST);
-        if (GroupType::Atomic === $node->type && !$this->atomic()) {
-            return $this->unsupported('Atomic groups are not supported in Python re.', $node);
+        $inert = !$this->atomic() && $this->inert->isInertAtomic($node->getStartPosition());
+        if (GroupType::Atomic === $node->type && !$this->atomic() && !$inert) {
+            return $this->unsupported('Atomic groups are not supported in Python re before 3.11.'.$this->commitmentAdvice('"(?=(...))\1" for "(?>...)"'), $node);
         }
 
         $number = null;
@@ -228,8 +238,8 @@ final class PythonPrinter extends AbstractTargetPrinter
             GroupType::LookaheadNegative => '(?!'.$child.')',
             GroupType::LookbehindPositive => '(?<='.$child.')',
             GroupType::LookbehindNegative => '(?<!'.$child.')',
-            GroupType::Atomic => '(?>'.$child.')',
-            GroupType::BranchReset => $this->unsupported('Branch reset groups are not supported in Python re.', $node),
+            GroupType::Atomic => $inert ? $this->plainCommitment('(?:'.$child.')', 'the atomic group') : '(?>'.$child.')',
+            GroupType::BranchReset => $this->unsupported('Branch reset groups are not supported in Python re.'.self::INSTEAD_OF_A_BRANCH_RESET, $node),
             GroupType::ScanSubstring => $this->unsupported('Substring scans are not supported in Python re.', $node),
             default => '(?:'.$child.')',
         };
@@ -239,8 +249,8 @@ final class PythonPrinter extends AbstractTargetPrinter
     public function visitQuantifier(QuantifierNode $node): string
     {
         $possessive = QuantifierType::Possessive === $node->type;
-        if ($possessive && !$this->atomic()) {
-            return $this->unsupported('Possessive quantifiers are not supported in Python standard re module.', $node);
+        if ($possessive && !$this->atomic() && !$this->inert->isInertPossessive($node->getStartPosition())) {
+            return $this->unsupported('Possessive quantifiers are not supported in Python re before 3.11.'.$this->commitmentAdvice('"(?=(a+))\1" for "a++"'), $node);
         }
 
         $assertion = $this->repeatedAssertion($node);
@@ -259,15 +269,22 @@ final class PythonPrinter extends AbstractTargetPrinter
             return $repeated.$this->lazySuffix($node);
         }
 
+        if (!$this->atomic()) {
+            return $this->plainCommitment($repeated, 'the possessive quantifier');
+        }
+
         // /U leaves a possessive quantifier alone. It is the atomic group
         // around the greedy repetition to PCRE, and is written so where
         // Python's own goes wrong: before 3.11.5 one inside another runs
         // past its end, and from 3.11 to 3.12.7 and in 3.13.0 one over a
         // group loses what an earlier repetition captured ("(?:(a)|b)*+c"
-        // on "abc" gives group 1 the span (1, 1)).
-        $version = (string) $this->context->options->pythonVersion;
+        // on "abc" gives group 1 the span (1, 1)). In every version it
+        // never goes back into a copy to reach the least it repeats:
+        // "(?:a|ab){2}+" finds nothing in "aba".
+        $goesBack = ($node->bounds->min ?? 0) > 1 && ($node->node instanceof GroupNode || $node->node instanceof ConditionalNode);
+        $native = version_compare((string) $this->context->options->pythonVersion, '3.11.5', '>=') && !$goesBack && !self::holdsCapture($node->node);
 
-        return version_compare($version, '3.11.5', '>=') && !self::holdsCapture($node->node) ? $repeated.'+' : '(?>'.$repeated.')';
+        return $native ? $repeated.'+' : '(?>'.$repeated.')';
     }
 
     #[\Override]
@@ -281,7 +298,7 @@ final class PythonPrinter extends AbstractTargetPrinter
             return $node->value;
         }
 
-        $this->refuseALoneByte($node->value, $node, $this->inCharClass);
+        $this->refuseALoneByte($node);
         if ($this->inCharClass) {
             return $this->escapeString($node->value);
         }
@@ -323,7 +340,7 @@ final class PythonPrinter extends AbstractTargetPrinter
             $this->context->addWarning('Converted Unicode named character to code point escape.');
         }
 
-        $this->refuseAByteEscape($codePoint, $node);
+        $this->refuseALoneByte($node);
 
         if ($this->inCharClass) {
             return $this->formatCodePoint($codePoint);
@@ -344,6 +361,10 @@ final class PythonPrinter extends AbstractTargetPrinter
             $set = $this->spaceSet($node->value);
 
             return $this->inCharClass ? $set : '['.$set.']';
+        }
+
+        if ('R' === $node->value) {
+            return $this->lineBreak($node);
         }
 
         if (!\in_array($node->value, self::SUPPORTED_CHAR_TYPES, true)) {
@@ -395,6 +416,8 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitAssertion(AssertionNode $node): string
     {
+        $this->warnOfABoundaryInsideACharacter($node);
+
         // Python's "\Z" is PCRE's "\z"; before 3.14 its "\B" fails on the empty subject.
         return match ($node->value) {
             'A' => '\A',
@@ -402,36 +425,57 @@ final class PythonPrinter extends AbstractTargetPrinter
             'Z' => '(?=\n?\Z)',
             'b' => $this->unicode ? $this->refuseUnicodeWord($node->value, $node) : '\b',
             'B' => $this->unicode ? $this->refuseUnicodeWord($node->value, $node) : '(?:\B|\A\Z)',
-            default => $this->unsupported('\\'.$node->value.' is not supported in Python re.', $node),
+            default => $this->unsupported('\\'.$node->value.' is not supported in Python re.'.self::INSTEAD_OF_THE_SEARCH_START, $node),
         };
     }
 
     #[\Override]
     public function visitKeep(KeepNode $node): string
     {
-        return $this->unsupported('\\K is not supported in Python re.', $node);
+        return $this->unsupported('\\K is not supported in Python re.'.self::INSTEAD_OF_A_KEEP, $node);
     }
 
     #[\Override]
     public function visitCharClass(CharClassNode $node): string
     {
+        $set = $this->classOfBytes($node);
+        if (null !== $set) {
+            return $this->classOf($set);
+        }
+
+        $members = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
+        $properties = array_values(array_filter($members, static fn (NodeInterface $member): bool => $member instanceof UnicodePropNode));
+        if ([] !== $properties) {
+            foreach ($members as $member) {
+                if ($member instanceof PosixClassNode) {
+                    // Refused where no target says it.
+                    $this->posixMembers($member, 'Python re');
+                }
+            }
+
+            return $this->listedByPcre($node, $properties);
+        }
+
         $wasInCharClass = $this->inCharClass;
         $this->inCharClass = true;
         $this->warnOfASetPastAscii($node);
 
         try {
-            $members = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
-            $kept = array_values(array_filter($members, static fn (NodeInterface $member): bool => !$member instanceof CharTypeNode || 'S' !== $member->value));
-            if ($this->unicode && \count($kept) < \count($members)) {
-                $written = '';
-                foreach ($kept as $member) {
+            $written = '';
+            $complements = [];
+            foreach ($members as $member) {
+                if ($member instanceof PosixClassNode && str_starts_with($member->class, '^')) {
+                    $complements[] = $member->accept($this);
+                } elseif ($this->unicode && $member instanceof CharTypeNode && 'S' === $member->value) {
+                    $complements[] = self::UNICODE_SPACES;
+                } else {
                     $written .= $member->accept($this);
                 }
-
-                $class = self::composedClass($written, [self::UNICODE_SPACES], $node->isNegated);
-            } else {
-                $class = '['.($node->isNegated ? '^' : '').$node->expression->accept($this).']';
             }
+
+            $class = [] === $complements
+                ? '['.($node->isNegated ? '^' : '').$written.']'
+                : self::composedClass($written, $complements, $node->isNegated);
 
             return $wasInCharClass ? $class : $this->foldedLikePcre($class, substr($this->source, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition()), $node);
         } finally {
@@ -482,13 +526,31 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitUnicodeProp(UnicodePropNode $node): string
     {
-        return $this->unsupported('Unicode properties (\p) are not supported in Python standard re module.', $node);
+        $set = $this->classOfBytes($node);
+
+        return null === $set ? $this->listedByPcre($node, [$node]) : $this->classOf($set);
     }
 
     #[\Override]
     public function visitPosixClass(PosixClassNode $node): string
     {
-        return $this->unsupported('POSIX character classes are not supported in Python re.', $node);
+        $members = $this->posixMembers($node, 'Python re');
+        if (['Nd'] === $members) {
+            $release = explode(' ', \PCRE_VERSION)[0];
+            $unicode = PropertyNameTables::RELEASES[$release] ?? null;
+            $this->context->addNote('Wrote [:digit:] as "\d", the digits of the Unicode Python has: PCRE2 '.$release.' reads those of '.(null === $unicode ? 'its own' : 'Unicode '.$unicode).'.');
+
+            return '\d';
+        }
+
+        $ranges = array_values(array_filter($members, \is_array(...)));
+        if (\count($ranges) !== \count($members)) {
+            return $this->unsupported('Under u PCRE reads [:'.$node->class.':] with the Unicode properties, which Python re does not name: write the characters to match, or leave out u where they are ASCII.', $node);
+        }
+
+        $this->context->addNote('Converted [:'.$node->class.':] to character class.');
+
+        return $this->rangesOf(CharSet::fromRanges($ranges));
     }
 
     #[\Override]
@@ -509,7 +571,7 @@ final class PythonPrinter extends AbstractTargetPrinter
         }
 
         if ($condition instanceof GroupNode) {
-            return $this->unsupported('A condition on an assertion cannot be carried into Python re, which tests whether a group has matched alone.', $node);
+            return $this->unsupported('A condition on an assertion cannot be carried into Python re, which tests whether a group has matched alone.'.self::INSTEAD_OF_A_CONDITION_ON_AN_ASSERTION, $node);
         }
 
         if (!$condition instanceof BackrefNode) {
@@ -534,7 +596,7 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitSubroutine(SubroutineNode $node): string
     {
-        return $this->unsupported('Subroutine calls are not supported in Python re.', $node);
+        return $this->refuseACall($node, 'Python re');
     }
 
     #[\Override]
@@ -546,7 +608,7 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitDefine(DefineNode $node): string
     {
-        return $this->unsupported('DEFINE subpatterns are not supported in Python re.', $node);
+        return $this->unsupported('DEFINE subpatterns are not supported in Python re.'.self::INSTEAD_OF_A_DEFINITION, $node);
     }
 
     #[\Override]
@@ -570,6 +632,17 @@ final class PythonPrinter extends AbstractTargetPrinter
         $version = $this->context->options->pythonVersion;
 
         return null !== $version && version_compare($version, '3.11', '>=');
+    }
+
+    /**
+     * What to do about a commitment that no lookahead alone holds: a
+     * lookbehind, which has one length in Python, takes no reference.
+     */
+    private function commitmentAdvice(string $form): string
+    {
+        // The option has another name in each command and tool.
+        return ' Ask for Python 3.11 where the pattern runs there'
+            .($this->lookbehinds > 0 ? '.' : ', or write '.$form.', where \1 names the group this adds: the groups after it move by one.');
     }
 
     private function escapeString(string $value): string
@@ -658,7 +731,7 @@ final class PythonPrinter extends AbstractTargetPrinter
      * characters PCRE takes for it, read case-sensitively.
      *
      * @param string $printed the atom as Python writes it
-     * @param string $atom    the atom as PCRE writes it, asked of the running PCRE
+     * @param string $atom    the atom as PCRE writes it, read as the PCRE2 the pattern is read for does
      *
      * @throws TranspileException
      */
@@ -668,8 +741,9 @@ final class PythonPrinter extends AbstractTargetPrinter
             return $this->caseScoped($printed);
         }
 
-        $sensitive = ClassSetProvider::query($atom, true, '', '', true);
-        $caseless = ClassSetProvider::query($atom, true, 'i', '', true);
+        $spaces = $this->extendedMore ? 'xx' : '';
+        $sensitive = $this->charactersOf($atom, $spaces, true);
+        $caseless = $this->charactersOf($atom, 'i'.$spaces, true);
         if (null === $sensitive || null === $caseless) {
             return $this->unsupported('PCRE cannot tell which characters '.$atom.' matches under /i.', $node);
         }
@@ -680,20 +754,74 @@ final class PythonPrinter extends AbstractTargetPrinter
             return $this->caseScoped($printed);
         }
 
-        $complement = CharSet::universe(true)->subtract($caseless);
+        return $this->classOf($caseless);
+    }
+
+    /**
+     * The characters of a set as a class, which holds both cases already
+     * under i.
+     */
+    private function classOf(CharSet $set): string
+    {
+        $complement = CharSet::universe(true)->subtract($set);
         $class = match (true) {
-            $caseless->isEmpty() => '(?!)',
+            $set->isEmpty() => '(?!)',
             $complement->isEmpty() => '[\s\S]',
-            \count($complement->ranges) < \count($caseless->ranges) => '[^'.$this->rangesOf($complement).']',
-            default => '['.$this->rangesOf($caseless).']',
+            \count($complement->ranges) < \count($set->ranges) => '[^'.$this->rangesOf($complement).']',
+            default => '['.$this->rangesOf($set).']',
         };
 
         return str_contains($this->patternFlags, 'i') ? '(?-i:'.$class.')' : $class;
     }
 
     /**
+     * An atom that holds properties, which re does not name, by the
+     * characters it takes in the release the pattern is read for, with the
+     * Unicode tables of the running PCRE2.
+     *
+     * @param non-empty-list<UnicodePropNode> $properties
+     */
+    private function listedByPcre(NodeInterface $node, array $properties): string
+    {
+        $atom = substr($this->source, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition());
+        $release = explode(' ', \PCRE_VERSION)[0];
+        foreach ($properties as $property) {
+            $name = ltrim(trim($property->prop, '{}'), '^');
+            $category = UnicodeProperties::unicodeName($name);
+            $this->refuseACaseProperty($category, 'Python re', $property);
+
+            // A bare script name takes the characters the script is used
+            // with from 10.40, and the script alone before.
+            if (null === $category && null !== ScriptNames::unicodeName($name) && $this->context->scriptsAlone() === PcreTarget::runtime()->supports(PcreFeature::LoosePropertyNames)) {
+                return $this->unsupported('Python re names no property, and PCRE2 '.$release.', which lists the characters here, reads "'.substr($this->source, $property->startPosition, $property->endPosition - $property->startPosition).'" otherwise than the release the pattern is read for: write the characters to match.', $property);
+            }
+        }
+
+        $set = $this->charactersOf($atom, ($this->caseless ? 'i' : '').($this->extendedMore ? 'xx' : ''), $this->unicode);
+        if (null === $set) {
+            return $this->unsupported('Python re names no property, and PCRE2 '.$release.' cannot tell which characters "'.$atom.'" takes.', $node);
+        }
+
+        if (!$this->unicode && !$set->intersect(CharSet::fromRanges([[0x80, 0xFF]]))->isEmpty()) {
+            return $this->unsupported('Without u PCRE takes bytes above 0x7F for "'.$atom.'", where Python re reads characters. '.$this->utf8Advice(), $node);
+        }
+
+        $ranges = min(\count($set->ranges), \count(CharSet::universe(true)->subtract($set)->ranges));
+        if ($ranges > self::MAX_LISTED_RANGES) {
+            return $this->unsupported('Python re names no property, and "'.$atom.'" is '.$ranges.' ranges of characters, where '.self::MAX_LISTED_RANGES.' at most are written out: write the characters to match.', $node);
+        }
+
+        $unicode = PropertyNameTables::RELEASES[$release] ?? null;
+        $by = null === $unicode ? '' : ', by Unicode '.$unicode;
+        $read = $this->context->pcre->pcreVersion ?? $release;
+        $this->context->addNote('Wrote "'.$atom.'" as the characters PCRE2 '.$read.' takes for it'.($read === $release ? $by : ', by the tables of PCRE2 '.$release.$by).': Python re names no property.');
+
+        return $this->classOf($set);
+    }
+
+    /**
      * The characters of a set, written inside a class: ranges joined by
-     * "-", a letter or a digit as itself, anything else as an escape.
+     * "-", a letter, a digit or "_" as itself, anything else as an escape.
      */
     private function rangesOf(CharSet $set): string
     {
@@ -707,7 +835,7 @@ final class PythonPrinter extends AbstractTargetPrinter
 
     private function classCharacter(int $codePoint): string
     {
-        return $codePoint < 0x80 && Ascii::isAlnum(\chr($codePoint)) ? \chr($codePoint) : $this->formatCodePoint($codePoint);
+        return $codePoint < 0x80 && ('_' === \chr($codePoint) || Ascii::isAlnum(\chr($codePoint))) ? \chr($codePoint) : $this->formatCodePoint($codePoint);
     }
 
     /**
@@ -733,8 +861,9 @@ final class PythonPrinter extends AbstractTargetPrinter
      * Python re compiles a lookbehind of one length only, each branch of a
      * top-level alternation on its own once split: "(?<=a{1,3})" is refused
      * by re.compile(), which PCRE2 from 10.43 reads. It measures it in the
-     * characters it reads, without u too: there "é" is one, where PCRE
-     * counts two bytes, and "(?<=(?:ab|é))" is refused.
+     * characters it reads, without u too: there "é" is one, written by its
+     * bytes or not, where PCRE counts two bytes, and "(?<=(?:ab|é))" is
+     * refused.
      *
      * @throws TranspileException
      */
@@ -742,7 +871,7 @@ final class PythonPrinter extends AbstractTargetPrinter
     {
         $branches = $node->child instanceof AlternationNode ? $node->child->alternatives : [$node->child];
         foreach ($branches as $branch) {
-            [$min, $max] = $branch->accept(new LengthRangeCalculator(true));
+            [$min, $max] = $this->lengthInCharacters($branch);
             if ($min !== $max) {
                 $this->unsupported(\sprintf('Python re needs a lookbehind of one length: this branch is %d to %s characters long.', $min, null === $max ? 'any number of' : (string) $max), \count($branches) > 1 ? $branch : $node);
             }

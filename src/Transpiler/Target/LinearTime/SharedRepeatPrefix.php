@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Transpiler\Target\LinearTime;
 
+use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassSetProvider;
@@ -81,26 +82,6 @@ use PHPRegex\Parser\Text\Utf8 as Utf8Text;
  */
 final class SharedRepeatPrefix
 {
-    /**
-     * The POSIX classes, which the crate reads in ASCII.
-     */
-    private const POSIX_CLASSES = [
-        'alnum' => [[0x30, 0x39], [0x41, 0x5A], [0x61, 0x7A]],
-        'alpha' => [[0x41, 0x5A], [0x61, 0x7A]],
-        'ascii' => [[0x00, 0x7F]],
-        'blank' => [[0x09, 0x09], [0x20, 0x20]],
-        'cntrl' => [[0x00, 0x1F], [0x7F, 0x7F]],
-        'digit' => [[0x30, 0x39]],
-        'graph' => [[0x21, 0x7E]],
-        'lower' => [[0x61, 0x7A]],
-        'print' => [[0x20, 0x7E]],
-        'punct' => [[0x21, 0x2F], [0x3A, 0x40], [0x5B, 0x60], [0x7B, 0x7E]],
-        'space' => [[0x09, 0x0D], [0x20, 0x20]],
-        'upper' => [[0x41, 0x5A]],
-        'word' => [[0x30, 0x39], [0x41, 0x5A], [0x5F, 0x5F], [0x61, 0x7A]],
-        'xdigit' => [[0x30, 0x39], [0x41, 0x46], [0x61, 0x66]],
-    ];
-
     /**
      * The properties of one character, which the crate keeps as it.
      */
@@ -792,7 +773,8 @@ final class SharedRepeatPrefix
                 $from = $this->at + 2;
                 $this->at = $this->after(':]');
                 $name = substr($this->pattern, $from, $this->at - $from - 2);
-                $class = CharSet::fromRanges(self::POSIX_CLASSES[ltrim($name, '^')] ?? []);
+                // The crate reads them in ASCII, as PCRE2's own tables do.
+                $class = CharSet::fromRanges(CharacterTables::builtIn()->bytesOf(ltrim($name, '^')));
                 $named = $named->union(str_starts_with($name, '^') ? CharSet::universe(true)->subtract($class) : $class);
 
                 continue;

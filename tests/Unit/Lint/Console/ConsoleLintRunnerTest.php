@@ -18,6 +18,7 @@ use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Linter\Console\ConsoleLintRequest;
 use PHPRegex\Linter\Console\ConsoleLintRunner;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
+use PHPRegex\Linter\Formatter\SarifFormatter;
 use PHPRegex\Linter\LintIssue;
 use PHPRegex\Linter\LintReport;
 use PHPRegex\Linter\LintService;
@@ -442,7 +443,7 @@ final class ConsoleLintRunnerTest extends TestCase
 
         $this->assertSame(2, $status);
         $this->assertSame('', $this->standard());
-        $this->assertSame("Error: Invalid format 'nope'. Supported formats: console, json, github, checkstyle, junit\n", $this->error());
+        $this->assertSame("Error: Invalid format 'nope'. Supported formats: console, json, github, checkstyle, junit, sarif, gitlab\n", $this->error());
     }
 
     /**
@@ -536,9 +537,9 @@ final class ConsoleLintRunnerTest extends TestCase
     }
 
     /**
-     * A failure that names a file is set on it in the checkstyle and
-     * GitHub documents, as `regex lint` sets it; JUnit has a failing test
-     * case.
+     * A failure that names a file is set on it in the checkstyle, GitHub
+     * and SARIF documents, as `regex lint` sets it; JUnit has a failing
+     * test case.
      */
     #[Test]
     public function test_a_failure_that_names_a_file_is_set_on_it(): void
@@ -559,6 +560,30 @@ final class ConsoleLintRunnerTest extends TestCase
 
         $this->assertSame(2, $status);
         $this->assertStringContainsString('<failure message="Path not found: missing">', $this->standard());
+
+        $this->setUp();
+        $status = $this->lint(self::request(['/a/'], format: 'sarif', paths: ['missing']));
+
+        $this->assertSame(2, $status);
+        $this->assertSame((new SarifFormatter('9.9.9'))->formatError('Path not found: missing', 'usage', 'missing'), $this->standard());
+
+        $this->setUp();
+        $status = $this->lint(self::request(['/a/'], format: 'gitlab', paths: ['missing']));
+
+        $this->assertSame(2, $status);
+        $this->assertStringContainsString('"path": "missing"', $this->standard());
+    }
+
+    /**
+     * A SARIF report names the version of the library, which the bridge
+     * gives with the request.
+     */
+    #[Test]
+    public function test_a_sarif_report_names_the_version_of_the_library(): void
+    {
+        $this->lint(self::request(['/a/'], format: 'sarif'));
+
+        $this->assertStringContainsString('"semanticVersion": "9.9.9"', $this->standard());
     }
 
     /**

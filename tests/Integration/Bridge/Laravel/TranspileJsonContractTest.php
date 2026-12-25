@@ -58,7 +58,7 @@ final class TranspileJsonContractTest extends LaravelTestCase
         yield 'a set past ASCII under u' => ['pattern' => '/^.,[^,]+$/u', 'dialect' => 'javascript', 'exitCode' => 0, 'address' => 'transpile'];
         yield 'a syntax error' => ['pattern' => '/(a/', 'dialect' => 'javascript', 'exitCode' => 1, 'address' => 'error'];
         yield 'a semantic error' => ['pattern' => '/(?<=a+)b/', 'dialect' => 'javascript', 'exitCode' => 1, 'address' => 'error'];
-        yield 'a construct the dialect lacks' => ['pattern' => '/a++a/', 'dialect' => 'javascript', 'exitCode' => 1, 'address' => 'error'];
+        yield 'a construct the dialect lacks' => ['pattern' => '/a\Kb/', 'dialect' => 'javascript', 'exitCode' => 1, 'address' => 'error'];
         // Without u a lone byte has no equivalent in a dialect that reads characters.
         yield 'an invalid UTF-8 byte' => ['pattern' => "/a\xFF/", 'dialect' => 'javascript', 'exitCode' => 1, 'address' => 'error'];
         yield 'the js alias' => ['pattern' => '/a+b/i', 'dialect' => 'js', 'exitCode' => 0, 'address' => 'transpile'];

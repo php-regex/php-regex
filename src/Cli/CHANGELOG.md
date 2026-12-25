@@ -12,6 +12,8 @@ CHANGELOG
  * `regex redos` compiles a pattern to tell a refused one, where it matched
    the empty string: some took seconds, and twice as long for each choice
    added.
+ * `regex lint --format=sarif` writes a SARIF 2.1.0 report, for GitHub code
+   scanning, and `--format=gitlab` a GitLab Code Quality report.
  * `regex compare` says when a pattern matches no whole string, as
    `/a(?=b)/`, which is enough for a check to pass, or that a limit was
    reached before that was known, and the JSON document has it under
@@ -175,6 +177,10 @@ CHANGELOG
    `parse` and `transpile` spell a control character their failure message
    quotes from the pattern the same way, and `compare` and `transpile` the
    pattern they show: a raw `ESC` reached the terminal.
+ * `regex transpile` spells a control character its warnings and its notes
+   quote from the pattern the same way, and writes a hidden character of the
+   literal and of the constructor by the escape the dialect reads, U+202E as
+   `\u202E` in JavaScript and `\x{202E}` in Go. The JSON keeps the text.
  * `regex debug` places its carets in the columns the terminal shows, where
    it counted bytes: under a pattern holding `é` or `中` before the hotspot
    they stood one or two columns too far right, and too many under one in it.

@@ -176,6 +176,6 @@ final class DialectTest extends TestCase
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('Atomic groups are not supported in JavaScript.');
 
-        (new Transpiler())->transpile('/(?>a|ab)c/', Dialect::JavaScript);
+        (new Transpiler())->transpile('/(?>a*ab)c/', Dialect::JavaScript);
     }
 }

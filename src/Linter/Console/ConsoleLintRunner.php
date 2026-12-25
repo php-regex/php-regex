@@ -21,6 +21,7 @@ use PHPRegex\Linter\Formatter\JsonFormatter;
 use PHPRegex\Linter\Formatter\LinkFormatter;
 use PHPRegex\Linter\Formatter\LintSummary;
 use PHPRegex\Linter\Formatter\RelativePathHelper;
+use PHPRegex\Linter\Formatter\SarifFormatter;
 use PHPRegex\Linter\Formatter\TagMarkup;
 use PHPRegex\Linter\LintReport;
 use PHPRegex\Linter\LintRequest;
@@ -42,9 +43,9 @@ use Symfony\Component\Console\Output\OutputInterface;
  *
  * The standard output holds the banner and the report; the steps, the
  * notes of a machine report and the errors go to the error output, as
- * `regex lint` writes them. A machine format (json, github, checkstyle,
- * junit) is written as its document, its error document when the run
- * stops, even under --quiet.
+ * `regex lint` writes them. A machine format, every one but the console,
+ * is written as its document, its error document when the run stops, even
+ * under --quiet.
  *
  * @internal
  */
@@ -66,6 +67,7 @@ final class ConsoleLintRunner
 
             return LintRunFailureException::EXIT_INVALID;
         }
+        $this->formatters->register('sarif', new SarifFormatter($request->version));
 
         try {
             return $this->lint($request, $format, $output, $errors);
@@ -270,8 +272,8 @@ final class ConsoleLintRunner
     /**
      * A run that stops: an error line on the error output on the console,
      * the format's own error document otherwise (the JSON envelope names
-     * the stage, a checkstyle error or a GitHub annotation the file the
-     * failure names).
+     * the stage, the other formats the file the failure names, where theirs
+     * has a place for it).
      */
     private function renderFailure(string $format, OutputInterface $output, OutputInterface $errors, LintRunFailureException $failure): void
     {

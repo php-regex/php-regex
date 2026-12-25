@@ -102,6 +102,42 @@ final class SetsWithoutUtfOracleTest extends TestCase
     }
 
     /**
+     * PCRE finds the empty string between the bytes of a character. The
+     * target goes past "é", and finds it between the two UTF-16 units of
+     * "\u{1F600}", which JavaScript reads one by one without a flag.
+     */
+    #[Test]
+    public function test_javascript_stands_inside_a_character_past_the_basic_plane_alone(): void
+    {
+        $engine = TargetEngine::node();
+        $this->assertTrue($engine->isAvailable(), 'The javascript oracle needs Node 20 or later: TRANSPILER_ORACLE_NODE names another binary.');
+
+        // What is said, and the match found from the unit after "é", where "b" stands.
+        $patterns = [
+            '/\B-?/' => ['said' => 'stands inside one past U+FFFF alone', 'afterE' => null],
+            '/[a-z]*(?:[\x80-\xFF]+x)?/' => ['said' => 'or to the middle of one past U+FFFF', 'afterE' => [[1, 2]]],
+        ];
+        $cases = [];
+        foreach ($patterns as $pattern => ['said' => $said]) {
+            foreach (['é' => 2, "\u{1F600}" => 4] as $character => $bytes) {
+                $this->assertSame(1, preg_match($pattern, $character.'b', $matches, \PREG_OFFSET_CAPTURE, 1));
+                $this->assertSame(['', 1], $matches[0], $pattern.' stands after the first byte of '.$bytes.' in PCRE');
+            }
+
+            $result = Regex::create()->transpile($pattern, 'javascript');
+            $this->assertStringContainsString($said, implode("\n", [...$result->warnings, ...$result->notes]), $pattern);
+            $cases[] = ['pattern' => $result->pattern, 'flags' => $result->flags, 'whole' => false, 'subjects' => [['éb', 1], ["\u{1F600}b", 1]]];
+        }
+
+        foreach ($engine->run($cases) as $index => $outcome) {
+            $pattern = array_keys($patterns)[$index];
+            $this->assertNull($outcome['error'], $pattern);
+            $this->assertSame($patterns[$pattern]['afterE'], $outcome['results'][0], $pattern.' after a character of one unit');
+            $this->assertSame([[1, 1]], $outcome['results'][1], $pattern.' inside a character of two');
+        }
+    }
+
+    /**
      * @return iterable<string, array{target: string}>
      */
     public static function provideTargets(): iterable
