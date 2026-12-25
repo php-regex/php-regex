@@ -51,7 +51,8 @@ final class Comparison
         public readonly bool $passes,
         /**
          * What a check that passes leaves unsaid: a pattern that matches no
-         * subject passes it whatever the other one is.
+         * subject passes it whatever the other one is, or may be such a
+         * pattern, where a limit was reached before the answer.
          */
         public readonly ?string $note,
         /**
@@ -80,7 +81,7 @@ final class Comparison
             $result instanceof SubsetResult => $result->isSubset,
             $result instanceof EquivalenceResult => $result->isEquivalent,
         };
-        $note = $passes ? self::note(self::isEmpty($solver, $pattern1, $options), self::isEmpty($solver, $pattern2, $options)) : null;
+        $note = $passes ? self::note($solver, $pattern1, $pattern2, $method, $options) : null;
 
         return new self($pattern1, $pattern2, $method, $options, $result, $passes, $note, (hrtime(true) - $start) / 1_000_000);
     }
@@ -124,28 +125,62 @@ final class Comparison
         ];
     }
 
-    private static function note(bool $empty1, bool $empty2): ?string
+    /**
+     * The note of a check that passes, or null when it leaves nothing
+     * unsaid.
+     *
+     * @param value-of<self::METHODS> $method
+     */
+    private static function note(LanguageSolver $solver, string $pattern1, string $pattern2, string $method, SolverOptions $options): ?string
     {
-        $which = match (true) {
-            $empty1 && $empty2 => 'Neither pattern matches a',
-            $empty1 => 'Pattern 1 matches no',
-            $empty2 => 'Pattern 2 matches no',
+        $empty1 = self::isEmpty($solver, $pattern1, $options);
+        if (false === $empty1 && 'intersection' !== $method) {
+            // The second pattern matches whatever the first does.
+            return null;
+        }
+
+        $empty2 = $pattern1 === $pattern2 ? $empty1 : self::isEmpty($solver, $pattern2, $options);
+        // What the check that passed says of one from the other: the first
+        // matches nothing the second does not, or both match the same.
+        if (true === $empty2 && 'intersection' !== $method) {
+            $empty1 = true;
+        }
+        if ('equivalence' === $method) {
+            $empty1 ??= $empty2;
+            $empty2 ??= $empty1;
+        }
+
+        $none = match (true) {
+            true === $empty1 && true === $empty2 => 'Neither pattern matches a',
+            true === $empty1 => 'Pattern 1 matches no',
+            true === $empty2 => 'Pattern 2 matches no',
+            default => null,
+        };
+        if (null !== $none) {
+            return $none.' subject as a whole, which is enough for the check to pass.';
+        }
+
+        $unknown = match (true) {
+            null === $empty1 && null === $empty2 => 'either pattern',
+            null === $empty1 => 'pattern 1',
+            null === $empty2 => 'pattern 2',
             default => null,
         };
 
-        return null === $which ? null : $which.' subject as a whole: the check passes for that reason alone.';
+        return null === $unknown ? null : \sprintf('It is not known whether %s matches a subject as a whole, as a limit was reached first: matching none is enough for the check to pass.', $unknown);
     }
 
     /**
-     * Whether the pattern matches no subject. Where the engine may miss a
-     * match, the solver refuses to give one: there is one to give.
+     * Whether the pattern matches no subject; null where a limit is reached
+     * first, which says nothing of it. Where the engine may miss a match,
+     * the solver refuses to give one: there is one to give.
      */
-    private static function isEmpty(LanguageSolver $solver, string $pattern, SolverOptions $options): bool
+    private static function isEmpty(LanguageSolver $solver, string $pattern, SolverOptions $options): ?bool
     {
         try {
             return $solver->intersection($pattern, $pattern, $options)->isEmpty;
-        } catch (ComplexityException) {
-            return false;
+        } catch (ComplexityException $e) {
+            return $e->isLimitReached() ? null : false;
         }
     }
 }

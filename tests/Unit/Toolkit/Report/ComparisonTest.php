@@ -19,6 +19,7 @@ use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Linter\RangePoints;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Toolkit\Report\Comparison;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -33,7 +34,7 @@ final class ComparisonTest extends TestCase
 {
     /**
      * "/a(?=b)/" needs a "b" after the end of the subject it matches whole,
-     * so it matches none: the check passes, and says why.
+     * so it matches none: enough for the check to pass, and said.
      *
      * @param value-of<Comparison::METHODS> $method
      */
@@ -46,7 +47,7 @@ final class ComparisonTest extends TestCase
                 $this->assertSame(0, preg_match($whole, $subject), $whole.' on "'.$subject.'"');
             }
         }
-        $this->assertSame(1, preg_match('/^(?:c)\z/', 'c'));
+        $this->assertSame([1, 1], [preg_match('/^(?:c)\z/', 'c'), preg_match('/^(?:a)\z/', 'a')]);
 
         $this->assertSame($note, self::compare($pattern1, $pattern2, $method)->note);
     }
@@ -56,16 +57,81 @@ final class ComparisonTest extends TestCase
      */
     public static function provideNotes(): iterable
     {
-        $neither = 'Neither pattern matches a subject as a whole: the check passes for that reason alone.';
+        $neither = 'Neither pattern matches a subject as a whole, which is enough for the check to pass.';
         yield 'equivalent, both empty' => ['pattern1' => '/a(?=b)/', 'pattern2' => '/c(?=d)/', 'method' => 'equivalence', 'note' => $neither];
         yield 'a subset, both empty' => ['pattern1' => '/a(?=b)/', 'pattern2' => '/c(?=d)/', 'method' => 'subset', 'note' => $neither];
         yield 'disjoint, both empty' => ['pattern1' => '/a(?=b)/', 'pattern2' => '/c(?=d)/', 'method' => 'intersection', 'note' => $neither];
-        yield 'a subset, the first empty' => ['pattern1' => '/a(?=b)/', 'pattern2' => '/c/', 'method' => 'subset', 'note' => 'Pattern 1 matches no subject as a whole: the check passes for that reason alone.'];
-        yield 'disjoint, the second empty' => ['pattern1' => '/c/', 'pattern2' => '/a(?=b)/', 'method' => 'intersection', 'note' => 'Pattern 2 matches no subject as a whole: the check passes for that reason alone.'];
+        // A pattern is equivalent to itself whatever it matches: the note
+        // says what is enough, not what the check passes by.
+        yield 'equivalent to itself, empty' => ['pattern1' => '/a(?=b)/', 'pattern2' => '/a(?=b)/', 'method' => 'equivalence', 'note' => $neither];
+        yield 'a subset of itself, empty' => ['pattern1' => '/a(?=b)/', 'pattern2' => '/a(?=b)/', 'method' => 'subset', 'note' => $neither];
+        yield 'a subset, the first empty' => ['pattern1' => '/a(?=b)/', 'pattern2' => '/c/', 'method' => 'subset', 'note' => 'Pattern 1 matches no subject as a whole, which is enough for the check to pass.'];
+        yield 'disjoint, the second empty' => ['pattern1' => '/c/', 'pattern2' => '/a(?=b)/', 'method' => 'intersection', 'note' => 'Pattern 2 matches no subject as a whole, which is enough for the check to pass.'];
         yield 'no subset: the subject says it' => ['pattern1' => '/c/', 'pattern2' => '/a(?=b)/', 'method' => 'subset', 'note' => null];
         yield 'different: the subject says it' => ['pattern1' => '/c/', 'pattern2' => '/a(?=b)/', 'method' => 'equivalence', 'note' => null];
         yield 'disjoint, none empty' => ['pattern1' => '/a/', 'pattern2' => '/c/', 'method' => 'intersection', 'note' => null];
         yield 'equivalent, none empty' => ['pattern1' => '/a/', 'pattern2' => '/a/', 'method' => 'equivalence', 'note' => null];
+    }
+
+    /**
+     * Whether a pattern matches a subject as a whole is asked under the
+     * limits of the check, and one reached says nothing of it: of the
+     * patterns that start with sixty "a?", some match one and some none, and
+     * 1,950 transitions, enough for the check, are too few to say which.
+     * What the check that passed says of one from the other is known.
+     *
+     * @param value-of<Comparison::METHODS> $method
+     * @param string|null                   $whole1 a subject the first pattern matches whole, or null for none
+     */
+    #[Test]
+    #[DataProvider('provideLimitsReached')]
+    public function test_a_limit_reached_does_not_say_whether_a_pattern_matches_a_subject(string $pattern1, string $pattern2, string $method, ?string $whole1, ?string $whole2, ?string $note): void
+    {
+        foreach ([$pattern1 => $whole1, $pattern2 => $whole2] as $pattern => $whole) {
+            $matched = array_filter(['', 'a', 'b', 'x', 'ab', 'aa', 'ac'], static fn (string $subject): bool => 1 === preg_match('/^(?:'.trim($pattern, '/').')\z/', $subject));
+            $this->assertSame($whole, array_values($matched)[0] ?? null, $pattern);
+        }
+
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null]));
+        $options = new SolverOptions(matchMode: MatchMode::Full, maxTransitionsProcessed: 1950);
+        $limited = 0;
+        foreach ([$pattern1, $pattern2] as $pattern) {
+            try {
+                $solver->intersection($pattern, $pattern, $options);
+            } catch (ComplexityException $e) {
+                $limited += (int) $e->isLimitReached();
+            }
+        }
+        $this->assertGreaterThan(0, $limited, 'No limit is reached: the row shows nothing.');
+
+        $comparison = Comparison::of($solver, $pattern1, $pattern2, $method, $options);
+
+        $this->assertTrue($comparison->passes);
+        $this->assertSame($note, $comparison->note);
+    }
+
+    /**
+     * @return iterable<string, array{pattern1: string, pattern2: string, method: value-of<Comparison::METHODS>, whole1: string|null, whole2: string|null, note: string|null}>
+     */
+    public static function provideLimitsReached(): iterable
+    {
+        $unknown = static fn (string $which): string => 'It is not known whether '.$which.' matches a subject as a whole, as a limit was reached first: matching none is enough for the check to pass.';
+        $neither = 'Neither pattern matches a subject as a whole, which is enough for the check to pass.';
+        yield 'the first, which matches none' => ['pattern1' => '/(?:a?){60}(?=b)/', 'pattern2' => '/x/', 'method' => 'intersection', 'whole1' => null, 'whole2' => 'x', 'note' => $unknown('pattern 1')];
+        yield 'the second, which matches none' => ['pattern1' => '/x/', 'pattern2' => '/(?:a?){60}(?=b)/', 'method' => 'intersection', 'whole1' => 'x', 'whole2' => null, 'note' => $unknown('pattern 2')];
+        yield 'the first, which matches one' => ['pattern1' => '/(?:a?){60}b/', 'pattern2' => '/x/', 'method' => 'intersection', 'whole1' => 'b', 'whole2' => 'x', 'note' => $unknown('pattern 1')];
+        yield 'the first, in one that matches more' => ['pattern1' => '/(?:a?){60}b/', 'pattern2' => '/a*b/', 'method' => 'subset', 'whole1' => 'b', 'whole2' => 'b', 'note' => $unknown('pattern 1')];
+        yield 'both, equivalent' => ['pattern1' => '/(?:a?){60}(?=b)/', 'pattern2' => '/(?:a?){60}(?=b)/', 'method' => 'equivalence', 'whole1' => null, 'whole2' => null, 'note' => $unknown('either pattern')];
+        yield 'both, a subset' => ['pattern1' => '/(?:a?){60}(?=b)/', 'pattern2' => '/(?:a?){60}(?=b)/', 'method' => 'subset', 'whole1' => null, 'whole2' => null, 'note' => $unknown('either pattern')];
+        // The other one is known to match none, and that is enough.
+        yield 'the first, beside one that matches none' => ['pattern1' => '/(?:a?){60}b/', 'pattern2' => '/a(?=c)/', 'method' => 'intersection', 'whole1' => 'b', 'whole2' => null, 'note' => 'Pattern 2 matches no subject as a whole, which is enough for the check to pass.'];
+        yield 'the second, which holds one that matches none' => ['pattern1' => '/a(?=c)/', 'pattern2' => '/(?:a?){60}b/', 'method' => 'subset', 'whole1' => null, 'whole2' => 'b', 'note' => 'Pattern 1 matches no subject as a whole, which is enough for the check to pass.'];
+        // The check says it of the pattern the limit stopped.
+        yield 'a subset of one that matches none' => ['pattern1' => '/(?:a?){60}[^\s\S]/', 'pattern2' => '/[^\s\S]/', 'method' => 'subset', 'whole1' => null, 'whole2' => null, 'note' => $neither];
+        yield 'the first, equivalent to one that matches none' => ['pattern1' => '/(?:a?){60}[^\s\S]/', 'pattern2' => '/[^\s\S]/', 'method' => 'equivalence', 'whole1' => null, 'whole2' => null, 'note' => $neither];
+        yield 'the second, equivalent to one that matches none' => ['pattern1' => '/[^\s\S]/', 'pattern2' => '/(?:a?){60}[^\s\S]/', 'method' => 'equivalence', 'whole1' => null, 'whole2' => null, 'note' => $neither];
+        yield 'the first, equivalent to one that matches some' => ['pattern1' => '/(?:a?){60}a*b/', 'pattern2' => '/a*b/', 'method' => 'equivalence', 'whole1' => 'b', 'whole2' => 'b', 'note' => null];
+        yield 'the second, equivalent to one that matches some' => ['pattern1' => '/a*b/', 'pattern2' => '/(?:a?){60}a*b/', 'method' => 'equivalence', 'whole1' => 'b', 'whole2' => 'b', 'note' => null];
     }
 
     /**
@@ -76,6 +142,10 @@ final class ComparisonTest extends TestCase
     #[Test]
     public function test_a_pattern_the_solver_gives_no_subject_of_is_not_called_empty(): void
     {
+        $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.45') ? 1 : 0, preg_match('/(?=a)b?a/', 'a'));
+        // No subject is matched whole by both, whatever the release.
+        $this->assertSame([1, 0], [preg_match('/^(?:c)\z/', 'c'), preg_match('/^(?:(?=a)b?a)\z/', 'c')]);
+
         $parser = RegexParser::create(['cache' => null, 'php_version' => '8.3', 'pcre_version' => '10.42']);
         $solver = new LanguageSolver($parser);
 
@@ -132,12 +202,16 @@ final class ComparisonTest extends TestCase
             'pattern1', 'pattern2', 'method', 'disjoint', 'subset', 'equivalent', 'example', 'counterexample',
             'left_only_example', 'right_only_example', 'encoding', 'notes', 'target', 'pattern1_range', 'pattern2_range', 'algorithms', 'elapsed_ms',
         ];
+        foreach (['', 'a', 'ab', 'c', 'cd'] as $subject) {
+            $this->assertSame([0, 0], [preg_match('/^(?:a(?=b))\z/', $subject), preg_match('/^(?:c(?=d))\z/', $subject)], $subject);
+        }
+        $this->assertSame([1, 1, 0], [preg_match('/^(?:a)\z/', 'a'), preg_match('/^(?:b)\z/', 'b'), preg_match('/^(?:a)\z/', 'b')]);
         foreach (Comparison::METHODS as $method) {
             $document = self::document(self::compare('/a(?=b)/', '/c(?=d)/', $method));
 
             $this->assertSame($keys, array_keys($document), $method);
             $this->assertSame($method, $document['method']);
-            $this->assertSame(['Neither pattern matches a subject as a whole: the check passes for that reason alone.'], $document['notes'], $method);
+            $this->assertSame(['Neither pattern matches a subject as a whole, which is enough for the check to pass.'], $document['notes'], $method);
         }
         $this->assertSame([], self::document(self::compare('/a/', '/b/', 'intersection'))['notes']);
     }

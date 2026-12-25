@@ -6,12 +6,13 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
- * `regex:compare` says when a check passes only because a pattern matches no
-   whole string, as `/a(?=b)/`, and the JSON document has it under `notes`. The
-   document has the `encoding` of its examples: all in hexadecimal when one
-   is not UTF-8, where the byte E9 and the text `\xE9` were written alike.
-   `--method=subset` answers when it cannot tell whether the subset is a
-   strict one, where it refused the patterns.
+ * `regex:compare` says when a pattern matches no whole string, as
+   `/a(?=b)/`, which is enough for a check to pass, or that a limit was
+   reached before that was known, and the JSON document has it under
+   `notes`. The document has the `encoding` of its examples: all in
+   hexadecimal when one is not UTF-8, where the byte E9 and the text `\xE9`
+   were written alike. `--method=subset` answers when it cannot tell
+   whether the subset is a strict one, where it refused the patterns.
  * `php-regex.automata.determinization_algorithm` and `regex:compare
    --determinizer` name the indexed construction `subset_indexed`, the
    default, and still read `subset-indexed`; the JSON `algorithms` names it

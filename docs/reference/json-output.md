@@ -1277,19 +1277,21 @@ encoding `utf-8`.
 
 Each pattern has to match a whole string, and some match none: `/a(?=b)/`
 needs a `b` past the end of the string. Such a pattern is a subset of any
-other, and shares no string with any. The check passes, and `notes` says why.
+other, and shares no string with any. That is enough for the check to pass, and
+`notes` says so.
 `regex compare '/a(?=b)/' '/c(?=d)/' --method=equivalence --json` gives:
 
 ```json
 {
     "equivalent": true,
     "notes": [
-        "Neither pattern matches a subject as a whole: the check passes for that reason alone."
+        "Neither pattern matches a subject as a whole, which is enough for the check to pass."
     ]
 }
 ```
 
-with the other keys as above.
+with the other keys as above. A limit of the solver may be reached before that is
+known: `notes` then says that it is not known.
 
 An unknown `--method`, `--minimizer` or `--determinizer` prints the
 [error envelope](#the-error-envelope), stage `usage`, exit code 2; an
@@ -1315,7 +1317,7 @@ without `validation`.
 | `left_only_example` | string \| null | Under `equivalence`: a string only `pattern1` matches, or `null` |
 | `right_only_example` | string \| null | Under `equivalence`: a string only `pattern2` matches, or `null` |
 | `encoding` | string | How the examples are written: `utf-8`, as they are, when all of them are UTF-8; `hex`, in hexadecimal, two digits a byte, when one of them is not |
-| `notes` | list of strings | What a verdict leaves unsaid: that the check passes only because a pattern matches no string as a whole. Empty otherwise |
+| `notes` | list of strings | What a check that passes leaves unsaid: that a pattern matches no string as a whole, which is enough for it to pass, or that a limit was reached before that was known. Empty otherwise |
 | `target` | object | The PHP versions the patterns were judged for, as [lint's target](#target-linttarget): the verdict is the floor's |
 | `pattern1_range` | list of objects | The verdict on `pattern1` of each PHP version judged, the floor first: one [range point](#range-point-range_point) each |
 | `pattern2_range` | list of objects | The verdict on `pattern2` of each PHP version judged, the floor first: one [range point](#range-point-range_point) each |

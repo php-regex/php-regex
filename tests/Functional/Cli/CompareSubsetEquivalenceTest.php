@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Functional\Cli;
 use PHPRegex\Cli\Command\CompareCommand;
 use PHPRegex\Cli\GlobalOptions;
 use PHPRegex\Cli\Input;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\TestUtils\OutputFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -77,6 +78,13 @@ final class CompareSubsetEquivalenceTest extends TestCase
     #[Test]
     public function test_a_subset_the_solver_cannot_call_strict_is_still_a_subset(): void
     {
+        $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.45') ? 1 : 0, preg_match('/(?=a)b?a/', 'a'));
+        // The one subject the pattern may match whole is one of the other's.
+        $this->assertSame(1, preg_match('/^(?:a|c)$/', 'a'));
+        foreach (['', 'b', 'c', 'aa', 'ba'] as $subject) {
+            $this->assertSame(0, preg_match('/^(?:(?=a)b?a)$/', $subject), $subject);
+        }
+
         [$exitCode, $display] = self::compare('/(?=a)b?a/', '/a|c/', ['php_version' => '8.3', 'pcre_version' => '10.42']);
 
         $this->assertSame(0, $exitCode, $display);
@@ -96,7 +104,7 @@ final class CompareSubsetEquivalenceTest extends TestCase
 
         $this->assertSame(0, $exitCode, $display);
         $this->assertStringContainsString("PASS Pattern 1 is a strict subset of Pattern 2.\n", $display);
-        $this->assertStringContainsString("Note : Pattern 1 matches no subject as a whole: the check passes for that reason alone.\n", $display);
+        $this->assertStringContainsString("Note : Pattern 1 matches no subject as a whole, which is enough for the check to pass.\n", $display);
     }
 
     /**
