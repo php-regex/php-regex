@@ -19,9 +19,11 @@ use PHPRegex\Generator\PreparedPattern;
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -35,6 +37,12 @@ final class SampleOfWhatMatchesNothingTest extends TestCase
 {
     use LinearTimeAssertions;
     use PcreGates;
+    use PhpUnitForwardCompat;
+
+    /**
+     * Before PCRE2 10.45, "\p{Lt}" holds under "i" what it holds without.
+     */
+    private const FROM_RELEASE = ['10.45' => ['/^\p{Lt}?x$/i', '/^[\p{Lt}]?x$/i']];
 
     #[Test]
     #[DataProvider('provideItemsThatMatchNothing')]
@@ -88,6 +96,7 @@ final class SampleOfWhatMatchesNothingTest extends TestCase
     #[DataProvider('provideItemsThatMayMatch')]
     public function test_an_optional_item_that_may_match_is_drawn(string $pattern, string $more): void
     {
+        $this->requiresPcre2For($pattern, self::FROM_RELEASE);
         $this->assertSame(1, preg_match($pattern, $more, $matches));
         $this->assertSame($more, $matches[0], 'Oracle: the match is the whole text.');
 
@@ -159,11 +168,13 @@ final class SampleOfWhatMatchesNothingTest extends TestCase
      */
     public static function provideSetsUnderTheirOptions(): iterable
     {
+        $cased = PcreTarget::runtime()->pcreAtLeast('10.45') ? 'a' : null;
+
         yield 'no option' => ['pattern' => '/[^\D\d]?x/', 'set' => '[^\D\d]', 'asRead' => '/[^\D\d]/', 'held' => null];
         yield '"u"' => ['pattern' => '/\P{Any}?x/u', 'set' => '\P{Any}', 'asRead' => '/\P{Any}/u', 'held' => null];
-        yield '"i"' => ['pattern' => '/\p{Lt}?x/i', 'set' => '\p{Lt}', 'asRead' => '/\p{Lt}/i', 'held' => 'a'];
+        yield '"i"' => ['pattern' => '/\p{Lt}?x/i', 'set' => '\p{Lt}', 'asRead' => '/\p{Lt}/i', 'held' => $cased];
         yield 'no "i"' => ['pattern' => '/\p{Lt}?x/', 'set' => '\p{Lt}', 'asRead' => '/\p{Lt}/', 'held' => null];
-        yield '"i" set inside' => ['pattern' => '/(?i)\p{Lt}?x/', 'set' => '\p{Lt}', 'asRead' => '/(?i)\p{Lt}/', 'held' => 'a'];
+        yield '"i" set inside' => ['pattern' => '/(?i)\p{Lt}?x/', 'set' => '\p{Lt}', 'asRead' => '/(?i)\p{Lt}/', 'held' => $cased];
         yield '"i" turned off inside' => ['pattern' => '/(?-i:[^\x00-\x40\x5b-\xff])?x/i', 'set' => '[^\x00-\x40\x5b-\xff]', 'asRead' => '/(?-i:[^\x00-\x40\x5b-\xff])/i', 'held' => 'A'];
         yield 'another option set inside' => ['pattern' => '/(?s)[^\s\S]?x/', 'set' => '[^\s\S]', 'asRead' => '/(?s)[^\s\S]/', 'held' => null];
         yield 'the letters of ASCII alone in "\w"' => ['pattern' => '/(*UTF)[^\w\P{L}\x00-\x7f]?x/', 'set' => '[^\w\P{L}\x00-\x7f]', 'asRead' => '/(*UTF)[^\w\P{L}\x00-\x7f]/', 'held' => 'é'];
