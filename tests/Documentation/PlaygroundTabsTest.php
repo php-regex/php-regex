@@ -286,7 +286,7 @@ final class PlaygroundTabsTest extends TestCase
                 $given = new RedosWitness('', 'a', $suffix, false, minRepetitions: $interpreted, minRepetitionsUnderJit: $underJit);
                 $text = (new RedosWitness('', 'a', $suffix, false))->render();
                 $this->assertStringEndsWith('"'.('' === $suffix ? ' x n' : ''), $text, 'Zeros add nothing.');
-                $this->assertSame($given->render(), $text.phpregex_playground_least($given));
+                $this->assertSame($given->render(), $text.phpregex_playground_least($given->render(), $given->suffix));
             }
         }
         $least = self::withoutComments(self::between(self::source(self::SCRIPT), 'function leastRepetitions(said) {', "\n  }\n"));

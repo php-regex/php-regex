@@ -76,7 +76,6 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Printer\JsonDumper;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
-use PHPRegex\Redos\RedosWitness;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\TranspileOptions;
 
@@ -2590,7 +2589,7 @@ if (!\function_exists('phpregex_playground_run')) {
         $verdict['least'] = null;
         $witness = $analysis->witness;
         if (null !== $witness) {
-            $verdict['least'] = phpregex_playground_least($witness);
+            $verdict['least'] = phpregex_playground_least($witness->render(), $witness->suffix);
             // Thirty repetitions, or the least the attack costs from: a text
             // a subject cannot hold is withheld, and not built, and so is
             // one no number of repetitions is known for.
@@ -2620,11 +2619,11 @@ if (!\function_exists('phpregex_playground_run')) {
      * library: what it writes after the text, whose last part, the pump or
      * the suffix, closes the last quote.
      */
-    function phpregex_playground_least(RedosWitness $witness): string
+    function phpregex_playground_least(string $rendered, string $suffix): string
     {
-        $said = substr((string) strrchr($witness->render(), '"'), 1);
+        $said = substr((string) strrchr($rendered, '"'), 1);
 
-        return '' === $witness->suffix ? substr($said, \strlen(' x n')) : $said;
+        return '' === $suffix ? substr($said, \strlen(' x n')) : $said;
     }
 
     /**
