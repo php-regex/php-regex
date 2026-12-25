@@ -95,6 +95,8 @@ final class AlwaysEmptyCaptureTest extends TestCase
         yield 'a call of a group that may match nothing' => ['pattern' => '/(x|)(?:(?1)|(a))/', 'group' => 2, 'subject' => 'a'];
         yield 'a call by name of a group a DEFINE holds' => ['pattern' => '/(?:(?&n)|(a))(?(DEFINE)(?<n>x|))/', 'group' => 1, 'subject' => 'a'];
         yield 'a call before a run' => ['pattern' => '/(b|)(?:\g<1>|(a+))/', 'group' => 2, 'subject' => 'a'];
+        yield 'nothing, or a character' => ['pattern' => '/(|a)/', 'group' => 1, 'subject' => 'a'];
+        yield 'a lazy run before one that may read nothing' => ['pattern' => '/(a*?)b*/', 'group' => 1, 'subject' => 'a'];
     }
 
     #[Test]

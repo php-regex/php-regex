@@ -17,12 +17,15 @@ use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\OverlappingAlternationRule;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Linter\Rule\UnreachableBranchRule;
+use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\ParserOptions;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\EngineProbe;
+use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\ProcessPipes;
@@ -37,6 +40,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class UnreachableBranchRuleTest extends TestCase
 {
+    use InstalledLocales;
     use LinearTimeAssertions;
     use PcreGates;
 
@@ -282,6 +286,50 @@ final class UnreachableBranchRuleTest extends TestCase
         $this->assertSame([], $this->violationsFor('/a|(?i)ab|c/'));
     }
 
+    /**
+     * No text can be made for a branch that reads nothing, and "(?xx)" is
+     * an option the runs of the rule do not carry.
+     */
+    #[Test]
+    public function test_a_branch_the_rule_cannot_run_is_not_reported(): void
+    {
+        foreach (['/^(?:\w|[^\s\S])x/' => '/^(?:\w)x/', '/(?xx)^(?:\s|\t)x/' => '/(?xx)^(?:\s)x/'] as $pattern => $without) {
+            foreach (['ax', "\tx", ' x'] as $subject) {
+                $this->assertSame(self::everyMatch($without, $subject), self::everyMatch($pattern, $subject), 'Oracle: the branch is never taken.');
+            }
+
+            $this->assertSame([], $this->violationsFor($pattern));
+        }
+
+        $this->assertCount(1, $this->violationsFor('/(?x)^(?:\s|\t)x/'));
+    }
+
+    /**
+     * glibc's tr_TR.ISO-8859-9 pairs "i" with 0xDD and "I" with 0xFD: "I"
+     * is another letter. Its cases are given to the library, as few
+     * machines have the locale.
+     */
+    #[Test]
+    public function test_a_branch_the_tables_of_the_target_locale_tell_apart_is_not_reported(): void
+    {
+        $pattern = '/^(?:i|I)$/i';
+        $this->assertSame(self::everyMatch('/^(?:i)$/i', 'I'), self::everyMatch($pattern, 'I'), 'Oracle: under the tables PCRE2 is built with, "i" reads both.');
+        $this->assertCount(1, $this->violationsFor($pattern));
+
+        $cases = '';
+        for ($byte = 0; $byte < 256; $byte++) {
+            $cases .= \chr([0x49 => 0xFD, 0xFD => 0x49, 0x69 => 0xDD, 0xDD => 0x69][$byte] ?? (Ascii::isAlpha(\chr($byte)) ? $byte ^ 0x20 : $byte));
+        }
+        CharacterTables::useTables('xx_XX.CASES', $cases);
+        $this->assertSame([], $this->violationsFor($pattern, 'xx_XX.CASES'));
+
+        $locale = 'tr_TR.ISO-8859-9';
+        $this->requiresLocale($locale, $pattern);
+        CharacterTables::under($locale, function () use ($pattern): void {
+            $this->assertNotSame(self::everyMatch('/^(?:i)$/i', 'I'), self::everyMatch($pattern, 'I'), 'Oracle: "i" does not read "I".');
+        });
+    }
+
     #[Test]
     public function test_a_group_called_elsewhere_is_not_reported(): void
     {
@@ -421,10 +469,12 @@ final class UnreachableBranchRuleTest extends TestCase
     /**
      * @return list<RuleViolation>
      */
-    private function violationsFor(string $pattern): array
+    private function violationsFor(string $pattern, ?string $locale = null): array
     {
+        $regex = Regex::create(null === $locale ? [] : ['cache' => null, 'locale' => $locale]);
+
         return array_values(array_filter(
-            (new PatternLinter())->analyze(Regex::create()->parse($pattern)),
+            (new PatternLinter($regex->target()))->analyze($regex->parse($pattern)),
             static fn (RuleViolation $violation): bool => UnreachableBranchRule::ID === $violation->id,
         ));
     }
