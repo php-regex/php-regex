@@ -316,7 +316,7 @@ final class JavaScriptTranspilerTest extends TestCase
     public function test_rejects_inline_flags_beyond_ungreedy(): void
     {
         $this->expectException(TranspileException::class);
-        $this->expectExceptionMessageIsOrContains('Inline flags groups are not supported in JavaScript.');
+        $this->expectExceptionMessageIsOrContains('The inline flags (?Ui) cannot be carried into JavaScript. Leave i out and write both cases where it holds, as "[aA]b" for "(?i:a)b".');
 
         Regex::create(['cache' => null])->transpile('/a(?Ui)b/', 'javascript');
     }
@@ -327,7 +327,7 @@ final class JavaScriptTranspilerTest extends TestCase
         $regex = Regex::create();
 
         $this->expectException(TranspileException::class);
-        $regex->transpile('/a++a/', 'javascript');
+        $regex->transpile('/(?:a*a)++b/', 'javascript');
     }
 
     #[Test]

@@ -756,9 +756,9 @@ and gets the same verdict under a tiny limit as under the default.
 | Lookbehinds           | Yes        | Yes (ES2018) | Yes  | Yes  |
 | Variable-length lookbehind | PCRE2 10.43+, up to 255 per branch | Yes (unbounded) | No | Yes |
 | Recursion             | Yes        | No         | No     | Yes (balancing groups) |
-| Atomic groups         | Yes        | No         | Yes    | Yes  |
-| Possessive quantifiers| Yes        | No         | No     | Yes  |
-| Unicode properties    | Yes        | Yes        | Yes    | Yes  |
+| Atomic groups         | Yes        | No         | Yes (3.11+) | Yes  |
+| Possessive quantifiers| Yes        | No         | Yes (3.11+) | No   |
+| Unicode properties    | Yes        | Yes        | No     | Yes  |
 | Named groups          | Yes        | Yes        | Yes    | Yes  |
 | Branch reset          | Yes        | No         | No     | No   |
 

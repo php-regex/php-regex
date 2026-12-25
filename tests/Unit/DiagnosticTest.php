@@ -87,4 +87,15 @@ final class DiagnosticTest extends TestCase
 
         $this->assertSame($message, $problem->message);
     }
+
+    /**
+     * A refusal of the engine the library has no code for is named as the
+     * JSON report and a baseline name it.
+     */
+    #[Test]
+    public function test_a_finding_without_a_code_has_the_identifier_of_a_refusal_of_the_engine(): void
+    {
+        $this->assertSame('regex.pcre.runtime', (new Diagnostic(DiagnosticType::Syntax, LintSeverity::Error, 'Refused.'))->id());
+        $this->assertSame('regex.lint.redos', (new Diagnostic(DiagnosticType::Security, LintSeverity::Error, 'Slow.', 'regex.lint.redos'))->id());
+    }
 }

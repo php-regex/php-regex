@@ -53,7 +53,7 @@ final class PythonTarget implements TargetInterface
 
         foreach (Bytes::split($flags) as $flag) {
             $note = match ($flag) {
-                'i', 's', 'u' => null,
+                'A', 'i', 's', 'u' => null,
                 'm' => 'Applied /m: "^" and "$" are written for lines ended by "\n" alone, as PCRE reads them.',
                 'D' => 'Applied /D: "$" is written for the end of the subject alone.',
                 'x' => 'Applied /x (extended mode): whitespace and comments were removed during compilation.',
@@ -66,7 +66,7 @@ final class PythonTarget implements TargetInterface
                 $unsupported[] = $flag;
             } elseif (null !== $note) {
                 $context->addNote($note);
-            } elseif ('u' !== $flag) {
+            } elseif (\in_array($flag, self::SUPPORTED_FLAGS, true)) {
                 $normalized .= $flag;
             }
         }

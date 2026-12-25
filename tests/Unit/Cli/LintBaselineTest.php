@@ -916,6 +916,30 @@ final class LintBaselineTest extends TestCase
     }
 
     /**
+     * A baseline a project stored is read by every later release: its
+     * hashes are written out, not computed. "/a{1}/" is "/a/" (the engine:
+     * it matches "a").
+     */
+    #[Test]
+    public function test_filter_reads_the_hashes_a_stored_baseline_holds(): void
+    {
+        $this->assertSame(1, preg_match('/^a{1}$/', 'a'));
+
+        $report = self::lintReportingArguments([
+            new PatternOccurrence('/a{1}/', 'src/a.php', 3, 'preg_match()', column: 12, fileOffset: 18),
+            PatternOccurrence::argument('opaque', 'src/a.php', 4, 12, 44, 'preg_match()', '$re'),
+        ]);
+        $this->assertCount(2, $report->results);
+
+        $stored = $this->baselineFrom(['version' => 1, 'issues' => [
+            ['file' => 'src/a.php', 'line' => 3, 'issue_id' => 'regex.lint.quantifier.useless', 'pattern_hash' => 'ab3b355408a3f887a352f957bc29e98a'],
+            ['file' => 'src/a.php', 'line' => 4, 'issue_id' => 'regex.lint.source.dynamic', 'pattern_hash' => 'a6f7e5c12d20817e5dae22e79beeeb12'],
+        ]]);
+
+        $this->assertSame([], $stored->filter($report)->results);
+    }
+
+    /**
      * The arguments are no issue a baseline can know: their counts stay,
      * whatever it takes out.
      */

@@ -22,7 +22,7 @@ extend-exclude = [
     "src/Parser/Syntax/PropertyNameTables.php",
     "src/Parser/Validation/OtherCaseTables.php",
     "src/Parser/Validation/PropertyByteTables.php",
-    "src/Transpiler/Target/JavaScript/ScriptNames.php",
+    "src/Transpiler/Target/ScriptNames.php",
 ]
 
 [default]

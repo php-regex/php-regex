@@ -27,11 +27,13 @@ Features
 --------
 
 - Five dialects, the cases of the `Dialect` enum: `JavaScript` (`javascript`, alias `js`), `HtmlPattern` (`html_pattern`, alias `html`), `Python` (`python`, alias `py`), `Go` (`go`, alias `golang`) and `Rust` (`rust`, alias `rs`), each producing a paste-ready literal and a constructor call
-- Dialect rewrites: `(?P<name>)` becomes `(?<name>)` in JavaScript, `\k<name>` becomes `(?P=name)` in Python, `\h` and `\v` become character classes
+- Dialect rewrites: `(?P<name>)` becomes `(?<name>)` in JavaScript, `\k<name>` becomes `(?P=name)` in Python, `\h`, `\v` and a POSIX class (`[[:alnum:]]`, `[0-9A-Za-z]` without `u` and `[\p{L}\p{N}]` under it) become character classes
 - What a target reads otherwise is written out as PCRE reads it: `$`, which also matches before a final newline, `^` and `$` under `m`, the dot, which leaves out `\n` alone, `\s` without `u`, six bytes in PHP where JavaScript's also takes the Unicode spaces, and `\S`, its complement, which takes a byte of `U+00A0` in PHP where JavaScript's leaves that space out, and, under `u`, `\d`, `\w`, `\s` and `\b`, which PHP reads in Unicode
-- Flags are mapped per target: JavaScript keeps `i`, `s`, `u`, gains `u` when Unicode escapes need it, and has `/m`, `/D`, `/x` and `/U` applied while printing; Python keeps `i` and `s`, gains `re.ASCII` without `u`, has `/m`, `/D`, `/x` and `/U` applied while printing, and spells flags inline or as `re` constants; Go and Rust, which have no regex literal, get `m`, `s` and, under `u`, `i` written before the pattern, `(?ims)`; every target drops `/S`, which PHP has ignored since 7.3, with a note
-- Warnings list every rewrite to review, and the first set that takes a byte in PCRE and a character in the target when the pattern has no `u`; notes list the flags applied or dropped
-- A construct the target cannot express without matching otherwise — `\w` under `u` in Python, a possessive quantifier or an atomic group in JavaScript, and in Python unless `pythonVersion` is 3.11 or later, a backreference to a group that may not have matched in JavaScript, a backreference or a lookaround in Go and Rust, whose engines match in linear time — throws a `TranspileException` carrying the position in the pattern
+- A possessive quantifier, an atomic group and `\R` are written for the targets that have none: plain where nothing that follows can take back what they matched, with a lookahead in JavaScript and Python where something can (`/a++a/` is `/a+(?!a)a/`), with no group added, so the groups keep their numbers
+- A Unicode property is written for Python, whose `re` names none, as ranges, `\p{Zs}` as `[\x20\xA0\u1680\u2000-\u200A\u202F\u205F\u3000]`, where 100 ranges or less hold it, with a note that names the version of Unicode; `\p{L}`, over 600 ranges, is refused, as is a property that takes bytes above 0x7F without `u`
+- Flags are mapped per target: JavaScript keeps `i`, `s`, `u`, gains `u` when Unicode escapes need it, takes `y` for `/A`, and has `/m`, `/D`, `/x` and `/U` applied while printing; Python keeps `i` and `s`, gains `re.ASCII` without `u`, has `/m`, `/D`, `/x` and `/U` applied while printing, and spells flags inline or as `re` constants; Go and Rust, which have no regex literal, get `m`, `s` and, under `u`, `i` written before the pattern, `(?ims)`; `/A` is `\A` before the pattern in Python, Go and Rust, with a note on a search from an offset; every target drops `/S`, which PHP has ignored since 7.3, with a note
+- Warnings list every rewrite to review, and the first set that takes a byte in PCRE and a character in the target when the pattern has no `u`, or the first `\B` PCRE may ask between two bytes of one; notes list the flags applied or dropped
+- A construct the target cannot express without matching otherwise — `\w` under `u` in Python, a backreference to a group that may not have matched in JavaScript, a backreference or a lookaround in Go and Rust, whose engines match in linear time — throws a `TranspileException` carrying the position in the pattern, the reason, and what to write instead where another pattern says the same
 - A pattern is written for the release it runs on: `pythonVersion` names the oldest Python, `rustRegexVersion` the oldest release of Rust's `regex` crate, and what an older release reads otherwise is written around with a note, or refused with the release that reads it
 - Every target is checked against its own engine: the test suite runs the transpiled patterns in Node, Python, Go's `regexp` and Rust's `regex` crate on the subjects `preg_match()` is run on, and compares the matches and the groups
 
@@ -53,7 +55,8 @@ Configuration
 - `allowLookbehind` (bool, default `true`) — `false` makes lookbehind throw for JavaScript targets.
 - `pythonVersion` (string or null, default `null`) — the oldest Python the pattern runs on, as `'3.11'` or
   `'3.11.4'`. Python's `re` takes atomic groups and possessive quantifiers from 3.11: from that version they are
-  written, before it, or with `null`, they are refused.
+  written as they are, before it, or with `null`, in another form that matches the same, or refused where there is
+  none.
 - `rustRegexVersion` (string or null, default `null`) — the oldest release of Rust's `regex` crate the pattern runs
   on, as `'1.10'` or `'1.13.2'`, from 1.9 on; `null` is 1.9. What an older release reads otherwise is written
   around with a note, and what it does not read is refused with the release that does: the table under
@@ -71,7 +74,9 @@ echo $result->literal, PHP_EOL; /* r'(?a)\d++(?>px|em)' */
 
 A possessive quantifier is the atomic group around the greedy repetition to PCRE, and is written so where Python's
 own goes wrong: before 3.11.5, where a possessive repetition inside another runs past its end (`a++` is `(?>a+)` for
-`'3.11'`), and over a group, which Python 3.11 to 3.12.7 and 3.13.0 lose the capture of (`(a|b)++` is `(?>(a|b)+)`).
+`'3.11'`), over a group that captures, which Python 3.11 to 3.12.7 and 3.13.0 lose the capture of (`(a|b)++` is
+`(?>(a|b)+)`), and over two copies of a group or more, where no Python goes back into the first copy (`(?:a|ab){2}+` is
+`(?>(?:a|ab){2})`).
 
 Usage
 -----
@@ -147,9 +152,10 @@ An engine that matches in linear time keeps no text to match again, never
 looks around and never commits to what it matched. A backreference, a
 lookahead, a lookbehind, a recursion, a conditional, `\K`, `\G` and a verb
 have no equivalent there, and are refused with the reason. A possessive
-quantifier, an atomic group and `\R` are written plain, with a note, where
-nothing that follows can take back what they matched, and refused where the
-commitment decides the match:
+quantifier, an atomic group and `\R` are written plain, with a note, where the
+pattern finds the same match and the same groups without them, and refused where
+they decide the match, or where no proof is found: `/^\d*+\.?+(\d*+)$/D` is
+`^\d*\.?(\d*)$`, and `/a++a/` is refused:
 
 ```php
 use PHPRegex\Transpiler\Transpiler;
@@ -161,7 +167,7 @@ echo $transpiler->transpile('/\d++px/', 'go')->literal, PHP_EOL; // `\d+px`
 try {
     $transpiler->transpile('/(?<quote>[\'"]).*?\k<quote>/', 'rust');
 } catch (\PHPRegex\Transpiler\Exception\TranspileException $e) {
-    echo $e->getMessage(), PHP_EOL;  // Backreferences are not supported in Rust regex, which matches in linear time and keeps no text to match again.
+    echo $e->getMessage(), PHP_EOL;  // Backreferences are not supported in Rust regex, which matches in linear time and keeps no text to match again. Write an alternative for each text the group may match, as "aa|bb" for "([ab])\1".
 }
 ```
 
@@ -183,8 +189,9 @@ What the two engines read otherwise than PCRE is written as PCRE reads it:
   or running, `\w` takes no mark and is `[\p{L}\p{N}_]`. `\b` under `u` is
   refused: neither engine reads the word characters PCRE does there, and
   neither has the lookaround to write it with. A POSIX class under `u`, which
-  PCRE reads with the Unicode properties and the engines in ASCII, is refused
-  with the property to write instead.
+  PCRE reads with the Unicode properties and the engines in ASCII, is written
+  by those properties, `[[:alpha:]]` as `[\p{L}]`; `[:graph:]`, `[:print:]`
+  and `[:xdigit:]`, which no property holds in every PCRE2, are refused.
 - Scripts. PCRE2 reads a bare script name as its script extensions from
   10.40, and `sc:` as the script alone. Rust names both, `\p{scx=Greek}` and
   `\p{sc=Greek}`. Go knows the script alone: `/\p{sc:Greek}/u` is `\p{Greek}`
@@ -362,11 +369,43 @@ echo $result->warnings[0], PHP_EOL;  // Added /u for Unicode property escapes.
 echo $transpiler->transpile('/\p{Han}+/u', 'javascript')->literal, PHP_EOL; // /\p{Script_Extensions=Han}+/u
 
 try {
-    $transpiler->transpile('/\w++\d/', 'javascript');
+    $transpiler->transpile('/a\Kb/', 'javascript');
 } catch (\PHPRegex\Transpiler\Exception\TranspileException $e) {
-    echo $e->getMessage(), PHP_EOL;  // Possessive quantifiers are not supported in JavaScript.
+    echo $e->getMessage(), PHP_EOL;  // \K is not supported in JavaScript. Capture what follows it and read the group, as "a(b)" for "a\Kb".
 }
 ```
+
+JavaScript has no possessive quantifier and no atomic group, and Python has
+them from 3.11 only. A possessive quantifier keeps the longest repeat: it is a
+greedy one with a lookahead after it, which says that the item does not match
+once more. An alternative of an atomic group is tried where none before it
+matches. Neither adds a group, so `\1`, `$1` and the arguments of a `replace()`
+callback stay as they are:
+
+```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
+// "a++" gives nothing back to the "a" after it.
+$result = $transpiler->transpile('/a++a/', 'javascript');
+
+echo $result->literal, PHP_EOL;   // /a+(?!a)a/
+echo $result->notes[0], PHP_EOL;  // Wrote the possessive quantifier in another form, which still gives back nothing it matched.
+
+echo $transpiler->transpile('/(?>a|ab)c/', 'javascript')->literal, PHP_EOL;       // /(?:a|(?!a)ab)c/
+echo $transpiler->transpile('/"([^"]++|"")*+"/', 'javascript')->literal, PHP_EOL; // /"([^"]+(?![^"])|"")*(?![^"]|"")"/
+
+// Nothing after "\d++" starts with a digit: it is written plain.
+echo $transpiler->transpile('/\d++px/', 'javascript')->literal, PHP_EOL; // /\d+px/
+```
+
+What has no such form is refused, with the form to write by hand,
+`(?=(...))\1`, which adds a group: a repeat that gives back inside an atomic
+group (`(?>a*ab)c`), an item that may match nothing (`(?:a?)*+a`), a count over
+a capturing group that something can take back from (`(a){1,2}+a`). So is one a
+lookbehind ends with, where a character may take it further: `(?<=\R)` is
+refused, with the lengths to write out, and `(?<=\Rx)` is written.
 
 For an HTML form, the `pattern` attribute matches the whole value under the
 `v` flag; the `html_pattern` target pads an unanchored side so the attribute
@@ -384,9 +423,10 @@ echo $transpiler->transpile('/\d{4}/', 'html')->literal, PHP_EOL; // [\s\S]*(?:\
 ```
 
 No flag reaches the attribute. `/i`, `(?i)` and `(?i:…)` are spelled out:
-each letter, class or property is written with every character the running
-PCRE takes for it caselessly, so the attribute works in every browser that
-has the `v` flag, and under `u` the Kelvin sign and the long s come along:
+each letter, class or property is written with every character PCRE2 takes
+for it caselessly in the release the pattern is read for, so the
+attribute works in every browser that has the `v` flag, and under `u`
+the Kelvin sign and the long s come along:
 
 ```php
 use PHPRegex\Transpiler\Transpiler;
@@ -433,9 +473,28 @@ is one inside a lookbehind on a group that has not closed before it, which
 
 JavaScript and Python read characters, where PCRE without `u` reads bytes. A
 multibyte character written whole outside a class (`/café/`) stays that
-character. The rest has no equivalent there and is refused with the advice that
-works: a byte above 0x7F on its own, as an escape (`\xE9`, `[\x80-\xFF]`) or
-as the last byte a quantifier repeats (`/é+/`), asks for `u`; a raw byte of
+character, and so does one spelled by its bytes (`\xC3\xA9` is `\xE9`). A class
+with bytes above 0x7F in it is written where PCRE takes characters whole with
+it: it takes none of these bytes (`[^@\x80-\xFF]`), or it takes them all in a
+repeat that goes to the end of a character, as in `/[\x80-\xFF]+/` and in the
+PHP identifier. The result notes that the two agree on valid UTF-8:
+
+```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
+$result = $transpiler->transpile('/^[a-z_\x80-\xff][\w\x80-\xff]*$/D', 'javascript');
+
+echo $result->literal, PHP_EOL;   // /^[_a-z\x80-\uFFFF][0-9A-Z_a-z\x80-\uFFFF]*$/
+echo $result->notes[0], PHP_EOL;  // Wrote "[a-z_\x80-\xff]" with every character past ASCII for its bytes above 0x7F: the two agree on a subject that is valid UTF-8.
+```
+
+The rest has no equivalent there and is refused with the advice that works: a
+class that may stop inside a character (`/[\x80-\xFF]/`, `/[\x80-\xFF]{2}/`)
+asks to be repeated, or for `u` and the characters to match; a byte above 0x7F
+on its own (`\xE9`), or the last byte of a character that a quantifier repeats
+(`/é+/`), asks for `u`; a raw byte of
 invalid UTF-8 asks to be written as the character, as UTF-8, before `u`, which
 refuses such a pattern; and a multibyte character in a class (`/[é]/`), each of
 whose bytes PCRE reads as a member of its own, asks for `u`. Before advising
@@ -499,6 +558,11 @@ character it takes, the two find the same match in every subject.
 `/a+(?:b)?+A/i` and `/a+(?:b)?+c?a/` do, and so does a repeat followed by what
 is not read that closely: a lookaround, a backreference, an assertion other than
 `$`, `\Z` and `\z`.
+
+PCRE2 also reads `\R` and a dot, or `\s` without `u`, as sharing no character,
+where both take `"\r"`: `/^.*\R/` finds nothing in `"a\r"`, and `/^\R+\s/`
+nothing in `"\n\n"`. Every target finds them, and the repeat is named in a
+warning with the spelling PCRE2 runs as written, `(?:.)*` and `(?:\R)+`.
 
 PCRE2 also makes a repeat possessive, lazy or not, before a Unicode property it
 holds apart from it though the two share a character: `/^\w+\p{Pc}$/u` finds

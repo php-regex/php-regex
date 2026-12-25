@@ -103,6 +103,8 @@ final class PythonEngineParityTest extends TestCase
         yield 'an i among other letters under u' => ['pattern' => '/éIx/iu', 'python' => 'é(?-i:[Ii])x', 'flags' => 'i', 'subject' => 'ÉiX', 'spans' => [[0, 4]]];
         yield 'two adjacent letters with their cases' => ['pattern' => '/[ij]/iu', 'python' => '(?-i:[IJij])', 'flags' => 'i', 'subject' => 'J', 'spans' => [[0, 1]]];
         yield 'a range with a third case' => ['pattern' => '/[i-k]/iu', 'python' => '(?-i:[I-Ki-k\u212A])', 'flags' => 'i', 'subject' => "\u{212A}", 'spans' => [[0, 3]]];
+        yield 'a range whose spaces the pattern leaves out' => ['pattern' => '/(?xx)[h -k]/iu', 'python' => '(?-i:[H-Kh-k\u212A])', 'flags' => 'i', 'subject' => '1', 'spans' => null];
+        yield 'a letter whose spaces the pattern leaves out' => ['pattern' => '/(?xx)[ i ]/iu', 'python' => '(?-i:[Ii])', 'flags' => 'i', 'subject' => ' ', 'spans' => null];
         yield 'an escape in a class under an inline caseless switch' => ['pattern' => '/a(?i)[\x41]/', 'python' => 'a(?i:[\x41])', 'flags' => 'a', 'subject' => 'aa', 'spans' => [[0, 2]]];
         yield 'a quoted run with an i under u' => ['pattern' => '/\QéIx\E/iu', 'python' => 'é(?-i:[Ii])x', 'flags' => 'i', 'subject' => 'ÉiX', 'spans' => [[0, 4]]];
         yield 'a quoted run starting with an I under u' => ['pattern' => '/\QIé\E/iu', 'python' => '(?-i:[Ii])é', 'flags' => 'i', 'subject' => 'iÉ', 'spans' => [[0, 3]]];
@@ -177,8 +179,8 @@ final class PythonEngineParityTest extends TestCase
     public static function provideRefusedPatterns(): iterable
     {
         yield 'an atomic group' => [
-            'pattern' => '/(?>a)(b)\1/', 'message' => 'Atomic groups are not supported in Python re.',
-            'subject' => 'abb', 'spans' => [[0, 3], [1, 2]], 'python' => 'the emulation (?=(?P<tmp>a))(?P=tmp) adds a group and shifts every number after it',
+            'pattern' => '/(?>a*a)(b)\1/', 'message' => 'Atomic groups are not supported in Python re before 3.11.',
+            'subject' => 'aabb', 'spans' => [[0, 4], [2, 3]], 'python' => 'the emulation (?=(?P<tmp>a*a))(?P=tmp) adds a group and shifts every number after it',
         ];
         yield 'a word character under u' => [
             'pattern' => '/\w/u', 'message' => 'Python re reads \w otherwise than PCRE under u',
@@ -189,7 +191,7 @@ final class PythonEngineParityTest extends TestCase
             'subject' => "e\u{301}", 'spans' => null, 'python' => 'finds a boundary before the combining accent',
         ];
         yield 'the start of the match attempt' => [
-            'pattern' => '/\Ga/', 'message' => '\G is not supported in Python re.',
+            'pattern' => '/\Ga/', 'message' => '\G is not supported in Python re. Where it opens the pattern, write the A flag instead, as "/a/A" for "/\Ga/".',
             'subject' => 'ba', 'spans' => null, 'python' => 'has no \G: "bad escape"',
         ];
         yield 'a reference inside its own group' => [
