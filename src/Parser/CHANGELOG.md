@@ -596,3 +596,8 @@ CHANGELOG
    `(?'n'`, a reference braced, `\k{n}`, and a call quoted, `\g'n'`, as
    `asWritten()` now keeps it; under `_` a script run takes its short name,
    `(*sr:`; under `?` with `n` a group that captures nothing is written `(`.
+ * `(?&R)`, `(?P>R)` and `\g<R>` call the group named `R`, as PCRE2 reads
+   them, not the whole pattern: `/a(?&R)/`, which PHP refuses, was valid. A
+   name such as `R7` is a name too: `/(?<R7>a)(?&R7)/`, which PHP takes, was
+   refused for want of a group 7. `SubroutineNode::callsWholePattern()`
+   tells `(?R)`, `(?0)` and `\g<0>` from the calls of a group.

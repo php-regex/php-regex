@@ -13,8 +13,11 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Node;
 
+use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\SubroutineNode;
+use PHPRegex\Parser\NodeFinder;
 use PHPRegex\Parser\NodeVisitorInterface;
+use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -45,6 +48,35 @@ final class SubroutineNodeTest extends TestCase
         $this->assertSame($syntax, $node->syntax);
         $this->assertSame(0, $node->getStartPosition());
         $this->assertSame(5, $node->getEndPosition());
+    }
+
+    /**
+     * PCRE2 refuses "(?&R)" where no group is named R, and takes "(?R)".
+     */
+    #[Test]
+    #[DataProvider('provideCalls')]
+    public function test_a_call_runs_the_whole_pattern_or_a_group(string $pattern, bool $whole): void
+    {
+        $this->assertSame($whole, false !== @preg_match($pattern, ''), 'Oracle: the call names no group of the pattern.');
+
+        $call = NodeFinder::findFirst(Regex::create()->parseTolerant($pattern)->ast, static fn (NodeInterface $node): bool => $node instanceof SubroutineNode);
+
+        $this->assertInstanceOf(SubroutineNode::class, $call);
+        $this->assertSame($whole, $call->callsWholePattern());
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, whole: bool}>
+     */
+    public static function provideCalls(): iterable
+    {
+        yield 'R' => ['pattern' => '/a(?R)?/', 'whole' => true];
+        yield 'zero' => ['pattern' => '/a(?0)?/', 'whole' => true];
+        yield 'zero, by g' => ['pattern' => '/a\\g<0>?/', 'whole' => true];
+        yield 'a group named R' => ['pattern' => '/a(?&R)?/', 'whole' => false];
+        yield 'a group named R, in Python style' => ['pattern' => '/a(?P>R)?/', 'whole' => false];
+        yield 'a group named R, by g' => ['pattern' => '/a\\g<R>?/', 'whole' => false];
+        yield 'a number' => ['pattern' => '/a(?1)?/', 'whole' => false];
     }
 
     #[Test]

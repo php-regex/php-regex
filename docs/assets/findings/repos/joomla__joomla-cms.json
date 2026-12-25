@@ -7220,10 +7220,9 @@
                 }
             ],
             "rewrite": {
-                "optimized": "#[/]#",
+                "optimized": "#/#",
                 "changes": [
-                    "Removed an alternative written twice.",
-                    "Wrote an alternation of single characters as a class."
+                    "Removed an alternative written twice."
                 ]
             },
             "witness": null,
