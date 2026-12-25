@@ -557,8 +557,9 @@ and the exit code is 1.
 | `value` | string \| null | The subject given with `--input`, or one generated from the verdict; `null` when there is neither |
 | `source` | string \| null | `user` for `--input`, `auto` for a generated subject, `null` without one; an open set |
 
-No subject is generated for a pattern proven safe: with no `--input`, both
-keys are `null`, as the analysis names no culprit to build one from.
+No subject is generated for a pattern proven safe, as the analysis names no
+culprit to build one from, nor for an attack longer than 64 KiB: with no
+`--input`, both keys are `null`.
 
 ## Redos
 
@@ -1384,7 +1385,7 @@ lint issue. It is the JSON form of `RedosAnalysis`; the
 | `search_cost` | object \| null | The cost of an unanchored search whose every attempt is proven linear: a [search cost](#search-cost-redos_analysissearch_cost); `null` when no witness was found, which does not prove the search linear |
 | `upper_bound_degree` | int \| null | The degree `d` of a proven bound `n^d` on the steps of one attempt, with or without an attack; `null` when no polynomial bound is proven. A ceiling, not the verdict: it may be above 1 next to a linear one |
 | `every_match_search_cost` | object \| null | The cost of the search of the functions that look for every match, through PHP's retry after an empty match or the attempt that finds each short match, when `search_cost` is `null`: a [search cost](#every-match-search-cost-redos_analysisevery_match_search_cost); `null` when no witness was found |
-| `lower_bound` | bool | Whether the attempt costs the proven `degree` or more: a worse class was found possible, neither proven nor ruled out |
+| `lower_bound` | bool | Whether the attempt costs the proven `degree` or more: the bound proven is higher, or none is, so a worse class is neither proven nor ruled out |
 
 ### Finding: `redos_analysis.findings[]`
 

@@ -395,7 +395,8 @@ With the default threshold, `high`:
 ```
 
 The tip starts with the severity and how it was reached: `exponential
-(proven)`, `polynomial degree N (proven)`, `heuristic`, or `heuristic (budget
+(proven)`, `polynomial degree N (proven)`, `polynomial degree N or more
+(proven)` where another input may cost more, `heuristic`, or `heuristic (budget
 exceeded)`. A proven verdict adds the attack, `"0" x n . "!"`: the input
 `str_repeat("0", $n) . "!"` that drives the worst case, and one advice on the
 part it pumps; a heuristic verdict lists the recommendations of its findings

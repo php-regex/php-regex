@@ -414,8 +414,11 @@ vendor/bin/regex analyze '/(a+)+$/' --redos-mode=confirmed   # exits 1
 The confirmation adds a step, so the steps are numbered out of five. The
 evidence line names the limit PCRE hit and the JIT setting it ran under; only
 an exhausted backtrack limit counts as reproduced. When the engine does not
-fail, the line reads `Not reproduced on PCRE2 10.49 (PCRE's optimisations
-defuse it).`, the confirmation `Confirmed: no`, the confidence stays `MEDIUM`,
+fail, as for `/(?:.|\s)*?;/s`, the line reads `Not reproduced on PCRE2 10.50
+(PCRE's optimisations defuse it).`; when the replay reaches its recursion
+limit first, as for `/^(?:a|[^b])+b/`, it reads `Not reproduced on PCRE2 10.50:
+the replay stops at its recursion_limit 10000 first, at length 5000.` In both
+cases the confirmation reads `Confirmed: no`, the confidence stays `MEDIUM`,
 and the command exits with 0. A polynomial verdict is never replayed.
 
 `--format=json` prints the same verdict under `redos`, with `complexity`,
@@ -496,7 +499,8 @@ as it is shown, counted in the columns the terminal shows: `é` takes one,
 `/a+/`, gets no carets, no `Hotspots:`, `Culprit:` or `Trigger:` line, no
 `Findings` step and no generated `Input:` (one given with `--input` is still
 shown): the proof settles the verdict, and the analysis carries nothing of
-the heuristics. A proven risk marks the loop its attack pumps, the one
+the heuristics. Nor is an `Input:` generated for an attack longer than 64 KiB,
+as that of `/<[\w-]+[^>]*>/`. A proven risk marks the loop its attack pumps, the one
 hotspot and the culprit, and leaves out the heuristics' `Trigger:` line and
 `Findings` step: `(a+)+`, whose rounds split the run of `a`. With
 `--redos-mode=confirmed`, the `Replayed on …` or `Not reproduced on …` line
@@ -1656,9 +1660,11 @@ case     | result   |    wall_ms |     avg_ms |     cpu_ms |     mem_kb |    pea
 pattern  | error    |       2.57 |       2.57 |       2.39 |       +0.0 |       +0.0 | Backtrack limit exhausted
 ```
 
-The input is the witness of a proven verdict, 32 pumps of an exponential one and 1,000 of a polynomial one, so it holds
-what every match needs: `/(a+)+b/` runs on `"a" x 32 . "!b"`, where `"a" x 50 . "!"` would be rejected before any
-backtracking for want of a `b`. Without a proof, the input is built from the culprit the heuristics name.
+The input is the witness of a proven verdict, 32 pumps of an exponential one and 1,000 of a polynomial one, more where
+its attack costs nothing before (`min_repetitions`) and fewer where a long pump would pass 64 KiB, so it holds what
+every match needs: `/(a+)+b/` runs on `"a" x 32 . "!b"`, where `"a" x 50 . "!"` would be rejected before any
+backtracking for want of a `b`. An attack that needs more than 64 KiB, as the 5,000,000 bytes of `/<[\w-]+[^>]*>/`, is
+not run: a note says its length, and the default input is used. Without a proof, the input is built from the culprit the heuristics name.
 `--safe '<pattern>'` measures a fixed variant alongside, `--input` pins the subject,
 `--jit 0` forces the interpreter, which also runs both patterns, and `PCRE JIT` says so, when one holds a call that
 returns groups on PCRE2 10.47 to 10.49, whose [JIT writes out of bounds](../concepts/pcre.md#a-jit-bug-in-pcre2-1047-to-1049) there,

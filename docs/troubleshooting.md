@@ -77,8 +77,8 @@ if (strlen($pattern) > 100_000) {
 
 **Cause:** Read the headline of the verdict first:
 
-- `Exponential backtracking (proven)` or `Polynomial backtracking, degree N (proven)`: the analysis built an input that makes one match attempt blow up, printed as `Attack:`. Your inputs may never look like it; an attacker's can. The proof runs on a model of how PCRE retries the pattern, not on PCRE itself: where the model cannot evaluate a part exactly (a lookaround, or a simplification named on the `Model:` line), it may report a blow-up the real engine does not have. Confirmed mode, below, tells the two apart.
-- `Potential backtracking (heuristic)`: the pattern holds a construct outside the model (a backreference, a conditional, recursion, …), and structural rules decided. They are conservative by design.
+- `Exponential backtracking (proven)`, `Polynomial backtracking, degree N (proven)` or `degree N or more (proven)`: the analysis built an input that makes one match attempt blow up, printed as `Attack:`. Your inputs may never look like it; an attacker's can. The proof runs on a model of how PCRE retries the pattern, not on PCRE itself: where the model cannot evaluate a part exactly (a lookaround, or a simplification named on the `Model:` line), it may report a blow-up the real engine does not have. Confirmed mode, below, tells the two apart.
+- `Potential backtracking (heuristic)`: the pattern holds a construct outside the model (recursion, a backreference to a group that may read many texts, as in `/(\w+)\1+$/`, …), or the analysis found no input that shows the cost, and structural rules decided. They are conservative by design.
 
 **Solutions:**
 

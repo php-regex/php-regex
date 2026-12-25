@@ -11,7 +11,7 @@ rule_ids:
 
 **Identifier:** `regex.lint.redos`, in PHPStan too, whatever the severity; the message names it
 
-**When it triggers:** The ReDoS analyzer proves how one match attempt grows with the input, by following PCRE's backtracking order, and hands back the input that triggers it. Patterns outside that model (a backreference to a group that may read many texts, or a condition on one, recursion, an analysis over budget) are judged by heuristics, and the report says which of the two decided. The message prefix names the class: `Exponential backtracking (ReDoS)`, `Polynomial backtracking (ReDoS)` or `Potential backtracking (ReDoS)`.
+**When it triggers:** The ReDoS analyzer proves how one match attempt grows with the input, by following PCRE's backtracking order, and hands back the input that triggers it. Patterns outside that model (a backreference to a group that may read many texts, or a condition on one, recursion) that no input slows before that part, and those over the analysis budget, are judged by heuristics, and the report says which of the two decided. The message prefix names the class: `Exponential backtracking (ReDoS)`, `Polynomial backtracking (ReDoS)` or `Potential backtracking (ReDoS)`.
 
 **Risk Levels:**
 
