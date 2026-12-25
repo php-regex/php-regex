@@ -48,17 +48,23 @@ is reported when it is:
 - a parameter with no type or with a string one.
 
 The function names that item or that parameter nowhere else than in `preg_quote()` calls. For
-code outside any function, the rest of that code counts.
+code outside any function, the rest of that code counts. An item under a key the code does not
+write, as `$_GET[$key]`, may be any item of the array: another read of that array is enough.
 
 Any other text is left alone, as `preg_quote(trim($word))` or `preg_quote($file->getName())`: the
 code may know that it does not hold the delimiter. So is a parameter or an item the function does
 anything else with, as `ctype_alnum($word)` or `isset($_GET['q'])`, and a parameter:
 
 - with a value of its own, as `$separator = ','`;
-- to which its comment gives another type or a list of values, on the line of its `@param` or on
-  the lines below, up to the next tag;
+- to which its `@param` gives another type than a string, or a description that holds a quote, a
+  backtick or a name such as `Mode::FAST`, up to the next tag. A list of values written in plain
+  words is not read;
+- with an attribute that takes arguments, as `#[Length(max: 3)]`, or whose name stands in braces
+  in the comment or the attributes of the function, as in `#[Route('/blog/{slug}')]`;
 - of a closure or of a private method;
-- of a function that calls `eval()`, `extract()` or `parse_str()`, or that includes a file.
+- of a function that reads or writes its variables by another way: `eval()`, `extract()`,
+  `parse_str()`, `compact()`, `func_get_args()`, `func_get_arg()`, `get_defined_vars()`, `$$name`
+  or an included file.
 
 Nor is anything reported when the start of the pattern, and so its delimiter, is not known, or
 when the second argument is a variable, a constant or a call.

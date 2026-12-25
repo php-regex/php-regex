@@ -28,7 +28,7 @@ final class FunctionTexts
 {
     /**
      * What tells every parameter: only the file calls a private method, and
-     * the others may write a variable they do not name.
+     * the others may read or write a variable they do not name.
      */
     private const TELLING = [
         'private' => true,
@@ -37,6 +37,10 @@ final class FunctionTexts
         'eval' => true,
         'extract' => true,
         'parse_str' => true,
+        'compact' => true,
+        'func_get_arg' => true,
+        'func_get_args' => true,
+        'get_defined_vars' => true,
         'include' => true,
         'include_once' => true,
         'require' => true,
@@ -52,6 +56,11 @@ final class FunctionTexts
      * @var array<string, true>
      */
     private array $named = [];
+
+    /**
+     * Whether something tells every parameter.
+     */
+    private bool $tellsParameters = false;
 
     /**
      * @param int                 $end        the token the function ends at
@@ -70,11 +79,16 @@ final class FunctionTexts
     }
 
     /**
-     * Notes a variable, or an item of the request, the function names.
+     * Notes a variable, or an item of the request, the function names. One
+     * under a key the code does not write, "$_GET[]", may be any other.
      */
     public function name(string $name): void
     {
         $this->named[$name] = true;
+        $array = strstr($name, '[', true);
+        if (false !== $array) {
+            $this->named[$name === $array.'[]' ? $array : $array.'[]'] = true;
+        }
     }
 
     /**
@@ -82,10 +96,25 @@ final class FunctionTexts
      */
     public function read(string $written): void
     {
-        if (isset(self::TELLING[Ascii::lower($written)])) {
-            $this->named += $this->parameters;
+        if (isset(self::TELLING[Ascii::lower(ltrim($written, '\\'))])) {
+            $this->tellsParameters = true;
         } elseif (str_contains($written, '$')) {
             $this->named += self::variablesOf($written);
+        }
+    }
+
+    /**
+     * Notes what a token before the function tells, of its comment, its
+     * attributes and its modifiers. The path of a route names a parameter
+     * in braces, "/blog/{slug}": what it holds has no "/", or is checked.
+     */
+    public function readBefore(string $written): void
+    {
+        $this->read($written);
+        if (str_contains($written, '{') && LibraryPcre::matchAll('/\{!?+([\w\x80-\xff]++)/', $written, $found)) {
+            foreach ($found[1] as $name) {
+                $this->named['$'.$name] = true;
+            }
         }
     }
 
@@ -97,8 +126,9 @@ final class FunctionTexts
     public function free(): array
     {
         $free = [];
+        $told = $this->tellsParameters ? $this->named + $this->parameters : $this->named;
         foreach ($this->quoted as $offset => $names) {
-            if ([] === array_intersect_key($names, $this->named)) {
+            if ([] === array_intersect_key($names, $told)) {
                 $free[$offset] = true;
             }
         }

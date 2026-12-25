@@ -28,9 +28,10 @@ use PHPRegex\Parser\Text\Ascii;
 final class QuotedTexts
 {
     /**
-     * A parameter with no type or a string one, and no value of its own.
+     * A parameter with no type or a string one, and no value of its own. An
+     * attribute given arguments may ask something of it.
      */
-    private const PARAMETER = '/[(,\]]\s*+(?:(?:\??string|string\|null|null\|string)\s++)?+(\$[\w\x80-\xff]++)(?=\s*+[,)])/i';
+    private const PARAMETER = '/[(,]\s*+(?:\#\[[^()\[\]]++\]\s*+)*+(?:(?:\??string|string\|null|null\|string)\s++)?+(\$[\w\x80-\xff]++)(?=\s*+[,)])/i';
 
     /**
      * The arrays that hold what the request sent.
@@ -90,7 +91,7 @@ final class QuotedTexts
             $tokens = token_get_all($content);
         }
 
-        $free = null === $tokens ? [] : self::freeTexts($content, $tokens, $offsets ?? PhpTokens::offsets($tokens));
+        $free = null === $tokens ? [] : self::freeTexts($tokens, $offsets ?? PhpTokens::offsets($tokens));
         ksort($this->calls);
         $occurrences = [];
         foreach ($this->calls as $offset => $calls) {
@@ -161,7 +162,7 @@ final class QuotedTexts
      *
      * @return array<int, true> by their byte offset
      */
-    private static function freeTexts(string $content, array $tokens, array $offsets): array
+    private static function freeTexts(array $tokens, array $offsets): array
     {
         $closers = PhpTokens::closers($tokens);
         $count = \count($tokens);
@@ -179,12 +180,10 @@ final class QuotedTexts
             $signature = \is_array($token) && \T_FUNCTION === $token[0] ? self::signature($tokens, $closers, $i) : null;
             if (null !== $signature) {
                 [$open, $close, $end] = $signature;
-                LibraryPcre::matchAll(self::PARAMETER, substr($content, $offsets[$open], $offsets[$close] + 1 - $offsets[$open]), $declared);
                 $around[] = $function;
-                $function = new FunctionTexts($end, array_fill_keys($declared[1], true));
-                // Its comment, its attributes and its modifiers.
+                $function = new FunctionTexts($end, self::parameters($tokens, $open, $close));
                 foreach (\array_slice($tokens, $declaration, $i - $declaration) as $before) {
-                    $function->read(\is_array($before) ? $before[1] : $before);
+                    $function->readBefore(\is_array($before) ? $before[1] : $before);
                 }
 
                 $i = $close;
@@ -244,6 +243,27 @@ final class QuotedTexts
     }
 
     /**
+     * The parameters of the list in [$open, $close] that can hold any text.
+     * A comment or a string of the list declares none.
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     *
+     * @return array<string, true>
+     */
+    private static function parameters(array $tokens, int $open, int $close): array
+    {
+        $list = '';
+        for ($i = $open; $i <= $close; $i++) {
+            $token = $tokens[$i];
+            $isText = \is_array($token) && \in_array($token[0], [\T_COMMENT, \T_DOC_COMMENT, \T_CONSTANT_ENCAPSED_STRING], true);
+            $list .= $isText ? "\0" : (\is_array($token) ? $token[1] : $token);
+        }
+        LibraryPcre::matchAll(self::PARAMETER, $list, $declared);
+
+        return array_fill_keys($declared[1], true);
+    }
+
+    /**
      * The first and the last token of the text a preg_quote() call is given,
      * its name at the index; null when there is none.
      *
@@ -263,8 +283,8 @@ final class QuotedTexts
 
     /**
      * The item read of the array of the request at the index, "$_GET[q]",
-     * and its last token: the array alone when the code does not write the
-     * key, and it may be any.
+     * or "$_GET[]" when the code does not write the key, and its last token;
+     * the array when it is read whole.
      *
      * @param array<int, array{int, string, int}|string> $tokens
      * @param array<int, int>                            $closers
@@ -282,8 +302,9 @@ final class QuotedTexts
 
         [$first, $last] = PhpTokens::bounds($tokens, $open + 1, $close, $closers) ?? [$open, $close];
         $key = $tokens[$first];
+        $isWritten = $first === $last && \is_array($key) && \T_CONSTANT_ENCAPSED_STRING === $key[0];
 
-        return [$first === $last && \is_array($key) && \T_CONSTANT_ENCAPSED_STRING === $key[0] ? $array.'['.PhpTokens::stringValue($key[1]).']' : $array, $close];
+        return [$array.'['.($isWritten ? PhpTokens::stringValue($key[1]) : '').']', $close];
     }
 
     /**
