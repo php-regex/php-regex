@@ -717,10 +717,24 @@ without them. A literal several calls read, a constant passed to
 `preg_match()` and to `Strings::match(..., utf8: true)`, is offered a
 rewrite once, and only when every call in the open documents reads the
 same new literal. When they do not, no rewrite is offered, not even the part
-of one that would suit them all. Two kinds of calls are not compared: a call in a file
-that is not open, and a call that joins the constant to more text, as
-`preg_match(P::RE.'u', $s)` does. Look for them before you apply a rewrite
-to a constant other code reads.
+of one that would suit them all.
+
+None is offered either for a literal that a call of the open documents reads
+in one of these ways: its modifiers are known only when the code runs,
+`utf8: $u` or a spread; its function is, `$m($s, P::RE)`; or the literal is
+one part of its pattern, `preg_match(P::RE.'u', $s)`. The default of a
+parameter, `function find($s, $re = P::RE)`, is compared as one more reading.
+
+The server compares the calls it can follow. Look for the others before you
+apply a rewrite to a constant other code reads:
+
+- a call in a file that is not open, or in one that names none of the
+  functions the server reads patterns from;
+- a call of a function or a method the server does not know, as
+  `$this->find(P::RE, $s)`;
+- a call that takes the constant from a place the server does not follow: a
+  property or an array item the code sets, a variable a closure reads, or
+  what a function returns, `trim(P::RE)` and `constant('P::RE')` included.
 
 ### Server Capabilities
 

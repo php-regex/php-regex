@@ -147,12 +147,19 @@ final class CodeActionHandler
         }
 
         $content = $this->documents->getContent($uri) ?? '';
-        $elsewhere = [] === $literals ? [] : $this->documents->patternsReadElsewhere($uri);
+        [$elsewhere, $unsure] = [] === $literals ? [[], []] : $this->documents->patternsReadElsewhere($uri);
         foreach ($literals as $readings) {
             foreach ($readings as $i => $occurrence) {
                 foreach ($this->getUnicodeFixActions($occurrence, $uri, $content, $diagnostics[$i] ?? []) as $action) {
                     $codeActions[] = $action;
                 }
+            }
+
+            // A call that reads the literal with something known at run
+            // time only may read any rewrite of it otherwise.
+            $literal = reset($readings);
+            if (\in_array(self::valueOf($literal), $unsure[$literal->line] ?? [], true)) {
+                continue;
             }
             foreach ($this->getRewriteActions(self::withReadingsElsewhere($readings, $elsewhere), $uri) as $action) {
                 $codeActions[] = $action;
@@ -426,8 +433,17 @@ final class CodeActionHandler
     }
 
     /**
+     * What the literal of an occurrence spells: the pattern without what
+     * the call adds. The quoted literal the finder read always decodes.
+     */
+    private static function valueOf(RegexOccurrence $occurrence): string
+    {
+        return PhpStringLiteral::decode($occurrence->literal) ?? $occurrence->pattern;
+    }
+
+    /**
      * The readings of a literal, with those of the calls of the open
-     * documents that read it through a constant, each pattern once: the
+     * documents that read it through a name, each pattern once: the
      * literal's value, and what the call adds to it. Two literals of one
      * line spelled alike count for each other.
      *
@@ -439,7 +455,7 @@ final class CodeActionHandler
     private static function withReadingsElsewhere(array $readings, array $elsewhere): array
     {
         $literal = reset($readings);
-        $value = PhpStringLiteral::decode($literal->literal) ?? $literal->pattern;
+        $value = self::valueOf($literal);
         $read = array_map(static fn (RegexOccurrence $reading): string => $reading->pattern, $readings);
         $all = array_values($readings);
         foreach (array_diff(array_unique($elsewhere[$literal->line] ?? []), $read) as $pattern) {
@@ -466,9 +482,7 @@ final class CodeActionHandler
         $agreed = null;
         foreach ($readings as $occurrence) {
             $rewrites = [];
-            // The quoted literal the finder read always decodes, to the
-            // pattern but for what the call adds.
-            $value = PhpStringLiteral::decode($occurrence->literal) ?? $occurrence->pattern;
+            $value = self::valueOf($occurrence);
             foreach ([...$this->optimization($occurrence), ...$this->layouts($occurrence, $uri)] as $title => $pattern) {
                 $written = self::withoutAddedModifiers($pattern, substr($occurrence->pattern, \strlen($value)));
                 if (null !== $written && $written !== $value) {

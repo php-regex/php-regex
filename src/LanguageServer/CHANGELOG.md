@@ -41,6 +41,11 @@ CHANGELOG
    `Strings::match($s, P::RE, utf8: true)` in another, `'/^\d+$/'` was
    offered, and under `u` it matches digits `[0-9]` does not. The calls of
    a file that is not open stay unknown.
+ * No rewrite of a constant's literal is offered when a call of the open
+   documents adds modifiers known at run time only, `utf8: $u` or a spread,
+   when its function is, `$m(...)`, or when it joins the literal to more
+   text. The default of a parameter is one more reading of the literal it
+   names.
  * A class reads the constants it inherits from a class of the workspace,
    `self::RE` and `parent::RE` say, as `regex lint` reads them, and a
    change to what a class of another file extends or implements is
