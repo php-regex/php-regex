@@ -2588,7 +2588,10 @@ if (!\function_exists('phpregex_playground_run')) {
         $verdict['attack'] = null;
         $witness = $analysis->witness;
         if (null !== $witness) {
-            $attack = $witness->build(30);
+            // Thirty repetitions, or the least the attack costs from: a text
+            // a subject cannot hold is withheld, and not built.
+            $repetitions = max(30, $witness->minRepetitions);
+            $attack = $repetitions * \strlen($witness->pump) > PHPREGEX_PLAYGROUND_SUBJECT_CAP ? null : $witness->build($repetitions);
             $confirmation = $analysis->confirmation;
             if (null !== $confirmation) {
                 foreach ($confirmation->samples as $sample) {
@@ -2601,7 +2604,7 @@ if (!\function_exists('phpregex_playground_run')) {
                     }
                 }
             }
-            $verdict['attack'] = phpregex_playground_attack($attack);
+            $verdict['attack'] = null === $attack ? null : phpregex_playground_attack($attack);
         }
         $answer['redos'] = $verdict;
 

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Documentation;
 
 use PHPRegex\Parser\Printer\FormatRefusal;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PlainRegexAssert;
 use PHPRegex\Tests\Support\PlaygroundDriver;
 use PHPRegex\Tests\Support\ProcessPipes;
@@ -256,6 +257,35 @@ final class PlaygroundToolsTest extends TestCase
         $this->assertSame(100_000, $redos['confirmation']['backtrack_limit']);
         $this->assertNull($redos['replay_error']);
         $this->assertSame(str_repeat('a', 16).'!', $redos['attack'], 'The attack string is the sample that tripped the limit, 17 bytes.');
+    }
+
+    /**
+     * What the page writes beside the degree and the witness: whether the
+     * attempt may cost more, and the least repetitions the attack costs
+     * something from.
+     */
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_redos_carries_what_the_degree_leaves_open_and_the_least_repetitions(string $driver, string $root): void
+    {
+        // On a run of each letter the steps grow as n^3, about eight times
+        // as many on twice the runs: past the n^2 of a run of the first one.
+        $steps = static fn (int $run): int => PcreAttemptSteps::steps('/(*NO_JIT)(*NO_AUTO_POSSESS)^a*a*bc*c*$/', str_repeat('a', $run).'b'.str_repeat('c', $run).'!');
+        $this->assertGreaterThan(6 * $steps(20), $steps(40));
+        $chain = self::redos($driver, $root, '/^a*a*bc*c*$/')['redos'];
+        $this->assertNotNull($chain);
+        $this->assertSame(2, $chain['degree']);
+        $this->assertTrue($chain['lower_bound']);
+        $this->assertSame(0, $chain['witness']['min_repetitions'] ?? null);
+
+        // PCRE2 rejects 4,998 bytes at once, for the "b" they lack, and
+        // gives up on 5,000.
+        $this->assertSame(0, preg_match('/(*NO_JIT)^(?:a|[^b])+b/', str_repeat('aa', 2_499)));
+        $this->assertFalse(preg_match('/(*NO_JIT)^(?:a|[^b])+b/', str_repeat('aa', 2_500)));
+        $loop = self::redos($driver, $root, '/^(?:a|[^b])+b/')['redos'];
+        $this->assertNotNull($loop);
+        $this->assertFalse($loop['lower_bound']);
+        $this->assertSame(2_500, $loop['witness']['min_repetitions'] ?? null);
     }
 
     /**

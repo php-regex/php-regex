@@ -3705,7 +3705,7 @@
     var verdict = text('div', 'pg-verdict is-' + redos.severity);
     var line = text('p', 'pg-verdict-line');
     line.appendChild(text('span', 'pg-verdict-badge', SEVERITY_WORDS[redos.severity] || redos.severity));
-    var head = redos.complexity === 'linear' ? 'Linear' : (redos.complexity === 'exponential' ? 'Exponential backtracking' : (redos.complexity === 'polynomial' ? 'Polynomial backtracking' + (redos.degree ? ', degree ' + redos.degree : '') : 'Backtracking not classified'));
+    var head = redos.complexity === 'linear' ? 'Linear' : (redos.complexity === 'exponential' ? 'Exponential backtracking' : (redos.complexity === 'polynomial' ? 'Polynomial backtracking' + (redos.degree ? ', degree ' + redos.degree + (redos.lower_bound ? ' or more' : '') : '') : 'Backtracking not classified'));
     line.appendChild(text('span', 'pg-verdict-head', head));
     verdict.appendChild(line);
     verdict.appendChild(text('p', 'pg-verdict-meta', (redos.proof === 'proven' ? 'proven · ' : '') + redos.confidence + ' confidence · ' + (redos.confirmed ? 'confirmed by the engine' : redos.mode) + (redos.linear ? ' · linear for a test' : '')));
@@ -3738,6 +3738,10 @@
         witnessLine.appendChild(text('span', null, ' + '));
         witnessLine.appendChild(text('code', null, '"' + witness.suffix + '"'));
       }
+      // On fewer, PCRE2 rejects the text at once, for a character it lacks.
+      if (witness.min_repetitions > 0) {
+        witnessLine.appendChild(text('span', null, ', n ≥ ' + spaced(witness.min_repetitions)));
+      }
       panel.appendChild(witnessLine);
       var demonstrable = redos.complexity === 'exponential' || (redos.confirmation && redos.confirmation.evidence === 'backtrack_limit');
       var tryRow = text('div', 'pg-tool-row');
@@ -3751,7 +3755,7 @@
         }));
         tryRow.appendChild(text('span', 'pg-tool-line', 'puts the ' + byteLength(redos.attack) + '-byte attack string in the subject field; the engine answers with its backtrack limit.'));
       } else {
-        tryRow.appendChild(text('span', 'pg-tool-line', 'Polynomial: not demonstrable under the ' + SUBJECT_CAP + '-byte subject cap.'));
+        tryRow.appendChild(text('span', 'pg-tool-line', (redos.complexity === 'polynomial' ? 'Polynomial: not' : 'Not') + ' demonstrable under the ' + SUBJECT_CAP + '-byte subject cap.'));
       }
     }
     var replay = text('div', 'pg-tool-row');

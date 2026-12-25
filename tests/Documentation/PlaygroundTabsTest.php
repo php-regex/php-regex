@@ -259,6 +259,27 @@ final class PlaygroundTabsTest extends TestCase
         $this->assertStringContainsString("'pg-hint-fix'", $redos);
     }
 
+    /**
+     * The headline and the witness read as the library writes them: "or
+     * more" where a worse cost was found possible, and the least n the
+     * attack costs something from. A zero, or a library from before the
+     * number, adds nothing. An attack the text field cannot hold is offered
+     * for no verdict, and only a polynomial one is called so.
+     */
+    #[Test]
+    public function test_the_verdict_says_or_more_and_from_which_n_it_costs(): void
+    {
+        $redos = self::withoutComments(self::between(self::source(self::SCRIPT), 'function renderRedos(panel, payload) {', "\n  }\n"));
+        $this->assertStringContainsString("(redos.degree ? ', degree ' + redos.degree + (redos.lower_bound ? ' or more' : '') : '')", $redos);
+
+        $witness = self::between($redos, "var witnessLine = text('p', 'pg-tool-line');", 'panel.appendChild(witnessLine);');
+        $this->assertStringContainsString('if (witness.min_repetitions > 0) {', $witness);
+        $this->assertStringContainsString("witnessLine.appendChild(text('span', null, ', n ≥ ' + spaced(witness.min_repetitions)));", $witness);
+        $this->assertLessThan(strpos($witness, 'if (witness.min_repetitions > 0) {'), strpos($witness, 'if (witness.suffix) {'), 'After the whole text, as in "a" x n . "!", n >= 5000.');
+
+        $this->assertStringContainsString("(redos.complexity === 'polynomial' ? 'Polynomial: not' : 'Not') + ' demonstrable under the ' + SUBJECT_CAP + '-byte subject cap.'", $redos);
+    }
+
     // --- Translate -----------------------------------------------------------
 
     /**
