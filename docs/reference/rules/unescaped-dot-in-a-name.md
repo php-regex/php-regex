@@ -16,9 +16,9 @@ rule_ids:
 Nothing in a pattern says what a dot was meant for, so the rule reports two shapes only. Both are made of letters, digits, `_` and `-` joined by dots:
 
 - **A file name.** It ends on a file extension, or on a group that lists extensions, `(tpl|php)`. Nothing follows it but the end of its part of the pattern, an end anchor or `\b`.
-- **A host.** It ends on `com`, `net` or `org`, after a name of two characters or more, and no letter, digit, `_` or `-` is written to follow: `/foo.com(pany)?$/` is no host. What a dot reads does not count: `/example.com.*/` is reported.
+- **A host.** It ends on `com`, `net` or `org`, after a name of two characters or more, and no letter, digit, `_` or `-` is written to follow: `/foo.com(pany)?$/` is no host, nor is `/foo.org[-_]chart/`. What a dot, `\W` or `[^a-z0-9]` reads does not count: `/example.com.*/` and `/example.com\W/` are reported.
 
-Where the name ends a group, what follows the group decides: `/(?:foo.com|bar)pany/` and `/(?:foo.js)on/` are left alone, `~(?:foo.com|bar)/~` is reported.
+Where the name ends a group, what follows the group decides: `/(?:foo.com|bar)pany/` and `/(?:foo.js)on/` are left alone, `~(?:foo.com|bar)/~` is reported. The group is read where it is written: neither the next round of a loop nor what follows a call, `(?&host)`, counts.
 
 The extensions are those of the files a web project holds: `bmp`, `cjs`, `css`, `csv`, `docx`, `eot`, `exe`, `gif`, `gz`, `htm`, `html`, `ico`, `ini`, `jpeg`, `jpg`, `js`, `json`, `jsx`, `latte`, `md`, `mjs`, `mp3`, `mp4`, `neon`, `ogv`, `pdf`, `phar`, `php`, `phpt`, `phtml`, `png`, `pptx`, `rst`, `scss`, `sqlite`, `svg`, `tgz`, `tpl`, `ts`, `tsv`, `tsx`, `ttf`, `twig`, `txt`, `vue`, `webm`, `webp`, `woff`, `woff2`, `xhtml`, `xlsx`, `xml`, `xsd`, `xsl`, `yaml`, `yml`. One that also ends a name of two words is not read, for there the dot may stand for any separator: `log`, `lock`, `sql`, `zip`.
 

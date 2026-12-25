@@ -91,6 +91,20 @@ final class UnescapedDotRuleTest extends TestCase
         yield 'a host in a list' => ['pattern' => '/^(?:foo.com,)+$/', 'slip' => 'foo-com,', 'name' => 'foo.com', 'offset' => 4, 'escaped' => 'foo\.com'];
         yield 'a host a lookahead asks for' => ['pattern' => '/^(?=foo.com)\S+$/', 'slip' => 'foo-com', 'name' => 'foo.com', 'offset' => 4, 'escaped' => 'foo\.com'];
         yield 'a host in a definition, another one after it' => ['pattern' => '/(?(DEFINE)(?<h>foo.com)(?<w>\w))^(?&h)$/', 'slip' => 'foo-com', 'name' => 'foo.com', 'offset' => 15, 'escaped' => 'foo\.com'];
+        yield 'a host in a group read no time where it stands' => ['pattern' => '/(?<h>foo.com){0}a?^(?&h)$/', 'slip' => 'foo-com', 'name' => 'foo.com', 'offset' => 5, 'escaped' => 'foo\.com'];
+        yield 'a host in a loop' => ['pattern' => '/^(?:foo.com ?)+$/', 'slip' => 'foo-com', 'name' => 'foo.com', 'offset' => 4, 'escaped' => 'foo\.com'];
+        yield 'a file before the quote that opened it' => ['pattern' => '~(["\'])(composer.json)\1~', 'slip' => '"composer-json"', 'name' => 'composer.json', 'offset' => 7, 'escaped' => 'composer\.json'];
+        yield 'a file before the quote that opened it, by its name' => ['pattern' => '~(?<q>["\'])(index.php)\k<q>~', 'slip' => '"index-php"', 'name' => 'index.php', 'offset' => 11, 'escaped' => 'index\.php'];
+        yield 'a host in a group before the start of the match' => ['pattern' => '~(?:www.example.com)\K/~', 'slip' => 'www-example-com/', 'name' => 'www.example.com', 'offset' => 3, 'escaped' => 'www\.example\.com'];
+        yield 'a host in a group before a callout' => ['pattern' => '~(?:www.example.com)(?C1)/~', 'slip' => 'www-example-com/', 'name' => 'www.example.com', 'offset' => 3, 'escaped' => 'www\.example\.com'];
+        yield 'a host in a group before a verb' => ['pattern' => '~(?:www.example.com)(*PRUNE)/~', 'slip' => 'www-example-com/', 'name' => 'www.example.com', 'offset' => 3, 'escaped' => 'www\.example\.com'];
+        yield 'a host in a group before a definition' => ['pattern' => '~(?:www.example.com)(?(DEFINE)(?<p>\d))~', 'slip' => 'www-example-com', 'name' => 'www.example.com', 'offset' => 3, 'escaped' => 'www\.example\.com'];
+        yield 'a host in a group before a character of no word under u' => ['pattern' => '~(?:example.com)[^\w/]~u', 'slip' => 'example-com:', 'name' => 'example.com', 'offset' => 3, 'escaped' => 'example\.com'];
+        yield 'a host in a group a call runs, a sign after it there' => ['pattern' => '~(?(DEFINE)(?<h>foo.com/))^(?&h)a$~', 'slip' => 'foo-com/a', 'name' => 'foo.com', 'offset' => 15, 'escaped' => 'foo\.com'];
+        yield 'a host before a character of no word' => ['pattern' => '/example.com\W/', 'slip' => 'example-com/', 'name' => 'example.com', 'offset' => 0, 'escaped' => 'example\.com'];
+        yield 'a host before anything but a letter or a digit' => ['pattern' => '/example.com[^a-zA-Z0-9]/', 'slip' => 'example-com/', 'name' => 'example.com', 'offset' => 0, 'escaped' => 'example\.com'];
+        yield 'a host before anything but a small letter or a digit' => ['pattern' => '/example.com[^a-z0-9]/', 'slip' => 'example-com/', 'name' => 'example.com', 'offset' => 0, 'escaped' => 'example\.com'];
+        yield 'a host in a group before a character of no word' => ['pattern' => '/(?:example.com|foo)(?:\W|$)/', 'slip' => 'example-com/', 'name' => 'example.com', 'offset' => 3, 'escaped' => 'example\.com'];
         yield 'a host before a group of signs' => ['pattern' => '~^example.com(?::\d+|/)~', 'slip' => 'example-com/', 'name' => 'example.com', 'offset' => 1, 'escaped' => 'example\.com'];
     }
 
@@ -140,7 +154,12 @@ final class UnescapedDotRuleTest extends TestCase
         yield 'a word joined to the domain a branch ends on' => ['pattern' => '/(?:foo.com|bar)pany/', 'subject' => 'foo company'];
         yield 'a word joined to the domain two groups end on' => ['pattern' => '/((?:foo.com))?\/?pany/', 'subject' => 'foo company'];
         yield 'a word joined by a dash to the domain a group ends on' => ['pattern' => '/(?:foo.org)-chart/', 'subject' => 'foo org-chart'];
-        yield 'a word joined to the domain by another round of a loop' => ['pattern' => '/^(?:foo.com|pany)+$/', 'subject' => 'foo company'];
+        yield 'a word joined to the domain by a text read again' => ['pattern' => '/(pany)foo.com\1/', 'subject' => 'panyfoo company'];
+        yield 'a word joined to the domain by a capital letter' => ['pattern' => '/(?:foo.com)[A-Z]/', 'subject' => 'foo comPANY'];
+        yield 'a word joined to the domain by a branch of a condition' => ['pattern' => '/(x)?(?:foo.com)(?(1)\/|pany)/', 'subject' => 'foo company'];
+        yield 'a word joined to the domain by a letter of any script' => ['pattern' => '/(?:foo.com)\p{L}+/u', 'subject' => 'foo company'];
+        yield 'a word joined to the domain where no word ends' => ['pattern' => '/(?:foo.com)\B/', 'subject' => 'foo company'];
+        yield 'a word joined to the domain by a character no rule tells' => ['pattern' => '/(?:foo.com)\X/u', 'subject' => 'foo company'];
         yield 'a word joined to the domain before it' => ['pattern' => '/(?<=foo.com)pany/', 'subject' => 'foo company'];
         yield 'a word joined to the domain in a condition' => ['pattern' => '/^(x)?(?(1)foo.com|bar)pany$/', 'subject' => 'xfoo company'];
         yield 'a word joined to the extension a group ends on' => ['pattern' => '/(?:foo.js)on/', 'subject' => 'foo json'];
@@ -154,13 +173,14 @@ final class UnescapedDotRuleTest extends TestCase
     }
 
     /**
-     * What follows a group is read once for all the names it ends on.
+     * What follows a name is read once, however many names or groups end
+     * there.
      */
     #[Test]
     #[DataProvider('provideLongPatterns')]
     public function test_the_names_of_a_long_pattern_are_read_in_a_time_that_grows_with_it(string $name, string $end, string $after): void
     {
-        $pattern = static fn (int $size): string => '~(?:'.str_repeat($name, $size).$end.')'.str_repeat($after, $size).'~';
+        $pattern = static fn (int $size): string => '~('.str_repeat($name, $size).$end.')'.str_repeat($after, $size).'~';
         $this->assertTrue(EngineProbe::compiles($pattern(8)), 'Oracle: PCRE2 compiles the shape.');
         $tree = Regex::create(['cache' => null])->parse($pattern(2_048));
         $ids = array_merge(...array_map(static fn (LintRuleInterface $rule): array => $rule->getRuleIds(), (new LintRuleRegistry())->all()));
@@ -171,13 +191,30 @@ final class UnescapedDotRuleTest extends TestCase
         }, 512, $pattern(1));
     }
 
+    #[Test]
+    public function test_a_name_deep_in_loops_is_read_in_a_time_that_grows_with_them(): void
+    {
+        $pattern = static fn (int $depth): string => '~'.str_repeat('(?:', $depth).'/foo.com'.str_repeat('/?)+', $depth).'~';
+        $this->assertTrue(EngineProbe::compiles($pattern(240)), 'Oracle: PCRE2 compiles the shape.');
+        $this->assertCount(1, $this->violationsFor($pattern(8)));
+        $ids = array_merge(...array_map(static fn (LintRuleInterface $rule): array => $rule->getRuleIds(), (new LintRuleRegistry())->all()));
+        $rules = array_fill_keys(array_diff($ids, [UnescapedDotRule::ID]), false);
+        $tree = Regex::create(['cache' => null, 'max_nesting_depth' => 1_000])->parse($pattern(240));
+
+        $this->assertLinearTime(static function () use ($tree, $rules): void {
+            (new PatternLinter(rules: $rules))->analyze($tree);
+        }, 60, $pattern(1));
+    }
+
     /**
      * @return iterable<string, array{name: string, end: string, after: string}>
      */
     public static function provideLongPatterns(): iterable
     {
         yield 'branches, then signs' => ['name' => 'foo.com|', 'end' => 'bar', 'after' => '/?'];
+        yield 'groups the pattern may do without' => ['name' => '(?:/foo.com)?', 'end' => '', 'after' => ''];
         yield 'groups one after the other' => ['name' => '(?:foo.com)/?', 'end' => 'bar', 'after' => ''];
+        yield 'references to a group of many branches' => ['name' => '/|', 'end' => ':', 'after' => '(?:foo.com)\\1?'];
     }
 
     /**

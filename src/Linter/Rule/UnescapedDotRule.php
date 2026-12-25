@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
@@ -21,13 +22,18 @@ use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
+use PHPRegex\Parser\Node\BackrefNode;
+use PHPRegex\Parser\Node\CalloutNode;
 use PHPRegex\Parser\Node\CommentNode;
+use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\DefineNode;
 use PHPRegex\Parser\Node\DotNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
+use PHPRegex\Parser\Node\KeepNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Text\Ascii;
@@ -77,17 +83,34 @@ final class UnescapedDotRule extends AbstractLintRule
      */
     private const MEDIA_SUFFIXES = ['atom', 'hal', 'ld', 'problem', 'rss', 'soap', 'svg', 'xhtml'];
 
+    private const LETTERS_AND_DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+
     /**
-     * Whether a label may go on after each node a name was found to end:
-     * read once, whatever the number of names that end it.
+     * Whether a label may go on after each node a name was found to end.
      *
      * @var \WeakMap<NodeInterface, bool>|null
      */
     private ?\WeakMap $goesOn = null;
 
+    /**
+     * Whether a label may be read from each item on, for each sequence a
+     * name was found in or before.
+     *
+     * @var \WeakMap<SequenceNode, array<int, bool|null>>|null
+     */
+    private ?\WeakMap $labels = null;
+
+    /**
+     * Whether each part, or each group a reference names, may read a
+     * character of a label first.
+     *
+     * @var \WeakMap<NodeInterface, bool>|null
+     */
+    private ?\WeakMap $read = null;
+
     public function begin(LintContext $context): void
     {
-        $this->goesOn = null;
+        $this->goesOn = $this->labels = $this->read = null;
     }
 
     public function getRuleIds(): array
@@ -240,7 +263,7 @@ final class UnescapedDotRule extends AbstractLintRule
     private function namesAHost(string $name, SequenceNode $sequence, int $next, LintContext $context): bool
     {
         return 1 === LibraryPcre::match('/[A-Z0-9-]{2}\.(?:com|net|org)\z/i', $name)
-            && !(self::mayReadALabel($sequence->children, $next, $context) ?? $this->mayGoOnAfter($sequence, $context));
+            && !($this->labelFrom($sequence, $next, $context) ?? $this->mayGoOnAfter($sequence, $context));
     }
 
     /**
@@ -286,10 +309,10 @@ final class UnescapedDotRule extends AbstractLintRule
     }
 
     /**
-     * Whether a label may go on after the end of the node: in what follows
-     * it in the sequences around it, "(?:foo.com|bar)pany", or in the next
-     * round of a loop. The text a lookahead reads is read again from its
-     * start by what follows it, and a definition is run elsewhere.
+     * Whether a label may go on after the end of the node, in what follows
+     * it in the sequences around it: "(?:foo.com|bar)pany". The text a
+     * lookahead reads is read again from its start by what follows it, and
+     * nothing follows a definition, where a call runs it.
      */
     private function mayGoOnAfter(NodeInterface $node, LintContext $context): bool
     {
@@ -300,18 +323,12 @@ final class UnescapedDotRule extends AbstractLintRule
         for ($depth = \count($parents) - 1; null === $goesOn; $depth--) {
             $ended[] = $node;
             $parent = $parents[$depth] ?? null;
-            if (isset($this->goesOn[$node])) {
-                $goesOn = $this->goesOn[$node];
-            } elseif (null === $parent || $parent instanceof DefineNode || ($parents[$depth - 1] ?? null) instanceof DefineNode) {
-                $goesOn = false;
-            } elseif ($parent instanceof GroupNode && \in_array($parent->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative], true)) {
-                $goesOn = false;
-            } elseif ($parent instanceof SequenceNode) {
-                $goesOn = self::mayReadALabel($parent->children, 1 + (int) $context->positionIn($parent, $node), $context);
-            } elseif ($parent instanceof QuantifierNode && 1 !== QuantifierMath::parseRange($parent)[1] && true === self::mayReadALabel([$node], 0, $context)) {
-                $goesOn = true;
-            }
-
+            $goesOn = $this->goesOn[$node] ?? match (true) {
+                null === $parent, self::isADefinition($parent), self::isADefinition($parents[$depth - 1] ?? null) => false,
+                $parent instanceof GroupNode => \in_array($parent->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative], true) ? false : null,
+                $parent instanceof SequenceNode => $this->labelFrom($parent, 1 + (int) $context->positionIn($parent, $node), $context),
+                default => null,
+            };
             $node = $parent ?? $node;
         }
 
@@ -323,40 +340,107 @@ final class UnescapedDotRule extends AbstractLintRule
     }
 
     /**
-     * Whether a character of a label may be read next, which joins the last
-     * one: "foo.com(pany)?" names no host. What a dot reads does not, nor
-     * what follows an item that reads something else; null where the items
-     * may all read nothing, and what follows them decides.
-     *
-     * @param list<NodeInterface> $items
+     * "(?(DEFINE)(?<host>...))" and "(?<host>...){0}".
      */
-    private static function mayReadALabel(array $items, int $from, LintContext $context): ?bool
+    private static function isADefinition(?NodeInterface $node): bool
     {
-        $label = ByteCharSet::fromRange(0x30, 0x39)->union(ByteCharSet::fromRange(0x41, 0x5A))->union(ByteCharSet::fromRange(0x61, 0x7A))
-            ->union(ByteCharSet::fromChar('-'))->union(ByteCharSet::fromChar('_'));
-        for ($index = $from, $count = \count($items); $index < $count; $index++) {
-            $item = $items[$index];
-            $atom = $item instanceof QuantifierNode ? $item->node : $item;
-            if ($atom instanceof DotNode || $atom instanceof AnchorNode || $atom instanceof AssertionNode) {
-                return $atom instanceof AssertionNode && 'B' === $atom->value;
+        return $node instanceof DefineNode || ($node instanceof QuantifierNode && 0 === QuantifierMath::parseRange($node)[1]);
+    }
+
+    /**
+     * Whether a character of a label may be read next, from the item of the
+     * sequence on, which joins the last label: "foo.com(pany)?" names no
+     * host. What a dot reads does not, nor what follows an item that reads
+     * something else; null where the items may all read nothing, and what
+     * follows the sequence decides. A sequence is read once, from its end.
+     */
+    private function labelFrom(SequenceNode $sequence, int $index, LintContext $context): ?bool
+    {
+        $labels = $this->labels ??= new \WeakMap();
+        if (!isset($labels[$sequence])) {
+            $from = [];
+            $next = null;
+            foreach (array_reverse($sequence->children, true) as $position => $item) {
+                $from[$position] = $next = $this->startsWithALabel($item, $context) ?? $next;
             }
 
-            $may = match (true) {
-                $atom instanceof CommentNode => false,
-                $atom instanceof GroupNode => (NodePredicates::isTransparentGroup($atom->type) || GroupType::LookaheadPositive === $atom->type) && true === self::mayReadALabel([$atom->child], 0, $context),
-                $atom instanceof SequenceNode => true === self::mayReadALabel($atom->children, 0, $context),
-                $atom instanceof AlternationNode => [] !== array_filter($atom->alternatives, static fn (NodeInterface $alternative): bool => true === self::mayReadALabel([$alternative], 0, $context)),
-                default => $context->firstChars($atom)->intersects($label),
-            };
-            if ($may) {
+            $labels[$sequence] = $from;
+        }
+
+        return $labels[$sequence][$index] ?? null;
+    }
+
+    /**
+     * Whether the item may read a character of a label first, null where it
+     * reads none and may read nothing.
+     */
+    private function startsWithALabel(NodeInterface $item, LintContext $context): ?bool
+    {
+        $atom = $item instanceof QuantifierNode ? $item->node : $item;
+        if ($atom instanceof DotNode || $atom instanceof AnchorNode || $atom instanceof AssertionNode) {
+            return $atom instanceof AssertionNode && 'B' === $atom->value;
+        }
+
+        $starts = match (true) {
+            $atom instanceof CommentNode, $atom instanceof KeepNode, $atom instanceof CalloutNode, $atom instanceof PcreVerbNode, $atom instanceof DefineNode, self::isADefinition($item) => false,
+            $atom instanceof GroupNode => (NodePredicates::isTransparentGroup($atom->type) || GroupType::LookaheadPositive === $atom->type) && true === $this->startsWithALabel($atom->child, $context),
+            $atom instanceof SequenceNode => true === $this->labelFrom($atom, 0, $context),
+            $atom instanceof AlternationNode => $this->oneStartsWithALabel($atom->alternatives, $context),
+            $atom instanceof ConditionalNode => $this->oneStartsWithALabel([$atom->yes, $atom->no], $context),
+            $atom instanceof BackrefNode => $this->oneMayReadALabel($context->groups->pcre?->groupsReferencedBy($atom) ?: [$atom], $context),
+            default => $this->oneMayReadALabel([$atom], $context),
+        };
+
+        return $starts ?: (NodePredicates::canBeEmpty($item) ? null : false);
+    }
+
+    /**
+     * @param array<NodeInterface> $branches
+     */
+    private function oneStartsWithALabel(array $branches, LintContext $context): bool
+    {
+        foreach ($branches as $branch) {
+            if (true === $this->startsWithALabel($branch, $context)) {
                 return true;
-            }
-
-            if (!NodePredicates::canBeEmpty($item)) {
-                return false;
             }
         }
 
-        return null;
+        return false;
+    }
+
+    /**
+     * What one of the parts reads first, the groups a reference names: each
+     * is read once, whatever the number of references to it.
+     *
+     * @param array<NodeInterface> $parts
+     */
+    private function oneMayReadALabel(array $parts, LintContext $context): bool
+    {
+        $this->read ??= new \WeakMap();
+        foreach ($parts as $part) {
+            if ($this->read[$part] ??= self::mayReadALabel($part instanceof GroupNode ? $part->child : $part, $context)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the first character the part reads may be a small letter or a
+     * digit, or is always a character of a label: "[A-Z]", "[-_]". "\W" and
+     * "[^a-z0-9]" read any sign.
+     */
+    private static function mayReadALabel(NodeInterface $part, LintContext $context): bool
+    {
+        $first = $context->firstChars($part);
+        if ($first->isUnknown()) {
+            return !LanguageQuestions::isOneCharacter($part, true) || LanguageQuestions::mayMatchOneOf(self::LETTERS_AND_DIGITS, LanguageQuestions::text($part, $context), $context);
+        }
+
+        $small = ByteCharSet::fromRange(0x30, 0x39)->union(ByteCharSet::fromRange(0x61, 0x7A));
+        $others = $small->union(ByteCharSet::fromRange(0x41, 0x5A))->union(ByteCharSet::fromChar('-'))->union(ByteCharSet::fromChar('_'))->complement(0xFF);
+
+        return $first->intersects($small) || (!$first->isEmpty() && !$first->intersects($others));
     }
 }
