@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Bridge\Symfony\Security;
 use PHPRegex\Symfony\Security\SecurityAccessControlAnalyzer;
 use PHPRegex\Symfony\Security\SecurityAccessControlReport;
 use PHPRegex\Symfony\Security\SecurityConfigExtractor;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -34,6 +35,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class AccessControlNotComparedTest extends TestCase
 {
+    use PcreGates;
+
     /**
      * A path with a backreference is compared with no other: "/a/a" is
      * public, and the rule for ROLE_ADMIN never sees it. The pair is kept,
@@ -73,6 +76,7 @@ final class AccessControlNotComparedTest extends TestCase
     #[DataProvider('providePathsTheSolverGivesUpOn')]
     public function test_a_pair_whose_paths_start_apart_is_not_left_out(string $earlier, ?string $later, array $probes, bool $left): void
     {
+        $this->requiresPcre2For($earlier, ['10.45' => ['(*TURKISH_CASING)(*UTF)(?i)^/info/(a|b)\1']]);
         foreach ($probes as [$path, $first, $second]) {
             $this->assertSame([$first, $second], [
                 1 === preg_match('{'.$earlier.'}', $path),
@@ -104,6 +108,10 @@ final class AccessControlNotComparedTest extends TestCase
         yield 'at the start of any line' => ['earlier' => '(?m)^/(a|b)/\1', 'later' => '^/login', 'probes' => [["/login\n/a/a", true, true]], 'left' => true];
         yield 'in any letter case' => ['earlier' => '(?i)^/api/(a|b)/\1', 'later' => '^/API', 'probes' => [['/API/a/a', true, true]], 'left' => true];
         yield 'in any letter case, apart' => ['earlier' => '(?i)^/api/(a|b)/\1', 'later' => '^/login', 'probes' => [['/API/a/a', true, false], ['/login', false, true]], 'left' => false];
+        yield 'in any letter case of UTF' => ['earlier' => '(*UTF)(?i)^/stats/(a|b)\1', 'later' => '^/ſtats', 'probes' => [['/ſtats/aa', true, true]], 'left' => true];
+        yield 'in any letter case of UTF8, the long s' => ['earlier' => '(*UTF8)(?i)^/stats/(a|b)\1', 'later' => '^/ſtats', 'probes' => [['/ſtats/aa', true, true]], 'left' => true];
+        yield 'in any letter case of UTF8, the Kelvin sign' => ['earlier' => '(*UTF8)(?i)^/kelvin/(a|b)\1', 'later' => "^/\u{212A}elvin", 'probes' => [["/\u{212A}elvin/aa", true, true]], 'left' => true];
+        yield 'in any letter case of the Turkish rules' => ['earlier' => '(*TURKISH_CASING)(*UTF)(?i)^/info/(a|b)\1', 'later' => '^/İnfo', 'probes' => [['/İnfo/aa', true, true]], 'left' => true];
         yield 'a text that may be left out' => ['earlier' => '^/x?(a|b)\1', 'later' => '^/a', 'probes' => [['/aa', true, true], ['/xaa', true, false]], 'left' => true];
         yield 'a group not read' => ['earlier' => '^/(?(?=a)a|b)', 'later' => '^/a', 'probes' => [['/a', true, true]], 'left' => true];
         yield 'a match a verb ends' => ['earlier' => '^/a(*ACCEPT)b(c)\1', 'later' => '^/ax', 'probes' => [['/ax', true, true]], 'left' => true];
