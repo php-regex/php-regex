@@ -173,19 +173,22 @@ final class RedosInput
      * proven, which holds the literals every match needs that PCRE2 looks
      * for before it backtracks, else one that makes its culprit backtrack;
      * null when it has neither, when no number of pumps is known to cost
-     * without the JIT, or when those weigh more than the most a generated
-     * input may. A long pump is repeated as many times as fit, if fewer than
-     * one of a few bytes.
+     * without the JIT, nor under it for a run there, or when those weigh
+     * more than the most a generated input may. A long pump is repeated as
+     * many times as fit, if fewer than one of a few bytes.
+     *
+     * @param bool $underJit whether PCRE2's JIT runs the pattern
      */
-    public static function forAnalysis(RedosAnalysis $analysis, string $flags): ?string
+    public static function forAnalysis(RedosAnalysis $analysis, string $flags, bool $underJit = false): ?string
     {
         $witness = $analysis->witness;
         if (null !== $witness) {
-            if (null === $witness->minRepetitions) {
+            $known = $witness->minRepetitions ?? ($underJit ? $witness->minRepetitionsUnderJit : null);
+            if (null === $known) {
                 return null;
             }
 
-            $least = max(1, $witness->minRepetitions);
+            $least = max(1, $known);
             $fitting = intdiv(self::MAX_GENERATED_LENGTH - \strlen($witness->prefix.$witness->suffix), \strlen($witness->pump));
 
             return $fitting < $least ? null : $witness->build(max($least, min($fitting, RedosComplexity::Exponential === $analysis->complexity ? self::EXPONENTIAL_PUMPS : self::POLYNOMIAL_PUMPS)));
@@ -225,12 +228,12 @@ final class RedosInput
 
     /**
      * An input built for the pattern, or the default one when there is none,
-     * or none short enough to run: the note then says how long one is, that
-     * PHP's default limits stop the attack on every length, or that none is
-     * known. The JIT tries an attack without the last character a match
-     * needs on a text longer than any run here, or runs out of its stack
-     * there: an input that costs without it is kept, and the note says what
-     * is known of it under the JIT.
+     * or none short enough to run: the note then says how long one is, for
+     * the engine that runs or for the other, or that none is known. The JIT
+     * tries an attack without the last character a match needs on a text
+     * longer than any run here, or runs out of its stack there: an input
+     * that costs without it is kept, and the note says what is known of it
+     * under the JIT.
      *
      * @return array{0: string, 1: string, 2: ?string}
      */
@@ -238,23 +241,18 @@ final class RedosInput
     {
         try {
             $analysis = $regex->redos($pattern);
-            $generated = self::forAnalysis($analysis, DelimitedPattern::fromDelimited($pattern, $regex->target())->flags);
+            $generated = self::forAnalysis($analysis, DelimitedPattern::fromDelimited($pattern, $regex->target())->flags, $underJit);
             $witness = $analysis->witness;
             if (null === $witness) {
                 return null === $generated ? ['a!', 'default', self::UNAVAILABLE] : [$generated, 'auto', null];
             }
 
-            $least = $underJit ? $witness->minRepetitionsUnderJit : $witness->minRepetitions;
-            $length = \strlen($witness->prefix.$witness->suffix) + max(1, $least ?? (int) $witness->minRepetitions) * \strlen($witness->pump);
+            [$least, $other] = $underJit ? [$witness->minRepetitionsUnderJit, $witness->minRepetitions] : [$witness->minRepetitions, $witness->minRepetitionsUnderJit];
+            $length = \strlen($witness->prefix.$witness->suffix) + max(1, $least ?? (int) $other) * \strlen($witness->pump);
             if (null === $generated) {
-                // What is known may hold of the interpreter alone.
-                $alone = $underJit && $witness->noRepetitions !== $witness->noRepetitionsUnderJit ? ' without the JIT' : '';
-
-                return ['a!', 'default', match ($witness->noRepetitions) {
-                    null => \sprintf('The attack needs an input of %d bytes%s, too long to run here; using default.', $length, $alone),
-                    NoRepetitions::StoppedByLimits => \sprintf('PHP\'s default limits stop the attack%s on every length; using default.', $alone),
-                    default => 'No input is known to show the attack without the JIT; using default.',
-                }];
+                return ['a!', 'default', null === $least && null === $other
+                    ? 'No input is known to show the attack; using default.'
+                    : \sprintf('The attack needs an input of %d bytes%s, too long to run here; using default.', $length, null !== $least ? '' : ($underJit ? ' without the JIT' : ' under the JIT'))];
             }
 
             // The first repetitions cost: a JIT that was not asked says nothing.
@@ -262,11 +260,9 @@ final class RedosInput
                 return [$generated, 'auto', \strlen($generated) < $length ? \sprintf('The JIT tries this attack from %d bytes on: --jit 0 shows what this input costs without it.', $length) : null];
             }
 
-            return [$generated, 'auto', match ($witness->noRepetitionsUnderJit) {
-                NoRepetitions::StoppedByLimits => 'PHP\'s default limits stop the attack under the JIT on every length',
-                NoRepetitions::NotKnown => 'From which length the attack costs under the JIT is not known',
-                default => 'The JIT was not asked from which length the attack costs',
-            }.': --jit 0 shows what this input costs without it.'];
+            return [$generated, 'auto', (NoRepetitions::NotKnown === $witness->noRepetitionsUnderJit
+                ? 'From which length the attack costs under the JIT is not known'
+                : 'The JIT was not asked from which length the attack costs').': --jit 0 shows what this input costs without it.'];
         } catch (\Throwable) {
             // Fall back to default input.
         }

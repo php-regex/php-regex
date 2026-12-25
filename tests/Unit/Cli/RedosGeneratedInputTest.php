@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Cli;
 use PHPRegex\Cli\Command\RedosArguments;
 use PHPRegex\Cli\Command\RedosInput;
 use PHPRegex\Redos\NoRepetitions;
+use PHPRegex\Redos\RedosConfidence;
 use PHPRegex\Redos\RedosWitness;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreGates;
@@ -155,18 +156,20 @@ final class RedosGeneratedInputTest extends TestCase
         if ($least > 1) {
             $this->assertSame(0, preg_match($interpreted, $witness->build($least - 1)), 'Oracle: nothing on one repetition less.');
         }
-        ini_set('pcre.backtrack_limit', '1000');
+
+        $text = $witness->build(max(20, $least));
 
         try {
-            $this->assertFalse(@preg_match($interpreted, $witness->build(max(20, $least))));
-            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error(), 'Oracle: a thousand steps on those.');
-            ini_set('pcre.backtrack_limit', '1000000');
-            if (\PREG_RECURSION_LIMIT_ERROR === $error) {
-                $this->assertFalse(@preg_match($interpreted, $witness->build($least)));
-                $this->assertSame($error, preg_last_error(), 'Oracle: PHP runs out of room first.');
-            }
+            ini_set('pcre.backtrack_limit', '1000');
+            $answer = [@preg_match($interpreted, $text), preg_last_error()];
         } finally {
             ini_restore('pcre.backtrack_limit');
+        }
+
+        $this->assertSame([false, \PREG_BACKTRACK_LIMIT_ERROR], $answer, 'Oracle: a thousand steps on those.');
+        if (\PREG_RECURSION_LIMIT_ERROR === $error) {
+            // The search of a quadratic attack does not end at the default limit.
+            $this->assertSame([false, $error], [@preg_match($interpreted, $text), preg_last_error()], 'Oracle: PHP runs out of room first.');
         }
 
         $input = RedosInput::from(new RedosArguments($pattern), Regex::create(['pcre_version' => '10.38']), true);
@@ -183,7 +186,65 @@ final class RedosGeneratedInputTest extends TestCase
         yield 'one that costs from 5,000 bytes on' => ['pattern' => '/^<[\w-]+[^>]*>/', 'pump' => '-', 'least' => 4_999, 'error' => \PREG_BACKTRACK_LIMIT_ERROR, 'source' => 'auto', 'length' => 5_000, 'note' => 'The JIT was not asked from which length the attack costs: --jit 0 shows what this input costs without it.'];
         yield 'one that costs from the first repetitions on' => ['pattern' => '/^(?:a|a)*c/', 'pump' => 'aa', 'least' => 0, 'error' => \PREG_BACKTRACK_LIMIT_ERROR, 'source' => 'auto', 'length' => 66, 'note' => null];
         yield 'one too long to run' => ['pattern' => '/<[\w-]+[^>]*>/', 'pump' => '-', 'least' => 4_999_999, 'error' => \PREG_BACKTRACK_LIMIT_ERROR, 'source' => 'default', 'length' => 2, 'note' => 'The attack needs an input of 5000000 bytes without the JIT, too long to run here; using default.'];
-        yield 'one PHP has no room for' => ['pattern' => '/(?:.|\s)*?;/s', 'pump' => '  ', 'least' => 2_500_000, 'error' => \PREG_RECURSION_LIMIT_ERROR, 'source' => 'default', 'length' => 2, 'note' => 'No input is known to show the attack without the JIT; using default.'];
+        yield 'one PHP has no room for' => ['pattern' => '/(?:.|\s)*?;/s', 'pump' => '  ', 'least' => 2_500_000, 'error' => \PREG_RECURSION_LIMIT_ERROR, 'source' => 'default', 'length' => 2, 'note' => 'No input is known to show the attack; using default.'];
+    }
+
+    /**
+     * The interpreter and the JIT have each a number or none: the note gives
+     * the one of the engine that runs, or the other's, and says which.
+     */
+    #[Test]
+    #[DataProvider('provideNumbersOfEachEngine')]
+    public function test_the_note_gives_the_length_known_for_either_engine(string $pattern, int $pump, ?int $interpreted, ?int $underJit, string $interpretedNote, ?string $underJitNote): void
+    {
+        $answer = static function (string $asked, int $repetitions) use ($pump): int {
+            @preg_match($asked, str_repeat('!', $pump * $repetitions));
+
+            return preg_last_error();
+        };
+        $engines = self::runsTheJit() ? [[PcreInterpreter::pattern($pattern), $interpreted], [$pattern, $underJit]] : [[PcreInterpreter::pattern($pattern), $interpreted]];
+        foreach ($engines as [$asked, $least]) {
+            if (null === $least) {
+                $this->assertContains($answer($asked, intdiv(5_000_100, $pump)), [\PREG_RECURSION_LIMIT_ERROR, \PREG_JIT_STACKLIMIT_ERROR], 'Oracle: '.$asked.' runs out of room on five million bytes.');
+            } else {
+                $this->assertSame([\PREG_NO_ERROR, \PREG_BACKTRACK_LIMIT_ERROR], [$answer($asked, $least - 1), $answer($asked, $least)], 'Oracle: PHP gives up on '.$asked.' from there on.');
+            }
+        }
+
+        $regex = Regex::create();
+        $witness = $regex->redos($pattern)->witness;
+        $this->assertSame([$interpreted, self::runsTheJit() ? $underJit : null], [$witness?->minRepetitions, $witness?->minRepetitionsUnderJit], (string) $witness?->render());
+
+        $notes = [];
+        foreach ([false, true] as $runsUnderJit) {
+            $input = RedosInput::from(new RedosArguments($pattern), $regex, $runsUnderJit);
+            $notes[] = $input instanceof RedosInput ? $input->source.': '.($input->note ?? '') : 'none';
+        }
+
+        $this->assertSame(self::runsTheJit() ? [$interpretedNote, $underJitNote] : [null === $interpreted ? 'default: No input is known to show the attack; using default.' : $interpretedNote], self::runsTheJit() ? $notes : [$notes[0]]);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, pump: int, interpreted: int|null, underJit: int|null, interpretedNote: string, underJitNote: string}>
+     */
+    public static function provideNumbersOfEachEngine(): iterable
+    {
+        yield 'a number each' => ['pattern' => '/^(?:!!|!)+([^!]{300})\1{29}/', 'pump' => 4, 'interpreted' => 2_251, 'underJit' => 2_251, 'interpretedNote' => 'auto: ', 'underJitNote' => 'auto: '];
+        yield 'the interpreter alone' => ['pattern' => '/^(?:!|[^b])+b/', 'pump' => 2, 'interpreted' => 2_500, 'underJit' => null, 'interpretedNote' => 'auto: ', 'underJitNote' => 'auto: From which length the attack costs under the JIT is not known: --jit 0 shows what this input costs without it.'];
+        yield 'the JIT alone' => ['pattern' => '/(?:[^;]{90}(?:[^;]|[^;]))*[^;]{0,99};/', 'pump' => 91, 'interpreted' => null, 'underJit' => 5_495, 'interpretedNote' => 'default: The attack needs an input of 500045 bytes under the JIT, too long to run here; using default.', 'underJitNote' => 'default: The attack needs an input of 500045 bytes, too long to run here; using default.'];
+        yield 'neither' => ['pattern' => '/(?:[^;]|\W)*?;/s', 'pump' => 2, 'interpreted' => null, 'underJit' => null, 'interpretedNote' => 'default: No input is known to show the attack; using default.', 'underJitNote' => 'default: No input is known to show the attack; using default.'];
+    }
+
+    /**
+     * A length known for the JIT alone is built for a run under it, and not
+     * for one without.
+     */
+    #[Test]
+    public function test_an_input_only_the_jit_pays_for_is_built_for_a_run_under_it(): void
+    {
+        $analysis = Regex::create()->redos('/^(?:a|a)*c/')->withConfirmation(null, RedosConfidence::Medium, new RedosWitness('', 'aa', '', false, minRepetitions: NoRepetitions::NotKnown, minRepetitionsUnderJit: 2_500), null);
+
+        $this->assertSame([null, str_repeat('aa', 2_500)], [RedosInput::forAnalysis($analysis, ''), RedosInput::forAnalysis($analysis, '', true)]);
     }
 
     /**
@@ -201,7 +262,7 @@ final class RedosGeneratedInputTest extends TestCase
             $input = RedosInput::from(new RedosArguments($pattern), $regex, $underJit);
 
             $this->assertInstanceOf(RedosInput::class, $input);
-            $this->assertSame(['default', 'a!', 'No input is known to show the attack without the JIT; using default.'], [$input->source, $input->subject, $input->note]);
+            $this->assertSame(['default', 'a!', 'No input is known to show the attack; using default.'], [$input->source, $input->subject, $input->note]);
         }
     }
 

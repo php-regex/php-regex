@@ -125,7 +125,7 @@ final class RedosAttackLengthNoteTest extends TestCase
         foreach (['1', '0'] as $jit) {
             $input = $this->inputOf($pattern, $jit);
 
-            $this->assertSame(['default', 'No input is known to show the attack without the JIT; using default.'], [$input['source'] ?? null, $input['note'] ?? null], '--jit '.$jit);
+            $this->assertSame(['default', 'No input is known to show the attack; using default.'], [$input['source'] ?? null, $input['note'] ?? null], '--jit '.$jit);
         }
     }
 

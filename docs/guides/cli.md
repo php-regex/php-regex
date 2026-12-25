@@ -1665,12 +1665,12 @@ The input is the witness of a proven verdict, 32 pumps of an exponential one and
 its attack costs nothing before (`min_repetitions`) and fewer where a long pump would pass 64 KiB, so it holds what
 every match needs: `/(a+)+b/` runs on `"a" x 32 . "!b"`, where `"a" x 50 . "!"` would be rejected before any
 backtracking for want of a `b`. An attack that needs more than 64 KiB, as `/<[\w-]+[^>]*>/` does, of 500,001 bytes under
-the JIT and 5,000,000 without it, is not run: a note says its length, and the default input is used. One that costs from
-5,000 bytes on without the JIT, as that of `/^<[\w-]+[^>]*>/`, is run on them, and under the JIT a note says to add
-`--jit 0` to see its cost, as it does for `/^(?:a|[^b])+b/`, which PHP's default limits stop under the JIT on every
-length, and where the length the JIT needs is not known, or was not asked, as for a `--pcre-version` that is not the
-running one. Where those limits stop the attack on every length without the JIT too, as for `/(?:.|\s)*?;/s`, or no
-length is known to show it, the note says which, and the default input is used. A pattern that opens with `(*NO_JIT)` never runs under the JIT, and is told the lengths of the interpreter.
+the JIT and 5,000,000 without it, is not run: a note says its length, and the default input is used. Where the length is
+known in the other engine alone, the note says which. An attack that costs from 5,000 bytes on without the JIT, as that
+of `/^<[\w-]+[^>]*>/`, is run on them, and under the JIT a note says to add `--jit 0` to see its cost, as it does where
+the length the JIT needs is not known, as for `/^(?:a|[^b])+b/`, or was not asked, as for a `--pcre-version` that is not
+the running one. Where no length is known to show the attack, as for `/(?:.|\s)*?;/s`, the note says so, and the default
+input is used. A pattern that opens with `(*NO_JIT)` never runs under the JIT, and is told the lengths of the interpreter.
 Without a proof, the input is built from the culprit the heuristics name.
 `--safe '<pattern>'` measures a fixed variant alongside, `--input` pins the subject,
 `--jit 0` forces the interpreter, which also runs both patterns, and `PCRE JIT` says so, when one holds a call that
