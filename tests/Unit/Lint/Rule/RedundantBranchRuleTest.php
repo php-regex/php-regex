@@ -121,14 +121,10 @@ final class RedundantBranchRuleTest extends TestCase
     public function test_a_pattern_that_limits_its_match_is_not_reported(): void
     {
         $this->assertSame([1, 1], [preg_match('/(*LIMIT_MATCH=100)^(?:core|[a-z]+)$/', 'core'), preg_match('/(*LIMIT_MATCH=100)^(?:[a-z]+)$/', 'core')]);
-        if (self::runsTheJit()) {
-            $this->assertSame([false, 0], [preg_match('/(*LIMIT_MATCH=4)^(?:core|[a-z]+)$/', 'core1'), preg_match('/(*LIMIT_MATCH=4)^(?:[a-z]+)$/', 'core1')], 'Oracle: the engine gives up for the branch.');
-        }
+        $this->assertSame([false, 0], [preg_match('/(*NO_JIT)(*LIMIT_MATCH=6)^(?:core|[a-z]+)$/', 'core1'), preg_match('/(*NO_JIT)(*LIMIT_MATCH=6)^(?:[a-z]+)$/', 'core1')], 'Oracle: the engine gives up for the branch.');
 
-        $this->assertSame([], self::violationsFor('/(*LIMIT_MATCH=4)^(?:core|[a-z]+)$/'));
-        $this->assertCount(1, self::violationsFor('/^(?:core|[a-z]+)$/'));
-
-        $this->requiresJit('/(*LIMIT_MATCH=4)^(?:core|[a-z]+)$/');
+        $this->assertSame([], self::violationsFor('/(*NO_JIT)(*LIMIT_MATCH=6)^(?:core|[a-z]+)$/'));
+        $this->assertCount(1, self::violationsFor('/(*NO_JIT)^(?:core|[a-z]+)$/'));
     }
 
     #[Test]

@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Automata;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Parser\Engine\CharacterTables;
+use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
@@ -79,15 +80,22 @@ final class RepeatsMadePossessiveTest extends TestCase
     public function test_a_repeat_beside_the_last_byte_is_said_to_run_otherwise_where_the_tables_are_not_known(): void
     {
         $pattern = "/\xFF+\\w/";
-        $this->requiresLocale('fr_FR.ISO8859-1', '/\xFF+\w/');
         $matched = new \ArrayObject();
-        CharacterTables::under('fr_FR.ISO8859-1', static function () use ($pattern, $matched): void {
-            $matched[] = preg_match($pattern, "\xFF\xFF");
-            $matched[] = preg_match("/(?:\xFF)+\\w/", "\xFF\xFF");
-        });
-        $this->assertSame([0, 1], $matched->getArrayCopy(), 'Oracle: the repeat gives nothing back, and "\w" takes the byte.');
+
+        try {
+            CharacterTables::under('fr_FR.ISO8859-1', static function () use ($pattern, $matched): void {
+                $matched[] = preg_match($pattern, "\xFF\xFF");
+                $matched[] = preg_match("/(?:\xFF)+\\w/", "\xFF\xFF");
+            });
+            $this->assertSame([0, 1], $matched->getArrayCopy(), 'Oracle: the repeat gives nothing back, and "\w" takes the byte.');
+        } catch (InvalidRegexOptionException) {
+            // The machine has no such locale: the test ends as skipped, once
+            // the library has answered.
+        }
 
         $this->assertTrue(AutoPossession::runsARepeatOtherwise(self::parsed($pattern), new PcreTarget(80400, '10.49')));
+
+        $this->requiresLocale('fr_FR.ISO8859-1', '/\xFF+\w/');
     }
 
     #[Test]

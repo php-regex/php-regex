@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Documentation;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Parser\ErrorCode;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -51,6 +52,14 @@ final class RulePagesTest extends TestCase
         'quadratic-search',
         'unicode-shorthand-without-u',
         'unreadable-source-file',
+    ];
+
+    /**
+     * The patterns the pages ask to write that PCRE2 reads from a later
+     * release than the floor.
+     */
+    private const READ_FROM = [
+        '/(*NO_JIT)(a(?R(1)))*+b/' => '10.47',
     ];
 
     private const DOCS = __DIR__.'/../../docs/';
@@ -250,7 +259,7 @@ final class RulePagesTest extends TestCase
 
         foreach ($calls[1] as $pattern) {
             $pattern = str_replace(['\\\\', "\\'"], ['\\', "'"], $pattern);
-            if (version_compare(\PCRE_VERSION, '10.47', '>=')) {
+            if (PcreTarget::runtime()->pcreAtLeast(self::READ_FROM[$pattern] ?? '10.30')) {
                 $this->assertTrue(EngineProbe::compiles($pattern), 'Oracle: PCRE2 compiles '.$pattern);
             }
 
