@@ -572,6 +572,9 @@ final class RedosReproducedWitnessTest extends TestCase
         $witness = (new RedosAnalyzer())->analyze($pattern)->witness;
 
         $this->assertInstanceOf(RedosWitness::class, $witness, $pattern);
+        [$four, $eight, $sixteen] = array_map(static fn (int $pumps): int => PcreAttemptSteps::steps($counted, $witness->build($pumps)), [4, 8, 16]);
+        $this->assertGreaterThan(2 * $four, $eight, 'Oracle: '.$pattern.' reads '.$witness->render().' from four repetitions on.');
+        $this->assertGreaterThan(3 * $eight, $sixteen, \sprintf('Oracle: %d, %d then %d steps on %s.', $four, $eight, $sixteen, $witness->render()));
         $this->assertSame(0, $witness->minRepetitions, $pattern);
         $this->assertStringNotContainsString(', n >=', $witness->render());
     }
