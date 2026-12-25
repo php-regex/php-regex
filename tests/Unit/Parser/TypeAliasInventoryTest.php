@@ -16,7 +16,6 @@ namespace PHPRegex\Tests\Unit\Parser;
 use PHPRegex\Automata\Match\MatchExplorer;
 use PHPRegex\Automata\Model\Dfa;
 use PHPRegex\Automata\Model\DfaState;
-use PHPRegex\Automata\Transform\JitEarlyFail;
 use PHPRegex\Automata\Transform\LookaroundProduct;
 use PHPRegex\Cli\Command\AnalyzeCommand;
 use PHPRegex\Cli\Command\HelpCommand;
@@ -117,7 +116,6 @@ final class TypeAliasInventoryTest extends TestCase
         // Internal homes: shapes shared inside one subsystem.
         RegexOccurrence::class => ['Position', 'Range'],
         MatchExplorer::class => ['Side', 'Thread'],
-        JitEarlyFail::class => ['State'],
         LookaroundProduct::class => ['ProductState', 'PromisePair'],
         AnalyzeCommand::class => ['AnalyzeArguments'],
         HelpCommand::class => ['CommandHelp'],
