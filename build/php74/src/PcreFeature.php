@@ -170,6 +170,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['CallCapturesGivenBack'] ??= new self('CallCapturesGivenBack');
     }
 
+    public static function JitTriesARepeatFromAnEarlierPlace(): self
+    {
+        return self::$instances['JitTriesARepeatFromAnEarlierPlace'] ??= new self('JitTriesARepeatFromAnEarlierPlace');
+    }
+
     public static function LongGroupNames(): self
     {
         return self::$instances['LongGroupNames'] ??= new self('LongGroupNames');
@@ -446,6 +451,7 @@ final class PcreFeature implements UnitEnum
             self::UcpWordTakesMarksAndConnectors(),
             self::UcpHexDigitTakesFullwidthForms(),
             self::CallCapturesGivenBack(),
+            self::JitTriesARepeatFromAnEarlierPlace(),
             self::LongGroupNames(),
             self::PossessiveRepeatGroupsClearedEachStart(),
             self::AtomicGroupLeftOnceABranchMatched(),
@@ -530,6 +536,7 @@ final class PcreFeature implements UnitEnum
             'UcpWordTakesMarksAndConnectors' => '10.43',
             'UcpHexDigitTakesFullwidthForms' => '10.43',
             'CallCapturesGivenBack' => '10.43',
+            'JitTriesARepeatFromAnEarlierPlace' => '10.43',
             'LongGroupNames' => '10.44',
             'PossessiveRepeatGroupsClearedEachStart' => '10.44',
             'AtomicGroupLeftOnceABranchMatched' => '10.44',
