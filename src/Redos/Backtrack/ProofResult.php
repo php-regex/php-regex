@@ -22,10 +22,9 @@ use PHPRegex\Redos\RedosComplexity;
  * character to read, one ending with a literal every match needs) for the
  * replay, whether the witness needs the call without $matches (PHP
  * retries an empty match there, refusing it), where the pattern writes
- * the loop the pump goes round, whether the degree is a lower bound: a
- * worse class was found possible, neither proven nor ruled out, and the
- * repetitions of the pump the engine tries the witness from
- * (WitnessCost::madeFrom()).
+ * the loop the pump goes round, whether the degree is a lower bound: the
+ * bound proven is higher, or none is, and the repetitions of the pump the
+ * engine tries the witness from (WitnessCost::madeFrom()).
  *
  * @internal
  *

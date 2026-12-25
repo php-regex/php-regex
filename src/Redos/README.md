@@ -78,7 +78,7 @@ in time — the same pattern gets the same verdict on every machine:
 | --- | --- | --- |
 | `minInputLength`, `maxInputLength`, `steps` | `16`, `128`, `3` | subject lengths probed, doubling up to the maximum |
 | `iterations`, `timeoutMs` | `3`, `50.0` | runs per length, and the average duration that stops one |
-| `backtrackLimit`, `recursionLimit` | `100_000`, `10_000` | engine limits during the probe |
+| `backtrackLimit`, `recursionLimit` | `100_000`, `10_000` | engine limits during the probe; the recursion limit is 100,000 at most, and less for a pattern with many captures, 4,306 for 200, so that its frames take no more memory |
 | `previewLength` | `64` | subject bytes kept per sample; `0` keeps none |
 
 A value below its floor, as `steps: 0` or a `maxInputLength` below
@@ -86,9 +86,8 @@ A value below its floor, as `steps: 0` or a `maxInputLength` below
 
 `analyze()` takes a `RedosOptions` of its own, which replaces the analyzer's
 for that call. `RedosMode::Off` skips the analysis, `RedosMode::Theoretical`
-reads the AST, and runs the pattern only to check a witness through a
-lookaround on a few short inputs; `RedosMode::Confirmed` runs the
-confirmation for you.
+reads the AST, and runs the pattern only to count what a witness costs before
+it publishes one; `RedosMode::Confirmed` runs the confirmation for you.
 
 Usage
 -----

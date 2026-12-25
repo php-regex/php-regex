@@ -55,14 +55,17 @@ CHANGELOG
  * `/^(?:(?!a+b)a)+$/` is `degree 2 (proven)`, no longer `degree 2 or more`:
    the bound proven is that degree.
  * What the analysis asks the engine is bounded in captures copied and in
-   text read, not in steps alone: a pattern of a thousand groups is left to
-   the heuristics rather than run for seconds.
+   text read, not in steps alone: `/^(?:a|a)*c/` with a thousand groups
+   after it is left to the heuristics rather than run for seconds. The
+   recursion limit of a replay is lowered for a pattern with many captures,
+   from 10,000 to 4,306 for 200 of them, and is 100,000 at most.
  * Where `ini_set()` is disabled, `abstractions` says `witness not run on the
    engine`, and `min_repetitions` is read from the pattern.
  * A replay its recursion limit stops says so: `/^(?:a|[^b])+b/`, which PHP
    gives up on at 5,000 `a`, was `Not reproduced (PCRE's optimisations defuse
    it)`. It confirms nothing, since a linear loop goes as deep, and
-   `ConfirmationOptions::$recursionLimit` lets it go further.
+   `ConfirmationOptions::$recursionLimit` lets it go further, up to
+   100,000.
  * A long row of groups read again, `(a)(a)...\g{1}\g{2}...`, is analysed in
    about the time and the memory of the same row without references.
  * The witness of `/"(?:[^"]|""|\\.)*"/s` holds the second `"` PCRE2 looks

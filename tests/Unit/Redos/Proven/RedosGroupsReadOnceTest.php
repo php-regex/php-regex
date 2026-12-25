@@ -27,6 +27,7 @@ use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Redos\RedosProof;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -235,21 +236,23 @@ final class RedosGroupsReadOnceTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideBudgets')]
-    public function test_a_budget_spent_on_what_a_group_reads_is_no_verdict(int $maxSteps, RedosProof $proof): void
+    public function test_a_budget_spent_on_what_a_group_reads_is_no_verdict(int $maxSteps, RedosProof $proof, ?int $degree): void
     {
         $pattern = '/^('.str_repeat('ab', 1_000).')\1a*a*$/';
         $this->assertSame(1, preg_match($pattern, str_repeat('ab', 2_000).'aaa'), 'Oracle: the reference reads the group again.');
+        $this->assertEqualsWithDelta(2.0, PcreAttemptSteps::degree($pattern, str_repeat('ab', 2_000), 'a', '!', 200), 0.2, 'Oracle: the loops take n^2 steps.');
 
         $analysis = (new RedosAnalyzer(options: new RedosOptions(maxStates: 100_000, maxSteps: $maxSteps)))->analyze($pattern);
         $this->assertSame($proof, $analysis->proof, $analysis->headline());
+        $this->assertSame($degree, $analysis->degree, $analysis->headline());
     }
 
     /**
-     * @return iterable<string, array{maxSteps: int, proof: RedosProof}>
+     * @return iterable<string, array{maxSteps: int, proof: RedosProof, degree: int|null}>
      */
     public static function provideBudgets(): iterable
     {
-        yield 'enough' => ['maxSteps' => 5_000_000, 'proof' => RedosProof::Proven];
-        yield 'less than the group takes' => ['maxSteps' => 1_500, 'proof' => RedosProof::BudgetExceeded];
+        yield 'enough' => ['maxSteps' => 5_000_000, 'proof' => RedosProof::Proven, 'degree' => 2];
+        yield 'less than the group takes' => ['maxSteps' => 1_500, 'proof' => RedosProof::BudgetExceeded, 'degree' => null];
     }
 }
