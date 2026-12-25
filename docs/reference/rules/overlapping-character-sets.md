@@ -25,7 +25,7 @@ preg_match('/[a-d]+$/', $input);
 preg_match('/(?>[a-c]|[b-d])+$/', $input);
 ```
 
-**Fix:** Let one branch take each character: `[a-d]` for `[a-c]|[b-d]`, and `\s` for `\s|\t`. An atomic group, `(?>…)`, stops the backtracking too, but it keeps the first branch that matches. Put the longer branch first there: in `(?>\w+|\d+x)`, `\d+x` is never taken.
+**Fix:** Let one branch take each character: `[a-d]` for `[a-c]|[b-d]`, and `\s` for `\s|\t`. An atomic group, `(?>…)`, stops the backtracking too, but it keeps the first branch that matches. Put the longer branch first there: in `(?>a|ab)`, `ab` is never taken.
 
 ## Exact conditions
 
@@ -34,7 +34,7 @@ preg_match('/(?>[a-c]|[b-d])+$/', $input);
 - A branch written twice is not compared: [Duplicate Alternation Branches](duplicate-alternation-branches.md) reports it, unless that rule is off. Nor is `(.|\n)`, which [Dot or Newline Alternation](dot-or-newline-alternation.md) reports.
 - An alternation matched once, such as `/[a-c]|[b-d]/`, is not reported, nor is one inside a lookbehind (`(?<!http:|https:)`): PCRE runs a lookaround atomically, so the loop around it never comes back to try the other branch. A loop at the very end of the pattern is still reported.
 - Two branches that start with literal text which tells them apart, `associative-array|array` or `callable-(?:string|object)|class-string`, are not reported either: the input one branch takes, the other never does, whatever character they share at their start. The text is read through an atomic group and a script run, so `/(?:(?>ab)|ac)+/` and `/(?:(*sr:öa)|öb)+x/u` are not reported.
-- With the ReDoS analysis on, a pattern the analysis proves linear drops the issue, inline options such as `(?s)` or `(?s:…)` included; the issue is also left out for a pattern listed in the ignored patterns or found trivially safe.
+- With the ReDoS analysis on, a pattern the analysis proves linear drops the issue, inline options such as `(?s)` or `(?s:…)` included, and a branch that is never taken there is reported by [Unreachable Alternation Branch](unreachable-alternation-branch.md); the issue is also left out for a pattern listed in the ignored patterns or found trivially safe.
 
 ### Branches that start with the same text
 

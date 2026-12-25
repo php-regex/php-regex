@@ -16,9 +16,9 @@ rule_ids:
 **When it triggers:** A character class holds a `|` written as an "or". Inside `[...]` it is the character `|` itself, and the class matches it too. The rule reports a `|` that stands between two members of the class, when one of these is true:
 
 - the members on both sides are letters or digits, or sets of them: a range, a shorthand such as `\w`, a POSIX class or a property. `[W|F]`, `[1|2]`, `[jpg|png]`, `[a-z|0-9]` and `[\w|\s]` are reported;
-- the class holds two such `|` or more: `[(_|\.|\-)]`.
+- the class holds two such `|` or more: `[(_|\.|\-)]`. Two side by side, `[a||b]`, are not counted: the second is reported as [a repeated member](redundant-character-class-elements.md).
 
-A class that really lists the pipe holds it once, beside the other signs, and is not reported: `[|,;]`, `[a-z|]`, `[<|>]`, `[,|\s]`. An escaped `\|` is never reported.
+A class that really lists the pipe holds it once, beside the other signs, and is not reported: `[|,;]`, `[a-z|]`, `[<|>]`, `[,|\s]`. A pipe escaped or quoted, `\|` or `\Q|\E`, is never reported.
 
 A character such a class writes twice, as the `p` and the `g` of `[jpg|png]`, comes from the same mistake: the rules on repeated members leave the class to this one.
 

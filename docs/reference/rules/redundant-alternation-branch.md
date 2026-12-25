@@ -13,7 +13,7 @@ rule_ids:
 
 **When it triggers:** The pattern gives the same matches without a branch, because a later branch matches everything the branch matches. In `/^(core|[a-z][a-z0-9_]+)$/`, `[a-z][a-z0-9_]+` reads `core` too, and `$` makes both end at the same place.
 
-The rule compares the pattern with the same pattern without the branch: they must write the same `$matches` in every call, on every subject, from every offset. So `/(core|[a-z]+)/` is not reported, for it finds `core` in `corex` and `[a-z]+` alone finds `corex`. A branch that holds a capturing group is not reported either: `$matches` tells whether it was taken. The rule stays silent when the pattern holds a lookaround, a `\b` or anything else the comparison does not read.
+The rule compares the pattern with the same pattern without the branch: they must write the same `$matches` in every call, on every subject, from every offset. So `/(core|[a-z]+)/` is not reported, for it finds `core` in `corex` and `[a-z]+` alone finds `corex`. A branch that holds a capturing group is not reported either: `$matches` tells whether it was taken. The rule stays silent when the pattern holds a lookaround, a `\b` or anything else the comparison does not read, when it sets a limit such as `(*LIMIT_MATCH=100)`, which the branch counts against, and past the eighth comparison in one pattern.
 
 Such a branch is often written on purpose: it names a case the reader should know. This is why the rule is a style rule. Turn it on with `"alternation.redundant": true` under `checks.lint.rules`, or for one run with `--enable-rule=alternation.redundant`.
 

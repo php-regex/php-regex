@@ -12,6 +12,11 @@ CHANGELOG
    `templates`, `(\d+\.\d+)` in `/(\d+)|(\d+\.\d+)/`, and `\t` in
    `/^(?:\s|\t)x/`. What follows the alternation is read:
    `/^(temp|templates)$/` takes both branches, and is not reported.
+ * A finding a rule leaves to `regex.lint.quantifier.nested`,
+   `regex.lint.dotstar.nested` or `regex.lint.overlap.charset` is reported
+   where the ReDoS analysis proves the pattern linear and drops theirs:
+   `/^(?:c?)+$/` by `regex.lint.quantifier.emptyRepeat`, `/^(?:\s|\t)+/` by
+   `regex.lint.alternation.unreachable`.
  * One mistake in an alternation is reported once: `/(?:a|a)+b/` by
    `regex.lint.alternation.duplicateDisjunction` and `/(.|\n)+x/s` by
    `regex.lint.alternation.dotNewline`, where `regex.lint.overlap.charset`
@@ -31,11 +36,11 @@ CHANGELOG
  * `regex.lint.charclass.suspiciousRange` reports a range of numbers in a
    class: `[1-12]`, which matches one digit, `1` or `2`, also `[1-31]`,
    `[0-255]` and `[10-20]`, and `[0-59]` where the class holds nothing else
-   and no digit is read beside it. `regex.lint.range.useless` said that
-   `1-1` is unnecessary, and `regex.lint.charclass.redundant` to remove the
-   second `1` of `[1-31]`: both leave those digits to it, and so does
-   `regex.lint.charclass.duplicateChars`. In `[A-z_]` the `_` is no longer
-   called redundant: `[A-Za-z_]` needs it.
+   and no digit and no dot is read beside it. `regex.lint.range.useless`
+   said that `1-1` is unnecessary, and `regex.lint.charclass.redundant` to
+   remove the second `1` of `[1-31]`: both leave those digits to it, and so
+   does `regex.lint.charclass.duplicateChars`. In `[A-z_]` the `_` is no
+   longer called redundant: `[A-Za-z_]` needs it.
  * `regex.lint.escape.suspicious` reports a `\b` beside other characters in a
    class, `[\s\b]` or `[^\b]`, where it is a backspace and no word boundary.
    `[\b]`, a list of control characters and `[^\b][\b]` are left alone. An

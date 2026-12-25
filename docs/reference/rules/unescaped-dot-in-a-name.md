@@ -16,7 +16,7 @@ rule_ids:
 Nothing in a pattern says what a dot was meant for, so the rule reports two shapes only. Both are made of letters, digits, `_` and `-` joined by dots:
 
 - **A file name.** It ends on a file extension, or on a group that lists extensions, `(tpl|php)`. Nothing follows it but the end of its part of the pattern, an end anchor or `\b`.
-- **A host.** It ends on `com`, `net` or `org`, after a name of two characters or more, and no letter or digit can follow: `/foo.com(pany)?$/` is no host.
+- **A host.** It ends on `com`, `net` or `org`, after a name of two characters or more, and no letter or digit is written to follow: `/foo.com(pany)?$/` is no host. What a dot reads does not count: `/example.com.*/` is reported.
 
 The extensions are those of the files a web project holds: `bmp`, `cjs`, `css`, `csv`, `docx`, `eot`, `exe`, `gif`, `gz`, `htm`, `html`, `ico`, `ini`, `jpeg`, `jpg`, `js`, `json`, `jsx`, `latte`, `md`, `mjs`, `mp3`, `mp4`, `neon`, `ogv`, `pdf`, `phar`, `php`, `phpt`, `phtml`, `png`, `pptx`, `rst`, `scss`, `sqlite`, `svg`, `tgz`, `tpl`, `ts`, `tsv`, `tsx`, `ttf`, `twig`, `txt`, `vue`, `webm`, `webp`, `woff`, `woff2`, `xhtml`, `xlsx`, `xml`, `xsd`, `xsl`, `yaml`, `yml`. One that also ends a name of two words is not read, for there the dot may stand for any separator: `log`, `lock`, `sql`, `zip`.
 
@@ -39,7 +39,7 @@ preg_match('~^https://www.example.com/~', $url);
 preg_match('~^https://www\.example\.com/~', $url);
 ```
 
-**Fix:** Write `\.` for the dot itself. For a name held in a variable, call [`preg_quote()`](https://www.php.net/preg_quote) with the delimiter. When the dot does mean any character, silence the finding on that line with `// @regex-ignore literal.unescapedDot`.
+**Fix:** Write `\.` for the dot itself, and leave a group that lists extensions as it is. For a name held in a variable, call [`preg_quote()`](https://www.php.net/preg_quote) with the delimiter. When the dot does mean any character, silence the finding on that line with `// @regex-ignore literal.unescapedDot`.
 
 ---
 

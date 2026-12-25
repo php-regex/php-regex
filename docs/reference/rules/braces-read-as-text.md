@@ -13,7 +13,7 @@ rule_ids:
 
 **When it triggers:** Two counts stand in braces without a comma between them, after something that can be repeated: `\d{1-3}`. PCRE accepts the pattern and reads the braces as text. Nothing is repeated: `/^\d{1-3}$/` matches `1{1-3}`, and neither `1` nor `12`.
 
-`{1-3}`, `{1.3}`, `{1..3}` and `{1;3}` are reported after a character class, a type such as `\d`, a dot, a Unicode property or a group. The rule stays silent after a letter, as in `a{1-3}`, where the braces may be the text to find, when the brace is escaped, when the first count is the larger one, and when PCRE could not repeat that often: a quantifier counts to 65535, and a group repeated thousands of times is too large to compile. `{,3}` and `{1, 3}`, which PCRE2 reads as quantifiers from 10.43 on, belong to [Meaning That Changes Across PHP Versions](meaning-that-changes-across-php-versions.md).
+`{1-3}`, `{1.3}`, `{1..3}` and `{1;3}` are reported after a character class, a type such as `\d`, a dot, a Unicode property or a group that reads a character. The rule stays silent after a letter, as in `a{1-3}`, where the braces may be the text to find, when the brace is escaped, and when the first count is the larger one. It is also silent where PCRE refuses the quantifier, which was then never meant: `/(?:ab){1,9999}/` is too large to compile, `/(?<=\d{1,300})x/` reads too far back, and before 10.43 a lookbehind takes no `{1,3}` at all. The engine is asked eight times for one pattern at most. `{,3}` and `{1, 3}`, which PCRE2 reads as quantifiers from 10.43 on, belong to [Meaning That Changes Across PHP Versions](meaning-that-changes-across-php-versions.md).
 
 **Message:** `Braces "{1-3}" at offset 3 are no quantifier: PCRE reads them as text.`
 

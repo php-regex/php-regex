@@ -23,7 +23,8 @@ patterns may match nothing.
 
 A group right after an end anchor is reported too: in `/^.*$(.*)/` nothing is left to read after
 `$`. `$` and `\Z` also match before a final newline, so `/^a*$(\s*)/`, which captures that
-newline, is not.
+newline, is not. Under `m`, `$` matches at the end of each line, and under another newline
+convention, `(*CRLF)`, before other characters: only `\z` is read as the end there.
 
 It stays silent on:
 
@@ -31,6 +32,8 @@ It stays silent on:
 - a group in a branch reset (`(?|...)`), whose number another alternative may fill;
 - a group `quantifier.lazyEnd` already explains (`/^L_(.*?)/`);
 - a group in a repeat of zero copies, which defines a group a call may reach (`/(b){0}/`);
+- a group after an end anchor whose body looks around, as in `/^\w+\.\w+$([a-z]*(?<!\.php))/`: it
+  captures nothing, and still refuses `index.php`;
 - a group a reference or a call reads, which the automata do not follow, and any group past the
   eighth question it asks them about in a pattern.
 
@@ -43,7 +46,7 @@ preg_match('/^(\w+)(\d*)$/', 'abc123', $m);  // ["abc123", "abc123", ""]
 preg_match('/^([a-z]+)(\d*)$/', 'abc123', $m);  // ["abc123", "abc", "123"]
 ```
 
-**Fix:** Remove the group, or narrow what precedes it so the group can read text. Move a group written after an end anchor before it, or remove it: nothing is left to read there.
+**Fix:** Remove the group, or narrow what precedes it so the group can read text. Move a group written after an end anchor before it, or remove it.
 
 ---
 

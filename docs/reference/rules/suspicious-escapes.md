@@ -13,7 +13,7 @@ rule_ids:
 
 **When it triggers:** An escape names a value PCRE cannot read: a `\x{...}` code point past U+10FFFF, an octal escape past `\377` in byte mode (`\777` without `/u`), or a `\N{name}` no character answers to (the name lookup needs `intl`). `\d` and the other shorthands are never suspicious, and `\8` is not an escape question at all: PCRE reads it as a backreference, and validation refuses it as `regex.backref.missingGroup`.
 
-A `\b` beside other characters in a class is reported as well. There it is a backspace, the character `\x08`, and no word boundary: `[\s\b]` matches a space or a backspace, and `[^\b]` anything but a backspace. In `/(.*::[^\b]+)( with data set (.*))?$/`, `[^\b]+` reads to the end of the line, spaces included. `[\b]` alone, a list of control characters such as `[\b\f\n\r\t]`, and `[^\b][\b]`, a character and the backspace that erases it, are left alone.
+A `\b` beside other characters in a class is reported as well. There it is a backspace, the character `\x08`, and no word boundary: `[\s\b]` matches a space or a backspace, and `[^\b]` anything but a backspace. In `/(.*::[^\b]+)( with data set (.*))?$/`, `[^\b]+` reads to the end of the subject, spaces and line breaks included. `[\b]` alone and a list of control characters such as `[\b\f\n\r\t]` are left alone, and so is a pattern that also writes a backspace alone, as `[^\b][\b]` or `[^\b]\x08`, a character and the backspace that erases it.
 
 The first three defects are refused at validation first — `regex.unicode.outOfRange`, `regex.octal.outOfRange`, `regex.escape.unsupported` — so `regex lint` reports the pattern as invalid rather than printing a warning. The lint id is what the linter reports on a parsed tree.
 

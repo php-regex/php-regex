@@ -18,15 +18,18 @@ rule_ids:
 
 Both are proven on the strings the branches match, not guessed from their first letters. The rule stays silent where those strings do not decide:
 
-- one of the two branches holds an anchor, a lookaround, an atomic group, a possessive repeat, `\R` or `\X`;
-- one of the two holds a capturing group, and a back reference, a condition or a scan, `(*scs:(1)…)`, stands in the pattern: it may read which branch matched;
+- one of the two branches holds an anchor, a `\b`, a lookaround, an atomic group, a possessive repeat, `\R` or `\X`;
+- the earlier branch may match nothing, as in `/(?:a?|b)/`: `preg_match_all()` tries the next one after an empty match, and takes `b`;
+- something after the alternation can fail, one of the two branches holds a capturing group, and a back reference, a condition or a scan, `(*scs:(1)…)`, stands in the pattern: it may read which branch matched;
 - the branch holds a capturing group, and a call such as `(?1)` stands in the pattern;
-- under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` the branch writes a `\r` or a `\n`: PCRE searches a pattern that writes one from more places. Under `(*CRLF)` a dot is not read either, for it refuses the `\r` of a `\r\n`.
+- a call runs a part of the pattern that repeats something: in `/(a*b|b)c(?1)d/` PCRE's JIT needs the `b` branch to find `abcabd` in `abcabcabd`;
+- under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` the branch writes a `\r` or a `\n`: PCRE searches a pattern that writes one from more places. Under `(*CRLF)` a dot is not read either, for it refuses the `\r` of a `\r\n`;
+- the rule has compared eight pairs of branches in the pattern, or read a very long list of them: it says nothing of the branches left.
 
 One mistake is reported once, so other rules come first:
 
 - [Duplicate Alternation Branches](duplicate-alternation-branches.md) reports a branch written twice, unless it holds a capturing group: in `/(a)|(a)/`, `$2` is never set, and this rule says so;
-- [Overlapping Alternation Branches](overlapping-alternation-branches.md) and [Overlapping Character Sets](overlapping-character-sets.md) report the alternation when it is in a loop, as in `/(?:\s|\t)+x/`: there the useless branch costs time too. This rule reports the branch when they are off;
+- [Overlapping Alternation Branches](overlapping-alternation-branches.md) and [Overlapping Character Sets](overlapping-character-sets.md) report the alternation when it is in a loop, as in `/(?:\s|\t)+x/`: there the useless branch costs time too. This rule reports the branch when they are off, and when the ReDoS analysis proves the loop linear, as in `/^(?:\s|\t)+/`;
 - [Dot or Newline Alternation](dot-or-newline-alternation.md) reports `/(.|\n)/s`.
 
 **Message:** `Alternation branch "templates" at offset 6 is never taken: "temp" before it always matches first.`
