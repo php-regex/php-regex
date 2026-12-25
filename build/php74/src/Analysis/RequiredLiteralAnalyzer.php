@@ -19,8 +19,10 @@ use PHPRegex\Parser\Hir\ConcatHir;
 use PHPRegex\Parser\Hir\Hir;
 use PHPRegex\Parser\Hir\HirTranslator;
 use PHPRegex\Parser\Hir\RepetitionHir;
+use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Text\Bytes;
 
 /**
  * The strings every match of a pattern holds: a subject that lacks one of
@@ -174,7 +176,7 @@ final class RequiredLiteralAnalyzer
             foreach ($sameLength as $index => $string) {
                 // Written in UTF-8, where no string is found across two others:
                 // the byte between them starts no character of it.
-                $text = $this->unicode ? $string : mb_convert_encoding($string, 'UTF-8', 'ISO-8859-1');
+                $text = $this->unicode ? $string : Utf8::encode(array_map(\Closure::fromCallable('ord'), Bytes::split($string)), true);
                 if (false === strpos($longer, $text)) {
                     $maximal[$index] = $string;
                     $added .= "\xFF".$text;

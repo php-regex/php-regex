@@ -133,6 +133,7 @@ final class RequiredLiteralAnalyzerTest extends TestCase
         yield 'digits' => ['pattern' => '/12\D0123\D7/', 'match' => '12a0123b7', 'expected' => ['0123', '7']];
         yield 'characters of two bytes' => ['pattern' => '/é\daé\dè/u', 'match' => 'é1aé2è', 'expected' => ['aé', 'è']];
         yield 'bytes that are no characters' => ['pattern' => "/\xA9\\d\xC3\xA9\\d\xFF/", 'match' => "\xA91\xC3\xA92\xFF", 'expected' => ["\xC3\xA9", "\xFF"]];
+        yield 'a byte found in the middle of no other' => ['pattern' => "/\xBF\xC3\\d\x83\\d\xBF/", 'match' => "\xBF\xC31\x832\xBF", 'expected' => ["\xBF\xC3", "\x83"]];
         yield 'every byte beside one another' => ['pattern' => "/\xFF\xFEa\\d\xFEa\\db\xFF/", 'match' => "\xFF\xFEa1\xFEa2b\xFF", 'expected' => ["\xFF\xFEa", "b\xFF"]];
     }
 
