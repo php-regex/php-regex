@@ -76,6 +76,7 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Printer\JsonDumper;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
+use PHPRegex\Redos\RedosWitness;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\TranspileOptions;
 
@@ -2586,8 +2587,10 @@ if (!\function_exists('phpregex_playground_run')) {
         $verdict['linear'] = phpregex_playground_linear($analysis);
         // The witness as bytes, built here: its JSON spelling is escaped text.
         $verdict['attack'] = null;
+        $verdict['least'] = null;
         $witness = $analysis->witness;
         if (null !== $witness) {
+            $verdict['least'] = phpregex_playground_least($witness);
             // Thirty repetitions, or the least the attack costs from: a text
             // a subject cannot hold is withheld, and not built, and so is
             // one no number of repetitions is known for.
@@ -2610,6 +2613,18 @@ if (!\function_exists('phpregex_playground_run')) {
         $answer['redos'] = $verdict;
 
         return phpregex_playground_timed($answer, 'redosMs', $started);
+    }
+
+    /**
+     * From which n a witness costs, or why no n is said, in the words of the
+     * library: what it writes after the text, whose last part, the pump or
+     * the suffix, closes the last quote.
+     */
+    function phpregex_playground_least(RedosWitness $witness): string
+    {
+        $said = substr((string) strrchr($witness->render(), '"'), 1);
+
+        return '' === $witness->suffix ? substr($said, \strlen(' x n')) : $said;
     }
 
     /**

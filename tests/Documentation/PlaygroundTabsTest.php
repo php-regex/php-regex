@@ -263,10 +263,11 @@ final class PlaygroundTabsTest extends TestCase
     /**
      * The headline and the witness read as the library writes them: "or
      * more" where a worse cost was found possible, and the least n the
-     * attack costs something from, or that none is known. A zero, or a
-     * library from before the number, adds nothing. An attack the text field
-     * cannot hold is offered for no verdict, only a polynomial one is called
-     * so, and one of no known length is told apart from one too long.
+     * attack costs something from, or why none is said. The words are the
+     * library's own, which the driver gives the page: it decides none of
+     * them, and writes the numbers its way. An attack the text field cannot
+     * hold is offered for no verdict, only a polynomial one is called so,
+     * and one of no known length is told apart from one too long.
      */
     #[Test]
     public function test_the_verdict_says_or_more_and_from_which_n_it_costs(): void
@@ -275,18 +276,24 @@ final class PlaygroundTabsTest extends TestCase
         $this->assertStringContainsString("(redos.degree ? ', degree ' + redos.degree + (redos.lower_bound ? ' or more' : '') : '')", $redos);
 
         $witness = self::between($redos, "var witnessLine = text('p', 'pg-tool-line');", 'panel.appendChild(witnessLine);');
-        $this->assertStringContainsString("witnessLine.appendChild(text('span', null, leastRepetitions(witness)));", $witness);
-        $this->assertLessThan(strpos($witness, 'leastRepetitions(witness)'), strpos($witness, 'if (witness.suffix) {'), 'After the whole text, as in "a" x n . "!", n >= 5000.');
-        // The words of RedosWitness::render(), one for each case.
-        $least = self::withoutComments(self::between(self::source(self::SCRIPT), 'function leastRepetitions(witness) {', "\n  }\n"));
-        foreach ([[5_000, 500_001, 'under the JIT)'], [5_000, null, 'without the JIT'], [null, 500_001, 'under the JIT'], [null, null, "no n known at PHP's default limits"]] as [$interpreted, $underJit, $words]) {
-            $this->assertStringEndsWith($words, (new RedosWitness('', 'a', '', false, minRepetitions: $interpreted, minRepetitionsUnderJit: $underJit))->render());
-            $this->assertStringContainsString(str_replace("'", "\\'", $words)."'", $least);
+        $this->assertStringContainsString("witnessLine.appendChild(text('span', null, leastRepetitions(redos.least)));", $witness);
+        $this->assertLessThan(strpos($witness, 'leastRepetitions(redos.least)'), strpos($witness, 'if (witness.suffix) {'), 'After the whole text, as in "a" x n . "!", n >= 5000.');
+        // Whatever the two numbers are, what follows the text is what
+        // RedosWitness::render() writes there.
+        require_once PlaygroundDriver::TREE_DRIVER;
+        foreach (['', '!', 'x"', '" x n'] as $suffix) {
+            foreach ([[0, 0], [5_000, 500_001], [5_000, 5_000], [5_000, null], [null, 500_001], [null, null]] as [$interpreted, $underJit]) {
+                $given = new RedosWitness('', 'a', $suffix, false, minRepetitions: $interpreted, minRepetitionsUnderJit: $underJit);
+                $text = (new RedosWitness('', 'a', $suffix, false))->render();
+                $this->assertStringEndsWith('"'.('' === $suffix ? ' x n' : ''), $text, 'Zeros add nothing.');
+                $this->assertSame($given->render(), $text.phpregex_playground_least($given));
+            }
         }
-        $this->assertStringContainsString("if (!least) {\n      return '';", $least);
+        $least = self::withoutComments(self::between(self::source(self::SCRIPT), 'function leastRepetitions(said) {', "\n  }\n"));
+        $this->assertSame("function leastRepetitions(said) { return (said || '').replace('>=', '≥').replace(/\\d+/g, function (count) { return spaced(Number(count)); });", trim((string) preg_replace('/\s+/', ' ', $least)), 'No case is told apart here: none can be taken for another.');
 
         $this->assertStringContainsString("? 'Polynomial: not demonstrable under the ' + SUBJECT_CAP + '-byte subject cap.'", $redos);
-        $this->assertStringContainsString(": witness.min_repetitions === null\n            ? 'No subject is known to cost at PHP\\'s default limits.'", $redos);
+        $this->assertStringContainsString(": witness.min_repetitions === null\n            ? 'No subject is known to show the cost on this engine.'", $redos);
         $this->assertStringContainsString(": 'The subject field cannot hold the attack: it takes UTF-8 text, of ' + SUBJECT_CAP + ' bytes at most.'", $redos, 'An attack of bytes that are not UTF-8 is withheld however short.');
     }
 

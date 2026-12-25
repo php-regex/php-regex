@@ -3738,7 +3738,7 @@
         witnessLine.appendChild(text('span', null, ' + '));
         witnessLine.appendChild(text('code', null, '"' + witness.suffix + '"'));
       }
-      witnessLine.appendChild(text('span', null, leastRepetitions(witness)));
+      witnessLine.appendChild(text('span', null, leastRepetitions(redos.least)));
       panel.appendChild(witnessLine);
       var demonstrable = redos.complexity === 'exponential' || (redos.confirmation && redos.confirmation.evidence === 'backtrack_limit');
       var tryRow = text('div', 'pg-tool-row');
@@ -3755,7 +3755,7 @@
         tryRow.appendChild(text('span', 'pg-tool-line', redos.complexity === 'polynomial'
           ? 'Polynomial: not demonstrable under the ' + SUBJECT_CAP + '-byte subject cap.'
           : witness.min_repetitions === null
-            ? 'No subject is known to cost at PHP\'s default limits.'
+            ? 'No subject is known to show the cost on this engine.'
             : 'The subject field cannot hold the attack: it takes UTF-8 text, of ' + SUBJECT_CAP + ' bytes at most.'));
       }
     }
@@ -5648,26 +5648,14 @@
     return row;
   }
 
-  // From which n a witness costs something, as the library writes it: on
-  // fewer, PCRE2 rejects the text at once, for a character it lacks. Null
-  // stands for an engine that pays for none PHP's default limits let run.
-  // A library from before the numbers gives none, and says nothing.
-  function leastRepetitions(witness) {
-    var least = witness.min_repetitions;
-    var underJit = witness.min_repetitions_under_jit;
-    if (least === null && underJit === null) {
-      return ', no n known at PHP\'s default limits';
-    }
-    if (least === null) {
-      return ', n ≥ ' + spaced(underJit) + ' under the JIT';
-    }
-    if (underJit === null) {
-      return ', n ≥ ' + spaced(least) + ' without the JIT';
-    }
-    if (!least) {
-      return '';
-    }
-    return ', n ≥ ' + spaced(least) + (underJit === undefined || underJit === least ? '' : ' (' + spaced(underJit) + ' under the JIT)');
+  // From which n a witness costs something, or why no n is said, in the words
+  // of the library, which the driver gives: on fewer, PCRE2 rejects the text at
+  // once, for a character it lacks. Its numbers are written as the page writes
+  // them. A driver from before the words gives none, and nothing is said.
+  function leastRepetitions(said) {
+    return (said || '').replace('>=', '≥').replace(/\d+/g, function (count) {
+      return spaced(Number(count));
+    });
   }
 
   // A count as the page writes them: thousands parted by a narrow

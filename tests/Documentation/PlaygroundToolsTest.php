@@ -289,6 +289,25 @@ final class PlaygroundToolsTest extends TestCase
     }
 
     /**
+     * The page writes from which n the attack costs in the words of the
+     * library: 2,500 pairs of "a" for a loop that never ends, and nothing
+     * where the first ones cost, or where no attack is known.
+     */
+    #[Test]
+    public function test_redos_says_from_which_n_the_attack_costs(): void
+    {
+        $this->assertSame(0, preg_match('/(*NO_JIT)^(?:a|[^b])+b/', str_repeat('aa', 2_499)));
+        $this->assertFalse(@preg_match('/(*NO_JIT)^(?:a|[^b])+b/', str_repeat('aa', 2_500)));
+        $this->assertFalse(@preg_match('/(*NO_JIT)(*NO_AUTO_POSSESS)'.substr(self::CATASTROPHIC, 1), str_repeat('a', 30).'!'));
+
+        $said = static fn (string $pattern): ?string => self::redos(PlaygroundDriver::TREE_DRIVER, PlaygroundDriver::SRC, $pattern)['redos']['least'] ?? null;
+
+        $this->assertStringStartsWith(', n >= 2500 ', (string) $said('/^(?:a|[^b])+b/'));
+        $this->assertSame('', $said(self::CATASTROPHIC));
+        $this->assertNull($said('/^\d+$/'));
+    }
+
+    /**
      * @return iterable<string, array{pattern: string, severity: string, linear: bool, witness: bool}>
      */
     public static function provideVerdicts(): iterable
