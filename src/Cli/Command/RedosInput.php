@@ -46,8 +46,9 @@ final class RedosInput
 
     /**
      * The most a generated input may weigh, 64 KiB: a witness that costs
-     * from 5,000,000 bytes on is told by its attack, neither printed nor
-     * run, for the search may cost its price at each of as many starts.
+     * from 500,001 or 5,000,000 bytes on is told by its attack, neither
+     * printed nor run, for the search may cost its price at each of as many
+     * starts.
      */
     private const MAX_GENERATED_LENGTH = 64 * 1024;
 
@@ -78,8 +79,10 @@ final class RedosInput
      * The subject of the command line, or the message saying its input
      * file cannot be read or its count repeats the input past the limit,
      * before the subject is built.
+     *
+     * @param bool $underJit whether PCRE2's JIT runs the pattern
      */
-    public static function from(RedosArguments $arguments, Regex $regex): self|string
+    public static function from(RedosArguments $arguments, Regex $regex, bool $underJit = false): self|string
     {
         $value = $arguments->input;
         $length = null;
@@ -95,7 +98,7 @@ final class RedosInput
         }
 
         if (null === $value) {
-            [$value, $source, $note] = self::generate($regex, $arguments->pattern);
+            [$value, $source, $note] = self::generate($regex, $arguments->pattern, $underJit);
         }
 
         $refusal = self::refuseRepeat($length ?? \strlen($value), $arguments->repeat);
@@ -212,23 +215,26 @@ final class RedosInput
 
     /**
      * An input built for the pattern, or the default one when there is none,
-     * or none short enough to run: the note then says how long one is.
+     * or none short enough to run: the note then says how long one is. The
+     * JIT tries an attack without the last character a match needs on a text
+     * longer than any run here: an input that costs without it is kept, and
+     * the note says so.
      *
      * @return array{0: string, 1: string, 2: ?string}
      */
-    private static function generate(Regex $regex, string $pattern): array
+    private static function generate(Regex $regex, string $pattern, bool $underJit): array
     {
         try {
             $analysis = $regex->redos($pattern);
             $generated = self::forAnalysis($analysis, DelimitedPattern::fromDelimited($pattern, $regex->target())->flags);
+            $witness = $analysis->witness;
+            $least = $underJit ? $witness?->minRepetitionsUnderJit : $witness?->minRepetitions;
+            $length = null === $witness ? 0 : \strlen($witness->prefix.$witness->suffix) + max(1, (int) $least) * \strlen($witness->pump);
             if (null !== $generated) {
-                return [$generated, 'auto', null];
+                return [$generated, 'auto', \strlen($generated) < $length ? \sprintf('The JIT tries this attack from %d bytes on: --jit 0 shows what this input costs without it.', $length) : null];
             }
 
-            $witness = $analysis->witness;
             if (null !== $witness) {
-                $length = \strlen($witness->prefix.$witness->suffix) + max(1, $witness->minRepetitions) * \strlen($witness->pump);
-
                 return ['a!', 'default', \sprintf('The attack needs an input of %d bytes, too long to run here; using default.', $length)];
             }
         } catch (\Throwable) {

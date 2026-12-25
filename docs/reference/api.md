@@ -502,7 +502,7 @@ var_dump($confirmed->replayed);                                         // bool(
 | `degree`           | int\|null         | Degree of a polynomial verdict (2 or more) |
 | `isLowerBound`     | bool              | Whether the attempt costs the proven degree or more: the bound proven is higher, or none is, so a worse class is neither proven nor ruled out |
 | `proof`            | RedosProof         | proven, heuristic, budget_exceeded or not_analyzed |
-| `witness`          | RedosWitness\|null | Attack input of a proven vulnerable verdict: `render()`, `build($n)`, `toArray()`, and `$call`, the `WitnessCall` of `preg_match()` it costs that much in (`WithMatches`, or `WithoutMatches` when only the call without `$matches` does), and `$minRepetitions`, the least `$n` it costs something from, or `0` where the first repetitions show the cost |
+| `witness`          | RedosWitness\|null | Attack input of a proven vulnerable verdict: `render()`, `build($n)`, `toArray()`, and `$call`, the `WitnessCall` of `preg_match()` it costs that much in (`WithMatches`, or `WithoutMatches` when only the call without `$matches` does), and `$minRepetitions` and `$minRepetitionsUnderJit`, the least `$n` it costs something from in PCRE2's interpreter and under its JIT, or `0` where the first repetitions show the cost |
 | `replayed`         | bool\|null        | Whether the witness made the running PCRE exhaust its backtrack limit; `null` when not replayed |
 | `abstractions`     | list<string>      | What the model analysed differently from the pattern |
 | `target`           | PcreTarget        | The PHP version, the PCRE2 release and the locale the verdict was computed for |
@@ -1743,7 +1743,7 @@ freezes for all of 2.x: a name will not be renamed or removed within 2.x.
 | `NodeFilter` | `Parser\NodeFinder` | `Closure(NodeInterface): bool` |
 | `LengthRange` | `Parser\Analysis\LengthRangeCalculator` | `{0: int, 1: int\|null}` — min and max match length |
 | `Metrics` | `Parser\Analysis\MetricsCollector` | `{counts: array<string, int>, total: int, maxDepth: int}` |
-| `WitnessArray` | `Redos\RedosWitness` | `{prefix, pump, suffix}` strings of the attack, its `call` and its `min_repetitions` |
+| `WitnessArray` | `Redos\RedosWitness` | `{prefix, pump, suffix}` strings of the attack, its `call`, its `min_repetitions` and its `min_repetitions_under_jit` |
 | `SearchCostArray` | `Redos\RedosSearchCost` | degree, witness and replay of a search |
 | `AlphabetRange` | `Automata\Model\Dfa` | `{0: int, 1: int}` — code point range, both ends in |
 | `RangeTransition` | `Automata\Model\DfaState` | `{0: int, 1: int, 2: int}` — range start, end, target state |

@@ -22,22 +22,25 @@ use PHPRegex\Redos\Backtrack\WitnessRenderer;
  * every character outside printable ASCII escaped. $call is the call of
  * preg_match() the input costs that much in: some witnesses need the call
  * without $matches. $minRepetitions is the n the input costs something
- * from, 0 where the first repetitions show the cost: PCRE2 looks for the
- * last character a match needs first, on a subject of fewer than 5,000
- * bytes, or 5,000,000 where the match may start anywhere, and stops at once
- * where the input lacks it.
+ * from in the interpreter, 0 where the first repetitions show the cost:
+ * PCRE2 looks for the last character a match needs first, on a subject of
+ * fewer than 5,000 bytes, or 5,000,000 where the match may start anywhere,
+ * and stops at once where the input lacks it. Its JIT, which PHP runs by
+ * default, looks for it on 500,000 bytes, wherever the match may start:
+ * $minRepetitionsUnderJit is that n.
  *
  * @api
  *
- * @phpstan-type WitnessArray array{prefix: string, pump: string, suffix: string, call: value-of<WitnessCall>, min_repetitions: int}
+ * @phpstan-type WitnessArray array{prefix: string, pump: string, suffix: string, call: value-of<WitnessCall>, min_repetitions: int, min_repetitions_under_jit: int}
  */
 final class RedosWitness
 {
     /**
      * @internal built by RedosAnalyzer::analyze(), for RedosAnalysis::$witness
      *
-     * @param WitnessCall $call           the call of preg_match() the input costs that much in, the one with $matches unless it needs the other
-     * @param int         $minRepetitions the repetitions of the pump the cost shows from; 0 when the first ones show it
+     * @param WitnessCall $call                   the call of preg_match() the input costs that much in, the one with $matches unless it needs the other
+     * @param int         $minRepetitions         the repetitions of the pump the cost shows from in the interpreter; 0 when the first ones show it
+     * @param int         $minRepetitionsUnderJit those it shows from under the JIT
      */
     public function __construct(
         public readonly string $prefix,
@@ -46,6 +49,7 @@ final class RedosWitness
         public readonly bool $unicode,
         public readonly WitnessCall $call = WitnessCall::WithMatches,
         public readonly int $minRepetitions = 0,
+        public readonly int $minRepetitionsUnderJit = 0,
     ) {}
 
     /**
@@ -59,7 +63,7 @@ final class RedosWitness
     /**
      * The canonical form, e.g. "aaa" . "a" x n . "!"; an empty prefix or
      * suffix is left out, and the least n is said where the first ones cost
-     * nothing: "<" . "-" x n, n >= 4999.
+     * nothing: "<" . "-" x n, n >= 4999 (500000 under the JIT).
      */
     public function render(): string
     {
@@ -73,12 +77,12 @@ final class RedosWitness
             $parts[] = '"'.WitnessRenderer::literal($this->suffix, $this->unicode).'"';
         }
 
-        return implode(' . ', $parts).(0 === $this->minRepetitions ? '' : ', n >= '.$this->minRepetitions);
+        return implode(' . ', $parts).(0 === $this->minRepetitions ? '' : \sprintf(', n >= %d (%d under the JIT)', $this->minRepetitions, $this->minRepetitionsUnderJit));
     }
 
     /**
      * Each part as the inside of a PHP double-quoted literal, the call that
-     * pays the cost, and the least n.
+     * pays the cost, and the least n, in the interpreter and under the JIT.
      *
      * @return WitnessArray
      */
@@ -90,6 +94,7 @@ final class RedosWitness
             'suffix' => WitnessRenderer::literal($this->suffix, $this->unicode),
             'call' => $this->call->value,
             'min_repetitions' => $this->minRepetitions,
+            'min_repetitions_under_jit' => $this->minRepetitionsUnderJit,
         ];
     }
 }

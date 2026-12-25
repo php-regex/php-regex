@@ -111,7 +111,7 @@ final class PayingWitness
                 if (null !== $bytes && $rank < $ranked = [$bytes <= LastCodeUnit::ANCHORED_CAP, $degree, -$bytes]) {
                     $rank = $ranked;
                     $best = ['degree' => null === $verdict['degree'] ? null : $degree] + $text;
-                    $from = 0 === $bytes ? 0 : $cost->pumpsFor($bytes);
+                    $from = $bytes;
                 }
             }
         } catch (ModelLimitException) {

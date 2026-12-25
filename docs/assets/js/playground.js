@@ -3740,7 +3740,7 @@
       }
       // On fewer, PCRE2 rejects the text at once, for a character it lacks.
       if (witness.min_repetitions > 0) {
-        witnessLine.appendChild(text('span', null, ', n ≥ ' + spaced(witness.min_repetitions)));
+        witnessLine.appendChild(text('span', null, ', n ≥ ' + spaced(witness.min_repetitions) + ' (' + spaced(witness.min_repetitions_under_jit) + ' under the JIT)'));
       }
       panel.appendChild(witnessLine);
       var demonstrable = redos.complexity === 'exponential' || (redos.confirmation && redos.confirmation.evidence === 'backtrack_limit');

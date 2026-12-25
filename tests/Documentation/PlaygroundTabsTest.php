@@ -274,7 +274,7 @@ final class PlaygroundTabsTest extends TestCase
 
         $witness = self::between($redos, "var witnessLine = text('p', 'pg-tool-line');", 'panel.appendChild(witnessLine);');
         $this->assertStringContainsString('if (witness.min_repetitions > 0) {', $witness);
-        $this->assertStringContainsString("witnessLine.appendChild(text('span', null, ', n ≥ ' + spaced(witness.min_repetitions)));", $witness);
+        $this->assertStringContainsString("witnessLine.appendChild(text('span', null, ', n ≥ ' + spaced(witness.min_repetitions) + ' (' + spaced(witness.min_repetitions_under_jit) + ' under the JIT)'));", $witness);
         $this->assertLessThan(strpos($witness, 'if (witness.min_repetitions > 0) {'), strpos($witness, 'if (witness.suffix) {'), 'After the whole text, as in "a" x n . "!", n >= 5000.');
 
         $this->assertStringContainsString("? 'Polynomial: not demonstrable under the ' + SUBJECT_CAP + '-byte subject cap.'", $redos);

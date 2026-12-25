@@ -37,7 +37,7 @@ final class RedosToolTest extends TestCase
         $redos = JsonContract::asArray($result->structured['redos']);
         $this->assertSame('critical', $redos['severity']);
         $this->assertSame('exponential', $redos['complexity']);
-        $this->assertSame(['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0], $redos['witness']);
+        $this->assertSame(['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => 0], $redos['witness']);
     }
 
     #[Test]

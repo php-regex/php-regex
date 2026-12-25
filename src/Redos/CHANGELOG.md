@@ -16,7 +16,7 @@ CHANGELOG
    costs it nothing, and is left to the heuristics.
  * The degree of a polynomial is the one its text costs: `/^b+.+\w*c/s` was
    `degree 3 (proven)` on `"bc" . "b" x n`, which takes n^2 steps, and is on
-   `"b" x n, n >= 5000`, which takes n^3. Where no such text is found, the
+   `"b" x n, n >= 5000 (500001 under the JIT)`, which takes n^3. Where no such text is found, the
    verdict claims the degree of the one found: `degree 2 or more`.
    Sixty `a*` before a `b` were `degree 60` and are `degree 3 or more`, the
    steps of a text being counted up to 20,000.
@@ -40,17 +40,21 @@ CHANGELOG
    `"x0000000000000000000!" . "aa" x n . "!"`, where its former text,
    `"x!" . "aa" x n . "!"`, cost nothing.
  * A witness that costs nothing on a short subject says from which n on it
-   does: `/<[\w-]+[^>]*>/` has `"<" . "-" x n, n >= 4999999`, where it had
+   does: `/<[\w-]+[^>]*>/` has
+   `"<" . "-" x n, n >= 4999999 (500000 under the JIT)`, where it had
    `"<" . "-" x n`, for PCRE2 looks for the `>` first on a shorter subject.
-   `RedosWitness::$minRepetitions`, `min_repetitions` in the JSON, holds
-   that number, and 0 for any other witness.
+   `RedosWitness::$minRepetitions` and `$minRepetitionsUnderJit`,
+   `min_repetitions` and `min_repetitions_under_jit` in the JSON, hold these
+   numbers, and 0 for any other witness.
  * `bin/regex redos` and `bin/regex debug` build the input of such a pattern
    from that number on, where it held 1,000 `-` and cost nothing, up to
    64 KiB: past it, `regex redos` says the length the attack needs and runs
    its default input, and `regex debug` shows none. The attack of the
    playground holds that many too, or is left out where its subject cannot.
- * An attack is proven where PHP pays for it from the start of the subject,
-   and past the lengths the pattern counts: `/ba{16}|(?<=b)(?:a|a)*c/` and
+ * An attack is proven where PHP pays for it in the search it makes from the
+   start of the subject, or from the offset of the call for a pattern tied to
+   it by `\G` or the `A` modifier, and past the lengths the pattern counts,
+   through its calls too: `/ba{16}|(?<=b)(?:a|a)*c/` and
    `/^(?=.{1,2048}$)https?:\/\/\w*\w*\/$/` are left to the heuristics.
  * A repeat of any character right before `\z` is read in one step, as PCRE2
    runs it: `/^\w*.*\z(?<!a)/s` was `degree 2 (proven)` and is `safe
@@ -60,11 +64,12 @@ CHANGELOG
    the bound proven is that degree.
  * What the analysis asks the engine is bounded in captures copied and in
    text read, not in steps alone: `/^(?:a|a)*c/` with a thousand groups
-   after it is left to the heuristics rather than run for seconds. The
+   after it is left to the heuristics rather than run for seconds, and so is
+   a pattern whose references name one of hundreds of groups. The
    recursion limit of a replay is lowered for a pattern with many captures,
    from 10,000 to 4,306 for 200 of them, and is 100,000 at most.
  * Where `ini_set()` is disabled, `abstractions` says `witness not run on the
-   engine`, and `min_repetitions` is read from the pattern.
+   engine`, and the least repetitions are read from the pattern.
  * A replay its recursion limit stops says so: `/^(?:a|[^b])+b/`, which PHP
    gives up on at 5,000 `a`, was `Not reproduced (PCRE's optimisations defuse
    it)`. It confirms nothing, since a linear loop goes as deep, and

@@ -33,6 +33,7 @@ use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Redos\RedosWitness;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -60,6 +61,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class RedosReproducedWitnessTest extends TestCase
 {
+    use PcreGates;
+
     private const GIVEN = 'xx_XX.WITNESS';
 
     private const DEFAULT_LIMIT = '1000000';
@@ -217,9 +220,9 @@ final class RedosReproducedWitnessTest extends TestCase
      */
     public static function provideWitnessesNoSubjectRepairs(): iterable
     {
-        yield 'a short prefix' => ['pattern' => '/^color\s*:\s*[^;]+;/', 'lead' => 'color:', 'expected' => '"color:" . " " x n, n >= 4994'];
+        yield 'a short prefix' => ['pattern' => '/^color\s*:\s*[^;]+;/', 'lead' => 'color:', 'expected' => '"color:" . " " x n, n >= 4994 (499995 under the JIT)'];
         $word = str_repeat('abcdefghij', 7);
-        yield 'a prefix with more places than repairs tried' => ['pattern' => '/^'.$word.'\s*:\s*[^;]+;/', 'lead' => $word.':', 'expected' => '"'.$word.':" . " " x n, n >= 4929'];
+        yield 'a prefix with more places than repairs tried' => ['pattern' => '/^'.$word.'\s*:\s*[^;]+;/', 'lead' => $word.':', 'expected' => '"'.$word.':" . " " x n, n >= 4929 (499930 under the JIT)'];
     }
 
     /**
@@ -399,7 +402,7 @@ final class RedosReproducedWitnessTest extends TestCase
 
     #[Test]
     #[DataProvider('provideTextsPastTheCap')]
-    public function test_a_text_without_the_last_code_unit_says_from_when_it_costs(string $pattern, string $rendered, int $minRepetitions): void
+    public function test_a_text_without_the_last_code_unit_says_from_when_it_costs(string $pattern, string $rendered, int $minRepetitions, int $minRepetitionsUnderJit): void
     {
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $witness = $analysis->witness;
@@ -408,25 +411,29 @@ final class RedosReproducedWitnessTest extends TestCase
         $counted = PcreAttemptSteps::counted($pattern);
         $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($counted, $witness->build($minRepetitions - 1), 1_000), 'Oracle: '.$pattern.' stops at once, one repetition short.');
         $this->assertFalse(PcreAttemptSteps::searchUnderLimit($counted, $witness->build($minRepetitions), 1_000), 'Oracle: '.$pattern.' is tried from there on.');
+        if (self::runsTheJit()) {
+            $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($pattern, $witness->build($minRepetitionsUnderJit - 1), 300), 'Oracle: the JIT stops at once on '.$pattern.', one repetition short.');
+            $this->assertFalse(PcreAttemptSteps::searchUnderLimit($pattern, $witness->build($minRepetitionsUnderJit), 300), 'Oracle: it tries '.$pattern.' from there on.');
+        }
 
         $this->assertSame($rendered, $witness->render());
-        $this->assertSame($minRepetitions, $witness->minRepetitions);
-        $this->assertSame($minRepetitions, $witness->toArray()['min_repetitions']);
+        $this->assertSame([$minRepetitions, $minRepetitionsUnderJit], [$witness->minRepetitions, $witness->minRepetitionsUnderJit]);
+        $this->assertSame([$minRepetitions, $minRepetitionsUnderJit], [$witness->toArray()['min_repetitions'], $witness->toArray()['min_repetitions_under_jit']]);
         $this->assertSame('Attack: '.str_replace('<', '\x3C', $rendered), RedosFinding::details($analysis, null)[1]);
         $this->assertFalse($analysis->isSafe(), $pattern);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, rendered: string, minRepetitions: int}>
+     * @return iterable<string, array{pattern: string, rendered: string, minRepetitions: int, minRepetitionsUnderJit: int}>
      */
     public static function provideTextsPastTheCap(): iterable
     {
-        yield 'a tag, anywhere' => ['pattern' => '/<[\w-]+[^>]*>/', 'rendered' => '"<" . "-" x n, n >= 4999999', 'minRepetitions' => 4_999_999];
-        yield 'a rule, with a text after the spaces' => ['pattern' => '/@media[\s]+([^\{]*)\{/i', 'rendered' => '"@MEDIA" . " " x n . "!@media", n >= 4999987', 'minRepetitions' => 4_999_987];
-        yield 'a tag, at the start' => ['pattern' => '/^<[\w-]+[^>]*>/', 'rendered' => '"<" . "-" x n, n >= 4999', 'minRepetitions' => 4_999];
-        yield 'an exponential loop, at the start' => ['pattern' => '/^(?:a|[^b])+b/', 'rendered' => '"aa" x n, n >= 2500', 'minRepetitions' => 2_500];
+        yield 'a tag, anywhere' => ['pattern' => '/<[\w-]+[^>]*>/', 'rendered' => '"<" . "-" x n, n >= 4999999 (500000 under the JIT)', 'minRepetitions' => 4_999_999, 'minRepetitionsUnderJit' => 500_000];
+        yield 'a rule, with a text after the spaces' => ['pattern' => '/@media[\s]+([^\{]*)\{/i', 'rendered' => '"@MEDIA" . " " x n . "!@media", n >= 4999987 (499988 under the JIT)', 'minRepetitions' => 4_999_987, 'minRepetitionsUnderJit' => 499_988];
+        yield 'a tag, at the start' => ['pattern' => '/^<[\w-]+[^>]*>/', 'rendered' => '"<" . "-" x n, n >= 4999 (500000 under the JIT)', 'minRepetitions' => 4_999, 'minRepetitionsUnderJit' => 500_000];
+        yield 'an exponential loop, at the start' => ['pattern' => '/^(?:a|[^b])+b/', 'rendered' => '"aa" x n, n >= 2500 (250001 under the JIT)', 'minRepetitions' => 2_500, 'minRepetitionsUnderJit' => 250_001];
         // The attempt starts after the "0": it counts the length from there.
-        yield 'a match that looks at the character before it' => ['pattern' => '/\b\n[^x]+(a*)x/i', 'rendered' => '"0\n" . "A" x n, n >= 4999999', 'minRepetitions' => 4_999_999];
+        yield 'a match that looks at the character before it' => ['pattern' => '/\b\n[^x]+(a*)x/i', 'rendered' => '"0\n" . "A" x n, n >= 4999999 (500000 under the JIT)', 'minRepetitions' => 4_999_999, 'minRepetitionsUnderJit' => 500_000];
     }
 
     /**
@@ -484,12 +491,12 @@ final class RedosReproducedWitnessTest extends TestCase
         $this->assertSame(RedosSeverity::Critical, $analysis->severity);
         $sample = $analysis->confirmation?->samples[0];
         $this->assertSame([5_000, \PREG_RECURSION_LIMIT_ERROR], [$sample?->inputLength, $sample?->pregErrorCode]);
-        $this->assertSame(['Attack: "aa" x n, n >= 2500', 'Not reproduced on PCRE2 '.$analysis->pcreVersion.': the replay stops at its recursion_limit 10000 first, at length 5000.'], RedosVerdict::evidence($analysis));
+        $this->assertSame(['Attack: "aa" x n, n >= 2500 (250001 under the JIT)', 'Not reproduced on PCRE2 '.$analysis->pcreVersion.': the replay stops at its recursion_limit 10000 first, at length 5000.'], RedosVerdict::evidence($analysis));
 
         $deeper = new ConfirmationOptions(recursionLimit: 100_000);
         $analysis = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low, $deeper));
         $this->assertTrue($analysis->replayed);
-        $this->assertSame(['Attack: "aa" x n, n >= 2500', 'Replayed on PCRE2 '.$analysis->pcreVersion.': preg_match fails from length 5000 (backtrack_limit 100000, JIT off).'], RedosVerdict::evidence($analysis));
+        $this->assertSame(['Attack: "aa" x n, n >= 2500 (250001 under the JIT)', 'Replayed on PCRE2 '.$analysis->pcreVersion.': preg_match fails from length 5000 (backtrack_limit 100000, JIT off).'], RedosVerdict::evidence($analysis));
 
         // A text the replay finds past the cap says from which n it costs.
         [$confirmation, $reproduced] = (new WitnessReplayer())->replay($pattern, [new RedosWitness('', 'aaa', '', false)], $deeper, false);

@@ -117,8 +117,8 @@ final class RedosWitnessCallTest extends TestCase
         $witness = new RedosWitness('', 'a', '!', false);
 
         $this->assertSame(WitnessCall::WithMatches, $witness->call);
-        $this->assertSame(['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0], $witness->toArray());
-        $this->assertSame(['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'without_matches', 'min_repetitions' => 0], (new RedosWitness('', 'a', '!', false, WitnessCall::WithoutMatches))->toArray());
+        $this->assertSame(['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => 0], $witness->toArray());
+        $this->assertSame(['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'without_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => 0], (new RedosWitness('', 'a', '!', false, WitnessCall::WithoutMatches))->toArray());
         $this->assertSame(['with_matches', 'without_matches'], array_map(static fn (WitnessCall $call): string => $call->value, WitnessCall::cases()));
     }
 

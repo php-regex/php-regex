@@ -447,7 +447,8 @@ vendor/bin/regex analyze '/(a+)+$/' --format=json
         "pump": "a",
         "suffix": "!",
         "call": "with_matches",
-        "min_repetitions": 0
+        "min_repetitions": 0,
+        "min_repetitions_under_jit": 0
     },
     "replayed": null,
     "abstractions": [],
@@ -1663,8 +1664,10 @@ pattern  | error    |       2.57 |       2.57 |       2.39 |       +0.0 |       
 The input is the witness of a proven verdict, 32 pumps of an exponential one and 1,000 of a polynomial one, more where
 its attack costs nothing before (`min_repetitions`) and fewer where a long pump would pass 64 KiB, so it holds what
 every match needs: `/(a+)+b/` runs on `"a" x 32 . "!b"`, where `"a" x 50 . "!"` would be rejected before any
-backtracking for want of a `b`. An attack that needs more than 64 KiB, as the 5,000,000 bytes of `/<[\w-]+[^>]*>/`, is
-not run: a note says its length, and the default input is used. Without a proof, the input is built from the culprit the heuristics name.
+backtracking for want of a `b`. An attack that needs more than 64 KiB, as `/<[\w-]+[^>]*>/` does, of 500,001 bytes under
+the JIT and 5,000,000 without it, is not run: a note says its length, and the default input is used. One that costs from
+5,000 bytes on without the JIT, as that of `/^<[\w-]+[^>]*>/`, is run on them, and under the JIT a note says to add
+`--jit 0` to see its cost. Without a proof, the input is built from the culprit the heuristics name.
 `--safe '<pattern>'` measures a fixed variant alongside, `--input` pins the subject,
 `--jit 0` forces the interpreter, which also runs both patterns, and `PCRE JIT` says so, when one holds a call that
 returns groups on PCRE2 10.47 to 10.49, whose [JIT writes out of bounds](../concepts/pcre.md#a-jit-bug-in-pcre2-1047-to-1049) there,

@@ -19,6 +19,7 @@ use PHPRegex\Cli\JsonRequest;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
 use PHPRegex\Linter\PcreRuntimeInfo;
+use PHPRegex\Parser\Engine\IniFlag;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Json\JsonDocument;
@@ -150,7 +151,7 @@ final class RedosCommand extends AbstractCommand implements JsonCommandInterface
             }
         }
 
-        $subject = RedosInput::from($arguments, $regex);
+        $subject = RedosInput::from($arguments, $regex, null !== $runtime->jitSetting && IniFlag::isOn($runtime->jitSetting));
         if (\is_string($subject)) {
             return $this->unusable($output, $subject, $json);
         }

@@ -60,7 +60,7 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   the least length of its loops and what stands outside them read, and exhausts PHP's default limit. A loop past a
   lookaround, or past an atomic body kept as written, adds nothing to a proven degree, which is then a lower bound
   (`or more`). A witness may need a subject past PCRE2's cap on its search for a required code unit (5,000 code units
-  anchored, 5,000,000 unanchored) before its cost shows, and then says the least n;
+  anchored, 5,000,000 unanchored, 500,001 under the JIT) before its cost shows, and then says the least n of each;
   `{m,n}` above 16, and a bounded repeat whose copies can read the same input in two ways, are analysed as `{m,}`; an
   atomic body that is more than one run over one set, or than an alternation of one-character branches, is kept as written. Each abstraction is listed in
   `abstractions`. Verdicts are deterministic per analysis version and PCRE2 release.

@@ -232,7 +232,7 @@ final class RedosAnalyzer
 
             $witness = null === $proof || null === $proof->pump
                 ? null
-                : new RedosWitness((string) $proof->prefix, $proof->pump, (string) $proof->suffix, $proof->unicode, $proof->withoutMatches ? WitnessCall::WithoutMatches : WitnessCall::WithMatches, $proof->minRepetitions);
+                : new RedosWitness((string) $proof->prefix, $proof->pump, (string) $proof->suffix, $proof->unicode, $proof->withoutMatches ? WitnessCall::WithoutMatches : WitnessCall::WithMatches, $proof->minRepetitions, $proof->minRepetitionsUnderJit);
 
             // One attempt proven linear: what the retries of the search cost,
             // replayed in confirmed mode when its severity, that of a proven

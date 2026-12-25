@@ -132,7 +132,7 @@ final class WitnessReplayer
             if (\PREG_BACKTRACK_LIMIT_ERROR === $sample->pregErrorCode) {
                 return [
                     $this->confirmation(true, [$sample], $options, $withoutMatches),
-                    new RedosWitness($candidate->prefix, $candidate->pump, $candidate->suffix, $candidate->unicode, $candidate->call, $repetitions),
+                    new RedosWitness($candidate->prefix, $candidate->pump, $candidate->suffix, $candidate->unicode, $candidate->call, $repetitions, LastCodeUnit::repetitionsFor(LastCodeUnit::JIT_CAP, $candidate->prefix, $candidate->pump, $candidate->suffix)),
                 ];
             }
 

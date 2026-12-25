@@ -199,9 +199,10 @@ final class RedosJsonShapeTest extends TestCase
 
         // Vulnerable verdicts: the escaped witness parts, never the input for n pumps.
         $this->assertIsArray($json['witness']);
-        $this->assertSame(['prefix', 'pump', 'suffix', 'call', 'min_repetitions'], array_keys($json['witness']));
+        $this->assertSame(['prefix', 'pump', 'suffix', 'call', 'min_repetitions', 'min_repetitions_under_jit'], array_keys($json['witness']));
         $this->assertSame(0, $json['witness']['min_repetitions']);
-        self::assertOnlyStrings(array_diff_key($json['witness'], ['min_repetitions' => true]));
+        $this->assertSame(0, $json['witness']['min_repetitions_under_jit']);
+        self::assertOnlyStrings(array_diff_key($json['witness'], ['min_repetitions' => true, 'min_repetitions_under_jit' => true]));
     }
 
     /**

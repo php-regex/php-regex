@@ -162,11 +162,13 @@ echo preg_last_error_msg(), "\n";                                 // Backtrack l
 ```
 {: data-run="library" }
 
-`toArray()` gives the three parts, escaped and unquoted, with `call` and `min_repetitions`, as the JSON output carries them.
+`toArray()` gives the three parts, escaped and unquoted, with `call`, `min_repetitions` and `min_repetitions_under_jit`, as the JSON output carries them.
 
 A text that matches can be as slow as one that fails. In `~^(.*?) *$~m` the lazy loop tries ` *$` at each space of a run, reads the rest of the run, fails, and reads one space more: on `" " x n . "!"` the pattern matches, after 157 steps for 16 spaces, 565 for 32 and 2,149 for 64. Only what is tried before the loop reads on has to fail. A greedy loop pays nothing there: `/^(.*) *$/s` reads the whole run at once and matches from its end.
 
-A short witness can look harmless on the engine and still be the attack. PCRE2 looks for the last code unit every match needs (`;` in `/color\s*:\s*[^;]+;/`) before it tries the pattern, and gives up at once on a subject without it, but only on a subject shorter than a cap: 5,000 code units for an anchored pattern, 5,000,000 for an unanchored one (PCRE2 10.49). Past it the search is skipped and the cost is paid. Measured without the JIT, `/^color\s*:\s*[^;]+;/` on its witness `"color:" . " " x n` takes 0.00 ms at 4,996 bytes, 6.4 ms at 5,016 and 75 to 200 ms at 16,006; `/color\s*:\s*[^;]+;/` 0.16 ms at 4,999,006 bytes, and was stopped after 8 seconds at 5,000,106. The witness holds that code unit, and not a longer literal that would let the pattern match, after the start of its attempt, where PCRE2 looks for it, followed by a character that makes the attempt fail where the code unit would end the match, or after the shortest input that does, as `"!\n"` before the `}` of `/{(field|fieldgroup)\s+(.*?)}/i`, whose dot does not cross a line break: `/^(?:\n|\n)+x+(?>|y)$/` is exponential on `"\n\n" x n . "!x"`, `/(?<=!)(?:[^b]|a){1,}b?xy/` on `"!" . "aa" x n . "!y"` and `/(?:.|a){0,}b?x++y?+\Z/s` on `"aa" x n . "x!"`, which PHP gives up on from 9 or 10 pumps, where it fails at once on `"\n\n" x n . "!y"`, `"!" . "aa" x n` and `"aa" x n`. Where the code unit ends the match wherever it stands after the loop, the way into the loop reads it: for `/"(?:[^"]|""|\\.)*"/s` the witness starts with `"""`, the opening quote and a doubled one, and PHP gives up on 40 pumps after it, where it fails at once on the same pumps after `"`. When no slow subject can hold that code unit (any `;` lets `[^;]+;` match), the witness is still the attack: it needs a subject past the cap, which PHP's default `post_max_size` of 8M lets in. The verdict stays proven, and the witness says from which n on it is an attack: `"color:" . " " x n, n >= 4999994` for `/color\s*:\s*[^;]+;/`, and `n >= 4994` with the `^`. `RedosWitness::$minRepetitions` holds that number, `min_repetitions` in JSON, and 0 where the first repetitions show the cost.
+A short witness can look harmless on the engine and still be the attack. PCRE2 looks for the last code unit every match needs (`;` in `/color\s*:\s*[^;]+;/`) before it tries the pattern, and gives up at once on a subject without it, but only on a subject shorter than a cap: in the interpreter, 5,000 code units for an anchored pattern and 5,000,000 for an unanchored one; under the JIT, which PHP runs by default, 500,001 for both (PCRE2 10.39 to 10.50). Past it the search is skipped and the cost is paid. Measured without the JIT, `/^color\s*:\s*[^;]+;/` on its witness `"color:" . " " x n` takes 0.00 ms at 4,996 bytes, 6.4 ms at 5,016 and 75 to 200 ms at 16,006; `/color\s*:\s*[^;]+;/` 0.16 ms at 4,999,006 bytes, and was stopped after 8 seconds at 5,000,106. The witness holds that code unit, and not a longer literal that would let the pattern match, after the start of its attempt, where PCRE2 looks for it, followed by a character that makes the attempt fail where the code unit would end the match, or after the shortest input that does, as `"!\n"` before the `}` of `/{(field|fieldgroup)\s+(.*?)}/i`, whose dot does not cross a line break: `/^(?:\n|\n)+x+(?>|y)$/` is exponential on `"\n\n" x n . "!x"`, `/(?<=!)(?:[^b]|a){1,}b?xy/` on `"!" . "aa" x n . "!y"` and `/(?:.|a){0,}b?x++y?+\Z/s` on `"aa" x n . "x!"`, which PHP gives up on from 9 or 10 pumps, where it fails at once on `"\n\n" x n . "!y"`, `"!" . "aa" x n` and `"aa" x n`. Where the code unit ends the match wherever it stands after the loop, the way into the loop reads it: for `/"(?:[^"]|""|\\.)*"/s` the witness starts with `"""`, the opening quote and a doubled one, and PHP gives up on 40 pumps after it, where it fails at once on the same pumps after `"`. When no slow subject can hold that code unit (any `;` lets `[^;]+;` match), the witness is still the attack: it needs a subject past the cap, which PHP's default `post_max_size` of 8M lets in. The verdict stays proven, and the witness says from which n on it is an attack: `"color:" . " " x n, n >= 4999994 (499995 under the JIT)` for `/color\s*:\s*[^;]+;/`, and `n >= 4994 (499995 under the JIT)` with the `^`. `RedosWitness::$minRepetitions` and `$minRepetitionsUnderJit` hold these numbers, `min_repetitions` and `min_repetitions_under_jit` in JSON, and 0 where the first repetitions show the cost. The first is also the one of a pattern the JIT does not run, one with `(*NO_JIT)` for instance.
+
+A pattern tied to the offset it is called at, by `\G` or the `A` modifier, starts its attempt there, not at the first byte: where a lookbehind or a `\b` reads the start of the witness, the attack is a call at the offset after what they read. `/(?<=a)(?:a|a)*c/A` matches nothing at the offset 0, and PHP gives up on it at the offset 1 of `"a" . "aa" x n . "!c"`.
 
 The witness of the pattern's own search is asked of the engine before it is published, as PHP runs the search, with its start-up optimizations, in the interpreter: it must pay the cost of the class, as a verdict found inside a lookaround does (see [The guarantee](#the-guarantee)). Where the one the model built does not, its other suffixes are tried, then the code unit PCRE2 requires at each place of the prefix, of one copy of the pump read after the prefix, and of the suffix (the one the match starts with does not count, as the `/` of `/*` for `*/`), then the pumps a copy of a bounded repeat may hold (see below), and the first the engine pays the cost on is published. `/(\.[^{]+)\s*\{\s*([^}]+)\s*}/m` is published on `".}!{" . " " x n`, the `}` read by the first run (837 then 45,829 steps on 16 then 64 spaces, the interpreter without auto-possession), where `".!{" . " " x n` is rejected at once, and `#<img[^>]+src[^=]*=\"\/([^>]*?[^>]*)>#sim` on `"<IMG!SRC>=\"/" . "!SRC=\"/" x n . "!src"`, the `>` in a copy of the pump. Where it pays it on none, the verdict claims no more than a text costs: one that takes n² steps, for an ambiguity of degree 3, proves `degree 2 or more`; sixty `a*` before a `b`, of degree 60, prove `degree 3 or more`, for the steps are counted up to 20,000 a text; one that lacks only the code unit PCRE2 requires is published with the n it costs from, as for `/^color\s*:\s*[^;]+;/` above; and where no text costs more than being read, as for `/^(?!.{9})(?:\w+)*$/`, which reads eight characters at most, nothing is proven and the heuristics decide.
 
@@ -189,7 +191,7 @@ whose replay was skipped is reported by `regex lint` as a warning, its
 message noting that it was not replayed and why. Where the limits of the short
 runs made before a witness is published cannot be set either, the witness is
 the model's own: `abstractions` lists `witness not run on the engine`, and
-`min_repetitions` is read from the pattern.
+`min_repetitions` and `min_repetitions_under_jit` are read from the pattern.
 
 ```bash
 vendor/bin/regex analyze '/(a+)+b/' --redos-mode=confirmed
@@ -230,11 +232,11 @@ vendor/bin/regex analyze '/(?:.|\s)*?;/s' --redos-mode=confirmed
   Severity   : CRITICAL (score 10)
   Mode       : CONFIRMED
   Confidence : MEDIUM, the attack is proven but PCRE did not reproduce it
-  Attack: "  " x n, n >= 2500000
+  Attack: "  " x n, n >= 2500000 (250001 under the JIT)
   Not reproduced on PCRE2 10.50 (PCRE's optimisations defuse it).
 ```
 
-Any subject that holds the `;` the pattern requires matches at the first one, and PCRE2 rejects a subject that holds none, as the witness, at once below the 5,000,000-byte cap of an unanchored pattern (see [The witness](#the-witness)), far longer than any input the replay builds. The verdict stays proven: past that cap the search is not skipped.
+Any subject that holds the `;` the pattern requires matches at the first one, and PCRE2 rejects a subject that holds none, as the witness, at once below the cap of an unanchored pattern, 5,000,000 bytes in the interpreter (see [The witness](#the-witness)), far longer than any input the replay builds. The verdict stays proven: past that cap the search is not skipped.
 
 In PHP:
 
@@ -630,7 +632,8 @@ The JSON output (`vendor/bin/regex analyze --format=json`, `debug --format=json`
     "pump": "a",
     "suffix": "!",
     "call": "with_matches",
-    "min_repetitions": 0
+    "min_repetitions": 0,
+    "min_repetitions_under_jit": 0
 },
 "replayed": true,
 "abstractions": [],

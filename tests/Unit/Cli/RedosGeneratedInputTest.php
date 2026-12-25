@@ -17,6 +17,7 @@ use PHPRegex\Cli\Command\RedosArguments;
 use PHPRegex\Cli\Command\RedosInput;
 use PHPRegex\Redos\RedosWitness;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -29,6 +30,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class RedosGeneratedInputTest extends TestCase
 {
+    use PcreGates;
+
     #[Test]
     #[DataProvider('provideAttacksThatNeedALongText')]
     public function test_an_attack_that_needs_a_long_text_is_not_run_and_its_length_is_said(string $pattern): void
@@ -49,6 +52,56 @@ final class RedosGeneratedInputTest extends TestCase
         $this->assertSame('a!', $input->subject);
         $this->assertSame('The attack needs an input of '.\strlen($least).' bytes, too long to run here; using default.', $input->note);
         $this->assertNull(RedosInput::forAnalysis($regex->redos($pattern), ''));
+    }
+
+    /**
+     * Under the JIT, PHP's default, PCRE2 looks for the last character on a
+     * tenth of that: the length said is the one the run needs.
+     */
+    #[Test]
+    #[DataProvider('provideAttacksThatNeedALongText')]
+    public function test_the_length_said_under_the_jit_is_the_one_the_jit_needs(string $pattern): void
+    {
+        $regex = Regex::create();
+        $witness = $regex->redos($pattern)->witness;
+        $this->assertInstanceOf(RedosWitness::class, $witness, $pattern);
+        $attack = $witness->build($witness->minRepetitionsUnderJit);
+        if (self::runsTheJit()) {
+            $this->assertFalse(PcreAttemptSteps::searchUnderLimit($pattern, $attack, 300), 'Oracle: the attack costs on it.');
+            $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($pattern, $witness->build($witness->minRepetitionsUnderJit - 1), 300), 'Oracle: and nothing on one repetition less.');
+        }
+
+        $input = RedosInput::from(new RedosArguments($pattern), $regex, true);
+
+        $this->assertInstanceOf(RedosInput::class, $input, $pattern);
+        $this->assertSame(['default', 'a!'], [$input->source, $input->subject]);
+        $this->assertSame('The attack needs an input of '.\strlen($attack).' bytes, too long to run here; using default.', $input->note);
+    }
+
+    /**
+     * An anchored search costs from 5,000 bytes on in the interpreter, and
+     * from 500,001 under the JIT, where a run on the first says nothing.
+     */
+    #[Test]
+    public function test_a_run_under_the_jit_says_from_when_an_anchored_attack_costs(): void
+    {
+        $pattern = '/^color\s*:\s*[^;]+;/';
+        $regex = Regex::create();
+        $interpreted = RedosInput::from(new RedosArguments($pattern), $regex);
+        $this->assertInstanceOf(RedosInput::class, $interpreted);
+        $this->assertFalse(PcreAttemptSteps::searchUnderLimit(PcreAttemptSteps::counted($pattern), $interpreted->subject, 1_000), 'Oracle: the interpreter pays for it.');
+        if (self::runsTheJit()) {
+            $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($pattern, $interpreted->subject, 300), 'Oracle: the JIT does not.');
+        }
+
+        $this->assertNull($interpreted->note);
+        $compiled = RedosInput::from(new RedosArguments($pattern), $regex, true);
+        $this->assertInstanceOf(RedosInput::class, $compiled);
+        $this->assertSame(['auto', $interpreted->subject], [$compiled->source, $compiled->subject]);
+        $this->assertSame('The JIT tries this attack from 500001 bytes on: --jit 0 shows what this input costs without it.', $compiled->note);
+        $short = RedosInput::from(new RedosArguments('/^(?:a|a)*c/'), $regex, true);
+        $this->assertInstanceOf(RedosInput::class, $short);
+        $this->assertSame(['auto', null], [$short->source, $short->note], 'An attack that costs at once needs no note.');
     }
 
     /**

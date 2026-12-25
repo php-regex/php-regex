@@ -487,9 +487,9 @@ final class BacktrackProver
     }
 
     /**
-     * The repetitions of the pump PCRE2 tries the witness from, as the
-     * pattern alone tells: 0 where it holds the last code unit a match
-     * needs, or a match needs none. PCRE2 looks for it past the first
+     * The bytes PCRE2 tries the witness from, as the pattern alone tells: 0
+     * where it holds the last code unit a match needs, or a match needs
+     * none. PCRE2 looks for it past the first
      * character of the attempt, where it compiled one, and for either case
      * of it where it reads both.
      *
@@ -512,10 +512,7 @@ final class BacktrackProver
             }
         }
 
-        $before = \strlen(Utf8::encode(\array_slice($verdict['prefix'], 0, $verdict['before']), $unicode));
-        $bytes = SearchCostProver::isAnchored($regex, $searches, $target) ? LastCodeUnit::ANCHORED_CAP : LastCodeUnit::CAP;
-
-        return LastCodeUnit::repetitionsFor($before + $bytes, Utf8::encode($verdict['prefix'], $unicode), Utf8::encode($verdict['pump'], $unicode), Utf8::encode($verdict['published'], $unicode));
+        return SearchCostProver::isAnchored($regex, $searches, $target) ? LastCodeUnit::ANCHORED_CAP : LastCodeUnit::CAP;
     }
 
     /**
