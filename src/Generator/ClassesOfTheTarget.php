@@ -104,8 +104,7 @@ final class ClassesOfTheTarget
     public static function spelled(RegexNode $tree, string $regex, RegexParser $parser, PcreEngine $engine): array
     {
         $target = $parser->target();
-        // Under the "A" modifier, as CheckedPattern::of() asks it.
-        $compiles = null === $engine->compile($regex.'A');
+        $compiles = null === $engine->compile($regex);
         if ($compiles && !self::isTheSamePattern($tree, $regex, $parser)) {
             throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads the pattern otherwise than PCRE2 %s, and nothing else tells what that release matches.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
         }

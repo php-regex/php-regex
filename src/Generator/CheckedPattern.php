@@ -55,10 +55,7 @@ final class CheckedPattern
         $target = $parser->target();
         $running = PcreTarget::runtime()->pcreVersion;
         [$drawn, $checked, $asWritten] = $target->pcreVersion === $running ? [$tree, $regex, null] : ClassesOfTheTarget::spelled($tree, $regex, $parser, $engine);
-        // The engine compiles a pattern by matching the empty string, under
-        // the caller's limits: under the "A" modifier, which changes nothing
-        // of what compiles, a "(*SKIP:NAME)" starts no attempt again there.
-        if (null !== $engine->compile($checked.'A')) {
+        if (null !== $engine->compile($checked)) {
             // The code validate() gives a pattern PHP refuses to compile.
             throw null === $asWritten
                 ? new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, does not compile it, and nothing else tells what it matches.', $regex, $running), null, ErrorCode::PcreRuntime)

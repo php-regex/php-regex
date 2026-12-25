@@ -39,6 +39,10 @@ use PHPUnit\Framework\TestCase;
  * they end different calls where a verb is met in a group that runs in
  * itself. The generator asks the interpreter alone, and what it gives is
  * matched, or refused, by both.
+ *
+ * PHP keeps a pattern it compiled while the JIT was off, and runs it without
+ * the JIT from then on: the space before a pattern the JIT is asked about
+ * gives it a compilation of its own.
  */
 final class SkipsUnderTheJitTest extends TestCase
 {
@@ -100,7 +104,7 @@ final class SkipsUnderTheJitTest extends TestCase
         for ($seed = 1; $seed <= 3; $seed++) {
             foreach ((new SampleGenerator(seed: $seed))->generateNearMisses($pattern, $count) as $nearMiss) {
                 if (self::runsTheJit()) {
-                    $this->assertSame(0, preg_match($pattern, $nearMiss), \sprintf('Seed %d drew %s, which the JIT matches.', $seed, var_export($nearMiss, true)));
+                    $this->assertSame(0, preg_match(' '.$pattern, $nearMiss), \sprintf('Seed %d drew %s, which the JIT matches.', $seed, var_export($nearMiss, true)));
                 }
                 $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), $nearMiss), \sprintf('Seed %d drew %s, which the interpreter matches.', $seed, var_export($nearMiss, true)));
             }
@@ -188,7 +192,7 @@ final class SkipsUnderTheJitTest extends TestCase
 
         $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $sample), 'The interpreter matches it.');
         if (self::runsTheJit()) {
-            $this->assertSame(1, preg_match($pattern, $sample), 'The JIT matches it.');
+            $this->assertSame(1, preg_match(' '.$pattern, $sample), 'The JIT matches it.');
         }
 
         $this->expectException(SampleGenerationException::class);
@@ -208,7 +212,7 @@ final class SkipsUnderTheJitTest extends TestCase
             $answer = \in_array($subject, $matched, true) ? 1 : 0;
             $this->assertSame($answer, preg_match(PcreInterpreter::pattern($pattern), $subject), \sprintf('The interpreter on %s.', var_export($subject, true)));
             if (self::runsTheJit()) {
-                $this->assertSame($answer, preg_match($pattern, $subject), \sprintf('The JIT on %s.', var_export($subject, true)));
+                $this->assertSame($answer, preg_match(' '.$pattern, $subject), \sprintf('The JIT on %s.', var_export($subject, true)));
             }
         }
 
@@ -301,7 +305,7 @@ final class SkipsUnderTheJitTest extends TestCase
 
         $this->assertSame(40_000, \strlen($nearMiss));
         if (self::runsTheJit()) {
-            $this->assertSame(0, preg_match($pattern, $nearMiss));
+            $this->assertSame(0, preg_match(' '.$pattern, $nearMiss));
         }
         $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), $nearMiss));
     }
@@ -387,7 +391,7 @@ final class SkipsUnderTheJitTest extends TestCase
             $sample = (new SampleGenerator(seed: $seed))->generate($pattern);
 
             if (self::runsTheJit()) {
-                $this->assertSame(1, preg_match($pattern, $sample), \sprintf('Seed %d drew %s, which the JIT refuses.', $seed, var_export($sample, true)));
+                $this->assertSame(1, preg_match(' '.$pattern, $sample), \sprintf('Seed %d drew %s, which the JIT refuses.', $seed, var_export($sample, true)));
             }
             $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $sample), \sprintf('Seed %d drew %s, which the interpreter refuses.', $seed, var_export($sample, true)));
         }
@@ -424,7 +428,7 @@ final class SkipsUnderTheJitTest extends TestCase
     {
         $pattern = '/a(*SKIP:n)(*FAIL)|ac/';
         if (self::runsTheJit()) {
-            $this->assertSame(1, preg_match($pattern, 'ac'), 'The JIT.');
+            $this->assertSame(1, preg_match(' '.$pattern, 'ac'), 'The JIT.');
         }
         $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), 'ac'), 'The interpreter.');
 
@@ -449,7 +453,7 @@ final class SkipsUnderTheJitTest extends TestCase
         foreach ($answers as $answer => $subjects) {
             foreach ($subjects as $subject) {
                 if (self::runsTheJit()) {
-                    $this->assertSame($answer, preg_match($pattern, $subject), \sprintf('The JIT on %s.', var_export($subject, true)));
+                    $this->assertSame($answer, preg_match(' '.$pattern, $subject), \sprintf('The JIT on %s.', var_export($subject, true)));
                 }
                 $this->assertSame($answer, preg_match(PcreInterpreter::pattern($pattern), $subject), \sprintf('The interpreter on %s.', var_export($subject, true)));
             }

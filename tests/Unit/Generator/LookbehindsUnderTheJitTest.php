@@ -36,6 +36,10 @@ use PHPUnit\Framework\TestCase;
  * interpreter reads on past that place: the two answer otherwise where the
  * lookbehind looks at its end. The generator asks the interpreter alone, and
  * what it gives is matched, or refused, by both.
+ *
+ * PHP keeps a pattern it compiled while the JIT was off, and runs it without
+ * the JIT from then on: the space before a pattern the JIT is asked about
+ * gives it a compilation of its own.
  */
 final class LookbehindsUnderTheJitTest extends TestCase
 {
@@ -90,7 +94,7 @@ final class LookbehindsUnderTheJitTest extends TestCase
             foreach ([1 => [$generator->generate($pattern)], 0 => $generator->generateNearMisses($pattern, $nearMisses)] as $answer => $strings) {
                 foreach ($strings as $string) {
                     if (self::runsTheJit()) {
-                        $this->assertSame($answer, preg_match($pattern, $string), \sprintf('Seed %d drew %s: the JIT.', $seed, var_export($string, true)));
+                        $this->assertSame($answer, preg_match(' '.$pattern, $string), \sprintf('Seed %d drew %s: the JIT.', $seed, var_export($string, true)));
                     }
                     $this->assertSame($answer, preg_match(PcreInterpreter::pattern($pattern), $string), \sprintf('Seed %d drew %s: the interpreter.', $seed, var_export($string, true)));
                 }
@@ -157,7 +161,7 @@ final class LookbehindsUnderTheJitTest extends TestCase
     public function test_a_pattern_that_refuses_the_empty_match_keeps_the_sample_both_match(string $pattern): void
     {
         $this->requiresCompile($pattern);
-        $this->assertSame([1, 1], [preg_match($pattern, 'a'), preg_match(PcreInterpreter::pattern($pattern), 'a')]);
+        $this->assertSame([1, 1], [preg_match(' '.$pattern, 'a'), preg_match(PcreInterpreter::pattern($pattern), 'a')]);
 
         $this->assertSame('a', (new SampleGenerator(seed: 1))->generate($pattern));
         $this->assertContains('a', RegexParser::create()->parse($pattern)->accept(new TestCaseGenerator())['matching']);
@@ -306,7 +310,7 @@ final class LookbehindsUnderTheJitTest extends TestCase
 
         $given = (new SampleGenerator(seed: 1))->generate('/^b+a(?<=(?>a|ab))c$/', 1500);
         $this->assertGreaterThanOrEqual(1500, \strlen($given));
-        $this->assertSame([1, 1], [preg_match('/^b+a(?<=(?>a|ab))c$/', $given), preg_match(PcreInterpreter::pattern('/^b+a(?<=(?>a|ab))c$/'), $given)]);
+        $this->assertSame([1, 1], [preg_match(' /^b+a(?<=(?>a|ab))c$/', $given), preg_match(PcreInterpreter::pattern('/^b+a(?<=(?>a|ab))c$/'), $given)]);
 
         $cases = static fn (int $length): array => RegexParser::create()->parse('/^a{'.$length.'}(?<=(?>a|ab))$/')->accept(new TestCaseGenerator())['matching'];
         $this->assertSame([str_repeat('a', 1500)], $cases(1500));
@@ -438,7 +442,7 @@ final class LookbehindsUnderTheJitTest extends TestCase
         foreach ($answers as $answer => $subjects) {
             foreach ($subjects as $subject) {
                 if (self::runsTheJit()) {
-                    $this->assertSame($answer, preg_match($pattern, $subject), \sprintf('The JIT on %s.', var_export($subject, true)));
+                    $this->assertSame($answer, preg_match(' '.$pattern, $subject), \sprintf('The JIT on %s.', var_export($subject, true)));
                 }
                 $this->assertSame($answer, preg_match(PcreInterpreter::pattern($pattern), $subject), \sprintf('The interpreter on %s.', var_export($subject, true)));
             }

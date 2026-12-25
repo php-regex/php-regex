@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Integration\Generator;
 
+use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\ProcessPipes;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -32,11 +34,15 @@ final class SampleGeneratorDisabledIniTest extends TestCase
     {
         $this->requiresCompile('/(?<!b?+)b/');
         $this->assertSame(1, preg_match('/(?<=a)b/', 'ab'), 'What the generator gives is a match.');
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern('/(?<!b?+)b/'), 'b'), 'The interpreter.');
+        if (self::runsTheJit()) {
+            $this->assertSame(0, JitInAFreshProcess::matched('/(?<!b?+)b/', 'b'), 'The JIT.');
+        }
 
         $code = 'require '.var_export(\dirname(__DIR__, 3).'/vendor/autoload.php', true).';'
             .'echo (new \PHPRegex\Generator\SampleGenerator(seed: 1))->generate("/(?<=a)b/"), " ";'
             .'try { echo (new \PHPRegex\Generator\SampleGenerator(seed: 1))->generate("/(?<!b?+)b/"); }'
-            .'catch (\PHPRegex\Generator\Exception\SampleGenerationException) { echo "none"; }';
+            .'catch (\PHPRegex\Generator\Exception\SampleGenerationException $refused) { echo str_contains($refused->getMessage(), "The JIT refuses") ? "none" : $refused->getMessage(); }';
         $process = proc_open([\PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'auto_prepend_file=', '-d', 'disable_functions=ini_get', '-r', $code], ProcessPipes::descriptors(), $pipes);
         $this->assertIsResource($process);
         [$output, $errors] = ProcessPipes::drain($pipes);
