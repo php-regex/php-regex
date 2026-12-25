@@ -797,16 +797,19 @@ Notes:
 - A POSIX class is written with the characters PCRE reads it as: ASCII without `u` (`[[:alnum:]]` is `[0-9A-Za-z]` in
   JavaScript, the HTML attribute and Python, which have no POSIX class), the Unicode properties under `u`
   (`[\p{L}\p{N}]`). Under `u`, `[:graph:]`, `[:print:]` and `[:xdigit:]` throw `TranspileException` for every
-  target, and a class of letters or of punctuation does for Python, which names no property.
+  target, and a class of letters or of punctuation does for Python, which names no property. Under `/iu`,
+  `[[:lower:]]` and `[[:upper:]]` stay one case to PCRE: Go and Rust get them with `i` turned off,
+  `(?-i:[\p{Ll}])`, and JavaScript, which folds them, refuses them.
 - Under `/iu` JavaScript folds what a property or a POSIX class holds, where PCRE folds a letter and a range alone:
   `\p{Uppercase}` takes `a` there. A set that holds one case of an ASCII letter alone (`\p{Uppercase}`,
-  `\p{Lowercase}`, `\p{ASCII}`, `[[:ascii:]]`) throws `TranspileException`: leave out `i`, and write both cases where
-  they matter. One that leaves out a case past ASCII is written, and a warning names the characters: `U+0345`,
-  `U+0399`, `U+03B9` and `U+1FBE` for `\p{L}`. `\w`, `\p{N}`, `\p{Han}` or `\p{Latin}` hold every case, and get none.
+  `\p{Lowercase}`, `\p{ASCII}`, `[[:ascii:]]`, `[[:lower:]]`) throws `TranspileException`: leave out `i`, and write
+  both cases where they matter. One that leaves out a case past ASCII is written, and a warning names the characters: `U+0345`,
+  `U+0399`, `U+03B9` and `U+1FBE` for `\p{L}`. `\p{N}`, `\p{Han}` or `\p{Latin}` hold every case, and get none;
+  nor does `\w` from PCRE2 10.43, where it takes the marks.
 - Python's `re` names no Unicode property: `\p{…}`, and a class that holds one, is written by the characters the running
   PCRE2 takes for it, 100 ranges at most (`\p{Zs}`, `\p{Han}`, `[\p{Latin}\p{Greek}\p{Cyrillic}]`), with a note that
   names the PCRE2 and the version of Unicode they come from. One of more ranges throws `TranspileException`:
-  `\p{L}`, 684 of them, `\p{N}` or `\p{P}`. So does one that takes bytes above 0x7F without `u`.
+  `\p{L}`, over 600 of them, `\p{N}` or `\p{P}`. So does one that takes bytes above 0x7F without `u`.
 - Unsupported PCRE constructs throw `TranspileException`, whose message says what to write instead where another
   pattern says the same, as `a(b)` for `a\Kb` and `/a/A` for `/\Ga/`; and so does a construct the target engine would
   match otherwise and has no way to write: in Python a backreference inside a lookbehind or under `/iu`, or to the group
@@ -846,8 +849,12 @@ Notes:
   whole: `/[^@\x80-\xFF]/`, which takes none of these bytes, by the ASCII characters it takes, and one that takes them
   all in a repeat that goes to the end of a character with every character past ASCII, as
   `/^[a-z_\x80-\xff][\w\x80-\xff]*$/D`, which is `/^[_a-z\x80-\uFFFF][0-9A-Z_a-z\x80-\uFFFF]*$/` in JavaScript; a note says
-  that the two agree on valid UTF-8. A class that may stop inside a character (`/[\x80-\xFF]/`, `/[\x80-\xFF]{2}/`) or
-  takes some of these bytes (`/[\xC0-\xFF]/`), a lone byte above `0x7F`, which matches that byte alone
+  that the two agree on valid UTF-8. Where such a pattern may match nothing inside a character it does not take
+  (`/[a-z]*(?:[\x80-\xFF]+x)?/` on `é`), the note says so of one search from the start of the subject alone:
+  `preg_replace()` goes on by one byte after an empty match, and the target by one character. A property or a class
+  with one in it is written there by the characters PCRE takes for it without `u`: `/[\x80-\xFF]+\p{Nd}/` is
+  `/[\x80-\uFFFF]+[0-9]/`, `\p{Nd}` being ten digits to it. A class that may stop inside a character
+  (`/[\x80-\xFF]/`, `/[\x80-\xFF]{2}/`) or takes some of these bytes (`/[\xC0-\xFF]/`), a lone byte above `0x7F`, which matches that byte alone
   in PCRE, and a multibyte character in a class (`/[é]/`), whose bytes PCRE reads as separate members, have no character
   equivalent in the targets and are refused: add `u`, after writing a raw byte of invalid UTF-8 as the character it
   stands for, since `u` refuses a pattern that is not valid UTF-8. The advice is checked against the engine: where the
@@ -866,9 +873,12 @@ Notes:
   patterns hold a dot or a negated class, and on ASCII subjects the two agree. It is written, and
   `$result->warnings` names the first such set with its offset in the pattern, once per pattern:
   `Without the u flag "\S" at offset 1 takes one byte in PCRE and one character in this target, so the two differ on a
-  subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.` The advice is the one a
-  refusal gives, checked against the engine the same way and to be weighed the same way; where the target refuses the
-  pattern under `u`, as Python does `\w`, the advice names that refusal instead: under `u` PHP also reads
+  subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.` A `\B` that PCRE may ask
+  between two bytes of a character gets such a warning where no set does: in `aé`, `/\B-?/` matches the empty string
+  inside the `é`, where the target never stands. `/a\B/` or `/\B(?=(\d{3})+(?!\d))/`, which ask it beside a character
+  of ASCII, get none. The advice is the one a refusal gives, checked against the engine the same way and to be weighed
+  the same way; where the target refuses the pattern under `u`, as Python does `\w`, the advice names that refusal
+  instead: under `u` PHP also reads
   `\d`, `\w`, `\s`, `\b` and case in Unicode. Which bytes a set takes is asked of the running PCRE, under the
   inline `(?xx)` in force, which Python carries: `[^\S]`, six ASCII bytes, gets no warning, and `[ ^a]`, which is
   `[^a]` under `(?xx)`, gets one there. Under `u` there is none, and a set the target refuses (`\H`, `\V`, `\N`, `\C`,

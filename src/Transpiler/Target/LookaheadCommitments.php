@@ -15,6 +15,7 @@ namespace PHPRegex\Transpiler\Target;
 
 use PHPRegex\Parser\Analysis\InertCommitments;
 use PHPRegex\Parser\Hir\CharSet;
+use PHPRegex\Parser\Hir\Greed;
 use PHPRegex\Parser\Hir\HirTranslator;
 use PHPRegex\Parser\Hir\Properties;
 use PHPRegex\Parser\Node\AlternationNode;
@@ -36,7 +37,7 @@ use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
-use PHPRegex\Parser\NodeFinder;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\InlineFlags;
 
 /**
@@ -81,6 +82,21 @@ final class LookaheadCommitments
     private const MAX_COPIED_NODES = 2000;
 
     /**
+     * The ranges the alternatives of a group may start with, all of them
+     * together, at most: a group that holds more is refused.
+     */
+    private const MAX_START_RANGES = 100000;
+
+    /**
+     * What heldBy() finds in a node.
+     */
+    private const HOLDS_A_CAPTURE = 1;
+
+    private const HOLDS_A_REFERENCE = 2;
+
+    private const HOLDS_AN_OPTION = 4;
+
+    /**
      * What was written in another form, as the result's notes name it.
      *
      * @var array<string, true>
@@ -106,14 +122,50 @@ final class LookaheadCommitments
      */
     private readonly \SplObjectStorage $following;
 
+    /**
+     * What matchesOneWay() says of each node with anything after it: asked
+     * of a group again at each level it stands under.
+     *
+     * @var \SplObjectStorage<NodeInterface, bool>
+     */
+    private readonly \SplObjectStorage $oneWay;
+
+    /**
+     * What alwaysMatches() says of each node.
+     *
+     * @var \SplObjectStorage<NodeInterface, bool>
+     */
+    private readonly \SplObjectStorage $alwaysMatches;
+
+    /**
+     * What heldBy() finds in each node.
+     *
+     * @var \SplObjectStorage<NodeInterface, int>
+     */
+    private readonly \SplObjectStorage $held;
+
+    /**
+     * The nodes withoutCommitments() found no form for.
+     *
+     * @var \SplObjectStorage<NodeInterface, null>
+     */
+    private readonly \SplObjectStorage $formless;
+
     private readonly HirTranslator $translator;
 
-    private function __construct(private readonly RegexNode $regex, private readonly InertCommitments $inert)
-    {
+    private function __construct(
+        private readonly RegexNode $regex,
+        private readonly InertCommitments $inert,
+        ?PcreTarget $target
+    ) {
         $this->flags = $regex->flags;
         $this->properties = new \SplObjectStorage();
         $this->following = new \SplObjectStorage();
-        $this->translator = new HirTranslator();
+        $this->oneWay = new \SplObjectStorage();
+        $this->alwaysMatches = new \SplObjectStorage();
+        $this->held = new \SplObjectStorage();
+        $this->formless = new \SplObjectStorage();
+        $this->translator = new HirTranslator($target);
     }
 
     /**
@@ -121,11 +173,14 @@ final class LookaheadCommitments
      * form in it: "the possessive quantifier", "the atomic group". The inert
      * commitments are left in place, as those without a form are.
      *
+     * @param PcreTarget|null $target the PCRE2 the pattern is read for, which says what each item
+     *                                starts with; the running one when null
+     *
      * @return array{NodeInterface, list<string>}
      */
-    public static function rewrite(RegexNode $regex, InertCommitments $inert): array
+    public static function rewrite(RegexNode $regex, InertCommitments $inert, ?PcreTarget $target = null): array
     {
-        $commitments = new self($regex, $inert);
+        $commitments = new self($regex, $inert, $target);
         $pattern = $commitments->rewriteNode($regex->pattern);
 
         return [$pattern, array_keys($commitments->written)];
@@ -172,7 +227,7 @@ final class LookaheadCommitments
     private function rewriteCommitment(string $what, QuantifierNode|GroupNode $node): ?NodeInterface
     {
         // What a copy reads must not depend on an option set on the way.
-        $form = self::holds($node, AbstractTargetPrinter::isBareOptionSetting(...)) ? null : $this->withoutCommitments($node, null);
+        $form = 0 !== ($this->heldBy($node) & self::HOLDS_AN_OPTION) ? null : $this->withoutCommitments($node, null);
         if (null !== $form) {
             $this->written[$what] = true;
         }
@@ -189,8 +244,22 @@ final class LookaheadCommitments
      * way that a character of $follow can come after: "[^}]*+}" is "[^}]*}".
      * One way alone is not enough: in "(?>a??)c" only "a" leads to the c of
      * "ac", and PCRE keeps the empty match it tried first.
+     *
+     * A node with no such form is not read again: rewriteNode() asks about
+     * the commitments inside one that has none, where more may follow each,
+     * and a form is no easier to find.
      */
     private function withoutCommitments(NodeInterface $node, ?CharSet $follow): ?NodeInterface
+    {
+        $written = $this->formless->offsetExists($node) ? null : $this->writtenBefore($node, $follow);
+        if (null === $written) {
+            $this->formless[$node] = null;
+        }
+
+        return $written;
+    }
+
+    private function writtenBefore(NodeInterface $node, ?CharSet $follow): ?NodeInterface
     {
         if ($node instanceof SequenceNode) {
             $children = [];
@@ -257,7 +326,7 @@ final class LookaheadCommitments
 
         if ($node instanceof SequenceNode) {
             $settled = \count($node->children);
-            while ($settled > 0 && self::alwaysMatches($node->children[$settled - 1])) {
+            while ($settled > 0 && $this->alwaysMatches($node->children[$settled - 1])) {
                 $settled--;
             }
 
@@ -292,22 +361,21 @@ final class LookaheadCommitments
      */
     private function firstAlternative(AlternationNode $node): ?AlternationNode
     {
+        $sharing = self::earlierSharingAStart(array_map($this->startOf(...), $node->alternatives));
+        if (null === $sharing) {
+            return null;
+        }
+
         $branches = [];
-        $starts = CharSet::empty();
         foreach ($node->alternatives as $index => $alternative) {
             $branch = $this->firstWay($alternative);
             if (null === $branch) {
                 return null;
             }
 
-            $start = $this->startOf($alternative);
             $earlier = [];
-            foreach (self::areApart($starts, $start) ? [] : \array_slice($node->alternatives, 0, $index) as $other) {
-                if (self::areApart($this->startOf($other), $start)) {
-                    continue;
-                }
-
-                $copy = $this->copy($other);
+            foreach ($sharing[$index] ?? [] as $other) {
+                $copy = $this->copy($node->alternatives[$other]);
                 if (null === $copy) {
                     return null;
                 }
@@ -316,10 +384,87 @@ final class LookaheadCommitments
             }
 
             $branches[] = [] === $earlier ? $branch : self::sequence([self::notAhead(1 === \count($earlier) ? $earlier[0] : new AlternationNode($earlier, $node->startPosition, $node->endPosition)), $branch], $alternative);
-            $starts = self::union($starts, $start);
         }
 
         return new AlternationNode($branches, $node->startPosition, $node->endPosition);
+    }
+
+    /**
+     * For each alternative that shares a start with an earlier one, those
+     * earlier ones, in their order: one that may start with anything shares
+     * its start with every other. The ranges are read once, in order, each
+     * beside those that reach it.
+     *
+     * Null where there are more pairs than nodes may be copied, each pair
+     * being a copy of a node at least, or too many ranges to read.
+     *
+     * @param array<int, CharSet|null> $starts what each alternative starts with, null for anything
+     *
+     * @return array<int, list<int>>|null
+     */
+    private static function earlierSharingAStart(array $starts): ?array
+    {
+        $ranges = [];
+        $unknown = [];
+        foreach ($starts as $index => $start) {
+            if (null === $start) {
+                $unknown[$index] = true;
+            }
+
+            foreach ($start->ranges ?? [] as [$from, $to]) {
+                $ranges[] = [$from, $to, $index];
+            }
+
+            if (\count($ranges) > self::MAX_START_RANGES) {
+                return null;
+            }
+        }
+
+        $pairs = 0;
+        $sharing = [];
+        if ([] !== $unknown) {
+            foreach ($starts as $index => $start) {
+                $sharing[$index] = null === $start ? array_fill(0, $index, true) : [];
+                foreach (null === $start ? [] : $unknown as $other => $_) {
+                    if ($other < $index) {
+                        $sharing[$index][$other] = true;
+                    }
+                }
+
+                $pairs += \count($sharing[$index]);
+                if ($pairs > self::MAX_COPIED_NODES) {
+                    return null;
+                }
+            }
+        }
+
+        usort($ranges, static fn (array $one, array $other): int => $one[0] <=> $other[0]);
+        $reaching = [];
+        foreach ($ranges as [$from, $to, $index]) {
+            foreach ($reaching as $other => $end) {
+                if ($end < $from) {
+                    unset($reaching[$other]);
+
+                    continue;
+                }
+
+                [$earlier, $later] = [min($index, $other), max($index, $other)];
+                if (!isset($sharing[$later][$earlier])) {
+                    $sharing[$later][$earlier] = true;
+                    if (++$pairs > self::MAX_COPIED_NODES) {
+                        return null;
+                    }
+                }
+            }
+
+            $reaching[$index] = $to;
+        }
+
+        return array_map(static function (array $earlier): array {
+            ksort($earlier);
+
+            return array_keys($earlier);
+        }, array_filter($sharing));
     }
 
     /**
@@ -351,7 +496,7 @@ final class LookaheadCommitments
         }
 
         // A bounded repeat is written twice, and a group has one number.
-        if (null !== $bounds->max && $bounds->max > 1 && self::holds($item, self::isCapture(...))) {
+        if (null !== $bounds->max && $bounds->max > 1 && 0 !== ($this->heldBy($item) & self::HOLDS_A_CAPTURE)) {
             return null;
         }
 
@@ -378,6 +523,15 @@ final class LookaheadCommitments
      */
     private function matchesOneWay(NodeInterface $node, ?CharSet $follow): bool
     {
+        if (null !== $follow) {
+            return $this->readsOneWay($node, $follow);
+        }
+
+        return $this->oneWay[$node] ??= $this->readsOneWay($node, null);
+    }
+
+    private function readsOneWay(NodeInterface $node, ?CharSet $follow): bool
+    {
         if ($node instanceof SequenceNode) {
             foreach ($node->children as $index => $child) {
                 if (!$this->matchesOneWay($child, $this->followOf($node, $index, $follow))) {
@@ -389,17 +543,17 @@ final class LookaheadCommitments
         }
 
         if ($node instanceof AlternationNode) {
-            $starts = CharSet::empty();
+            $starts = [];
             foreach ($node->alternatives as $alternative) {
                 $start = $this->startBefore($alternative, $follow);
-                if (!self::areApart($starts, $start) || !$this->matchesOneWay($alternative, $follow)) {
+                if (null === $start || !$this->matchesOneWay($alternative, $follow)) {
                     return false;
                 }
 
-                $starts = self::union($starts, $start);
+                $starts[] = $start;
             }
 
-            return true;
+            return [] === self::earlierSharingAStart($starts);
         }
 
         if ($node instanceof QuantifierNode) {
@@ -562,13 +716,13 @@ final class LookaheadCommitments
      * Whether the node matches wherever it stands, as a repeat that may be
      * left out does.
      */
-    private static function alwaysMatches(NodeInterface $node): bool
+    private function alwaysMatches(NodeInterface $node): bool
     {
-        return match (true) {
-            $node instanceof QuantifierNode => 0 === $node->bounds?->min || self::alwaysMatches($node->node),
-            $node instanceof SequenceNode => \count($node->children) === \count(array_filter($node->children, self::alwaysMatches(...))),
-            $node instanceof AlternationNode => [] !== array_filter($node->alternatives, self::alwaysMatches(...)),
-            $node instanceof GroupNode => !self::isAssertion($node) && self::alwaysMatches($node->child),
+        return $this->alwaysMatches[$node] ??= match (true) {
+            $node instanceof QuantifierNode => 0 === $node->bounds?->min || $this->alwaysMatches($node->node),
+            $node instanceof SequenceNode => \count($node->children) === \count(array_filter($node->children, $this->alwaysMatches(...))),
+            $node instanceof AlternationNode => [] !== array_filter($node->alternatives, $this->alwaysMatches(...)),
+            $node instanceof GroupNode => !self::isAssertion($node) && $this->alwaysMatches($node->child),
             default => $node instanceof CommentNode,
         };
     }
@@ -580,7 +734,8 @@ final class LookaheadCommitments
      */
     private function copy(NodeInterface $item): ?NodeInterface
     {
-        if (self::holds($item, self::isCapture(...)) && self::holds($item, static fn (NodeInterface $node): bool => $node instanceof BackrefNode)) {
+        $both = self::HOLDS_A_CAPTURE | self::HOLDS_A_REFERENCE;
+        if ($this->copied > self::MAX_COPIED_NODES || $both === ($this->heldBy($item) & $both)) {
             return null;
         }
 
@@ -743,11 +898,32 @@ final class LookaheadCommitments
     }
 
     /**
-     * What every match of the node has in common, under the flags in force.
+     * What every match of the node has in common, under the flags in force:
+     * whether it may read nothing, and what it starts with. Made of what
+     * the nodes it holds have in common, each read once: a nest translated
+     * again at each level it is asked about would be read as many times as
+     * it is deep.
      */
     private function propertiesOf(NodeInterface $node): Properties
     {
-        return $this->properties[$node] ??= $this->translator->translate(new RegexNode($node, $this->flags, $this->regex->delimiter, $node->getStartPosition(), $node->getEndPosition(), $this->regex->source))->properties;
+        return $this->properties[$node] ??= match (true) {
+            $node instanceof SequenceNode => Properties::concat(array_map($this->propertiesOf(...), $node->children)),
+            $node instanceof AlternationNode => [] === $node->alternatives ? Properties::empty() : Properties::alternation(array_map($this->propertiesOf(...), $node->alternatives)),
+            $node instanceof QuantifierNode && null !== $node->bounds => Properties::repetition($this->propertiesOf($node->node), $node->bounds->min, $node->bounds->max, Greed::Greedy),
+            $node instanceof GroupNode && self::isAssertion($node) => Properties::zeroWidth(),
+            $node instanceof GroupNode && GroupType::ScanSubstring !== $node->type => $this->propertiesOfContent($node),
+            default => $this->translator->translate(new RegexNode($node, $this->flags, $this->regex->delimiter, $node->getStartPosition(), $node->getEndPosition(), $this->regex->source))->properties,
+        };
+    }
+
+    private function propertiesOfContent(GroupNode $node): Properties
+    {
+        $flags = $this->flags;
+        $this->applyOptions($node);
+        $properties = $this->propertiesOf($node->child);
+        $this->flags = $flags;
+
+        return $properties;
     }
 
     private static function isCapture(NodeInterface $node): bool
@@ -766,10 +942,25 @@ final class LookaheadCommitments
     }
 
     /**
-     * @param \Closure(NodeInterface): bool $is
+     * What the node holds, itself included, of what a copy or a second
+     * writing of it cannot have.
      */
-    private static function holds(NodeInterface $node, \Closure $is): bool
+    private function heldBy(NodeInterface $node): int
     {
-        return null !== NodeFinder::findFirst($node, $is);
+        if ($this->held->offsetExists($node)) {
+            return $this->held[$node];
+        }
+
+        $held = match (true) {
+            self::isCapture($node) => self::HOLDS_A_CAPTURE,
+            $node instanceof BackrefNode => self::HOLDS_A_REFERENCE,
+            AbstractTargetPrinter::isBareOptionSetting($node) => self::HOLDS_AN_OPTION,
+            default => 0,
+        };
+        foreach ($node->getChildren() as $child) {
+            $held |= $this->heldBy($child);
+        }
+
+        return $this->held[$node] = $held;
     }
 }

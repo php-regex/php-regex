@@ -419,6 +419,9 @@ final class PackageManifestTest extends TestCase
             // ASCII case, and a route regex's flags byte by byte, as PHP 8.2
             // maps and splits them.
             'Parser\Text\Ascii', 'Parser\Text\Bytes',
+            // The code points a hidden character is written by in the dialect
+            // a pattern is transpiled to.
+            'Parser\Hir\Utf8',
             // The report of the route conflicts is written in lint's console
             // layout, and a route regex is read under the running PCRE.
             'Linter\Console\ConsoleWriter', 'Parser\Engine\LibraryPcre',
@@ -455,6 +458,9 @@ final class PackageManifestTest extends TestCase
             'Parser\Hir\AtomicHir', 'Parser\Hir\CaptureHir', 'Parser\Hir\ClassHir', 'Parser\Hir\ConcatHir',
             'Parser\Hir\EmptyHir', 'Parser\Hir\Greed', 'Parser\Hir\Hir', 'Parser\Hir\LiteralHir',
             'Parser\Hir\RepetitionHir',
+            // Where "\B" without u may be asked inside a character, which
+            // is warned of: the branches and the lookarounds say so too.
+            'Parser\Hir\ConditionalHir', 'Parser\Hir\LookHir', 'Parser\Hir\LookKind',
             // The group a relative reference or a condition stands for,
             // numbered as PCRE numbers it.
             'Parser\Analysis\GroupIndex',

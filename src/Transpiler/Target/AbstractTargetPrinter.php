@@ -26,6 +26,7 @@ use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\Node\AlternationNode;
+use PHPRegex\Parser\Node\AssertionNode;
 use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
@@ -210,10 +211,15 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     private WrittenBytes $bytes;
 
     /**
-     * Whether the pattern, which has a class of bytes above 0x7F, takes the
-     * characters of a subject whole.
+     * How the pattern, which has a class of bytes above 0x7F, takes the
+     * characters of a subject whole; null where it does not, or has none.
      */
-    private bool $takesWholeCharacters = false;
+    private ?WholeCharacters $wholeCharacters = null;
+
+    /**
+     * Where the first "\B" PCRE may ask inside a character stands, if any.
+     */
+    private ?int $boundaryInside = null;
 
     /**
      * Whether the pattern has its warning on a set that takes a byte, or
@@ -315,11 +321,15 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         $this->asciiUnderU = $node->delimiter.(LibraryPcre::replace('/[\x80-\xFF]/', 'x', $body) ?? $body).Delimiters::closing($node->delimiter).$node->flags.'u';
         $this->root = $node->pattern;
         $this->groupIndex = null;
-        $this->inert = InertCommitments::of($node);
+        $this->inert = InertCommitments::of($node, $this->context->pcre);
         $this->bytes = new WrittenBytes($body);
-        $this->takesWholeCharacters = !$this->unicode
-            && null !== NodeFinder::findFirst($node->pattern, static fn (NodeInterface $inside): bool => $inside instanceof CharClassNode && null !== WrittenBytes::firstIn($inside))
-            && WholeCharacters::areTakenBy($node);
+        $read = !$this->unicode && null !== NodeFinder::findFirst($node->pattern, static fn (NodeInterface $inside): bool => $inside instanceof CharClassNode && null !== WrittenBytes::firstIn($inside))
+            ? WholeCharacters::takenBy($node, $this->context->pcre)
+            : null;
+        $this->wholeCharacters = true === $read?->taken ? $read : null;
+        $this->boundaryInside = !$this->unicode && null !== NodeFinder::findFirst($node->pattern, static fn (NodeInterface $inside): bool => $inside instanceof AssertionNode && 'B' === $inside->value)
+            ? NotWordBoundaries::insideACharacter($node, $this->context->pcre)
+            : null;
 
         // PCRE2 reads the second alternative of a group repeated no time as
         // the item the pattern opens with, where the target skips the group.
@@ -339,7 +349,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      */
     protected function withLookaheads(RegexNode $node): NodeInterface
     {
-        [$pattern, $written] = LookaheadCommitments::rewrite($node, $this->inert);
+        [$pattern, $written] = LookaheadCommitments::rewrite($node, $this->inert, $this->context->pcre);
         foreach ($written as $what) {
             $this->context->addNote('Wrote '.$what.' in another form, which still gives back nothing it matched.');
         }
@@ -634,6 +644,22 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     }
 
     /**
+     * The characters PCRE2 takes for an atom, as the release the pattern is
+     * read for reads it; null where the running one cannot tell.
+     *
+     * @param string    $options   the options in force at the atom, as an inline group writes them
+     * @param bool      $utf       whether the pattern reads UTF-8
+     * @param bool|null $underFlag whether it does by u, which PHP compiles with UCP; as $utf when null
+     */
+    protected function charactersOf(string $atom, string $options, bool $utf, ?bool $underFlag = null): ?CharSet
+    {
+        $pcre = $this->context->pcre;
+        $atom = ClassSetProvider::spelledFor($atom, $pcre);
+
+        return null === $atom ? null : ClassSetProvider::query($atom, $utf, $options, '', $underFlag ?? $utf, $pcre?->locale, null, $pcre);
+    }
+
+    /**
      * What a class with bytes above 0x7F in it takes, in characters, for the
      * target to write: null where it holds no such byte, or u is on.
      *
@@ -641,21 +667,32 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      * equivalent where it takes none of them, "[^\x80-\xFF]", and where it
      * takes them all and the whole pattern takes characters to their end.
      *
+     * So does a property, alone or in a class, in a pattern that has such a
+     * class and takes characters whole: without u it reads a byte as the
+     * Latin-1 character of its value, and "\p{Nd}" takes the ten digits of
+     * ASCII where the target, which reads characters, takes those of every
+     * script.
+     *
      * @throws TranspileException where the class has none
      */
-    protected function classOfBytes(CharClassNode $node): ?CharSet
+    protected function classOfBytes(CharClassNode|UnicodePropNode $node): ?CharSet
     {
-        $byte = $this->unicode ? null : WrittenBytes::firstIn($node);
-        if (null === $byte) {
+        if ($this->unicode) {
+            return null;
+        }
+
+        $byte = $node instanceof CharClassNode ? WrittenBytes::firstIn($node) : null;
+        if (null === $byte && (null === $this->wholeCharacters || [] === NodeFinder::findInstanceOf($node, UnicodePropNode::class))) {
             return null;
         }
 
         $written = $this->textOf($node);
-        $set = ClassSetProvider::query($written, false, ($this->caseless ? 'i' : '').($this->extendedMore ? 'xx' : ''));
+        $set = $this->charactersOf($written, ($this->caseless ? 'i' : '').($this->extendedMore ? 'xx' : ''), false);
         if (null === $set) {
             return null;
         }
 
+        $byte ??= $node;
         $bytes = CharSet::range(0x80, 0xFF);
         if ($set->intersect($bytes)->isEmpty()) {
             $this->context->addNote('Wrote "'.$written.'" by the characters it takes, all of them in ASCII.');
@@ -671,12 +708,12 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
             $this->refuseByte($byte);
         }
 
-        if (!$this->takesWholeCharacters) {
+        if (null === $this->wholeCharacters) {
             $this->unsupported('A byte above 0x7F has no equivalent in this target, which reads characters, not bytes: without the u flag "'.$written.'" takes one byte of a character, and the match may stop inside it. '.$this->rangeAdvice(), $byte);
         }
 
         $this->saidOfASet = true;
-        $this->context->addNote('Wrote "'.$written.'" with every character past ASCII for its bytes above 0x7F: the two agree on a subject that is valid UTF-8.');
+        $this->context->addNote('Wrote "'.$written.'" with every character past ASCII for its bytes above 0x7F: '.$this->agreementOnUtf8());
 
         return $set->union(CharSet::range(0x80, 0x10FFFF));
     }
@@ -719,7 +756,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
             $this->unsupported('The POSIX class [:'.$node->class.':] is not supported in '.$target.'.', $node);
         }
 
-        return 'word' === $name && $this->unicode && $this->context->wordTakesMarks ? [...$members, 'Mn', 'Pc'] : $members;
+        return 'word' === $name && $this->unicode && $this->context->wordTakesMarks() ? [...$members, 'Mn', 'Pc'] : $members;
     }
 
     /**
@@ -744,18 +781,33 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         // The bytes above 0x7F the set takes, as the running PCRE says of
         // it under the "xx" in force: a set it cannot be asked about is
         // taken to reach them.
-        if ([] === NodeFinder::findInstanceOf($node, UnicodePropNode::class) && true === ClassSetProvider::query('(?=[\x80-\xFF])'.$written, false, $this->extendedMore ? 'xx' : '')?->isEmpty()) {
+        if ([] === NodeFinder::findInstanceOf($node, UnicodePropNode::class) && true === $this->charactersOf('(?=[\x80-\xFF])'.$written, $this->extendedMore ? 'xx' : '', false)?->isEmpty()) {
             return;
         }
 
         $this->saidOfASet = true;
-        if ($this->takesWholeCharacters) {
-            $this->context->addNote(\sprintf('Read "%s" at offset %d by characters, each of which the pattern takes whole: the two agree on a subject that is valid UTF-8.', $written, $node->getStartPosition()));
+        if (null !== $this->wholeCharacters) {
+            $this->context->addNote(\sprintf('Read "%s" at offset %d by characters, each of which the pattern takes whole: %s', $written, $node->getStartPosition(), $this->agreementOnUtf8()));
 
             return;
         }
 
         $this->context->addLastWarning(\sprintf('Without the u flag "%s" at offset %d takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. %s', $written, $node->getStartPosition(), $this->utf8Advice()));
+    }
+
+    /**
+     * Warn of a "\B" that PCRE, which reads bytes without u, may find
+     * inside a character: the first one, in a pattern that has no warning
+     * on what lies past ASCII yet, which gives the same advice.
+     */
+    protected function warnOfABoundaryInsideACharacter(AssertionNode $node): void
+    {
+        if ($this->saidOfASet || $node->startPosition !== $this->boundaryInside) {
+            return;
+        }
+
+        $this->saidOfASet = true;
+        $this->context->addLastWarning(\sprintf('Without the u flag "\B" at offset %d also holds between two bytes of a character in PCRE, where this target never stands, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. %s', $node->startPosition, $this->utf8Advice()));
     }
 
     /**
@@ -873,6 +925,17 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     private function refuseByte(NodeInterface $node): void
     {
         $this->unsupported('A byte above 0x7F has no equivalent in this target, which reads characters, not bytes: without the u flag PCRE matches that byte alone. '.($node instanceof RangeNode ? $this->rangeAdvice() : $this->utf8Advice()), $node);
+    }
+
+    /**
+     * What a pattern that takes characters whole finds as the target does:
+     * all of it, unless a further search may match nothing inside one.
+     */
+    private function agreementOnUtf8(): string
+    {
+        return true === $this->wholeCharacters?->foundInside
+            ? 'the two agree on one search from the start of a subject that is valid UTF-8. The pattern may match nothing, and preg_match_all(), preg_replace() and preg_split() then go on by one byte, which may stop inside a character, where this target goes on past it.'
+            : 'the two agree on a subject that is valid UTF-8.';
     }
 
     /**

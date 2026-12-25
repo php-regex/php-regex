@@ -103,6 +103,8 @@ final class PythonEngineParityTest extends TestCase
         yield 'an i among other letters under u' => ['pattern' => '/éIx/iu', 'python' => 'é(?-i:[Ii])x', 'flags' => 'i', 'subject' => 'ÉiX', 'spans' => [[0, 4]]];
         yield 'two adjacent letters with their cases' => ['pattern' => '/[ij]/iu', 'python' => '(?-i:[IJij])', 'flags' => 'i', 'subject' => 'J', 'spans' => [[0, 1]]];
         yield 'a range with a third case' => ['pattern' => '/[i-k]/iu', 'python' => '(?-i:[I-Ki-k\u212A])', 'flags' => 'i', 'subject' => "\u{212A}", 'spans' => [[0, 3]]];
+        yield 'a range whose spaces the pattern leaves out' => ['pattern' => '/(?xx)[h -k]/iu', 'python' => '(?-i:[H-Kh-k\u212A])', 'flags' => 'i', 'subject' => '1', 'spans' => null];
+        yield 'a letter whose spaces the pattern leaves out' => ['pattern' => '/(?xx)[ i ]/iu', 'python' => '(?-i:[Ii])', 'flags' => 'i', 'subject' => ' ', 'spans' => null];
         yield 'an escape in a class under an inline caseless switch' => ['pattern' => '/a(?i)[\x41]/', 'python' => 'a(?i:[\x41])', 'flags' => 'a', 'subject' => 'aa', 'spans' => [[0, 2]]];
         yield 'a quoted run with an i under u' => ['pattern' => '/\QéIx\E/iu', 'python' => 'é(?-i:[Ii])x', 'flags' => 'i', 'subject' => 'ÉiX', 'spans' => [[0, 4]]];
         yield 'a quoted run starting with an I under u' => ['pattern' => '/\QIé\E/iu', 'python' => '(?-i:[Ii])é', 'flags' => 'i', 'subject' => 'iÉ', 'spans' => [[0, 3]]];

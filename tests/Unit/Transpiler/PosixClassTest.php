@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Transpiler;
 
-use PHPRegex\Parser\Hir\ClassSetProvider;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\PropertyNameTables;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPRegex\Toolkit\Regex;
@@ -31,19 +31,18 @@ final class PosixClassTest extends TestCase
     use PhpUnitForwardCompat;
 
     /**
+     * The engine is asked for a character one of the two takes and the other
+     * leaves out, over all it can read.
+     *
+     * @param string                $alike   what PCRE reads the class as, written without a POSIX class
      * @param array<string, string> $printed the class each target is given
      */
     #[Test]
     #[DataProvider('provideClasses')]
     public function test_a_posix_class_is_written_with_its_characters(string $class, string $flags, string $alike, array $printed): void
     {
-        $unicode = str_contains($flags, 'u');
-        $caseless = str_contains($flags, 'i') ? 'i' : '';
-        $this->assertSame(
-            ClassSetProvider::query($alike, $unicode, $caseless)?->ranges,
-            ClassSetProvider::query($class, $unicode, $caseless)?->ranges,
-            $class.' is '.$alike.' to PCRE',
-        );
+        $apart = '%(?='.$class.')(?!'.$alike.').|(?!'.$class.')(?='.$alike.').%s'.$flags;
+        $this->assertSame(0, preg_match($apart, self::everyCharacter(str_contains($flags, 'u'))), $class.' is '.$alike.' to PCRE');
 
         foreach ($printed as $target => $expected) {
             $result = Regex::create()->transpile('/^'.$class.'+/'.$flags, $target);
@@ -99,6 +98,12 @@ final class PosixClassTest extends TestCase
         yield 'negated under u' => ['class' => '[[:^alpha:]]', 'flags' => 'u', 'alike' => '[^\p{L}]', 'printed' => ['javascript' => '(?:[^\p{L}])', 'go' => '[\P{L}]', 'rust' => '[\P{L}]']];
         yield 'two properties negated under u' => ['class' => '[[:^alnum:]-]', 'flags' => 'u', 'alike' => '[^\p{L}\p{N}]', 'printed' => ['javascript' => '(?:[\-]|[^\p{L}\p{N}])', 'rust' => '[[^\p{L}\p{N}]\-]']];
         yield 'spaces under iu beside a letter' => ['class' => '[^[:space:]S]', 'flags' => 'iu', 'alike' => '[^\sSs\x{17F}]', 'printed' => ['javascript' => '[^'.$spaces.'S]', 'python' => '(?-i:[^\x09-\x0D\x20Ss\x85\xA0\u017F\u1680\u180E\u2000-\u200A\u2028\u2029\u202F\u205F\u3000])', 'go' => '[^\t-\r \x85\xA0\x{1680}\x{180E}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}S]']];
+        // Under iu "[:lower:]" keeps its case, in every release, where "\p{Ll}"
+        // takes every cased letter from 10.45.
+        yield 'lowercase letters under iu' => ['class' => '[[:lower:]]', 'flags' => 'iu', 'alike' => '(?-i:\p{Ll})', 'printed' => ['html_pattern' => '[\p{Ll}]', 'go' => '(?-i:[\p{Ll}])', 'rust' => '(?-i:[\p{Ll}])']];
+        yield 'uppercase letters under iu' => ['class' => '[[:upper:]]', 'flags' => 'iu', 'alike' => '(?-i:\p{Lu})', 'printed' => ['html_pattern' => '[\p{Lu}]', 'go' => '(?-i:[\p{Lu}])', 'rust' => '(?-i:[\p{Lu}])']];
+        yield 'all but the uppercase letters under iu' => ['class' => '[^[:upper:]]', 'flags' => 'iu', 'alike' => '(?-i:\P{Lu})', 'printed' => ['html_pattern' => '[^\p{Lu}]', 'go' => '(?-i:[^\p{Lu}])', 'rust' => '(?-i:[^\p{Lu}])']];
+        yield 'letters of both cases under iu' => ['class' => '[[:lower:][:upper:]]', 'flags' => 'iu', 'alike' => '(?-i:[\p{Ll}\p{Lu}])', 'printed' => ['javascript' => '[\p{Ll}\p{Lu}]', 'go' => '(?-i:[\p{Ll}\p{Lu}])', 'rust' => '(?-i:[\p{Ll}\p{Lu}])']];
         yield 'letters under iu beside another' => ['class' => '[[:alpha:]!]', 'flags' => 'iu', 'alike' => '[\p{L}!]', 'printed' => ['go' => '(?-i:[\p{L}!])', 'rust' => '(?-i:[\p{L}!])']];
     }
 
@@ -117,10 +122,15 @@ final class PosixClassTest extends TestCase
         );
     }
 
+    /**
+     * @param int $verdict what the engine says of a character no target would read alike
+     */
     #[Test]
     #[DataProvider('provideRefusals')]
-    public function test_a_posix_class_no_target_reads_alike_is_refused(string $pattern, string $target, string $message): void
+    public function test_a_posix_class_no_target_reads_alike_is_refused(string $pattern, string $subject, int $verdict, string $target, string $message): void
     {
+        $this->assertSame($verdict, preg_match($pattern, $subject));
+
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains($message);
 
@@ -128,28 +138,38 @@ final class PosixClassTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, target: string, message: string}>
+     * @return iterable<string, array{pattern: string, subject: string, verdict: int, target: string, message: string}>
      */
     public static function provideRefusals(): iterable
     {
         foreach (['javascript' => 'JavaScript', 'python' => 'Python re', 'go' => 'Go regexp', 'rust' => 'Rust regex'] as $target => $label) {
             // They leave out U+061C, U+180E and the isolates, which PCRE2
             // names one by one.
-            yield 'visible characters, '.$target => ['pattern' => '/[[:graph:]]/u', 'target' => $target, 'message' => 'Under u no property holds what PCRE reads [:graph:] as, for '.$label.' to name: write the characters to match, as [!-~] for those of ASCII.'];
+            yield 'visible characters, '.$target => ['pattern' => '/[[:graph:]]/u', 'subject' => "\u{61C}", 'verdict' => 0, 'target' => $target, 'message' => 'Under u no property holds what PCRE reads [:graph:] as, for '.$label.' to name: write the characters to match, as [!-~] for those of ASCII.'];
             // The fullwidth digits and letters are among them from PCRE2 10.43.
-            yield 'hexadecimal digits, '.$target => ['pattern' => '/[[:xdigit:]]/u', 'target' => $target, 'message' => 'Under u [:xdigit:] takes the fullwidth digits and letters from PCRE2 10.43, and not before: write [0-9A-Fa-f], or the ranges to match.'];
+            yield 'hexadecimal digits, '.$target => ['pattern' => '/[[:xdigit:]]/u', 'subject' => "\u{FF21}", 'verdict' => PcreTarget::runtime()->pcreAtLeast('10.43') ? 1 : 0, 'target' => $target, 'message' => 'Under u [:xdigit:] takes the fullwidth digits and letters from PCRE2 10.43, and not before: write [0-9A-Fa-f], or the ranges to match.'];
         }
 
-        foreach (['lower', 'upper'] as $name) {
-            foreach (['javascript' => 'JavaScript', 'go' => 'Go regexp'] as $target => $label) {
-                yield $name.' under iu, '.$target => ['pattern' => '/[[:'.$name.':]]/iu', 'target' => $target, 'message' => 'A case property under /i cannot be carried into '.$label.': PCRE2 reads'];
-            }
+        // PCRE keeps the case of what they hold, and JavaScript folds it.
+        foreach (['lower' => 'A', 'upper' => 'a'] as $name => $subject) {
+            yield $name.' under iu, javascript' => ['pattern' => '/[[:'.$name.':]]/iu', 'subject' => $subject, 'verdict' => 0, 'target' => 'javascript', 'message' => 'Under /i and u JavaScript folds the case of what "[[:'.$name.':]]" holds, where PCRE does not: leave out i, and write both cases where they matter.'];
         }
 
-        foreach (['alpha', 'alnum', 'lower', 'upper', 'word', 'punct'] as $name) {
-            yield $name.' under u, python' => ['pattern' => '/[[:'.$name.':]]/u', 'target' => 'python', 'message' => 'Under u PCRE reads [:'.$name.':] with the Unicode properties, which Python re does not name: write the characters to match, or leave out u where they are ASCII.'];
+        foreach (['alpha' => 'é', 'alnum' => 'é', 'lower' => 'é', 'upper' => 'É', 'word' => 'é', 'punct' => '«'] as $name => $subject) {
+            yield $name.' under u, python' => ['pattern' => '/[[:'.$name.':]]/u', 'subject' => $subject, 'verdict' => 1, 'target' => 'python', 'message' => 'Under u PCRE reads [:'.$name.':] with the Unicode properties, which Python re does not name: write the characters to match, or leave out u where they are ASCII.'];
         }
 
-        yield 'two properties negated, go' => ['pattern' => '/[[:^alnum:]-]/u', 'target' => 'go', 'message' => 'Go regexp has no class inside a class to write "[:^alnum:]" under u with.'];
+        yield 'two properties negated, go' => ['pattern' => '/[[:^alnum:]-]/u', 'subject' => 'é', 'verdict' => 0, 'target' => 'go', 'message' => 'Go regexp has no class inside a class to write "[:^alnum:]" under u with.'];
+    }
+
+    /**
+     * Under u the characters of the planes that hold any, and the 256 bytes
+     * without it.
+     */
+    private static function everyCharacter(bool $unicode): string
+    {
+        return $unicode
+            ? mb_convert_encoding(pack('N*', ...range(0x00, 0xD7FF), ...range(0xE000, 0x3FFFF), ...range(0xE0000, 0xE0FFF)), 'UTF-8', 'UCS-4BE')
+            : implode('', array_map(\chr(...), range(0x00, 0xFF)));
     }
 }

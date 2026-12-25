@@ -28,6 +28,7 @@ use PHPRegex\Parser\Hir\HirTranslator;
 use PHPRegex\Parser\Hir\LiteralHir;
 use PHPRegex\Parser\Hir\RepetitionHir;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\PcreTarget;
 
 /**
  * Whether a pattern without u, which PCRE runs on bytes, takes the
@@ -66,30 +67,58 @@ final class WholeCharacters
      */
     private const SPLITS = 'splits';
 
-    public static function areTakenBy(RegexNode $regex): bool
+    /**
+     * Whether the pattern takes the characters of a subject whole.
+     */
+    public readonly bool $taken;
+
+    /**
+     * Whether the pattern may match nothing, and something from inside a
+     * character: each further search of preg_match_all(), preg_replace() or
+     * preg_split() starts one byte after a match of nothing, and
+     * "/[a-z]*(?:[\x80-\xFF]+x)?/" then matches nothing inside "é" too,
+     * where a target that reads characters goes on past it.
+     */
+    public readonly bool $foundInside;
+
+    /**
+     * What each item does from inside a character, by what follows it.
+     *
+     * @var \SplObjectStorage<Hir, array<string, string>>
+     */
+    private readonly \SplObjectStorage $does;
+
+    private function __construct(Hir $pattern)
     {
-        if ($regex->isUnicode()) {
-            return false;
-        }
+        $this->does = new \SplObjectStorage();
+        $this->taken = $this->takes($pattern, self::ENDS) && !self::commitsToTheStartOfACharacter($pattern);
+        $this->foundInside = $this->taken && false !== $pattern->properties->nullable
+            && \in_array($this->fromInside($pattern, self::ENDS), [self::ENDS, self::SPLITS], true);
+    }
 
-        $pattern = (new HirTranslator())->translate($regex);
-
-        return self::takes($pattern, self::ENDS) && !self::commitsToTheStartOfACharacter($pattern);
+    /**
+     * Null for a pattern that reads characters itself.
+     *
+     * @param PcreTarget|null $target the PCRE2 the pattern is read for, the running one when null
+     */
+    public static function takenBy(RegexNode $regex, ?PcreTarget $target): ?self
+    {
+        return $regex->isUnicode() ? null : new self((new HirTranslator($target))->translate($regex));
     }
 
     /**
      * Whether the item leaves no match inside a character, given what the
      * pattern does after it from there.
      */
-    private static function takes(Hir $item, string $after): bool
+    private function takes(Hir $item, string $after): bool
     {
         if ($item instanceof ConcatHir) {
             foreach (array_reverse($item->parts) as $part) {
-                if (!self::takes($part, $after)) {
+                if (!$this->takes($part, $after)) {
                     return false;
                 }
 
-                $after = self::fromInside($part, $after);
+                $after = $this->fromInside($part, $after);
             }
 
             return true;
@@ -97,7 +126,7 @@ final class WholeCharacters
 
         if ($item instanceof AlternationHir) {
             foreach ($item->branches as $branch) {
-                if (!self::takes($branch, $after)) {
+                if (!$this->takes($branch, $after)) {
                     return false;
                 }
             }
@@ -112,30 +141,43 @@ final class WholeCharacters
             // "\B" holds inside a character, "\K" may start the match there.
             $item instanceof AssertionHir => !\in_array($item->kind, [AssertionKind::NotWordBoundary, AssertionKind::ResetMatchStart], true),
             // The group would end inside the character.
-            $item instanceof CaptureHir => self::takes($item->body, self::FINISHES === $after ? self::SPLITS : $after),
-            $item instanceof AtomicHir => self::takes($item->body, self::ENDS),
+            $item instanceof CaptureHir => $this->takes($item->body, self::FINISHES === $after ? self::SPLITS : $after),
+            $item instanceof AtomicHir => $this->takes($item->body, self::ENDS),
             $item instanceof RepetitionHir => Greed::Possessive === $item->greed
-                ? self::takes(self::greedy($item), self::ENDS)
-                : self::takes($item->body, 1 === $item->max ? $after : self::afterATurn($item, $after)),
+                ? $this->takes(self::greedy($item), self::ENDS)
+                : $this->takes($item->body, 1 === $item->max ? $after : $this->afterATurn($item, $after)),
             default => false,
         };
     }
 
     /**
-     * What the item, then what follows it, does from inside a character.
+     * What the item, then what follows it, does from inside a character:
+     * asked again of a repeat at each level it stands under, and answered
+     * once for each of the four things that may follow.
      */
-    private static function fromInside(Hir $item, string $after): string
+    private function fromInside(Hir $item, string $after): string
+    {
+        $does = $this->does->offsetExists($item) ? $this->does[$item] : [];
+        if (!isset($does[$after])) {
+            $does[$after] = $this->read($item, $after);
+            $this->does[$item] = $does;
+        }
+
+        return $does[$after];
+    }
+
+    private function read(Hir $item, string $after): string
     {
         if ($item instanceof ConcatHir) {
             foreach (array_reverse($item->parts) as $part) {
-                $after = self::fromInside($part, $after);
+                $after = $this->fromInside($part, $after);
             }
 
             return $after;
         }
 
         if ($item instanceof AlternationHir) {
-            $does = array_unique(array_map(static fn (Hir $branch): string => self::fromInside($branch, $after), $item->branches));
+            $does = array_unique(array_map(fn (Hir $branch): string => $this->fromInside($branch, $after), $item->branches));
 
             return match (true) {
                 [] !== array_intersect($does, [self::FINISHES, self::SPLITS]) => self::SPLITS,
@@ -145,21 +187,21 @@ final class WholeCharacters
         }
 
         if ($item instanceof AtomicHir) {
-            $does = self::fromInside($item->body, self::ENDS);
+            $does = $this->fromInside($item->body, self::ENDS);
 
             return self::ENDS === $does ? self::skipping($after) : $does;
         }
 
         if ($item instanceof RepetitionHir) {
             if (Greed::Possessive === $item->greed) {
-                return self::fromInside(new AtomicHir(self::greedy($item)), $after);
+                return $this->fromInside(new AtomicHir(self::greedy($item)), $after);
             }
 
             if (self::isARun($item)) {
-                return 0 === $item->min ? self::afterATurn($item, $after) : self::SPLITS;
+                return 0 === $item->min ? $this->afterATurn($item, $after) : self::SPLITS;
             }
 
-            if (0 !== $item->max && self::FAILS !== self::fromInside($item->body, self::SPLITS)) {
+            if (0 !== $item->max && self::FAILS !== $this->fromInside($item->body, self::SPLITS)) {
                 return self::SPLITS;
             }
 
@@ -172,7 +214,7 @@ final class WholeCharacters
             $item instanceof LiteralHir => [] === $item->codePoints ? $after : self::FAILS,
             $item instanceof ClassHir => self::staysInAscii($item) ? self::FAILS : self::SPLITS,
             // The group would start inside the character.
-            $item instanceof CaptureHir => self::FINISHES === ($does = self::fromInside($item->body, $after)) ? self::SPLITS : $does,
+            $item instanceof CaptureHir => self::FINISHES === ($does = $this->fromInside($item->body, $after)) ? self::SPLITS : $does,
             // No line starts there and none ends, and "\b" stands between two
             // bytes that are no word characters.
             $item instanceof AssertionHir && !\in_array($item->kind, [AssertionKind::NotWordBoundary, AssertionKind::ResetMatchStart], true) => self::FAILS,
@@ -184,11 +226,11 @@ final class WholeCharacters
      * What the pattern does from inside a character a turn of the repeat
      * ended in: another turn, or what follows.
      */
-    private static function afterATurn(RepetitionHir $repeat, string $after): string
+    private function afterATurn(RepetitionHir $repeat, string $after): string
     {
         $run = self::isARun($repeat);
         foreach (self::branches($repeat) as $branch) {
-            if (!($run && self::isEveryHighByte($branch)) && self::FAILS !== self::fromInside($branch, self::SPLITS)) {
+            if (!($run && self::isEveryHighByte($branch)) && self::FAILS !== $this->fromInside($branch, self::SPLITS)) {
                 return self::SPLITS;
             }
         }

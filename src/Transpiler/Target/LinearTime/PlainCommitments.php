@@ -32,7 +32,9 @@ use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Transpiler\Target\AbstractTargetPrinter;
 
 /**
@@ -96,9 +98,16 @@ final class PlainCommitments
 
     private readonly SolverOptions $options;
 
-    private function __construct(private readonly RegexNode $regex, private readonly InertCommitments $inert)
-    {
-        $this->solver = new LanguageSolver();
+    private readonly HirTranslator $translator;
+
+    private function __construct(
+        private readonly RegexNode $regex,
+        private readonly InertCommitments $inert,
+        ?PcreTarget $target
+    ) {
+        $parser = RegexParser::create();
+        $this->solver = new LanguageSolver(null === $target ? $parser : $parser->withTarget($target));
+        $this->translator = new HirTranslator($target);
         $this->options = new SolverOptions(matchMode: MatchMode::Partial, maxNfaStates: 1000, maxDfaStates: 1000, maxTransitionsProcessed: 20000);
     }
 
@@ -107,9 +116,12 @@ final class PlainCommitments
      * no proof was found for, null where none is to blame, and what it may
      * do plain. What $inert names is not read again.
      *
+     * @param PcreTarget|null $target the PCRE2 the pattern is read for, whose reading of each set
+     *                                the proofs take; the running one when null
+     *
      * @return array{NodeInterface|null, string}|null
      */
-    public static function change(RegexNode $regex, InertCommitments $inert): ?array
+    public static function change(RegexNode $regex, InertCommitments $inert, ?PcreTarget $target = null): ?array
     {
         // A start option, such as "(*ANYCRLF)", an option set for what
         // follows it and "U" are left out: each reads the parts otherwise
@@ -119,7 +131,7 @@ final class PlainCommitments
             return [null, self::FINDS_ANOTHER_MATCH];
         }
 
-        $commitments = new self($regex, $inert);
+        $commitments = new self($regex, $inert, $target);
 
         try {
             return $commitments->read($regex->pattern, [], null) ? null : $commitments->change;
@@ -348,7 +360,7 @@ final class PlainCommitments
 
     private function mayMatchNothing(NodeInterface $node): bool
     {
-        return false !== (new HirTranslator())->translate(new RegexNode($node, $this->regex->flags, $this->regex->delimiter, $node->getStartPosition(), $node->getEndPosition(), $this->regex->source))->properties->nullable;
+        return false !== $this->translator->translate(new RegexNode($node, $this->regex->flags, $this->regex->delimiter, $node->getStartPosition(), $node->getEndPosition(), $this->regex->source))->properties->nullable;
     }
 
     private static function looksBehind(NodeInterface $node): bool

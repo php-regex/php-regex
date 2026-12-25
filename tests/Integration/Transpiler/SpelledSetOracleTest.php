@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Integration\Transpiler;
 
 use PHPRegex\Parser\Hir\ClassSetProvider;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Integration\Transpiler\Oracle\TargetEngine;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Exception\TranspileException;
@@ -71,6 +72,24 @@ final class SpelledSetOracleTest extends TestCase
         '/^\xEF\xBB\xBF/',
         '/\xC3\xA9[\x80-\xFF]*|\xF0\x9F\x98\x80/',
         '/[\x00-\xFF]+a/',
+        '/[\x80-\xFF]+\p{Nd}/',
+        '/\p{Nd}*[\x80-\xFF]++/',
+        '/\p{Pd}[\x80-\xFF]+/',
+        '/[\x80-\xFF]+\p{Ps}|\p{Pc}a/',
+        '/[\x80-\xFF]+\P{Nd}*a/',
+        '/^\P{Nd}*1[\x80-\xFF]*/i',
+        '/[\p{Nd}\x80-\xFF]+\p{Nd}/',
+        '/([^\p{Nd}\x80-\xFF]+)[\x80-\xFF]+[\p{Nd}_]?/',
+        '/[\x80-\xFF]+[^\p{Nd}k]*/i',
+        '/^[^\p{Pc}\x80-\xFF]+\P{Pc}*$/',
+    ];
+
+    /**
+     * Those that name a binary property, which PCRE2 10.39 does not know.
+     */
+    private const PATTERNS_OF_BYTES_FROM_PCRE2_10_40 = [
+        '/[\x80-\xFF]+a\p{ASCII}/',
+        '/\p{ASCII}+[\x80-\xFF]+/i',
     ];
 
     /**
@@ -115,7 +134,9 @@ final class SpelledSetOracleTest extends TestCase
     public function test_a_property_takes_what_pcre_takes_in_python(): void
     {
         $sets = [];
-        foreach (['\p{Zs}', '\P{Zs}', '\p{Cc}', '\p{Co}', '\p{Pd}', '\p{Nd}', '\p{Any}', '\p{Han}', '\P{Han}', '\p{sc:Han}', '\p{Cyrillic}', '\p{Greek}', '[\p{Latin}\p{Greek}\p{Cyrillic}]', '[^\p{Hiragana}\p{Katakana}_]', '[\p{Hebrew}\w]', '[\p{Zs}[:alpha:]-]', '[^\p{Zs}\S]', '[\p{Cc}k]'] as $set) {
+        // PCRE2 10.39 has no name for the script alone beside its extensions.
+        $script = PcreTarget::runtime()->pcreAtLeast('10.40') ? ['\p{sc:Han}'] : [];
+        foreach (['\p{Zs}', '\P{Zs}', '\p{Cc}', '\p{Co}', '\p{Pd}', '\p{Nd}', '\p{Any}', '\p{Han}', '\P{Han}', ...$script, '\p{Cyrillic}', '\p{Greek}', '[\p{Latin}\p{Greek}\p{Cyrillic}]', '[^\p{Hiragana}\p{Katakana}_]', '[\p{Hebrew}\w]', '[\p{Zs}[:alpha:]-]', '[^\p{Zs}\S]', '[\p{Cc}k]'] as $set) {
             foreach (['', 'u', 'iu'] as $flags) {
                 $sets[] = [$set, $flags];
             }
@@ -138,7 +159,9 @@ final class SpelledSetOracleTest extends TestCase
     public function test_a_property_takes_what_pcre_takes_in_javascript(): void
     {
         $sets = [];
-        foreach (['\p{L}', '\P{L}', '[^\p{L}_]', '\p{N}', '\p{P}', '\p{Mn}', '\p{Greek}', '\P{Greek}', '\p{Latin}', '\p{Cyrillic}', '\p{Cherokee}', '[\p{Han}k]', '\p{ID_Start}', '\p{ID_Continue}', '\p{Uppercase}', '\w', '\W', '[^\W\d]', '[\W\x{B5}]'] as $set) {
+        // PCRE2 10.39 has no name for a binary property.
+        $binary = PcreTarget::runtime()->pcreAtLeast('10.40') ? ['\p{ID_Start}', '\p{ID_Continue}', '\p{Uppercase}'] : [];
+        foreach (['\p{L}', '\P{L}', '[^\p{L}_]', '\p{N}', '\p{P}', '\p{Mn}', '\p{Greek}', '\P{Greek}', '\p{Latin}', '\p{Cyrillic}', '\p{Cherokee}', '[\p{Han}k]', ...$binary, '\w', '\W', '[^\W\d]', '[\W\x{B5}]'] as $set) {
             foreach (['u', 'iu'] as $flags) {
                 $sets[] = [$set, $flags];
             }
@@ -147,7 +170,7 @@ final class SpelledSetOracleTest extends TestCase
         [$asked, $refused] = $this->compare('javascript', $sets, self::LAST_OF_EVERY_UNICODE);
 
         $this->assertGreaterThan(5000, $asked);
-        $this->assertSame([['\p{Uppercase}', 'iu']], $refused);
+        $this->assertSame([] === $binary ? [] : [['\p{Uppercase}', 'iu']], $refused);
     }
 
     /**
@@ -163,7 +186,7 @@ final class SpelledSetOracleTest extends TestCase
         $this->assertTrue($engine->isAvailable(), 'The '.$engine->name.' oracle needs its engine.');
         $this->assertNull($engine->buildError());
 
-        $characters = ['a', 'k', '1', '_', '\\', '"', ' ', 'é', 'ж', '漢', '😀', "\u{212A}"];
+        $characters = ['a', 'k', '1', '_', '\\', '"', ' ', 'é', 'ж', '漢', '😀', "\u{212A}", "\u{663}", "\u{2014}", "\u{300C}"];
         $subjects = ['', 'café', '$été_1', 'un "é\\"漢" !', 'é😀é', "\u{FEFF}a", '1ж', '\\Å\\b1'];
         foreach ($characters as $first) {
             foreach ($characters as $second) {
@@ -174,14 +197,15 @@ final class SpelledSetOracleTest extends TestCase
         $subjects = array_values(array_unique($subjects));
         $whole = 'html_pattern' === $target;
         $cases = [];
-        foreach (self::PATTERNS_OF_BYTES as $pattern) {
+        $patterns = [...self::PATTERNS_OF_BYTES, ...(PcreTarget::runtime()->pcreAtLeast('10.40') ? self::PATTERNS_OF_BYTES_FROM_PCRE2_10_40 : [])];
+        foreach ($patterns as $pattern) {
             $result = Regex::create()->transpile($pattern, $target);
             $cases[] = ['pattern' => $result->pattern, 'flags' => $whole ? 'v' : $result->flags, 'whole' => $whole, 'subjects' => array_map(static fn (string $subject): array => [$subject, 0], $subjects)];
         }
 
         $differing = [];
         foreach ($engine->run($cases) as $index => $outcome) {
-            $pattern = self::PATTERNS_OF_BYTES[$index];
+            $pattern = $patterns[$index];
             $this->assertNull($outcome['error'], $pattern.' for '.$target);
             foreach ($subjects as $at => $subject) {
                 $expected = 1 === preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL)

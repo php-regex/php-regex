@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Transpiler;
 
 use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassSetProvider;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\PropertyNameTables;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
@@ -136,6 +137,8 @@ final class PythonPropertyTest extends TestCase
     #[Test]
     public function test_a_case_property_under_i_is_refused(): void
     {
+        $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.45') ? 1 : 0, preg_match('/^\p{Lu}$/i', 'a'));
+
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('A case property under /i cannot be carried into Python re: PCRE2 reads \p{Lu}, \p{Ll} and \p{Lt} as any cased letter from 10.45 and as themselves before.');
 
@@ -160,6 +163,14 @@ final class PythonPropertyTest extends TestCase
     #[Test]
     public function test_a_category_every_release_reads_alike_is_written(): void
     {
+        $controls = [];
+        for ($codePoint = 0; $codePoint <= 0xFF; $codePoint++) {
+            if (1 === preg_match('/^\p{Cc}$/Du', (string) mb_chr($codePoint, 'UTF-8'))) {
+                $controls[] = $codePoint;
+            }
+        }
+        $this->assertSame([...range(0, 0x1F), ...range(0x7F, 0x9F)], $controls);
+
         $this->assertSame('[\x00-\x1F\x7F-\x9F]', Regex::create(['pcre_version' => '10.39'])->transpile('/\p{Cc}/u', 'python')->pattern);
     }
 }

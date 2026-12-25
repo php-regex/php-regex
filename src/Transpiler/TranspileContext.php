@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace PHPRegex\Transpiler;
 
+use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\PcreTarget;
+
 /**
  * Tracks state and diagnostics during transpilation.
  *
@@ -46,25 +49,41 @@ final class TranspileContext
     private array $lastNotes = [];
 
     /**
-     * @param bool                       $scriptsAlone   whether a bare script name, "\p{Han}", is the
-     *                                                   script alone, as before PCRE2 10.40, rather
-     *                                                   than its script extensions
-     * @param string|null                $sourceBody     the body of the pattern, without its delimiters
-     *                                                   and flags, which the positions of a refusal count in
-     * @param (\Closure(): ?string)|null $underU         the message of the refusal the target gives the
-     *                                                   pattern with u added, null when it carries it
-     * @param bool                       $wordTakesMarks whether "\w" under u takes the non-spacing marks
-     *                                                   and the connector punctuation, as from PCRE2 10.43
+     * @param PcreTarget|null            $pcre       the PCRE2 the pattern is read for, whose reading
+     *                                               of a set the target writes; null reads a property
+     *                                               and "\w" as the newest one does, and asks the
+     *                                               running engine for the rest
+     * @param string|null                $sourceBody the body of the pattern, without its delimiters
+     *                                               and flags, which the positions of a refusal count in
+     * @param (\Closure(): ?string)|null $underU     the message of the refusal the target gives the
+     *                                               pattern with u added, null when it carries it
      */
     public function __construct(
         public string $sourcePattern,
         public string $sourceFlags,
         public TranspileOptions $options,
-        public bool $scriptsAlone = false,
+        public readonly ?PcreTarget $pcre = null,
         public ?string $sourceBody = null,
         private readonly ?\Closure $underU = null,
-        public bool $wordTakesMarks = true,
     ) {}
+
+    /**
+     * Whether a bare script name, "\p{Han}", is the script alone, as before
+     * PCRE2 10.40, rather than its script extensions.
+     */
+    public function scriptsAlone(): bool
+    {
+        return null !== $this->pcre && !$this->pcre->supports(PcreFeature::LoosePropertyNames);
+    }
+
+    /**
+     * Whether "\w" under u takes the non-spacing marks and the connector
+     * punctuation, as from PCRE2 10.43.
+     */
+    public function wordTakesMarks(): bool
+    {
+        return null === $this->pcre || $this->pcre->supports(PcreFeature::UcpWordTakesMarksAndConnectors);
+    }
 
     /**
      * Why the target refuses the pattern with u added, or null when it

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Transpiler;
 
 use PHPRegex\Parser\Analysis\InertCommitments;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
@@ -295,6 +296,71 @@ final class JavaScriptCommitmentTest extends TestCase
     }
 
     /**
+     * Each group of a nest is read once, whatever stands around it: sixteen
+     * times the depth takes about sixteen times as long, where reading all
+     * that a group holds again at each level took over four hundred, and
+     * less than twice as long around a body that does not grow, where it
+     * took over ten. The limits stand between the two, a factor of four
+     * past the linear one: on a busy machine one of the readings may take
+     * twice its time. JavaScript, the HTML pattern attribute and Python
+     * before 3.11 print what is rewritten here.
+     *
+     * @param \Closure(int): string $nest
+     * @param \Closure(int): string $subject
+     */
+    #[Test]
+    #[DataProvider('provideNests')]
+    public function test_a_nest_of_groups_is_rewritten_in_time_that_follows_its_depth(\Closure $nest, \Closure $subject, bool $written, int $limit): void
+    {
+        // Oracle: the engine reads both, and finds the whole subject.
+        foreach ([15, 240] as $depth) {
+            $this->assertSame([0, \strlen($subject($depth))], self::span($nest($depth), $subject($depth)));
+        }
+
+        $this->assertRewrittenInTimeUnder($limit, $nest, 15, 240, $written);
+    }
+
+    /**
+     * @return iterable<string, array{nest: \Closure(int): string, subject: \Closure(int): string, written: bool, limit: int}>
+     */
+    public static function provideNests(): iterable
+    {
+        $subject = static fn (int $depth): string => str_repeat('x', $depth).'a'.str_repeat('y', $depth).'z';
+        yield 'groups that end with an optional letter' => ['nest' => static fn (int $depth): string => '/(?>'.str_repeat('(?:x', $depth).'(?:a|ab)'.str_repeat('y?)', $depth).')z/', 'subject' => $subject, 'written' => true, 'limit' => 64];
+        yield 'groups around a long body' => ['nest' => static fn (int $depth): string => '/(?>'.str_repeat('(?:x', $depth).str_repeat('(?:a|b)', 1600).'(?:a|ab)'.str_repeat('y?)', $depth).')z/', 'subject' => static fn (int $depth): string => str_repeat('x', $depth).str_repeat('a', 1601).str_repeat('y', $depth).'z', 'written' => true, 'limit' => 6];
+        yield 'groups with a branch of their own' => ['nest' => static fn (int $depth): string => '/(?>'.str_repeat('(?:w|x', $depth).'(?:a|ab)'.str_repeat('y?|v)', $depth).')z/', 'subject' => $subject, 'written' => true, 'limit' => 64];
+        yield 'atomic groups' => ['nest' => static fn (int $depth): string => '/'.str_repeat('(?>x', $depth).'(?:a|ab)'.str_repeat('y?)', $depth).'z/', 'subject' => $subject, 'written' => true, 'limit' => 64];
+        yield 'atomic groups with no such form' => ['nest' => static fn (int $depth): string => '/'.str_repeat('(?>x', $depth).'(?:a|ab)a?'.str_repeat('y)', $depth).'z/', 'subject' => $subject, 'written' => false, 'limit' => 64];
+    }
+
+    /**
+     * An alternative is compared with the earlier ones it shares a start
+     * with, found in one pass over the starts in order: sixteen times the
+     * alternatives take about twenty times as long, where comparing each
+     * with every earlier one took over a hundred and forty.
+     *
+     * @param \Closure(int): string $group
+     */
+    #[Test]
+    #[DataProvider('provideAlternatives')]
+    public function test_alternatives_are_compared_in_time_that_follows_their_number(\Closure $group, string $subject): void
+    {
+        $this->assertSame([1, 1], [preg_match($group(120), $subject), preg_match($group(1920), $subject)]);
+
+        $this->assertRewrittenInTimeUnder(64, $group, 120, 1920, true);
+    }
+
+    /**
+     * @return iterable<string, array{group: \Closure(int): string, subject: string}>
+     */
+    public static function provideAlternatives(): iterable
+    {
+        $letters = static fn (int $count, string $after): string => implode('|', array_map(static fn (int $index): string => mb_chr(0x4E00 + 2 * $index, 'UTF-8').$after, range(0, $count - 1)));
+        yield 'each shares its start with one other' => ['group' => static fn (int $count): string => '/(?>'.$letters(intdiv($count, 2), '').'|'.$letters(intdiv($count, 2), 'b').')/u', 'subject' => mb_chr(0x4E00, 'UTF-8')];
+        yield 'none shares its start' => ['group' => static fn (int $count): string => '/(?>'.$letters($count, '').')/u', 'subject' => mb_chr(0x4E00, 'UTF-8')];
+    }
+
+    /**
      * Each turn of nested repeats copies its item: past a size, the copies
      * are refused rather than doubled again.
      */
@@ -308,6 +374,39 @@ final class JavaScriptCommitmentTest extends TestCase
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('Possessive quantifiers are not supported in JavaScript');
         $regex->transpile($nest(40), 'javascript');
+    }
+
+    /**
+     * Each alternative is written after the earlier ones it shares a start
+     * with: past a number of copies, or of ranges to compare, the group is
+     * refused.
+     *
+     * @param string $alternative a sprintf() format of the alternative's number
+     * @param string $refused     a subject the group keeps too much of, or nothing of
+     */
+    #[Test]
+    #[DataProvider('provideAlternativesOfOneStart')]
+    public function test_refuses_alternatives_that_share_their_starts_past_a_number(string $alternative, string $flags, int $many, string $refused): void
+    {
+        $group = static fn (int $count): string => '/(?>'.implode('|', array_map(static fn (int $index): string => \sprintf($alternative, $index), range(1, $count))).'|a)0/'.$flags;
+        $this->assertSame([1, 1, 0, 0], [preg_match($group(9), 'a0'), preg_match($group($many), 'a0'), preg_match($group(9), $refused), preg_match($group($many), $refused)]);
+
+        $regex = Regex::create(['cache' => null]);
+        $this->assertStringContainsString('(?!', $regex->transpile($group(9), 'javascript')->pattern);
+
+        $this->expectException(TranspileException::class);
+        $this->expectExceptionMessageIsOrContains('Atomic groups are not supported in JavaScript.');
+        $regex->transpile($group($many), 'javascript');
+    }
+
+    /**
+     * @return iterable<string, array{alternative: string, flags: string, many: int, refused: string}>
+     */
+    public static function provideAlternativesOfOneStart(): iterable
+    {
+        yield 'one letter' => ['alternative' => 'a%03d', 'flags' => '', 'many' => 64, 'refused' => 'a001'];
+        yield 'nothing, or anything after it' => ['alternative' => '(?:|a%03d)', 'flags' => '', 'many' => 64, 'refused' => 'a1'];
+        yield 'a set of many ranges' => ['alternative' => '\p{L}%03d', 'flags' => 'u', 'many' => 170, 'refused' => 'a001'];
     }
 
     /**
@@ -355,6 +454,28 @@ final class JavaScriptCommitmentTest extends TestCase
         self::assertNotFalse($matched, $pattern);
 
         return 1 === $matched ? $match : null;
+    }
+
+    /**
+     * @param \Closure(int): string $pattern
+     */
+    private function assertRewrittenInTimeUnder(int $limit, \Closure $pattern, int $short, int $long, bool $written): void
+    {
+        $forms = [];
+        $regex = Regex::create(['cache' => null]);
+        $rewrite = static function (int $size) use ($regex, $pattern, &$forms): \Closure {
+            $ast = $regex->parse($pattern($size));
+
+            return static function () use ($ast, $size, &$forms): void {
+                // None is held inert: what the group commits to is read here.
+                $forms[$size] = LookaheadCommitments::rewrite($ast, new InertCommitments())[1];
+            };
+        };
+
+        $seconds = CpuClock::leastInTurn(['short' => $rewrite($short), 'long' => $rewrite($long)]);
+
+        $this->assertSame($written, [] !== $forms[$short] && [] !== $forms[$long]);
+        $this->assertLessThan($limit * $seconds['short'], $seconds['long'], \sprintf('%.5f s for %d, %.5f s for %d', $seconds['short'], $short, $seconds['long'], $long));
     }
 
     /**

@@ -32,7 +32,7 @@ final class WholeCharactersTest extends TestCase
 {
     use PhpUnitForwardCompat;
 
-    private const SUBJECTS = ['', 'a', 'é', 'жук', 'aé b', '漢字', '😀', 'x😀é=', '"é\\é"', "é\n", '$é1', '1é', "a\u{A0}", 'é,é', '9漢', 'caf', 'café!'];
+    private const SUBJECTS = ['', 'a', 'é', 'жук', 'aé b', '漢字', '😀', 'x😀é=', '"é\\é"', "é\n", '$é1', '1é', "a\u{A0}", 'é,é', '9漢', 'caf', 'café!', '漢9', "é\u{663}", "\u{663}é", "é\u{663}1"];
 
     /**
      * @param string $alike the pattern that takes characters, under u
@@ -135,15 +135,91 @@ final class WholeCharactersTest extends TestCase
             'python' => '😀',
             'go' => '😀',
         ];
+        // A property reads a byte as the Latin-1 character of its value:
+        // no digit is one, and "é" is one of the others twice.
+        yield 'a property after the bytes' => [
+            'pattern' => '/[\x80-\xFF]+\p{Nd}/',
+            'alike' => '/[\x{80}-\x{10FFFF}]+[0-9]/u',
+            'javascript' => '[\x80-\uFFFF]+[0-9]',
+            'python' => '[\x80-\U0010FFFF]+[0-9]',
+            'go' => '[\x80-\x{10FFFF}]+[0-9]',
+        ];
+        yield 'a property before a possessive run' => [
+            'pattern' => '/\p{Nd}*[\x80-\xFF]++/',
+            'alike' => '/[0-9]*[\x{80}-\x{10FFFF}]++/u',
+            'javascript' => '[0-9]*[\x80-\uFFFF]+',
+            'python' => '[0-9]*[\x80-\U0010FFFF]+',
+            'go' => '[0-9]*[\x80-\x{10FFFF}]+',
+        ];
+        yield 'the complement of a property' => [
+            'pattern' => '/^[\x80-\xFF]\P{Nd}*1/',
+            'alike' => '/^[\x{80}-\x{10FFFF}][^0-9]*1/u',
+            'javascript' => '^[\x80-\uFFFF][\x00-\x2F\x3A-\uFFFF]*1',
+            'python' => '^[\x80-\U0010FFFF][^0-9]*1',
+            'go' => '^[\x80-\x{10FFFF}][\x00-/:-\x{10FFFF}]*1',
+        ];
+        yield 'a property in a class beside the bytes' => [
+            'pattern' => '/^[^\p{Nd}\x80-\xFF]?[\p{Nd}\x80-\xFF]+[\p{Nd}_]?$/',
+            'alike' => '/^[\x00-\/:-\x7F]?[0-9\x{80}-\x{10FFFF}]+[0-9_]?$/u',
+            'javascript' => '^[\x00-\x2F\x3A-\x7F]?[0-9\x80-\uFFFF]+[0-9_]?(?=\n?$)',
+            'python' => '^[\x00-\x2F\x3A-\x7F]?[0-9\x80-\U0010FFFF]+[0-9_]?$',
+            'go' => '^[\x00-/:-\x7F]?[0-9\x80-\x{10FFFF}]+[0-9_]?$',
+        ];
     }
 
     #[Test]
     public function test_the_note_says_what_the_two_agree_on(): void
     {
+        $this->assertSame(['{é}'], preg_match('/\{[\w\x80-\xFF]+}/', '-{é}', $matches) ? $matches : null);
+
         $this->assertSame(
             ['Wrote "[\w\x80-\xFF]" with every character past ASCII for its bytes above 0x7F: the two agree on a subject that is valid UTF-8.'],
             Regex::create()->transpile('/\{[\w\x80-\xFF]+}/', 'javascript')->notes,
         );
+    }
+
+    /**
+     * After a match of nothing before "é", preg_replace() goes on from its
+     * second byte, where a pattern that may match nothing there matches
+     * again: in the middle of the character, which a target that reads
+     * characters never does. One search from the start finds the same.
+     *
+     * @param string $alike the same pattern read as characters
+     */
+    #[Test]
+    #[DataProvider('provideRepeatedSearches')]
+    public function test_the_note_says_so_where_a_further_search_may_stop_inside_a_character(string $pattern, string $alike, bool $inside): void
+    {
+        foreach (['é', 'aéx', 'éé', 'xéa', '😀b'] as $subject) {
+            $this->assertSame(self::matched($alike, $subject), self::matched($pattern, $subject), $subject);
+        }
+
+        $apart = array_filter(['é', 'aéx', 'éé', 'xéa', '😀b'], static fn (string $subject): bool => preg_replace($alike, '-', $subject) !== preg_replace($pattern, '-', $subject));
+        $this->assertSame($inside, [] !== $apart);
+
+        $agreement = $inside
+            ? 'the two agree on one search from the start of a subject that is valid UTF-8. The pattern may match nothing, and preg_match_all(), preg_replace() and preg_split() then go on by one byte, which may stop inside a character, where this target goes on past it.'
+            : 'the two agree on a subject that is valid UTF-8.';
+        foreach (['javascript', 'html_pattern', 'python', 'go'] as $dialect) {
+            $notes = array_values(array_filter(Regex::create()->transpile($pattern, $dialect)->notes, static fn (string $note): bool => str_contains($note, 'the two agree')));
+
+            $this->assertCount(1, $notes, $dialect);
+            $this->assertStringEndsWith(': '.$agreement, $notes[0], $dialect);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, alike: string, inside: bool}>
+     */
+    public static function provideRepeatedSearches(): iterable
+    {
+        yield 'bytes that must be followed' => ['pattern' => '/[a-z]*(?:[\x80-\xFF]+x)?/', 'alike' => '/[a-z]*(?:[\x{80}-\x{10FFFF}]+x)?/u', 'inside' => true];
+        yield 'bytes that must come first' => ['pattern' => '/(?:[\x80-\xFF]+x|b)*/', 'alike' => '/(?:[\x{80}-\x{10FFFF}]+x|b)*/u', 'inside' => true];
+        yield 'a set of ASCII, and nothing' => ['pattern' => '/[^\x80-\xFF]?(?:[a-z].*)?/', 'alike' => '/[\x00-\x7F]?(?:[a-z].*)?/u', 'inside' => true];
+        yield 'a match that holds a character' => ['pattern' => '/[a-z]*[\x80-\xFF]+/', 'alike' => '/[a-z]*[\x{80}-\x{10FFFF}]+/u', 'inside' => false];
+        yield 'nothing, where no byte is left' => ['pattern' => '/[x\x80-\xFF]*/', 'alike' => '/[x\x{80}-\x{10FFFF}]*/u', 'inside' => false];
+        yield 'nothing at the end alone' => ['pattern' => '/[\x80-\xFF]*$/', 'alike' => '/[\x{80}-\x{10FFFF}]*$/u', 'inside' => false];
+        yield 'nothing at the start alone' => ['pattern' => '/^(?:[\x80-\xFF]+b)?/', 'alike' => '/^(?:[\x{80}-\x{10FFFF}]+b)?/u', 'inside' => false];
     }
 
     /**
@@ -171,11 +247,16 @@ final class WholeCharactersTest extends TestCase
     }
 
     /**
-     * Go gets no "i", as it folds Unicode where PCRE folds ASCII without u.
+     * Go gets no "i", as it folds Unicode where PCRE folds ASCII without u:
+     * the Kelvin sign is a "k" under u alone, and "É" an "é".
      */
     #[Test]
     public function test_a_flag_i_spelled_in_the_class_is_noted(): void
     {
+        $this->assertSame(1, preg_match('/^[k\x80-\xFF]+$/i', 'Ké'));
+        $this->assertSame([0, 1], [preg_match('/^k$/i', "\u{212A}"), preg_match('/^k$/iu', "\u{212A}")]);
+        $this->assertSame([0, 1], [preg_match('/^é$/i', 'É'), preg_match('/^é$/iu', 'É')]);
+
         $result = Regex::create()->transpile('/^[k\x80-\xFF]+/i', 'go');
 
         $this->assertSame('', $result->flags);

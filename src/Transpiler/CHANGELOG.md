@@ -155,8 +155,9 @@ CHANGELOG
    `[:digit:]` and `[:space:]`. Refused there, with what to write:
    `[:graph:]` and `[:print:]`, which leave out characters no property
    names, `[:xdigit:]`, which takes the fullwidth digits from PCRE2 10.43
-   alone, and, under `/iu` for JavaScript, `[:ascii:]`, `[:lower:]` and
-   `[:upper:]`.
+   alone, and, under `/iu` for JavaScript, which folds them, `[:ascii:]`,
+   `[:lower:]` and `[:upper:]`; Go and Rust write `/[[:lower:]]/iu` as
+   `(?i)(?-i:[\p{Ll}])`.
  * The `A` flag, which holds a match to the place the search starts at, is
    written for every target, which refused it: as the `y` flag in
    JavaScript, `/a|b/A` as `/a|b/y`, and as `\A` before the pattern in
@@ -172,7 +173,7 @@ CHANGELOG
    `\p{Cc}`, `\p{Han}`, `\p{Cyrillic}` or a class of a few scripts are
    written too. A note names the PCRE2 and the version of Unicode the
    ranges come from. Every property was refused; those of many ranges
-   still are, the letters, `\p{L}`, being 684, and the message says how
+   still are, the letters, `\p{L}`, being over 600, and the message says how
    many. So is one that takes bytes above 0x7F without `u`.
  * Without `u`, a class with bytes above 0x7F in it is written where it
    takes the characters of a UTF-8 subject whole: the PHP identifier,
@@ -181,7 +182,10 @@ CHANGELOG
    note that the two agree on valid UTF-8. So are a class that takes no
    such byte, `/[^@\x80-\xFF]/`, which is `/[\x00-\x3FA-\x7F]/`, and a
    character spelled by its bytes, `/^\xEF\xBB\xBF/`, which is `/^\uFEFF/`.
-   Every one was refused. `/[\x80-\xFF]/`, which stops inside a character,
+   A property beside such a class is written by the characters PCRE takes
+   for it without `u`, `/[\x80-\xFF]+\p{Nd}/` as `/[\x80-\uFFFF]+[0-9]/`,
+   and the note speaks of one search alone where a further one may match
+   nothing inside a character. Every one was refused. `/[\x80-\xFF]/`, which stops inside a character,
    and a class of some of the bytes, `/[\xC0-\xFF]/`, still are, and the
    message says what to write. Go and Rust refuse the last under `i` too:
    they wrote `/[\xE9]/i` as the character of that value, `é`, which PCRE
@@ -206,8 +210,20 @@ CHANGELOG
    was written as it stands, without a word, and took `a` there. A set
    that leaves out a case past ASCII is written with a warning that names
    the characters: `/\p{L}/iu` takes U+0345 in JavaScript, the iota below,
-   and not in PCRE. A set that holds every case, `\w`, `\p{N}`,
-   `\p{Latin}`, goes without one.
+   and not in PCRE. A set that holds every case, `\p{N}`, `\p{Latin}`, or
+   `\w` from PCRE2 10.43, goes without one.
+ * A pattern is read for the PCRE2 its target names (`pcre_version`), where
+   the running one decided what `\w` takes under `u`, the marks and the
+   connectors from 10.43: written for 10.43 on a host running 10.42,
+   `/^(?>\w+|\p{M}-a)!/u` let its second alternative start with a mark the
+   first one takes.
+ * Without `u`, a `\B` that PCRE may ask between the two bytes of `é` has a
+   warning, as a set past ASCII has: `/\Ba*/` finds a match of nothing there
+   in `aé`, where no target stands. `/a\B/`, which asks it beside a
+   character of ASCII, has none.
+ * Python writes a class under `(?xx)`, `i` and `u` without the spaces the
+   pattern leaves out: `/(?xx)[h -k]/iu` is `(?-i:[H-Kh-k\u212A])`, where it
+   was read as a range from the space, which takes `1`.
  * JavaScript and the HTML pattern attribute refuse `\p{Bidi_Mirrored}`,
    which PCRE2 reads as the characters that have a mirror image, `(` and
    `<`, and JavaScript as all that are mirrored, `∑` among them. It was

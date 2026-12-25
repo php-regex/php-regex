@@ -97,7 +97,7 @@ final class TargetRefusalTest extends TestCase
     #[Test]
     public function test_a_reference_spelled_otherwise_is_refused_where_it_stands(): void
     {
-        $printer = new JavaScriptPrinter(new TranspileContext('/(a)\q/', '', new TranspileOptions(), false, '(a)\q'), false, '/');
+        $printer = new JavaScriptPrinter(new TranspileContext('/(a)\q/', '', new TranspileOptions(), null, '(a)\q'), false, '/');
 
         try {
             (new BackrefNode('\q', 3, 5))->accept($printer);

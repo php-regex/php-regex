@@ -16,7 +16,6 @@ namespace PHPRegex\Transpiler\Target\LinearTime;
 use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Hir\CharSet;
-use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
@@ -487,6 +486,8 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitAssertion(AssertionNode $node): string
     {
+        $this->warnOfABoundaryInsideACharacter($node);
+
         switch ($node->value) {
             case 'A':
                 return '\A';
@@ -523,13 +524,9 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitCharClass(CharClassNode $node): string
     {
-        $set = $this->classOfBytes($node);
-        if (null !== $set) {
-            if ($this->caseless) {
-                $this->noteCaseSpelled();
-            }
-
-            return $set->isEmpty() ? self::NO_CHARACTER : '['.self::rangesOf($set->ranges).']';
+        $written = $this->writtenByCharacters($node);
+        if (null !== $written) {
+            return $written;
         }
 
         $wasInCharClass = $this->inCharClass;
@@ -612,6 +609,11 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitUnicodeProp(UnicodePropNode $node): string
     {
+        $written = $this->inCharClass ? null : $this->writtenByCharacters($node);
+        if (null !== $written) {
+            return $written;
+        }
+
         // A class that holds a property has had the warning already.
         $this->warnOfASetPastAscii($node);
 
@@ -712,7 +714,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
      */
     private function refuseWhereACommitmentDecides(RegexNode $regex, NodeInterface $first): void
     {
-        $change = PlainCommitments::change($regex, $this->inert);
+        $change = PlainCommitments::change($regex, $this->inert, $this->context->pcre);
         if (null === $change) {
             return;
         }
@@ -959,8 +961,28 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     }
 
     /**
+     * A class, or a property, written by the characters classOfBytes() says
+     * it takes, both cases of a letter among them under i; null where it
+     * says nothing of it.
+     */
+    private function writtenByCharacters(CharClassNode|UnicodePropNode $node): ?string
+    {
+        $set = $this->classOfBytes($node);
+        if (null === $set) {
+            return null;
+        }
+
+        if ($this->caseless) {
+            $this->noteCaseSpelled();
+        }
+
+        return $set->isEmpty() ? self::NO_CHARACTER : '['.self::rangesOf($set->ranges).']';
+    }
+
+    /**
      * A caseless class without u, written with the characters PCRE takes
-     * for it, as the running PCRE says: "[a-f]" is "[A-Fa-f]". A class
+     * for it, as the release the pattern is read for says: "[a-f]" is
+     * "[A-Fa-f]". A class
      * that takes every byte above ASCII, as a negated one does, is
      * written by the ASCII characters it leaves out. The class is read
      * without "xx": PHP reads the modifier x given twice as x once, and
@@ -973,7 +995,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             return $this->unsupported('A class that holds a property under /i without u cannot be carried into '.$this->engine->label().': add u.', $node);
         }
 
-        $set = ClassSetProvider::query($text, false, 'i', '', false);
+        $set = $this->charactersOf($text, 'i', false);
         if (null === $set) {
             return $this->unsupported('PCRE cannot tell which characters '.$text.' matches under /i.', $node);
         }
@@ -1008,8 +1030,8 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     private function foldsCase(CharClassNode $node): bool
     {
         $text = substr($this->source, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition());
-        $sensitive = ClassSetProvider::query($text, true, '', '', true);
-        $caseless = ClassSetProvider::query($text, true, 'i', '', true);
+        $sensitive = $this->charactersOf($text, '', true);
+        $caseless = $this->charactersOf($text, 'i', true);
 
         return null === $sensitive || null === $caseless || $sensitive->key() !== $caseless->key();
     }
@@ -1109,12 +1131,14 @@ final class LinearTimePrinter extends AbstractTargetPrinter
      */
     private function unicodeWord(): string
     {
-        return $this->context->wordTakesMarks ? '\p{L}\p{N}_\p{Mn}\p{Pc}' : '\p{L}\p{N}_';
+        return $this->context->wordTakesMarks() ? '\p{L}\p{N}_\p{Mn}\p{Pc}' : '\p{L}\p{N}_';
     }
 
     /**
      * A POSIX class as PCRE reads it under u, which PHP compiles with UCP,
-     * where both engines read it in ASCII.
+     * where both engines read it in ASCII. "[:lower:]" keeps its case under
+     * i in every release, unlike "\p{Ll}": visitCharClass() turns i off
+     * around it.
      *
      * @param list<string|array{int, int}> $members
      */
@@ -1124,10 +1148,6 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         $negated = str_starts_with($node->class, '^');
         $set = '';
         foreach ($members as $member) {
-            if (\is_string($member)) {
-                $this->refuseACaseProperty($member, $this->engine->label(), $node);
-            }
-
             $set .= \is_string($member) ? '\p{'.$member.'}' : self::rangesOf([$member]);
         }
 
@@ -1229,7 +1249,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
                 return $this->unsupported('Unsupported Unicode property in '.$this->engine->label().': '.$prop.'.', $node);
             }
 
-            return $this->script($script, !$this->context->scriptsAlone, $node);
+            return $this->script($script, !$this->context->scriptsAlone(), $node);
         }
 
         $name = ScriptNames::looseKey(substr($prop, 0, $separator));

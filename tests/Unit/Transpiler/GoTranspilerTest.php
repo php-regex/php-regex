@@ -483,7 +483,7 @@ final class GoTranspilerTest extends TestCase
         // Oracle: PCRE2 compiles no such property.
         $this->assertFalse(@preg_match($pattern, ''));
 
-        $printer = new LinearTimePrinter(new TranspileContext($pattern, 'u', new TranspileOptions(), false, $body), $engine);
+        $printer = new LinearTimePrinter(new TranspileContext($pattern, 'u', new TranspileOptions(), null, $body), $engine);
 
         try {
             (new UnicodePropNode('{^}', true, 1, 6))->accept($printer);

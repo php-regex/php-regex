@@ -111,6 +111,14 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     private ?CaseFolding $folding = null;
 
     /**
+     * What splitCasesOf() says of each set, by the options in force and the
+     * set as PCRE writes it.
+     *
+     * @var array<string, array<string, CharSet>>
+     */
+    private array $splitCases = [];
+
+    /**
      * How many lookbehinds the printer stands in.
      */
     private int $lookbehinds = 0;
@@ -411,6 +419,8 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitAssertion(AssertionNode $node): string
     {
+        $this->warnOfABoundaryInsideACharacter($node);
+
         if ('b' === $node->value || 'B' === $node->value) {
             return $this->unicode ? $this->unicodeWordBoundary('b' === $node->value, $node) : '\\'.$node->value;
         }
@@ -433,11 +443,9 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitCharClass(CharClassNode $node): string
     {
-        $set = $this->classOfBytes($node);
-        if (null !== $set) {
-            // The v flag reads a character of two units as one; without a
-            // flag each unit is read on its own, and the class takes both.
-            return '['.$this->classSet($this->unicodeSets ? $set : $set->intersect(CharSet::range(0x00, 0xFFFF))).']';
+        $written = $this->writtenByCharacters($node);
+        if (null !== $written) {
+            return $written;
         }
 
         $wasInCharClass = $this->inCharClass;
@@ -501,6 +509,11 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitUnicodeProp(UnicodePropNode $node): string
     {
+        $written = $this->inCharClass ? null : $this->writtenByCharacters($node);
+        if (null !== $written) {
+            return $written;
+        }
+
         // A class that holds a property has had the warning already.
         $this->warnOfASetPastAscii($node);
 
@@ -648,21 +661,45 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
             return self::UNICODE_SPACES;
         }
 
-        return $this->context->wordTakesMarks ? '\p{L}\p{N}_\p{Mn}\p{Pc}' : '\p{L}\p{N}_';
+        return $this->context->wordTakesMarks() ? '\p{L}\p{N}_\p{Mn}\p{Pc}' : '\p{L}\p{N}_';
     }
 
     /**
-     * What a POSIX class names, "^" left out, written for a class.
+     * A class, or a property, written by the characters classOfBytes() says
+     * it takes; null where it says nothing of it.
+     *
+     * @throws TranspileException where JavaScript would fold a letter PCRE takes in one case
+     */
+    private function writtenByCharacters(CharClassNode|UnicodePropNode $node): ?string
+    {
+        $set = $this->classOfBytes($node);
+        if (null === $set) {
+            return null;
+        }
+
+        if ($this->caseless && !$this->unicodeSets) {
+            foreach (range(0x41, 0x5A) as $letter) {
+                if ($set->contains($letter) !== $set->contains($letter + 0x20)) {
+                    return $this->unsupported('Under /i JavaScript folds the case of what "'.$this->textOf($node).'" holds, where PCRE does not: leave out i, and write both cases where they matter.', $node);
+                }
+            }
+        }
+
+        // The v flag reads a character of two units as one; without a flag
+        // each unit is read on its own, and the class takes both.
+        return '['.$this->classSet($this->unicodeSets ? $set : $set->intersect(CharSet::range(0x00, 0xFFFF))).']';
+    }
+
+    /**
+     * What a POSIX class names, "^" left out, written for a class. Under
+     * "iu" "[:lower:]" keeps its case in every release of PCRE2, unlike
+     * "\p{Ll}": what JavaScript folds of it is checkCasesOf()'s to say.
      */
     private function posixSet(PosixClassNode $node): string
     {
         $this->context->addNote('Converted [:'.$node->class.':] to character class.');
         $set = '';
         foreach ($this->posixMembers($node, 'JavaScript') as $member) {
-            if (\is_string($member) && !$this->unicodeSets) {
-                $this->refuseACaseProperty($member, 'JavaScript', $node);
-            }
-
             $set .= \is_string($member) ? '\p{'.$member.'}' : $this->classSet(CharSet::fromRanges([$member]));
         }
 
@@ -889,7 +926,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
 
             $script = ScriptNames::unicodeName($prop);
 
-            return null === $script ? $this->unsupported('Unsupported Unicode property in JavaScript: '.$prop.'.', $node) : self::scriptProperty($script, !$this->context->scriptsAlone);
+            return null === $script ? $this->unsupported('Unsupported Unicode property in JavaScript: '.$prop.'.', $node) : self::scriptProperty($script, !$this->context->scriptsAlone());
         }
 
         $name = ScriptNames::looseKey(substr($prop, 0, $separator));
@@ -1026,20 +1063,25 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     }
 
     /**
-     * What the atom matches without /i and with it, as the running PCRE
-     * says.
+     * What the atom matches without /i and with it, as the PCRE2 the
+     * pattern is read for says.
      *
      * @return array{CharSet, CharSet}
      */
     private function caselessSets(string $atom, NodeInterface $node): array
     {
-        $sensitive = ClassSetProvider::query($atom, $this->unicodeText, '', '', $this->unicode);
-        $caseless = ClassSetProvider::query($atom, $this->unicodeText, 'i', '', $this->unicode);
-        if (null === $sensitive || null === $caseless) {
-            throw new TranspileException('PCRE cannot tell which characters '.$atom.' matches under /i.', $node->getStartPosition(), $this->context->snippetSource());
-        }
+        $sensitive = $this->charactersOf($atom, '', $this->unicodeText, $this->unicode);
+        $caseless = $this->charactersOf($atom, 'i', $this->unicodeText, $this->unicode);
 
-        return [$sensitive, $caseless];
+        return null === $sensitive || null === $caseless ? $this->cannotTell($atom, $node) : [$sensitive, $caseless];
+    }
+
+    /**
+     * @throws TranspileException
+     */
+    private function cannotTell(string $atom, NodeInterface $node): never
+    {
+        throw new TranspileException('PCRE cannot tell which characters '.$atom.' matches under /i.', $node->getStartPosition(), $this->context->snippetSource());
     }
 
     /**
@@ -1078,9 +1120,22 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
         $this->context->addNote('Spelled /i out: each letter is written with every case it matches, as [aA].');
     }
 
-    private function folding(): CaseFolding
+    /**
+     * The characters JavaScript would add to a set, or take out of it, under
+     * "iu": read once for each set the pattern writes, however often it
+     * writes it.
+     */
+    private function splitCasesOf(string $atom, NodeInterface $node): CharSet
     {
-        return $this->folding ??= new CaseFolding(ClassSetProvider::query('\p{Cn}', true, '') ?? CharSet::empty());
+        $options = $this->extendedMore ? 'ixx' : 'i';
+        if (!isset($this->splitCases[$options][$atom])) {
+            // The characters the table itself lacks: those of the running
+            // engine, whatever release the pattern is read for.
+            $this->folding ??= new CaseFolding(ClassSetProvider::query('\p{Cn}', true, '') ?? CharSet::empty());
+            $this->splitCases[$options][$atom] = $this->folding->splitBy($this->charactersOf($atom, $options, true) ?? $this->cannotTell($atom, $node));
+        }
+
+        return $this->splitCases[$options][$atom];
     }
 
     /**
@@ -1101,8 +1156,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
         }
 
         $written = $this->textOf($node);
-        $held = ClassSetProvider::query($set ?? $written, true, 'i', '', true);
-        $split = null === $held ? CharSet::empty() : $this->folding()->splitBy($held);
+        $split = $this->splitCasesOf($set ?? $written, $node);
         if (!$split->intersect(CharSet::fromRanges([[0x41, 0x5A], [0x61, 0x7A]]))->isEmpty()) {
             $this->unsupported('Under /i and u JavaScript folds the case of what "'.$written.'" holds, where PCRE does not: leave out i, and write both cases where they matter.', $node);
         }

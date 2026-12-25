@@ -15,7 +15,6 @@ namespace PHPRegex\Transpiler\Target\Python;
 
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Hir\CharSet;
-use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
@@ -82,7 +81,7 @@ final class PythonPrinter extends AbstractTargetPrinter
 
     /**
      * The most ranges written for a property: a script or a few together
-     * take less, a kilobyte or so, and the letters 684.
+     * take less, a kilobyte or so, and the letters over 600.
      */
     private const MAX_LISTED_RANGES = 100;
 
@@ -417,6 +416,8 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitAssertion(AssertionNode $node): string
     {
+        $this->warnOfABoundaryInsideACharacter($node);
+
         // Python's "\Z" is PCRE's "\z"; before 3.14 its "\B" fails on the empty subject.
         return match ($node->value) {
             'A' => '\A',
@@ -437,6 +438,11 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitCharClass(CharClassNode $node): string
     {
+        $set = $this->classOfBytes($node);
+        if (null !== $set) {
+            return $this->classOf($set);
+        }
+
         $members = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
         $properties = array_values(array_filter($members, static fn (NodeInterface $member): bool => $member instanceof UnicodePropNode));
         if ([] !== $properties) {
@@ -448,11 +454,6 @@ final class PythonPrinter extends AbstractTargetPrinter
             }
 
             return $this->listedByPcre($node, $properties);
-        }
-
-        $set = $this->classOfBytes($node);
-        if (null !== $set) {
-            return $this->classOf($set);
         }
 
         $wasInCharClass = $this->inCharClass;
@@ -525,7 +526,9 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitUnicodeProp(UnicodePropNode $node): string
     {
-        return $this->listedByPcre($node, [$node]);
+        $set = $this->classOfBytes($node);
+
+        return null === $set ? $this->listedByPcre($node, [$node]) : $this->classOf($set);
     }
 
     #[\Override]
@@ -728,7 +731,7 @@ final class PythonPrinter extends AbstractTargetPrinter
      * characters PCRE takes for it, read case-sensitively.
      *
      * @param string $printed the atom as Python writes it
-     * @param string $atom    the atom as PCRE writes it, asked of the running PCRE
+     * @param string $atom    the atom as PCRE writes it, read as the PCRE2 the pattern is read for does
      *
      * @throws TranspileException
      */
@@ -738,8 +741,9 @@ final class PythonPrinter extends AbstractTargetPrinter
             return $this->caseScoped($printed);
         }
 
-        $sensitive = ClassSetProvider::query($atom, true, '', '', true);
-        $caseless = ClassSetProvider::query($atom, true, 'i', '', true);
+        $spaces = $this->extendedMore ? 'xx' : '';
+        $sensitive = $this->charactersOf($atom, $spaces, true);
+        $caseless = $this->charactersOf($atom, 'i'.$spaces, true);
         if (null === $sensitive || null === $caseless) {
             return $this->unsupported('PCRE cannot tell which characters '.$atom.' matches under /i.', $node);
         }
@@ -787,12 +791,12 @@ final class PythonPrinter extends AbstractTargetPrinter
 
             // A bare script name takes the characters the script is used
             // with from 10.40, and the script alone before.
-            if (null === $category && null !== ScriptNames::unicodeName($name) && $this->context->scriptsAlone === PcreTarget::runtime()->supports(PcreFeature::LoosePropertyNames)) {
+            if (null === $category && null !== ScriptNames::unicodeName($name) && $this->context->scriptsAlone() === PcreTarget::runtime()->supports(PcreFeature::LoosePropertyNames)) {
                 return $this->unsupported('Python re names no property, and PCRE2 '.$release.', which lists the characters here, reads "'.substr($this->source, $property->startPosition, $property->endPosition - $property->startPosition).'" otherwise than the release the pattern is read for: write the characters to match.', $property);
             }
         }
 
-        $set = ClassSetProvider::query($atom, $this->unicode, ($this->caseless ? 'i' : '').($this->extendedMore ? 'xx' : ''), '', $this->unicode);
+        $set = $this->charactersOf($atom, ($this->caseless ? 'i' : '').($this->extendedMore ? 'xx' : ''), $this->unicode);
         if (null === $set) {
             return $this->unsupported('Python re names no property, and PCRE2 '.$release.' cannot tell which characters "'.$atom.'" takes.', $node);
         }
@@ -807,7 +811,9 @@ final class PythonPrinter extends AbstractTargetPrinter
         }
 
         $unicode = PropertyNameTables::RELEASES[$release] ?? null;
-        $this->context->addNote('Wrote "'.$atom.'" as the characters PCRE2 '.$release.' takes for it'.(null === $unicode ? '' : ', by Unicode '.$unicode).': Python re names no property.');
+        $by = null === $unicode ? '' : ', by Unicode '.$unicode;
+        $read = $this->context->pcre->pcreVersion ?? $release;
+        $this->context->addNote('Wrote "'.$atom.'" as the characters PCRE2 '.$read.' takes for it'.($read === $release ? $by : ', by the tables of PCRE2 '.$release.$by).': Python re names no property.');
 
         return $this->classOf($set);
     }
