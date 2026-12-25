@@ -125,6 +125,7 @@ final class ClassMembersReachTheRulesTest extends TestCase
         yield 'a property beside white space and the rest' => ['class' => '[\s\S\p{L}]'];
         yield 'a shorthand beside a property and the rest' => ['class' => '[\w\p{L}\P{L}]'];
         yield 'a property beside every byte' => ['class' => '[\x00-\xFF\p{L}]'];
+        yield 'a property beside every byte, one of them alone' => ['class' => '[\x00\x01-\xFF\p{L}]'];
         yield 'a shorthand beside every byte, in two ranges' => ['class' => '[\x80-\xFF\w\x00-\x7F]'];
         yield 'a property beside a POSIX class and the rest' => ['class' => '[[:alpha:][:^alpha:]\p{L}]'];
     }

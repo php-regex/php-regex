@@ -13,8 +13,9 @@ rule_ids:
 
 **When it triggers:** A Unicode property (`\p{…}` or `\P{…}`) is used, alone or in a character
 class, and the pattern has neither `/u` nor `(*UTF)`. The property then reads one byte at a
-time, as a code point below 256, so it covers only the first 256 code points. A class that
-reads any character without the property, `[\s\S\p{L}]`, misses none, and is not reported.
+time, as a code point below 256, so it covers only the first 256 code points. It is not
+reported in a class that also holds a shorthand and its negation, `[\s\S\p{L}]`, or every byte,
+`[\x00-\xFF\p{L}]`: such a class misses no character.
 
 **Example:**
 ```php

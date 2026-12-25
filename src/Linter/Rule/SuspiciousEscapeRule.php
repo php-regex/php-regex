@@ -151,10 +151,8 @@ final class SuspiciousEscapeRule extends AbstractLintRule
                 continue;
             }
 
-            foreach ($part instanceof RangeNode ? [$part->start, $part->end] : [$part] as $character) {
-                if (self::isControl($character, $context)) {
-                    return [];
-                }
+            if (self::isControl($part, $context)) {
+                return [];
             }
         }
 
@@ -209,15 +207,25 @@ final class SuspiciousEscapeRule extends AbstractLintRule
     }
 
     /**
-     * Whether the member of a class is a control character, or all of them.
-     * Past ASCII, 0x80 to 0x9F are some in Unicode, and no byte is.
+     * Whether the member of a class is a control character, holds one of
+     * ASCII at one of its ends, or is all of them. Under u, 0x80 to 0x9F are
+     * some too; a range that only starts there, "\x{80}-\x{10FFFF}", is any
+     * character past ASCII.
      */
     private static function isControl(NodeInterface $member, LintContext $context): bool
     {
-        $codePoint = $member instanceof ControlCharNode ? $member->codePoint : CodePoints::fromNode($member, $context->pattern->unicodeMode);
+        $codePoints = [];
+        foreach ($member instanceof RangeNode ? [$member->start, $member->end] : [$member] as $character) {
+            $codePoint = $character instanceof ControlCharNode ? $character->codePoint : CodePoints::fromNode($character, $context->pattern->unicodeMode);
+            if (null !== $codePoint && ($codePoint < 0x20 || 0x7F === $codePoint)) {
+                return true;
+            }
+
+            $codePoints[] = $codePoint ?? -1;
+        }
 
         return match (true) {
-            null !== $codePoint => $codePoint < 0x20 || 0x7F === $codePoint || ($context->pattern->unicodeMode && $codePoint >= 0x80 && $codePoint < 0xA0),
+            min($codePoints) >= 0x80 => $context->pattern->unicodeMode && max($codePoints) < 0xA0,
             $member instanceof CharTypeNode => 'v' === $member->value,
             $member instanceof PosixClassNode => 'cntrl' === $member->class,
             $member instanceof UnicodePropNode => \in_array(CharClassSets::propertyName($member), ['c', 'cc'], true),

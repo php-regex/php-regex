@@ -36,7 +36,7 @@ final class BackspaceInCharClassTest extends TestCase
     #[DataProvider('provideBoundariesWrittenInAClass')]
     public function test_a_word_boundary_written_in_a_class_is_reported(string $pattern, int $offset, string $hint): void
     {
-        $class = '/'.substr($pattern, (int) strpos($pattern, '['), (int) strpos($pattern, ']') - (int) strpos($pattern, '[') + 1).'/';
+        $class = '/'.substr($pattern, (int) strpos($pattern, '['), (int) strpos($pattern, ']') - (int) strpos($pattern, '[') + 1).'/'.(str_ends_with($pattern, 'u') ? 'u' : '');
         $negated = str_contains($pattern, '[^');
         $this->assertSame($negated ? 0 : 1, preg_match($class, "\x08"), 'Oracle: "\b" is the backspace in the class.');
 
@@ -65,7 +65,9 @@ final class BackspaceInCharClassTest extends TestCase
         yield 'beside a range that ends on a backspace' => ['pattern' => '/[\s\b]foo[\x00-\x08]/', 'offset' => 3, 'hint' => $outside];
         yield 'beside a range of two that ends on one' => ['pattern' => '/[\s\b]foo[\x07-\x08]/', 'offset' => 3, 'hint' => $outside];
         yield 'an escaped bracket before a boundary' => ['pattern' => '/[\s\b]foo\[\b]/', 'offset' => 3, 'hint' => $outside];
-        yield 'beside a byte past ASCII, no control character without u' => ['pattern' => '/[\x85\b]foo/', 'offset' => 5, 'hint' => $outside];
+        yield 'beside any character past ASCII' => ['pattern' => '/[\s\x{80}-\x{10FFFF}\b]foo/u', 'offset' => 20, 'hint' => $outside];
+        yield 'beside any character past ASCII, all refused' => ['pattern' => '/[^\x{80}-\x{10FFFF}\b]foo/u', 'offset' => 19, 'hint' => $negated];
+        yield 'beside a byte past ASCII' => ['pattern' => '/[\x85\b]foo/', 'offset' => 5, 'hint' => $outside];
         yield 'beside the first character past the control ones' => ['pattern' => '/[\x{A0}\b]foo/u', 'offset' => 7, 'hint' => $outside];
         yield 'neither a letter nor a boundary' => ['pattern' => '/[^a-z\b]+/', 'offset' => 5, 'hint' => $negated];
     }
@@ -131,6 +133,7 @@ final class BackspaceInCharClassTest extends TestCase
         yield 'beside the delete character' => ['pattern' => '/[\b\x7f]/', 'subject' => "\x08"];
         yield 'after the delete character' => ['pattern' => '/[\x7F\b]/', 'subject' => "\x08"];
         yield 'beside one past ASCII' => ['pattern' => '/[\x{0085}\b]/u', 'subject' => "\x08"];
+        yield 'beside the control characters and the space' => ['pattern' => '/[\x00-\x20\b]/', 'subject' => "\x08"];
         yield 'beside a range of those past ASCII' => ['pattern' => '/[\x{80}-\x{9F}\b]/u', 'subject' => "\x08"];
         yield 'beside one written with \c' => ['pattern' => '/[\b\cA]/', 'subject' => "\x08"];
         yield 'beside all of them' => ['pattern' => '/[\b[:cntrl:]]/', 'subject' => "\x08"];

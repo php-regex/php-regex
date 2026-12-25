@@ -63,9 +63,9 @@ final class CharClassSets
      */
     public static function membersThatCount(array $parts, bool $unicodeMode): array
     {
-        return self::readsAnyCharacter($parts, $unicodeMode)
-            ? array_filter($parts, static fn (NodeInterface $part): bool => !$part instanceof CharTypeNode && !$part instanceof UnicodePropNode)
-            : $parts;
+        $others = array_filter($parts, static fn (NodeInterface $part): bool => !$part instanceof CharTypeNode && !$part instanceof UnicodePropNode);
+
+        return \count($others) < \count($parts) && self::readsAnyCharacter($parts, $unicodeMode) ? $others : $parts;
     }
 
     /**
@@ -248,18 +248,18 @@ final class CharClassSets
     /**
      * Whether the members read any character between them: a shorthand, a
      * property or a POSIX class beside its complement, or, read as bytes,
-     * ranges that hold each of them.
+     * every one of them, alone or in a range.
      *
      * @param list<NodeInterface> $parts
      */
     private static function readsAnyCharacter(array $parts, bool $unicodeMode): bool
     {
-        $bytes = ByteCharSet::empty();
-        $sides = [];
+        $bytes = $sides = [];
         foreach ($parts as $part) {
-            if ($part instanceof RangeNode && !$unicodeMode) {
-                $range = ByteCharSet::fromBytes(CodePoints::fromNode($part->start, false) ?? -1, CodePoints::fromNode($part->end, false) ?? -1);
-                $bytes = $range->isUnknown() ? $bytes : $bytes->union($range);
+            $start = $unicodeMode ? null : CodePoints::fromNode($part instanceof RangeNode ? $part->start : $part, false);
+            $end = $part instanceof RangeNode ? CodePoints::fromNode($part->end, false) : $start;
+            if (null !== $start && null !== $end && $start <= $end && $end <= 0xFF) {
+                $bytes += array_fill($start, $end - $start + 1, true);
 
                 continue;
             }
@@ -280,7 +280,7 @@ final class CharClassSets
             }
         }
 
-        return [[0x00, 0xFF]] === $bytes->ranges();
+        return 0x100 === \count($bytes);
     }
 
     /**
