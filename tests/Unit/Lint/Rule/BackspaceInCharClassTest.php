@@ -65,6 +65,8 @@ final class BackspaceInCharClassTest extends TestCase
         yield 'beside a range that ends on a backspace' => ['pattern' => '/[\s\b]foo[\x00-\x08]/', 'offset' => 3, 'hint' => $outside];
         yield 'beside a range of two that ends on one' => ['pattern' => '/[\s\b]foo[\x07-\x08]/', 'offset' => 3, 'hint' => $outside];
         yield 'an escaped bracket before a boundary' => ['pattern' => '/[\s\b]foo\[\b]/', 'offset' => 3, 'hint' => $outside];
+        yield 'beside a byte past ASCII, no control character without u' => ['pattern' => '/[\x85\b]foo/', 'offset' => 5, 'hint' => $outside];
+        yield 'beside the first character past the control ones' => ['pattern' => '/[\x{A0}\b]foo/u', 'offset' => 7, 'hint' => $outside];
         yield 'neither a letter nor a boundary' => ['pattern' => '/[^a-z\b]+/', 'offset' => 5, 'hint' => $negated];
     }
 
@@ -128,6 +130,8 @@ final class BackspaceInCharClassTest extends TestCase
         yield 'beside a range of them' => ['pattern' => '/[\x00-\x07\b]/', 'subject' => "\x08"];
         yield 'beside the delete character' => ['pattern' => '/[\b\x7f]/', 'subject' => "\x08"];
         yield 'after the delete character' => ['pattern' => '/[\x7F\b]/', 'subject' => "\x08"];
+        yield 'beside one past ASCII' => ['pattern' => '/[\x{0085}\b]/u', 'subject' => "\x08"];
+        yield 'beside a range of those past ASCII' => ['pattern' => '/[\x{80}-\x{9F}\b]/u', 'subject' => "\x08"];
         yield 'beside one written with \c' => ['pattern' => '/[\b\cA]/', 'subject' => "\x08"];
         yield 'beside all of them' => ['pattern' => '/[\b[:cntrl:]]/', 'subject' => "\x08"];
         yield 'beside the vertical spaces' => ['pattern' => '/[\b\v]/', 'subject' => "\x08"];
