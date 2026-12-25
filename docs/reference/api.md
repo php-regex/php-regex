@@ -808,8 +808,8 @@ Notes:
   nor does `\w` from PCRE2 10.43, where it takes the marks.
 - Python's `re` names no Unicode property: `\p{…}`, and a class that holds one, is written by the characters it takes
   in the release the pattern is read for, 100 ranges at most (`\p{Zs}`, `\p{Han}`, `[\p{Latin}\p{Greek}\p{Cyrillic}]`),
-  with a note that names that release, the running PCRE2, whose tables list them, and their version of Unicode. One of more ranges throws `TranspileException`:
-  `\p{L}`, over 600 of them, `\p{N}` or `\p{P}`. So does one that takes bytes above 0x7F without `u`.
+  with a note that names that release, the running PCRE2, whose tables list them, and their version of Unicode. One of more
+  ranges throws `TranspileException`: `\p{L}`, over 600 of them, `\p{N}` or `\p{P}`. So does one that takes bytes above 0x7F without `u`.
 - Unsupported PCRE constructs throw `TranspileException`, whose message says what to write instead where another
   pattern says the same, as `a(b)` for `a\Kb` and `/a/A` for `/\Ga/`; and so does a construct the target engine would
   match otherwise and has no way to write: in Python a backreference inside a lookbehind or under `/iu`, or to the group
@@ -882,8 +882,8 @@ Notes:
   the same way; where the target refuses the pattern under `u`, as Python does `\w`, the advice names that refusal
   instead: under `u` PHP also reads
   `\d`, `\w`, `\s`, `\b` and case in Unicode. Which bytes a set takes is asked for the release and the
-  locale of the target, under the inline `(?xx)` in force, which Python carries: `[^\S]`, six ASCII bytes, gets no warning, and `[ ^a]`, which is
-  `[^a]` under `(?xx)`, gets one there. Under `u` there is none, and a set the target refuses (`\H`, `\V`, `\N`, `\C`,
+  locale of the target, under the inline `(?xx)` in force, which Python carries: `[^\S]`, six ASCII bytes,
+  gets no warning, and `[ ^a]`, which is `[^a]` under `(?xx)`, gets one there. Under `u` there is none, and a set the target refuses (`\H`, `\V`, `\N`, `\C`,
   `\X`) is refused as before.
 - PCRE2 makes a character repeated before an atomic group, or a possessive repeat of a group, that may match nothing
   possessive, as if the group could not be skipped: `/a+(?:b)?+a/` finds nothing in `aa`, where JavaScript finds it
