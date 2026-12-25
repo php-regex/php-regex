@@ -306,23 +306,24 @@ final class ClassSetDerivationTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideRefusedEscapes')]
-    public function test_the_probe_refuses_an_escape_php_8_refuses(string $atom): void
+    public function test_the_probe_refuses_an_escape_php_8_refuses(string $pattern): void
     {
-        $this->assertFalse(@preg_match('/'.$atom.'/X', '7'));
+        $this->assertFalse(@preg_match($pattern.'X', '7'));
 
+        $atom = substr($pattern, 1, -1);
         $this->assertStringEndsWith('/X', self::probe($atom, false, '', '', ''));
         $this->assertStringEndsWith('/uX', self::probe($atom, true, '', 'u', ''));
         $this->assertNull(ClassSetProvider::query($atom, false, ''));
     }
 
     /**
-     * @return iterable<string, array{atom: string}>
+     * @return iterable<string, array{pattern: string}>
      */
     public static function provideRefusedEscapes(): iterable
     {
-        yield 'an octal escape past a byte' => ['atom' => '[\777]'];
-        yield 'a code point past the last one' => ['atom' => '[\x{110000}]'];
-        yield 'a letter that escapes nothing' => ['atom' => '[\y]'];
+        yield 'an octal escape past a byte' => ['pattern' => '/[\777]/'];
+        yield 'a code point past the last one' => ['pattern' => '/[\x{110000}]/'];
+        yield 'a letter that escapes nothing' => ['pattern' => '/[\y]/'];
     }
 
     /**
