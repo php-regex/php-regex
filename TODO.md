@@ -61,6 +61,11 @@ then 2.0.0.
   and 40,002 for 200, and the report says "Exponential backtracking
   (proven)", for a repeat whose copies can read one input in two ways is
   analysed as unbounded. The page says so; the verdict should give the degree.
+- **A wide class takes seconds under `iu`**: `/^(?:[…]?[…]?[…]?)+x/iu`, each
+  class 50 letters three code points apart from U+0100 on, 320 bytes in all,
+  is analysed in 4 s, and in 11 s with 200 letters a class; without `i`, in
+  0.2 s. The time goes to the other cases of each member, which
+  `ClassSetProvider` asks of the engine over every character.
 
 ## Release 2.0.0-RC2
 
