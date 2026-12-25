@@ -1176,6 +1176,7 @@ final class PatternFunctionPrescanTest extends TestCase
             'site/app/Q.php' => "<?php\nnamespace App;\npreg_match(P::RE, 'x');\ngrep('/b02(/', 'x');\n",
             'site/tests/P.php' => "<?php\nnamespace App;\nfinal class P { const RE = '/tests/'; }\n",
             'site/helpers/.keep' => '',
+            'site/composer.json' => '{"autoload": {"psr-4": {"App\\\\": "tests/"}, "files": ["tests/P.php"]}}',
             'shared/helpers.php' => self::HELPER,
         ]);
         $this->assertTrue(symlink($project.'/shared', $project.'/site/helpers/shared'));
@@ -1238,7 +1239,59 @@ final class PatternFunctionPrescanTest extends TestCase
         yield 'a class map with a file' => ['files' => ['shared/composer.json' => '{"autoload": {"classmap": ["one/P.php"]}}', 'shared/one/P.php' => $own, 'shared/one/P2.php' => $other], 'expected' => '/own(/'];
         yield 'files' => ['files' => ['shared/composer.json' => '{"autoload": {"files": ["boot.php"]}}', 'shared/boot.php' => $own, 'shared/boot2.php' => $other], 'expected' => '/own(/'];
         yield 'excluded from the class map' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "src/"}, "exclude-from-classmap": ["src/Tests/"]}}', 'shared/src/P.php' => $own, 'shared/src/Tests/P.php' => $other], 'expected' => '/own(/'];
+        yield 'files the class map leaves out' => ['files' => ['shared/composer.json' => '{"autoload": {"files": ["boot.php"], "exclude-from-classmap": ["boot.php"]}}', 'shared/boot.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
+        yield 'psr-4 named through another directory' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "tests/.././lib"}}}', 'shared/lib/P.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
+        yield 'files named through another directory' => ['files' => ['shared/composer.json' => '{"autoload": {"files": ["src/../boot.php"]}}', 'shared/src/.keep' => '', 'shared/boot.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
+        yield 'files named from outside' => ['files' => ['shared/composer.json' => '{"autoload": {"files": ["../shared/boot.php"]}}', 'shared/boot.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
+        yield 'a file of the class map it leaves out' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "src/"}, "classmap": ["one/P.php"], "exclude-from-classmap": ["one/P.php"]}}', 'shared/src/P.php' => $own, 'shared/one/P.php' => $other], 'expected' => '/own(/'];
         yield 'the rest over vendor/' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Other\\\\": "src/"}}}', 'shared/helpers/P.php' => $own, 'site/vendor/acme/lib/P.php' => $other], 'expected' => '/own(/'];
+    }
+
+    /**
+     * What the composer.json of a linked directory autoloads is read beside
+     * the directory itself: the files it names one by one, whatever their
+     * suffix, and what stands out of the directory, each once. A file its
+     * class map leaves out is read when "files" loads it.
+     */
+    #[Test]
+    public function test_what_a_linked_directory_autoloads_is_read_beside_it(): void
+    {
+        $calls = '';
+        foreach (['boot', 'inside', 'mapped', 'left', 'outside', 'neighbour', 'classes', 'skipped', 'plain'] as $name) {
+            $calls .= "\\App\\{$name}('/{$name}(/');\n";
+        }
+        $project = $this->makeProject([
+            'site/app/caller.php' => "<?php\n".$calls,
+            'site/helpers/.keep' => '',
+            'shared/composer.json' => json_encode(['autoload' => [
+                'psr-4' => ['App\\' => ['src/', '../common/src']],
+                'classmap' => ['maps/mapped.inc', 'maps/left.inc', '../common/maps'],
+                'files' => ['boot.inc', 'src/inside.php', '../common/outside.inc', 'missing.inc'],
+                'exclude-from-classmap' => ['boot.inc', 'maps/left.inc', '../common/maps/Tests'],
+            ]], \JSON_THROW_ON_ERROR),
+            'shared/boot.inc' => self::marked('boot'),
+            'shared/src/inside.php' => self::marked('inside'),
+            'shared/maps/mapped.inc' => self::marked('mapped'),
+            'shared/maps/left.inc' => self::marked('left'),
+            'shared/bin/plain.inc' => self::marked('plain'),
+            'common/outside.inc' => self::marked('outside'),
+            'common/src/Neighbour.php' => self::marked('neighbour'),
+            'common/maps/Classes.php' => self::marked('classes'),
+            'common/maps/Tests/Skipped.php' => self::marked('skipped'),
+        ]);
+        $this->assertTrue(symlink($project.'/shared', $project.'/site/helpers/shared'));
+
+        foreach (self::provideStrategies() as $name => ['strategy' => $strategy]) {
+            $progress = new RecordingLintProgress();
+            $occurrences = (new PatternExtractor($strategy()))->extract([$project.'/site/app'], ['vendor'], $progress, declarationPaths: [$project.'/site/app', $project.'/site/helpers'], vendorPaths: [$project.'/site/vendor']);
+
+            $this->assertSame(['/boot(/', '/inside(/', '/mapped(/', '/outside(/', '/neighbour(/', '/classes(/'], self::patterns($occurrences), $name);
+            $this->assertSame([
+                [LintProgress::STEP_FILES, null, 1],
+                [LintProgress::STEP_DECLARATIONS, 7, 7],
+                [LintProgress::STEP_PATTERNS, 1, 1],
+            ], $progress->stepSums(), $name);
+        }
     }
 
     /**

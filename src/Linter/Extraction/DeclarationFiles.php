@@ -27,7 +27,8 @@ use PHPRegex\Parser\Text\Path;
  * without what "exclude-from-classmap" leaves out; its "autoload-dev" and
  * the rest of the working copy are not read. With no composer.json that is
  * a JSON object it is read whole, and so is a directory linked anywhere
- * else, which is the project's own code: what its composer.json autoloads
+ * else, which is the project's own code: what its composer.json autoloads,
+ * read as well where it stands out of the directory or has another suffix,
  * is told from the rest of it, its tests, which may declare a class again.
  * A directory reached through a link and read whole is not entered when it
  * is the project, the directory a library directory stands in, or holds it:
@@ -66,7 +67,7 @@ final class DeclarationFiles
         $listed = [];
         $visited = $skipped;
         $packages = [];
-        $loaded = [];
+        $named = [];
         $installed = array_filter(array_map(realpath(...), $libraries), is_string(...));
         $projects = array_filter(array_map(static fn (string $library): string|false => realpath(\dirname($library)), $libraries), is_string(...));
         // Each directory reached without a link, with the real path it has
@@ -74,10 +75,12 @@ final class DeclarationFiles
         // resolves elsewhere; and whether Composer installs packages there.
         // Each directory reached through a link and read whole, with what
         // the composer.json of the directory linked autoloads, if it says;
-        // then each path reached through one with the package whose autoload
-        // paths it is. Every root is walked before any link is followed, so a link
-        // from one root does not keep a later root from a directory it
-        // reaches directly; and a directory linked both ways is read whole.
+        // then each directory reached through one with the package whose
+        // autoload paths it is; and each file such a package names one by
+        // one, under its real path. Every root is walked before any link is
+        // followed, so a link from one root does not keep a later root from
+        // a directory it reaches directly; and a directory linked both ways
+        // is read whole.
         $direct = [];
         foreach ($roots as $root) {
             if (is_dir($root)) {
@@ -116,24 +119,30 @@ final class DeclarationFiles
                 $package = AutoloadPaths::of($directory);
                 if (null === $package || !$isLibrary) {
                     $whole[] = [$directory, $package];
-                } elseif (!isset($packages[(string) $real])) {
+                }
+
+                // The paths of a directory read whole are walked after it:
+                // what is left of them stands out of it.
+                if (null !== $package && !isset($packages[(string) $real]) && ($isLibrary || !self::holdsOneOf((string) $real, $projects))) {
                     $packages[(string) $real] = true;
+                    $files = $package->files;
                     foreach ($package->paths as $path) {
-                        $autoloaded[] = [$path, $package];
+                        if (!is_file($path)) {
+                            $autoloaded[] = [$path, $package];
+                        } elseif (!$package->excludes($path)) {
+                            $files[] = $path;
+                        }
                     }
-                    array_push($loaded, ...$package->files);
+
+                    foreach ($files as $file) {
+                        $named[(string) realpath($file)] ??= $file;
+                    }
                 }
 
                 continue;
             }
 
             if (null !== $package && $package->excludes($directory)) {
-                continue;
-            }
-
-            if ($linked && false !== $real && is_file($directory)) {
-                $loaded[] = $directory;
-
                 continue;
             }
 
@@ -161,46 +170,36 @@ final class DeclarationFiles
                 } elseif ($isPhp($path) && is_file($path) && !(null !== $package && $package->excludes($path))) {
                     $listed[] = $path;
 
-                    yield null !== $manifest && !$manifest->covers($path) => $path;
+                    yield null !== $manifest && !$manifest->covers($path) && !isset($named[(string) realpath($path)]) => $path;
                 }
             }
         }
 
-        foreach (self::notListed($loaded, $listed) as $file) {
+        foreach (self::notListed($named, $listed) as $file) {
             yield false => $file;
         }
     }
 
     /**
-     * The files a linked package names one by one, those the walk did not
-     * list already, each once.
+     * The files the linked packages name one by one, those the walk did not
+     * list already.
      *
-     * @param list<string> $loaded
-     * @param list<string> $listed
+     * @param array<string, string> $named  each under its real path, "" for one that is missing
+     * @param list<string>          $listed
      *
-     * @return list<string>
+     * @return array<string, string>
      */
-    private static function notListed(array $loaded, array $listed): array
+    private static function notListed(array $named, array $listed): array
     {
-        if ([] === $loaded) {
+        if ([] === $named) {
             return [];
         }
 
-        $seen = [];
         foreach ($listed as $file) {
-            $seen[realpath($file) ?: $file] = true;
+            unset($named[(string) realpath($file)]);
         }
 
-        $files = [];
-        foreach ($loaded as $file) {
-            $real = realpath($file);
-            if (false !== $real && is_file($real) && !isset($seen[$real])) {
-                $seen[$real] = true;
-                $files[] = $file;
-            }
-        }
-
-        return $files;
+        return array_filter($named, is_file(...));
     }
 
     /**

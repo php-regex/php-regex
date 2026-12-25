@@ -120,8 +120,9 @@ final class AutoloadPaths
     }
 
     /**
-     * Whether the package autoloads the file, spelled below the package
-     * directory as given.
+     * Whether one of the paths of the package gives the file, spelled below
+     * the package directory as given. One of its files is loaded whatever
+     * this says: "exclude-from-classmap" leaves out none of them.
      */
     public function covers(string $file): bool
     {
@@ -129,7 +130,7 @@ final class AutoloadPaths
             return false;
         }
 
-        foreach ([...$this->paths, ...$this->files] as $path) {
+        foreach ($this->paths as $path) {
             if ($file === $path || str_starts_with($file, $path.'/')) {
                 return true;
             }
@@ -150,19 +151,20 @@ final class AutoloadPaths
 
     /**
      * The path with one "/" between its names, as Composer spells it,
-     * without the "./" that leads it nor the "/" that bound it.
+     * without the "." in it, the directories a ".." leaves again, nor the
+     * "/" that bound it: a ".." is left where it leads out of the package.
      */
     private static function relative(string $path): string
     {
-        $relative = strtr($path, '\\', '/');
-        while (str_contains($relative, '//')) {
-            $relative = str_replace('//', '/', $relative);
-        }
-        $relative = trim($relative, '/');
-        while ('.' === $relative || str_starts_with($relative, './')) {
-            $relative = ltrim(substr($relative, 1), '/');
+        $names = [];
+        foreach (explode('/', strtr($path, '\\', '/')) as $name) {
+            if ('..' === $name && [] !== $names && '..' !== $names[\count($names) - 1]) {
+                array_pop($names);
+            } elseif ('' !== $name && '.' !== $name) {
+                $names[] = $name;
+            }
         }
 
-        return $relative;
+        return implode('/', $names);
     }
 }
