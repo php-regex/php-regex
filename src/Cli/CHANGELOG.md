@@ -6,6 +6,13 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex compare` says when a pattern matches no whole string, as
+   `/a(?=b)/`, which is enough for a check to pass, or that a limit was
+   reached before that was known, and the JSON document has it under
+   `notes`. The document has the `encoding` of its examples: all in
+   hexadecimal when one is not UTF-8, where the byte E9 and the text `\xE9`
+   were written alike. `--method=subset` answers when it cannot tell
+   whether the subset is a strict one, where it refused the patterns.
  * `regex debug` shows a pattern between brackets closed by its closing
    bracket: `{(a+)+$}` was shown as `{(a+)+${` above the caret under the
    loop the attack pumps.
@@ -134,7 +141,8 @@ CHANGELOG
    stdout for what they produce; `compare` starts each line with the pattern
    it is about (`Pattern 1: `, `Pattern 2: `), and `redos --safe` judges the
    safe pattern too. Their JSON gains lint's `target` object and a `range`
-   list, the verdict of each version, with `safe_range` for `redos --safe`;
+   list, the verdict of each version with its error and hint, and
+   `safe_range` for `redos --safe`;
    `transpile` names its dialect `dialect`, which 1.x named `target`. The banner's `Target PHP` line, shown when `--php-version`,
    `--pcre-version` or `--locale` is given, names the target resolved, where
    it came from and the later versions judged, followed by lint's `Note:`

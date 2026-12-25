@@ -87,7 +87,7 @@ final class Transpiler
             } catch (RegexException) {
                 return null;
             }
-        }, $this->parser->target()->supports(PcreFeature::UcpWordTakesMarksAndConnectors));
+        }, $this->parser->target()->supports(PcreFeature::UcpWordTakesMarksAndConnectors), $this->parser->target());
         $compiled = $target->compile($ast, $context);
         $flags = $target->mapFlags($ast->flags, $context);
 

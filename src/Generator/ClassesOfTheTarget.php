@@ -147,7 +147,7 @@ final class ClassesOfTheTarget
      *
      * @param array<int, array{int, string}> $texts the text to put in, by where it starts, with where it ends
      */
-    private static function spliced(string $regex, RegexNode $tree, array $texts): ?string
+    public static function spliced(string $regex, RegexNode $tree, array $texts): ?string
     {
         if ([] === $texts) {
             return $regex;

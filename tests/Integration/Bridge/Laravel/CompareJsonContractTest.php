@@ -36,6 +36,14 @@ final class CompareJsonContractTest extends LaravelTestCase
     #[DataProvider('provideComparisons')]
     public function test_the_verdict_follows_the_contract(string $pattern1, string $pattern2, string $method, int $exitCode, array $verdict): void
     {
+        // The engine first: whether each pattern matches the whole of each
+        // example, written as "encoding" says.
+        $matching = ['example' => [1, 1], 'counterexample' => [1, 0], 'left_only_example' => [1, 0], 'right_only_example' => [0, 1]];
+        foreach (array_filter(array_intersect_key($verdict, $matching), \is_string(...)) as $key => $example) {
+            $subject = 'hex' === ($verdict['encoding'] ?? 'utf-8') ? (string) hex2bin($example) : $example;
+            $this->assertSame($matching[$key], [preg_match('/^(?:'.trim($pattern1, '/').')\z/', $subject), preg_match('/^(?:'.trim($pattern2, '/').')\z/', $subject)], $key);
+        }
+
         $status = Artisan::call('regex:compare', ['pattern1' => $pattern1, 'pattern2' => $pattern2, '--method' => $method, '--format' => 'json']);
         $output = Artisan::output();
 
@@ -94,9 +102,8 @@ final class CompareJsonContractTest extends LaravelTestCase
     }
 
     /**
-     * Each example is checked with preg_match() (PCRE2 10.49): [ab] and a
-     * share "a"; [a-z]+ allows "aa", which edit does not; [0-9]+ and \d+
-     * match the same strings without u.
+     * [ab] and a share "a"; [a-z]+ allows "aa", which edit does not; [0-9]+
+     * and \d+ match the same strings without u.
      *
      * @return iterable<string, array{pattern1: string, pattern2: string, method: string, exitCode: int, verdict: array<string, mixed>}>
      */
@@ -110,8 +117,10 @@ final class CompareJsonContractTest extends LaravelTestCase
         yield 'not a subset' => ['pattern1' => '/[a-z]+/', 'pattern2' => '/edit/', 'method' => 'subset', 'exitCode' => 1, 'verdict' => ['disjoint' => null, 'subset' => false, 'equivalent' => null, 'example' => null, 'left_only_example' => null, 'right_only_example' => null]];
         yield 'equivalent' => ['pattern1' => '/[0-9]+/', 'pattern2' => '/\d+/', 'method' => 'equivalence', 'exitCode' => 0, 'verdict' => ['disjoint' => null, 'subset' => null, 'equivalent' => true] + $noExample];
         yield 'not equivalent' => ['pattern1' => '/ab?/', 'pattern2' => '/a/', 'method' => 'equivalence', 'exitCode' => 1, 'verdict' => ['disjoint' => null, 'subset' => null, 'equivalent' => false, 'example' => null, 'counterexample' => 'ab', 'left_only_example' => 'ab', 'right_only_example' => null]];
-        // Without u the byte \xFF is a string of its own: the JSON spells it.
-        yield 'a byte that is not UTF-8' => ['pattern1' => "/\xFF/", 'pattern2' => '/a/', 'method' => 'equivalence', 'exitCode' => 1, 'verdict' => ['counterexample' => '\xFF', 'left_only_example' => '\xFF', 'right_only_example' => 'a']];
+        // Without u the byte \xFF is a string of its own: the examples are in
+        // hexadecimal, or they would read as the text that spells it.
+        yield 'a byte that is not UTF-8' => ['pattern1' => "/\xFF/", 'pattern2' => '/a/', 'method' => 'equivalence', 'exitCode' => 1, 'verdict' => ['counterexample' => 'ff', 'left_only_example' => 'ff', 'right_only_example' => '61', 'encoding' => 'hex']];
+        yield 'the text that spells it' => ['pattern1' => '/\\\\xFF/', 'pattern2' => '/a/', 'method' => 'equivalence', 'exitCode' => 1, 'verdict' => ['counterexample' => '\xFF', 'left_only_example' => '\xFF', 'right_only_example' => 'a', 'encoding' => 'utf-8']];
     }
 
     /**

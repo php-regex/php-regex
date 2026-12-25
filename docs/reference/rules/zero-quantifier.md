@@ -34,6 +34,8 @@ Nor is one reported where PCRE2 may look for the character a lookahead asserts i
 
 Nor is one reported, for any target, where a `(*COMMIT)`, with a name or without, runs before the pattern reads a character: it ends the search at the first start PCRE2 tries, and a repeat of zero copies decides which one that is. `/(*COMMIT)x{0}a/` finds nothing in `"ba"`, where `/(*COMMIT)a/` finds `a`. The optimizer and the `Modernizer` leave such a pattern as written, whole. The repeat is reported in `/^(*COMMIT)x{0}a/`, which has one start to try, in `/b(*COMMIT)x{0}a/`, and after `(*PRUNE)`, `(*SKIP)` or `(*THEN)`, which end no search. A pattern that opens on a reference to a name two groups share is read alike: `/(?J)(?=(?<n>b)|(?<n>c)|a)\k<n>(?(DEFINE)x){0}a/` finds nothing in `"ba"`, and `ba` without its repeat.
 
+Nor is a group repeated no time reported in a pattern where it may be all that keeps PCRE2 from making a repeat possessive. PCRE2 compiles the group, and stops there when it looks for what follows the repeat: `/^\w+(?:a){0}\p{Pc}$/u` finds `a_`, where `/^\w+\p{Pc}$/u` finds nothing, and `/^a+(?:x){0}(?:b)?+a$/` finds `aa`, where `/^a+(?:b)?+a$/` finds nothing, from PCRE2 10.39 to 10.50. Every such group of a pattern that holds one of these repeats is left alone, wherever it stands. A character repeated no time, `a{0}`, compiles to nothing, and is reported there too. The [logic solver reference](../logic-solver.md) lists the pairs PCRE2 holds apart.
+
 ---
 
 **Try it.** [Open `/ab{0}c/` in the playground](/#pattern=%2Fab%7B0%7Dc%2F&subject=ac): the finding is in the Diagnostics tab.

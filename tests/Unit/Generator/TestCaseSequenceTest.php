@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Generator;
 
 use PHPRegex\Generator\TestCaseGenerator;
-use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\CpuClock;
@@ -85,7 +84,9 @@ final class TestCaseSequenceTest extends TestCase
         $this->assertSame($matching, $cases['matching']);
         $this->assertCount(3, $cases['non_matching']);
 
-        [$startAlone, $childrenAlone, $withChildren] = [self::bestTime($alone), self::bestTime($afterAShortStart), self::bestTime($followed)];
+        [$startAlone, $childrenAlone, $withChildren] = CpuClock::leastInTurn(array_map(static fn (SequenceNode $node): \Closure => static function () use ($node): void {
+            $node->accept(new TestCaseGenerator());
+        }, [$alone, $afterAShortStart, $followed]));
 
         $this->assertLessThan(8.0, $withChildren / max($startAlone + $childrenAlone, 1e-3), \sprintf('The start alone: %.4f s; the 400 children after a short start: %.4f s; after the long one: %.4f s.', $startAlone, $childrenAlone, $withChildren));
     }
@@ -96,20 +97,5 @@ final class TestCaseSequenceTest extends TestCase
         self::assertInstanceOf(SequenceNode::class, $node);
 
         return $node;
-    }
-
-    /**
-     * The least CPU time of three visits.
-     */
-    private static function bestTime(NodeInterface $node): float
-    {
-        $best = \INF;
-        for ($turn = 0; $turn < 3; $turn++) {
-            $best = min($best, CpuClock::time(static function () use ($node): void {
-                $node->accept(new TestCaseGenerator());
-            }));
-        }
-
-        return $best;
     }
 }

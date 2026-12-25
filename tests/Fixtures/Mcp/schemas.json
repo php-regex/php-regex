@@ -175,6 +175,12 @@
                                             "null"
                                         ]
                                     },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "parses_differently": {
                                         "type": "boolean"
                                     }
@@ -185,6 +191,7 @@
                                     "is_valid",
                                     "error",
                                     "error_code",
+                                    "hint",
                                     "parses_differently"
                                 ],
                                 "additionalProperties": false
@@ -404,6 +411,12 @@
                                             "null"
                                         ]
                                     },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "parses_differently": {
                                         "type": "boolean"
                                     }
@@ -414,6 +427,7 @@
                                     "is_valid",
                                     "error",
                                     "error_code",
+                                    "hint",
                                     "parses_differently"
                                 ],
                                 "additionalProperties": false
@@ -651,6 +665,12 @@
                                             "null"
                                         ]
                                     },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "parses_differently": {
                                         "type": "boolean"
                                     }
@@ -661,6 +681,7 @@
                                     "is_valid",
                                     "error",
                                     "error_code",
+                                    "hint",
                                     "parses_differently"
                                 ],
                                 "additionalProperties": false
@@ -932,6 +953,12 @@
                                             "null"
                                         ]
                                     },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "parses_differently": {
                                         "type": "boolean"
                                     }
@@ -942,6 +969,7 @@
                                     "is_valid",
                                     "error",
                                     "error_code",
+                                    "hint",
                                     "parses_differently"
                                 ],
                                 "additionalProperties": false
@@ -1185,6 +1213,12 @@
                                             "null"
                                         ]
                                     },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "parses_differently": {
                                         "type": "boolean"
                                     }
@@ -1195,6 +1229,7 @@
                                     "is_valid",
                                     "error",
                                     "error_code",
+                                    "hint",
                                     "parses_differently"
                                 ],
                                 "additionalProperties": false
@@ -1205,6 +1240,1048 @@
                     "required": [
                         "pattern",
                         "redos",
+                        "target",
+                        "range"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "error": {
+                            "type": "string"
+                        },
+                        "stage": {
+                            "type": "string"
+                        },
+                        "validation": {
+                            "type": "object",
+                            "properties": {
+                                "is_valid": {
+                                    "type": "boolean"
+                                },
+                                "error": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "complexity_score": {
+                                    "type": "integer"
+                                },
+                                "category": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "offset": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "caret_snippet": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "hint": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "error_code": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "is_valid",
+                                "error",
+                                "complexity_score",
+                                "category",
+                                "offset",
+                                "caret_snippet",
+                                "hint",
+                                "error_code"
+                            ],
+                            "additionalProperties": false
+                        }
+                    },
+                    "required": [
+                        "error",
+                        "stage"
+                    ],
+                    "additionalProperties": false
+                }
+            ]
+        },
+        "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+        }
+    },
+    "regex_compare": {
+        "title": "Compare two regex patterns",
+        "description": "Whether two PCRE patterns written as in PHP source (/…/flags) share a subject, whether the second matches every subject the first does, or whether both match the same subjects. The answer holds for every subject, not for a sample of them. Two patterns that share a subject come with one, and two that differ with one that only one of them matches; when there is no such subject, the answer has none to give. Each pattern has to match the whole subject, as if written between \\A and \\z: /a/ and /^a$/ match the same ones. A pattern the comparison cannot read, or two too large to compare, are refused with the reason, never approximated.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "pattern1": {
+                    "type": "string",
+                    "description": "The first pattern as written in PHP source, delimiters and flags included, as /^\\d+$/i. The delimiters are required."
+                },
+                "pattern2": {
+                    "type": "string",
+                    "description": "The second pattern as written in PHP source, delimiters and flags included, as /^\\d+$/i. The delimiters are required."
+                },
+                "method": {
+                    "type": "string",
+                    "enum": [
+                        "intersection",
+                        "subset",
+                        "equivalence"
+                    ],
+                    "description": "intersection (default): do they share a subject? subset: does pattern2 match every subject pattern1 does? equivalence: do they match the same subjects?"
+                },
+                "php_version": {
+                    "type": "string",
+                    "description": "The PHP release to judge for, as \"8.2\", or a Composer constraint, as \">=8.1\" or \"^8.1 <8.7\": the pattern is judged at every version of the range a rule of the library changes at, and the answer is computed for the lowest. Default: the server's target, else the running PHP."
+                },
+                "pcre_version": {
+                    "type": "string",
+                    "description": "The PCRE2 release to judge for, as \"10.44\". Default: the one the PHP release bundles."
+                }
+            },
+            "required": [
+                "pattern1",
+                "pattern2"
+            ],
+            "additionalProperties": false
+        },
+        "outputSchema": {
+            "type": "object",
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "pattern1": {
+                            "type": "string"
+                        },
+                        "pattern2": {
+                            "type": "string"
+                        },
+                        "method": {
+                            "type": "string"
+                        },
+                        "disjoint": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "subset": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "equivalent": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "example": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "counterexample": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "left_only_example": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "right_only_example": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "encoding": {
+                            "type": "string",
+                            "description": "How the examples are written: \"utf-8\" when every one is UTF-8; \"hex\", two digits a byte, when one is not."
+                        },
+                        "notes": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "What the verdict leaves unsaid: that a pattern matches no whole subject, which is enough for the check to pass, or that a limit was reached before that was known."
+                        },
+                        "algorithms": {
+                            "type": "object"
+                        },
+                        "elapsed_ms": {
+                            "type": "number"
+                        },
+                        "target": {
+                            "type": "object",
+                            "properties": {
+                                "php": {
+                                    "type": "string"
+                                },
+                                "pcre": {
+                                    "type": "string"
+                                },
+                                "locale": {
+                                    "type": "string"
+                                },
+                                "php_source": {
+                                    "type": "string"
+                                },
+                                "pcre_source": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "locale_source": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "range": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "php": {
+                                                "type": "string"
+                                            },
+                                            "pcre": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "php",
+                                            "pcre"
+                                        ],
+                                        "additionalProperties": false
+                                    },
+                                    "minItems": 1
+                                }
+                            },
+                            "required": [
+                                "php",
+                                "pcre",
+                                "locale",
+                                "php_source",
+                                "pcre_source",
+                                "locale_source",
+                                "range"
+                            ],
+                            "additionalProperties": false
+                        },
+                        "pattern1_range": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "php": {
+                                        "type": "string"
+                                    },
+                                    "pcre": {
+                                        "type": "string"
+                                    },
+                                    "is_valid": {
+                                        "type": "boolean"
+                                    },
+                                    "error": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "error_code": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "parses_differently": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "php",
+                                    "pcre",
+                                    "is_valid",
+                                    "error",
+                                    "error_code",
+                                    "hint",
+                                    "parses_differently"
+                                ],
+                                "additionalProperties": false
+                            },
+                            "minItems": 1
+                        },
+                        "pattern2_range": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "php": {
+                                        "type": "string"
+                                    },
+                                    "pcre": {
+                                        "type": "string"
+                                    },
+                                    "is_valid": {
+                                        "type": "boolean"
+                                    },
+                                    "error": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "error_code": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "parses_differently": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "php",
+                                    "pcre",
+                                    "is_valid",
+                                    "error",
+                                    "error_code",
+                                    "hint",
+                                    "parses_differently"
+                                ],
+                                "additionalProperties": false
+                            },
+                            "minItems": 1
+                        }
+                    },
+                    "required": [
+                        "pattern1",
+                        "pattern2",
+                        "method",
+                        "disjoint",
+                        "subset",
+                        "equivalent",
+                        "example",
+                        "counterexample",
+                        "left_only_example",
+                        "right_only_example",
+                        "encoding",
+                        "notes",
+                        "algorithms",
+                        "elapsed_ms",
+                        "target",
+                        "pattern1_range",
+                        "pattern2_range"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "error": {
+                            "type": "string"
+                        },
+                        "stage": {
+                            "type": "string"
+                        },
+                        "validation": {
+                            "type": "object",
+                            "properties": {
+                                "is_valid": {
+                                    "type": "boolean"
+                                },
+                                "error": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "complexity_score": {
+                                    "type": "integer"
+                                },
+                                "category": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "offset": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "caret_snippet": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "hint": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "error_code": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "is_valid",
+                                "error",
+                                "complexity_score",
+                                "category",
+                                "offset",
+                                "caret_snippet",
+                                "hint",
+                                "error_code"
+                            ],
+                            "additionalProperties": false
+                        }
+                    },
+                    "required": [
+                        "error",
+                        "stage"
+                    ],
+                    "additionalProperties": false
+                }
+            ]
+        },
+        "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+        }
+    },
+    "regex_generate": {
+        "title": "Draw example subjects for a regex pattern",
+        "description": "Strings a PCRE pattern written as in PHP source (/…/flags) matches, or its near misses: strings it refuses, one edit away from a match, the negative cases of a test. No two are alike, and each one is checked by the PCRE2 that runs the server. A pattern no string is found for is refused with the reason.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "pattern": {
+                    "type": "string",
+                    "description": "The pattern as written in PHP source, delimiters and flags included, as /^\\d+$/i. The delimiters are required."
+                },
+                "near_miss": {
+                    "type": "boolean",
+                    "description": "Draw strings the pattern refuses, one edit away from a match. Default false."
+                },
+                "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50,
+                    "description": "How many different strings to draw. Default 1. When fewer are found the call is refused, and the reason says how many were found: the pattern may match others. The strings of a call share the steps the engine may take, so a pattern that backtracks a lot may be refused for 50 and answered for 5."
+                },
+                "seed": {
+                    "type": "integer",
+                    "description": "Draw the same strings on every call. Default: other ones each time."
+                },
+                "php_version": {
+                    "type": "string",
+                    "description": "The PHP release to judge for, as \"8.2\", or a Composer constraint, as \">=8.1\" or \"^8.1 <8.7\": the pattern is judged at every version of the range a rule of the library changes at, and the answer is computed for the lowest. Default: the server's target, else the running PHP."
+                },
+                "pcre_version": {
+                    "type": "string",
+                    "description": "The PCRE2 release to judge for, as \"10.44\". Default: the one the PHP release bundles."
+                }
+            },
+            "required": [
+                "pattern"
+            ],
+            "additionalProperties": false
+        },
+        "outputSchema": {
+            "type": "object",
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "pattern": {
+                            "type": "string"
+                        },
+                        "samples": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "The strings, written as \"encoding\" says."
+                        },
+                        "encoding": {
+                            "type": "string",
+                            "description": "\"utf-8\" when every string is UTF-8; \"hex\", two digits a byte, when one is not."
+                        },
+                        "near_miss": {
+                            "type": "boolean"
+                        },
+                        "seed": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        },
+                        "min_length": {
+                            "type": "integer"
+                        },
+                        "max_length": {
+                            "type": "integer"
+                        },
+                        "target": {
+                            "type": "object",
+                            "properties": {
+                                "php": {
+                                    "type": "string"
+                                },
+                                "pcre": {
+                                    "type": "string"
+                                },
+                                "locale": {
+                                    "type": "string"
+                                },
+                                "php_source": {
+                                    "type": "string"
+                                },
+                                "pcre_source": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "locale_source": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "range": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "php": {
+                                                "type": "string"
+                                            },
+                                            "pcre": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "php",
+                                            "pcre"
+                                        ],
+                                        "additionalProperties": false
+                                    },
+                                    "minItems": 1
+                                }
+                            },
+                            "required": [
+                                "php",
+                                "pcre",
+                                "locale",
+                                "php_source",
+                                "pcre_source",
+                                "locale_source",
+                                "range"
+                            ],
+                            "additionalProperties": false
+                        },
+                        "range": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "php": {
+                                        "type": "string"
+                                    },
+                                    "pcre": {
+                                        "type": "string"
+                                    },
+                                    "is_valid": {
+                                        "type": "boolean"
+                                    },
+                                    "error": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "error_code": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "parses_differently": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "php",
+                                    "pcre",
+                                    "is_valid",
+                                    "error",
+                                    "error_code",
+                                    "hint",
+                                    "parses_differently"
+                                ],
+                                "additionalProperties": false
+                            },
+                            "minItems": 1
+                        }
+                    },
+                    "required": [
+                        "pattern",
+                        "samples",
+                        "encoding",
+                        "near_miss",
+                        "seed",
+                        "min_length",
+                        "max_length",
+                        "target",
+                        "range"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "error": {
+                            "type": "string"
+                        },
+                        "stage": {
+                            "type": "string"
+                        },
+                        "validation": {
+                            "type": "object",
+                            "properties": {
+                                "is_valid": {
+                                    "type": "boolean"
+                                },
+                                "error": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "complexity_score": {
+                                    "type": "integer"
+                                },
+                                "category": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "offset": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "caret_snippet": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "hint": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "error_code": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "is_valid",
+                                "error",
+                                "complexity_score",
+                                "category",
+                                "offset",
+                                "caret_snippet",
+                                "hint",
+                                "error_code"
+                            ],
+                            "additionalProperties": false
+                        }
+                    },
+                    "required": [
+                        "error",
+                        "stage"
+                    ],
+                    "additionalProperties": false
+                }
+            ]
+        },
+        "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+        }
+    },
+    "regex_lint": {
+        "title": "Lint a regex pattern",
+        "description": "What the lint rules find in a PCRE pattern written as in PHP source (/…/flags) that compiles: likely mistakes, parts that do nothing, meanings a later PHP version changes, and shorter forms that match the same. Each finding comes with its severity, its place in the pattern, a suggestion and the page of its rule. The rules warn of backtracking by the shape of the pattern: how long a match may take is for regex_redos to judge, of a pattern with no issue too. The call the pattern is for is not known: /^<|>$/ is reported as a likely mistake, and may be what preg_replace() or preg_split() needs. A pattern the target refuses is reported with its validation instead.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "pattern": {
+                    "type": "string",
+                    "description": "The pattern as written in PHP source, delimiters and flags included, as /^\\d+$/i. The delimiters are required."
+                },
+                "php_version": {
+                    "type": "string",
+                    "description": "The PHP release to judge for, as \"8.2\", or a Composer constraint, as \">=8.1\" or \"^8.1 <8.7\": the pattern is judged at every version of the range a rule of the library changes at, and the answer is computed for the lowest. Default: the server's target, else the running PHP."
+                },
+                "pcre_version": {
+                    "type": "string",
+                    "description": "The PCRE2 release to judge for, as \"10.44\". Default: the one the PHP release bundles."
+                }
+            },
+            "required": [
+                "pattern"
+            ],
+            "additionalProperties": false
+        },
+        "outputSchema": {
+            "type": "object",
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "pattern": {
+                            "type": "string"
+                        },
+                        "issues": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "severity": {
+                                        "type": "string",
+                                        "enum": [
+                                            "error",
+                                            "warning",
+                                            "info"
+                                        ]
+                                    },
+                                    "offset": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "Where the finding starts in the body of the pattern, in bytes."
+                                    },
+                                    "end": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "Where it ends, exclusive."
+                                    },
+                                    "issue_id": {
+                                        "type": "string"
+                                    },
+                                    "docs_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "message": {
+                                        "type": "string"
+                                    },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "tip": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "validation": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "description": "What a later version of the range answers on a pattern it refuses; null for any other finding.",
+                                        "properties": {
+                                            "is_valid": {
+                                                "type": "boolean"
+                                            },
+                                            "error": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "complexity_score": {
+                                                "type": "integer"
+                                            },
+                                            "category": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "offset": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "caret_snippet": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "hint": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "error_code": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "is_valid",
+                                            "error",
+                                            "complexity_score",
+                                            "category",
+                                            "offset",
+                                            "caret_snippet",
+                                            "hint",
+                                            "error_code"
+                                        ],
+                                        "additionalProperties": false
+                                    },
+                                    "target": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "description": "The later version of the range that reports the finding; null for the lowest one."
+                                    }
+                                },
+                                "required": [
+                                    "severity",
+                                    "offset",
+                                    "end",
+                                    "issue_id",
+                                    "docs_url",
+                                    "message",
+                                    "hint",
+                                    "tip",
+                                    "validation",
+                                    "target"
+                                ],
+                                "additionalProperties": false
+                            }
+                        },
+                        "optimizations": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "optimization": {
+                                        "type": "object"
+                                    },
+                                    "savings": {
+                                        "type": "integer",
+                                        "description": "How many bytes shorter the rewrite is."
+                                    }
+                                },
+                                "required": [
+                                    "optimization",
+                                    "savings"
+                                ],
+                                "additionalProperties": false
+                            }
+                        },
+                        "target": {
+                            "type": "object",
+                            "properties": {
+                                "php": {
+                                    "type": "string"
+                                },
+                                "pcre": {
+                                    "type": "string"
+                                },
+                                "locale": {
+                                    "type": "string"
+                                },
+                                "php_source": {
+                                    "type": "string"
+                                },
+                                "pcre_source": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "locale_source": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "range": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "php": {
+                                                "type": "string"
+                                            },
+                                            "pcre": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "php",
+                                            "pcre"
+                                        ],
+                                        "additionalProperties": false
+                                    },
+                                    "minItems": 1
+                                }
+                            },
+                            "required": [
+                                "php",
+                                "pcre",
+                                "locale",
+                                "php_source",
+                                "pcre_source",
+                                "locale_source",
+                                "range"
+                            ],
+                            "additionalProperties": false
+                        },
+                        "range": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "php": {
+                                        "type": "string"
+                                    },
+                                    "pcre": {
+                                        "type": "string"
+                                    },
+                                    "is_valid": {
+                                        "type": "boolean"
+                                    },
+                                    "error": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "error_code": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "hint": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "parses_differently": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "php",
+                                    "pcre",
+                                    "is_valid",
+                                    "error",
+                                    "error_code",
+                                    "hint",
+                                    "parses_differently"
+                                ],
+                                "additionalProperties": false
+                            },
+                            "minItems": 1
+                        }
+                    },
+                    "required": [
+                        "pattern",
+                        "issues",
+                        "optimizations",
                         "target",
                         "range"
                     ],

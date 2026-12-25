@@ -97,8 +97,8 @@ final class LinterBench
     #[DataProvider('optimizerCases')]
     #[ExpectedFor('common-prefix-words', instructions: '593.2M', cycles: '669.2M', memory: '2.223MiB')]
     #[ExpectedFor('email-like', instructions: '7.103M', cycles: '9.720M', memory: '61.34KiB')]
-    #[ExpectedFor('quantified-groups', instructions: '18.65M', cycles: '24.49M', memory: '182.4KiB')]
-    #[ExpectedFor('redundant-classes', instructions: '1.787B', cycles: '2.379B', memory: '8.834MiB')]
+    #[ExpectedFor('quantified-groups', instructions: '19.21M', cycles: '25.15M', memory: '182.5KiB')]
+    #[ExpectedFor('redundant-classes', instructions: '1.835B', cycles: '2.435B', memory: '8.835MiB')]
     #[ExpectedFor('single-char-alternation', instructions: '47.61M', cycles: '55.40M', memory: '184.5KiB')]
     public function benchOptimize(string $pattern): void
     {

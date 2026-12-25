@@ -276,6 +276,13 @@ Without `u` or `(*UCP)`, or under `(?aS)` or `(?a)`, a pattern that holds such a
 would hold one with its repeated groups taken out, keeps every group, whatever locale
 the Modernizer is given. Under `u`, `/^(?:\v)+\S\z/u` becomes `/^\v+\S\z/u`.
 
+So does a repeat of a Unicode property before another one PCRE2 holds apart though they
+share a character, `\w`, `\s` and `\D` being properties under `u` or `(*UCP)`:
+`/^(?:\w)+\p{Pc}$/u` finds `a_`, where `/^\w+\p{Pc}$/u` finds nothing. A pattern that
+holds such a repeat, or would hold one with its repeated groups taken out, keeps every
+group. `/^(?:\P{L})+\P{N}$/` is one before PCRE2 10.50, and without a target; for a target
+of 10.50 it becomes `/^\P{L}+\P{N}$/`.
+
 A pattern in which a call, through `(?1)`, `(?&name)` or `(?R)`, runs a group
 that repeats something stays as written, whole: PCRE2 makes such a repeat
 possessive by how the pattern is written, and its JIT then misses matches.
@@ -577,7 +584,8 @@ echo (new SampleGenerator())->generate('/(?!^)a/'), PHP_EOL; // aa
 checked by PCRE2's interpreter, the running one: it gives 1 on each matching case and 0 on each
 non-matching one, and the JIT, which `preg_match()` runs by default, answers otherwise in the
 cases the [API reference](../reference/api.md) lists for `generate()`. A pattern the engine refuses has no case, and one that matches every subject
-(`/a*/`) has no non-matching case. The non-matching cases start with one near miss, a matching
+(`/a*/`) has no non-matching case. A string the engine gives up on is no case either; for a pattern that
+runs a `(*SKIP:NAME)`, it does after fewer steps than your limits allow, as for a sample. The non-matching cases start with one near miss, a matching
 case with one edit (a character removed, added or changed, or two neighbours swapped) which the
 engine refuses, ahead of the cases built from the pattern. No case is longer than 1,048,576 bytes, the longest sample
 `SampleGenerator` builds: `/^(?:a{65535}){100}$/` has no matching case. A matching case its

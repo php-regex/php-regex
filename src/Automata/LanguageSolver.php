@@ -459,7 +459,12 @@ final class LanguageSolver
      * start with "\S", "\h", "\v" or "\R" outside a class, or end with a
      * repeat of one of them, where "\S" may take a character of the others:
      * PCRE2 may read it against the text around it as if they shared none
-     * (see AutoPossession::meetsNonSpaceWhereSpliced()).
+     * (see AutoPossession::meetsNonSpaceWhereSpliced()). Two patterns of
+     * which one may start with an item PCRE2 may hold apart from a Unicode
+     * property it shares a character with, or end with a repeat of one,
+     * read alike only where they write that end alike: "[\w]+" and "\w+"
+     * do not under "u", as "\p{Pc}" may stand beside them (see
+     * AutoPossession::meetPropertyApartWhereSpliced()).
      *
      * @internal the lint asks it of a rewrite it would splice, as a group, into a larger pattern
      *
@@ -897,7 +902,10 @@ final class LanguageSolver
      * same holds where PCRE2 makes a repeat of "\h" or "\v" possessive
      * before "\S", or one of "\S" before "\h", "\v" or "\R", as if they
      * shared no character, and "\S" may take one of theirs: "[\S]+" and
-     * "\S+" read apart spliced. So does PCRE2 a repeat of the dot before
+     * "\S+" read apart spliced. So does PCRE2 a repeat of a Unicode
+     * property before another one, "\w+" before "\p{Pc}" under "u": such a
+     * pattern reads like no other, and "[\w]+" and "\w+" read apart
+     * spliced. So does PCRE2 a repeat of the dot before
      * "\R", and one of "\R" before a dot, as if "\R" took no character the
      * dot takes, which a dot written in a group or as a class escapes (see
      * NewlineSequencePossession).
@@ -915,19 +923,22 @@ final class LanguageSolver
             && !self::holdsLookaheadLookedForAmiss($target, $leftAst, $rightAst)
             && (!$spliced || (!AutoPossession::meetsLastByteWhereSpliced($leftAst, $target) && !AutoPossession::meetsLastByteWhereSpliced($rightAst, $target)
                 && !AutoPossession::meetsNonSpaceWhereSpliced($leftAst, $target) && !AutoPossession::meetsNonSpaceWhereSpliced($rightAst, $target)
+                && !AutoPossession::meetPropertyApartWhereSpliced($leftAst, $rightAst, $target)
                 && !NewlineSequencePossession::meetApartWhereSpliced($leftAst, $rightAst)));
     }
 
     /**
      * Whether PCRE2 may make a repeat possessive in one of the patterns as
      * if the byte 0xFF were no word character, where the target's tables
-     * may hold it in "\w", or as if "\S" shared no character with "\h" or
-     * "\v", where it may take one of theirs.
+     * may hold it in "\w", as if "\S" shared no character with "\h" or
+     * "\v", where it may take one of theirs, or as if a property shared
+     * none with another item, where they share one.
      */
     private static function holdsRepeatMadePossessiveAmiss(PcreTarget $target, RegexNode ...$asts): bool
     {
         foreach ($asts as $ast) {
-            if (null !== AutoPossession::repeatMadePossessiveBesideLastByte($ast, $target) || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($ast, $target)) {
+            if (null !== AutoPossession::repeatMadePossessiveBesideLastByte($ast, $target) || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($ast, $target)
+                || null !== AutoPossession::repeatMadePossessiveBesideProperty($ast, $target)) {
                 return true;
             }
         }
@@ -1344,6 +1355,13 @@ final class LanguageSolver
             throw new ComplexityException(PriorityNfaBuilder::NON_SPACE_MESSAGE, $nonSpace->getStartPosition(), $pattern);
         }
 
+        // So does it a repeat of a property before another one its table
+        // holds apart, though the two share a character.
+        $besideProperty = AutoPossession::repeatMadePossessiveBesideProperty($ast, $target);
+        if (null !== $besideProperty) {
+            throw new ComplexityException(PriorityNfaBuilder::PROPERTY_MESSAGE, $besideProperty->getStartPosition(), $pattern);
+        }
+
         $translator = new HirTranslator($target);
         $form = $translator->translate($ast);
 
@@ -1622,7 +1640,7 @@ final class LanguageSolver
     private function lazyDifference(PackedNfa $left, PackedNfa $right, bool $bytes, SolverOptions $options): ?string
     {
         $budget = null === $options->maxTransitionsProcessed ? null : new WorkBudget($options->maxTransitionsProcessed, 'determinize', 0, 0, 0);
-        $classes = (new ProductSearch($options))->difference($left, new LazyDfa($right, $options->maxDfaStates, $budget));
+        $classes = (new ProductSearch($options))->difference($left, new LazyDfa($right, $options->maxDfaStates, $budget, $options->statesRead()));
 
         return null === $classes ? null : ProductSearch::spell($classes, $left->alphabet, $bytes);
     }

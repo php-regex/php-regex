@@ -500,6 +500,26 @@ character it takes, the two find the same match in every subject.
 is not read that closely: a lookaround, a backreference, an assertion other than
 `$`, `\Z` and `\z`.
 
+PCRE2 also makes a repeat possessive, lazy or not, before a Unicode property it
+holds apart from it though the two share a character: `/^\w+\p{Pc}$/u` finds
+nothing in `a_`, where JavaScript, `html_pattern`, Go and Rust find it. The
+first such repeat is named in a warning too:
+
+```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
+echo $transpiler->transpile('/^\w+\p{Pc}/u', 'javascript')->warnings[0], PHP_EOL; // PCRE2 may make "\w+" at offset 1 possessive before "\p{Pc}" at offset 4, as if the two shared no character, and this target does not: the two engines differ on a subject where the repeat must give such a character back.
+
+var_dump($transpiler->transpile('/^(?:\w)+\p{Pc}/u', 'javascript')->hasWarnings()); // bool(false)
+```
+
+The repeat written as a group, and a class after it, `\w+[\p{Pc}]`, are read as
+written, and get no warning. The warning says "may", as the pattern is read a
+little wider than PCRE2 reads it: `/^\p{Hebrew}+\p{Thai}$/u` gets one, though no
+character is in both scripts.
+
 PCRE2 reads the second alternative of a group repeated no time as the item the
 pattern opens with: `/(?:x|.*){0}a/` finds nothing in `ba`, the `.*` making
 every match start at the start of a line, and `/(?:x|(?=a)){0}\w/` nothing in
