@@ -2136,10 +2136,12 @@ What runs where:
 - **At the floor**, everything: validation, the lint rules, the ReDoS
   analysis and the optimizations. A pattern the floor refuses is reported
   there, once, and not validated elsewhere.
-- **At every later version**, validation only: the pattern is parsed and
-  checked as that PHP and PCRE2 would compile it. A pattern the floor accepts
-  and a later version refuses is reported as an error naming the versions
-  that refuse it, and fails the run:
+- **At every later version**, validation and two questions, each with its
+  bullet below: does that version read a flag the floor finds useless, and
+  does it read the pattern otherwise? The pattern is parsed and checked as
+  that PHP and PCRE2 would compile it. A pattern the floor accepts and a later
+  version refuses is reported as an error naming the versions that refuse it,
+  and fails the run:
 
 ```text
   app/Example.php:3:12
@@ -2158,10 +2160,12 @@ What runs where:
 - **A flag is useless when no version reads it.** A flag the lint rules find
   useless at the floor is checked again at each later version that accepts the
   pattern. It is reported, and an optimization drops it, only when each one
-  finds it useless too. PHP 7.4 does not read the `i` of
-  `/(*UCP)[0-9]\xE9/i`; from PHP 8.0 on, it makes `\xE9` match `\xC9`. Under
-  `>=7.4` the flag is not reported, and no optimization drops it; under
-  `~7.4.0` it is, and one does.
+  finds it useless too. The `i` of `/(*UCP)[0-9]\xE9/i` makes `\xE9` match
+  `\xC9` from PCRE2 10.35, which PHP 8.0 bundles, and nothing before. Under
+  `>=7.4` the flag is not reported, and no optimization drops it. Under
+  `~7.4.0` it is, and one does: the lint judges the whole PHP 7.4 series with
+  the PCRE2 10.33 of PHP 7.4.0. PHP 7.4.12 and later bundle 10.35 too; name it
+  with `--pcre-version=10.35` when no earlier PHP 7.4 runs the project.
 
 - **A pattern every version accepts but one reads otherwise** is a warning,
   `regex.lint.compat.meaningChanges`, naming the first version that parses it

@@ -382,7 +382,8 @@ final class AnalysisService
         }
 
         // Valid on the floor: a later PHP of the range may refuse it. The
-        // lint rules and the risk analysis still judge the floor.
+        // risk analysis and the lint rules judge the floor, and a later one
+        // is asked only about a flag they find useless there.
         $ast = $this->regex->parse($occurrence->pattern);
         $issues = $this->rangeIssues($occurrence, $ast);
         $skipRiskAnalysis = $this->shouldSkipRiskAnalysis($occurrence);

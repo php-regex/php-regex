@@ -101,8 +101,8 @@ CHANGELOG
    it otherwise a warning. Opening a file publishes the lowest version's
    diagnostics first, then every version's. A flag is reported as useless
    only when each version that accepts the pattern finds it useless: the `i`
-   of `/(*UCP)[0-9]\xE9/i`, which PHP 7.4 does not read and PHP 8.0 does,
-   was reported under `>=7.4`.
+   of `/(*UCP)[0-9]\xE9/i`, which PCRE2 reads from 10.35 (PHP 8.0, and PHP
+   7.4 from 7.4.12), was reported under `>=7.4`.
  * The "Add /u flag" quick fix names only the Unicode diagnostics whose
    range lies inside its own literal, and a literal without one is checked
    by the linter itself: a range over several literals no longer offers the

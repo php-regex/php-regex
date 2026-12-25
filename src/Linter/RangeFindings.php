@@ -99,8 +99,9 @@ final class RangeFindings
 
     /**
      * What the lint rules find at the floor, without a useless flag a later
-     * version of the range reads: PHP 7.4 folds no byte past ASCII in
-     * "/(*UCP)[0-9]\xE9/i", and PHP 8.0 folds it. A version that refuses
+     * version of the range reads: PCRE2 10.33, the one the PHP 7.4 series is
+     * judged with, folds no byte past ASCII in "/(*UCP)[0-9]\xE9/i", and
+     * 10.35, which PHP 8.0 bundles, does. A version that refuses
      * the pattern has no say: it runs no search with it. The later versions
      * are asked only about a flag the floor finds useless.
      *

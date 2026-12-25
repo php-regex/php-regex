@@ -45,12 +45,12 @@ final class LintUselessFlagOverARangeTest extends TestCase
 
         yield 'a flag later versions read' => ['code' => $call(self::FOLDS_LATER), 'pattern' => self::FOLDS_LATER, 'constraint' => '>=7.4', 'useless' => [], 'rewrite' => null];
         yield 'a flag the last version of an or branch reads' => ['code' => $call(self::FOLDS_LATER), 'pattern' => self::FOLDS_LATER, 'constraint' => '~7.4.0 || ~8.4.0', 'useless' => [], 'rewrite' => null];
-        yield 'the one version that does not read it' => ['code' => $call(self::FOLDS_LATER), 'pattern' => self::FOLDS_LATER, 'constraint' => '~7.4.0', 'useless' => ['i'], 'rewrite' => '/(*UCP)[0-9]\xE9/'];
-        yield 'a call the version that does not read it runs alone' => ['code' => 'if (\PHP_VERSION_ID < 80000) { '.$call(self::FOLDS_LATER).' }', 'pattern' => self::FOLDS_LATER, 'constraint' => '>=7.4', 'useless' => ['i'], 'rewrite' => '/(*UCP)[0-9]\xE9/'];
+        yield 'the series judged with the PCRE2 that does not read it' => ['code' => $call(self::FOLDS_LATER), 'pattern' => self::FOLDS_LATER, 'constraint' => '~7.4.0', 'useless' => ['i'], 'rewrite' => '/(*UCP)[0-9]\xE9/'];
+        yield 'a call the series that does not read it runs alone' => ['code' => 'if (\PHP_VERSION_ID < 80000) { '.$call(self::FOLDS_LATER).' }', 'pattern' => self::FOLDS_LATER, 'constraint' => '>=7.4', 'useless' => ['i'], 'rewrite' => '/(*UCP)[0-9]\xE9/'];
         yield 'a flag no version reads beside one later versions read' => ['code' => $call('/(*UCP)[0-9]\xE9/im'), 'pattern' => '/(*UCP)[0-9]\xE9/im', 'constraint' => '>=7.4', 'useless' => ['m'], 'rewrite' => self::FOLDS_LATER];
         yield 'a flag no version reads' => ['code' => $call('/[0-9]_/i'), 'pattern' => '/[0-9]_/i', 'constraint' => '>=7.4', 'useless' => ['i'], 'rewrite' => '/\d_/'];
         // PHP 8.5 refuses "\K" in a lookahead, and reads no flag of it.
-        yield 'a flag no version that compiles the pattern reads' => ['code' => $call('/(?=1\K)_/i'), 'pattern' => '/(?=1\K)_/i', 'constraint' => '>=7.4', 'useless' => ['i'], 'rewrite' => '/(?=1\K)_/'];
+        yield 'a flag no version that compiles the pattern reads' => ['code' => $call('/(?=_\K)_/i'), 'pattern' => '/(?=_\K)_/i', 'constraint' => '>=7.4', 'useless' => ['i'], 'rewrite' => '/(?=_\K)_/'];
     }
 
     /**
@@ -61,12 +61,20 @@ final class LintUselessFlagOverARangeTest extends TestCase
     public function test_a_flag_is_useless_only_when_no_version_of_the_range_reads_it(string $code, string $pattern, string $constraint, array $useless, ?string $rewrite): void
     {
         // The engine that runs the tests is past 10.35: it reads the i.
-        $this->assertSame([1, 0], [preg_match(self::FOLDS_LATER, "1\xC9"), preg_match(rtrim(self::FOLDS_LATER, 'i'), "1\xC9")]);
-        // Any other flag reported changes nothing there either.
-        if (null !== $rewrite && !str_starts_with($pattern, rtrim(self::FOLDS_LATER, 'i'))) {
-            foreach (['1_', '11_', "1\n_", '_', '1', ''] as $subject) {
-                $this->assertSame(@preg_match($pattern, $subject), @preg_match($rewrite, $subject), $subject);
+        $withoutTheFold = rtrim(self::FOLDS_LATER, 'i');
+        $this->assertSame([1, 0], [preg_match(self::FOLDS_LATER, "1\xC9"), preg_match($withoutTheFold, "1\xC9")]);
+        // Any other flag the rewrite drops changes nothing there, on
+        // subjects the pattern matches and on others it does not.
+        if (null !== $rewrite && $withoutTheFold !== $rewrite) {
+            $answers = static fn (string $read): array => array_map(static fn (string $subject): int|false => @preg_match($read, $subject), ['1_', '11_', "1\n_", '_', '1', '', "1\xC9", "\n1\xE9", "\xC9"]);
+            $answered = $answers($pattern);
+            if (\PHP_VERSION_ID >= 80500 && str_contains($pattern, '\K')) {
+                $this->assertSame([false], array_values(array_unique($answered)), 'PHP 8.5 refuses the pattern.');
+            } else {
+                $this->assertContains(1, $answered);
+                $this->assertContains(0, $answered);
             }
+            $this->assertSame($answered, $answers($rewrite));
         }
 
         $this->enterProject(['app/a.php' => "<?php\n".$code."\n"]);
