@@ -32,7 +32,8 @@ CHANGELOG
    letter cases alone as what every match starts with; it now says
    nothing of that start. An option with no body, `(?-i:)`, changes nothing
    of what follows it, as in PCRE2: `/(?i)^a(?-i:)b/`, which finds `aB`,
-   listed `ab` and `Ab` alone.
+   listed `ab` and `Ab` alone. Nor does one set in a script run, past its
+   end: `/(?i)^(*sr:(?-i)a)b/` finds `aB` too, and listed `ab` alone.
  * `CalloutNode` keeps the delimiter its string opens with in `delimiter`
    (`` ` ' " ^ % # $ { ``, null for a number or `(?C)`), and
    `Callout::spell()` writes a callout back with it: `PatternPrinter` prints

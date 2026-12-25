@@ -117,6 +117,7 @@ final class AccessControlNotComparedTest extends TestCase
         yield 'in any letter case' => ['earlier' => '(?i)^/api/(a|b)/\1', 'later' => '^/API', 'probes' => [['/API/a/a', true, true]], 'left' => true];
         yield 'in any letter case, set back for no text' => ['earlier' => '(?i)^/(?-i:)admin/(a|b)/\1', 'later' => '^/ADMIN/a/a', 'probes' => [['/ADMIN/a/a', true, true]], 'left' => true];
         yield 'in any letter case, set back for what follows' => ['earlier' => '(?i)^/(?-i)admin/(a|b)/\1', 'later' => '^/ADMIN/a/a', 'probes' => [['/admin/a/a', true, false], ['/ADMIN/a/a', false, true]], 'left' => false];
+        yield 'in any letter case, set back in a script run alone' => ['earlier' => '(?i)^/(*sr:(?-i)a)dmin/(a|b)/\1', 'later' => '^/aDMIN/a/a', 'probes' => [['/aDMIN/a/a', true, true]], 'left' => true];
         yield 'in any letter case, apart' => ['earlier' => '(?i)^/api/(a|b)/\1', 'later' => '^/login', 'probes' => [['/API/a/a', true, false], ['/login', false, true]], 'left' => false];
         yield 'in any letter case of UTF' => ['earlier' => '(*UTF)(?i)^/stats/(a|b)\1', 'later' => '^/ſtats', 'probes' => [['/ſtats/aa', true, true]], 'left' => true];
         yield 'in any letter case of UTF8, the long s' => ['earlier' => '(*UTF8)(?i)^/stats/(a|b)\1', 'later' => '^/ſtats', 'probes' => [['/ſtats/aa', true, true]], 'left' => true];

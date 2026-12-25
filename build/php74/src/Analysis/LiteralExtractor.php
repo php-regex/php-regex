@@ -187,15 +187,6 @@ final class LiteralExtractor extends AbstractNodeVisitor
         return $result;
     }
 
-    /**
-     * Whether the group is a bare "(?i)", which spans its flags and three
-     * bytes, rather than a scoped "(?i:...)".
-     */
-    private static function isBareOption(GroupNode $node): bool
-    {
-        return GroupType::InlineFlags() === $node->type && $node->getEndPosition() - $node->getStartPosition() === \strlen($node->flags ?? '') + 3;
-    }
-
     #[\Override]
     public function visitQuantifier(QuantifierNode $node): LiteralSet
     {
@@ -384,8 +375,13 @@ final class LiteralExtractor extends AbstractNodeVisitor
     #[\Override]
     public function visitScriptRun(ScriptRunNode $node): LiteralSet
     {
-        // A script run matches what it holds, from one script: the same literals.
-        return (($nullsafeVariable1 = $node->content) ? $nullsafeVariable1->accept($this) : null) ?? LiteralSet::empty();
+        // A script run matches what it holds, from one script: the same
+        // literals. It is a group, to whose end an option in it holds.
+        $caseInsensitive = $this->caseInsensitive;
+        $result = (($nullsafeVariable1 = $node->content) ? $nullsafeVariable1->accept($this) : null) ?? LiteralSet::empty();
+        $this->caseInsensitive = $caseInsensitive;
+
+        return $result;
     }
 
     #[\Override]
@@ -441,6 +437,15 @@ final class LiteralExtractor extends AbstractNodeVisitor
     {
         // Callouts do not match characters, so they don't contribute to literal extraction.
         return LiteralSet::fromString('');
+    }
+
+    /**
+     * Whether the group is a bare "(?i)", which spans its flags and three
+     * bytes, rather than a scoped "(?i:...)".
+     */
+    private static function isBareOption(GroupNode $node): bool
+    {
+        return GroupType::InlineFlags() === $node->type && $node->getEndPosition() - $node->getStartPosition() === \strlen($node->flags ?? '') + 3;
     }
 
     /**

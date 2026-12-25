@@ -327,6 +327,8 @@ final class LiteralExtractorTest extends TestCase
         yield 'set, scoped' => ['pattern' => '/^a(?i:)b/', 'taken' => 'ab', 'refused' => 'aB', 'prefixes' => ['ab']];
         yield 'set, unscoped' => ['pattern' => '/^a(?i)b/', 'taken' => 'aB', 'refused' => 'Ab', 'prefixes' => ['ab', 'aB']];
         yield 'one of two, scoped' => ['pattern' => '/(?i)^a(?s-i:)b/', 'taken' => 'AB', 'refused' => 'ac', 'prefixes' => ['ab', 'aB', 'Ab', 'AB']];
+        yield 'taken off in a script run' => ['pattern' => '/(?i)^(*sr:(?-i)a)b/', 'taken' => 'aB', 'refused' => 'Ab', 'prefixes' => ['ab', 'aB']];
+        yield 'set in an atomic script run' => ['pattern' => '/^(*asr:(?i)a)b/', 'taken' => 'Ab', 'refused' => 'aB', 'prefixes' => ['ab', 'Ab']];
     }
 
     #[Test]

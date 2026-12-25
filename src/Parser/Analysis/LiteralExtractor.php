@@ -358,8 +358,13 @@ final class LiteralExtractor extends AbstractNodeVisitor
     #[\Override]
     public function visitScriptRun(ScriptRunNode $node): LiteralSet
     {
-        // A script run matches what it holds, from one script: the same literals.
-        return $node->content?->accept($this) ?? LiteralSet::empty();
+        // A script run matches what it holds, from one script: the same
+        // literals. It is a group, to whose end an option in it holds.
+        $caseInsensitive = $this->caseInsensitive;
+        $result = $node->content?->accept($this) ?? LiteralSet::empty();
+        $this->caseInsensitive = $caseInsensitive;
+
+        return $result;
     }
 
     #[\Override]
