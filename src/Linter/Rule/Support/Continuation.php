@@ -136,7 +136,7 @@ final class Continuation
         $child = $node;
         foreach (array_reverse($parents) as $parent) {
             if ($parent instanceof SequenceNode) {
-                $index = $this->positionsIn($parent)[spl_object_id($child)] ?? null;
+                $index = $this->positionIn($parent, $child);
                 if (null !== $index && !$test(\array_slice($parent->children, $index + 1))) {
                     return false;
                 }
@@ -146,6 +146,15 @@ final class Continuation
         }
 
         return true;
+    }
+
+    /**
+     * The index of the item in the sequence, null when it is none of its
+     * items.
+     */
+    public function positionIn(SequenceNode $sequence, NodeInterface $item): ?int
+    {
+        return $this->positionsIn($sequence)[spl_object_id($item)] ?? null;
     }
 
     /**

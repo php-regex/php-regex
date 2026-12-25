@@ -568,6 +568,16 @@ final class LintContext
     }
 
     /**
+     * The index of the item in the sequence, null when it is none of its
+     * items. The items of a sequence are read once, whatever the number of
+     * them asked about.
+     */
+    public function positionIn(SequenceNode $sequence, NodeInterface $item): ?int
+    {
+        return $this->continuation->positionIn($sequence, $item);
+    }
+
+    /**
      * @return array<string, int>
      */
     public function currentAlternationSignature(): array

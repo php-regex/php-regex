@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\NodePredicates;
+use PHPRegex\Linter\Rule\Support\QuantifierMath;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Analysis\ByteCharSet;
 use PHPRegex\Parser\Engine\LibraryPcre;
@@ -21,6 +22,7 @@ use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
 use PHPRegex\Parser\Node\CommentNode;
+use PHPRegex\Parser\Node\DefineNode;
 use PHPRegex\Parser\Node\DotNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
@@ -75,6 +77,19 @@ final class UnescapedDotRule extends AbstractLintRule
      */
     private const MEDIA_SUFFIXES = ['atom', 'hal', 'ld', 'problem', 'rss', 'soap', 'svg', 'xhtml'];
 
+    /**
+     * Whether a label may go on after each node a name was found to end:
+     * read once, whatever the number of names that end it.
+     *
+     * @var \WeakMap<NodeInterface, bool>|null
+     */
+    private ?\WeakMap $goesOn = null;
+
+    public function begin(LintContext $context): void
+    {
+        $this->goesOn = null;
+    }
+
     public function getRuleIds(): array
     {
         return [self::ID];
@@ -127,7 +142,7 @@ final class UnescapedDotRule extends AbstractLintRule
                 $extensions = [Ascii::lower(substr((string) strrchr($name, '.'), 1))];
             }
 
-            if (!self::namesAFile($items, $next, $extensions) && !self::namesAHost($name, $items, $next, $context)) {
+            if (!$this->namesAFile($node, $next, $extensions, $context) && !$this->namesAHost($name, $node, $next, $context)) {
                 continue;
             }
 
@@ -141,7 +156,7 @@ final class UnescapedDotRule extends AbstractLintRule
                 $items[$first]->getStartPosition(),
                 ' matches any character.',
                 // The list, which a long one is quoted a part of, stays as it is.
-                \sprintf('Write "%s" to match the dot itself.', str_replace('.', '\.', $name)),
+                \sprintf('Write "%s" to match the dot itself.', self::escaped($name, \array_slice($items, $first, $next - $first - (null === $list ? 0 : 1)), $context)),
                 end: $items[$next - 1]->getEndPosition(),
             );
         }
@@ -207,23 +222,25 @@ final class UnescapedDotRule extends AbstractLintRule
     }
 
     /**
-     * @param list<NodeInterface>    $items
      * @param non-empty-list<string> $extensions what the name ends on
      */
-    private static function namesAFile(array $items, int $next, array $extensions): bool
+    private function namesAFile(SequenceNode $sequence, int $next, array $extensions, LintContext $context): bool
     {
-        $after = $items[$next] ?? null;
+        if ([] !== array_diff($extensions, self::EXTENSIONS)) {
+            return false;
+        }
 
-        return [] === array_diff($extensions, self::EXTENSIONS)
-            && (null === $after || ($after instanceof AssertionNode && 'b' === $after->value) || NodePredicates::isEndAnchorNode($after));
+        $after = $sequence->children[$next] ?? null;
+
+        return null === $after
+            ? !$this->mayGoOnAfter($sequence, $context)
+            : ($after instanceof AssertionNode && 'b' === $after->value) || NodePredicates::isEndAnchorNode($after);
     }
 
-    /**
-     * @param list<NodeInterface> $items
-     */
-    private static function namesAHost(string $name, array $items, int $next, LintContext $context): bool
+    private function namesAHost(string $name, SequenceNode $sequence, int $next, LintContext $context): bool
     {
-        return 1 === LibraryPcre::match('/[A-Z0-9-]{2}\.(?:com|net|org)\z/i', $name) && !self::mayReadALetter($items, $next, $context);
+        return 1 === LibraryPcre::match('/[A-Z0-9-]{2}\.(?:com|net|org)\z/i', $name)
+            && !(self::mayReadALabel($sequence->children, $next, $context) ?? $this->mayGoOnAfter($sequence, $context));
     }
 
     /**
@@ -246,15 +263,77 @@ final class UnescapedDotRule extends AbstractLintRule
     }
 
     /**
-     * Whether a letter or a digit may follow, which joins the last label:
-     * "foo.com(pany)?" names no host. What a dot reads does not, nor what
-     * follows an item that reads something else.
+     * The name to write in place of the one found, a "\" before each of its
+     * dots: as the pattern writes it where a "\Q...\E" starts or ends in it.
+     *
+     * @param list<NodeInterface> $items what the name is made of
+     */
+    private static function escaped(string $name, array $items, LintContext $context): string
+    {
+        $start = $items[0]->getStartPosition();
+        $written = substr($context->pattern->source, $start, $items[\count($items) - 1]->getEndPosition() - $start);
+        if (!str_contains($written, '\Q') && !str_contains($written, '\E')) {
+            return str_replace('.', '\.', $name);
+        }
+
+        foreach (array_reverse($items) as $item) {
+            if ($item instanceof DotNode) {
+                $written = substr_replace($written, '\\', $item->getStartPosition() - $start, 0);
+            }
+        }
+
+        return $written;
+    }
+
+    /**
+     * Whether a label may go on after the end of the node: in what follows
+     * it in the sequences around it, "(?:foo.com|bar)pany", or in the next
+     * round of a loop. The text a lookahead reads is read again from its
+     * start by what follows it, and a definition is run elsewhere.
+     */
+    private function mayGoOnAfter(NodeInterface $node, LintContext $context): bool
+    {
+        $this->goesOn ??= new \WeakMap();
+        $parents = $context->parents();
+        $ended = [];
+        $goesOn = null;
+        for ($depth = \count($parents) - 1; null === $goesOn; $depth--) {
+            $ended[] = $node;
+            $parent = $parents[$depth] ?? null;
+            if (isset($this->goesOn[$node])) {
+                $goesOn = $this->goesOn[$node];
+            } elseif (null === $parent || $parent instanceof DefineNode || ($parents[$depth - 1] ?? null) instanceof DefineNode) {
+                $goesOn = false;
+            } elseif ($parent instanceof GroupNode && \in_array($parent->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative], true)) {
+                $goesOn = false;
+            } elseif ($parent instanceof SequenceNode) {
+                $goesOn = self::mayReadALabel($parent->children, 1 + (int) $context->positionIn($parent, $node), $context);
+            } elseif ($parent instanceof QuantifierNode && 1 !== QuantifierMath::parseRange($parent)[1] && true === self::mayReadALabel([$node], 0, $context)) {
+                $goesOn = true;
+            }
+
+            $node = $parent ?? $node;
+        }
+
+        foreach ($ended as $each) {
+            $this->goesOn[$each] = $goesOn;
+        }
+
+        return $goesOn;
+    }
+
+    /**
+     * Whether a character of a label may be read next, which joins the last
+     * one: "foo.com(pany)?" names no host. What a dot reads does not, nor
+     * what follows an item that reads something else; null where the items
+     * may all read nothing, and what follows them decides.
      *
      * @param list<NodeInterface> $items
      */
-    private static function mayReadALetter(array $items, int $from, LintContext $context): bool
+    private static function mayReadALabel(array $items, int $from, LintContext $context): ?bool
     {
-        $letters = ByteCharSet::fromRange(0x30, 0x39)->union(ByteCharSet::fromRange(0x41, 0x5A))->union(ByteCharSet::fromRange(0x61, 0x7A));
+        $label = ByteCharSet::fromRange(0x30, 0x39)->union(ByteCharSet::fromRange(0x41, 0x5A))->union(ByteCharSet::fromRange(0x61, 0x7A))
+            ->union(ByteCharSet::fromChar('-'))->union(ByteCharSet::fromChar('_'));
         for ($index = $from, $count = \count($items); $index < $count; $index++) {
             $item = $items[$index];
             $atom = $item instanceof QuantifierNode ? $item->node : $item;
@@ -264,10 +343,10 @@ final class UnescapedDotRule extends AbstractLintRule
 
             $may = match (true) {
                 $atom instanceof CommentNode => false,
-                $atom instanceof GroupNode => (NodePredicates::isTransparentGroup($atom->type) || GroupType::LookaheadPositive === $atom->type) && self::mayReadALetter([$atom->child], 0, $context),
-                $atom instanceof SequenceNode => self::mayReadALetter($atom->children, 0, $context),
-                $atom instanceof AlternationNode => [] !== array_filter($atom->alternatives, static fn (NodeInterface $alternative): bool => self::mayReadALetter([$alternative], 0, $context)),
-                default => $context->firstChars($atom)->intersects($letters),
+                $atom instanceof GroupNode => (NodePredicates::isTransparentGroup($atom->type) || GroupType::LookaheadPositive === $atom->type) && true === self::mayReadALabel([$atom->child], 0, $context),
+                $atom instanceof SequenceNode => true === self::mayReadALabel($atom->children, 0, $context),
+                $atom instanceof AlternationNode => [] !== array_filter($atom->alternatives, static fn (NodeInterface $alternative): bool => true === self::mayReadALabel([$alternative], 0, $context)),
+                default => $context->firstChars($atom)->intersects($label),
             };
             if ($may) {
                 return true;
@@ -278,6 +357,6 @@ final class UnescapedDotRule extends AbstractLintRule
             }
         }
 
-        return false;
+        return null;
     }
 }

@@ -14,8 +14,12 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\Rule\LintRuleInterface;
+use PHPRegex\Linter\Rule\LintRuleRegistry;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Linter\Rule\UnescapedDotRule;
+use PHPRegex\Tests\Support\EngineProbe;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -27,6 +31,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class UnescapedDotRuleTest extends TestCase
 {
+    use LinearTimeAssertions;
+
     /**
      * @param string $slip a subject the pattern matches with another character for a dot
      */
@@ -77,6 +83,14 @@ final class UnescapedDotRuleTest extends TestCase
         yield 'a page after a sign and any character' => ['pattern' => '/href=.index.php/', 'slip' => 'href="index-php', 'name' => 'index.php', 'offset' => 6, 'escaped' => 'index\.php'];
         yield 'a host after two dots for "//"' => ['pattern' => '~^https?:..www.example.com~', 'slip' => 'https://www-example.com', 'name' => 'www.example.com', 'offset' => 10, 'escaped' => 'www\.example\.com'];
         yield 'a host before an optional path' => ['pattern' => '~example.com(?:/.*)?$~', 'slip' => 'example-com', 'name' => 'example.com', 'offset' => 0, 'escaped' => 'example\.com'];
+        yield 'a file, a quoted text before its dot' => ['pattern' => '/\Qcomposer\E.json$/', 'slip' => 'composer-json', 'name' => 'composer.json', 'offset' => 2, 'escaped' => 'composer\E\.json'];
+        yield 'a host, a quoted text on both sides of its dot' => ['pattern' => '/^\Qfoo\E.\Qcom\E$/', 'slip' => 'foo-com', 'name' => 'foo.com', 'offset' => 3, 'escaped' => 'foo\E\.\Qcom'];
+        yield 'a host alone in its group' => ['pattern' => '/^(foo.com)$/', 'slip' => 'foo-com', 'name' => 'foo.com', 'offset' => 2, 'escaped' => 'foo\.com'];
+        yield 'a host in a group before an optional port' => ['pattern' => '/^(?:foo.com)(?::\d+)?$/', 'slip' => 'foo-com:80', 'name' => 'foo.com', 'offset' => 4, 'escaped' => 'foo\.com'];
+        yield 'a file in a group before a path' => ['pattern' => '~^(index.php|app)?/~', 'slip' => 'index-php/', 'name' => 'index.php', 'offset' => 2, 'escaped' => 'index\.php'];
+        yield 'a host in a list' => ['pattern' => '/^(?:foo.com,)+$/', 'slip' => 'foo-com,', 'name' => 'foo.com', 'offset' => 4, 'escaped' => 'foo\.com'];
+        yield 'a host a lookahead asks for' => ['pattern' => '/^(?=foo.com)\S+$/', 'slip' => 'foo-com', 'name' => 'foo.com', 'offset' => 4, 'escaped' => 'foo\.com'];
+        yield 'a host in a definition, another one after it' => ['pattern' => '/(?(DEFINE)(?<h>foo.com)(?<w>\w))^(?&h)$/', 'slip' => 'foo-com', 'name' => 'foo.com', 'offset' => 15, 'escaped' => 'foo\.com'];
         yield 'a host before a group of signs' => ['pattern' => '~^example.com(?::\d+|/)~', 'slip' => 'example-com/', 'name' => 'example.com', 'offset' => 1, 'escaped' => 'example\.com'];
     }
 
@@ -121,12 +135,49 @@ final class UnescapedDotRuleTest extends TestCase
         yield 'a word joined to the domain by a run in a group' => ['pattern' => '/foo.com(?:\w+)/', 'subject' => 'foo company'];
         yield 'a word joined to the domain after an optional sign' => ['pattern' => '/foo.com-?pany/', 'subject' => 'foo com-pany'];
         yield 'a word joined to the domain by an empty branch' => ['pattern' => '/foo.com(?:|\/)pany/', 'subject' => 'foo company'];
+        yield 'a word joined to the domain by a class of signs' => ['pattern' => '/foo.org[-_]chart/', 'subject' => 'foo org-chart'];
+        yield 'a word joined to the domain a group ends on' => ['pattern' => '/(?:foo.com)pany/', 'subject' => 'foo company'];
+        yield 'a word joined to the domain a branch ends on' => ['pattern' => '/(?:foo.com|bar)pany/', 'subject' => 'foo company'];
+        yield 'a word joined to the domain two groups end on' => ['pattern' => '/((?:foo.com))?\/?pany/', 'subject' => 'foo company'];
+        yield 'a word joined by a dash to the domain a group ends on' => ['pattern' => '/(?:foo.org)-chart/', 'subject' => 'foo org-chart'];
+        yield 'a word joined to the domain by another round of a loop' => ['pattern' => '/^(?:foo.com|pany)+$/', 'subject' => 'foo company'];
+        yield 'a word joined to the domain before it' => ['pattern' => '/(?<=foo.com)pany/', 'subject' => 'foo company'];
+        yield 'a word joined to the domain in a condition' => ['pattern' => '/^(x)?(?(1)foo.com|bar)pany$/', 'subject' => 'xfoo company'];
+        yield 'a word joined to the extension a group ends on' => ['pattern' => '/(?:foo.js)on/', 'subject' => 'foo json'];
+        yield 'a word joined to the extensions a group ends on' => ['pattern' => '/(?:foo.(css|js))on/', 'subject' => 'foo json'];
         yield 'a dot that stands for the "?" of a tag' => ['pattern' => '/<.xml/', 'subject' => '<?xml'];
         yield 'a dot that stands for the "?" of an opening tag' => ['pattern' => '/<.php/', 'subject' => '<?php'];
         yield 'a dot that stands for a quote' => ['pattern' => '/src=.php/', 'subject' => 'src="php'];
         yield 'a media type, its dot for "+"' => ['pattern' => '~^application/geo.json$~', 'subject' => 'application/geo+json'];
         yield 'a suffix of a media type' => ['pattern' => '/hal.json$/', 'subject' => 'application/hal+json'];
         yield 'a media type and its subtypes' => ['pattern' => '/^image.(png|gif)$/', 'subject' => 'image/png'];
+    }
+
+    /**
+     * What follows a group is read once for all the names it ends on.
+     */
+    #[Test]
+    #[DataProvider('provideLongPatterns')]
+    public function test_the_names_of_a_long_pattern_are_read_in_a_time_that_grows_with_it(string $name, string $end, string $after): void
+    {
+        $pattern = static fn (int $size): string => '~(?:'.str_repeat($name, $size).$end.')'.str_repeat($after, $size).'~';
+        $this->assertTrue(EngineProbe::compiles($pattern(8)), 'Oracle: PCRE2 compiles the shape.');
+        $tree = Regex::create(['cache' => null])->parse($pattern(2_048));
+        $ids = array_merge(...array_map(static fn (LintRuleInterface $rule): array => $rule->getRuleIds(), (new LintRuleRegistry())->all()));
+        $rules = array_fill_keys(array_diff($ids, [UnescapedDotRule::ID]), false);
+
+        $this->assertLinearTime(static function () use ($tree, $rules): void {
+            (new PatternLinter(rules: $rules))->analyze($tree);
+        }, 512, $pattern(1));
+    }
+
+    /**
+     * @return iterable<string, array{name: string, end: string, after: string}>
+     */
+    public static function provideLongPatterns(): iterable
+    {
+        yield 'branches, then signs' => ['name' => 'foo.com|', 'end' => 'bar', 'after' => '/?'];
+        yield 'groups one after the other' => ['name' => '(?:foo.com)/?', 'end' => 'bar', 'after' => ''];
     }
 
     /**
