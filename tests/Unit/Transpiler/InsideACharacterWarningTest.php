@@ -266,6 +266,7 @@ final class InsideACharacterWarningTest extends TestCase
         yield 'a lookaround before the set it asks twice, with what may match nothing' => ['pattern' => '/(?!(?:.b?){2})-?/', 'subject' => 'é', 'named' => '(?!(?:.b?){2})', 'at' => 0];
         yield 'a lookaround before the set it asks twice, in a group' => ['pattern' => '/(?!(?:(.)){2})-?/', 'subject' => 'é', 'named' => '(?!(?:(.)){2})', 'at' => 0];
         yield 'a lookaround before the set it asks twice, in an alternative' => ['pattern' => '/(?!(?:.|a){2})-?/', 'subject' => 'é', 'named' => '(?!(?:.|a){2})', 'at' => 0];
+        yield 'a lookaround before the character it keeps, asked twice' => ['pattern' => '/(?!(?:(?>.?)\B){2})-?/', 'subject' => '-éa', 'named' => '(?!(?:(?>.?)\B){2})', 'at' => 0];
         yield 'a lookaround before a set' => ['pattern' => '/(?!^)[^a]?/', 'subject' => 'é', 'named' => '(?!^)', 'at' => 0];
         yield 'a set before a lookaround' => ['pattern' => '/[^a]?(?!^)/', 'subject' => 'é', 'named' => '[^a]', 'at' => 0];
         yield 'a boundary before a lookaround' => ['pattern' => '/\B(?!é)/', 'subject' => 'aé', 'named' => '\B', 'at' => 0];
