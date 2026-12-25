@@ -1,7 +1,7 @@
 {
     "repo": "flarum/framework",
     "github": "flarum/framework",
-    "sha": "38c619f7b4edb230a54bf3b650786208fd3b39f7",
+    "sha": "6ad6acb8d2c76b8289f0839d1e56f49df9034b49",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -36,7 +36,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/flarum/framework/blob/38c619f7b4edb230a54bf3b650786208fd3b39f7/extensions/mentions/src/ConfigureMentions.php#L25-L31",
+            "permalink": "https://github.com/flarum/framework/blob/6ad6acb8d2c76b8289f0839d1e56f49df9034b49/extensions/mentions/src/ConfigureMentions.php#L25-L31",
             "snippet": [
                 {
                     "number": 25,
@@ -322,7 +322,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/flarum/framework/blob/38c619f7b4edb230a54bf3b650786208fd3b39f7/extensions/mentions/src/ConfigureMentions.php#L27-L33",
+            "permalink": "https://github.com/flarum/framework/blob/6ad6acb8d2c76b8289f0839d1e56f49df9034b49/extensions/mentions/src/ConfigureMentions.php#L27-L33",
             "snippet": [
                 {
                     "number": 27,
@@ -608,7 +608,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/flarum/framework/blob/38c619f7b4edb230a54bf3b650786208fd3b39f7/extensions/mentions/src/ConfigureMentions.php#L28-L34",
+            "permalink": "https://github.com/flarum/framework/blob/6ad6acb8d2c76b8289f0839d1e56f49df9034b49/extensions/mentions/src/ConfigureMentions.php#L28-L34",
             "snippet": [
                 {
                     "number": 28,
@@ -892,7 +892,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/flarum/framework/blob/38c619f7b4edb230a54bf3b650786208fd3b39f7/extensions/mentions/src/ConfigureMentions.php#L32-L38",
+            "permalink": "https://github.com/flarum/framework/blob/6ad6acb8d2c76b8289f0839d1e56f49df9034b49/extensions/mentions/src/ConfigureMentions.php#L32-L38",
             "snippet": [
                 {
                     "number": 32,
@@ -1137,7 +1137,7 @@
                 "limit": 100000
             },
             "subject": "0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!/",
-            "permalink": "https://github.com/flarum/framework/blob/38c619f7b4edb230a54bf3b650786208fd3b39f7/extensions/package-manager/src/Api/Controller/CompatController.php#L56-L62",
+            "permalink": "https://github.com/flarum/framework/blob/6ad6acb8d2c76b8289f0839d1e56f49df9034b49/extensions/package-manager/src/Api/Controller/CompatController.php#L56-L62",
             "snippet": [
                 {
                     "number": 56,
@@ -1474,7 +1474,7 @@
                 "limit": 100000
             },
             "subject": "0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!/",
-            "permalink": "https://github.com/flarum/framework/blob/38c619f7b4edb230a54bf3b650786208fd3b39f7/extensions/package-manager/src/Api/Controller/StartController.php#L154-L160",
+            "permalink": "https://github.com/flarum/framework/blob/6ad6acb8d2c76b8289f0839d1e56f49df9034b49/extensions/package-manager/src/Api/Controller/StartController.php#L154-L160",
             "snippet": [
                 {
                     "number": 154,
@@ -1815,7 +1815,7 @@
                 "limit": 100000
             },
             "subject": "0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!/",
-            "permalink": "https://github.com/flarum/framework/blob/38c619f7b4edb230a54bf3b650786208fd3b39f7/extensions/package-manager/src/Console/UpdateCommand.php#L150-L156",
+            "permalink": "https://github.com/flarum/framework/blob/6ad6acb8d2c76b8289f0839d1e56f49df9034b49/extensions/package-manager/src/Console/UpdateCommand.php#L150-L156",
             "snippet": [
                 {
                     "number": 150,
@@ -2152,7 +2152,7 @@
                 "limit": 100000
             },
             "subject": "0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!/",
-            "permalink": "https://github.com/flarum/framework/blob/38c619f7b4edb230a54bf3b650786208fd3b39f7/extensions/package-manager/src/Discover/AbandonedList.php#L16-L22",
+            "permalink": "https://github.com/flarum/framework/blob/6ad6acb8d2c76b8289f0839d1e56f49df9034b49/extensions/package-manager/src/Discover/AbandonedList.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,
@@ -2489,7 +2489,7 @@
                 "limit": 100000
             },
             "subject": "0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!/",
-            "permalink": "https://github.com/flarum/framework/blob/38c619f7b4edb230a54bf3b650786208fd3b39f7/extensions/package-manager/src/Discover/Packagist.php#L358-L364",
+            "permalink": "https://github.com/flarum/framework/blob/6ad6acb8d2c76b8289f0839d1e56f49df9034b49/extensions/package-manager/src/Discover/Packagist.php#L358-L364",
             "snippet": [
                 {
                     "number": 358,

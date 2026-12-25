@@ -1,7 +1,7 @@
 {
     "repo": "voku/email-check",
     "github": "voku/email-check",
-    "sha": "0c844bb106eaff710d52660814f4056d7147b27b",
+    "sha": "242c59758aca39e305cf0921195585b05d73db46",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/email-check/blob/0c844bb106eaff710d52660814f4056d7147b27b/src/voku/helper/EmailCheck.php#L204-L210",
+            "permalink": "https://github.com/voku/email-check/blob/242c59758aca39e305cf0921195585b05d73db46/src/voku/helper/EmailCheck.php#L204-L210",
             "snippet": [
                 {
                     "number": 204,
