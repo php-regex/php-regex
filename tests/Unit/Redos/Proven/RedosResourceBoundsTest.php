@@ -89,11 +89,16 @@ final class RedosResourceBoundsTest extends TestCase
     }
 
     /**
-     * The members of a class are joined once: joined one by one to all
-     * those before, 8,000 letters took two hundred times what 500 took
-     * without i, and sixty times with it, where both begin with one scan of
-     * the characters that may have another case. Joined once, they take 22
-     * to 26 times as long without i, and 5 to 10 times with it.
+     * The members of a class are joined once. Joined one by one to all those
+     * before, 8,000 letters took 206 times what 500 took without i, and 114
+     * times with it; joined once, they take 22 to 26 times as long without
+     * i, and 5 to 10 times with it, where both begin with one scan of the
+     * characters that may have another case (without coverage, PCRE2 10.50).
+     *
+     * That join is all the limit under i catches: letters asked of the
+     * engine one at a time took 19 times as long for 8,000 as for 500, each
+     * of them a scan. CaselessClassSetTest::test_a_wide_caseless_class_costs_about_one_scan()
+     * is the one that sees those: 200 letters took 76 scans, for a limit of 8.
      */
     #[Test]
     #[DataProvider('provideFlagsOfWideClasses')]

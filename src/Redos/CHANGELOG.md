@@ -1224,6 +1224,10 @@ CHANGELOG
    class 200 letters of its own, 1,222 bytes in all, is analysed in 0.06 s
    where it took 4.9 s, and `/^[…]+$/u`, of 8,000 letters, in 0.08 s where
    it took 2 s, with the same verdicts.
+ * Under `u` the classes PCRE2 reads by the tables of the locale are judged
+   for the locale of the target: `/^(?:[[:ascii:]]|é)+$/u` and
+   `/^(?:(?aW)\w|é)+$/u` are exponential under `fr_FR.ISO8859-1`, where `é`
+   is one of the class, and were proven safe.
  * A witness holds the character PCRE2 looks for first wherever a short
    attack can hold it, and so costs what it says: the shortest input on
    which the attempt still fails with that character after it is looked for,
