@@ -37,8 +37,9 @@ CHANGELOG
    it says the length and runs its default input, and `regex debug` shows no
    input. An attack that costs nothing on a short text is built as long as it
    needs without the JIT, where both wrote 1,000 repetitions, and
-   `regex redos` says when the JIT needs a longer one, or is not known to pay
-   for any. A pattern that opens with `(*NO_JIT)` is told the lengths of the
+   `regex redos` says when the JIT needs a longer one. Its `note` tells apart
+   an attack PHP's default limits stop on every length, one whose length is
+   not known, and one the JIT was not asked about. A pattern that opens with `(*NO_JIT)` is told the lengths of the
    interpreter, which runs it.
  * `regex lint --format=checkstyle`, `junit` or `github` writes a document
    on stdout when the run fails, as `--format=json` writes its envelope: a

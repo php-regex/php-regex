@@ -17,6 +17,7 @@ use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Redos\InputGenerator;
+use PHPRegex\Redos\NoRepetitions;
 use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Toolkit\Regex;
@@ -224,11 +225,12 @@ final class RedosInput
 
     /**
      * An input built for the pattern, or the default one when there is none,
-     * or none short enough to run: the note then says how long one is, or
-     * that none is known. The JIT tries an attack without the last character
-     * a match needs on a text longer than any run here, or runs out of its
-     * stack there: an input that costs without it is kept, and the note says
-     * so.
+     * or none short enough to run: the note then says how long one is, that
+     * PHP's default limits stop the attack on every length, or that none is
+     * known. The JIT tries an attack without the last character a match
+     * needs on a text longer than any run here, or runs out of its stack
+     * there: an input that costs without it is kept, and the note says what
+     * is known of it under the JIT.
      *
      * @return array{0: string, 1: string, 2: ?string}
      */
@@ -243,18 +245,28 @@ final class RedosInput
             }
 
             $least = $underJit ? $witness->minRepetitionsUnderJit : $witness->minRepetitions;
-            $length = \strlen($witness->prefix.$witness->suffix) + max(1, (int) $least) * \strlen($witness->pump);
+            $length = \strlen($witness->prefix.$witness->suffix) + max(1, $least ?? (int) $witness->minRepetitions) * \strlen($witness->pump);
             if (null === $generated) {
-                return ['a!', 'default', null === $least
-                    ? 'No input is known to cost at PHP\'s default limits; using default.'
-                    : \sprintf('The attack needs an input of %d bytes, too long to run here; using default.', $length)];
+                // What is known may hold of the interpreter alone.
+                $alone = $underJit && $witness->noRepetitions !== $witness->noRepetitionsUnderJit ? ' without the JIT' : '';
+
+                return ['a!', 'default', match ($witness->noRepetitions) {
+                    null => \sprintf('The attack needs an input of %d bytes%s, too long to run here; using default.', $length, $alone),
+                    NoRepetitions::StoppedByLimits => \sprintf('PHP\'s default limits stop the attack%s on every length; using default.', $alone),
+                    default => 'No input is known to show the attack without the JIT; using default.',
+                }];
             }
 
-            return [$generated, 'auto', match (true) {
-                null === $least => 'No input is known to cost under the JIT at PHP\'s default limits: --jit 0 shows what this one costs without it.',
-                \strlen($generated) < $length => \sprintf('The JIT tries this attack from %d bytes on: --jit 0 shows what this input costs without it.', $length),
-                default => null,
-            }];
+            // The first repetitions cost: a JIT that was not asked says nothing.
+            if (null !== $least || (0 === $witness->minRepetitions && NoRepetitions::NotAsked === $witness->noRepetitionsUnderJit)) {
+                return [$generated, 'auto', \strlen($generated) < $length ? \sprintf('The JIT tries this attack from %d bytes on: --jit 0 shows what this input costs without it.', $length) : null];
+            }
+
+            return [$generated, 'auto', match ($witness->noRepetitionsUnderJit) {
+                NoRepetitions::StoppedByLimits => 'PHP\'s default limits stop the attack under the JIT on every length',
+                NoRepetitions::NotKnown => 'From which length the attack costs under the JIT is not known',
+                default => 'The JIT was not asked from which length the attack costs',
+            }.': --jit 0 shows what this input costs without it.'];
         } catch (\Throwable) {
             // Fall back to default input.
         }

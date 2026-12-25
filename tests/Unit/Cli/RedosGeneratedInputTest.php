@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Cli;
 
 use PHPRegex\Cli\Command\RedosArguments;
 use PHPRegex\Cli\Command\RedosInput;
+use PHPRegex\Redos\NoRepetitions;
 use PHPRegex\Redos\RedosWitness;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreGates;
@@ -91,18 +92,21 @@ final class RedosGeneratedInputTest extends TestCase
         $regex = Regex::create();
         $witness = $regex->redos($pattern)->witness;
         $this->assertInstanceOf(RedosWitness::class, $witness, $pattern);
-        $this->assertNotNull($witness->minRepetitionsUnderJit, $witness->render());
-        $attack = $witness->build($witness->minRepetitionsUnderJit);
+        // Where no JIT runs, none is asked, and the length without it is told.
+        $least = $witness->minRepetitionsUnderJit ?? $witness->minRepetitions;
+        $this->assertNotNull($least, $witness->render());
+        $this->assertSame(self::runsTheJit(), null !== $witness->minRepetitionsUnderJit, $witness->render());
+        $attack = $witness->build($least);
         if (self::runsTheJit()) {
             $this->assertFalse(PcreAttemptSteps::searchUnderLimit($pattern, $attack, 300), 'Oracle: the attack costs on it.');
-            $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($pattern, $witness->build($witness->minRepetitionsUnderJit - 1), 300), 'Oracle: and nothing on one repetition less.');
+            $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($pattern, $witness->build($least - 1), 300), 'Oracle: and nothing on one repetition less.');
         }
 
         $input = RedosInput::from(new RedosArguments($pattern), $regex, true);
 
         $this->assertInstanceOf(RedosInput::class, $input, $pattern);
         $this->assertSame(['default', 'a!'], [$input->source, $input->subject]);
-        $this->assertSame('The attack needs an input of '.\strlen($attack).' bytes, too long to run here; using default.', $input->note);
+        $this->assertSame('The attack needs an input of '.\strlen($attack).' bytes'.(self::runsTheJit() ? '' : ' without the JIT').', too long to run here; using default.', $input->note);
     }
 
     /**
@@ -125,7 +129,7 @@ final class RedosGeneratedInputTest extends TestCase
         $compiled = RedosInput::from(new RedosArguments($pattern), $regex, true);
         $this->assertInstanceOf(RedosInput::class, $compiled);
         $this->assertSame(['auto', $interpreted->subject], [$compiled->source, $compiled->subject]);
-        $this->assertSame('The JIT tries this attack from 500001 bytes on: --jit 0 shows what this input costs without it.', $compiled->note);
+        $this->assertSame(self::runsTheJit() ? 'The JIT tries this attack from 500001 bytes on: --jit 0 shows what this input costs without it.' : 'The JIT was not asked from which length the attack costs: --jit 0 shows what this input costs without it.', $compiled->note);
         $loop = '/^(?:a|a)*c/';
         $short = RedosInput::from(new RedosArguments($loop), $regex, true);
         $this->assertInstanceOf(RedosInput::class, $short);
@@ -134,6 +138,71 @@ final class RedosGeneratedInputTest extends TestCase
             $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error(), 'Oracle: '.$asked.' gives up on it at PHP\'s default limits.');
         }
         $this->assertSame(['auto', null], [$short->source, $short->note], 'An attack that costs at once needs no note.');
+    }
+
+    /**
+     * The JIT that runs here is not the one of another release: its answers
+     * are not asked for, and the note says so, or of which engine it speaks.
+     */
+    #[Test]
+    #[DataProvider('provideAttacksTheJitIsNotAskedOn')]
+    public function test_a_run_under_a_jit_that_was_not_asked_says_so(string $pattern, string $pump, int $least, int $error, string $source, int $length, ?string $note): void
+    {
+        $witness = Regex::create()->redos($pattern)->witness;
+        $this->assertInstanceOf(RedosWitness::class, $witness, $pattern);
+        $interpreted = PcreInterpreter::pattern($pattern);
+        $this->assertSame($pump, $witness->pump);
+        if ($least > 1) {
+            $this->assertSame(0, preg_match($interpreted, $witness->build($least - 1)), 'Oracle: nothing on one repetition less.');
+        }
+        ini_set('pcre.backtrack_limit', '1000');
+
+        try {
+            $this->assertFalse(@preg_match($interpreted, $witness->build(max(20, $least))));
+            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error(), 'Oracle: a thousand steps on those.');
+            ini_set('pcre.backtrack_limit', '1000000');
+            if (\PREG_RECURSION_LIMIT_ERROR === $error) {
+                $this->assertFalse(@preg_match($interpreted, $witness->build($least)));
+                $this->assertSame($error, preg_last_error(), 'Oracle: PHP runs out of room first.');
+            }
+        } finally {
+            ini_restore('pcre.backtrack_limit');
+        }
+
+        $input = RedosInput::from(new RedosArguments($pattern), Regex::create(['pcre_version' => '10.38']), true);
+
+        $this->assertInstanceOf(RedosInput::class, $input);
+        $this->assertSame([$source, $length, $note], [$input->source, \strlen($input->subject), $input->note]);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, pump: string, least: int, error: int, source: string, length: int, note: string|null}>
+     */
+    public static function provideAttacksTheJitIsNotAskedOn(): iterable
+    {
+        yield 'one that costs from 5,000 bytes on' => ['pattern' => '/^<[\w-]+[^>]*>/', 'pump' => '-', 'least' => 4_999, 'error' => \PREG_BACKTRACK_LIMIT_ERROR, 'source' => 'auto', 'length' => 5_000, 'note' => 'The JIT was not asked from which length the attack costs: --jit 0 shows what this input costs without it.'];
+        yield 'one that costs from the first repetitions on' => ['pattern' => '/^(?:a|a)*c/', 'pump' => 'aa', 'least' => 0, 'error' => \PREG_BACKTRACK_LIMIT_ERROR, 'source' => 'auto', 'length' => 66, 'note' => null];
+        yield 'one too long to run' => ['pattern' => '/<[\w-]+[^>]*>/', 'pump' => '-', 'least' => 4_999_999, 'error' => \PREG_BACKTRACK_LIMIT_ERROR, 'source' => 'default', 'length' => 2, 'note' => 'The attack needs an input of 5000000 bytes without the JIT, too long to run here; using default.'];
+        yield 'one the limits stop on every length' => ['pattern' => '/(?:.|\s)*?;/s', 'pump' => '  ', 'least' => 2_500_000, 'error' => \PREG_RECURSION_LIMIT_ERROR, 'source' => 'default', 'length' => 2, 'note' => 'PHP\'s default limits stop the attack without the JIT on every length; using default.'];
+    }
+
+    /**
+     * An attack of no known length is not run on one that may cost nothing.
+     */
+    #[Test]
+    public function test_an_attack_of_no_known_length_is_not_run(): void
+    {
+        $pattern = '/^(([^\w]+?\h{0,20}){2,}\p{L}*?)+?[ab]{1,40}(?:\h{1,4}\n*|(?:[a-z]+.{1,4}[^\w]+)*?-*){1,40}([a-z]{300})\g{-1}{7}\z/';
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), str_repeat('!!', 1_000)), 'Oracle: a thousand repetitions cost nothing.');
+        $regex = Regex::create();
+        $this->assertSame(NoRepetitions::NotKnown, $regex->redos($pattern)->witness?->noRepetitions);
+
+        foreach ([true, false] as $underJit) {
+            $input = RedosInput::from(new RedosArguments($pattern), $regex, $underJit);
+
+            $this->assertInstanceOf(RedosInput::class, $input);
+            $this->assertSame(['default', 'a!', 'No input is known to show the attack without the JIT; using default.'], [$input->source, $input->subject, $input->note]);
+        }
     }
 
     /**

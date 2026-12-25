@@ -79,9 +79,30 @@ final class RedosAttackLengthNoteTest extends TestCase
         }
 
         $compiled = $this->inputOf($pattern, '1');
-        $this->assertSame(['auto', 5_000, 'No input is known to cost under the JIT at PHP\'s default limits: --jit 0 shows what this one costs without it.'], [$compiled['source'] ?? null, $compiled['final_length'] ?? null, $compiled['note'] ?? null]);
+        $this->assertSame(['auto', 5_000, 'PHP\'s default limits stop the attack under the JIT on every length: --jit 0 shows what this input costs without it.'], [$compiled['source'] ?? null, $compiled['final_length'] ?? null, $compiled['note'] ?? null]);
         $interpreted = $this->inputOf($pattern, '0');
         $this->assertSame(['auto', 5_000, null], [$interpreted['source'] ?? null, $interpreted['final_length'] ?? null, $interpreted['note'] ?? null]);
+    }
+
+    /**
+     * The JIT is asked on 500,040 bytes, and answers for the first steps
+     * alone: whether its stack holds the twelve thousand rounds of the loop
+     * is not known, and is not said to be otherwise.
+     */
+    #[Test]
+    public function test_an_attack_of_no_known_length_under_the_jit_says_so(): void
+    {
+        $pattern = '/^(?:[^;]{40})+[^;]+;/';
+        $answers = static fn (string $asked, int ...$rounds): array => array_map(static fn (int $repeated): int|false => PcreAttemptSteps::searchUnderLimit($asked, str_repeat('!', 40 * $repeated), 64), $rounds);
+        $this->assertSame([0, false], $answers('/(*NO_JIT)^(?:[^;]{40})+[^;]+;/', 124, 125), 'Oracle: the interpreter pays from 5,000 bytes on.');
+        if (self::runsTheJit()) {
+            $this->assertSame([0, 0, false], $answers($pattern, 125, 12_500, 12_501), 'Oracle: the JIT does not on 500,000.');
+        }
+
+        $compiled = $this->inputOf($pattern, '1');
+        $this->assertSame(['auto', 40_000, 'From which length the attack costs under the JIT is not known: --jit 0 shows what this input costs without it.'], [$compiled['source'] ?? null, $compiled['final_length'] ?? null, $compiled['note'] ?? null]);
+        $interpreted = $this->inputOf($pattern, '0');
+        $this->assertSame(['auto', 40_000, null], [$interpreted['source'] ?? null, $interpreted['final_length'] ?? null, $interpreted['note'] ?? null]);
     }
 
     /**
@@ -104,7 +125,7 @@ final class RedosAttackLengthNoteTest extends TestCase
         foreach (['1', '0'] as $jit) {
             $input = $this->inputOf($pattern, $jit);
 
-            $this->assertSame(['default', 'No input is known to cost at PHP\'s default limits; using default.'], [$input['source'] ?? null, $input['note'] ?? null], '--jit '.$jit);
+            $this->assertSame(['default', 'PHP\'s default limits stop the attack on every length; using default.'], [$input['source'] ?? null, $input['note'] ?? null], '--jit '.$jit);
         }
     }
 

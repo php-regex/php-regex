@@ -597,7 +597,7 @@ pattern, or an invalid `--safe` pattern, stops it with the envelope (see
 
 | key | type | meaning |
 |---|---|---|
-| `source` | string | `user` for `--input`, `file` for `--input-file`, `auto` for one generated from the ReDoS verdict, `default` when none could be generated, or the attack needs more than 64 KiB, or has no length known to cost; an open set |
+| `source` | string | `user` for `--input`, `file` for `--input-file`, `auto` for one generated from the ReDoS verdict, `default` when none could be generated, or the attack needs more than 64 KiB, or has no length known to cost without the JIT; an open set |
 | `base_length` | int | The length of the base input, in bytes |
 | `final_length` | int | The length of the subject, prefix, repeats and suffix included, in bytes |
 | `repeat` | int | How many times the base input is repeated (`--repeat`), into 8 MiB at most |
@@ -605,7 +605,7 @@ pattern, or an invalid `--safe` pattern, stops it with the envelope (see
 | `suffix` | string | The text after the repeats (`--suffix`) |
 | `preview` | string \| null | The subject, shortened for display; `null` with `--show-input` |
 | `value` | string \| null | The whole subject with `--show-input`; `null` otherwise |
-| `note` | string \| null | What a subject built for the pattern does not show: how long an attack too long to run is, that no input is known to cost at PHP's default limits, or that none could be generated, where the default one is used; the length the JIT tries the attack from, or that none is known, where the subject costs without it alone. `null` otherwise |
+| `note` | string \| null | What a subject built for the pattern does not show: how long an attack too long to run is, that PHP's default limits stop it on every length, that no input is known to show it without the JIT, or that none could be generated, where the default one is used; where the subject costs without the JIT alone, the length the JIT tries the attack from, that the limits stop it there on every length, that this length is not known, or that the JIT was not asked. `null` otherwise |
 
 ### Benchmark settings: `redos.settings`
 
