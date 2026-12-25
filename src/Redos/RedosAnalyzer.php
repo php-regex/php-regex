@@ -44,7 +44,7 @@ final class RedosAnalyzer
      * The version of the model a verdict was computed with, bumped when the
      * model changes.
      */
-    public const ANALYSIS_VERSION = '1';
+    public const ANALYSIS_VERSION = '2';
 
     /**
      * The literals a match ends with that the replay weaves into its

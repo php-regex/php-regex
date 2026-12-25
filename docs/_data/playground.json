@@ -414,7 +414,7 @@
                 "pcre": "10.44",
                 "locale": "C"
             },
-            "analysis_version": "1",
+            "analysis_version": "2",
             "search_cost": null,
             "upper_bound_degree": 0,
             "every_match_search_cost": null,

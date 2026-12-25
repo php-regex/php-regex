@@ -1386,9 +1386,9 @@ final class RedosSearchCostTest extends TestCase
         $this->assertNull($cost['replayed']);
         $this->assertArrayNotHasKey('jit_linear', $cost);
 
-        // Additive: the cache key of a verdict does not move before 2.0.0.
-        $this->assertSame('1', RedosAnalyzer::ANALYSIS_VERSION);
-        $this->assertSame('1', $json['analysis_version']);
+        // 2.0.0-RC1 wrote "1" beside verdicts that changed since.
+        $this->assertSame('2', RedosAnalyzer::ANALYSIS_VERSION);
+        $this->assertSame('2', $json['analysis_version']);
     }
 
     /**

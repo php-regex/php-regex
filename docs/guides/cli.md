@@ -460,7 +460,7 @@ vendor/bin/regex analyze '/(a+)+$/' --format=json
         "php": "8.4.26",
         "pcre": "10.49"
     },
-    "analysis_version": "1"
+    "analysis_version": "2"
 },
 ```
 

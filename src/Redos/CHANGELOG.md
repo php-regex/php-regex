@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `RedosAnalyzer::ANALYSIS_VERSION`, `analysis_version` in the JSON, is
+   `'2'`: verdicts changed since 2.0.0-RC1, whose reports hold `1`.
+   `/(?:(?=a)+a)*b/` was `safe (proven)` there, and is `Exponential
+   backtracking (proven)`.
  * A pattern is proven slow on a text the engine pays that cost on, and on
    no other. `/^(?!.{9})(?:\w+)*$/`, which reads eight characters at most,
    was `Exponential backtracking (proven)` on `"0" x n . "!"`, a text that

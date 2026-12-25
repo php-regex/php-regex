@@ -643,7 +643,7 @@ The JSON output (`vendor/bin/regex analyze --format=json`, `debug --format=json`
     "php": "8.4.26",
     "pcre": "10.49"
 },
-"analysis_version": "1",
+"analysis_version": "2",
 "search_cost": null,
 "upper_bound_degree": null,
 "lower_bound": false
