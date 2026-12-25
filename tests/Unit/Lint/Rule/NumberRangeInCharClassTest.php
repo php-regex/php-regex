@@ -15,6 +15,8 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\DuplicateCharClassElementsRule;
+use PHPRegex\Linter\Rule\LintRuleInterface;
+use PHPRegex\Linter\Rule\LintRuleRegistry;
 use PHPRegex\Linter\Rule\RedundantCharClassRule;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Linter\Rule\SuspiciousCharClassRangeRule;
@@ -160,6 +162,22 @@ final class NumberRangeInCharClassTest extends TestCase
         yield 'no digit around it' => ['pattern' => '/^(?<!\d)[0-59](?!\d)/', 'matched' => '5', 'refused' => '42', 'findings' => 1];
         yield 'read again by what follows a lookahead' => ['pattern' => '/^(?=[0-59]$)\d+$/', 'matched' => '5', 'refused' => '42', 'findings' => 1];
         yield 'a month beside a day' => ['pattern' => '/^[1-12]\d{2}$/', 'matched' => '112', 'refused' => '1212', 'findings' => 1];
+        yield 'numbers that stand as words' => ['pattern' => '/\b[0-23]:[0-59]\b/', 'matched' => '1:5', 'refused' => '12:30', 'findings' => 2];
+        yield 'before an anchor in a branch' => ['pattern' => '/^[0-23](?:,|$)/', 'matched' => '2', 'refused' => '12', 'findings' => 1];
+        yield 'after an anchor in a branch' => ['pattern' => '/(?:^|\s)[0-23]:/', 'matched' => '1:', 'refused' => '12:', 'findings' => 1];
+        yield 'after an anchor in a lookbehind' => ['pattern' => '/(?<=^)[0-59]$/', 'matched' => '5', 'refused' => '42', 'findings' => 1];
+        yield 'after the start of the match' => ['pattern' => '/^x\K[0-59]$/', 'matched' => 'x5', 'refused' => 'x42', 'findings' => 1];
+        yield 'where the search starts' => ['pattern' => '/\G[0-59]$/', 'matched' => '5', 'refused' => '42', 'findings' => 1];
+        yield 'after a callout' => ['pattern' => '/^(?C1)[0-59]$/', 'matched' => '5', 'refused' => '42', 'findings' => 1];
+        yield 'after a verb' => ['pattern' => '/^(*COMMIT)[0-59]$/', 'matched' => '5', 'refused' => '42', 'findings' => 1];
+        yield 'after an option setting' => ['pattern' => '/^(?i)[0-59]$/', 'matched' => '5', 'refused' => '42', 'findings' => 1];
+        yield 'after a refused character' => ['pattern' => '/^(?!7)[0-59]$/', 'matched' => '5', 'refused' => '42', 'findings' => 1];
+        yield 'after a letter of any script' => ['pattern' => '/^\p{L}[0-59]$/u', 'matched' => 'a5', 'refused' => 'a42', 'findings' => 1];
+        yield 'after a class that refuses the digits under u' => ['pattern' => '/^[^\d.][0-59]$/u', 'matched' => 'a5', 'refused' => 'a42', 'findings' => 1];
+        yield 'after a letter above ASCII' => ['pattern' => '/^é[0-59]$/', 'matched' => 'é5', 'refused' => 'é42', 'findings' => 1];
+        yield 'after a condition that asks for a group' => ['pattern' => '/^(x)?(?(1)[0-59]|y)$/', 'matched' => 'x5', 'refused' => 'x42', 'findings' => 1];
+        yield 'after a class whose text holds another delimiter' => ['pattern' => '#^[^\#\d.][0-59]$#u', 'matched' => 'a5', 'refused' => 'a42', 'findings' => 1];
+        yield 'in a condition' => ['pattern' => '/^(?(?=0)[0-59]|x)$/', 'matched' => '0', 'refused' => '07', 'findings' => 1];
     }
 
     /**
@@ -187,6 +205,26 @@ final class NumberRangeInCharClassTest extends TestCase
         yield 'one after the other' => ['around' => '(?:*)(?:', 'class' => '[0-59]x', 'end' => ')'];
         yield 'one or the other' => ['around' => '(?:*)(?:', 'class' => '[0-59]x|', 'end' => 'y)'];
         yield 'each optional' => ['around' => '(?:*)', 'class' => '(?:[0-59]y)?', 'end' => ''];
+    }
+
+    /**
+     * What a group reads at its two ends is worked out once, however many
+     * loops stand around it.
+     */
+    #[Test]
+    public function test_a_class_deep_in_loops_is_read_in_a_time_that_grows_with_them(): void
+    {
+        $pattern = static fn (int $depth): string => '/'.str_repeat('(?>', $depth).'[0-59]'.str_repeat('x)+', $depth).'/';
+        $this->assertSame([1, 0], [preg_match('/^(?>(?>[0-59]x)+x)+$/', '5xx'), preg_match('/^(?>(?>[0-59]x)+x)+$/', '42xx')], 'Oracle: the class matches one digit, not a number.');
+        $this->assertTrue(EngineProbe::compiles($pattern(240)), 'Oracle: PCRE2 compiles the shape.');
+        $this->assertSame([SuspiciousCharClassRangeRule::ID], array_values(array_intersect($this->ids($pattern(8)), [SuspiciousCharClassRangeRule::ID])));
+        $ids = array_merge(...array_map(static fn (LintRuleInterface $rule): array => $rule->getRuleIds(), (new LintRuleRegistry())->all()));
+        $rules = array_fill_keys(array_diff($ids, [SuspiciousCharClassRangeRule::ID]), false);
+        $tree = Regex::create(['cache' => null, 'max_nesting_depth' => 1_000])->parse($pattern(240));
+
+        $this->assertLinearTime(static function () use ($tree, $rules): void {
+            (new PatternLinter(rules: $rules))->analyze($tree);
+        }, 60, $pattern(1));
     }
 
     #[Test]
