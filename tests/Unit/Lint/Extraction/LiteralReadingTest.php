@@ -134,6 +134,10 @@ final class LiteralReadingTest extends TestCase
         yield 'each key of an array of an array' => ['body' => "\$x = ['/x/' => [self::A => self::B]]; foreach (\$x as \$in) { foreach (\$in as \$re => \$_) { ".$read.' } }', 'expected' => $a];
         yield 'each key of an item no key names' => ['body' => "\$x = ['/x/' => [self::A => self::B]]; foreach (\$x[\$s] as \$re => \$_) { ".$read.' }', 'expected' => $a];
         yield 'each key of a key' => ['body' => 'foreach (self::LIST as $x => $_) { foreach ($x as $re) { '.$read.' } }', 'expected' => []];
+        // A key is no array: it holds nothing of what the array it is taken
+        // from does, whatever the variable that gives it.
+        yield 'each value of a key, beside an array' => ['body' => '$x = [self::A => [self::B]]; foreach ($x as $in => $_) { foreach ($in as $re) { '.$read.' } }', 'expected' => []];
+        yield 'each value of a key that may be an array' => ['body' => '$k = self::A; if ($u) { $k = [self::B]; } $x = [$k => [self::B]]; foreach ($x as $in => $_) { foreach ($in as $re) { '.$read.' } }', 'expected' => []];
         yield 'each value of a text, which has none' => ['body' => '$x = self::A; if ($u) { $x = [self::B]; } foreach ($x as $re) { '.$read.' }', 'expected' => $b];
         yield 'a character of a text' => ['body' => '$x = self::A; if ($u) { $x = self::B; } Strings::match($s, $x[1], utf8: $u);', 'expected' => []];
         yield 'an array that holds its own items' => ['body' => '$x = [self::A, [self::B]]; while ($s) { $x = $x[1]; Strings::match($s, $x, utf8: $u); }', 'expected' => $a + $b];
@@ -330,6 +334,9 @@ final class LiteralReadingTest extends TestCase
             'code' => $class('', implode("\n", array_map(static fn (int $i): string => "if (\$u) { \$re = '/a".$i."/'; }\nStrings::match(\$s, \$re, utf8: \$u);", range(0, $many - 1)))),
             'readings' => $many,
         ];
+        // Enough of them for a walk of every loop at each read to take three
+        // times the budget.
+        $many = 4500;
         $lists = static fn (string $item): string => implode("\n", array_map(static fn (int $i): string => 'const L'.$i.' = ['.\sprintf($item, $i).'];', range(0, $many - 1)));
         $loops = static fn (string $target): string => implode("\n", array_map(static fn (int $i): string => 'foreach (self::L'.$i.' as '.$target.') { Strings::match($s, $re, utf8: $u); }', range(0, $many - 1)));
         yield 'many loops of one variable over the values of a list' => ['code' => $class($lists("'/a%d/'"), $loops('$re')), 'readings' => $many];
