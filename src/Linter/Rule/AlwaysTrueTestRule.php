@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Linter\PatternUse;
 use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Analysis\PatternInfoAnalyzer;
@@ -22,10 +23,11 @@ use PHPRegex\Parser\Node\RegexNode;
 /**
  * Detects a test every subject passes: preg_match() whose answer alone is
  * read, with a pattern proven to match whatever the subject. "[0-9]*"
- * without an anchor does: it matches the empty string at the start. Under
- * "u" the call still answers: it returns false for a subject that is not
- * UTF-8, which "//u" is written for. So it does with "(*LIMIT_MATCH=n)",
- * for a subject that reaches the limit.
+ * without an anchor does: it matches the empty string at the start. With
+ * the flag "u" the call still answers: it returns false for a subject that
+ * is not UTF-8, which "//u" is written for, and which "(*UTF)" does not
+ * check. So it does with "(*LIMIT_MATCH=n)", for a subject that reaches the
+ * limit.
  *
  * @internal
  */
@@ -47,13 +49,19 @@ final class AlwaysTrueTestRule extends AbstractLintRule
     {
         // A pattern that reads a character fails on the empty subject: the
         // proof is only asked for the few that read none.
-        if (!$node instanceof RegexNode || PatternUse::Test !== $context->pattern->use || $context->pattern->unicodeMode
+        if (!$node instanceof RegexNode || PatternUse::Test !== $context->pattern->use || str_contains($node->flags, 'u')
             || 0 !== $node->accept(new LengthRangeCalculator())[0]) {
             return [];
         }
 
         $info = (new PatternInfoAnalyzer($context->target))->analyze($node);
         if (!$info->alwaysMatches || null !== ($info->matchLimit ?? $info->depthLimit ?? $info->heapLimit)) {
+            return [];
+        }
+
+        // A group repeated no time may still say where a match starts:
+        // "/(?:|(?=a)){0}/" finds nothing in "b".
+        if (ZeroRepeatReading::movesTheStart($node->pattern)) {
             return [];
         }
 

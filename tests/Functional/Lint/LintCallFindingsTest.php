@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Functional\Lint;
 
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Tests\Support\RunsRegexCli;
 use PHPRegex\Tests\Support\TemporaryProject;
@@ -31,12 +32,19 @@ final class LintCallFindingsTest extends TestCase
     use TemporaryProject;
 
     /**
-     * @return iterable<string, array{code: string, expected: array{line: int, column: int, issueId: string, message: string, hint: string, pattern: string|null, expression: string|null}}>
+     * Each finding with the call it is about, for a subject PHP answers
+     * wrongly: a preg_match() where no replacement is given.
+     *
+     * @return iterable<string, array{code: string, pattern: string, replacement: string|null, subject: string, answer: string|false, expected: array{line: int, column: int, issueId: string, message: string, hint: string, pattern: string|null, expression: string|null}}>
      */
     public static function provideFindings(): iterable
     {
         yield 'a quoted text without the delimiter' => [
             'code' => "<?php\n\nfunction f(\$q, \$s) {\n    return preg_match('/^' . preg_quote(\$q) . '$/', \$s);\n}\n",
+            'pattern' => '/^'.preg_quote('km/h').'$/',
+            'replacement' => null,
+            'subject' => 'km/h',
+            'answer' => false,
             'expected' => [
                 'line' => 4,
                 'column' => 30,
@@ -49,6 +57,10 @@ final class LintCallFindingsTest extends TestCase
         ];
         yield 'a group the pattern does not have' => [
             'code' => "<?php\n\nfunction f(\$s) {\n    return preg_replace(\n        '/(\\d+)px/',\n        '$10%',\n        \$s,\n    );\n}\n",
+            'pattern' => '/(\d+)px/',
+            'replacement' => '$10%',
+            'subject' => '12px',
+            'answer' => '%',
             'expected' => [
                 'line' => 6,
                 'column' => 9,
@@ -61,6 +73,10 @@ final class LintCallFindingsTest extends TestCase
         ];
         yield 'a group named in the replacement' => [
             'code' => "<?php\n\nfunction f(\$s) {\n    return preg_replace('/(?<amount>\\d+)px/', '\${amount}em', \$s);\n}\n",
+            'pattern' => '/(?<amount>\d+)px/',
+            'replacement' => '${amount}em',
+            'subject' => '12px',
+            'answer' => '${amount}em',
             'expected' => [
                 'line' => 4,
                 'column' => 47,
@@ -78,8 +94,10 @@ final class LintCallFindingsTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideFindings')]
-    public function test_a_finding_on_the_call_stands_where_the_code_to_change_does(string $code, array $expected): void
+    public function test_a_finding_on_the_call_stands_where_the_code_to_change_does(string $code, string $pattern, ?string $replacement, string $subject, string|false $answer, array $expected): void
     {
+        $this->assertSame($answer, null === $replacement ? @preg_match($pattern, $subject) : self::replaced($pattern, $replacement, $subject));
+
         $this->enterProject(['src/a.php' => $code]);
 
         [$exitCode, $stdout, $stderr] = $this->runRegex(['lint', 'src', '--jobs=1', '--format=json']);
@@ -139,8 +157,10 @@ final class LintCallFindingsTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideFindings')]
-    public function test_a_marker_the_rules_map_and_a_baseline_silence_the_finding(string $code, array $expected): void
+    public function test_a_marker_the_rules_map_and_a_baseline_silence_the_finding(string $code, string $pattern, ?string $replacement, string $subject, string|false $answer, array $expected): void
     {
+        $this->assertSame($answer, null === $replacement ? @preg_match($pattern, $subject) : self::replaced($pattern, $replacement, $subject));
+
         $lines = explode("\n", $code);
         $lines[$expected['line'] - 1] .= ' // @regex-ignore '.$expected['issueId'];
         $this->enterProject(['src/a.php' => $code, 'marked/a.php' => implode("\n", $lines)]);
@@ -172,6 +192,9 @@ final class LintCallFindingsTest extends TestCase
     #[Test]
     public function test_a_replacement_given_for_one_of_several_patterns_is_wrong_when_none_defines_its_group(): void
     {
+        $this->assertSame(['[]', '[b]'], [self::replaced('/a/', '[$1]', 'a'), self::replaced('/(b)/', '[$1]', 'b')]);
+        $this->assertSame(['[]', '[]'], [self::replaced('/a/', '[$2]', 'a'), self::replaced('/(b)/', '[$2]', 'b')]);
+
         $this->enterProject(['src/a.php' => "<?php\n\nfunction f(\$c, \$s) {\n    \$re = \$c ? '/a/' : '/(b)/';\n    \$s = preg_replace(\$re, '$1', \$s);\n    return preg_replace(\$re, '$2', \$s);\n}\n"]);
 
         [, $stdout] = $this->runRegex(['lint', 'src', '--jobs=1', '--format=json']);
@@ -184,6 +207,45 @@ final class LintCallFindingsTest extends TestCase
     }
 
     /**
+     * The code chooses the text with the pattern, in the branch that reads
+     * it: each call is right with one of the texts.
+     */
+    #[Test]
+    public function test_a_replacement_chosen_with_its_pattern_is_left_alone(): void
+    {
+        $this->assertSame(['a-b', 'a'], [self::replaced('/(a)(b)/', '$1-$2', 'ab'), self::replaced('/(a)/', '$1', 'a')]);
+
+        $this->enterProject(['src/a.php' => "<?php\n\nfunction f(\$c, \$s) {\n    \$r = \$c ? '\$1-\$2' : '\$1';\n    if (\$c) {\n        return preg_replace('/(a)(b)/', \$r, \$s);\n    }\n\n    return preg_replace('/(a)/', \$r, \$s);\n}\n"]);
+
+        [$exitCode, $stdout] = $this->runRegex(['lint', 'src', '--jobs=1', '--format=json']);
+
+        $this->assertSame([], self::issueIds($stdout));
+        $this->assertSame(0, $exitCode);
+    }
+
+    /**
+     * A comment longer than what PCRE takes in one search is read all the
+     * same, with the JIT and without, and hides nothing of the other files.
+     */
+    #[Test]
+    public function test_a_comment_on_one_long_line_leaves_the_run_whole(): void
+    {
+        $this->assertFalse(EngineProbe::compiles('/(/'));
+
+        $this->enterProject([
+            'src/a.php' => "<?php\nfunction f(\$q, \$s) {\n    /* @param string \$a ".str_repeat('x', 1_200_000)." */\n    return preg_match('/' . preg_quote(\$q) . '/', \$s);\n}\n",
+            'src/b.php' => "<?php\npreg_match('/(/', '');\n",
+        ]);
+
+        foreach (['pcre.jit=1', 'pcre.jit=0'] as $setting) {
+            [$exitCode, $stdout, $stderr] = $this->runRegexProcess(['lint', 'src', '--jobs=1', '--format=json'], [$setting]);
+
+            $this->assertSame(['regex.lint.quote.missingDelimiter', 'regex.group.unclosed'], self::issueIds($stdout), $setting.$stderr);
+            $this->assertSame(1, $exitCode);
+        }
+    }
+
+    /**
      * PHP leaves "${y}" in the result whichever pattern runs, and the group
      * is named by one of them alone, the one with fewer groups. A name no
      * pattern gives a group is the text it looks like.
@@ -191,8 +253,8 @@ final class LintCallFindingsTest extends TestCase
     #[Test]
     public function test_a_name_one_of_several_patterns_gives_a_group_is_reported_once(): void
     {
-        foreach (['/(?<y>ab)/', '/(a)(b)/'] as $pattern) {
-            $this->assertSame('${y}', self::replaced($pattern, '${y}', 'ab'));
+        foreach (['${y}', '$y'] as $name) {
+            $this->assertSame([$name.'b', $name], [self::replaced('/(?<y>a)/', $name, 'ab'), self::replaced('/(a)(b)/', $name, 'ab')]);
         }
 
         $this->assertSame('HOST=${HOST}', preg_replace('/^HOST=.*$/m', 'HOST=${HOST}', 'HOST=a'));
@@ -227,7 +289,7 @@ final class LintCallFindingsTest extends TestCase
         $this->assertSame(['regex.lint.quote.missingDelimiter'], self::issueIds($stdout));
 
         [, $stdout, $stderr] = $this->runRegex(['lint', 'src', '--jobs=1']);
-        $this->assertStringContainsString('1 pattern', $stdout.$stderr);
+        $this->assertStringContainsString('found 1 patterns', $stdout.$stderr);
     }
 
     /**

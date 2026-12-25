@@ -923,11 +923,16 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
             $patternFunction = $patternFunction->givenAnOffset();
         }
 
-        // preg_match() read as a yes or a no, its groups left out.
+        // preg_match() read as a yes or a no, its groups left out. One whose
+        // subject is a literal has one answer, and asks for something else.
         if (null !== $patternFunction->offsetArgument && isset($closers[$startIndex - 1]) && false === CallArguments::given($tokens, $startIndex, $totalTokens, PregFunctions::MATCHES, $closers)) {
             $name = PhpTokens::previousSignificant($tokens, $startIndex - 2);
             if (null !== $name && TokenConditions::readsAnswer($tokens, $closers, $name, $closers[$startIndex - 1])) {
-                $patternFunction = $patternFunction->answeringATest();
+                $subject = CallArguments::given($tokens, $startIndex, $totalTokens, PregFunctions::SUBJECT, $closers);
+                [$subjectTokens, $subjectIndexes] = \is_array($subject) ? PhpTokens::slice($tokens, $subject[0], $subject[1]) : [[], []];
+                if (null === StringExpressionReader::read($subjectTokens, $subjectIndexes, $tokenOffsets, $content)) {
+                    $patternFunction = $patternFunction->answeringATest();
+                }
             }
         }
 

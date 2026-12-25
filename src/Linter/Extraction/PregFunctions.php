@@ -80,6 +80,11 @@ final class PregFunctions
     public const OFFSET_LOOP = 'preg_match_all offset';
 
     /**
+     * The position and the name of the subject preg_match() searches.
+     */
+    public const SUBJECT = [1, 'subject'];
+
+    /**
      * The position and the name of the groups preg_match() gives back.
      */
     public const MATCHES = [2, 'matches'];

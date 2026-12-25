@@ -81,6 +81,7 @@ final class YesOrNoCallTest extends TestCase
         yield 'a variable another call splits with' => ['code' => 'function g($s) { $p = \'/a*/\'; preg_split($p, $s); if (preg_match($p, $s)) {} }'];
         yield 'a constant defined once' => ['code' => 'define(\'P\', \'/a*/\'); if (preg_match(P, $s)) {}'];
         yield 'a constant beside one the project may define' => ['code' => 'if (!defined(\'Q\')) { define(\'Q\', \'/b/\'); } define(\'P\', \'/a*/\'); if (preg_match(P, $s)) {}'];
+        yield 'a subject partly written' => ['code' => 'if (preg_match(\'/a*/\', \'b\' . $s)) {}'];
         yield 'a match arm' => ['code' => '$x = match (true) { !preg_match(\'/a*/\', $s) => 1, default => 2 };'];
     }
 
@@ -125,9 +126,13 @@ final class YesOrNoCallTest extends TestCase
         yield 'a property of a constant the project may define first' => ['code' => 'defined(\'P\') or define(\'P\', \'/a*/\'); final class A { private $q = P; function f($s) { if (preg_match($this->q, $s)) {} } }'];
         yield 'a variable of a constant the project may define first' => ['code' => 'defined(\'P\') or define(\'P\', \'/a*/\'); function f($s) { $q = P; $p = $q; if (preg_match($p, $s)) {} }'];
         yield 'an item of a list the project may define first' => ['code' => 'defined(\'P\') or define(\'P\', [\'/a*/\']); if (preg_match(P[0], $s)) {}'];
+        yield 'a constant defined unless the project did' => ['code' => '@define(\'P\', \'/a*/\'); if (preg_match(P, $s)) {}'];
+        yield 'a constant asked for by a name made of two' => ['code' => 'defined(\'P\'.\'Q\') || define(\'PQ\', \'/a*/\'); if (preg_match(PQ, $s)) {}'];
+        yield 'a constant asked for by a name in a heredoc' => ['code' => "if (!defined(<<<'E'\nP\nE)) { define('P', '/a*/'); } if (preg_match(P, \$s)) {}"];
+        yield 'a constant asked for by a name in a variable' => ['code' => '$n = \'P\'; defined($n) || define(\'P\', \'/a*/\'); if (preg_match(P, $s)) {}'];
+        yield 'the subject is a literal' => ['code' => 'if (preg_match(\'/a*/\', \'\') === 1) {} if (!preg_match(\'/a*/\', ("b"))) {} $x = preg_match(subject: \'c\' . \'d\', pattern: \'/a*/\') ? 1 : 2;'];
         yield 'preg_match_all' => ['code' => 'if (preg_match_all(\'/a*/\', $s)) {}'];
         yield 'preg_grep' => ['code' => 'if (preg_grep(\'/a*/\', $s)) {}'];
-        yield 'a function of the same name' => ['code' => 'if ($s->preg_match(\'/a*/\', $s)) {}'];
     }
 
     #[Test]
@@ -142,7 +147,14 @@ final class YesOrNoCallTest extends TestCase
     public function test_a_call_read_otherwise_is_no_test(string $code): void
     {
         $uses = $this->usesOf('/a*/', $code);
+        $this->assertNotSame([], $uses, 'The pattern is read.');
         $this->assertNotContains(['/a*/', PatternUse::Test], $uses);
+    }
+
+    #[Test]
+    public function test_a_method_of_the_same_name_reads_no_pattern(): void
+    {
+        $this->assertSame([], $this->usesOf('/a*/', 'if ($s->preg_match(\'/a*/\', $s)) {}'));
     }
 
     /**

@@ -520,9 +520,14 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
                 }
             }
 
-            // preg_match() read as a yes or a no, its groups left out.
+            // preg_match() read as a yes or a no, its groups left out. One
+            // whose subject is a literal has one answer, and asks for
+            // something else.
             if ($answers && false === self::given($args, PregFunctions::MATCHES)) {
-                $function = $function->answeringATest();
+                $subject = self::given($args, PregFunctions::SUBJECT);
+                if (!$subject instanceof Expr || null === $this->extractStringValue($subject)) {
+                    $function = $function->answeringATest();
+                }
             }
 
             // filter_var() compiles the option only under FILTER_VALIDATE_REGEXP.

@@ -51,6 +51,9 @@ final class AlwaysTrueTestRuleTest extends TestCase
         yield 'an end anchor after a star' => ['pattern' => '/[a-z]*$/'];
         yield 'the whole subject, any character' => ['pattern' => '/^.*$/s'];
         yield 'the whole subject, any byte' => ['pattern' => '~^[\x00-\xff]*$~'];
+        // Without the flag, PHP does not check that the subject is UTF-8.
+        yield 'UTF mode asked by a verb' => ['pattern' => '/(*UTF)/'];
+        yield 'a group repeated no time' => ['pattern' => '/(?:(?=a)){0}/'];
     }
 
     /**
@@ -64,6 +67,9 @@ final class AlwaysTrueTestRuleTest extends TestCase
         yield 'a word boundary' => ['pattern' => '/\b/'];
         yield 'a lookahead' => ['pattern' => '/(?=a)b*/'];
         yield 'an empty subject' => ['pattern' => '/^$/'];
+        // PCRE2 reads the second alternative as what every match starts on.
+        yield 'a group repeated no time, a lookahead its second alternative' => ['pattern' => '/(?:|(?=a)){0}/'];
+        yield 'a capturing one, a star after it' => ['pattern' => '/(x|(?=a)b){0}c*/'];
     }
 
     /**
@@ -117,9 +123,6 @@ final class AlwaysTrueTestRuleTest extends TestCase
 
             $this->assertSame([], self::violations($pattern, PatternUse::Test), $pattern);
         }
-
-        // "(*UTF)" reads the subject as UTF-8 as well.
-        $this->assertSame([], self::violations('/(*UTF)/', PatternUse::Test));
     }
 
     /**
@@ -131,7 +134,7 @@ final class AlwaysTrueTestRuleTest extends TestCase
         yield 'on the match, reached by a long subject' => ['pattern' => '/(*LIMIT_MATCH=1000)(?:[a-z]+\s?)*/', 'subject' => str_repeat('ab ', 5000)];
         yield 'on the depth' => ['pattern' => '/(*LIMIT_DEPTH=0)a*/', 'subject' => ''];
         yield 'on the depth, by its old name' => ['pattern' => '/(*LIMIT_RECURSION=0)a*/', 'subject' => ''];
-        yield 'on the heap' => ['pattern' => '/(*LIMIT_HEAP=0)^(?:(.)|\n)*/', 'subject' => str_repeat('a', 200000)];
+        yield 'on the heap' => ['pattern' => '/(*NO_JIT)(*LIMIT_HEAP=0)^(?:(.)|\n)*/', 'subject' => str_repeat('a', 5000)];
     }
 
     /**
@@ -143,6 +146,7 @@ final class AlwaysTrueTestRuleTest extends TestCase
     public function test_a_pattern_that_sets_a_limit_is_left_alone(string $pattern, string $subject): void
     {
         $this->assertFalse(preg_match($pattern, $subject), 'Oracle: '.$pattern);
+        $this->assertSame(1, preg_match((string) preg_replace('/\(\*LIMIT_\w+=\d+\)/', '', $pattern), $subject), 'Oracle: the limit alone makes it fail.');
 
         $this->assertSame([], self::violations($pattern, PatternUse::Test));
     }
@@ -177,6 +181,8 @@ final class AlwaysTrueTestRuleTest extends TestCase
     #[Test]
     public function test_the_configuration_turns_the_rule_off(): void
     {
+        $this->assertSame([1, 1], [preg_match('/[0-9]*/', 'a'), preg_match('/[0-9]*/', '')]);
+
         $linter = new PatternLinter(rules: ['test.alwaysTrue' => false]);
 
         $this->assertSame([], $linter->analyze(RegexParser::create()->parse('/[0-9]*/'), PatternUse::Test));
