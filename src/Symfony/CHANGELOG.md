@@ -58,6 +58,15 @@ CHANGELOG
    of a rule whose path or host may lose a match to the PCRE2 the
    application runs: `(?=/admin).*/` finds nothing in `/admin` before PCRE2
    10.45, and was said to shadow `^/admin$`, the rule that applies.
+ * `regex:security` and `regex:analyze` read each key of `access_control`
+   and of the firewalls under every name the security bundle gives it:
+   `role`, `method`, `ip`, `attribute`, `rule`, `firewall`, and a dash for an
+   underscore. In a YAML file, `role: ROLE_USER` was read as no role at all,
+   `method: POST` as every method, and a `firewall` was left out. A null or a
+   boolean in a list of methods, addresses or attributes is kept:
+   `methods: [~]` takes no request, where it was read as every method. A
+   `port` of 0 and a `route` PHP reads as false restrict nothing, as in the
+   bundle, and a parameter under `role` is one role, commas included.
  * `regex:security` and `regex:analyze` report an `access_control` rule
    whose path no request matches, `^admin` where every path starts with
    `/`: it never applies, and `/admin` is open unless another rule takes

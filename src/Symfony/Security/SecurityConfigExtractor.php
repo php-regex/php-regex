@@ -73,6 +73,18 @@ final class SecurityConfigExtractor
 {
     private const ROOT = 'security';
 
+    /**
+     * The name of one item, and of the list the bundle reads it into.
+     */
+    private const LISTS = [
+        'rule' => 'access_control',
+        'firewall' => 'firewalls',
+        'ip' => 'ips',
+        'attribute' => 'attributes',
+        'method' => 'methods',
+        'role' => 'roles',
+    ];
+
     private static ?bool $takesAFalseAllowIf = null;
 
     /**
@@ -178,14 +190,15 @@ final class SecurityConfigExtractor
             }
 
             // The bundle splits a string of roles or methods once the pass
-            // has resolved it, and takes a list a parameter holds as it is:
-            // each piece is a placeholder of its own, its entry found by the
-            // value as written, and read as the piece.
-            $list = \is_array($resolved) ? array_map(self::text(...), $resolved) : null;
-            if (\is_string($resolved) && \in_array($key, ['roles', 'role', 'methods', 'method'], true)) {
-                $list = LibraryPcre::split('/\s*,\s*/', $resolved) ?: [];
-            }
-            if (null !== $list && !\in_array(null, $list, true) && \in_array($key, ['roles', 'role', 'methods', 'method', 'ips', 'ip'], true)) {
+            // has resolved it, but not one under "role" or "method", which is
+            // one item, and takes a list a parameter holds as it is: each
+            // piece is a placeholder of its own, its entry found by the value
+            // as written, and read as the piece. A list of anything but
+            // scalars is refused below.
+            $list = \is_array($resolved) || (\is_string($resolved) && \in_array($key, ['roles', 'methods'], true))
+                ? self::listOf($resolved, true, \in_array($key, ['roles', 'role'], true))
+                : null;
+            if (null !== $list && \in_array($key, ['roles', 'role', 'methods', 'method', 'ips', 'ip'], true)) {
                 $split = [];
                 foreach ($list as $piece) {
                     $placeholder = $prefix.'_piece_'.\count($pieces);
@@ -220,6 +233,9 @@ final class SecurityConfigExtractor
                 $value = strtr($value, $written);
             }
         });
+
+        // One may be a key too: the name of an attribute or of a firewall.
+        $pieces += array_map(static fn (string $value): array => [$value, $value], $written);
 
         $resolve = static function (string $value) use ($parameters, $placeholders): array {
             try {
@@ -344,7 +360,7 @@ final class SecurityConfigExtractor
      * @param list<string>                                $files   the files to locate each entry in
      * @param \Closure(string): array{0: string, 1: bool} $resolve resolves the parameters of a value, and says whether it reads the environment
      * @param array<string, array{0: string, 1: string}>  $pieces  each piece of a string of roles or methods a parameter holds, by its placeholder:
-     *                                                             the string as written, and the piece
+     *                                                             the string as written, and the piece; and each other value written with one
      *
      * @return array{accessControl: list<AccessControlRule>, firewalls: list<FirewallRule>}
      */
@@ -356,26 +372,34 @@ final class SecurityConfigExtractor
         $accessControl = [];
         $firewalls = [];
         foreach ($configs as $config) {
+            $config = self::normalized($config);
             $rules = $config['access_control'] ?? null;
             foreach (\is_array($rules) ? $rules : [] as $rule) {
                 if (!\is_array($rule)) {
                     continue;
                 }
 
+                $rule = self::normalized($rule);
                 // The request attributes, by name, as the bundle's map
-                // holds them: a scalar value each.
+                // holds them: a scalar value each, "{ key: _format, value:
+                // json }" for one that writes its name.
                 $attributes = [];
                 foreach (\is_array($rule['attributes'] ?? null) ? $rule['attributes'] : [] as $name => $value) {
-                    $value = self::text($value);
+                    if (\is_array($value)) {
+                        $name = self::text($value['key'] ?? null) ?? $name;
+                        $value = $value['value'] ?? null;
+                    }
+
+                    $value = self::text($value, true);
                     if (null !== $value) {
-                        $attributes[(string) $name] = $value;
+                        $attributes[$pieces[$name][0] ?? (string) $name] = $value;
                     }
                 }
 
                 $allowIf = $rule['allow_if'] ?? null;
                 $accessControl[] = $this->accessRule([
-                    'path' => self::text($rule['path'] ?? null),
-                    'host' => self::text($rule['host'] ?? null),
+                    'path' => isset($rule['path']) ? self::text($rule['path'], true) : null,
+                    'host' => isset($rule['host']) ? self::text($rule['host'], true) : null,
                     'roles' => \is_string($rule['roles'] ?? null) ? $rule['roles'] : self::listOf($rule['roles'] ?? null, false, true),
                     'methods' => \is_string($rule['methods'] ?? null) ? $rule['methods'] : self::listOf($rule['methods'] ?? null, false),
                     'ips' => self::listOf($rule['ips'] ?? null, false),
@@ -384,14 +408,17 @@ final class SecurityConfigExtractor
                     'requiresChannel' => self::text($rule['requires_channel'] ?? null),
                     'port' => self::text($rule['port'] ?? null),
                     'attributes' => $attributes,
-                    'route' => self::text($rule['route'] ?? null),
+                    'route' => isset($rule['route']) ? self::text($rule['route'], true) : null,
                 ], \count($accessControl) + 1, $sources, $taken, $resolve, $pieces);
             }
 
-            // A later configuration adds to a firewall an earlier one declared.
-            $declared = $config['firewalls'] ?? null;
-            foreach (\is_array($declared) ? $declared : [] as $name => $firewall) {
-                $firewalls[$name] = array_replace($firewalls[$name] ?? [], \is_array($firewall) ? $firewall : []);
+            // A later configuration adds to a firewall an earlier one
+            // declared. One may write its name among its keys.
+            foreach (\is_array($config['firewalls'] ?? null) ? $config['firewalls'] : [] as $name => $firewall) {
+                $firewall = \is_array($firewall) ? self::normalized($firewall) : [];
+                $name = self::text($firewall['name'] ?? null) ?? $name;
+                $name = $pieces[$name][0] ?? $name;
+                $firewalls[$name] = array_replace($firewalls[$name] ?? [], $firewall);
             }
         }
 
@@ -412,11 +439,11 @@ final class SecurityConfigExtractor
     }
 
     /**
-     * @param array{path: ?string, host: ?string, roles: string|list<string>, methods: string|list<string>, ips: list<string>, allowIf: ?string, requestMatcher: ?string, requiresChannel: ?string, port: ?string, attributes: array<string, string>, route: ?string} $rule
-     * @param list<array{file: string, lines: array<int, string>}>                                                                                                                                                                                                    $sources
-     * @param array<int, array<int, bool>>                                                                                                                                                                                                                            $taken
-     * @param \Closure(string): array{0: string, 1: bool}                                                                                                                                                                                                             $resolve
-     * @param array<string, array{0: string, 1: string}>                                                                                                                                                                                                              $pieces
+     * @param array{path: ?string, host: ?string, roles: string|list<string>, methods: string|list<string>, ips: list<string>, allowIf: ?string, requestMatcher: ?string, requiresChannel: ?string, port: ?string, attributes: array<array-key, string>, route: ?string} $rule
+     * @param list<array{file: string, lines: array<int, string>}>                                                                                                                                                                                                       $sources
+     * @param array<int, array<int, bool>>                                                                                                                                                                                                                               $taken
+     * @param \Closure(string): array{0: string, 1: bool}                                                                                                                                                                                                                $resolve
+     * @param array<string, array{0: string, 1: string}>                                                                                                                                                                                                                 $pieces
      *
      * @throws SecurityConfigException
      *
@@ -433,17 +460,17 @@ final class SecurityConfigExtractor
             ...self::valueMatchers($rule['path'], 'path'),
             ...self::valueMatchers($rule['host'], 'host'),
             ...self::valueMatchers($rule['route'], 'route'),
-            ...self::valueMatchers($rule['requestMatcher'], 'request_matcher'),
-            ...self::valueMatchers($rule['allowIf'], 'allow_if'),
+            ...self::valueMatchers($rule['requestMatcher'], 'request[-_]matcher'),
+            ...self::valueMatchers($rule['allowIf'], 'allow[-_]if'),
         ];
         if ([] === $matchers) {
             // A rule with none of these, "{ roles: ROLE_USER }", is found by
             // what else it writes.
             $matchers = self::entryMatchers([
-                'roles' => array_map($writtenAs, self::listOf($rule['roles'], true)),
-                'ips' => array_map($writtenAs, $rule['ips']),
-                'methods' => array_map($writtenAs, self::listOf($rule['methods'], true)),
-                'requires_channel' => null === $rule['requiresChannel'] ? [] : [$rule['requiresChannel']],
+                'roles?' => array_map($writtenAs, self::listOf($rule['roles'], true)),
+                'ips?' => array_map($writtenAs, $rule['ips']),
+                'methods?' => array_map($writtenAs, self::listOf($rule['methods'], true)),
+                'requires[-_]channel' => null === $rule['requiresChannel'] ? [] : [$rule['requiresChannel']],
             ]);
         }
 
@@ -466,6 +493,10 @@ final class SecurityConfigExtractor
         $methods = self::resolvedList(\is_string($rule['methods']) ? $rule['methods'] : array_map($readAs, $rule['methods']), $read, 'methods');
         $port = null === $rule['port'] ? null : $read($rule['port'], 'port');
         $allowIf = null === $rule['allowIf'] ? null : $resolve($rule['allowIf'])[0];
+        $attributes = [];
+        foreach ($rule['attributes'] as $name => $value) {
+            $attributes[$read((string) $name, 'attributes')] = $read($value, 'attributes');
+        }
 
         // SecurityExtension builds the port matcher, and upper-cases the
         // methods, when the container is compiled. Before Symfony 8.2 a
@@ -496,7 +527,7 @@ final class SecurityConfigExtractor
             'requestMatcher' => $rule['requestMatcher'],
             'requiresChannel' => $rule['requiresChannel'],
             'port' => null === $port ? null : self::port($port),
-            'attributes' => array_map(static fn (string $value): string => $read($value, 'attributes'), $rule['attributes']),
+            'attributes' => $attributes,
             'route' => null === $rule['route'] ? null : $read($rule['route'], 'route'),
             'fromEnvironment' => $fromEnvironment,
         ];
@@ -517,6 +548,7 @@ final class SecurityConfigExtractor
         [$file, $line] = self::locate($sources, $taken, [
             ...self::valueMatchers($patterns[0] ?? null, 'pattern'),
             self::keyMatcher($name),
+            ...\array_slice(self::valueMatchers($name, 'name'), 0, 1),
         ]);
 
         $fromEnvironment = false;
@@ -535,7 +567,7 @@ final class SecurityConfigExtractor
         }
 
         return [
-            'name' => $name,
+            'name' => $resolve($name)[0],
             'file' => $file,
             'line' => $line,
             'pattern' => $pattern,
@@ -726,7 +758,8 @@ final class SecurityConfigExtractor
 
         // The key as YAML (path:), a PHP array ('path' =>) or a config
         // builder (->path() write it, and not as the end of a longer name:
-        // admin_path: writes no path. The key is one of the bundle's own.
+        // admin_path: writes no path. The key is one of the bundle's own,
+        // written as the pattern of each way to spell it: "roles?".
         $keyed = '~(?<!\w)'.$key.'\s*(?::|=>|\()~';
 
         return [
@@ -776,15 +809,51 @@ final class SecurityConfigExtractor
     }
 
     /**
-     * A scalar value of the configuration as a string, null for anything else.
+     * An array of the configuration under the keys the bundle reads: a dash
+     * is an underscore ("allow-if"), and one item under its own name is a
+     * list of one ("role: ROLE_USER", kept whole where it holds a comma), or
+     * the list it is. The list written wins, an empty one too, unless null.
+     *
+     * @template T
+     *
+     * @param array<array-key, T> $values
+     *
+     * @return array<array-key, T|array{T}>
      */
-    private static function text(mixed $value): ?string
+    private static function normalized(array $values): array
+    {
+        foreach ($values as $key => $value) {
+            $name = str_replace('-', '_', (string) $key);
+            if (!str_contains((string) $key, '_') && !\array_key_exists($name, $values)) {
+                $values[$name] = $value;
+                unset($values[$key]);
+            }
+        }
+
+        $lists = [];
+        foreach (self::LISTS as $one => $list) {
+            if (isset($values[$one]) && !isset($values[$list])) {
+                $lists[$list] = \is_array($values[$one]) && \is_int(key($values[$one])) ? $values[$one] : [$values[$one]];
+            }
+        }
+
+        return array_replace($values, $lists);
+    }
+
+    /**
+     * A scalar value of the configuration as a string, null for anything else.
+     *
+     * @param bool $constants whether null and a boolean are the text PHP
+     *                        makes of them, as a request matcher compares
+     *                        them: "" for null and false, "1" for true
+     */
+    private static function text(mixed $value, bool $constants = false): ?string
     {
         if (\is_string($value)) {
             return $value;
         }
 
-        return \is_int($value) || \is_float($value) ? (string) $value : null;
+        return \is_int($value) || \is_float($value) || ($constants && (null === $value || \is_bool($value))) ? (string) $value : null;
     }
 
     /**
@@ -823,17 +892,17 @@ final class SecurityConfigExtractor
 
     /**
      * The port a rule's request matcher compares the request's with: the
-     * security bundle takes an integer only.
+     * security bundle takes an integer only, and chains no matcher for 0.
      *
      * @throws SecurityConfigException
      */
-    private static function port(string $value): int
+    private static function port(string $value): ?int
     {
         if (!Ascii::isDigit($value)) {
             throw new SecurityConfigException(\sprintf('The access_control port "%s" is not a port number.', $value));
         }
 
-        return (int) $value;
+        return (int) $value ?: null;
     }
 
     private static function notAString(string $value): SecurityConfigException
@@ -845,12 +914,14 @@ final class SecurityConfigExtractor
      * A list of roles, methods, addresses or patterns, its items as
      * written. A string of roles or methods is split on its commas and
      * the spaces around them, as the security bundle splits it, and any
-     * other string is one item.
+     * other string is one item. An item that is null or a boolean is kept,
+     * as the bundle keeps it: a method no request has, a rule that is not
+     * for every address.
      *
-     * @param bool $constants whether an item that is null or a boolean is
-     *                        kept, as a role is: the access map keeps it and
-     *                        no voter grants it, so a rule with it alone is
-     *                        not one with no roles, which lets everyone in
+     * @param bool $constants whether such an item is named, as a role is: the
+     *                        access map gets it as it is and no voter grants
+     *                        it, so a rule with it alone is not one with no
+     *                        roles, which lets everyone in
      *
      * @return list<string>
      */
@@ -862,7 +933,7 @@ final class SecurityConfigExtractor
 
         $items = [];
         foreach (\is_array($value) ? $value : [] as $item) {
-            $text = $constants && (null === $item || \is_bool($item)) ? strtolower(var_export($item, true)) : self::text($item);
+            $text = $constants && (null === $item || \is_bool($item)) ? strtolower(var_export($item, true)) : self::text($item, true);
             if (null !== $text) {
                 $items[] = $text;
             }

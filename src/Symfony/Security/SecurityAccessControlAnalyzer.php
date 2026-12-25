@@ -508,7 +508,7 @@ final class SecurityAccessControlAnalyzer
 
         $notes = [];
         $path = $rule['path'];
-        $route = $rule['route'] ?? null;
+        $route = self::chainsAMatcher($rule['route'] ?? null) ? $rule['route'] : null;
         $attributes = $rule['attributes'] ?? [];
         if (!self::chainsAMatcher($path)) {
             $path = '';

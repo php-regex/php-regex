@@ -984,9 +984,18 @@ no request. A rule is open to everyone for `PUBLIC_ACCESS` written so and
 alone (`IS_AUTHENTICATED_ANONYMOUSLY` grants nothing since Symfony 6.0), or
 with neither roles nor an `allow_if`: Symfony then asks for nothing. Any
 other rule is restricted, one with an `allow_if` included, whatever its
-roles, and so is `roles: [~]`, whose one item no voter grants. An open rule that shadows a restricted one is critical. A rule whose
+roles, and so is `roles: [~]`, whose one item no voter grants. An open rule
+that shadows a restricted one is critical. A rule whose
 roles are read from the environment is called neither, as only their value
 tells, unless it has an `allow_if`.
+Each key is read under every name the bundle gives it: `role`, `method`,
+`ip` and `attribute` beside `roles`, `methods`, `ips` and `attributes`,
+`rule` and `firewall` beside `access_control` and `firewalls`, and a dash for
+an underscore (`allow-if`). `role: 'ROLE_A, ROLE_B'` is one role, commas
+included, `attribute: { key: _format, value: json }` one attribute, and the
+list wins where both are written, an empty one too: `roles: [], role: ROLE_A`
+is open to everyone. A null or a boolean in a list of methods stays in it,
+and takes no request: `methods: [~]` is not a rule for every method.
 An `allow_if` is read as the installed security bundle reads it: `true` is an
 expression everywhere, and `"0"`, `0` or `false`, written so or held by a
 parameter, is one since Symfony 6.4.53, 7.4.26, 8.1.14 and 8.2.1, and none
