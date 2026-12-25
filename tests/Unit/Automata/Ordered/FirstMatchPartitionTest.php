@@ -453,28 +453,59 @@ final class FirstMatchPartitionTest extends TestCase
     }
 
     /**
-     * Each candidate reaches the limit on the first one before it: the
-     * others are not each asked about for as long again.
+     * The candidates of a list are each asked about every earlier one the
+     * solver gives up on: once a limit is reached, the others are not each
+     * asked about for as long again, and two patterns that part on their
+     * first letters are not read to their end each time.
+     *
+     * @param \Closure(int): list<list<string>> $tuples  as many tuples as given, one per candidate
+     * @param int                               $refused how many of 128 candidates the solver gives up on
      */
     #[Test]
-    public function test_a_limit_reached_costs_one_more_comparison_and_not_one_for_every_rival(): void
+    #[DataProvider('provideCandidatesNotCompared')]
+    public function test_a_limit_reached_costs_one_more_comparison_and_not_one_for_every_rival(\Closure $tuples, SolverOptions $options, int $refused): void
     {
         $this->assertSame(1, preg_match('/^(?:a{37})*b{1}$/', str_repeat('a', 37).'b'));
         $this->assertSame(0, preg_match('/^(?:a{41})*b{2}$/', str_repeat('a', 37).'b'));
+        $this->assertSame([1, 0], [preg_match('/^aa[a-z]{1,2000}$/', 'aab'), preg_match('/^ab[a-z]{1,2000}$/', 'aab')]);
 
-        $candidates = [];
-        for ($length = 37; \count($candidates) < 128; $length++) {
-            if ([] === array_filter(range(2, (int) sqrt($length)), static fn (int $divisor): bool => 0 === $length % $divisor)) {
-                $candidates[] = new FirstMatchCandidate([[\sprintf('/^(?:a{%d})*b{%d}$/', $length, \count($candidates) + 1)]]);
-            }
-        }
+        $candidates = array_map(static fn (array $tuple): FirstMatchCandidate => new FirstMatchCandidate([$tuple]), $tuples(128));
+        $cells = [];
+        $this->assertLinearTime(static function (int $count) use ($candidates, $options, &$cells): void {
+            $cells = (new FirstMatchPartition(options: $options))->partition(\array_slice($candidates, 0, $count));
+        }, 32, 'Candidates not compared');
+        $this->assertCount(128, $cells);
+        $this->assertCount($refused, array_filter($cells, static fn (FirstMatchCell $cell): bool => null !== $cell->refused));
+    }
 
-        $refused = 0;
-        $this->assertLinearTime(static function (int $count) use ($candidates, &$refused): void {
-            $cells = (new FirstMatchPartition(options: new SolverOptions(maxDfaStates: 1_000)))->partition(\array_slice($candidates, 0, $count));
-            $refused = \count(array_filter($cells, static fn (FirstMatchCell $cell): bool => null !== $cell->refused));
-        }, 32, 'Candidates that each reach the limit');
-        $this->assertSame(127, $refused, 'Each one but the first.');
+    /**
+     * @return iterable<string, array{tuples: \Closure(int): list<list<string>>, options: SolverOptions, refused: int}>
+     */
+    public static function provideCandidatesNotCompared(): iterable
+    {
+        yield 'each but the first reaches the limit' => [
+            'tuples' => static function (int $count): array {
+                $tuples = [];
+                for ($length = 37; \count($tuples) < $count; $length++) {
+                    if ([] === array_filter(range(2, (int) sqrt($length)), static fn (int $divisor): bool => 0 === $length % $divisor)) {
+                        $tuples[] = [\sprintf('/^(?:a{%d})*b{%d}$/', $length, \count($tuples) + 1)];
+                    }
+                }
+
+                return $tuples;
+            },
+            'options' => new SolverOptions(maxDfaStates: 1_000),
+            'refused' => 127,
+        ];
+
+        yield 'each holds a field the solver does not read, beside a long one' => [
+            'tuples' => static fn (int $count): array => array_map(
+                static fn (int $number): array => ['/^(x)\1$/', \sprintf('/^%s%s[a-z]{1,2000}$/', \chr(97 + intdiv($number, 26)), \chr(97 + $number % 26))],
+                range(0, $count - 1),
+            ),
+            'options' => new SolverOptions(),
+            'refused' => 128,
+        ];
     }
 
     /**

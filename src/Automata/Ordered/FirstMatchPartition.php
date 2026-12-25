@@ -111,7 +111,7 @@ final class FirstMatchPartition
 
             $rivals = array_filter($given->rivals ?? array_keys($candidates), static fn (int $j): bool => $j < $index && isset($built[$j]));
             // All that is asked of the rivals field by field, for this
-            // candidate, costs one comparison at most.
+            // candidate, counts against the limits of one comparison.
             $search = new SharedStringSearch($this->options);
             $answers = [];
             if (null === $kept) {

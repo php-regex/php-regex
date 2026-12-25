@@ -124,8 +124,9 @@ CHANGELOG
    solver having given up on one of the two, that may take some of its
    strings: a true `$reachable` does not count them. A candidate that may
    take more than it does for certain says so in `$mayTake`, read there in
-   place of the tuples it takes. They are asked about
-   under the budget of one comparison, and named unasked once it is spent.
+   place of the tuples it takes. All those questions count against the
+   limits of one comparison: once one is reached, the candidates left are
+   named unasked.
    A candidate that reads a field as UTF-8 in one tuple and past ASCII as
    bytes in another is compared with no other, and listed in `$unread`.
  * The solver chooses how `intersection()`, `subsetOf()` and `equivalent()`

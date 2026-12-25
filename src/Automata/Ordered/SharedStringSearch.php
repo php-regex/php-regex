@@ -15,9 +15,7 @@ namespace PHPRegex\Automata\Ordered;
 
 use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\Model\Nfa;
-use PHPRegex\Automata\Model\PackedNfa;
 use PHPRegex\Automata\Options\SolverOptions;
-use PHPRegex\Automata\Solver\ProductSearch;
 use PHPRegex\Automata\Support\WorkBudget;
 
 /**
@@ -27,35 +25,117 @@ use PHPRegex\Automata\Support\WorkBudget;
  * that would spend a comparison spends the instance, and the questions left
  * are refused at once.
  *
+ * The product of the two is read from their states, breadth first, and
+ * nothing is prepared ahead: two patterns that part on their first letters
+ * cost what those hold, however long the patterns are. What is read to make
+ * a move counts against the transitions one comparison may process: the
+ * states of a closure, two transitions held side by side, and the ranges of
+ * their characters the first time.
+ *
  * @internal
  */
 final class SharedStringSearch
 {
-    private readonly ProductSearch $search;
+    private readonly WorkBudget $moves;
 
-    /**
-     * What comes before the first move of each search: the packing of the
-     * two NFAs, and the pairs it starts from.
-     */
-    private readonly WorkBudget $setUp;
+    private readonly WorkBudget $read;
 
-    public function __construct(SolverOptions $options)
+    public function __construct(private readonly SolverOptions $options)
     {
-        $this->search = new ProductSearch(new SolverOptions(
-            maxDfaStates: $options->maxDfaStates,
-            maxTransitionsProcessed: min($options->maxDfaStates, $options->maxTransitionsProcessed ?? \PHP_INT_MAX),
-        ));
-        $this->setUp = new WorkBudget($options->maxTransitionsProcessed, 'comparison', 0, 0, 0);
+        $this->moves = new WorkBudget(min($options->maxDfaStates, $options->maxTransitionsProcessed ?? \PHP_INT_MAX), 'comparison', 0, 0, 0);
+        $this->read = new WorkBudget($options->maxTransitionsProcessed, 'comparison', 0, 0, 0);
     }
 
     /**
-     * @throws ComplexityException When the budget is spent
+     * @throws ComplexityException When the budget is spent, or when the two start from more pairs than one comparison keeps
      */
     public function shares(Nfa $left, Nfa $right): bool
     {
-        [$packedLeft, $packedRight] = PackedNfa::packPair($left, $right, $this->setUp);
-        $this->setUp->consume(\count($packedLeft->closure($packedLeft->start)) * \count($packedRight->closure($packedRight->start)));
+        $leftStarts = $this->closure($left, $left->startState);
+        $rightStarts = $this->closure($right, $right->startState);
+        if (\count($leftStarts) * \count($rightStarts) > $this->options->maxDfaStates) {
+            throw new ComplexityException(\sprintf('The comparison explored more than %d pairs of DFA states.', $this->options->maxDfaStates), diagnostic: ['phase' => 'comparison', 'limit' => $this->options->maxDfaStates]);
+        }
 
-        return null !== $this->search->intersection($packedLeft, $packedRight);
+        /** @var array<int, array<int, true>> $seen */
+        $seen = [];
+        /** @var list<array{int, int}> $pairs */
+        $pairs = [];
+        foreach ($leftStarts as $l) {
+            foreach ($rightStarts as $r) {
+                if ($left->states[$l]->isAccepting && $right->states[$r]->isAccepting) {
+                    return true;
+                }
+
+                $seen[$l][$r] = true;
+                $pairs[] = [$l, $r];
+            }
+        }
+
+        $leftClosures = [$left->startState => $leftStarts];
+        $rightClosures = [$right->startState => $rightStarts];
+        /** @var array<int, array<int, bool>> $meetings whether two character sets share one, by the object of each */
+        $meetings = [];
+        for ($at = 0; $at < \count($pairs); $at++) {
+            foreach ($left->states[$pairs[$at][0]]->transitions as $leftMove) {
+                foreach ($right->states[$pairs[$at][1]]->transitions as $rightMove) {
+                    $meets = $meetings[spl_object_id($leftMove->charSet)][spl_object_id($rightMove->charSet)] ?? null;
+                    $this->read->consume(null === $meets ? \count($leftMove->charSet->ranges) + \count($rightMove->charSet->ranges) : 1);
+                    $meets ??= $meetings[spl_object_id($leftMove->charSet)][spl_object_id($rightMove->charSet)] = !$leftMove->charSet->intersect($rightMove->charSet)->isEmpty();
+                    if (!$meets) {
+                        continue;
+                    }
+
+                    foreach ($leftClosures[$leftMove->target] ??= $this->closure($left, $leftMove->target) as $l) {
+                        foreach ($rightClosures[$rightMove->target] ??= $this->closure($right, $rightMove->target) as $r) {
+                            $this->moves->consume();
+                            if (isset($seen[$l][$r])) {
+                                continue;
+                            }
+
+                            if ($left->states[$l]->isAccepting && $right->states[$r]->isAccepting) {
+                                return true;
+                            }
+
+                            $seen[$l][$r] = true;
+                            $pairs[] = [$l, $r];
+                        }
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The states of the epsilon closure that move on a character or accept:
+     * the others only lead to them.
+     *
+     * @throws ComplexityException When the budget is spent
+     *
+     * @return list<int>
+     */
+    private function closure(Nfa $nfa, int $state): array
+    {
+        $seen = [$state => true];
+        $pending = [$state];
+        $kept = [];
+        while ([] !== $pending) {
+            $this->read->consume();
+            $current = $nfa->states[array_pop($pending)];
+            if ($current->isAccepting || [] !== $current->transitions) {
+                $kept[] = $current->id;
+            }
+
+            foreach ($current->epsilonTransitions as $target) {
+                if (!isset($seen[$target])) {
+                    $seen[$target] = true;
+                    $pending[] = $target;
+                }
+            }
+        }
+
+        return $kept;
     }
 }
