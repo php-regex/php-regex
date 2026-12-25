@@ -17,6 +17,7 @@ use PHPRegex\Parser\Analysis\ByteCharSet;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CharTypeNode;
+use PHPRegex\Parser\Node\ControlCharNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PosixClassNode;
@@ -252,13 +253,15 @@ final class CharClassSets
      *
      * @param list<NodeInterface> $parts
      */
-    private static function readsAnyCharacter(array $parts, bool $unicodeMode): bool
+    public static function readsAnyCharacter(array $parts, bool $unicodeMode): bool
     {
         $bytes = $sides = [];
         foreach ($parts as $part) {
-            $start = $unicodeMode ? null : CodePoints::fromNode($part instanceof RangeNode ? $part->start : $part, false);
-            $end = $part instanceof RangeNode ? CodePoints::fromNode($part->end, false) : $start;
-            if (null !== $start && null !== $end && $start <= $end && $end <= 0xFF) {
+            [$start, $end] = array_map(
+                static fn (NodeInterface $member): ?int => $member instanceof ControlCharNode ? $member->codePoint : CodePoints::fromNode($member, $unicodeMode),
+                $part instanceof RangeNode ? [$part->start, $part->end] : [$part, $part],
+            );
+            if (!$unicodeMode && null !== $start && null !== $end && $start <= $end && $end <= 0xFF) {
                 $bytes += array_fill($start, $end - $start + 1, true);
 
                 continue;

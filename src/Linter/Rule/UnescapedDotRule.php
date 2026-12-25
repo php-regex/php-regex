@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
-use PHPRegex\Linter\Rule\Support\LanguageQuestions;
+use PHPRegex\Linter\Rule\Support\CharClassSets;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
@@ -22,8 +22,9 @@ use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
-use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\CalloutNode;
+use PHPRegex\Parser\Node\CharClassNode;
+use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\CommentNode;
 use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\DefineNode;
@@ -34,8 +35,12 @@ use PHPRegex\Parser\Node\KeepNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
+use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Parser\Node\RangeNode;
+use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
@@ -79,11 +84,15 @@ final class UnescapedDotRule extends AbstractLintRule
     ];
 
     /**
-     * What stands before "+json" or "+xml" in a media type: "ld+json".
+     * What stands before "+json" or "+xml" in a media type: "ld+json". Those
+     * that name a file of their own as well, "rss.xml", need their type.
      */
-    private const MEDIA_SUFFIXES = ['atom', 'hal', 'ld', 'problem', 'rss', 'soap', 'svg', 'xhtml'];
+    private const MEDIA_SUFFIXES = ['hal', 'ld', 'problem', 'soap', 'svg', 'xhtml'];
 
-    private const LETTERS_AND_DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+    /**
+     * How many bytes before a name may write the start of its media type.
+     */
+    private const MEDIA_TYPE_REACH = 64;
 
     /**
      * Whether a label may go on after each node a name was found to end.
@@ -101,16 +110,15 @@ final class UnescapedDotRule extends AbstractLintRule
     private ?\WeakMap $labels = null;
 
     /**
-     * Whether each part, or each group a reference names, may read a
-     * character of a label first.
+     * Whether each item a name opens follows a sign.
      *
      * @var \WeakMap<NodeInterface, bool>|null
      */
-    private ?\WeakMap $read = null;
+    private ?\WeakMap $afterASign = null;
 
     public function begin(LintContext $context): void
     {
-        $this->goesOn = $this->labels = $this->read = null;
+        $this->goesOn = $this->labels = $this->afterASign = null;
     }
 
     public function getRuleIds(): array
@@ -142,7 +150,7 @@ final class UnescapedDotRule extends AbstractLintRule
             }
 
             // The dot of "<.xml" is no dot of the name: the name starts after it.
-            while (($items[$first] ?? null) instanceof DotNode && self::followsASign($items[$first - 1] ?? null, $context)) {
+            while (($items[$first] ?? null) instanceof DotNode && $this->followsASign($node, $first, $context)) {
                 $first++;
             }
 
@@ -159,7 +167,8 @@ final class UnescapedDotRule extends AbstractLintRule
                 continue;
             }
 
-            $extensions = str_ends_with($name, '.') ? self::extensionsIn($items[$next] ?? null) : [];
+            $extensions = str_ends_with($name, '.') ? self::wordsIn($items[$next] ?? null) : [];
+            $extensions = [] === array_diff($extensions, self::EXTENSIONS) ? $extensions : [];
             $list = [] === $extensions ? null : $items[$next++];
             if ([] === $extensions) {
                 $extensions = [Ascii::lower(substr((string) strrchr($name, '.'), 1))];
@@ -169,7 +178,7 @@ final class UnescapedDotRule extends AbstractLintRule
                 continue;
             }
 
-            if (self::namesAMediaType($name, $extensions, $items[$first]->getStartPosition(), $context)) {
+            if (self::namesAMediaType($name, $extensions, $node, $first, $context)) {
                 continue;
             }
 
@@ -193,17 +202,43 @@ final class UnescapedDotRule extends AbstractLintRule
     }
 
     /**
-     * Whether the item before a dot is another one, or reads nothing but a
-     * sign another sign may follow: the dot stands for the "?" of "<?xml",
-     * the quote of "href='", a "/" of "https://".
+     * Whether what stands before the item at the index is another dot, or
+     * reads nothing but a sign another sign may follow: the dot stands for
+     * the "?" of "<?xml", the quote of "href='", a "/" of "https://". An
+     * option reads nothing, "<(?i).xml", and what a group opens on follows
+     * what stands before the group, "<(?:.php|%)": that is asked once,
+     * however many names the group opens on.
      */
-    private static function followsASign(?NodeInterface $before, LintContext $context): bool
+    private function followsASign(SequenceNode $sequence, int $index, LintContext $context, ?int $depth = null): bool
     {
-        if (null === $before || $before instanceof DotNode) {
-            return null !== $before;
+        while (($before = $sequence->children[$index - 1] ?? null) instanceof GroupNode && GroupType::InlineFlags === $before->type) {
+            $index--;
         }
 
-        $read = $context->lastChars($before);
+        if (null !== $before) {
+            $before = $before instanceof GroupNode && GroupType::LookbehindPositive === $before->type ? $before->child : $before;
+
+            return $before instanceof DotNode || self::readsASign($context->lastChars($before));
+        }
+
+        $parents = $context->parents();
+        $depth ??= \count($parents);
+        $opened = $sequence;
+        while (!($parent = $parents[--$depth] ?? null) instanceof SequenceNode) {
+            if (null === $parent) {
+                return false;
+            }
+
+            $opened = $parent;
+        }
+
+        $this->afterASign ??= new \WeakMap();
+
+        return $this->afterASign[$opened] ??= $this->followsASign($parent, (int) $context->positionIn($parent, $opened), $context, $depth);
+    }
+
+    private static function readsASign(ByteCharSet $read): bool
+    {
         if ($read->isUnknown() || $read->isEmpty()) {
             return false;
         }
@@ -220,28 +255,33 @@ final class UnescapedDotRule extends AbstractLintRule
     }
 
     /**
-     * The extensions a group lists, "(tpl|php)", none when it holds
-     * anything else.
+     * The words a group lists, "(tpl|php)", none when it holds anything
+     * else.
      *
      * @return list<string>
      */
-    private static function extensionsIn(?NodeInterface $item): array
+    private static function wordsIn(?NodeInterface $item): array
     {
         if (!$item instanceof GroupNode || !$item->child instanceof AlternationNode || !\in_array($item->type, [GroupType::Capturing, GroupType::NonCapturing, GroupType::Named], true)) {
             return [];
         }
 
-        $extensions = [];
+        $words = [];
         foreach ($item->child->alternatives as $alternative) {
-            $text = '';
+            $word = '';
             foreach ($alternative instanceof SequenceNode ? $alternative->children : [$alternative] as $character) {
-                $text .= self::label($character) ?? '.';
+                $label = self::label($character);
+                if (null === $label) {
+                    return [];
+                }
+
+                $word .= $label;
             }
 
-            $extensions[] = Ascii::lower($text);
+            $words[] = Ascii::lower($word);
         }
 
-        return [] === array_diff($extensions, self::EXTENSIONS) ? $extensions : [];
+        return $words;
     }
 
     /**
@@ -272,17 +312,61 @@ final class UnescapedDotRule extends AbstractLintRule
      *
      * @param non-empty-list<string> $extensions what the name ends on
      */
-    private static function namesAMediaType(string $name, array $extensions, int $offset, LintContext $context): bool
+    private static function namesAMediaType(string $name, array $extensions, SequenceNode $sequence, int $first, LintContext $context): bool
     {
+        // The words of "(?:text|application).xml" and "(?:ld|hal).json" too.
         $labels = explode('.', Ascii::lower($name));
-        if ([] !== array_intersect($extensions, self::MEDIA_TYPES[$labels[0]] ?? [])) {
+        $listed = '' === $labels[0] ? self::wordsIn($sequence->children[$first - 1] ?? null) : [];
+        [$types, $suffixes] = array_map(
+            static fn (string $label): array => '' === $label ? $listed : [$label],
+            [$labels[0], $labels[\count($labels) - 2]],
+        );
+
+        $subtypes = array_intersect_key(self::MEDIA_TYPES, array_flip($types));
+        if (\count($subtypes) === \count($types) && [] !== array_intersect($extensions, array_merge(...array_values($subtypes)))) {
             return true;
         }
 
-        $before = substr($context->pattern->source, max(0, $offset - \strlen('application\/')), min($offset, \strlen('application\/')));
+        if ([] === array_intersect($extensions, ['json', 'xml'])) {
+            return false;
+        }
 
-        return [] !== array_intersect($extensions, ['json', 'xml'])
-            && (\in_array($labels[\count($labels) - 2], self::MEDIA_SUFFIXES, true) || 1 === LibraryPcre::match('~(?:application|image)\\\\?/\z~i', $before));
+        if ([] !== $suffixes && [] === array_diff($suffixes, self::MEDIA_SUFFIXES)) {
+            return true;
+        }
+
+        // The type, its "/" and one part up to the name: "application/[\w.-]+".
+        $before = self::writtenBefore($sequence, $sequence->children[$first]->getStartPosition(), $context);
+
+        return 1 === LibraryPcre::match(
+            '~(?:(?<![\w./-])|(?<=\\\\[Ab]))(?:application|image)(?:(?:\|\w++)*+\))?\\\\?/(?:\[(?:\[:\^?\w++:\]|[^\]\\\\]|\\\\.)++\]|\([^()/]++\)|\\\\?[^/()\[\]])*+\z~i',
+            $before,
+            // What the cut leaves out may go on with the word it starts in.
+            offset: \strlen($before) > self::MEDIA_TYPE_REACH ? 1 : 0,
+        );
+    }
+
+    /**
+     * What is written on the way to the offset, the other branches of the
+     * groups it stands in left out: "application/" before the name in
+     * "application/(?:cbor|geo.json)". It is cut one byte past
+     * MEDIA_TYPE_REACH.
+     */
+    private static function writtenBefore(SequenceNode $sequence, int $offset, LintContext $context): string
+    {
+        $written = '';
+        $parents = $context->parents();
+        for ($depth = \count($parents), $node = $sequence; null !== $node; $node = $parents[--$depth] ?? null) {
+            $missing = 1 + self::MEDIA_TYPE_REACH - \strlen($written);
+            if ($node instanceof SequenceNode && $missing > 0) {
+                $start = max($node->getStartPosition(), $offset - $missing);
+                $written = substr($context->pattern->source, $start, $offset - $start).$written;
+            }
+
+            $offset = $node->getStartPosition();
+        }
+
+        return $written;
     }
 
     /**
@@ -352,7 +436,8 @@ final class UnescapedDotRule extends AbstractLintRule
      * sequence on, which joins the last label: "foo.com(pany)?" names no
      * host. What a dot reads does not, nor what follows an item that reads
      * something else; null where the items may all read nothing, and what
-     * follows the sequence decides. A sequence is read once, from its end.
+     * follows the sequence decides. Each sequence is read once, from its end,
+     * and an answer holds under any flags: a letter is one in either case.
      */
     private function labelFrom(SequenceNode $sequence, int $index, LintContext $context): ?bool
     {
@@ -376,71 +461,113 @@ final class UnescapedDotRule extends AbstractLintRule
      */
     private function startsWithALabel(NodeInterface $item, LintContext $context): ?bool
     {
-        $atom = $item instanceof QuantifierNode ? $item->node : $item;
-        if ($atom instanceof DotNode || $atom instanceof AnchorNode || $atom instanceof AssertionNode) {
-            return $atom instanceof AssertionNode && 'B' === $atom->value;
+        if ($item instanceof QuantifierNode) {
+            [$min, $max] = QuantifierMath::parseRange($item);
+            $starts = 0 === $max ? null : $this->startsWithALabel($item->node, $context);
+
+            // ".*" goes on to another part of the text, where ".?" and "\W*"
+            // leave the name to what follows.
+            return false === $starts && 0 === $min && (1 === $max || self::readsAnySign($item->node, $context) || !self::readsAllBut($item->node, $context)) ? null : $starts;
         }
 
-        $starts = match (true) {
-            $atom instanceof CommentNode, $atom instanceof KeepNode, $atom instanceof CalloutNode, $atom instanceof PcreVerbNode, $atom instanceof DefineNode, self::isADefinition($item) => false,
-            $atom instanceof GroupNode => (NodePredicates::isTransparentGroup($atom->type) || GroupType::LookaheadPositive === $atom->type) && true === $this->startsWithALabel($atom->child, $context),
-            $atom instanceof SequenceNode => true === $this->labelFrom($atom, 0, $context),
-            $atom instanceof AlternationNode => $this->oneStartsWithALabel($atom->alternatives, $context),
-            $atom instanceof ConditionalNode => $this->oneStartsWithALabel([$atom->yes, $atom->no], $context),
-            $atom instanceof BackrefNode => $this->oneMayReadALabel($context->groups->pcre?->groupsReferencedBy($atom) ?: [$atom], $context),
-            default => $this->oneMayReadALabel([$atom], $context),
+        return match (true) {
+            $item instanceof AssertionNode => 'B' === $item->value,
+            $item instanceof AnchorNode, self::readsAnySign($item, $context), self::readsAllBut($item, $context) => false,
+            $item instanceof ScriptRunNode && null !== $item->content => $this->startsWithALabel($item->content, $context),
+            $item instanceof SequenceNode => $this->labelFrom($item, 0, $context),
+            $item instanceof AlternationNode => $this->oneStartsWithALabel($item->alternatives, $context),
+            $item instanceof ConditionalNode => $this->oneStartsWithALabel([$item->yes, $item->no], $context),
+            $item instanceof GroupNode && NodePredicates::isTransparentGroup($item->type) => $this->startsWithALabel($item->child, $context),
+            // What a lookahead reads is read again by what follows it.
+            $item instanceof GroupNode && GroupType::LookaheadPositive === $item->type => $this->startsWithALabel($item->child, $context) ?: null,
+            $item instanceof GroupNode, $item instanceof CommentNode, $item instanceof KeepNode, $item instanceof CalloutNode, $item instanceof PcreVerbNode, $item instanceof DefineNode => null,
+            $item instanceof LiteralNode && '' === $item->value => null,
+            default => self::mayReadALabel($item, $context),
         };
-
-        return $starts ?: (NodePredicates::canBeEmpty($item) ? null : false);
     }
 
     /**
      * @param array<NodeInterface> $branches
      */
-    private function oneStartsWithALabel(array $branches, LintContext $context): bool
+    private function oneStartsWithALabel(array $branches, LintContext $context): ?bool
     {
+        $starts = false;
         foreach ($branches as $branch) {
-            if (true === $this->startsWithALabel($branch, $context)) {
+            $one = $this->startsWithALabel($branch, $context);
+            if (true === $one) {
                 return true;
             }
+
+            $starts = null === $one ? null : $starts;
         }
 
-        return false;
+        return $starts;
     }
 
     /**
-     * What one of the parts reads first, the groups a reference names: each
-     * is read once, whatever the number of references to it.
-     *
-     * @param array<NodeInterface> $parts
+     * Whether the item reads signs, whichever they are, and no letter: "\W",
+     * "[^\w]", "[^a-z]", "[[:punct:]]", which under u the byte sets cannot
+     * tell.
      */
-    private function oneMayReadALabel(array $parts, LintContext $context): bool
+    private static function readsAnySign(NodeInterface $item, LintContext $context): bool
     {
-        $this->read ??= new \WeakMap();
-        foreach ($parts as $part) {
-            if ($this->read[$part] ??= self::mayReadALabel($part instanceof GroupNode ? $part->child : $part, $context)) {
-                return true;
-            }
+        if (!$item instanceof CharClassNode) {
+            return $item instanceof PosixClassNode
+                ? \in_array($item->class, ['blank', 'cntrl', 'punct', 'space', '^alnum', '^word'], true)
+                : $item instanceof CharTypeNode && 'W' === $item->value;
         }
 
-        return false;
+        $parts = CharClassSets::collectParts($item->expression);
+        if ($item->isNegated) {
+            return [] !== array_filter($parts, static fn (NodeInterface $part): bool => match (true) {
+                $part instanceof CharTypeNode => 'w' === $part->value,
+                $part instanceof PosixClassNode => \in_array($part->class, ['alnum', 'alpha', 'word'], true),
+                $part instanceof UnicodePropNode => 'l' === CharClassSets::propertyName($part),
+                $part instanceof RangeNode => \in_array([self::label($part->start), self::label($part->end)], [['a', 'z'], ['A', 'Z']], true),
+                default => false,
+            });
+        }
+
+        $others = array_filter($parts, static fn (NodeInterface $part): bool => !self::readsAnySign($part, $context));
+
+        return \count($others) < \count($parts) && [] === array_filter($others, static fn (NodeInterface $part): bool => self::mayReadALabel($part, $context));
     }
 
     /**
-     * Whether the first character the part reads may be a small letter or a
-     * digit, or is always a character of a label: "[A-Z]", "[-_]". "\W" and
-     * "[^a-z0-9]" read any sign.
+     * Whether the item reads any character but a few, as the dot does:
+     * "[^\"]", "\S", "[\s\S]". What it was written for is not the end of a
+     * name, though it may read one. "[^\W_]" reads a few characters only.
      */
-    private static function mayReadALabel(NodeInterface $part, LintContext $context): bool
+    private static function readsAllBut(NodeInterface $item, LintContext $context): bool
     {
-        $first = $context->firstChars($part);
-        if ($first->isUnknown()) {
-            return !LanguageQuestions::isOneCharacter($part, true) || LanguageQuestions::mayMatchOneOf(self::LETTERS_AND_DIGITS, LanguageQuestions::text($part, $context), $context);
+        if ($item instanceof CharClassNode) {
+            $parts = CharClassSets::collectParts($item->expression);
+
+            return $item->isNegated
+                ? [] === array_filter($parts, static fn (NodeInterface $part): bool => self::readsAllBut($part, $context))
+                : CharClassSets::readsAnyCharacter($parts, $context->pattern->unicodeMode);
         }
 
-        $small = ByteCharSet::fromRange(0x30, 0x39)->union(ByteCharSet::fromRange(0x61, 0x7A));
-        $others = $small->union(ByteCharSet::fromRange(0x41, 0x5A))->union(ByteCharSet::fromChar('-'))->union(ByteCharSet::fromChar('_'))->complement(0xFF);
+        return match (true) {
+            $item instanceof DotNode => true,
+            $item instanceof CharTypeNode => \in_array($item->value, ['C', 'D', 'H', 'N', 'S', 'V', 'W', 'X'], true),
+            $item instanceof UnicodePropNode => str_starts_with(CharClassSets::propertyName($item), '^'),
+            $item instanceof PosixClassNode => str_starts_with($item->class, '^'),
+            default => false,
+        };
+    }
 
-        return $first->intersects($small) || (!$first->isEmpty() && !$first->intersects($others));
+    /**
+     * Whether the first character the item reads may be one of a label. One
+     * past ASCII may be a letter, and so may what the rule cannot tell: a
+     * property, a reference, a call.
+     */
+    private static function mayReadALabel(NodeInterface $item, LintContext $context): bool
+    {
+        $first = $context->firstChars($item);
+        $label = ByteCharSet::fromRange(0x30, 0x39)->union(ByteCharSet::fromRange(0x41, 0x5A))->union(ByteCharSet::fromRange(0x61, 0x7A))
+            ->union(ByteCharSet::fromChar('-'))->union(ByteCharSet::fromChar('_'))->union(ByteCharSet::fromBytes(0x80, 0xFF));
+
+        return $first->isUnknown() || $first->isEmpty() || $first->intersects($label);
     }
 }
