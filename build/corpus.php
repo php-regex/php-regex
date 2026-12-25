@@ -64,6 +64,8 @@ function corpus(): array
 		'[[:^alpha:]]',
 		'[\\d-\\w]',
 		'[a-c\\dx]',
+		// an escape PCRE2 refuses, which PHP 7.4 reads as "7"
+		'[\\777]',
 		// escapes and types
 		'\\d',
 		'\\D',
