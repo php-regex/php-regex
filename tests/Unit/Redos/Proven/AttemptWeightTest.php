@@ -72,6 +72,124 @@ final class AttemptWeightTest extends TestCase
     }
 
     /**
+     * A repeat reads no more characters than the text holds, however many it
+     * asks for: a step on a short text lasts no longer for a count of four
+     * thousand than for one of a thousand.
+     */
+    #[Test]
+    #[DataProvider('provideCharactersRepeated')]
+    public function test_a_step_reads_no_more_than_the_text_holds(string $character): void
+    {
+        $steps = static fn (int $count, int $length): int => PcreAttemptSteps::steps(PcreAttemptSteps::pinned('/^(\w+)+(?='.$character.'{'.$count.'})!/'), str_repeat('0', $length));
+        $this->assertSame($steps(1_000, 8), $steps(4_000, 8), 'Oracle: both read eight characters, and fail.');
+
+        $times = static function (int $count, int $bytes) use ($character): int {
+            $pattern = '/^(\w+)+(?='.$character.'{'.$count.'})!/';
+
+            return AttemptWeight::of(RegexParser::create()->parse($pattern), $pattern)->times($bytes);
+        };
+
+        $this->assertSame($times(1_000, 24), $times(4_000, 24));
+        $this->assertLessThan($times(1_000, 5_000), $times(1_000, 24));
+        $this->assertLessThan($times(4_000, 20_000), $times(1_000, 20_000));
+    }
+
+    /**
+     * @return iterable<string, array{character: string}>
+     */
+    public static function provideCharactersRepeated(): iterable
+    {
+        yield 'any' => ['character' => '.'];
+        yield 'a class' => ['character' => '[^;]'];
+        yield 'one in a group, whose reads are counted' => ['character' => '(?:\w)'];
+    }
+
+    /**
+     * A group that may read nothing goes round as many times as it is asked
+     * to, whatever the text holds.
+     */
+    #[Test]
+    #[DataProvider('provideGroupsThatReadNothing')]
+    public function test_a_round_that_reads_nothing_is_not_held_by_the_text(string $group): void
+    {
+        $times = static function (int $count) use ($group): int {
+            $pattern = '/^(\w+)+(?='.$group.'{'.$count.'})!/';
+            self::assertSame(1, preg_match('/^(?='.$group.'{'.$count.'})0/', '0'), 'Oracle: a single character holds '.$count.' rounds.');
+
+            return AttemptWeight::of(RegexParser::create()->parse($pattern), $pattern)->times(24);
+        };
+
+        $this->assertLessThan($times(5_000), $times(500));
+    }
+
+    /**
+     * @return iterable<string, array{group: string}>
+     */
+    public static function provideGroupsThatReadNothing(): iterable
+    {
+        yield 'an assertion' => ['group' => '(?:\b)'];
+        yield 'nothing' => ['group' => '(?:)'];
+    }
+
+    /**
+     * What an attempt gets to once makes the call last longer, whatever it
+     * reads, and none of its steps: nothing before it is tried another way.
+     */
+    #[Test]
+    #[DataProvider('provideCharactersRepeated')]
+    public function test_a_run_read_once_weighs_on_the_call_alone(string $character): void
+    {
+        $written = static fn (int $count): string => '/^(?:b|(?='.$character.'{'.$count.'}))(\w+)+!/';
+        $steps = static fn (int $count): int => PcreAttemptSteps::steps(PcreAttemptSteps::pinned($written($count)), str_repeat('0', 8).str_repeat('!', 4_000));
+        $this->assertEqualsWithDelta($steps(1_000), $steps(4_000), 4_000, 'Oracle: it reads them once, and a loop takes the other steps.');
+
+        $weight = static fn (int $count): AttemptWeight => AttemptWeight::of(RegexParser::create()->parse($written($count)), $written($count));
+
+        $this->assertSame($weight(1)->times(5_000), $weight(4_000)->times(5_000));
+        $this->assertGreaterThan($weight(1)->call(5_000), $weight(4_000)->call(5_000));
+        $this->assertGreaterThan($weight(4_000)->call(5_000), $weight(4_000)->call(5_000, 100), 'A search that makes a hundred attempts reads them a hundred times.');
+    }
+
+    /**
+     * One it gets to again for each character a loop before it gives back is
+     * read as many times as the text is long, whatever the steps are.
+     */
+    #[Test]
+    #[DataProvider('provideCharactersRepeated')]
+    public function test_a_run_read_once_a_character_weighs_on_as_many_steps(string $character): void
+    {
+        $written = static fn (int $count): string => '/^\d*(?='.$character.'{'.$count.'})(\d+)+!/';
+        $steps = static fn (int $count): int => PcreAttemptSteps::steps(PcreAttemptSteps::pinned($written($count)), str_repeat('0', 12).str_repeat('a', 4_000).'!');
+        $this->assertGreaterThan(8 * $steps(4_500), $steps(1_000), 'Oracle: the loop takes the steps past the check.');
+        $this->assertLessThan(200, $steps(4_500), 'Oracle: it gets to the check a dozen times.');
+
+        $weight = static fn (int $count): AttemptWeight => AttemptWeight::of(RegexParser::create()->parse($written($count)), $written($count));
+
+        $this->assertSame($weight(1)->times(5_000), $weight(4_000)->times(5_000));
+        $asked = static fn (int $bytes): float => $weight(4_000)->affordable(1_000_000, $bytes) / $weight(1)->affordable(1_000_000, $bytes);
+        $this->assertGreaterThan(0.8, $asked(1_000), 'Few of the steps get to it.');
+        $this->assertLessThan(0.8, $asked(100_000), 'A longer text gets there more often.');
+        $this->assertGreaterThan($weight(1)->call(5_000, 1, 1_000), $weight(4_000)->call(5_000, 1, 1_000));
+        $this->assertGreaterThan($weight(4_000)->call(5_000, 1, 1_000), $weight(4_000)->call(5_000, 1, 5_000), 'No more often than the steps it is asked for.');
+    }
+
+    /**
+     * A group called from elsewhere is read as often as the call is.
+     */
+    #[Test]
+    public function test_a_run_a_call_reads_weighs_on_each_step(): void
+    {
+        $times = static function (int $count): int {
+            $pattern = '/^(?:b|(?=(?<run>.{'.$count.'})))(?:\w+(?=(?&run)|))+!/';
+            self::assertSame(1, preg_match($pattern, str_repeat('0', $count).'!'), 'Oracle: '.$pattern);
+
+            return AttemptWeight::of(RegexParser::create()->parse($pattern), $pattern)->times(5_000);
+        };
+
+        $this->assertLessThan($times(4_000), $times(1_000));
+    }
+
+    /**
      * Most patterns have no attack, and nobody asks them for it: it is read
      * from the pattern when a cost is compared with it.
      */

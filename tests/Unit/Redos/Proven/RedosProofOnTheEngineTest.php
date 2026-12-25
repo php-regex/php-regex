@@ -111,6 +111,11 @@ final class RedosProofOnTheEngineTest extends TestCase
         yield 'a check of an item that reads two characters' => ['pattern' => '/^(?=\X{1,8000}$)(?:\r\n|[^;])+;/', 'repetitions' => 1_250];
         yield 'a text counted by threes' => ['pattern' => '/^(?=(?:.{3})*$)(?:a|a)+b/s', 'repetitions' => 64];
         yield 'a check that takes the time by itself' => ['pattern' => '/^(?=(?:\R|.){1,40}$)(?:\r\n|[^;])+;/s', 'repetitions' => 1_250];
+        yield 'a check of a thousand characters after the loop' => ['pattern' => '/^(?:a|a)*(?=.{1000,});/', 'repetitions' => 64];
+        yield 'a check of a thousand characters or none, before the loop' => ['pattern' => '/^(?=[^;]{1000}|)(\w+)+!/s', 'repetitions' => 64];
+        yield 'a check of three hundred characters past any others' => ['pattern' => '/^\w*(?=.*.{300}-|)(?:\w|\d)*;/s', 'repetitions' => 64];
+        yield 'a check of as many or more, before the loop' => ['pattern' => '/^\w*(?=.{300,})(?:a|a)*;/s', 'repetitions' => 64];
+        yield 'an atomic group of a thousand characters, before the loop' => ['pattern' => '/^\w*(?>.{1000})(\w+)+!/s', 'repetitions' => 64];
         yield 'steps too long for a million of them' => ['pattern' => '/^(?:.{255}(?<=[^b]{1,250}!)|)(?:a|[^b])+b/s', 'repetitions' => 2_500, 'release' => '10.43'];
     }
 

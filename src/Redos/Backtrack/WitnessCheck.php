@@ -336,7 +336,7 @@ final class WitnessCheck
         $most = max(self::FEW_STEPS, $this->weight->affordable(self::BACKTRACK_LIMIT, \strlen($subject)));
         foreach ([self::FEW_STEPS, $most] as $limit) {
             try {
-                $this->budget->engineRun($limit, $this->weight->times(\strlen($subject)), $this->weight->call(\strlen($subject)));
+                $this->budget->engineRun($limit, $this->weight->times(\strlen($subject)), $this->weight->call(\strlen($subject), 1, $limit));
             } catch (ModelLimitException) {
                 return null;
             }

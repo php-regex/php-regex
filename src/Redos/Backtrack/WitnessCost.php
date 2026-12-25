@@ -1150,7 +1150,7 @@ final class WitnessCost
         $this->budget->engineRun(
             $limit,
             $attempts * $this->weight->times($bytes, $asRun, $asRun || !$this->countsRuns, $underJit),
-            $this->weight->call($bytes) + ($underJit ? $attempts * $this->weight->underJit($bytes) : 0),
+            $this->weight->call($bytes, $attempts, $limit, $asRun || !$this->countsRuns) + ($underJit ? $attempts * $this->weight->underJit($bytes) : 0),
         );
         $subject = $this->prefix.str_repeat($this->pump, $pumps).$this->suffix;
         $limits = new PcreLimits($limit, $this->weight->recursionLimit($depth));

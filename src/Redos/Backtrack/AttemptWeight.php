@@ -58,7 +58,7 @@ use PHPRegex\Redos\ConfirmationOptions;
  * nanoseconds, where a step that reads one character lasts 16: the analysis
  * counts with them, and never looks at a clock.
  *
- * @phpstan-type Facts array{captures: int, longest: float, run: float, lookedAt: float, possessed: float, compared: float, scanned: float, rounds: bool, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>}
+ * @phpstan-type Facts array{captures: int, longest: float, run: float, lookedAt: float, possessed: float, compared: float, scanned: float, rounds: bool, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>, text: float, counted: float, once: float, each: float, eachRun: float}
  *
  * @internal
  */
@@ -141,6 +141,22 @@ final class AttemptWeight
     private const SHORT_RUN = 128;
 
     /**
+     * The bytes of a short text, of which no repeat reads more, however many
+     * it asks for.
+     */
+    private const SHORT_TEXT = 256;
+
+    /**
+     * How often an attempt gets to an item at most: once, once for each
+     * character that a repeat before it gives back, or any number of times.
+     */
+    private const ONCE = 0;
+
+    private const EACH_CHARACTER = 1;
+
+    private const OFTEN = 2;
+
+    /**
      * What one question may take at most, in steps of the analysis, where
      * fewer steps of the engine answer it as well (affordable()).
      */
@@ -206,6 +222,11 @@ final class AttemptWeight
      * @param bool                $goesOverRuns whether a round of a loop round a group, or a call, may leave a run it
      *                                          read to the next one, which the JIT counts no step for
      * @param list<NodeInterface> $before       what an attempt reads of the pattern, for bound()
+     * @param float|null          $onShort      the longest walk between two steps on a short text, where it is shorter
+     * @param float               $once         what the runs an attempt gets to once take, of the characters they are
+     *                                          to read at least
+     * @param float               $each         the same, for those it gets to once for each character of the text
+     * @param float               $eachRun      what a character takes in the rest of these, where it is read at once
      */
     public function __construct(
         private readonly int $captures = 0,
@@ -221,6 +242,10 @@ final class AttemptWeight
         private readonly float $run = \INF,
         public readonly bool $goesOverRuns = true,
         private readonly array $before = [],
+        private readonly ?float $onShort = null,
+        private readonly float $once = 0.0,
+        private readonly float $each = 0.0,
+        private readonly float $eachRun = 0.0,
     ) {}
 
     /**
@@ -228,12 +253,15 @@ final class AttemptWeight
      */
     public static function of(RegexNode $regex, string $pattern): self
     {
-        $facts = ['captures' => 0, 'longest' => 0.0, 'run' => 0.0, 'lookedAt' => 0.0, 'possessed' => 0.0, 'compared' => 0.0, 'scanned' => 0.0, 'rounds' => false, 'called' => false, 'tabled' => !$regex->isUnicode() && !str_contains($pattern, '(*UCP)'), 'unicode' => $regex->isUnicode(), 'groups' => GroupIndex::of($regex->pattern), 'namesakes' => []];
+        $facts = ['captures' => 0, 'longest' => 0.0, 'run' => 0.0, 'lookedAt' => 0.0, 'possessed' => 0.0, 'compared' => 0.0, 'scanned' => 0.0, 'rounds' => false, 'called' => false, 'tabled' => !$regex->isUnicode() && !str_contains($pattern, '(*UCP)'), 'unicode' => $regex->isUnicode(), 'groups' => GroupIndex::of($regex->pattern), 'namesakes' => [], 'text' => \INF, 'counted' => 0.0, 'once' => 0.0, 'each' => 0.0, 'eachRun' => 0.0];
         $caseless = str_contains($regex->flags, 'i') || self::ignoresCase($regex->pattern);
-        [$head, $tail] = self::walk($regex->pattern, $caseless, false, false, $facts);
-        // A call walks into a group written elsewhere, whose own walk is
-        // among those read.
-        $walk = max($facts['longest'], $head, $tail) * ($facts['called'] ? 2.0 : 1.0);
+        $walk = self::longestWalk($regex->pattern, $caseless, $facts);
+        $onShort = null;
+        if ($facts['counted'] > self::SHORT_TEXT) {
+            $short = ['captures' => 0, 'longest' => 0.0, 'once' => 0.0, 'each' => 0.0, 'text' => (float) self::SHORT_TEXT] + $facts;
+            $onShort = self::longestWalk($regex->pattern, $caseless, $short);
+        }
+
         $read = [];
         $reach = $references = $group = 0.0;
         $before = AttemptBound::readBy($regex->pattern);
@@ -254,8 +282,8 @@ final class AttemptWeight
 
         return new self(
             $facts['captures'],
-            min(self::MOST, $walk + self::COPY * $facts['captures']),
-            $facts['lookedAt'],
+            $walk,
+            max($facts['lookedAt'], $facts['called'] ? $facts['eachRun'] : 0.0),
             $facts['possessed'],
             $facts['compared'],
             \strlen($pattern),
@@ -266,6 +294,10 @@ final class AttemptWeight
             $facts['run'],
             $facts['called'] || ($facts['rounds'] && self::runs($regex->pattern)[2]),
             $before,
+            $onShort,
+            $facts['once'],
+            $facts['each'],
+            $facts['eachRun'],
         );
     }
 
@@ -292,7 +324,9 @@ final class AttemptWeight
         $read = max($bytes * $this->compared, min($bytes, $this->run) * max($possesses ? $this->possessed : 0.0, $looks ? $this->lookedAt : 0.0));
         $scanned = $underJit ? (int) floor($bytes * $this->scanned / self::WALK) : 0;
 
-        return 1 + $scanned + (int) min(self::MOST_TIMES, floor($this->walk / self::WALK) + floor($read / self::WALK));
+        $walk = $bytes <= self::SHORT_TEXT ? $this->onShort ?? $this->walk : $this->walk;
+
+        return 1 + $scanned + (int) min(self::MOST_TIMES, floor($walk / self::WALK) + floor($read / self::WALK));
     }
 
     /**
@@ -314,7 +348,7 @@ final class AttemptWeight
      */
     public function looksAtRuns(): bool
     {
-        return $this->lookedAt > 0.0;
+        return $this->lookedAt > 0.0 || $this->eachRun > 0.0;
     }
 
     /**
@@ -324,16 +358,26 @@ final class AttemptWeight
      */
     public function affordable(int $limit, int $bytes, bool $underJit = false, bool $possesses = true, bool $looks = true): int
     {
-        return min($limit, intdiv(self::AFFORDED * Budget::ENGINE_STEPS, $this->times($bytes, $possesses, $looks, $underJit)));
+        $afforded = self::AFFORDED * Budget::ENGINE_STEPS;
+        $times = $this->times($bytes, $possesses, $looks, $underJit);
+        $apart = $this->apart($bytes, $bytes, $looks);
+        // The runs read once for each character weigh on as many steps.
+        $steps = $afforded - $apart >= $bytes * $times ? ($afforded - $apart) / $times : $afforded / ($times + $apart / max(1, $bytes));
+
+        return min($limit, (int) $steps);
     }
 
     /**
      * What a call costs besides its steps, in steps of the analysis, on a
      * subject of so many bytes.
+     *
+     * @param int  $attempts how many attempts it makes at most
+     * @param int  $steps    how many steps each may take
+     * @param bool $looks    whether a run may be read at once: not where each read is counted
      */
-    public function call(int $bytes): int
+    public function call(int $bytes, int $attempts = 1, int $steps = 1, bool $looks = true): int
     {
-        return intdiv($this->patternBytes, self::CALL_PATTERN) + intdiv($this->captures, self::CALL_CAPTURES) + intdiv($bytes, self::CALL_SUBJECT);
+        return intdiv($this->patternBytes, self::CALL_PATTERN) + intdiv($this->captures, self::CALL_CAPTURES) + intdiv($bytes, self::CALL_SUBJECT) + (int) min(self::MOST, $attempts * $this->apart($bytes, $steps, $looks) / Budget::ENGINE_STEPS);
     }
 
     /**
@@ -370,6 +414,15 @@ final class AttemptWeight
     }
 
     /**
+     * What the runs an attempt gets to once take, and those it gets to once
+     * for each character at most, in steps that read one character.
+     */
+    private function apart(int $bytes, int $steps, bool $looks): float
+    {
+        return ($this->once + min($bytes, $steps) * ($this->each + ($looks ? min($bytes, $this->run) * $this->eachRun : 0.0))) / self::WALK;
+    }
+
+    /**
      * Whether an option set inside the pattern has an item read either case.
      */
     private static function ignoresCase(NodeInterface $node): bool
@@ -388,25 +441,45 @@ final class AttemptWeight
     }
 
     /**
+     * What the longest walk between two steps takes, with the captures copied
+     * at each. A call walks into a group written elsewhere, whose own walk is
+     * among those read, and may read what no step was charged for.
+     *
+     * @param Facts $facts
+     *
+     * @param-out Facts $facts
+     */
+    private static function longestWalk(NodeInterface $pattern, bool $caseless, array &$facts): float
+    {
+        [$head, $tail] = self::walk($pattern, $caseless, self::ONCE, false, $facts);
+        $walk = max($facts['longest'], $head, $tail);
+
+        return min(self::MOST, ($facts['called'] ? 2.0 * ($walk + $facts['once'] + $facts['each']) : $walk) + self::COPY * $facts['captures']);
+    }
+
+    /**
      * What the walk through the node takes, up to its first step and from
      * its last one, the same where it makes none, and whether it makes one;
      * the longest between two steps inside it is noted.
      *
-     * @param bool  $repeated whether the attempt may get to the node more than once
-     * @param bool  $kept     whether a run read there is read at once, nothing given back
-     * @param Facts $facts
+     * @param self::ONCE|self::EACH_CHARACTER|self::OFTEN $reached how often the attempt may get to the node
+     * @param bool                                        $kept    whether a run read there is read at once,
+     *                                                             nothing given back
+     * @param Facts                                       $facts
      *
      * @param-out Facts $facts
      *
      * @return array{float, float, bool}
      */
-    private static function walk(NodeInterface $node, bool $caseless, bool $repeated, bool $kept, array &$facts): array
+    private static function walk(NodeInterface $node, bool $caseless, int $reached, bool $kept, array &$facts): array
     {
         if ($node instanceof SequenceNode) {
             $walked = [0.0, 0.0, false];
             foreach ($node->children as $child) {
-                $walked = self::then($walked, self::walk($child, $caseless, $repeated, $kept, $facts), $facts);
-                $repeated = $repeated || self::comesBack($child);
+                $walked = self::then($walked, self::walk($child, $caseless, $reached, $kept, $facts), $facts);
+                if (self::comesBack($child)) {
+                    $reached = self::ONCE === $reached && self::isOneRun($child) ? self::EACH_CHARACTER : self::OFTEN;
+                }
             }
 
             return $walked;
@@ -415,7 +488,7 @@ final class AttemptWeight
         if ($node instanceof AlternationNode) {
             $tail = 0.0;
             foreach ($node->alternatives as $branch) {
-                [$head, $left] = self::walk($branch, $caseless, $repeated, $kept, $facts);
+                [$head, $left] = self::walk($branch, $caseless, $reached, $kept, $facts);
                 $facts['longest'] = max($facts['longest'], self::GROUP + $head);
                 $tail = max($tail, self::GROUP + $left);
             }
@@ -424,14 +497,14 @@ final class AttemptWeight
         }
 
         if ($node instanceof QuantifierNode) {
-            return self::walkRepeat($node, $caseless, $repeated, $kept, $facts);
+            return self::walkRepeat($node, $caseless, $reached, $kept, $facts);
         }
 
         if ($node instanceof GroupNode) {
             $looks = !\in_array($node->type, [GroupType::Capturing, GroupType::Named, GroupType::NonCapturing, GroupType::BranchReset, GroupType::InlineFlags], true);
             // One the attempt enters once reads at most one run it gives
             // nothing of back.
-            [$head, $tail, $steps] = self::walk($node->child, $caseless, $repeated, $kept || ($looks && $repeated), $facts);
+            [$head, $tail, $steps] = self::walk($node->child, $caseless, $reached, $kept || ($looks && self::ONCE !== $reached), $facts);
             if (GroupType::Capturing === $node->type || GroupType::Named === $node->type) {
                 $facts['captures']++;
                 $facts['longest'] = max($facts['longest'], self::GROUP + $head);
@@ -449,16 +522,16 @@ final class AttemptWeight
         }
 
         if ($node instanceof ConditionalNode) {
-            $walked = self::walk($node->condition, $caseless, $repeated, $kept, $facts);
-            [$head, $tail, $steps] = self::walk($node->yes, $caseless, $repeated, $kept, $facts);
-            [$otherHead, $otherTail, $otherSteps] = self::walk($node->no, $caseless, $repeated, $kept, $facts);
+            $walked = self::walk($node->condition, $caseless, $reached, $kept, $facts);
+            [$head, $tail, $steps] = self::walk($node->yes, $caseless, $reached, $kept, $facts);
+            [$otherHead, $otherTail, $otherSteps] = self::walk($node->no, $caseless, $reached, $kept, $facts);
             $facts['longest'] = max($facts['longest'], $head, $tail, $otherHead, $otherTail);
 
             return self::then($walked, [self::GROUP + max($head, $otherHead), self::GROUP + max($tail, $otherTail), $steps && $otherSteps], $facts);
         }
 
         if ($node instanceof ScriptRunNode && null !== $node->content) {
-            [$head, $tail] = self::walk($node->content, $caseless, $repeated, $kept || $node->isAtomic, $facts);
+            [$head, $tail] = self::walk($node->content, $caseless, $reached, $kept || $node->isAtomic, $facts);
             $facts['longest'] = max($facts['longest'], self::GROUP + $head, $tail);
             $facts['compared'] = max($facts['compared'], self::ATOM_RUN);
 
@@ -466,7 +539,7 @@ final class AttemptWeight
         }
 
         if ($node instanceof DefineNode) {
-            self::walk($node->content, $caseless, true, $kept, $facts);
+            self::walk($node->content, $caseless, self::OFTEN, $kept, $facts);
 
             return [self::GROUP, self::GROUP, false];
         }
@@ -477,7 +550,7 @@ final class AttemptWeight
             return [self::GROUP, self::GROUP, true];
         }
 
-        if ($node instanceof BackrefNode && $caseless && $repeated) {
+        if ($node instanceof BackrefNode && $caseless && self::ONCE !== $reached) {
             $facts['compared'] = max($facts['compared'], self::ATOM_RUN);
         } elseif ($node instanceof BackrefNode) {
             $facts['compared'] = max($facts['compared'], self::COMPARED);
@@ -496,15 +569,17 @@ final class AttemptWeight
     /**
      * The walk through a repeat: its least rounds, which no step parts, then
      * a step for each other of a group. One of a single character reads its
-     * run at once, and gives it back a step at a time where it may.
+     * run at once, and gives it back a step at a time where it may. What an
+     * attempt does not get to often makes none of its steps longer.
      *
-     * @param Facts $facts
+     * @param self::ONCE|self::EACH_CHARACTER|self::OFTEN $reached
+     * @param Facts                                       $facts
      *
      * @param-out Facts $facts
      *
      * @return array{float, float, bool}
      */
-    private static function walkRepeat(QuantifierNode $node, bool $caseless, bool $repeated, bool $kept, array &$facts): array
+    private static function walkRepeat(QuantifierNode $node, bool $caseless, int $reached, bool $kept, array &$facts): array
     {
         $least = $node->bounds->min ?? 0;
         $most = $node->bounds?->max;
@@ -512,38 +587,57 @@ final class AttemptWeight
         $isPossessive = QuantifierType::Possessive === $node->type;
         $facts['rounds'] = $facts['rounds'] || (1 !== $most && !self::isSingle($atom));
         if (self::isSingle($atom)) {
-            [$item] = self::walk($atom, $caseless, $repeated, $kept, $facts);
+            [$item] = self::walk($atom, $caseless, $reached, $kept, $facts);
             $isShort = null !== $most && $most <= self::SHORT_RUN;
             if ($most !== $least && !$isShort && !$isPossessive) {
                 $facts['scanned'] = max($facts['scanned'], $facts['tabled'] ? self::SCANNED : 2 * self::SCANNED);
             }
 
-            if ($repeated && $most !== $least && !$isShort) {
+            if (self::ONCE !== $reached && $most !== $least && !$isShort) {
                 $run = match (true) {
                     $atom instanceof LiteralNode => self::LITERAL_RUN,
                     $facts['tabled'] && self::isTabled($atom) => self::TABLED_RUN,
                     default => self::ATOM_RUN + max(0.0, $item - self::CHARACTER),
                 };
                 $facts['run'] = max($facts['run'], (float) ($most ?? \INF));
-                $facts['lookedAt'] = $kept ? max($facts['lookedAt'], $run) : $facts['lookedAt'];
-                $facts['possessed'] = max($facts['possessed'], $isPossessive || $kept ? $run : self::RUN);
+                if (self::EACH_CHARACTER === $reached && ($isPossessive || $kept)) {
+                    $facts['eachRun'] = max($facts['eachRun'], $run);
+                } else {
+                    $facts['lookedAt'] = $kept ? max($facts['lookedAt'], $run) : $facts['lookedAt'];
+                    $facts['possessed'] = max($facts['possessed'], $isPossessive || $kept ? $run : self::RUN);
+                }
             }
 
             // One that may read nothing still compares a character with each
             // item of its class to know it.
             $read = $isShort && ($isPossessive || $kept) ? $most : $least;
-            $cost = min(self::MOST, self::GROUP + (0 === $read && 0 !== $most ? max(0.0, $item - self::CHARACTER) : $read * $item));
+            $facts['counted'] = max($facts['counted'], (float) $read);
+            $cost = min(self::MOST, self::GROUP + (0 === $read && 0 !== $most ? max(0.0, $item - self::CHARACTER) : min($read, $facts['text']) * $item));
+            if (self::OFTEN !== $reached) {
+                $facts[self::ONCE === $reached ? 'once' : 'each'] += $cost;
+                $cost = self::GROUP;
+            }
 
             return [$cost, $cost, false];
         }
 
-        $again = $repeated || $most !== $least || $least > 1;
+        $again = $most !== $least || $least > 1 ? self::OFTEN : $reached;
         [$head, $tail, $steps] = self::walk($atom, $caseless, $again, $kept || $isPossessive, $facts);
         $facts['longest'] = max($facts['longest'], $tail + $head);
+        $rounds = (float) $least;
+        if (self::holdsACharacter($atom)) {
+            $facts['counted'] = max($facts['counted'], $rounds);
+            $rounds = min($rounds, $facts['text']);
+            if (self::OFTEN !== $reached && !$steps) {
+                $facts[self::ONCE === $reached ? 'once' : 'each'] += $rounds * $head;
+                $rounds = 1.0;
+            }
+        }
+
         $walked = match (true) {
             0 === $least => [0.0, 0.0, false],
             $steps => [$head, $tail, true],
-            default => [min(self::MOST, $least * $head), min(self::MOST, $least * $tail), false],
+            default => [min(self::MOST, $rounds * $head), min(self::MOST, $rounds * $tail), false],
         };
         if ($most !== $least) {
             $walked = self::then($walked, [self::GROUP, self::GROUP + $tail, true], $facts);
@@ -599,10 +693,34 @@ final class AttemptWeight
         return false;
     }
 
+    /**
+     * Whether the item, known to come back, is the repeat of one character,
+     * in a group or not: it is tried once for each it gives back.
+     */
+    private static function isOneRun(NodeInterface $node): bool
+    {
+        while ($node instanceof GroupNode) {
+            $node = $node->child;
+        }
+
+        return $node instanceof QuantifierNode && self::isSingle($node->node);
+    }
+
     private static function isSingle(NodeInterface $node): bool
     {
         return ($node instanceof LiteralNode && \strlen($node->value) < 5) || $node instanceof CharLiteralNode || $node instanceof ControlCharNode || $node instanceof DotNode
             || $node instanceof CharTypeNode || $node instanceof CharClassNode || $node instanceof ExtendedCharClassNode || $node instanceof UnicodePropNode || $node instanceof BackrefNode;
+    }
+
+    /**
+     * Whether the node is a group of one item that reads a character at
+     * least: its rounds are no more than those of the text.
+     */
+    private static function holdsACharacter(NodeInterface $node): bool
+    {
+        $item = $node instanceof GroupNode ? $node->child : null;
+
+        return null !== $item && self::isSingle($item) && !$item instanceof BackrefNode && !($item instanceof LiteralNode && '' === $item->value);
     }
 
     /**
