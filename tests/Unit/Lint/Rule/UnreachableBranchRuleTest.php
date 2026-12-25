@@ -25,6 +25,7 @@ use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\ProcessPipes;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -384,6 +385,29 @@ final class UnreachableBranchRuleTest extends TestCase
         yield 'words the first one starts' => ['pattern' => static fn (int $size): string => '/a|'.$list('a', $size).'/', 'size' => 1_024];
         yield 'alternations after many start options' => ['pattern' => static fn (int $size): string => '/'.str_repeat('(*UCP)', 2 * $size).str_repeat('(?:\d|a)', $size).'/', 'size' => 1_024];
         yield 'alternations after many option settings' => ['pattern' => static fn (int $size): string => '/'.str_repeat('(?i)', 4 * $size).str_repeat('(?:\d|a)', $size).'/', 'size' => 1_024];
+    }
+
+    /**
+     * The branches are run under limits, which ini_set() sets: disabled for
+     * a process, it leaves the ones of the process.
+     */
+    #[Test]
+    public function test_a_branch_never_taken_is_reported_where_ini_set_is_disabled(): void
+    {
+        $this->assertSame(["\tx"], preg_match('/^(?:\s|\t)x/', "\tx", $match) ? $match : [], 'Oracle: "\s" reads a tab.');
+        $code = 'require '.var_export(\dirname(__DIR__, 4).'/vendor/autoload.php', true).';'
+            .'echo function_exists("ini_set") ? "ini_set enabled" : "ini_set disabled", "\n";'
+            .'foreach (\PHPRegex\Toolkit\Regex::create(["cache" => null])->lint("/^(?:\\\\s|\\\\t)x/") as $violation) { echo $violation->id, "\n"; }';
+
+        $process = proc_open([\PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'disable_functions=ini_set', '-r', $code], ProcessPipes::descriptors(), $pipes);
+        $this->assertIsResource($process);
+        [$output, $errors] = ProcessPipes::drain($pipes);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $exitCode = proc_close($process);
+
+        $this->assertSame("ini_set disabled\n".UnreachableBranchRule::ID."\n", $output, $errors);
+        $this->assertSame(0, $exitCode, $errors);
     }
 
     /**

@@ -119,7 +119,14 @@ final class BranchRace
             return null;
         }
 
-        $groups = $this->engine->match($this->pattern, $string, limits: new PcreLimits(self::STEPS_PER_RUN, self::STEPS_PER_RUN))->groups;
+        $match = $this->engine->match($this->pattern, $string, limits: new PcreLimits(self::STEPS_PER_RUN, self::STEPS_PER_RUN));
+        // Where ini_set() is disabled the branches run under the limits of
+        // the process.
+        if (PcreEngine::limitsWereNotSet($match)) {
+            $match = $this->engine->match($this->pattern, $string);
+        }
+
+        $groups = $match->groups;
         $marked = $groups['MARK'] ?? null;
 
         return [$string, \is_string($marked) ? (int) $marked : null, ($groups[0] ?? null) === $string];
