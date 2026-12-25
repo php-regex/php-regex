@@ -44,9 +44,8 @@ use Symfony\Component\HttpFoundation\RequestMatcher\MethodRequestMatcher;
  */
 final class SecurityAccessControlAnalyzer
 {
-    private const LEVEL_PUBLIC = 'public';
+    private const LEVEL_OPEN = 'open';
     private const LEVEL_RESTRICTED = 'restricted';
-    private const LEVEL_CONDITIONAL = 'conditional';
     private const LEVEL_UNKNOWN = 'unknown';
 
     private const HOSTS_NOT_EVALUATED = 'Host restrictions are not evaluated.';
@@ -243,7 +242,7 @@ final class SecurityAccessControlAnalyzer
             }
         }
 
-        // A public rule before a restricted one first: the order there may
+        // An open rule before a restricted one first: the order there may
         // leave open what was meant to be closed.
         $mayOpen = fn (array $pair): bool => 'critical' === $this->resolveSeverity($pair['rule'], $pair['conflict'], true);
         $skippedPairs = [...array_filter($skippedPairs, $mayOpen), ...array_filter($skippedPairs, static fn (array $pair): bool => !$mayOpen($pair))];
@@ -550,7 +549,7 @@ final class SecurityAccessControlAnalyzer
             'attributes' => $attributes,
             'route' => $route,
             'fromEnvironment' => $fromEnvironment,
-            'accessLevel' => $this->resolveAccessLevel(\in_array('roles', $fromEnvironment, true) ? [] : array_values($rule['roles']), $rule['allowIf']),
+            'accessLevel' => self::accessLevel(array_values($rule['roles']), $rule['allowIf'], \in_array('roles', $fromEnvironment, true)),
             'notes' => $notes,
         ];
     }
@@ -568,26 +567,23 @@ final class SecurityAccessControlAnalyzer
     }
 
     /**
+     * Whether AccessListener lets everyone through the rule, or asks the
+     * voters first. An expression goes to the voters with the roles, so a
+     * rule with an allow_if is restricted. Without one, no role at all asks
+     * for nothing, as "PUBLIC_ACCESS" as written and alone: the listener
+     * compares the whole list of roles with it, as AuthenticatedVoter does.
+     *
      * @param array<int, string> $roles
+     * @param bool               $fromEnvironment whether the environment gives some of them
      */
-    private function resolveAccessLevel(array $roles, ?string $allowIf): string
+    private static function accessLevel(array $roles, ?string $allowIf, bool $fromEnvironment): string
     {
-        if (null !== $allowIf) {
-            return self::LEVEL_CONDITIONAL;
-        }
-
-        if ([] === $roles) {
-            return self::LEVEL_UNKNOWN;
-        }
-
-        // AuthenticatedVoter grants a visitor "PUBLIC_ACCESS" as written and
-        // alone: it compares the whole list of roles with it, as
-        // AccessListener does.
-        if (['PUBLIC_ACCESS'] === $roles) {
-            return self::LEVEL_PUBLIC;
-        }
-
-        return self::LEVEL_RESTRICTED;
+        return match (true) {
+            null !== $allowIf => self::LEVEL_RESTRICTED,
+            $fromEnvironment => self::LEVEL_UNKNOWN,
+            [] === $roles, ['PUBLIC_ACCESS'] === $roles => self::LEVEL_OPEN,
+            default => self::LEVEL_RESTRICTED,
+        };
     }
 
     /**
@@ -600,7 +596,7 @@ final class SecurityAccessControlAnalyzer
             return 'warning';
         }
 
-        if (self::LEVEL_PUBLIC === $left['accessLevel'] && self::LEVEL_RESTRICTED === $right['accessLevel']) {
+        if (self::LEVEL_OPEN === $left['accessLevel'] && self::LEVEL_RESTRICTED === $right['accessLevel']) {
             return 'critical';
         }
 
@@ -614,7 +610,7 @@ final class SecurityAccessControlAnalyzer
     private function accessRulesEquivalent(array $left, array $right): bool
     {
         // A role written twice changes no vote; "PUBLIC_ACCESS" written once
-        // and alone is public and twice is not, which the access level says.
+        // and alone is open and twice is not, which the access level says.
         return $left['fromEnvironment'] === $right['fromEnvironment']
             && $this->sameList($left['roles'], $right['roles'], false)
             && $left['accessLevel'] === $right['accessLevel']

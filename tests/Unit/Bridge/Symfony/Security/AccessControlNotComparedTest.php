@@ -21,6 +21,13 @@ use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\ExpressionLanguage\Expression;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestMatcher\PathRequestMatcher;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authorization\AccessDecisionManager;
+use Symfony\Component\Security\Http\AccessMap;
+use Symfony\Component\Security\Http\Firewall\AccessListener;
 
 /**
  * The rules the solver gave up on are kept in the report: the two rules of
@@ -151,6 +158,44 @@ final class AccessControlNotComparedTest extends TestCase
         ]);
 
         $this->assertSame([[3, 4], [1, 2], [1, 3], [1, 4], [2, 3]], self::pairs($report));
+    }
+
+    /**
+     * AccessListener lets everyone through a rule with neither roles nor an
+     * allow_if, as through one for "PUBLIC_ACCESS" alone, and asks the voters
+     * about an allow_if: the pair of the last two rules, which leaves "/c/a/a"
+     * open, comes before the five that do not.
+     *
+     * @param list<string>                            $open
+     * @param array{0: list<string>, 1: string|null} $restricted roles, allow_if
+     */
+    #[Test]
+    #[DataProvider('provideRulesThatOpenAPath')]
+    public function test_an_open_rule_before_a_restricted_one_comes_first(array $open, array $restricted): void
+    {
+        $this->assertSame([1, 1, 0], array_map(static fn (string $path): int|false => preg_match('{'.$path.'}', '/c/a/a'), ['^/c/(a|b)/\1', '^/c/a/a', '^/(a|b)/\1']));
+        $this->assertSame([false, true], [self::asksForAccess($open, null), self::asksForAccess(...$restricted)]);
+
+        $rules = [self::rule('^/(a|b)/\1', roles: ['ROLE_USER'])];
+        foreach (['c', 'd', 'e', 'f', 'g'] as $i => $letter) {
+            $rules[] = self::rule('^/a/'.$letter, line: 4 + $i);
+        }
+        $rules[] = self::rule('^/c/(a|b)/\1', roles: $open, line: 9);
+        $rules[] = ['allowIf' => $restricted[1]] + self::rule('^/c/a/a', roles: $restricted[0], line: 10);
+
+        $this->assertSame([7, 8], self::pairs(self::analyze($rules))[0] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{open: list<string>, restricted: array{0: list<string>, 1: string|null}}>
+     */
+    public static function provideRulesThatOpenAPath(): iterable
+    {
+        yield 'PUBLIC_ACCESS, then a role' => ['open' => ['PUBLIC_ACCESS'], 'restricted' => [['ROLE_ADMIN'], null]];
+        yield 'no roles, then a role' => ['open' => [], 'restricted' => [['ROLE_ADMIN'], null]];
+        yield 'PUBLIC_ACCESS, then allow_if' => ['open' => ['PUBLIC_ACCESS'], 'restricted' => [[], "is_granted('ROLE_ADMIN')"]];
+        yield 'PUBLIC_ACCESS, then a role and allow_if' => ['open' => ['PUBLIC_ACCESS'], 'restricted' => [['ROLE_ADMIN'], 'request.isSecure()']];
+        yield 'no roles, then PUBLIC_ACCESS and allow_if' => ['open' => [], 'restricted' => [['PUBLIC_ACCESS'], 'request.isSecure()']];
     }
 
     /**
@@ -353,6 +398,21 @@ final class AccessControlNotComparedTest extends TestCase
             'pairs' => [],
             'together' => [],
         ];
+    }
+
+    /**
+     * Whether AccessListener asks the voters about a request the rule takes:
+     * SecurityExtension gives the access map the roles of the rule, then the
+     * expression of its allow_if.
+     *
+     * @param list<string> $roles
+     */
+    private static function asksForAccess(array $roles, ?string $allowIf): bool
+    {
+        $map = new AccessMap();
+        $map->add(new PathRequestMatcher('^/'), null === $allowIf ? $roles : [...$roles, new Expression($allowIf)]);
+
+        return true === (new AccessListener(new TokenStorage(), new AccessDecisionManager(), $map))->supports(Request::create('/c/a/a'));
     }
 
     /**

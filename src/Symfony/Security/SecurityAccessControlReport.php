@@ -47,7 +47,7 @@ final class SecurityAccessControlReport
      * @param array<int, int>        $rulesWithUnsupportedHosts the rules whose host does not compile, or the solver gave up on
      * @param list<AccessCumulative> $cumulative                the rules several earlier ones shadow together, none alone
      * @param list<AccessPairSkip>   $skippedPairs              the pairs of rules the solver gave up on that may share a path, and why, in the order of the rules:
-     *                                                          those of a public rule before a restricted one first
+     *                                                          those of an open rule before a restricted one first
      * @param list<AccessRule>       $notComparedTogether       the rules the solver gave up on comparing with several earlier ones together,
      *                                                          where neither a skipped pair nor a host says it
      */

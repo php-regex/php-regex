@@ -49,9 +49,15 @@ CHANGELOG
    conflicts detected, but not every rule could be compared.`, where it was
    `PASS`, as it is for a file or a rule left out or a host not read, and
    for the firewalls when a file or one of them was left out. The exit code
-   stays 0. `-v` gives the reason of each pair. A public rule before a
+   stays 0. `-v` gives the reason of each pair. An open rule before a
    restricted one is named first, and a pair whose paths start with
    different texts, which share no request, is not named.
+ * `regex:security` and `regex:analyze` read an `access_control` rule with
+   neither roles nor an `allow_if` as open to everyone, as Symfony's
+   `AccessListener` does, and one with an `allow_if` as restricted,
+   `PUBLIC_ACCESS` beside it or not. `{ path: ^/admin }` before
+   `{ path: ^/admin/users, roles: ROLE_ADMIN }` is critical, where it was an
+   ordinary shadow, and so is `PUBLIC_ACCESS` before an `allow_if`.
  * `regex:security` and `regex:analyze` read the path of a request as
    starting with `/` where the application's `symfony/http-foundation` is
    6.4.29 or later, as it always does there. After `{ path: ^/ }`, a rule

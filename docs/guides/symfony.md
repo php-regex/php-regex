@@ -962,10 +962,15 @@ trimmed of nothing: a string of roles or methods is split on its commas
 once its parameters are resolved (`roles: '%admin_roles%'` holding
 `ROLE_A,ROLE_B` is two roles, `['%admin_roles%']` one),
 the request matchers split each method and each address on its commas
-(`['GET,POST']` takes `GET` and `POST`), a method written ` get` takes no
-request, and a rule is public only for `PUBLIC_ACCESS` written so and alone
-(`IS_AUTHENTICATED_ANONYMOUSLY` grants nothing since Symfony 6.0). An
-`allow_if` is read as the installed security bundle reads it: `true` is an
+(`['GET,POST']` takes `GET` and `POST`), and a method written ` get` takes
+no request. A rule is open to everyone for `PUBLIC_ACCESS` written so and
+alone (`IS_AUTHENTICATED_ANONYMOUSLY` grants nothing since Symfony 6.0), or
+with neither roles nor an `allow_if`: Symfony then asks for nothing. Any
+other rule is restricted, one with an `allow_if` included, whatever its
+roles. An open rule that shadows a restricted one is critical. A rule whose
+roles are read from the environment is called neither, as only their value
+tells, unless it has an `allow_if`.
+An `allow_if` is read as the installed security bundle reads it: `true` is an
 expression everywhere, and `"0"`, `0` or `false`, written so or held by a
 parameter, is one since Symfony 6.4.53, 7.4.26, 8.1.14 and 8.2.1, and none
 before.
@@ -999,7 +1004,7 @@ WARN  No access_control conflicts detected, but not every rule could be compared
 ```
 
 It names five pairs at most, then says how many more there are; `-v` lists
-each one with the reason. A public rule before a restricted one comes first.
+each one with the reason. An open rule before a restricted one comes first.
 Two paths that start with different texts share no request, `^/api/(a|b)/\1`
 and `^/login` for example, and their pair is not named. A rule compared
 with each earlier one alone, and not with several of them together, is

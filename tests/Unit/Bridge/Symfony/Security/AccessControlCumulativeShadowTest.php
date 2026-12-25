@@ -63,6 +63,23 @@ final class AccessControlCumulativeShadowTest extends TestCase
         $this->assertStringStartsWith('GET ', $report->cumulative[0]['takenBy'][0]['example']);
     }
 
+    /**
+     * A rule with no roles lets everyone in, as one for PUBLIC_ACCESS does.
+     */
+    #[Test]
+    public function test_a_rule_with_no_roles_among_those_is_critical(): void
+    {
+        $report = self::analyze([
+            self::rule('^/api', [], ['GET']),
+            self::rule('^/api', ['ROLE_USER'], ['POST']),
+            self::rule('^/api', ['ROLE_API'], ['GET', 'POST']),
+        ]);
+
+        $this->assertCount(1, $report->cumulative);
+        $this->assertSame('critical', $report->cumulative[0]['severity']);
+        $this->assertSame(1, $report->stats['critical']);
+    }
+
     #[Test]
     public function test_a_path_is_searched_for(): void
     {
