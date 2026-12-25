@@ -9,8 +9,8 @@ CHANGELOG
  * `regex graph` draws the automaton of the release `--pcre-version` or
    `--php-version` names: it drew that of the running PCRE2, `\w` under `u`
    with the combining marks for 10.42 as well.
- * `regex redos` no longer waits for the match that compiles a pattern to
-   tell a refused one: some took seconds, and twice as long for each choice
+ * `regex redos` compiles a pattern to tell a refused one, where it matched
+   the empty string: some took seconds, and twice as long for each choice
    added.
  * `regex compare` says when a pattern matches no whole string, as
    `/a(?=b)/`, which is enough for a check to pass, or that a limit was
