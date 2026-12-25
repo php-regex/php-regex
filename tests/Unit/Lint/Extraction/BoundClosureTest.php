@@ -66,6 +66,8 @@ final class BoundClosureTest extends TestCase
     #[Test]
     public function test_the_item_an_arrow_function_is_the_key_of_is_out_of_it(): void
     {
+        $this->assertSame(1, preg_match('/a/', 'a'));
+
         foreach (['fn () => 1', 'fn (): ?int => $s ? 1 : 2', 'fn () => fn (): int => 1', 'fn () => yield 1 => 2', '$s ? 1 : fn () => 2'] as $key) {
             $this->assertExtractedByBoth([
                 ['pattern' => '/a/', 'at' => "'/a/'", 'location' => 'via self::RE'],

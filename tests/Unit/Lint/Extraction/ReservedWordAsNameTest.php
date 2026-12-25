@@ -73,7 +73,7 @@ final class ReservedWordAsNameTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{0: string, 1: string, 2?: list<string>}>
+     * @return iterable<string, array{declares: string, value: string, not?: list<string>}>
      */
     public static function provideValues(): iterable
     {
@@ -84,20 +84,20 @@ final class ReservedWordAsNameTest extends TestCase
         $argument = 'final class T { static function call($a = 1, $WORD = 2) { return "k"; } }';
 
         // PHP keeps T::class for the name of the class.
-        yield 'a constant, the key of a list' => [$constant, "[T::WORD => '/one(/', 'z' => '/two(/']", ['class']];
-        yield 'a constant, joined to the key of a list' => [$constant, "['a'.T::WORD => '/one(/', T::WORD.'z' => '/two(/']", ['class']];
-        yield 'a constant, after a comment' => [$constant, "array(T:: /* a comment */ WORD => '/one(/')", ['class']];
-        yield 'a constant, an item of a list' => [$pattern, "['a' => T::WORD, 'z' => '/two(/']", ['class']];
-        yield 'a constant, joined to a pattern' => ["final class T { const WORD = '/one'; }", "T::WORD.'(/'", ['class']];
-        yield 'a constant, the pattern' => [$pattern, 'T::WORD', ['class']];
-        yield 'a constant, a list' => ["final class T { const WORD = ['/one(/', '/two(/']; }", 'T::WORD', ['class']];
-        yield 'a constant among others' => ["final class T { const A = '/one(/', WORD = '/two(/', Z = '/three(/'; }", '[T::A, T::WORD, T::Z]', ['class']];
-        yield 'a method, the key of a list' => [$method, "[T::WORD() => '/one(/', 'z' => '/two(/']"];
-        yield 'a method of an object, after a comment' => [$method, "[(new T())-> /* a comment */ WORD() => '/one(/', 'z' => '/two(/']"];
-        yield 'a property of an object, after a comment' => [$method, "[(new T())?-> /* a comment */ WORD => '/one(/', 'z' => '/two(/']"];
-        yield 'a case of an enum, the key of a list' => [$enum, "[T::WORD->value => '/one(/', T::WORD->name.'z' => '/two(/']", ['class']];
-        yield 'a case of an enum, the pattern' => ["enum T: string { case WORD = '/one(/'; case Z = '/other(/'; }", 'T::WORD->value', ['class']];
-        yield 'an argument, in the key of a list' => [$argument, "[T::call(WORD: 3) => '/one(/', T::call(1, WORD: 3).'z' => '/two(/']"];
+        yield 'a constant, the key of a list' => ['declares' => $constant, 'value' => "[T::WORD => '/one(/', 'z' => '/two(/']", 'not' => ['class']];
+        yield 'a constant, joined to the key of a list' => ['declares' => $constant, 'value' => "['a'.T::WORD => '/one(/', T::WORD.'z' => '/two(/']", 'not' => ['class']];
+        yield 'a constant, after a comment' => ['declares' => $constant, 'value' => "array(T:: /* a comment */ WORD => '/one(/')", 'not' => ['class']];
+        yield 'a constant, an item of a list' => ['declares' => $pattern, 'value' => "['a' => T::WORD, 'z' => '/two(/']", 'not' => ['class']];
+        yield 'a constant, joined to a pattern' => ['declares' => "final class T { const WORD = '/one'; }", 'value' => "T::WORD.'(/'", 'not' => ['class']];
+        yield 'a constant, the pattern' => ['declares' => $pattern, 'value' => 'T::WORD', 'not' => ['class']];
+        yield 'a constant, a list' => ['declares' => "final class T { const WORD = ['/one(/', '/two(/']; }", 'value' => 'T::WORD', 'not' => ['class']];
+        yield 'a constant among others' => ['declares' => "final class T { const A = '/one(/', WORD = '/two(/', Z = '/three(/'; }", 'value' => '[T::A, T::WORD, T::Z]', 'not' => ['class']];
+        yield 'a method, the key of a list' => ['declares' => $method, 'value' => "[T::WORD() => '/one(/', 'z' => '/two(/']"];
+        yield 'a method of an object, after a comment' => ['declares' => $method, 'value' => "[(new T())-> /* a comment */ WORD() => '/one(/', 'z' => '/two(/']"];
+        yield 'a property of an object, after a comment' => ['declares' => $method, 'value' => "[(new T())?-> /* a comment */ WORD => '/one(/', 'z' => '/two(/']"];
+        yield 'a case of an enum, the key of a list' => ['declares' => $enum, 'value' => "[T::WORD->value => '/one(/', T::WORD->name.'z' => '/two(/']", 'not' => ['class']];
+        yield 'a case of an enum, the pattern' => ['declares' => "enum T: string { case WORD = '/one(/'; case Z = '/other(/'; }", 'value' => 'T::WORD->value', 'not' => ['class']];
+        yield 'an argument, in the key of a list' => ['declares' => $argument, 'value' => "[T::call(WORD: 3) => '/one(/', T::call(1, WORD: 3).'z' => '/two(/']"];
     }
 
     /**
@@ -124,28 +124,28 @@ final class ReservedWordAsNameTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{0: string, 1: list<string>, 2?: list<string>}>
+     * @return iterable<string, array{code: string, expected: list<string>, not?: list<string>}>
      */
     public static function provideSurroundings(): iterable
     {
         $mark = 'use PHPRegex\Parser\Attribute\RegexPattern; ';
 
-        yield 'a condition on a constant' => ['if ($a === T::WORD) { $re = \'/one(/\'; preg_match($re, $s); }', ['/one(/']];
-        yield 'a condition that ends on a constant' => ['if (T::WORD and $a) { $re = \'/one(/\'; } else { $re = \'/two(/\'; } preg_match($re, $s);', ['/one(/', '/two(/']];
-        yield 'a loop over a constant' => ['foreach (T::WORD as $x) {} const RE = \'/one(/\'; preg_match(RE, $s);', ['/one(/']];
-        yield 'a case of a switch' => ['switch ($a) { case T::WORD: preg_match(\'/one(/\', $s); break; default: preg_match(\'/two(/\', $s); }', ['/one(/', '/two(/']];
-        yield 'an arm of a match' => ['$re = match ($a) { T::WORD => \'/one(/\', default => \'/two(/\' }; preg_match($re, $s);', ['/one(/', '/two(/']];
-        yield 'a statement of its own' => ['T::WORD; const RE = \'/one(/\'; preg_match(RE, $s); preg_match(\'/two(/\', $s);', ['/one(/', '/two(/']];
-        yield 'a version checked beside a constant' => ['if (\PHP_VERSION_ID >= 80100 && T::WORD) { preg_match(\'/one(/\', $s); } else { preg_match(\'/two(/\', $s); }', ['/one(/', '/two(/']];
-        yield 'the key of a map of patterns' => ['final class T { const WORD = \'/one(/\'; } preg_replace_callback_array([T::WORD => fn ($m) => \'\', \'/two(/\' => fn ($m) => \'\'], $s);', ['/one(/', '/two(/'], ['class']];
-        yield 'a method declared' => ['class T { const RE = \'/one(/\'; function WORD($s) { $re = \'/two(/\'; preg_match($re, $s); preg_match(self::RE, $s); } }', ['/two(/', '/one(/']];
-        yield 'a method declared, that returns a reference' => ['class T { const RE = \'/one(/\'; static function &WORD($s) { $re = \'/two(/\'; preg_match($re, $s); preg_match(self::RE, $s); } }', ['/two(/', '/one(/']];
-        yield 'a method marked' => [$mark.'class T { static function WORD(#[RegexPattern] string $p) {} } T::WORD(\'/one(/\');', ['/one(/']];
-        yield 'a case declared' => ['enum T { case WORD; case Z; const RE = \'/one(/\'; function f($s) { $re = \'/two(/\'; preg_match($re, $s); preg_match(self::RE, $s); } }', ['/two(/', '/one(/']];
-        yield 'an argument of a call' => ['f(1, WORD: $a); const RE = \'/one(/\'; preg_match(RE, $s); preg_match(WORD: 1, pattern: \'/two(/\', subject: $s);', ['/one(/', '/two(/']];
-        yield 'an argument of an attribute' => ['#[A(WORD: 1)] function f($s) { $re = \'/one(/\'; preg_match($re, $s); }', ['/one(/']];
-        yield 'an argument marked' => [$mark.'function f(#[RegexPattern] string $WORD, $z) {} f(WORD: \'/one(/\', z: 1); f(z: 1, WORD: \'/two(/\');', ['/one(/', '/two(/']];
-        yield 'a method a trait gives' => ['class T { use A { A::WORD as protected z; b as protected WORD; } const RE = \'/one(/\'; function f($s) { $re = \'/two(/\'; preg_match($re, $s); preg_match(self::RE, $s); } }', ['/two(/', '/one(/']];
+        yield 'a condition on a constant' => ['code' => 'if ($a === T::WORD) { $re = \'/one(/\'; preg_match($re, $s); }', 'expected' => ['/one(/']];
+        yield 'a condition that ends on a constant' => ['code' => 'if (T::WORD and $a) { $re = \'/one(/\'; } else { $re = \'/two(/\'; } preg_match($re, $s);', 'expected' => ['/one(/', '/two(/']];
+        yield 'a loop over a constant' => ['code' => 'foreach (T::WORD as $x) {} const RE = \'/one(/\'; preg_match(RE, $s);', 'expected' => ['/one(/']];
+        yield 'a case of a switch' => ['code' => 'switch ($a) { case T::WORD: preg_match(\'/one(/\', $s); break; default: preg_match(\'/two(/\', $s); }', 'expected' => ['/one(/', '/two(/']];
+        yield 'an arm of a match' => ['code' => '$re = match ($a) { T::WORD => \'/one(/\', default => \'/two(/\' }; preg_match($re, $s);', 'expected' => ['/one(/', '/two(/']];
+        yield 'a statement of its own' => ['code' => 'T::WORD; const RE = \'/one(/\'; preg_match(RE, $s); preg_match(\'/two(/\', $s);', 'expected' => ['/one(/', '/two(/']];
+        yield 'a version checked beside a constant' => ['code' => 'if (\PHP_VERSION_ID >= 80100 && T::WORD) { preg_match(\'/one(/\', $s); } else { preg_match(\'/two(/\', $s); }', 'expected' => ['/one(/', '/two(/']];
+        yield 'the key of a map of patterns' => ['code' => 'final class T { const WORD = \'/one(/\'; } preg_replace_callback_array([T::WORD => fn ($m) => \'\', \'/two(/\' => fn ($m) => \'\'], $s);', 'expected' => ['/one(/', '/two(/'], 'not' => ['class']];
+        yield 'a method declared' => ['code' => 'class T { const RE = \'/one(/\'; function WORD($s) { $re = \'/two(/\'; preg_match($re, $s); preg_match(self::RE, $s); } }', 'expected' => ['/two(/', '/one(/']];
+        yield 'a method declared, that returns a reference' => ['code' => 'class T { const RE = \'/one(/\'; static function &WORD($s) { $re = \'/two(/\'; preg_match($re, $s); preg_match(self::RE, $s); } }', 'expected' => ['/two(/', '/one(/']];
+        yield 'a method marked' => ['code' => $mark.'class T { static function WORD(#[RegexPattern] string $p) {} } T::WORD(\'/one(/\');', 'expected' => ['/one(/']];
+        yield 'a case declared' => ['code' => 'enum T { case WORD; case Z; const RE = \'/one(/\'; function f($s) { $re = \'/two(/\'; preg_match($re, $s); preg_match(self::RE, $s); } }', 'expected' => ['/two(/', '/one(/']];
+        yield 'an argument of a call' => ['code' => 'f(1, WORD: $a); const RE = \'/one(/\'; preg_match(RE, $s); preg_match(WORD: 1, pattern: \'/two(/\', subject: $s);', 'expected' => ['/one(/', '/two(/']];
+        yield 'an argument of an attribute' => ['code' => '#[A(WORD: 1)] function f($s) { $re = \'/one(/\'; preg_match($re, $s); }', 'expected' => ['/one(/']];
+        yield 'an argument marked' => ['code' => $mark.'function f(#[RegexPattern] string $WORD, $z) {} f(WORD: \'/one(/\', z: 1); f(z: 1, WORD: \'/two(/\');', 'expected' => ['/one(/', '/two(/']];
+        yield 'a method a trait gives' => ['code' => 'class T { use A { A::WORD as protected z; b as protected WORD; } const RE = \'/one(/\'; function f($s) { $re = \'/two(/\'; preg_match($re, $s); preg_match(self::RE, $s); } }', 'expected' => ['/two(/', '/one(/']];
     }
 
     /**
