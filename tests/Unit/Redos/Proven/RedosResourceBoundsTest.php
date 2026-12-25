@@ -90,12 +90,14 @@ final class RedosResourceBoundsTest extends TestCase
 
     /**
      * The members of a class are joined once: joined one by one to all
-     * those before, 8,000 letters took two hundred times what 500 took,
-     * with i and without.
+     * those before, 8,000 letters took two hundred times what 500 took
+     * without i, and sixty times with it, where both begin with one scan of
+     * the characters that may have another case. Joined once, they take 22
+     * to 26 times as long without i, and 5 to 10 times with it.
      */
     #[Test]
     #[DataProvider('provideFlagsOfWideClasses')]
-    public function test_a_wide_class_is_judged_in_time_linear_in_its_members(string $flags, int $otherCase): void
+    public function test_a_wide_class_is_judged_in_time_linear_in_its_members(string $flags, int $otherCase, float $limit): void
     {
         $pattern = static fn (int $count): string => '/^[0-9'.self::lettersThreeApart($count).']+$/'.$flags;
         $this->assertSame([1, $otherCase], [preg_match($pattern(8000), "\u{100}\u{103}"), preg_match($pattern(8000), "\u{101}")]);
@@ -112,16 +114,16 @@ final class RedosResourceBoundsTest extends TestCase
         $times = CpuClock::leastInTurn(['short' => $judge(500), 'long' => $judge(8000)]);
 
         $this->assertGreaterThan(0.0003, $times['short']);
-        $this->assertLessThan(64.0, $times['long'] / $times['short'], \sprintf('500 letters: %.1f ms; 8000 letters: %.1f ms.', 1000 * $times['short'], 1000 * $times['long']));
+        $this->assertLessThan($limit, $times['long'] / $times['short'], \sprintf('500 letters: %.1f ms; 8000 letters: %.1f ms.', 1000 * $times['short'], 1000 * $times['long']));
     }
 
     /**
-     * @return iterable<string, array{flags: string, otherCase: int}>
+     * @return iterable<string, array{flags: string, otherCase: int, limit: float}>
      */
     public static function provideFlagsOfWideClasses(): iterable
     {
-        yield 'case-sensitive' => ['flags' => 'u', 'otherCase' => 0];
-        yield 'caseless' => ['flags' => 'iu', 'otherCase' => 1];
+        yield 'case-sensitive' => ['flags' => 'u', 'otherCase' => 0, 'limit' => 64.0];
+        yield 'caseless' => ['flags' => 'iu', 'otherCase' => 1, 'limit' => 28.0];
     }
 
     #[Test]

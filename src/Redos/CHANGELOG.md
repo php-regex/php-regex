@@ -1221,7 +1221,7 @@ CHANGELOG
    exponential and is left to the heuristics: each copy ends at a dot, and
    the engine takes 78 steps on 16 or 64 `000.` and `!x`.
  * A wide class no longer takes seconds: `/^(?:[…]?[…]?[…]?)+x/iu`, each
-   class 200 letters of its own, 1,222 bytes in all, is analysed in 0.15 s
+   class 200 letters of its own, 1,222 bytes in all, is analysed in 0.06 s
    where it took 4.9 s, and `/^[…]+$/u`, of 8,000 letters, in 0.08 s where
    it took 2 s, with the same verdicts.
  * A witness holds the character PCRE2 looks for first wherever a short
