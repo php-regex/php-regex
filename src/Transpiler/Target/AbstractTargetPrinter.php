@@ -646,9 +646,10 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     /**
      * The characters PCRE2 takes for an atom, as the release the pattern is
      * read for reads it; null where the running one cannot tell. Under UTF
-     * by PCRE2's own tables: those of a locale, by which it compares a letter
-     * of ASCII alone under "i", say nothing of the target, whose own flag
-     * gives the letter both cases.
+     * by PCRE2's own tables, not by those of the locale, which compare a
+     * letter of ASCII alone under "i" and decide "[:ascii:]": the target
+     * gives the letter both cases, by its own flag or as written, "[iI]" for
+     * html and "(?-i:[Ii])" for Python, and "[:ascii:]" is ASCII there.
      *
      * @param string    $options   the options in force at the atom, as an inline group writes them
      * @param bool      $utf       whether the pattern reads UTF-8
