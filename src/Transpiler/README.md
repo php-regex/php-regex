@@ -526,7 +526,9 @@ every match start at the start of a line, and `/(?:x|(?=a)){0}\w/` nothing in
 `"\tb"`. JavaScript and Python skip such a group and find a match, so a pattern
 where a group repeated no time holds, in an alternative after its first, a
 repeat from zero without bound, an anchor, an assertion or a lookahead is
-refused, for every dialect, at the offset of that group:
+refused, for every dialect, at the offset of that group. So is one where the
+group stands in a lookahead, whatever the alternative holds: PCRE2 looks for its
+character first, and `/(?=(?:a|b){0})c?/` finds nothing in `c`:
 
 ```php
 use PHPRegex\Transpiler\Transpiler;
@@ -536,7 +538,7 @@ $transpiler = new Transpiler();
 try {
     $transpiler->transpile('/(?:x|.*){0}a/', 'javascript');
 } catch (\PHPRegex\Transpiler\Exception\TranspileException $e) {
-    echo $e->getMessage(); // A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a lookahead cannot be carried into this target: PCRE2 reads that alternative as the item the pattern opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".
+    echo $e->getMessage(); // A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a lookahead, or anything where the group stands in a lookahead, cannot be carried into this target: PCRE2 reads that alternative as the item the pattern or the lookahead opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".
 }
 
 echo $transpiler->transpile('/(?:x|.+){0}a/', 'javascript')->literal;

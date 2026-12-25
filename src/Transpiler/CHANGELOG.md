@@ -90,7 +90,10 @@ CHANGELOG
    `/(?:x|.*){0}a/` finds nothing in `ba`, where JavaScript finds `a` with
    `/(?:x|[^\n]*){0}a/` and Python with `(?:x|.*){0}a`, and
    `/(?:x|(?=a)){0}\w/` nothing in `\tb`, where both find `b`; the two
-   were written without a word. `/(?:x|.+){0}a/` is written as before.
+   were written without a word. `/(?:x|.+){0}a/` is written as before. In a
+   lookahead a group of alternatives repeated no time is refused whatever it
+   holds: `/(?=(?:a|b){0})c?/` finds nothing in `c`, where the targets find
+   it.
  * `TranspileResult::$dialect` is the `Dialect` the pattern was written
    for, where `$target` held its name; its name is `$dialect->value`.
  * The `Dialect` enum names the dialects a pattern transpiles to:

@@ -29,11 +29,11 @@ use PHPUnit\Framework\TestCase;
  * (Node 24 for JavaScript and the HTML pattern attribute, Python 3.11 for
  * re, checked by the transpiler oracle): such a pattern is refused, where
  * the group holds there a repeat from zero without bound, an anchor, an
- * assertion or a lookahead.
+ * assertion or a lookahead, or stands in a lookahead, whatever it holds.
  */
 final class ZeroRepeatRefusalTest extends TestCase
 {
-    private const MESSAGE = 'A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a lookahead cannot be carried into this target: PCRE2 reads that alternative as the item the pattern opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".';
+    private const MESSAGE = 'A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a lookahead, or anything where the group stands in a lookahead, cannot be carried into this target: PCRE2 reads that alternative as the item the pattern or the lookahead opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".';
 
     #[Test]
     #[DataProvider('provideStartsMovedByAZeroRepeat')]
@@ -64,6 +64,7 @@ final class ZeroRepeatRefusalTest extends TestCase
             yield 'a lookahead in a later alternative, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:x|(?=a)){0}\w/', 'skipped' => '/\w/', 'subject' => "\tb", 'offset' => 0];
             yield 'a dot repeated in a zero repeat nested in a later alternative, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:x|(?:y|.*){0}){0}a/', 'skipped' => '/a/', 'subject' => 'ba', 'offset' => 0];
             yield 'an anchor in a later alternative after a zero repeat of one alternative, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:y){0}(?:x|^){0}a/', 'skipped' => '/a/', 'subject' => 'ba', 'offset' => 8];
+            yield 'a character in a later alternative inside a lookahead, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?=(?:a|b){0})c?/', 'skipped' => '/(?=)c?/', 'subject' => 'c', 'offset' => 3];
         }
     }
 

@@ -86,7 +86,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      * Why a group repeated no time PCRE2 reads to choose where a match
      * starts is refused: the targets skip it.
      */
-    private const ZERO_REPEAT_MOVING_THE_START = 'A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a lookahead cannot be carried into this target: PCRE2 reads that alternative as the item the pattern opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".';
+    private const ZERO_REPEAT_MOVING_THE_START = 'A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a lookahead, or anything where the group stands in a lookahead, cannot be carried into this target: PCRE2 reads that alternative as the item the pattern or the lookahead opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".';
 
     /**
      * Whether /i holds where the printer stands.
