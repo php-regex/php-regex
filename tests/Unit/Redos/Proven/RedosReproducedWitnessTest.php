@@ -261,12 +261,16 @@ final class RedosReproducedWitnessTest extends TestCase
      * A polynomial costs its degree on the witness: twice the pumps take
      * about two to the degree times as many steps. "^b+.+\w*c" costs the
      * square of the run on "bc" and "b" repeated, where "\w*" stops at the
-     * "c", and its cube on "b" alone.
+     * "c", and its cube on "b" alone, once PCRE2 looks for no "c" first.
      */
     #[Test]
     #[DataProvider('provideDegrees')]
-    public function test_a_polynomial_costs_its_degree_on_the_witness(string $pattern, int $degree, bool $isLowerBound): void
+    public function test_a_polynomial_costs_its_degree_on_the_witness(string $pattern, string $pump, int $degree, bool $isLowerBound): void
     {
+        $unoptimized = '/(*NO_START_OPT)'.substr($pattern, 1);
+        $this->assertEqualsWithDelta($degree, PcreAttemptSteps::degree($unoptimized, '', $pump, ''), 0.3, 'Oracle: '.$pattern.' costs that power of the run.');
+        $this->assertEqualsWithDelta(2, PcreAttemptSteps::degree('/(*NO_START_OPT)^b+.+\w*c/s', 'bc', 'b', ''), 0.3, 'Oracle: a "c" ahead of the run stops one loop of the first row.');
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $this->assertSame([RedosProof::Proven, $degree, $isLowerBound], [$analysis->proof, $analysis->degree, $analysis->isLowerBound], $pattern.' is "'.$analysis->headline().'".');
         $this->assertInstanceOf(RedosWitness::class, $analysis->witness);
@@ -277,12 +281,12 @@ final class RedosReproducedWitnessTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, degree: int, isLowerBound: bool}>
+     * @return iterable<string, array{pattern: string, pump: string, degree: int, isLowerBound: bool}>
      */
     public static function provideDegrees(): iterable
     {
-        yield 'three runs, on a text all of them read' => ['pattern' => '/^b+.+\w*c/s', 'degree' => 3, 'isLowerBound' => false];
-        yield 'four runs, the third lazy' => ['pattern' => '/^c*[^a]*[^c]+?.+a/s', 'degree' => 3, 'isLowerBound' => true];
+        yield 'three runs, on a text all of them read' => ['pattern' => '/^b+.+\w*c/s', 'pump' => 'b', 'degree' => 3, 'isLowerBound' => false];
+        yield 'four runs, the third lazy' => ['pattern' => '/^c*[^a]*[^c]+?.+a/s', 'pump' => '!', 'degree' => 3, 'isLowerBound' => true];
     }
 
     /**
@@ -351,10 +355,20 @@ final class RedosReproducedWitnessTest extends TestCase
         $this->assertSame('"JJ" x n . "!"', $analysis->witness->render());
     }
 
+    /**
+     * PCRE2 tries nothing on a text without the character the match ends
+     * with, and matches at one that stands alone after the loop: a doubled
+     * one on the way into the loop is read as a pair, and lets every way of
+     * the run fail.
+     */
     #[Test]
     #[DataProvider('provideLoopsThatReadTheCharacterInPairs')]
-    public function test_the_way_into_the_loop_reads_the_required_character(string $pattern, string $prefix, string $idle): void
+    public function test_the_way_into_the_loop_reads_the_required_character(string $pattern, string $prefix, string $pump, string $idle): void
     {
+        $interpreted = PcreInterpreter::pattern($pattern);
+        $this->assertTrue(self::givesUpOn($interpreted, $prefix.str_repeat($pump, 40)), 'Oracle: PHP gives up on '.$pattern.' after the doubled character.');
+        $this->assertSame(0, preg_match($interpreted, $idle.str_repeat($pump, 40)), 'Oracle: it fails at once after the first one alone.');
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $message = $pattern.' is "'.$analysis->headline().'"';
 
@@ -374,13 +388,13 @@ final class RedosReproducedWitnessTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, prefix: string, idle: string}>
+     * @return iterable<string, array{pattern: string, prefix: string, pump: string, idle: string}>
      */
     public static function provideLoopsThatReadTheCharacterInPairs(): iterable
     {
-        yield 'a quoted string, quotes doubled' => ['pattern' => '/"(?:[^"]|""|\\\\.)*"/s', 'prefix' => '"""', 'idle' => '"'];
-        yield 'letters' => ['pattern' => '/a(?:[^b]|bb|c)*b/', 'prefix' => 'abb', 'idle' => 'a'];
-        yield 'letters of either case' => ['pattern' => '/a(?:[^b]|bb|c)*b/i', 'prefix' => 'ABB', 'idle' => 'a'];
+        yield 'a quoted string, quotes doubled' => ['pattern' => '/"(?:[^"]|""|\\\\.)*"/s', 'prefix' => '"""', 'pump' => '\\\\\\', 'idle' => '"'];
+        yield 'letters' => ['pattern' => '/a(?:[^b]|bb|c)*b/', 'prefix' => 'abb', 'pump' => 'c', 'idle' => 'a'];
+        yield 'letters of either case' => ['pattern' => '/a(?:[^b]|bb|c)*b/i', 'prefix' => 'ABB', 'pump' => 'C', 'idle' => 'a'];
     }
 
     #[Test]
@@ -417,13 +431,26 @@ final class RedosReproducedWitnessTest extends TestCase
 
     /**
      * The input the command line builds costs what the verdict says: it
-     * holds the pumps from which the text does. Shown whole by "debug", one
-     * of 5,000,000 bytes is no input to read: the attack above it says it.
+     * holds the pumps from which the text does. One of 5,000,000 bytes is no
+     * input to run nor to read: the command says how long the attack is, and
+     * "debug" shows it above.
      */
     #[Test]
     public function test_the_input_built_for_a_pattern_costs_what_its_witness_does(): void
     {
-        foreach (['/<[\w-]+[^>]*>/' => 5_000_000, '/^<[\w-]+[^>]*>/' => 5_000, '/^(?:a|[^b])+b/' => 5_000] as $pattern => $bytes) {
+        $searched = '/<[\w-]+[^>]*>/';
+        $attack = '<'.str_repeat('-', 4_999_999);
+        $counted = PcreAttemptSteps::counted($searched);
+        $this->assertFalse(PcreAttemptSteps::searchUnderLimit($counted, $attack, 1_000), 'Oracle: '.$searched.' is tried on it.');
+        $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($counted, substr($attack, 0, -1), 1_000), 'Oracle: '.$searched.' stops at once on a byte less.');
+
+        $input = RedosInput::from(new RedosArguments($searched), Regex::create());
+        $this->assertInstanceOf(RedosInput::class, $input, $searched);
+        $this->assertSame('default', $input->source);
+        $this->assertSame('The attack needs an input of 5000000 bytes, too long to run here; using default.', $input->note);
+        $this->assertNull(RedosInput::forAnalysis((new RedosAnalyzer())->analyze($searched), ''), $searched);
+
+        foreach (['/^<[\w-]+[^>]*>/' => 5_000, '/^(?:a|[^b])+b/' => 5_000] as $pattern => $bytes) {
             $input = RedosInput::from(new RedosArguments($pattern), Regex::create());
             $this->assertInstanceOf(RedosInput::class, $input, $pattern);
             $this->assertSame('auto', $input->source);
@@ -433,7 +460,7 @@ final class RedosReproducedWitnessTest extends TestCase
             $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($counted, substr($input->subject, 0, -1), 1_000), 'Oracle: '.$pattern.' stops at once on a byte less.');
 
             $shown = RedosInput::forAnalysis((new RedosAnalyzer())->analyze($pattern), '');
-            $this->assertSame($bytes > 5_000 ? null : $input->subject, $shown, $pattern);
+            $this->assertSame($input->subject, $shown, $pattern);
         }
     }
 
@@ -511,10 +538,21 @@ final class RedosReproducedWitnessTest extends TestCase
         $this->assertSame(0, $witness->minRepetitions);
     }
 
+    /**
+     * The steps grow from the first few repetitions on, where a text PCRE2
+     * looks for its last character in takes one step until the cap: eight
+     * repetitions cost twice as much as four, and sixteen three times as
+     * much again, or more.
+     */
     #[Test]
     #[DataProvider('provideTextsThatCostAtOnce')]
-    public function test_any_other_text_costs_from_the_first_repetitions(string $pattern): void
+    public function test_any_other_text_costs_from_the_first_repetitions(string $pattern, string $lead, string $pump, string $after): void
     {
+        $counted = PcreAttemptSteps::counted($pattern);
+        [$four, $eight, $sixteen] = array_map(static fn (int $pumps): int => PcreAttemptSteps::steps($counted, $lead.str_repeat($pump, $pumps).$after), [4, 8, 16]);
+        $this->assertGreaterThan(2 * $four, $eight, 'Oracle: '.$pattern.' reads the text from four repetitions on.');
+        $this->assertGreaterThan(3 * $eight, $sixteen, \sprintf('Oracle: %d, %d then %d steps on 4, 8 then 16 repetitions.', $four, $eight, $sixteen));
+
         $witness = (new RedosAnalyzer())->analyze($pattern)->witness;
 
         $this->assertInstanceOf(RedosWitness::class, $witness, $pattern);
@@ -523,13 +561,13 @@ final class RedosReproducedWitnessTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, lead: string, pump: string, after: string}>
      */
     public static function provideTextsThatCostAtOnce(): iterable
     {
-        yield 'no code unit required' => ['pattern' => '/(a+)+$/'];
-        yield 'the code unit in the text' => ['pattern' => '/^a*a*b/'];
-        yield 'an attempt that matches in the end' => ['pattern' => '/<img ([^>]+?)[\/ ]*>/'];
+        yield 'no code unit required' => ['pattern' => '/(a+)+$/', 'lead' => '', 'pump' => 'a', 'after' => '!'];
+        yield 'the code unit in the text' => ['pattern' => '/^a*a*b/', 'lead' => '', 'pump' => 'a', 'after' => '!b'];
+        yield 'an attempt that matches in the end' => ['pattern' => '/<img ([^>]+?)[\/ ]*>/', 'lead' => '<img ', 'pump' => '/', 'after' => '!>'];
     }
 
     /**

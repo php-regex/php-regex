@@ -41,10 +41,17 @@ use PHPUnit\Framework\TestCase;
  */
 final class RedosTriedBeforeTheEndTest extends TestCase
 {
+    /**
+     * The engine matches the text of the row, once it has paid that power of
+     * the run: so it does on the witness published.
+     */
     #[Test]
     #[DataProvider('provideLazyLoopsThatMatchInTheEnd')]
-    public function test_the_cost_paid_before_a_match_is_proven(string $pattern, int $degree): void
+    public function test_the_cost_paid_before_a_match_is_proven(string $pattern, string $lead, string $pump, string $after, int $degree): void
     {
+        $this->assertSame(1, preg_match($pattern, $lead.str_repeat($pump, 20).$after), 'Oracle: '.$pattern.' matches.');
+        $this->assertEqualsWithDelta($degree, PcreAttemptSteps::degree($pattern, $lead, $pump, $after), 0.3, 'Oracle: '.$pattern.' costs that power of the run.');
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $message = $pattern.' is "'.$analysis->headline().'"';
 
@@ -64,18 +71,18 @@ final class RedosTriedBeforeTheEndTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, degree: int}>
+     * @return iterable<string, array{pattern: string, lead: string, pump: string, after: string, degree: int}>
      */
     public static function provideLazyLoopsThatMatchInTheEnd(): iterable
     {
-        yield 'spaces before the end of the line' => ['pattern' => '~^(.*?) *$~m', 'degree' => 2];
-        yield 'spaces on both sides' => ['pattern' => '/^(\s*)(.*?)(\s*)$/us', 'degree' => 2];
-        yield 'three ways to go on, two of them loops' => ['pattern' => '/.*ORDER\s+BY\s+(.*?)(?:\s+LIMIT|\s*;|\s*$)/is', 'degree' => 2];
-        yield 'two loops after the lazy one' => ['pattern' => '/^(.*?) * *$/s', 'degree' => 3];
+        yield 'spaces before the end of the line' => ['pattern' => '~^(.*?) *$~m', 'lead' => '', 'pump' => ' ', 'after' => '!', 'degree' => 2];
+        yield 'spaces on both sides' => ['pattern' => '/^(\s*)(.*?)(\s*)$/us', 'lead' => '!', 'pump' => ' ', 'after' => '!', 'degree' => 2];
+        yield 'three ways to go on, two of them loops' => ['pattern' => '/.*ORDER\s+BY\s+(.*?)(?:\s+LIMIT|\s*;|\s*$)/is', 'lead' => 'order by !', 'pump' => ' ', 'after' => '!', 'degree' => 2];
+        yield 'two loops after the lazy one' => ['pattern' => '/^(.*?) * *$/s', 'lead' => '', 'pump' => ' ', 'after' => '!', 'degree' => 3];
         // Without the ">" every match needs, PCRE2 tries nothing: the text
         // that holds it is one the attempt matches.
-        yield 'a character PCRE2 looks for first' => ['pattern' => '/<img ([^>]+?)[\/ ]*>/', 'degree' => 2];
-        yield 'a letter PCRE2 looks for first' => ['pattern' => '/^.*?a*b/s', 'degree' => 2];
+        yield 'a character PCRE2 looks for first' => ['pattern' => '/<img ([^>]+?)[\/ ]*>/', 'lead' => '<img ', 'pump' => '/', 'after' => '!>', 'degree' => 2];
+        yield 'a letter PCRE2 looks for first' => ['pattern' => '/^.*?a*b/s', 'lead' => '', 'pump' => 'a', 'after' => '!b', 'degree' => 2];
     }
 
     /**
@@ -86,6 +93,9 @@ final class RedosTriedBeforeTheEndTest extends TestCase
     public function test_the_word_of_another_step_of_the_loop_has_the_witness(): void
     {
         $pattern = '/^(<.*?>)([^\0]*)$/ms';
+        $this->assertSame([1, 0], [preg_match($pattern, '<>'.str_repeat("\n", 20)."\0"), preg_match($pattern, '<'.str_repeat('>', 20)."\0")], 'Oracle: the attempt matches after newlines, and fails after ">".');
+        $this->assertEqualsWithDelta(2, PcreAttemptSteps::degree($pattern, '<', '>', "\0"), 0.3, 'Oracle: it costs the square of the run of ">".');
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $message = $pattern.' is "'.$analysis->headline().'"';
 
@@ -109,14 +119,17 @@ final class RedosTriedBeforeTheEndTest extends TestCase
      * runs share the rest of them, gives it up for want of the last letter,
      * and matches. Each loop of the branch on the same letter is one more
      * degree. Where more of the loop's characters read a letter another one
-     * reads than its runs, the degree is a floor.
+     * reads than its runs, the degree is a floor. The engine pays that power
+     * of the run on the pump repeated alone, and on the witness published.
      *
      * @param int<2, max> $degree
      */
     #[Test]
     #[DataProvider('provideBranchesALoopTriesAndGivesUp')]
-    public function test_the_runs_of_a_branch_the_loop_gives_up_are_counted(string $pattern, int $degree, bool $isLowerBound): void
+    public function test_the_runs_of_a_branch_the_loop_gives_up_are_counted(string $pattern, string $pump, int $degree, bool $isLowerBound): void
     {
+        $this->assertEqualsWithDelta($degree, PcreAttemptSteps::degree($pattern, '', $pump, ''), 0.3, 'Oracle: '.$pattern.' costs that power of the run.');
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $message = $pattern.' is "'.$analysis->headline().'"';
 
@@ -136,16 +149,16 @@ final class RedosTriedBeforeTheEndTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, degree: int, isLowerBound: bool}>
+     * @return iterable<string, array{pattern: string, pump: string, degree: int, isLowerBound: bool}>
      */
     public static function provideBranchesALoopTriesAndGivesUp(): iterable
     {
-        yield 'one run' => ['pattern' => '/(?:a(?:a*c)?)+/', 'degree' => 2, 'isLowerBound' => false];
-        yield 'two runs' => ['pattern' => '/(?:a(?:a*a*c)?)+/', 'degree' => 3, 'isLowerBound' => false];
-        yield 'two runs before an assertion' => ['pattern' => '/(?:a(?:a*a*\Bb)?)+/', 'degree' => 3, 'isLowerBound' => false];
-        yield 'one loop of two letters' => ['pattern' => '/(?:ab(?:(?:ab)*c)?)+/', 'degree' => 2, 'isLowerBound' => true];
-        yield 'two loops of two letters' => ['pattern' => '/(?:ab(?:(?:ab)*(?:ab)*c)?)+/', 'degree' => 3, 'isLowerBound' => true];
-        yield 'one loop of 32 characters' => ['pattern' => '/(?:'.self::word(32).'(?:(?:'.self::word(32).')*!)?)+/', 'degree' => 2, 'isLowerBound' => true];
+        yield 'one run' => ['pattern' => '/(?:a(?:a*c)?)+/', 'pump' => 'a', 'degree' => 2, 'isLowerBound' => false];
+        yield 'two runs' => ['pattern' => '/(?:a(?:a*a*c)?)+/', 'pump' => 'a', 'degree' => 3, 'isLowerBound' => false];
+        yield 'two runs before an assertion' => ['pattern' => '/(?:a(?:a*a*\Bb)?)+/', 'pump' => 'a', 'degree' => 3, 'isLowerBound' => false];
+        yield 'one loop of two letters' => ['pattern' => '/(?:ab(?:(?:ab)*c)?)+/', 'pump' => 'ab', 'degree' => 2, 'isLowerBound' => true];
+        yield 'two loops of two letters' => ['pattern' => '/(?:ab(?:(?:ab)*(?:ab)*c)?)+/', 'pump' => 'ab', 'degree' => 3, 'isLowerBound' => true];
+        yield 'one loop of 32 characters' => ['pattern' => '/(?:'.self::word(32).'(?:(?:'.self::word(32).')*!)?)+/', 'pump' => self::word(32), 'degree' => 2, 'isLowerBound' => true];
     }
 
     /**
@@ -223,10 +236,17 @@ final class RedosTriedBeforeTheEndTest extends TestCase
         yield 'a separator of two letters' => ['pattern' => '/^.*ab.*b/', 'prefix' => '', 'attacks' => ['ab', 'a', 'b', 'aab']];
     }
 
+    /**
+     * The first loop is left at each character of the run, and the second
+     * reads the rest of it each time without a match: the square of the run,
+     * on the text of the row and on the witness published.
+     */
     #[Test]
     #[DataProvider('provideSlowPatterns')]
-    public function test_a_loop_left_while_the_run_before_goes_on_is_quadratic(string $pattern): void
+    public function test_a_loop_left_while_the_run_before_goes_on_is_quadratic(string $pattern, string $pump, string $after): void
     {
+        $this->assertEqualsWithDelta(2, PcreAttemptSteps::degree($pattern, '', $pump, $after), 0.3, 'Oracle: '.$pattern.' costs the square of the run.');
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $this->assertSame('Polynomial backtracking, degree 2 (proven)', $analysis->headline(), $pattern);
 
@@ -239,13 +259,13 @@ final class RedosTriedBeforeTheEndTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, pump: string, after: string}>
      */
     public static function provideSlowPatterns(): iterable
     {
-        yield 'two quotes of two kinds' => ['pattern' => '/^.*\'.*"/'];
-        yield 'a second separator that holds the first' => ['pattern' => '/^.*a.*ab/'];
-        yield 'an end after the second quote' => ['pattern' => '/^.*\'.*\'x/'];
+        yield 'two quotes of two kinds' => ['pattern' => '/^.*\'.*"/', 'pump' => '\'', 'after' => "\n\""];
+        yield 'a second separator that holds the first' => ['pattern' => '/^.*a.*ab/', 'pump' => 'a', 'after' => '!b'];
+        yield 'an end after the second quote' => ['pattern' => '/^.*\'.*\'x/', 'pump' => '\'', 'after' => '!x'];
     }
 
     /**

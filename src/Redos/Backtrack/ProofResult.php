@@ -79,4 +79,24 @@ final class ProofResult
             $minRepetitions,
         );
     }
+
+    /**
+     * The same, its degree no lower bound.
+     */
+    public function exact(): self
+    {
+        return new self(
+            $this->complexity,
+            $this->degree,
+            $this->prefix,
+            $this->pump,
+            $this->suffix,
+            $this->otherSuffixes,
+            $this->unicode,
+            $this->withoutMatches,
+            $this->loop,
+            false,
+            $this->minRepetitions,
+        );
+    }
 }

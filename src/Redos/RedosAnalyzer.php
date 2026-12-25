@@ -25,6 +25,7 @@ use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Syntax\PatternParser;
 use PHPRegex\Parser\Syntax\StartOptions;
+use PHPRegex\Redos\Backtrack\AttemptWeight;
 use PHPRegex\Redos\Backtrack\BacktrackProver;
 use PHPRegex\Redos\Backtrack\Budget;
 use PHPRegex\Redos\Backtrack\ProofResult;
@@ -180,6 +181,12 @@ final class RedosAnalyzer
             $validation = $parser->validate($regex);
             if (!$validation->isValid) {
                 return RedosAnalysis::failed($mode, $validation->error ?? 'The pattern is invalid.', null, $parser->target());
+            }
+
+            // Every replay runs under these: less deep where the pattern holds
+            // more captures than a deep run has the memory for.
+            if (RedosMode::Confirmed === $mode) {
+                $confirmOptions = AttemptWeight::of($ast, $regex)->replayed($confirmOptions ?? new ConfirmationOptions());
             }
 
             $outcome = $this->prover($options)->prove($ast, $regex, $parser->target());

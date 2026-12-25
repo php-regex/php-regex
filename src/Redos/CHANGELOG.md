@@ -31,7 +31,8 @@ CHANGELOG
    `Polynomial backtracking, degree 2 or more (proven)`: a loop of several
    characters is read again wherever the loop around it gives it up.
  * A possessive run of 64 characters or less before a loop is read as
-   written. `/x.{0,20}+\b(?:a|a)+$/` is shown slow on
+   written where reading it without its bound finds no text that costs.
+   `/x.{0,20}+\b(?:a|a)+$/` is shown slow on
    `"x0000000000000000000!" . "aa" x n . "!"`, where its former text,
    `"x!" . "aa" x n . "!"`, cost nothing.
  * A witness that costs nothing on a short subject says from which n on it
@@ -39,14 +40,31 @@ CHANGELOG
    `"<" . "-" x n`, for PCRE2 looks for the `>` first on a shorter subject.
    `RedosWitness::$minRepetitions`, `min_repetitions` in the JSON, holds
    that number, and 0 for any other witness.
- * `bin/regex redos` builds the input of such a pattern from that number on,
-   where it held 1,000 `-` and cost nothing.
+ * `bin/regex redos` and `bin/regex debug` build the input of such a pattern
+   from that number on, where it held 1,000 `-` and cost nothing, up to
+   64 KiB: past it, `regex redos` says the length the attack needs and runs
+   its default input, and `regex debug` shows none. The attack of the
+   playground holds that many too, or is left out where its subject cannot.
+ * An attack is proven where PHP pays for it from the start of the subject,
+   and past the lengths the pattern counts: `/ba{16}|(?<=b)(?:a|a)*c/` and
+   `/^(?=.{1,2048}$)https?:\/\/\w*\w*\/$/` are left to the heuristics.
+ * A repeat of any character right before `\z` is read in one step, as PCRE2
+   runs it: `/^\w*.*\z(?<!a)/s` was `degree 2 (proven)` and is `safe
+   (proven)`. A class of every character, `[\s\S]`, is from PCRE2 10.45 of
+   the target.
+ * `/^(?:(?!a+b)a)+$/` is `degree 2 (proven)`, no longer `degree 2 or more`:
+   the bound proven is that degree.
+ * What the analysis asks the engine is bounded in captures copied and in
+   text read, not in steps alone: a pattern of a thousand groups is left to
+   the heuristics rather than run for seconds.
+ * Where `ini_set()` is disabled, `abstractions` says `witness not run on the
+   engine`, and `min_repetitions` is read from the pattern.
  * A replay its recursion limit stops says so: `/^(?:a|[^b])+b/`, which PHP
    gives up on at 5,000 `a`, was `Not reproduced (PCRE's optimisations defuse
    it)`. It confirms nothing, since a linear loop goes as deep, and
    `ConfirmationOptions::$recursionLimit` lets it go further.
  * A long row of groups read again, `(a)(a)...\g{1}\g{2}...`, is analysed in
-   the time and the memory of the same row without references.
+   about the time and the memory of the same row without references.
  * The witness of `/"(?:[^"]|""|\\.)*"/s` holds the second `"` PCRE2 looks
    for, in a doubled quote: `"""` then `\\\` repeated, which PHP gives up on.
    It was `"` then the same, which PCRE2 rejects at once.
@@ -355,6 +373,18 @@ CHANGELOG
    the model, and so is a pattern whose comparisons read more than 50,000
    items: `/\h+?\S/`, which finds nothing in `"\xA0\xA0"`, keeps the
    heuristics' verdict.
+ * A repeat before a group, a condition, a definition or a script run
+   allowed no round is read as PCRE2 leaves it, as written, and so is one
+   of a class that holds one character twice, which PCRE2 keeps as a class:
+   `/^(?:a+(?1){0}(?:c)?+a)+$|(b)/` and `/^(?:[aa]+(?:\h)?+a)+$/`, which PHP
+   gives up on with 27 `a` and a `!`, were `safe (proven)` and are
+   exponential. So is `/^(?:bba|bba)+(?:ba?)(?:ba?)(?:c)?+a/`, on 18 `bba`:
+   two groups written alike are no copies of each other where PCRE2 makes
+   the repeat of one alone possessive.
+ * A class of a letter and its other case, `[aA]`, is the one character
+   PCRE2 makes of it: `/^(?:[aA]+(?:\h)?+a)+$/`, which takes 4 steps
+   whatever the length, was `Exponential backtracking (proven)` and is
+   `safe (proven)`.
  * A possessive run whose bound is read as unbounded, alone or in an atomic
    group, is kept with every way through it: read as the longest run, it
    left nothing to what follows, where the engine stops at the bound.
@@ -1031,7 +1061,8 @@ CHANGELOG
    meet, so that a run of loops that may all match empty costs work and
    findings that grow with its length, not with its square: in
    `/^([m-y])(?:ba+c?d?e?f?g?h?i?j?k?a+z)+\1$/` the two `a+` still meet, and
-   the pattern is high, as with fewer items between them.
+   the pattern is high for the heuristics, as with fewer items between them
+   (the proof makes it critical).
  * Without a proof of the whole pattern, a loop whose branches start alike
    is critical only where the loop, read alone before an end that never
    matches, is not proven linear: `/^((?:a|ab)+)\1$/`, `/^((?:ab|abc)+)\1$/`
@@ -1056,7 +1087,7 @@ CHANGELOG
    were low, are critical.
  * In confirmed mode, a heuristic verdict runs on inputs that end with the
    code unit every match requires, which PCRE2 looks for before it tries
-   the pattern: `/^(x)?(?:\w+\s?)+:\1/`, critical in theoretical mode, was
+   the pattern: `/^(\d*)\1(?:\w+\s?)+:\1/`, critical in theoretical mode, was
    rejected at once on inputs without its `:`, never confirmed and dropped.
    An input holds no more bytes than its length, the code unit left out
    where a character and the one that fails the match do not fit before
@@ -1160,10 +1191,11 @@ CHANGELOG
    a `!`), stays exponential. A verdict found
    inside a lookaround's body, or raised by its work in a loop, is
    asked of the engine on its witness, as
-   `preg_match()` runs the pattern: an exponential one must exhaust a
-   match limit of 10,000 within 32 pumps, and one of 80,000 four pumps
-   later, a polynomial one take three times as many steps on twice the
-   pumps. `/^(?<=b(?=(?:aa|a)+c))./` and `/(?!(?:a|a)*$)x/`, which PHP
+   `preg_match()` runs the pattern, and the steps of the attempt are
+   counted: for an exponential one, four pumps more at most take eight
+   times as many, as many pumps again nearly as many times more, and PHP
+   gives up on 64 pumps; for a polynomial one, they grow as a polynomial
+   of its degree. `/^(?<=b(?=(?:aa|a)+c))./` and `/(?!(?:a|a)*$)x/`, which PHP
    fails on at once (3 and 1 steps, whatever the run), are no longer
    exponential (proven), nor are `/!(?<!aa(?=a+a+a+\z))./` and
    `/(?:(?!.*b)a)*b/`, whose lookahead finds the `b` PCRE2 requires
@@ -1174,8 +1206,7 @@ CHANGELOG
    before what a negative lookaround refuses, or, in a body, by what a
    negative lookaround of the body refuses; so is the witness of an
    exponential verdict of the pattern's own search that lacks that
-   literal or that word, which keeps its own where the engine pays on
-   none. `/(?:(?<=a)(?:\n|\n)*$|\n+$)/`, on whose witness
+   literal or that word. `/(?:(?<=a)(?:\n|\n)*$|\n+$)/`, on whose witness
    `"\n\n" x n . "!"` PHP never gives up, is exponential on
    `"a" . "\n\n" x n . "!"`, which it gives up on from 9 pumps without
    the JIT, and
@@ -1234,14 +1265,15 @@ CHANGELOG
    chain had no witness for its degree, and the heuristics called it
    medium: `/^.*?a.*?b.*?c$/` and `/^\d*1\d*2\d*3/` are now polynomial of
    degree 3 (proven), `/^.*a.*b.*c.*d$/` of degree 4, all high. A chain no
-   one word drives, as `/^[!]*[!a]*a*b$/`, keeps the heuristics' verdict.
+   one word drives, as `/^[!]*[!a]*a*b$/`, cubic, claims the degree of the
+   word that drives a part of it: `degree 2 or more`.
  * The confirmed replay of a heuristic verdict runs its culprit on a
    printable byte the culprit reads: one of a set whose lowest byte is a
    control character, `\s` or `\W`, was run on `"a"`, which such a set
    leaves out, and `/^(\s+)+\1$/` was never confirmed. Both sets now give
    the space; the run still ends with a printable byte outside the set.
    A set of control characters alone, as `\R`, gives its lowest byte, so
-   `/^(?:\R|\n)*x/` is confirmed on newlines.
+   `/^(\R+)+\1$/` is confirmed on newlines.
  * The heuristics read a verb that cuts backtracking right after a loop
    that needs at most one iteration, `(*COMMIT)`, `(*PRUNE)`, `(*SKIP)` or
    a `(*SKIP:NAME)` that finds its mark, as one ending its body: the engine
@@ -1287,7 +1319,9 @@ CHANGELOG
    where `".!{" . " " x n` was, which PCRE2 rejects at once without the
    `}`; `#<img[^>]+src[^=]*=\"\/([^>]*?[^>]*)>#sim` on
    `"<IMG!SRC>=\"/" . "!SRC=\"/" x n . "!src"`. Where the engine pays the
-   cost on none, the model's witness is published as before.
+   cost on none, the verdict claims the highest degree a text costs, `or
+   more`, a text that lacks only the code unit PCRE2 requires is published
+   with the n it costs from, and without either the heuristics decide.
  * A pump whose outermost loop is a bounded repeat read as unbounded,
    whatever loop inside it or beside it the other path goes round, is
    proven only where PHP's PCRE2 gives up at its default limits, on the

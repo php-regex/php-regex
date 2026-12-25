@@ -32,18 +32,23 @@ use PHPUnit\Framework\TestCase;
 /**
  * The soundness net: small random patterns from a fixed seed, the same on
  * every PHP version (a hand-rolled linear congruential generator, not
- * mt_rand). Four properties hold for every pattern:
+ * mt_rand). Four properties are held to, each on the families that draw its
+ * shapes:
  *
  * - a pattern judged "safe (proven)" never exhausts the backtrack limit on
  *   a pump attack, with or without $matches;
- * - a pattern outside the model (a backreference, recursion, a subroutine,
- *   a verb, a conditional, \R, \X, a start-of-pattern verb but a lone
- *   (*UCP)) never carries
- *   a proof at all: "heuristic by design", the day the model grows is the
- *   day this net is re-pointed;
+ * - a pattern that holds what the model does not read (a recursion, a
+ *   subroutine call, a verb, \X, a start option that changes what the model
+ *   does not read, a reference to a group of many texts) is never proven
+ *   safe. It may be proven slow, on a text that slows it before that
+ *   construct. \R, a reference to a group of a few texts and a condition on
+ *   one are read, and attacked as any other pattern is;
  * - a witness the confirmed replay reports as replayed fails the engine
  *   when built again;
  * - a pattern proven slow costs the class proven on the witness published.
+ *   Two kinds are left out: an exponential with a repeat read as unbounded,
+ *   whose class is that of the model, and a polynomial with a possessive
+ *   repeat of one character, whose run the counter sees as one step.
  *
  * Besides the general grammar, families aim at shapes the model got wrong
  * once or that an adversary pass exploited: a loop whose higher-priority

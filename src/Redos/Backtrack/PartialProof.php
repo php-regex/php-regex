@@ -24,6 +24,11 @@ use PHPRegex\Redos\Exception\ModelLimitException;
 final class PartialProof
 {
     /**
+     * What the abstractions say of a witness the engine was not asked about.
+     */
+    private const UNASKED = 'witness not run on the engine';
+
+    /**
      * The degree of the bound on the steps of one attempt, known once every
      * search was read.
      */
@@ -48,17 +53,42 @@ final class PartialProof
      */
     public ?ModelLimitException $reread = null;
 
+    /**
+     * Whether the witness stands as the model reads it, the engine not
+     * asked what it costs: where no limit can be set, as with ini_set()
+     * disabled.
+     */
+    public bool $unasked = false;
+
     public function __construct(private readonly Budget $budget) {}
 
     /**
      * What the verdict does not count, beside what the automaton
-     * approximates.
+     * approximates, and whether the engine was not asked about it.
      *
      * @return list<string>
      */
     public function abstractions(): array
     {
-        return null === $this->reread?->abstraction ? [] : [$this->reread->abstraction];
+        $abstractions = null === $this->reread?->abstraction ? [] : [$this->reread->abstraction];
+
+        return $this->unasked ? [...$abstractions, self::UNASKED] : $abstractions;
+    }
+
+    /**
+     * The result, its degree exact where the bound proven on the steps of
+     * one attempt is of that degree too: no work left uncounted adds to it,
+     * and nothing more is said of it.
+     */
+    public function settled(ProofResult $result): ProofResult
+    {
+        if (!$result->isLowerBound || null === $this->stepBound || null === $result->degree || $result->degree < $this->stepBound) {
+            return $result;
+        }
+
+        $this->reread = null;
+
+        return $result->exact();
     }
 
     /**

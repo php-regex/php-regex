@@ -19,6 +19,7 @@ use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
 use PHPRegex\Parser\Node\BackrefNode;
+use PHPRegex\Parser\Node\CalloutNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CharTypeNode;
@@ -38,6 +39,7 @@ use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
@@ -145,14 +147,17 @@ final class PnfaBuilder
      * comparison, possessive unless it entered a group itself (an atomic
      * group, a lookahead); never (the last copy of a group repeated without
      * bound, a lookbehind, which holds a repeat only when its length
-     * varies). END_ENTERED marks a group the comparison entered, not one
-     * the repeat stands in.
+     * varies); on for a repeat of a character alone, as it names it (a
+     * script run). END_ENTERED marks a group the comparison entered, not
+     * one the repeat stands in.
      */
     private const END_PASSES = 0;
 
     private const END_ATOMIC = 1;
 
     private const END_STOPS = 2;
+
+    private const END_PASSES_CHARACTERS = 3;
 
     private const END_ENTERED = 4;
 
@@ -320,6 +325,12 @@ final class PnfaBuilder
     private array $outcomes = [];
 
     /**
+     * @var array<int, bool> whether PCRE2 compiles what each of them repeats
+     *                       to its any-character item, in every copy
+     */
+    private array $runs = [];
+
+    /**
      * The comparisons PCRE2 has made so far, in the order it compiles the
      * repeats: the 1,000th of the pattern and all after it fail.
      */
@@ -343,10 +354,22 @@ final class PnfaBuilder
     private array $comparedSets = [];
 
     /**
-     * How many repeats of one character the scan reads, counted before it
-     * (collectAbstractions()): none, and the pattern is not scanned.
+     * @var array<int, QuantifierNode> the repeats of one character PCRE2
+     *                                 compares with what follows them, by
+     *                                 object id, listed before the scan
+     *                                 (collectAbstractions()), each taken
+     *                                 out as the scan meets it: one still
+     *                                 there once the scan is over stands
+     *                                 where the scan does not read
      */
-    private int $scannedRepeats = 0;
+    private array $unscanned = [];
+
+    /**
+     * Whether the count of one of them varies: PCRE2 compares a class
+     * repeated an exact number of times too, which changes nothing but the
+     * count of the comparisons.
+     */
+    private bool $varies = false;
 
     /**
      * @var array<int, true> the repeated groups that hold such a repeat, by
@@ -354,6 +377,12 @@ final class PnfaBuilder
      *                       scanned (scanRepeat())
      */
     private array $scannedGroups = [];
+
+    /**
+     * @var list<int> where the repeats read as possessive start in the
+     *                pattern, in order (normalized())
+     */
+    private array $possessedAt = [];
 
     /**
      * Whether PCRE2 makes a repeat possessive by what follows it: not under
@@ -454,17 +483,24 @@ final class PnfaBuilder
         // of exact counts alone, has nothing to scan.
         $flags = $this->atoms->startFlags;
         $possessive = self::holdsPossessive($this->regex->pattern);
-        if ($this->autoPossesses && 0 !== $this->scannedRepeats) {
+        if ($this->autoPossesses && $this->varies) {
             $this->scanRepeats($this->regex->pattern, $flags, []);
             $this->readComparisons();
         }
 
         $this->exposures($this->regex->pattern, false);
-        $this->groups = new GroupReader($this->regex->pattern, $this->atoms, $this->references, $this->possessedRepeats);
+        $this->groups = new GroupReader($this->regex->pattern, $this->atoms, $this->references, $this->possessedRepeats, $this->budget);
 
         $main = new Pnfa($this->unicode, $this->budget, $this->regex->pattern);
         foreach ($this->possessedRepeats as $repeat) {
             $main->madePossessive[$repeat->node->getStartPosition()] = $repeat->getEndPosition();
+        }
+
+        foreach (array_filter($this->runs) as $id => $run) {
+            if (0 === ($this->outcomes[$id] & self::LEFT_AS_WRITTEN)) {
+                $repeat = $this->compared[$id][0];
+                $main->runsToTheEnd[$repeat->node->getStartPosition()] = $repeat;
+            }
         }
 
         $this->searches[] = $main;
@@ -525,16 +561,27 @@ final class PnfaBuilder
     }
 
     /**
+     * Whether PCRE2 compiles the node as a group: what it repeats it writes
+     * out as copies, and an option set in it ends with it.
+     *
+     * @phpstan-assert-if-true GroupNode|ConditionalNode|DefineNode|ScriptRunNode $node
+     */
+    public static function isGroup(NodeInterface $node): bool
+    {
+        return $node instanceof GroupNode || $node instanceof ConditionalNode || $node instanceof DefineNode || $node instanceof ScriptRunNode;
+    }
+
+    /**
      * Marks the atomic groups and possessive repeats of a group a repeat of
      * one character may stand right before; whether such a repeat may stand
      * right before what follows the node. PCRE2 makes the repeat possessive
      * when what comes next cannot start with its character, and passes over
      * what may read nothing, out of a group and into each alternative of
      * one, not out of a group repeated more than once, nor into a
-     * lookaround. Into an atomic group, or a bounded possessive repeat of a
-     * group, it may read a part that matches nothing as if the group could
-     * not be skipped: "\n*" before "(?:y)?+" then never gives a newline
-     * back (keptWhole()).
+     * lookaround, a condition, a definition or a script run. Into an atomic
+     * group, or a bounded possessive repeat of a group, it may read a part
+     * that matches nothing as if the group could not be skipped: "\n*"
+     * before "(?:y)?+" then never gives a newline back (keptWhole()).
      */
     private function exposures(NodeInterface $node, bool $open): bool
     {
@@ -558,7 +605,7 @@ final class PnfaBuilder
         if ($node instanceof QuantifierNode) {
             $skipped = $open && 0 === ($node->bounds->min ?? 0);
             // A repeat read as PCRE2 makes it possessive exposes nothing.
-            if (!$node->node instanceof GroupNode && !$node->node instanceof SequenceNode && !$node->node instanceof AlternationNode) {
+            if (!self::isGroup($node->node) && !$node->node instanceof SequenceNode && !$node->node instanceof AlternationNode) {
                 return (QuantifierType::Possessive !== $node->type && !isset($this->possessedRepeats[spl_object_id($node)])) || $skipped;
             }
 
@@ -586,8 +633,24 @@ final class PnfaBuilder
             return $this->exposures($node->child, $open);
         }
 
-        foreach ($node->getChildren() as $child) {
-            $this->exposures($child, $open);
+        // PCRE2 enters none of these from before it, and reads out of a
+        // branch of a condition, or of a script run. No match runs from the
+        // end of a definition to what follows it.
+        if ($node instanceof ConditionalNode) {
+            $this->exposures($node->condition, false);
+            $after = $this->exposures($node->yes, false);
+
+            return $this->exposures($node->no, false) || $after;
+        }
+
+        if ($node instanceof ScriptRunNode) {
+            return null !== $node->content && $this->exposures($node->content, false);
+        }
+
+        if ($node instanceof DefineNode) {
+            $this->exposures($node->content, false);
+
+            return false;
         }
 
         return !AtomReader::isCharacter($node) && $open;
@@ -619,11 +682,17 @@ final class PnfaBuilder
      * or may leave as written where a comparison is not read, or makes
      * possessive while lazy, is outside the model. Any other repeat is read
      * as written, and so is an atomic group it stands before (keptWhole()).
+     * So is a repeat the scan has not met, in a node it does not read: a
+     * proof would rest on what PCRE2 makes of it.
      *
      * @throws ModelLimitException
      */
     private function readComparisons(): void
     {
+        foreach ($this->unscanned as $repeat) {
+            throw self::undecided($repeat);
+        }
+
         foreach ($this->outcomes as $id => $outcome) {
             if (0 === ($outcome & self::MADE_POSSESSIVE_SHARING)) {
                 continue;
@@ -631,11 +700,45 @@ final class PnfaBuilder
 
             [$repeat, $greedy] = $this->compared[$id];
             if (!$greedy || 0 !== ($outcome & self::LEFT_AS_WRITTEN)) {
-                throw ModelLimitException::outOfModel(\sprintf('Whether PCRE2 makes the repeat at offset %d possessive', $repeat->getStartPosition()));
+                throw self::undecided($repeat);
             }
 
             $this->possessedRepeats[$id] = $repeat;
+            $this->possessedAt[] = $repeat->getStartPosition();
         }
+
+        sort($this->possessedAt);
+    }
+
+    private static function undecided(QuantifierNode $repeat): ModelLimitException
+    {
+        return ModelLimitException::outOfModel(\sprintf('Whether PCRE2 makes the repeat at offset %d possessive', $repeat->getStartPosition()));
+    }
+
+    /**
+     * Whether PCRE2 repeats the group at most once past its minimum where
+     * the repeat has no bound: "(?=a)+" is "(?=a){1,2}".
+     *
+     * @phpstan-assert-if-true GroupNode $node
+     */
+    private static function isRepeatedOnce(NodeInterface $node): bool
+    {
+        return $node instanceof GroupNode && (GroupType::ScanSubstring === $node->type || AtomReader::isLookaround($node));
+    }
+
+    /**
+     * Whether PCRE2 compares the repeat with what follows it: one of a
+     * character whose count varies, or of a class. It compiles a class
+     * taken once as the class alone, and one taken no time as nothing.
+     */
+    private static function isCompared(QuantifierNode $node): bool
+    {
+        $bounds = $node->bounds;
+        if (null === $bounds || QuantifierType::Possessive === $node->type || !AtomReader::isCharacter($node->node)) {
+            return false;
+        }
+
+        return $bounds->min !== $bounds->max || ($bounds->min > 1 && ($node->node instanceof CharClassNode || $node->node instanceof ExtendedCharClassNode));
     }
 
     /**
@@ -687,15 +790,42 @@ final class PnfaBuilder
             return;
         }
 
-        if ($node instanceof GroupNode) {
-            $rest[] = [self::NEXT_END, $node, $flags, $this->endOf($node)];
-            $this->scanRepeats($node->child, $this->atoms->innerFlags($node, $flags), $rest);
+        // A character, a reference, a call: no repeat in it. One that a node
+        // not listed here holds is left for readComparisons() to refuse.
+        if (self::isGroup($node)) {
+            $this->scanGroup($node, $flags, $rest, $this->endOf($node));
+        }
+    }
+
+    /**
+     * What a group holds, one copy of it, up to the end given.
+     *
+     * @param list<array{int, NodeInterface, int, int}> $rest what PCRE2 compiles after the group, the next item last
+     *
+     * @throws ModelLimitException
+     */
+    private function scanGroup(GroupNode|ConditionalNode|DefineNode|ScriptRunNode $group, int $flags, array $rest, int $end): void
+    {
+        $rest[] = [self::NEXT_END, $group, $flags, $end];
+        if ($group instanceof GroupNode) {
+            $this->scanRepeats($group->child, $this->atoms->innerFlags($group, $flags), $rest);
 
             return;
         }
 
-        foreach ($node->getChildren() as $child) {
-            $this->scanRepeats($child, $flags, $rest);
+        if ($group instanceof ConditionalNode) {
+            // An option set in the first branch holds in the second, one set
+            // in the assertion the condition tests ends with it.
+            $this->scanRepeats($group->condition, $flags, $rest);
+            $this->scanRepeats($group->yes, $flags, $rest);
+            $this->scanRepeats($group->no, $this->atoms->flagsAfter($group->yes, $flags), $rest);
+
+            return;
+        }
+
+        $content = $group->content;
+        if (null !== $content) {
+            $this->scanRepeats($content, $flags, $rest);
         }
     }
 
@@ -704,7 +834,8 @@ final class PnfaBuilder
      * is possessive or repeated an exact number of times; or a repeated
      * group, written out as PCRE2 writes it: its copies, the optional ones
      * nested in one another, in an atomic group when the repeat is
-     * possessive, but for "*+" and "++".
+     * possessive. "*+" and "++" stand in none, unless they repeat a script
+     * run, or a group PCRE2 repeats once at most past its minimum.
      *
      * @param list<array{int, NodeInterface, int, int}> $rest what PCRE2 compiles after the repeat, the next item last
      *
@@ -714,22 +845,36 @@ final class PnfaBuilder
     {
         $bounds = $node->bounds;
         $body = $node->node;
-        if (!$body instanceof GroupNode) {
-            // A repeat compared with nothing is not named: naming a class
-            // may ask the engine for its set.
-            if (null === $bounds || $bounds->min === $bounds->max || QuantifierType::Possessive === $node->type) {
+        if (!self::isGroup($body)) {
+            unset($this->unscanned[spl_object_id($node)]);
+            if (null === $bounds || !self::isCompared($node)) {
                 return;
             }
 
-            $name = $body instanceof LiteralNode && 1 !== \count(Utf8::decode($body->value, $this->unicode) ?? []) ? 'u' : $this->compiledName($body, $flags);
-            if (null === $name) {
-                return;
+            // Naming a class may ask the engine for its set: one compared
+            // for the count alone is not named (follows()), nor is "\C".
+            $exact = $bounds->min === $bounds->max;
+            if ($exact && $body instanceof CharClassNode && null !== ($character = $this->characterName($body, $flags))) {
+                if (1 === \strlen($character)) {
+                    return;
+                }
+
+                $this->counted = false;
             }
 
+            $name = match (true) {
+                $exact => null,
+                $body instanceof LiteralNode && 1 !== \count(Utf8::decode($body->value, $this->unicode) ?? []) => 'u',
+                default => $this->compiledName($body, $flags),
+            } ?? '';
             $greedy = !$this->atoms->isLazy($node, $flags);
-            $id = spl_object_id($node);
-            $this->compared[$id] = [$node, $greedy];
-            $this->outcomes[$id] = ($this->outcomes[$id] ?? 0) | $this->follows([$name, $body, $flags, $greedy], $rest);
+            $outcome = $this->follows([$name, $body, $flags, $greedy], $rest);
+            if ('' !== $name) {
+                $id = spl_object_id($node);
+                $this->compared[$id] = [$node, $greedy];
+                $this->outcomes[$id] = ($this->outcomes[$id] ?? 0) | $outcome;
+                $this->runs[$id] = 'A' === $name && ($this->runs[$id] ?? true);
+            }
 
             return;
         }
@@ -740,18 +885,27 @@ final class PnfaBuilder
             return;
         }
 
+        // PCRE2 compiles a definition once, whatever its repeat.
+        if ($body instanceof DefineNode) {
+            $this->scanRepeats($body, $flags, $rest);
+
+            return;
+        }
+
         $end = $this->endOf($body);
-        $inner = $this->atoms->innerFlags($body, $flags);
         $min = $bounds->min ?? 0;
         $max = null === $bounds ? 0 : $bounds->max;
-        if (QuantifierType::Possessive === $node->type && (null !== $max || $min > 1)) {
+        if (null === $max && self::isRepeatedOnce($body)) {
+            $max = $min + 1;
+        }
+
+        if (QuantifierType::Possessive === $node->type && (null !== $max || $min > 1 || $body instanceof ScriptRunNode)) {
             $rest[] = [self::NEXT_END, $node, $flags, self::END_ATOMIC];
         }
 
         // A group allowed no round is compiled once, and skipped.
         if (0 === $max) {
-            $rest[] = [self::NEXT_END, $body, $flags, $end];
-            $this->scanRepeats($body->child, $inner, $rest);
+            $this->scanGroup($body, $flags, $rest, $end);
 
             return;
         }
@@ -767,10 +921,15 @@ final class PnfaBuilder
 
             // The last copy of a repeat without bound ends where PCRE2 does
             // not read on, but for "*+" and "++", whose copy it reads past,
-            // atomic or not.
+            // atomic or not, unless it stops at every end of the group. That
+            // of a script run stops there even so, and the atomic group
+            // "(*asr:" stands for lies in the copy.
             $last = null === $max && $copy === $copies - 1;
-            $after[] = [self::NEXT_END, $body, $flags, $last ? (QuantifierType::Possessive === $node->type ? self::END_PASSES : self::END_STOPS) : $end];
-            $this->scanRepeats($body->child, $inner, $after);
+            $this->scanGroup($body, $flags, $after, match (true) {
+                !$last, self::END_STOPS === $end, $body instanceof ScriptRunNode && $body->isAtomic => $end,
+                QuantifierType::Possessive === $node->type && !$body instanceof ScriptRunNode => self::END_PASSES,
+                default => self::END_STOPS,
+            });
         }
 
         // Each optional copy but the last stands in a group of its own with
@@ -784,8 +943,7 @@ final class PnfaBuilder
                 $after[] = [self::NEXT_COPIES, $node, $flags, $optional - $copy];
             }
 
-            $after[] = [self::NEXT_END, $body, $flags, $end];
-            $this->scanRepeats($body->child, $inner, $after);
+            $this->scanGroup($body, $flags, $after, $end);
         }
     }
 
@@ -798,13 +956,16 @@ final class PnfaBuilder
      * nothing, past the end of a group, past an optional group and into it,
      * into each alternative of a group, the alternatives but the last and
      * what an optional group skips to in calls of their own. It stops at an
-     * item it does not compare, a lookaround, the end of a group repeated
-     * without bound. At the end of an atomic group a call that entered no
-     * group takes the repeat as the last of that group, made possessive,
-     * even where an earlier call entered the group: what the call skipped
-     * is then read as if it could not be skipped.
+     * item it does not compare, a lookaround, a condition, a script run, the
+     * end of a group repeated without bound. At the end of an atomic group a
+     * call that entered no group takes the repeat as the last of that group,
+     * made possessive, even where an earlier call entered the group: what
+     * the call skipped is then read as if it could not be skipped.
      *
-     * @param array{string, NodeInterface, int, bool}   $repeat the name of the item repeated (compiledName()), the item, the options in force, whether it is greedy
+     * A repeat with no name is compared for the count alone, as far as the
+     * comparison may go: nothing says how PCRE2 leaves it.
+     *
+     * @param array{string, NodeInterface, int, bool}   $repeat the name of the item repeated (compiledName()), empty for none, the item, the options in force, whether it is greedy
      * @param list<array{int, NodeInterface, int, int}> $rest   what PCRE2 compiles after the repeat, the next item last
      *
      * @throws ModelLimitException
@@ -835,7 +996,17 @@ final class PnfaBuilder
                     continue;
                 }
 
-                if (!$greedy || self::END_STOPS === $end || $entered) {
+                if (self::END_PASSES_CHARACTERS === $end && $greedy && str_starts_with($repeat[0], 'c')) {
+                    // One that may be a character or a class, "c|b".
+                    if ('c' !== $repeat[0]) {
+                        $outcome |= self::LEFT_AS_WRITTEN;
+                        $this->counted = false;
+                    }
+
+                    continue;
+                }
+
+                if (!$greedy || self::END_ATOMIC !== $end || $entered) {
                     return $outcome | self::LEFT_AS_WRITTEN;
                 }
 
@@ -867,8 +1038,18 @@ final class PnfaBuilder
             }
 
             if (self::NEXT_COPY === $kind || self::NEXT_COPIES === $kind) {
-                \assert($node instanceof QuantifierNode && $node->node instanceof GroupNode && null !== $node->bounds);
+                \assert($node instanceof QuantifierNode && null !== $node->bounds);
                 $group = $node->node;
+                if (!self::isEntered($group)) {
+                    // Copies past the first of the optional ones stand in a
+                    // group with it, which PCRE2 skips in a call of its own.
+                    if (self::NEXT_COPIES === $kind && $value > 1) {
+                        $this->follows($repeat, $rest);
+                    }
+
+                    return $outcome | self::LEFT_AS_WRITTEN;
+                }
+
                 [$min, $max] = [$node->bounds->min, $node->bounds->max];
                 $copies = null === $max ? max($min, 1) : $min;
                 $last = self::NEXT_COPY === $kind && null === $max && $value === $copies - 1;
@@ -921,16 +1102,12 @@ final class PnfaBuilder
                 continue;
             }
 
-            if ($this->atoms->compilesToNothing($node)) {
+            // PCRE2 passes over a callout.
+            if ($node instanceof CalloutNode || $this->atoms->compilesToNothing($node)) {
                 continue;
             }
 
-            if ($node instanceof GroupNode) {
-                // PCRE2 does not read into a lookaround.
-                if (AtomReader::isLookaround($node)) {
-                    return $outcome | self::LEFT_AS_WRITTEN;
-                }
-
+            if (self::isEntered($node)) {
                 $rest[] = [self::NEXT_END, $node, $flags, $this->endOf($node) | self::END_ENTERED];
                 $rest[] = [self::NEXT_BRANCHES, $node->child, $this->atoms->innerFlags($node, $flags), 0];
 
@@ -941,17 +1118,22 @@ final class PnfaBuilder
             $item = $node;
             if ($node instanceof QuantifierNode) {
                 $bounds = $node->bounds;
-                // Nor into one it may skip.
-                if (null === $bounds || ($node->node instanceof GroupNode && (0 === $bounds->max || AtomReader::isLookaround($node->node)))) {
+                if (null === $bounds) {
                     return $outcome | self::LEFT_AS_WRITTEN;
                 }
 
-                // An item allowed no round compiles to nothing.
+                // A character or a reference allowed no round compiles to
+                // nothing. A group, a condition, a definition, a script run
+                // or a call is compiled, and skipped: PCRE2 stops there.
                 if (0 === $bounds->max) {
-                    continue;
+                    if ($node->node instanceof BackrefNode || AtomReader::isCharacter($node->node)) {
+                        continue;
+                    }
+
+                    return $outcome | self::LEFT_AS_WRITTEN;
                 }
 
-                if ($node->node instanceof GroupNode) {
+                if (self::isEntered($node->node)) {
                     [$min, $max] = [$bounds->min, $bounds->max];
                     if (QuantifierType::Possessive === $node->type) {
                         // "*+" and "++" are not compared; the other
@@ -984,11 +1166,32 @@ final class PnfaBuilder
 
                 $optional = 0 === $bounds->min;
                 $item = $node->node;
+                // A group it does not enter, one it may skip or not: the
+                // copies of more than one stand in a group, a call in one of
+                // its own, which PCRE2 skips in a call of its own.
+                if ($optional && null !== $bounds->max && ($item instanceof SubroutineNode || ($bounds->max > 1 && self::isGroup($item) && !$item instanceof DefineNode))) {
+                    $this->follows($repeat, $rest);
+
+                    return $outcome | self::LEFT_AS_WRITTEN;
+                }
+            }
+
+            // Compared for the count alone: whichever item stands there ends
+            // the comparison, or may let it go on.
+            if ('' === $repeat[0]) {
+                if (!$optional) {
+                    return $outcome | self::LEFT_AS_WRITTEN;
+                }
+
+                $this->counted = false;
+
+                continue;
             }
 
             $name = $this->compiledName($item, $flags);
             if (null === $name) {
-                return $outcome | self::LEFT_AS_WRITTEN;
+                // What PCRE2 stops at; any other node is not read.
+                return $outcome | self::LEFT_AS_WRITTEN | (self::endsComparison($item) ? 0 : self::MADE_POSSESSIVE | self::MADE_POSSESSIVE_SHARING);
             }
 
             $pair = $this->pair($repeat, $name, $item, $flags);
@@ -1004,13 +1207,37 @@ final class PnfaBuilder
     }
 
     /**
+     * Whether the comparison enters the group, from before it: neither a
+     * lookaround nor what "(*scs:" scans, nor a condition, a definition or
+     * a script run.
+     *
+     * @phpstan-assert-if-true GroupNode $node
+     */
+    private static function isEntered(NodeInterface $node): bool
+    {
+        return $node instanceof GroupNode && GroupType::ScanSubstring !== $node->type && !AtomReader::isLookaround($node);
+    }
+
+    /**
+     * Whether the comparison ends at the node, which PCRE2 compiles to a
+     * code it does not compare: a group it does not enter, a reference, a
+     * call, an assertion, a verb, "\K", "\C".
+     */
+    private static function endsComparison(NodeInterface $node): bool
+    {
+        return self::isGroup($node) || $node instanceof BackrefNode || $node instanceof SubroutineNode
+            || $node instanceof AnchorNode || $node instanceof AssertionNode || $node instanceof KeepNode
+            || $node instanceof PcreVerbNode || $node instanceof LimitMatchNode || $node instanceof CharTypeNode;
+    }
+
+    /**
      * Whether PCRE2 writes the last copy of the group, repeated without
      * bound, in the form it gives a group that may match nothing, which it
      * does not compare: any group but an atomic one.
      */
     private static function mayBeSkipped(GroupNode $group): bool
     {
-        return GroupType::Atomic !== $group->type && self::nullable($group->child);
+        return GroupType::Atomic !== $group->type && self::nullable($group->child, true);
     }
 
     /**
@@ -1033,14 +1260,26 @@ final class PnfaBuilder
     /**
      * How PCRE2 reads past the end of the group (follows()): a lookbehind
      * that holds a repeat it compares varies in length, and PCRE2 does not
-     * read past its end. A non-atomic lookaround is outside the model. Nor
-     * does PCRE2 read past the end of a capturing group of a pattern that
-     * holds a call, whether it calls that group or not.
+     * read past its end, nor past that of a non-atomic lookaround. Nor does
+     * it read past the end of a capturing group of a pattern that holds a
+     * call, whether it calls that group or not. It reads past the end of a
+     * script run from a repeat of a character alone, and "(*asr:" is an
+     * atomic group in one. The end of a branch of a condition, or of a
+     * definition, it passes.
      */
-    private function endOf(GroupNode $group): int
+    private function endOf(GroupNode|ConditionalNode|DefineNode|ScriptRunNode $group): int
     {
+        if ($group instanceof ScriptRunNode) {
+            return $group->isAtomic ? self::END_ATOMIC : self::END_PASSES_CHARACTERS;
+        }
+
+        if (!$group instanceof GroupNode) {
+            return self::END_PASSES;
+        }
+
         return match ($group->type) {
-            GroupType::Atomic, GroupType::LookaheadPositive, GroupType::LookaheadNegative => self::END_ATOMIC,
+            GroupType::Atomic => self::END_ATOMIC,
+            GroupType::LookaheadPositive, GroupType::LookaheadNegative => '*' === $group->flags ? self::END_STOPS : self::END_ATOMIC,
             GroupType::LookbehindPositive, GroupType::LookbehindNegative => self::END_STOPS,
             GroupType::Capturing, GroupType::Named => $this->calls ? self::END_STOPS : self::END_PASSES,
             default => self::END_PASSES,
@@ -1083,47 +1322,93 @@ final class PnfaBuilder
     }
 
     /**
-     * How PCRE2 compiles a class (compiledName()).
+     * How PCRE2 compiles a class (compiledName()): one of every character
+     * as the dot under s, from the release that does; the two names it may
+     * have, "c|b", where it is not told whether PCRE2 makes it a character.
      */
     private function className(CharClassNode $node, int $flags): string
     {
-        $direct = $this->atoms->directClass($node);
-        if (null === $direct) {
-            return '?';
+        if (SearchCostProver::compilesToAnyCharacter($node, $this->atoms->charSet($node, $flags), $this->unicode, 0 !== ($flags & AtomReader::CASELESS), $this->atoms->readsProperties, $this->target ?? PcreTarget::runtime())) {
+            return 'A';
         }
 
-        $written = $node->isNegated ? CharSet::universe($this->unicode)->subtract($direct) : $direct;
-        if (1 === \count($written->ranges) && $written->ranges[0][0] === $written->ranges[0][1]) {
-            return $node->isNegated ? 'n' : 'c';
+        $character = $this->characterName($node, $flags) ?? '';
+        if (1 === \strlen($character) || null === $this->atoms->directClass($node)) {
+            return '' === $character ? '?' : $character;
         }
 
         $set = $this->atoms->charSet($node, $flags);
 
-        return ($node->isNegated && $this->unicode) || ($set->ranges[\count($set->ranges) - 1][1] ?? 0) > 0xFF ? '?' : 'b';
+        return $character.(($node->isNegated && $this->unicode) || ($set->ranges[\count($set->ranges) - 1][1] ?? 0) > 0xFF ? '?' : 'b');
+    }
+
+    /**
+     * The name of a class PCRE2 compiles as a character: "c" for one that
+     * holds one character, written once, "[a]" or "[a-a]", and "n" for a
+     * refused one, "[^a]"; "c" too for a letter and its other case, "[aA]",
+     * which it reads caselessly, but not for "[kK]" and "[sS]", letters of
+     * three cases, without r; "c|" where the tables of a locale, or a letter
+     * past ASCII, decide. Null for any other class: "[aa]" is one, and so
+     * are "[^aA]" and "[^aa]". No set is asked of the engine.
+     */
+    private function characterName(CharClassNode $node, int $flags): ?string
+    {
+        $members = $node->expression instanceof AlternationNode ? \count($node->expression->alternatives) : 1;
+        $direct = $members > 2 ? null : $this->atoms->directClass($node);
+        if (null === $direct) {
+            return null;
+        }
+
+        $ranges = ($node->isNegated ? CharSet::universe($this->unicode)->subtract($direct) : $direct)->ranges;
+        $characters = [];
+        foreach ($ranges as [$from, $to]) {
+            if ($to - $from > 1) {
+                return null;
+            }
+
+            $characters[$from] = $from;
+            $characters[$to] = $to;
+        }
+
+        if (1 === $members) {
+            return 1 === \count($characters) ? ($node->isNegated ? 'n' : 'c') : null;
+        }
+
+        // Two members that hold two characters hold one each, but for "a"
+        // and "a-b", which are no two cases of a letter.
+        if ($node->isNegated || 2 !== \count($characters)) {
+            return null;
+        }
+
+        [$first, $second] = array_values($characters);
+        if ($this->atoms->readsCaseByLocale || ($second > 0x7F && ($this->unicode || $this->atoms->readsProperties))) {
+            return 'c|';
+        }
+
+        if ($first < 0x41 || $first > 0x5A || $second !== $first + 0x20) {
+            return null;
+        }
+
+        return 0 === ($flags & AtomReader::RESTRICT) && (0x4B === $first || 0x53 === $first) ? null : 'c';
     }
 
     /**
      * How PCRE2 compares the repeat with an item that reads one character
      * (PossessivePairs): whether it finds a character in both, by what the
      * two read where it compares that, and whether a character is in both
-     * where it finds them apart.
+     * where it finds them apart; each way where one of the two has two
+     * names (className()).
      *
      * @param array{string, NodeInterface, int, bool} $repeat
      */
     private function pair(array $repeat, string $name, NodeInterface $item, int $flags): int
     {
-        $verdict = PossessivePairs::compare($repeat[0], $name, $this->refusedApart ??= !($this->target ?? PcreTarget::runtime())->supports(PcreFeature::RefusedPropertiesOfOneKindShareACharacter));
-        if (PossessivePairs::SHARED === $verdict) {
-            return self::PAIR_SHARED;
+        $pair = 0;
+        foreach (explode('|', $repeat[0]) as $repeated) {
+            foreach (explode('|', $name) as $next) {
+                $pair |= $this->namedPair([$repeated, $repeat[1], $repeat[2], $repeat[3]], $next, $item, $flags);
+            }
         }
-
-        $apart = $this->sharesCharacter($repeat, $name, $item, $flags, false) ? self::PAIR_APART_SHARING : self::PAIR_APART;
-        $pair = match ($verdict) {
-            PossessivePairs::APART => $apart,
-            PossessivePairs::COMPARED => $this->sharesCharacter($repeat, $name, $item, $flags, true) ? self::PAIR_SHARED : $apart,
-            PossessivePairs::UNREAD_APART => self::PAIR_APART === $apart ? self::PAIR_SHARED | $apart : self::PAIR_SHARED,
-            default => self::PAIR_SHARED | $apart,
-        };
 
         // A comparison not read may end where the count goes on.
         if (self::PAIR_SHARED !== $pair && 0 !== ($pair & self::PAIR_SHARED)) {
@@ -1131,6 +1416,28 @@ final class PnfaBuilder
         }
 
         return $pair;
+    }
+
+    /**
+     * How PCRE2 compares the two under one name each (pair()).
+     *
+     * @param array{string, NodeInterface, int, bool} $repeat
+     */
+    private function namedPair(array $repeat, string $name, NodeInterface $item, int $flags): int
+    {
+        $verdict = PossessivePairs::compare($repeat[0], $name, $this->refusedApart ??= !($this->target ?? PcreTarget::runtime())->supports(PcreFeature::RefusedPropertiesOfOneKindShareACharacter));
+        if (PossessivePairs::SHARED === $verdict) {
+            return self::PAIR_SHARED;
+        }
+
+        $apart = $this->sharesCharacter($repeat, $name, $item, $flags, false) ? self::PAIR_APART_SHARING : self::PAIR_APART;
+
+        return match ($verdict) {
+            PossessivePairs::APART => $apart,
+            PossessivePairs::COMPARED => $this->sharesCharacter($repeat, $name, $item, $flags, true) ? self::PAIR_SHARED : $apart,
+            PossessivePairs::UNREAD_APART => self::PAIR_APART === $apart ? self::PAIR_SHARED | $apart : self::PAIR_SHARED,
+            default => self::PAIR_SHARED | $apart,
+        };
     }
 
     /**
@@ -1457,7 +1764,8 @@ final class PnfaBuilder
         foreach ($children as $index => $child) {
             // Copies of an unbounded loop are exact in the model already.
             // A repeat PCRE2 makes possessive is no copy of the ones before.
-            $texts[$index] = self::isZeroWidth($child) || $this->repeatsUnboundedly($child) || isset($this->possessedRepeats[spl_object_id($child)]) ? null : $states[$index].':'.$this->atoms->text($child);
+            // Nor is a group one of a group that holds another such repeat.
+            $texts[$index] = self::isZeroWidth($child) || $this->repeatsUnboundedly($child) || isset($this->possessedRepeats[spl_object_id($child)]) ? null : $states[$index].':'.$this->possessedIn($child).':'.$this->atoms->text($child);
         }
 
         $count = \count($children);
@@ -1495,6 +1803,34 @@ final class PnfaBuilder
         }
 
         return [$result, $resultStates];
+    }
+
+    /**
+     * How far from the start of the node each repeat in it read as
+     * possessive starts: "(?:a?)" twice before "(?:b)?+" is written alike,
+     * and PCRE2 makes the second repeat alone possessive.
+     */
+    private function possessedIn(NodeInterface $node): string
+    {
+        $start = $node->getStartPosition();
+        $end = $node->getEndPosition();
+        // The first one that starts in the node.
+        [$low, $high] = [0, \count($this->possessedAt)];
+        while ($low < $high) {
+            $middle = intdiv($low + $high, 2);
+            if ($this->possessedAt[$middle] < $start) {
+                $low = $middle + 1;
+            } else {
+                $high = $middle;
+            }
+        }
+
+        $offsets = '';
+        for (; isset($this->possessedAt[$low]) && $this->possessedAt[$low] < $end; $low++) {
+            $offsets .= ($this->possessedAt[$low] - $start).',';
+        }
+
+        return $offsets;
     }
 
     /**
@@ -2048,18 +2384,23 @@ final class PnfaBuilder
     }
 
     /**
-     * Whether the node can match the empty string.
+     * Whether the node can match the empty string: a condition and a script
+     * run may, as the model reads them. As PCRE2 tells it when it compiles
+     * the node, a condition may where a branch of it may, and a script run
+     * where what it holds may.
      */
-    private static function nullable(NodeInterface $node): bool
+    private static function nullable(NodeInterface $node, bool $compiled = false): bool
     {
         return match (true) {
             $node instanceof LiteralNode => '' === $node->value,
-            $node instanceof SequenceNode => array_reduce($node->children, static fn (bool $all, NodeInterface $child): bool => $all && self::nullable($child), true),
-            $node instanceof AlternationNode => array_reduce($node->alternatives, static fn (bool $any, NodeInterface $child): bool => $any || self::nullable($child), false),
+            $node instanceof SequenceNode => array_reduce($node->children, static fn (bool $all, NodeInterface $child): bool => $all && self::nullable($child, $compiled), true),
+            $node instanceof AlternationNode => array_reduce($node->alternatives, static fn (bool $any, NodeInterface $child): bool => $any || self::nullable($child, $compiled), false),
             $node instanceof GroupNode => \in_array($node->type, [GroupType::Capturing, GroupType::NonCapturing, GroupType::Named, GroupType::BranchReset, GroupType::Atomic, GroupType::InlineFlags], true)
-                ? self::nullable($node->child)
+                ? self::nullable($node->child, $compiled)
                 : true,
-            $node instanceof QuantifierNode => 0 === ($node->bounds->min ?? 0) || self::nullable($node->node),
+            $compiled && $node instanceof ConditionalNode => self::nullable($node->yes, true) || self::nullable($node->no, true),
+            $compiled && $node instanceof ScriptRunNode && null !== $node->content => self::nullable($node->content, true),
+            $node instanceof QuantifierNode => 0 === ($node->bounds->min ?? 0) || self::nullable($node->node, $compiled),
             $node instanceof AnchorNode, $node instanceof AssertionNode, $node instanceof KeepNode, $node instanceof CommentNode => true,
             $node instanceof CharLiteralNode, $node instanceof ControlCharNode, $node instanceof CharClassNode, $node instanceof CharTypeNode,
             $node instanceof DotNode, $node instanceof UnicodePropNode, $node instanceof ExtendedCharClassNode => false,
@@ -2083,9 +2424,8 @@ final class PnfaBuilder
      * known before any state is built: the list holds even when the budget
      * stops the build.
      *
-     * On the way, the repeats of one character the scan reads are counted
-     * (scanRepeat()): one compared with what follows it, or one of a class,
-     * whose name may ask the engine for its set. Each repeated group that
+     * On the way, the repeats PCRE2 compares with what follows them are
+     * listed, for the scan to meet (scanRepeat()). Each repeated group that
      * holds one is marked: the copies of any other are not scanned. The
      * references are listed.
      */
@@ -2116,18 +2456,19 @@ final class PnfaBuilder
                 );
             }
 
-            if ($node->node instanceof GroupNode) {
-                $scanned = $this->scannedRepeats;
+            if (self::isGroup($node->node)) {
+                $listed = \count($this->unscanned);
                 $this->collectAbstractions($node->node);
-                if ($this->scannedRepeats > $scanned) {
+                if (\count($this->unscanned) > $listed) {
                     $this->scannedGroups[spl_object_id($node)] = true;
                 }
 
                 return;
             }
 
-            if ($node->node instanceof CharClassNode || (null !== $bounds && $bounds->min !== $bounds->max && QuantifierType::Possessive !== $node->type)) {
-                $this->scannedRepeats++;
+            if (self::isCompared($node)) {
+                $this->unscanned[spl_object_id($node)] = $node;
+                $this->varies = $this->varies || $bounds?->min !== $bounds?->max;
             }
         }
 

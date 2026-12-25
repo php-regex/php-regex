@@ -50,12 +50,15 @@ final class RedosLowerBoundTest extends TestCase
 {
     /**
      * PHP 8.4.29 / PCRE2 10.50, counted with "(*NO_AUTO_POSSESS)": twice the
-     * pumps take four times the steps on each witness.
+     * pumps take four times the steps on the text of each row, and on the
+     * witness published.
      */
     #[Test]
     #[DataProvider('provideAmbiguitiesAboveAWitness')]
-    public function test_the_ambiguity_with_a_witness_is_proven_as_a_lower_bound(string $pattern): void
+    public function test_the_ambiguity_with_a_witness_is_proven_as_a_lower_bound(string $pattern, string $lead, string $pump, string $after): void
     {
+        $this->assertEqualsWithDelta(2, PcreAttemptSteps::degree($pattern, $lead, $pump, $after), 0.3, 'Oracle: '.$pattern.' costs the square of the run.');
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $message = $pattern.' is "'.$analysis->headline().'"';
 
@@ -77,17 +80,17 @@ final class RedosLowerBoundTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, lead: string, pump: string, after: string}>
      */
     public static function provideAmbiguitiesAboveAWitness(): iterable
     {
-        yield 'a chain whose links read two words' => ['pattern' => '/^[!]*[!a]*a*b$/'];
-        yield 'a chain over two literals' => ['pattern' => '~1.*hidden.*2.*hidden~'];
-        yield 'a lazy chain over two tags' => ['pattern' => '/<html.*?>.*?<body.*?>/is'];
-        yield 'a chain over an attribute' => ['pattern' => '/a\s*.*class\s*=\s*\".*btn.*\"/'];
-        yield 'two loops an atomic group stands between, or two letters' => ['pattern' => '/^(?:(?>a|b|ab)+)+x+(?:(?>x|xy)|xx)x+c/'];
-        yield 'a loop around a repeat read as unbounded' => ['pattern' => '/^[ab]*(?:(?:a){0,40}b)+?$/'];
-        yield 'two loops an atomic group stands between, or a letter and one of two' => ['pattern' => '/^(?:(?>a|b|ab)+)+,x*(?:(?>x|xy)|x[xy])x*c/'];
+        yield 'a chain whose links read two words' => ['pattern' => '/^[!]*[!a]*a*b$/', 'lead' => '', 'pump' => '!', 'after' => '"b'];
+        yield 'a chain over two literals' => ['pattern' => '~1.*hidden.*2.*hidden~', 'lead' => '1', 'pump' => '!hidden', 'after' => '!2'];
+        yield 'a lazy chain over two tags' => ['pattern' => '/<html.*?>.*?<body.*?>/is', 'lead' => '<html', 'pump' => '>>', 'after' => '!<body'];
+        yield 'a chain over an attribute' => ['pattern' => '/a\s*.*class\s*=\s*\".*btn.*\"/', 'lead' => 'a', 'pump' => ' ', 'after' => '!"'];
+        yield 'two loops an atomic group stands between, or two letters' => ['pattern' => '/^(?:(?>a|b|ab)+)+x+(?:(?>x|xy)|xx)x+c/', 'lead' => 'a', 'pump' => 'xxx', 'after' => '!c'];
+        yield 'a loop around a repeat read as unbounded' => ['pattern' => '/^[ab]*(?:(?:a){0,40}b)+?c*$/', 'lead' => '', 'pump' => 'b', 'after' => '!'];
+        yield 'two loops an atomic group stands between, or a letter and one of two' => ['pattern' => '/^(?:(?>a|b|ab)+)+,x*(?:(?>x|xy)|x[xy])x*c/', 'lead' => 'a,', 'pump' => 'xxx', 'after' => '!c'];
     }
 
     /**
@@ -117,12 +120,15 @@ final class RedosLowerBoundTest extends TestCase
 
     /**
      * The class above is not disproved, so the alert is never quieter than
-     * the one the structure of the pattern alone gives.
+     * the one the structure of the pattern alone gives, nor than the medium
+     * one of the square the engine pays.
      */
     #[Test]
     #[DataProvider('provideAmbiguitiesAboveAWitness')]
-    public function test_the_severity_is_the_higher_of_the_proven_one_and_the_heuristics(string $pattern): void
+    public function test_the_severity_is_the_higher_of_the_proven_one_and_the_heuristics(string $pattern, string $lead, string $pump, string $after): void
     {
+        $this->assertGreaterThan(1.7, PcreAttemptSteps::degree($pattern, $lead, $pump, $after), 'Oracle: '.$pattern.' costs the square of the run.');
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $heuristic = self::heuristicSeverity($pattern);
 
@@ -147,11 +153,15 @@ final class RedosLowerBoundTest extends TestCase
      * The model reads each way through an atomic group, where the engine
      * takes the first, and takes no lookaround for sure: a loop reached
      * through one may never run, and counts for nothing in what is proven.
+     * Each pattern has three loops on the "a", and costs the square of the
+     * run, not its cube.
      */
     #[Test]
     #[DataProvider('provideLoopsTheEngineMayNeverRun')]
     public function test_a_loop_the_engine_may_never_run_is_not_counted(string $pattern): void
     {
+        $this->assertEqualsWithDelta(2, PcreAttemptSteps::degree($pattern, 'b', 'a', '!c'), 0.3, 'Oracle: '.$pattern.' costs the square of the run.');
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $this->assertSame('Polynomial backtracking, degree 2 or more (proven)', $analysis->headline(), $pattern);
 
@@ -208,13 +218,22 @@ final class RedosLowerBoundTest extends TestCase
     }
 
     /**
-     * A verdict whose degree is the whole of the cost is no lower bound:
-     * nor is a linear one, nor one the heuristics decide.
+     * A verdict whose degree is the one the engine pays on the attack is no
+     * lower bound: nor is an exponential one, which no class is above, nor a
+     * linear one.
+     *
+     * @param int<1, max>|null $degree the power of the run the attempt costs, null for an exponential
      */
     #[Test]
     #[DataProvider('provideSettledPatterns')]
-    public function test_a_settled_verdict_is_no_lower_bound(string $pattern, string $headline): void
+    public function test_a_settled_verdict_is_no_lower_bound(string $pattern, string $pump, string $after, ?int $degree, string $headline): void
     {
+        if (null === $degree) {
+            $this->assertTrue(PcreAttemptSteps::isExponential($pattern, '', $pump, $after), 'Oracle: each pump multiplies the steps of '.$pattern.'.');
+        } else {
+            $this->assertEqualsWithDelta($degree, PcreAttemptSteps::degree($pattern, '', $pump, $after), 0.3, 'Oracle: '.$pattern.' costs that power of the run.');
+        }
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
         $this->assertSame($headline, $analysis->headline());
@@ -223,20 +242,27 @@ final class RedosLowerBoundTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, headline: string}>
+     * @return iterable<string, array{pattern: string, pump: string, after: string, degree: int<1, max>|null, headline: string}>
      */
     public static function provideSettledPatterns(): iterable
     {
-        yield 'a quadratic pair' => ['pattern' => '/^[!a]*.*b$/', 'headline' => 'Polynomial backtracking, degree 2 (proven)'];
-        yield 'a cubic chain' => ['pattern' => '/^a*a*a*b$/', 'headline' => 'Polynomial backtracking, degree 3 (proven)'];
-        yield 'an exponential loop' => ['pattern' => '/^(?:a|a)+$/', 'headline' => 'Exponential backtracking (proven)'];
-        yield 'one loop' => ['pattern' => '/^a+b$/', 'headline' => 'safe (proven)'];
+        yield 'a quadratic pair' => ['pattern' => '/^[!a]*.*b$/', 'pump' => '!', 'after' => "\nb", 'degree' => 2, 'headline' => 'Polynomial backtracking, degree 2 (proven)'];
+        yield 'a cubic chain' => ['pattern' => '/^a*a*a*b$/', 'pump' => 'a', 'after' => '!b', 'degree' => 3, 'headline' => 'Polynomial backtracking, degree 3 (proven)'];
+        yield 'an exponential loop' => ['pattern' => '/^(?:a|a)+$/', 'pump' => 'a', 'after' => '!', 'degree' => null, 'headline' => 'Exponential backtracking (proven)'];
+        yield 'one loop' => ['pattern' => '/^a+b$/', 'pump' => 'a', 'after' => '!b', 'degree' => 1, 'headline' => 'safe (proven)'];
     }
 
+    /**
+     * Each pump multiplies the steps of the engine on the text of the row,
+     * where every way of the attempt ends before the construct the model
+     * does not read; and on the witness published.
+     */
     #[Test]
     #[DataProvider('provideExponentialPatterns')]
-    public function test_an_exponential_loop_no_unread_construct_stops_is_proven(string $pattern): void
+    public function test_an_exponential_loop_no_unread_construct_stops_is_proven(string $pattern, string $lead, string $pump, string $after): void
     {
+        $this->assertTrue(PcreAttemptSteps::isExponential($pattern, $lead, $pump, $after), 'Oracle: each pump multiplies the steps of '.$pattern.'.');
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $message = $pattern.' is "'.$analysis->headline().'"';
 
@@ -252,26 +278,33 @@ final class RedosLowerBoundTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, lead: string, pump: string, after: string}>
      */
     public static function provideExponentialPatterns(): iterable
     {
-        yield 'a recursion in the loop' => ['pattern' => '/\((([^()]*|(?R))*)\)/'];
-        yield 'a recursion between braces' => ['pattern' => '/(@[^{]+{(?:[^{}]*|(?R))*})/'];
-        yield 'a call of the group around it' => ['pattern' => '/^(\[(?:[^\[\]]+|(?1))*\])$/'];
-        yield 'a call after the loop' => ['pattern' => '/^(\d+),(?:a|a)+(?1)$/'];
-        yield 'a call of a defined group' => ['pattern' => '/(?(DEFINE)(?<sign>[+-]))^(?:a|a)+(?&sign)$/'];
-        yield 'a call of a group named R' => ['pattern' => '/^b(?&R)$(?(DEFINE)(?<R>(?:a|a)*c))/'];
-        yield 'a reference after the loop' => ['pattern' => '/^<([a-z]+)([^<]+)*<\/\1>$/i'];
-        yield 'a verb after the loop' => ['pattern' => '/^(?:a+b?)+c(*SKIP)(*F)|x/'];
-        yield 'a condition after the loop' => ['pattern' => '/^(\d+)?(?:a|a)+b(?(1)c|d)/'];
-        yield 'a grapheme after the loop' => ['pattern' => '/^(?:a|a)+b\X$/'];
+        yield 'a recursion in the loop' => ['pattern' => '/\((([^()]*|(?R))*)\)/', 'lead' => '(', 'pump' => '!', 'after' => '()'];
+        yield 'a recursion between braces' => ['pattern' => '/(@[^{]+{(?:[^{}]*|(?R))*})/', 'lead' => '@!{', 'pump' => '!', 'after' => '{}'];
+        yield 'a call of the group around it' => ['pattern' => '/^(\[(?:[^\[\]]+|(?1))*\])$/', 'lead' => '[', 'pump' => '!', 'after' => '[]'];
+        yield 'a call after the loop' => ['pattern' => '/^(\d+),(?:a|a)+(?1)$/', 'lead' => '0,', 'pump' => 'a', 'after' => ''];
+        yield 'a call of a defined group' => ['pattern' => '/(?(DEFINE)(?<sign>[+-]))^(?:a|a)+(?&sign)$/', 'lead' => '', 'pump' => 'a', 'after' => ''];
+        yield 'a call of a group named R' => ['pattern' => '/^b(?&R)$(?(DEFINE)(?<R>(?:a|a)*c))/', 'lead' => 'b', 'pump' => 'a', 'after' => ''];
+        yield 'a reference after the loop' => ['pattern' => '/^<([a-z]+)([^<]+)*<\/\1>$/i', 'lead' => '<a', 'pump' => '!', 'after' => '!>'];
+        yield 'a verb after the loop' => ['pattern' => '/^(?:a+b?)+c(*SKIP)(*F)|x/', 'lead' => '', 'pump' => 'a', 'after' => '!c'];
+        yield 'a condition after the loop' => ['pattern' => '/^(\d+)?(?:a|a)+b(?(1)c|d)/', 'lead' => '', 'pump' => 'a', 'after' => '!b'];
+        yield 'a grapheme after the loop' => ['pattern' => '/^(?:a|a)+b\X$/', 'lead' => '', 'pump' => 'a', 'after' => '!b'];
     }
 
+    /**
+     * The steps of the engine grow as that power of the run on the text of
+     * the row, whose ways all end before the construct the model does not
+     * read, and as much at least on the witness published.
+     */
     #[Test]
     #[DataProvider('providePolynomialPatterns')]
-    public function test_a_polynomial_no_unread_construct_stops_is_a_lower_bound(string $pattern, int $degree): void
+    public function test_a_polynomial_no_unread_construct_stops_is_a_lower_bound(string $pattern, string $lead, string $pump, string $after, int $degree): void
     {
+        $this->assertEqualsWithDelta($degree, PcreAttemptSteps::degree($pattern, $lead, $pump, $after), 0.3, 'Oracle: '.$pattern.' costs that power of the run.');
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $message = $pattern.' is "'.$analysis->headline().'"';
 
@@ -291,25 +324,31 @@ final class RedosLowerBoundTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, degree: int}>
+     * @return iterable<string, array{pattern: string, lead: string, pump: string, after: string, degree: int}>
      */
     public static function providePolynomialPatterns(): iterable
     {
-        yield 'a call after the loops' => ['pattern' => '/^(\d+)a*a*(?1)$/', 'degree' => 2];
-        yield 'loops after a call' => ['pattern' => '/^(\w)-(?1)a*a*$/', 'degree' => 2];
-        yield 'a reference after the loops' => ['pattern' => '/^(\d+)a*a*a*\1$/', 'degree' => 3];
-        yield 'a character cluster after the loops' => ['pattern' => '/^a*a*-\X$/', 'degree' => 2];
-        yield 'a recursion in one of the loops' => ['pattern' => '/^\{\s*([^{}]*(?:\{(?1)\}[^{}]*)*)\}$/', 'degree' => 2];
+        yield 'a call after the loops' => ['pattern' => '/^(\d+)a*a*(?1)$/', 'lead' => '0', 'pump' => 'a', 'after' => '', 'degree' => 2];
+        yield 'loops after a call' => ['pattern' => '/^(\w)-(?1)a*a*$/', 'lead' => '0-0', 'pump' => 'a', 'after' => '!', 'degree' => 2];
+        yield 'a reference after the loops' => ['pattern' => '/^(\d+)a*a*a*\1$/', 'lead' => '0', 'pump' => 'a', 'after' => '', 'degree' => 3];
+        yield 'a character cluster after the loops' => ['pattern' => '/^a*a*-\X$/', 'lead' => '', 'pump' => 'a', 'after' => '!-', 'degree' => 2];
+        yield 'a recursion in one of the loops' => ['pattern' => '/^\{\s*([^{}]*(?:\{(?1)\}[^{}]*)*)\}$/', 'lead' => '{', 'pump' => ' ', 'after' => '{}', 'degree' => 2];
     }
 
     /**
      * Each path that gets to the construct may end the attempt there: where
-     * the paths of the ambiguity all come after it, nothing is proven.
+     * the paths of the ambiguity all come after it, nothing is proven,
+     * whether the engine pays the square of the run past it, as for a
+     * reference and a verb, or nothing, as where a call reads the run first.
+     *
+     * @param int<0, max> $degree the power of the run the attempt costs
      */
     #[Test]
     #[DataProvider('providePatternsTheConstructMayStop')]
-    public function test_an_ambiguity_an_unread_construct_may_stop_is_left_to_the_heuristics(string $pattern): void
+    public function test_an_ambiguity_an_unread_construct_may_stop_is_left_to_the_heuristics(string $pattern, string $lead, string $pump, string $after, int $degree): void
     {
+        $this->assertEqualsWithDelta($degree, PcreAttemptSteps::degree($pattern, $lead, $pump, $after), 0.3, 'Oracle: '.$pattern.' costs that power of the run.');
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
         $this->assertSame(RedosProof::Heuristic, $analysis->proof, $pattern.' is "'.$analysis->headline().'"');
@@ -317,14 +356,14 @@ final class RedosLowerBoundTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, lead: string, pump: string, after: string, degree: int<0, max>}>
      */
     public static function providePatternsTheConstructMayStop(): iterable
     {
-        yield 'loops after a reference' => ['pattern' => '/^(\w+)-\1a*a*$/'];
-        yield 'a call that reads the run first' => ['pattern' => '/^(?:(?1)|(?:a|a)+b)(a*)/'];
-        yield 'loops after a verb' => ['pattern' => '/^x(*COMMIT)a*a*$/'];
-        yield 'loops no subject makes slow' => ['pattern' => '/^(\d+)a+b+\1$/'];
+        yield 'loops after a reference' => ['pattern' => '/^(\w+)-\1a*a*$/', 'lead' => 'b-b', 'pump' => 'a', 'after' => '!', 'degree' => 2];
+        yield 'a call that reads the run first' => ['pattern' => '/^(?:(?1)|(?:a|a)+b)(a*)/', 'lead' => '', 'pump' => 'a', 'after' => '', 'degree' => 0];
+        yield 'loops after a verb' => ['pattern' => '/^x(*COMMIT)a*a*$/', 'lead' => 'x', 'pump' => 'a', 'after' => '!', 'degree' => 2];
+        yield 'loops that read the run one way' => ['pattern' => '/^(\d+)a+b+\1$/', 'lead' => '0', 'pump' => 'a', 'after' => 'b!', 'degree' => 1];
     }
 
     /**
@@ -347,13 +386,23 @@ final class RedosLowerBoundTest extends TestCase
         $this->assertNotSame(RedosComplexity::Exponential, (new RedosAnalyzer())->analyze($pattern)->complexity, $pattern);
     }
 
+    /**
+     * The call of the first way reads the whole run, and the attempt matches
+     * before it gets to the loop of two ways: the "(?:a|a)+" of the second
+     * one is no attack.
+     */
     #[Test]
     public function test_a_call_that_reads_the_run_first_ends_the_attempt(): void
     {
-        $counted = PcreAttemptSteps::counted('/^(?:(?1)|(?:a|a)+b)(a*)/');
+        $pattern = '/^(?:(?1)|(?:a|a)+b)(a*)/';
+        $counted = PcreAttemptSteps::counted($pattern);
 
         $this->assertLessThan(20, PcreAttemptSteps::steps($counted, str_repeat('a', 100)), 'Oracle: the call reads the run, and the attempt matches.');
-        $this->assertSame(1, preg_match('/^(?:(?1)|(?:a|a)+b)(a*)/', str_repeat('a', 100)));
+        $this->assertSame(1, preg_match($pattern, str_repeat('a', 100)));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertNotSame(RedosProof::Proven, $analysis->proof, $pattern.' is "'.$analysis->headline().'"');
+        $this->assertNull($analysis->witness);
     }
 
     /**

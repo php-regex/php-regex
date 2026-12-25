@@ -59,7 +59,9 @@ final class BacktrackProver
 
     /**
      * What the engine is asked for one pattern, at most, in steps of the
-     * analysis (Budget::engineRun()): under half a second.
+     * analysis, about two microseconds each (Budget::engineRun()): half a
+     * second for what a step costs as AttemptWeight estimates it, and about
+     * a second on the worst pattern measured.
      */
     private const MAX_ENGINE_STEPS = 250_000;
 
@@ -114,8 +116,10 @@ final class BacktrackProver
                     ?? ProofOutcome::limited($limit, $builder->abstractions(), $proof->stepBound, $proof->search());
             }
 
-            return ProofOutcome::proven($result, [...$builder->abstractions(), ...(null === $limit->abstraction ? [] : [$limit->abstraction])], $proof->stepBound, $proof->search());
+            return ProofOutcome::proven($proof->settled($result), [...$builder->abstractions(), ...(null === $limit->abstraction ? [] : [$limit->abstraction])], $proof->stepBound, $proof->search());
         }
+
+        $result = $proof->settled($result);
 
         return ProofOutcome::proven($result, [...$builder->abstractions(), ...$proof->abstractions()], $proof->stepBound, $proof->search());
     }
@@ -138,7 +142,7 @@ final class BacktrackProver
         $check = null === $pattern ? null : self::check($pattern, $regex, $searches, $asking, $target);
         // A possessive or atomic run PCRE2 moves to the end of the subject in
         // one step costs the loops before it nothing.
-        $jumps = $searches[0]->holdsPossessive ? SearchCostProver::jumpsOf($regex, $searches, $target ?? PcreTarget::runtime()) : [];
+        $jumps = SearchCostProver::jumpsOf($regex, $searches, $target ?? PcreTarget::runtime());
         $finder = new AmbiguityFinder(new ItemAutomaton($searches[0], $budget, self::startContexts($searches[0])), $budget, $jumps);
         $literals = self::requiredLiterals($regex->pattern, $searches[0]->unicode, LastCodeUnit::of($regex, $target));
 
@@ -155,10 +159,12 @@ final class BacktrackProver
     {
         $target ??= PcreTarget::runtime();
         $engine = new PcreEngine();
-        $countable = $searches[0]->holdsPossessive || [] !== $searches[0]->madePossessive ? SearchCostProver::countable($pattern, $regex, $searches, $target) : $pattern;
+        $rewritten = $searches[0]->holdsPossessive || [] !== $searches[0]->madePossessive || [] !== $searches[0]->runsToTheEnd;
+        $countable = $rewritten ? SearchCostProver::countable($pattern, $regex, $searches, $target) : $pattern;
         $isTied = str_contains($regex->flags, 'A') || \in_array(Pnfa::CONTINUATION, $searches[0]->kinds, true);
+        $weight = AttemptWeight::of($regex, $countable);
 
-        return new WitnessCheck($pattern, $asking, $engine, $target->locale, WitnessCost::of($pattern, $countable, $engine, $asking, $target->locale, $isTied));
+        return new WitnessCheck($pattern, $asking, $engine, $target->locale, WitnessCost::of($pattern, $countable, $engine, $asking, $target->locale, $isTied, $weight), $weight);
     }
 
     /**
@@ -243,7 +249,7 @@ final class BacktrackProver
         $proof = new PartialProof($budget);
 
         try {
-            $result = $this->attempt($regex, $pattern, $builder, $budget, $asking, $proof, $target);
+            $result = $proof->settled($this->attempt($regex, $pattern, $builder, $budget, $asking, $proof, $target));
         } catch (ModelLimitException) {
             return null;
         }
@@ -465,12 +471,51 @@ final class BacktrackProver
         // it pays it on none, nothing is proven. The model reads neither how
         // many pumps an atomic body before the loop takes, nor how many a
         // lookahead there lets by. One PHP gave up on at its default limits
-        // is paid already.
-        if (null === $paying || $best['abstracted']) {
+        // is paid already. Where the engine cannot be asked, the witness
+        // stands as the model reads it, and the verdict says so.
+        if ($best['abstracted']) {
             return ProofResult::of($best, $unicode, null !== $proof->reread);
         }
 
+        if (null === $paying) {
+            $proof->unasked = null !== $pattern;
+
+            return ProofResult::of($best, $unicode, null !== $proof->reread, self::triedFrom($best, $regex, $searches, $target ?? PcreTarget::runtime()));
+        }
+
         return $paying->of($best, $best === $ownVerdict ? $own : null, null !== $proof->reread) ?? throw ModelLimitException::unwitnessed($best['offset']);
+    }
+
+    /**
+     * The repetitions of the pump PCRE2 tries the witness from, as the
+     * pattern alone tells: 0 where it holds the last code unit a match
+     * needs, or a match needs none. PCRE2 looks for it past the first
+     * character of the attempt, where it compiled one, and for either case
+     * of it where it reads both.
+     *
+     * @param Verdict    $verdict
+     * @param list<Pnfa> $searches
+     */
+    private static function triedFrom(array $verdict, RegexNode $regex, array $searches, PcreTarget $target): int
+    {
+        [$first, $required] = LastCodeUnit::firstAndRequired($regex, $target);
+        if (null === $required) {
+            return 0;
+        }
+
+        $unicode = $searches[0]->unicode;
+        $read = substr(Utf8::encode([...\array_slice($verdict['prefix'], $verdict['before']), ...$verdict['pump'], ...$verdict['pump'], ...$verdict['published']], $unicode), null === $first ? 0 : 1);
+        foreach ($required as $character) {
+            // A code unit is a byte: the last one of a character of several.
+            if (null !== $character && str_contains($read, substr(Utf8::encode([$character], $unicode), -1))) {
+                return 0;
+            }
+        }
+
+        $before = \strlen(Utf8::encode(\array_slice($verdict['prefix'], 0, $verdict['before']), $unicode));
+        $bytes = SearchCostProver::isAnchored($regex, $searches, $target) ? LastCodeUnit::ANCHORED_CAP : LastCodeUnit::CAP;
+
+        return LastCodeUnit::repetitionsFor($before + $bytes, Utf8::encode($verdict['prefix'], $unicode), Utf8::encode($verdict['pump'], $unicode), Utf8::encode($verdict['published'], $unicode));
     }
 
     /**

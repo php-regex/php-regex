@@ -36,10 +36,16 @@ use PHPUnit\Framework\TestCase;
  */
 final class RedosReadAsItsTextsTest extends TestCase
 {
+    /**
+     * The steps of the engine grow as that power of the run on the text of
+     * the row, and as much at least on the witness published.
+     */
     #[Test]
     #[DataProvider('provideSlowPatterns')]
-    public function test_a_reference_to_one_of_a_few_texts_is_read_as_it(string $pattern, int $degree): void
+    public function test_a_reference_to_one_of_a_few_texts_is_read_as_it(string $pattern, string $lead, string $pump, string $after, int $degree): void
     {
+        $this->assertEqualsWithDelta($degree, PcreAttemptSteps::degree($pattern, $lead, $pump, $after), 0.3, 'Oracle: '.$pattern.' costs that power of the run.');
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $message = $pattern.' is "'.$analysis->headline().'"';
 
@@ -58,19 +64,19 @@ final class RedosReadAsItsTextsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, degree: int}>
+     * @return iterable<string, array{pattern: string, lead: string, pump: string, after: string, degree: int}>
      */
     public static function provideSlowPatterns(): iterable
     {
-        yield 'a quote' => ['pattern' => '/^(["\'])(.*?)\1.*;$/', 'degree' => 2];
-        yield 'a quote, or none' => ['pattern' => '/^action=\s*(["\']?)([^>\s"\']+)\1[^>]*>$/i', 'degree' => 2];
-        yield 'a named group' => ['pattern' => '/^(?<quote>["\'`])x*x*\k<quote>$/', 'degree' => 2];
-        yield 'words, in either case' => ['pattern' => '/^<(script|style)>.*<b>.*<\/\1>$/i', 'degree' => 2];
-        yield 'a counted run' => ['pattern' => '/^(={1,6})(.+?) *\1#$/', 'degree' => 2];
-        yield 'a group that may read nothing' => ['pattern' => '/^(?:(a)|b)c*c*\1$/', 'degree' => 2];
-        yield 'a reference repeated' => ['pattern' => '/^(a|b)\1*\1*$/', 'degree' => 2];
-        yield 'a reference in a lookahead' => ['pattern' => '/^(["\'])(?!\1)x*x*$/', 'degree' => 2];
-        yield 'three groups, what follows read 32 times' => ['pattern' => '/^([a-d])([a-d])([ab])\1\2\3!*!*$/', 'degree' => 2];
+        yield 'a quote' => ['pattern' => '/^(["\'])(.*?)\1.*;$/', 'lead' => '\'', 'pump' => '\'\'', 'after' => "\n;", 'degree' => 2];
+        yield 'a quote, or none' => ['pattern' => '/^action=\s*(["\']?)([^>\s"\']+)\1[^>]*>$/i', 'lead' => 'action=', 'pump' => '!', 'after' => '>>', 'degree' => 2];
+        yield 'a named group' => ['pattern' => '/^(?<quote>["\'`])x*x*\k<quote>$/', 'lead' => '`', 'pump' => 'x', 'after' => '', 'degree' => 2];
+        yield 'words, in either case' => ['pattern' => '/^<(script|style)>.*<b>.*<\/\1>$/i', 'lead' => '<style>', 'pump' => '!<b>', 'after' => '!</', 'degree' => 2];
+        yield 'a counted run' => ['pattern' => '/^(={1,6})(.+?) *\1#$/', 'lead' => '=', 'pump' => ' ', 'after' => '!#', 'degree' => 2];
+        yield 'a group that may read nothing' => ['pattern' => '/^(?:(a)|b)c*c*\1$/', 'lead' => 'b', 'pump' => 'c', 'after' => '', 'degree' => 2];
+        yield 'a reference repeated' => ['pattern' => '/^(a|b)\1*\1*$/', 'lead' => 'b', 'pump' => 'b', 'after' => '!', 'degree' => 2];
+        yield 'a reference in a lookahead' => ['pattern' => '/^(["\'])(?!\1)x*x*$/', 'lead' => '\'', 'pump' => 'x', 'after' => '!', 'degree' => 2];
+        yield 'three groups, what follows read 32 times' => ['pattern' => '/^([a-d])([a-d])([ab])\1\2\3!*!*$/', 'lead' => 'ddbddb', 'pump' => '!', 'after' => '"', 'degree' => 2];
     }
 
     #[Test]
@@ -100,34 +106,41 @@ final class RedosReadAsItsTextsTest extends TestCase
      * What the reference reads is not known: a group that reads texts
      * without end, or more than a few; one read after its reference; one
      * another round of the loop may have set; one read in either case where
-     * the reference reads one.
+     * the reference reads one; one of two that share a name. Each pattern
+     * costs the square of the run on the text of its row, past the
+     * reference, so none is said to be safe.
      */
     #[Test]
     #[DataProvider('provideReferencesLeftUnread')]
-    public function test_any_other_reference_is_left_to_the_heuristics(string $pattern): void
+    public function test_any_other_reference_is_left_to_the_heuristics(string $pattern, string $lead, string $pump, string $after): void
     {
+        $this->assertEqualsWithDelta(2, PcreAttemptSteps::degree($pattern, $lead, $pump, $after), 0.3, 'Oracle: '.$pattern.' costs the square of the run.');
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
         $this->assertSame(RedosProof::Heuristic, $analysis->proof, $pattern.' is "'.$analysis->headline().'"');
+        $this->assertFalse($analysis->isSafe(), $pattern);
     }
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, lead: string, pump: string, after: string}>
      */
     public static function provideReferencesLeftUnread(): iterable
     {
-        yield 'a run' => ['pattern' => '/^(a+)-\1b*b*$/'];
-        yield 'a letter' => ['pattern' => '/^([a-z])-\1b*b*$/'];
-        yield 'three groups, what follows read 48 times' => ['pattern' => '/^([a-d])([a-d])([a-c])\1\2\3!*!*$/'];
-        yield 'a reference before its group' => ['pattern' => '/^(?:\2b*b*|(a)(c))+$/'];
-        yield 'a group of an earlier round' => ['pattern' => '/^(?:(a)?b*b*\1)+$/'];
-        yield 'a group in either case' => ['pattern' => '/^((?i)a)-\1b*b*$/'];
-        yield 'two groups of one name' => ['pattern' => '/^(?J)(?:(?<n>a)|(?<n>b))-\k<n>c*c*$/'];
+        yield 'a run' => ['pattern' => '/^(a+)-\1b*b*$/', 'lead' => 'a-a', 'pump' => 'b', 'after' => '!'];
+        yield 'a letter' => ['pattern' => '/^([a-z])-\1b*b*$/', 'lead' => 'a-a', 'pump' => 'b', 'after' => '!'];
+        yield 'three groups, what follows read 48 times' => ['pattern' => '/^([a-d])([a-d])([a-c])\1\2\3!*!*$/', 'lead' => 'aaaaaa', 'pump' => '!', 'after' => '"'];
+        yield 'a reference before its group' => ['pattern' => '/^(?:\2b*b*|(a)(c))+$/', 'lead' => 'acc', 'pump' => 'b', 'after' => '!'];
+        yield 'a group of an earlier round' => ['pattern' => '/^(?:(a)?b*b*\1)+$/', 'lead' => 'a', 'pump' => 'b', 'after' => '!'];
+        yield 'a group in either case' => ['pattern' => '/^((?i)a)-\1b*b*$/', 'lead' => 'a-a', 'pump' => 'b', 'after' => '!'];
+        yield 'two groups of one name' => ['pattern' => '/^(?J)(?:(?<n>a)|(?<n>b))-\k<n>c*c*$/', 'lead' => 'a-a', 'pump' => 'c', 'after' => '!'];
     }
 
     /**
-     * Read as the texts in the order PCRE2 tries them, the pattern has the
-     * matches of the reference.
+     * The reference reads the text its group read, in either case under "i"
+     * alone, and fails where the group did not match. The model reads it so:
+     * "\1" and "A" are two ways to read a letter under "i", one without, and
+     * not known where the group alone is read in either case.
      */
     #[Test]
     public function test_the_texts_are_the_ones_the_engine_reads(): void
@@ -140,12 +153,31 @@ final class RedosReadAsItsTextsTest extends TestCase
         $this->assertSame([1, 0], [preg_match('/^(?:(a)|b)\1?$/', 'b'), preg_match('/^(?:(a)|b)\1$/', 'b')], 'Oracle: a reference to a group left out fails.');
         $this->assertSame(1, preg_match('/^(?:(a)?b\1)+$/', 'abaababa'), 'Oracle: each round reads its own group.');
         $this->assertSame(1, preg_match('/^(?:(a)?b\1)+$/', 'ababa'), 'Oracle: a round without the group reads the one of the round before.');
+
+        $this->assertTrue(PcreAttemptSteps::isExponential('/^(a|b)(?:\1|A)+$/i', 'a', 'A', '!'), 'Oracle: under i each "A" is read two ways.');
+        $this->assertEqualsWithDelta(1, PcreAttemptSteps::degree('/^(a|b)(?:\1|A)+$/', 'a', 'A', '!'), 0.3, 'Oracle: without it, one way.');
+        $this->assertTrue(PcreAttemptSteps::isExponential('/^((?i)a)(?:\1|A)+$/', 'A', 'A', '!'), 'Oracle: two ways again after an "A".');
+
+        $analyzer = new RedosAnalyzer();
+        $this->assertSame('Exponential backtracking (proven)', $analyzer->analyze('/^(a|b)(?:\1|A)+$/i')->headline());
+        $this->assertSame('safe (proven)', $analyzer->analyze('/^(a|b)(?:\1|A)+$/')->headline());
+        $this->assertSame(RedosProof::Heuristic, $analyzer->analyze('/^((?i)a)(?:\1|A)+$/')->proof);
     }
 
+    /**
+     * The branch the condition takes on the text of the row costs the engine
+     * the square of the run, or twice the steps with each pump.
+     */
     #[Test]
     #[DataProvider('provideSlowBranches')]
-    public function test_the_branch_of_a_condition_is_read_where_the_group_is_set(string $pattern, string $headline): void
+    public function test_the_branch_of_a_condition_is_read_where_the_group_is_set(string $pattern, string $lead, string $pump, string $after, string $headline): void
     {
+        if (str_starts_with($headline, 'Exponential')) {
+            $this->assertTrue(PcreAttemptSteps::isExponential($pattern, $lead, $pump, $after), 'Oracle: each pump multiplies the steps of '.$pattern.'.');
+        } else {
+            $this->assertEqualsWithDelta(2, PcreAttemptSteps::degree($pattern, $lead, $pump, $after), 0.3, 'Oracle: '.$pattern.' costs the square of the run.');
+        }
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
         $this->assertSame($headline, $analysis->headline(), $pattern);
@@ -161,17 +193,17 @@ final class RedosReadAsItsTextsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, headline: string}>
+     * @return iterable<string, array{pattern: string, lead: string, pump: string, after: string, headline: string}>
      */
     public static function provideSlowBranches(): iterable
     {
-        yield 'a parenthesis closed where it was opened' => ['pattern' => '/^(\()?(.*?)(?(1)\))(?:::.+)?$/', 'headline' => 'Polynomial backtracking, degree 2 (proven)'];
-        yield 'the branch of the group set' => ['pattern' => '/^(x)?(?(1)a*a*|b)c$/', 'headline' => 'Polynomial backtracking, degree 2 (proven)'];
-        yield 'the branch of the group left out' => ['pattern' => '/^(x)?(?(1)b|a*a*)c$/', 'headline' => 'Polynomial backtracking, degree 2 (proven)'];
-        yield 'a named group' => ['pattern' => '/^(?<quote>["\'])?(?(quote)(?:a|a)+|b)$/', 'headline' => 'Exponential backtracking (proven)'];
-        yield 'a branch that meets the loop where the group is set' => ['pattern' => '/^(x)?(?:(?(1)a|b)|a)+$/', 'headline' => 'Exponential backtracking (proven)'];
-        yield 'no second branch, the group left out' => ['pattern' => '/^(x)?a*(?(1)b)a*$/', 'headline' => 'Polynomial backtracking, degree 2 (proven)'];
-        yield 'an option of the first branch, in force in the second' => ['pattern' => '/^(x)?(?:(?(1)(?i)c|b)|B)+$/', 'headline' => 'Exponential backtracking (proven)'];
+        yield 'a parenthesis closed where it was opened' => ['pattern' => '/^(\()?(.*?)(?(1)\))(?:::.+)?$/', 'lead' => '', 'pump' => '::', 'after' => "\n!", 'headline' => 'Polynomial backtracking, degree 2 (proven)'];
+        yield 'the branch of the group set' => ['pattern' => '/^(x)?(?(1)a*a*|b)c$/', 'lead' => 'x', 'pump' => 'a', 'after' => '!c', 'headline' => 'Polynomial backtracking, degree 2 (proven)'];
+        yield 'the branch of the group left out' => ['pattern' => '/^(x)?(?(1)b|a*a*)c$/', 'lead' => '', 'pump' => 'a', 'after' => '!c', 'headline' => 'Polynomial backtracking, degree 2 (proven)'];
+        yield 'a named group' => ['pattern' => '/^(?<quote>["\'])?(?(quote)(?:a|a)+|b)$/', 'lead' => '\'', 'pump' => 'a', 'after' => '!', 'headline' => 'Exponential backtracking (proven)'];
+        yield 'a branch that meets the loop where the group is set' => ['pattern' => '/^(x)?(?:(?(1)a|b)|a)+$/', 'lead' => 'x', 'pump' => 'a', 'after' => '!', 'headline' => 'Exponential backtracking (proven)'];
+        yield 'no second branch, the group left out' => ['pattern' => '/^(x)?a*(?(1)b)a*$/', 'lead' => '', 'pump' => 'a', 'after' => '!', 'headline' => 'Polynomial backtracking, degree 2 (proven)'];
+        yield 'an option of the first branch, in force in the second' => ['pattern' => '/^(x)?(?:(?(1)(?i)c|b)|B)+$/', 'lead' => '', 'pump' => 'B', 'after' => '!', 'headline' => 'Exponential backtracking (proven)'];
     }
 
     #[Test]
@@ -196,23 +228,34 @@ final class RedosReadAsItsTextsTest extends TestCase
         yield 'a group that read nothing is set' => ['pattern' => '/^(x?)(?:(?(1)a|b)|b)+$/', 'prefix' => '', 'run' => 'b'];
     }
 
+    /**
+     * Which branch the condition takes is not known, and the heuristics
+     * decide, whatever the engine pays: the cube of the run where the group
+     * reads it as the branch does, its square in the branch of the next
+     * three, and nothing in the last, whose first branch runs in a recursion
+     * alone.
+     *
+     * @param int<0, max> $degree the power of the run the attempt costs
+     */
     #[Test]
     #[DataProvider('provideConditionsLeftUnread')]
-    public function test_any_other_condition_is_left_to_the_heuristics(string $pattern): void
+    public function test_any_other_condition_is_left_to_the_heuristics(string $pattern, string $lead, string $pump, int $degree): void
     {
+        $this->assertEqualsWithDelta($degree, PcreAttemptSteps::degree($pattern, $lead, $pump, '-'), 0.3, 'Oracle: '.$pattern.' costs that power of the run.');
+
         $this->assertSame(RedosProof::Heuristic, (new RedosAnalyzer())->analyze($pattern)->proof, $pattern);
     }
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, lead: string, pump: string, degree: int<0, max>}>
      */
     public static function provideConditionsLeftUnread(): iterable
     {
-        yield 'a group of many texts' => ['pattern' => '/^(\w+)?(?(1)a*a*|b)$/'];
-        yield 'a group another round may have set' => ['pattern' => '/^(?:(a)|b(?(1)c*c*|d))+$/'];
-        yield 'a group after it' => ['pattern' => '/^(?:(?(1)c*c*|d)(a))+$/'];
-        yield 'a lookahead' => ['pattern' => '/^(?(?=a)a*a*|b)$/'];
-        yield 'a recursion' => ['pattern' => '/^(x)?(?(R)a*a*|b)$/'];
+        yield 'a group of many texts' => ['pattern' => '/^(\w+)?(?(1)a*a*|b)$/', 'lead' => '0', 'pump' => 'a', 'degree' => 3];
+        yield 'a group another round may have set' => ['pattern' => '/^(?:(a)|b(?(1)c*c*|d))+$/', 'lead' => 'ab', 'pump' => 'c', 'degree' => 2];
+        yield 'a group after it' => ['pattern' => '/^(?:(?(1)c*c*|d)(a))+$/', 'lead' => 'da', 'pump' => 'c', 'degree' => 2];
+        yield 'a lookahead' => ['pattern' => '/^(?(?=a)a*a*|b)$/', 'lead' => '', 'pump' => 'a', 'degree' => 2];
+        yield 'a recursion' => ['pattern' => '/^(x)?(?(R)a*a*|b)$/', 'lead' => 'x', 'pump' => 'a', 'degree' => 0];
     }
 
     #[Test]

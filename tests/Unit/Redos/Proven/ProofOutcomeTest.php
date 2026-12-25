@@ -22,6 +22,7 @@ use PHPRegex\Redos\Exception\ModelLimitException;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Redos\RedosSearchCost;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -82,16 +83,21 @@ final class ProofOutcomeTest extends TestCase
 
     /**
      * A ceiling needs no witness: an ambiguity the model cannot witness
-     * still leaves the bound it proved.
+     * still leaves the bound it proved, over the linear steps the engine
+     * takes on two quotes and a run.
      */
     #[Test]
     public function test_an_unwitnessed_ambiguity_keeps_its_ceiling(): void
     {
+        $cost = PcreAttemptSteps::degree("/(.*)'(.*)'(.*)'/", "''", 'a', '');
+        $this->assertEqualsWithDelta(1, $cost, 0.3, 'Oracle: the attempt costs the run once.');
+
         $outcome = self::prove("/(.*)'(.*)'(.*)'/");
 
         $this->assertNull($outcome->result);
         $this->assertInstanceOf(ModelLimitException::class, $outcome->limit);
         $this->assertSame(3, $outcome->stepBound);
+        $this->assertLessThan($outcome->stepBound, $cost);
     }
 
     /**

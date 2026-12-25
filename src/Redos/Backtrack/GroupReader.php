@@ -40,6 +40,11 @@ use PHPRegex\Redos\Exception\ModelLimitException;
  * the texts of the group, where they are a few, and the characters it starts
  * with, where the model does not read it.
  *
+ * Each is read once for a node and the options in force, and the answer
+ * kept, a null too: a pattern may ask for the same group as many times as
+ * it has references, or groups around it. What is walked or copied is
+ * charged to the budget, one step for a node, a character or a range.
+ *
  * @internal
  *
  * @phpstan-type Text array{list<CharSet>, array<int, list<CharSet>>}
@@ -58,12 +63,18 @@ final class GroupReader
     private readonly array $referenced;
 
     /**
-     * @var array<int, array{int, list<int>}> the number of each group a
-     *                                        reference reads and where those
-     *                                        references start, by where the
-     *                                        group does
+     * @var array<int, array{int, list<string>}> the number of each group a
+     *                                           reference reads and the lists
+     *                                           of references that read it,
+     *                                           by where the group starts
      */
     private readonly array $readAgain;
+
+    /**
+     * @var array<string, list<int>> where the references that read the same
+     *                               groups start, in order (targetOf())
+     */
+    private readonly array $readers;
 
     /**
      * @var list<int> where the groups a reference reads start, in order
@@ -76,47 +87,99 @@ final class GroupReader
     private ?GroupIndex $groups = null;
 
     /**
-     * @var array<string, CharSet|null> what each node may read first, by
-     *                                  object id and options in force
+     * @var array<int, int>|null the options in force where each group of the
+     *                           pattern stands, by object id, read once a
+     *                           call or a reference needs them
+     */
+    private ?array $options = null;
+
+    /**
+     * @var array<string, list<Text>|null> the texts of each node that holds
+     *                                     others (keyOf())
+     */
+    private array $texts = [];
+
+    /**
+     * @var array<string, array{CharSet|null, bool}> what each node that
+     *                                               holds others starts with
+     *                                               and whether it may match
+     *                                               nothing (keyOf())
      */
     private array $firsts = [];
 
     /**
+     * @var array<string, array{CharSet|null, bool}> the same for the groups
+     *                                               a reference reads or a
+     *                                               call runs, by target
+     */
+    private array $targets = [];
+
+    /**
+     * @var array<int, array<int, CharSet>> what each character reads, by
+     *                                      options in force
+     */
+    private array $characters = [];
+
+    /**
      * Whether what a call or a reference reads first is being read.
      */
-    private bool $readingFirst = false;
+    private bool $readingAgain = false;
 
     /**
      * @param list<BackrefNode>          $references       those the pattern holds
      * @param array<int, QuantifierNode> $possessedRepeats the repeats PCRE2 makes possessive, by object id
+     * @param Budget|null                $budget           what the walk is charged to: nothing, when null
      */
     public function __construct(
         private readonly NodeInterface $pattern,
         private readonly AtomReader $atoms,
         array $references,
         private readonly array $possessedRepeats,
+        private readonly ?Budget $budget = null,
     ) {
         $referenced = [];
         $readAgain = [];
+        $readers = [];
+        $numbers = [];
         foreach ($references as $reference) {
-            $groups = $this->groups ??= GroupIndex::of($pattern);
-            $numbers = [];
-            foreach ($groups->groupsReferencedBy($reference) as $group) {
-                $number = $groups->numberOf($group);
-                if (null !== $number) {
-                    $numbers[$number] = true;
-                    $start = $group->getStartPosition();
-                    $readAgain[$start] ??= [$number, []];
-                    $readAgain[$start][1][] = $reference->getStartPosition();
+            $index = $this->groups ??= GroupIndex::of($pattern);
+            $groups = $index->groupsReferencedBy($reference);
+            $referenced[spl_object_id($reference)] = null;
+            if ([] === $groups) {
+                continue;
+            }
+
+            // The groups of a name or a number are looked at once, however
+            // many references read them.
+            $target = self::targetOf($reference, $groups[0], $index);
+            if (!\array_key_exists($target, $numbers)) {
+                $distinct = [];
+                foreach ($groups as $group) {
+                    $distinct[$index->numberOf($group) ?? 0] = true;
+                }
+
+                $numbers[$target] = 1 === \count($distinct) && !isset($distinct[0]) ? array_key_first($distinct) : null;
+                if (null !== $numbers[$target]) {
+                    foreach ($groups as $group) {
+                        $readAgain[$group->getStartPosition()] ??= [$numbers[$target], []];
+                        $readAgain[$group->getStartPosition()][1][] = $target;
+                    }
                 }
             }
 
-            $referenced[spl_object_id($reference)] = 1 === \count($numbers) ? array_key_first($numbers) : null;
+            $referenced[spl_object_id($reference)] = $numbers[$target];
+            $readers[$target][] = $reference->getStartPosition();
+        }
+
+        ksort($readAgain);
+        foreach ($readers as $target => $positions) {
+            sort($positions);
+            $readers[$target] = $positions;
         }
 
         $this->referenced = $referenced;
-        ksort($readAgain);
         $this->readAgain = $readAgain;
+        $this->readers = $readers;
         $this->starts = array_keys($readAgain);
     }
 
@@ -135,6 +198,8 @@ final class GroupReader
      *
      * @param list<NodeInterface> $children
      *
+     * @throws ModelLimitException
+     *
      * @return list<int>
      */
     public function readAfter(array $children, int $index): array
@@ -148,10 +213,12 @@ final class GroupReader
         $from = $children[$index + 1]->getStartPosition();
         $to = $children[\count($children) - 1]->getEndPosition();
         $count = \count($this->starts);
-        for ($at = $this->firstFrom($children[$index]->getStartPosition()); $at < $count && $this->starts[$at] < $end; $at++) {
-            [$number, $references] = $this->readAgain[$this->starts[$at]];
-            foreach ($references as $reference) {
-                if ($reference >= $from && $reference < $to) {
+        for ($at = self::firstFrom($this->starts, $children[$index]->getStartPosition()); $at < $count && $this->starts[$at] < $end; $at++) {
+            $this->budget?->step();
+            [$number, $targets] = $this->readAgain[$this->starts[$at]];
+            foreach ($targets as $target) {
+                $reader = $this->readers[$target][self::firstFrom($this->readers[$target], $from)] ?? $to;
+                if ($reader < $to) {
                     $numbers[$number] = $number;
 
                     break;
@@ -166,6 +233,8 @@ final class GroupReader
      * What a call runs, the whole pattern for "(?R)", or the groups whose
      * text a reference reads, each with the options in force where it stands.
      *
+     * @throws ModelLimitException
+     *
      * @return list<array{NodeInterface, int}>
      */
     public function readAgainBy(BackrefNode|SubroutineNode $node): array
@@ -177,7 +246,7 @@ final class GroupReader
         $groups = [];
         $index = $this->groups ??= GroupIndex::of($this->pattern);
         foreach ($node instanceof SubroutineNode ? $index->groupsCalledBy($node) : $index->groupsReferencedBy($node) as $group) {
-            $groups[] = [$group->child, $this->optionsAt($group->getStartPosition(), $this->pattern, $this->atoms->startFlags)];
+            $groups[] = [$group->child, $this->optionsAt($group)];
         }
 
         return $groups;
@@ -191,12 +260,9 @@ final class GroupReader
      */
     public function first(NodeInterface $node, int $flags): ?CharSet
     {
-        $key = spl_object_id($node).' '.$flags;
-        if (!\array_key_exists($key, $this->firsts)) {
-            $this->firsts[$key] = $this->firstRead($node, $flags, null);
-        }
+        [$first, $empty] = $this->startOf($node, $flags);
 
-        return $this->firsts[$key];
+        return $empty || null === $first || $first->isEmpty() ? null : $first;
     }
 
     /**
@@ -211,88 +277,108 @@ final class GroupReader
      */
     public function texts(NodeInterface $node, int $flags): ?array
     {
-        if ($node instanceof SequenceNode) {
-            $texts = [[[], []]];
-            foreach ($node->children as $child) {
-                $then = $this->texts($child, $flags);
-                if (null !== $then && 1 === \count($then)) {
-                    // One text is written at the end of each: joined to a
-                    // copy, a long run of characters would cost its square.
-                    [$rest, $after] = $then[0];
-                    foreach (array_keys($texts) as $way) {
-                        array_push($texts[$way][0], ...$rest);
-                        foreach ($after as $number => $read) {
-                            $texts[$way][1][$number] = $read;
-                        }
-                    }
-                } else {
-                    $texts = self::followedBy($texts, $then);
-                }
+        if (!$node instanceof SequenceNode && !$node instanceof AlternationNode && !$node instanceof GroupNode && !$node instanceof QuantifierNode) {
+            return $this->textsOfItem($node, $flags);
+        }
 
+        // Asked for by each group around the node in turn.
+        $key = self::keyOf($node, $flags);
+        if (!\array_key_exists($key, $this->texts)) {
+            $this->budget?->step();
+            $this->texts[$key] = match (true) {
+                $node instanceof SequenceNode => $this->textsInOrder($node, $flags),
+                $node instanceof AlternationNode => $this->textsOfEach($node, $flags),
+                $node instanceof GroupNode => $this->textsOfGroup($node, $flags),
+                $node instanceof QuantifierNode => $this->textsOfRepeat($node, $flags),
+            };
+        }
+
+        return $this->texts[$key];
+    }
+
+    /**
+     * What the node is kept under, with the options in force. Its place is
+     * part of it: a repeat the build writes for copies side by side does not
+     * outlive it, and leaves its object id to another.
+     */
+    private static function keyOf(NodeInterface $node, int $flags): string
+    {
+        return spl_object_id($node).' '.$node->getStartPosition().' '.$node->getEndPosition().' '.$flags;
+    }
+
+    /**
+     * What the groups the reference reads are kept under, the same for each
+     * reference to them: every group of a number, or every group of a name,
+     * which its first one tells.
+     */
+    private static function targetOf(BackrefNode $reference, GroupNode $first, GroupIndex $index): string
+    {
+        $named = str_starts_with($reference->ref, '\k') || 1 !== strspn($reference->ref, '\\+-0123456789', 0, 1);
+
+        return $named ? 'name '.spl_object_id($first) : 'number '.($index->numberOf($first) ?? 0);
+    }
+
+    /**
+     * @throws ModelLimitException
+     *
+     * @return list<Text>|null
+     */
+    private function textsInOrder(SequenceNode $node, int $flags): ?array
+    {
+        $nothing = [[[], []]];
+        $texts = $nothing;
+        foreach ($node->children as $child) {
+            $then = $this->texts($child, $flags);
+            if (null === $then) {
+                return null;
+            }
+
+            if ($nothing === $texts) {
+                // Nothing before it: its texts, not a copy of them.
+                $texts = $then;
+            } elseif (1 === \count($then)) {
+                // One text is written at the end of each: joined to a copy,
+                // a long run of characters would cost its square.
+                [$rest, $after] = $then[0];
+                $this->budget?->step(\count($texts) * (\count($rest) + \count($after)));
+                foreach (array_keys($texts) as $way) {
+                    array_push($texts[$way][0], ...$rest);
+                    foreach ($after as $number => $read) {
+                        $texts[$way][1][$number] = $read;
+                    }
+                }
+            } else {
+                $texts = $this->followedBy($texts, $then);
                 if (null === $texts) {
                     return null;
                 }
-
-                $flags = $this->atoms->flagsAfter($child, $flags);
             }
 
-            return $texts;
+            $flags = $this->atoms->flagsAfter($child, $flags);
         }
 
-        if ($node instanceof AlternationNode) {
-            $texts = [];
-            foreach ($node->alternatives as $alternative) {
-                $read = $this->texts($alternative, $flags);
-                if (null === $read || \count($texts) + \count($read) > self::MAX_TEXTS) {
-                    return null;
-                }
+        return $texts;
+    }
 
-                $texts = [...$texts, ...$read];
-                $flags = $this->atoms->flagsAfter($alternative, $flags);
-            }
-
-            return $texts;
-        }
-
-        if ($node instanceof GroupNode) {
-            return $this->textsOfGroup($node, $flags);
-        }
-
-        if ($node instanceof QuantifierNode) {
-            return $this->textsOfRepeat($node, $flags);
-        }
-
-        if ($node instanceof CommentNode || $node instanceof DefineNode) {
-            return [[[], []]];
-        }
-
-        if ($node instanceof LiteralNode) {
-            $text = [];
-            foreach (Utf8::decode($node->value, $this->atoms->unicode) ?? throw ModelLimitException::outOfModel('A literal that is not UTF-8') as $codePoint) {
-                $text[] = $this->atoms->characterSet($codePoint, $flags);
-            }
-
-            return [[$text, []]];
-        }
-
-        $characters = AtomReader::isCharacter($node) && !$this->atoms->readsLineCharacter($node, $flags) ? $this->atoms->runSet($node, $flags) : null;
-        if (null === $characters) {
-            return null;
-        }
-
+    /**
+     * @throws ModelLimitException
+     *
+     * @return list<Text>|null
+     */
+    private function textsOfEach(AlternationNode $node, int $flags): ?array
+    {
         $texts = [];
-        foreach ($characters->ranges as [$from, $to]) {
-            for ($codePoint = $from; $codePoint <= $to; $codePoint++) {
-                if (\count($texts) >= self::MAX_TEXTS) {
-                    return null;
-                }
-
-                $set = $this->atoms->characterSet($codePoint, $flags);
-                $texts[$set->key()] = [[$set], []];
+        foreach ($node->alternatives as $alternative) {
+            $read = $this->texts($alternative, $flags);
+            if (null === $read || \count($texts) + \count($read) > self::MAX_TEXTS) {
+                return null;
             }
+
+            $texts = [...$texts, ...$read];
+            $flags = $this->atoms->flagsAfter($alternative, $flags);
         }
 
-        return array_values($texts);
+        return $texts;
     }
 
     /**
@@ -311,27 +397,18 @@ final class GroupReader
         }
 
         $texts = $this->texts($node->child, $this->atoms->innerFlags($node, $flags));
-        if (null === $texts) {
-            return null;
-        }
-
         $number = $this->readAgain[$node->getStartPosition()][0] ?? null;
-
-        return null === $number ? $texts : array_map(static fn (array $text): array => [$text[0], [$number => $text[0]] + $text[1]], $texts);
-    }
-
-    /**
-     * The index of the first of the starts at the position or past it.
-     */
-    private function firstFrom(int $position): int
-    {
-        [$low, $high] = [0, \count($this->starts)];
-        while ($low < $high) {
-            $middle = intdiv($low + $high, 2);
-            [$low, $high] = $this->starts[$middle] < $position ? [$middle + 1, $high] : [$low, $middle];
+        if (null === $texts || null === $number) {
+            return $texts;
         }
 
-        return $low;
+        $read = [];
+        foreach ($texts as [$text, $groups]) {
+            $this->budget?->step(1 + \count($groups));
+            $read[] = [$text, [$number => $text] + $groups];
+        }
+
+        return $read;
     }
 
     /**
@@ -348,33 +425,112 @@ final class GroupReader
 
         $body = $this->texts($node->node, $flags);
         $texts = [[[], []]];
-        for ($copy = $bounds->max; $copy > 0 && null !== $texts; $copy--) {
-            $texts = null === $body ? null : self::followedBy($body, $texts);
-            if ($copy > $bounds->min && null !== $texts) {
+        for ($copy = $bounds->max; $copy > 0; $copy--) {
+            $texts = null === $body ? null : $this->followedBy($body, $texts);
+            if (null === $texts) {
+                return null;
+            }
+
+            if ($copy > $bounds->min) {
                 $texts = $this->atoms->isLazy($node, $flags) ? [[[], []], ...$texts] : [...$texts, [[], []]];
             }
         }
 
-        return null === $texts || \count($texts) > self::MAX_TEXTS ? null : $texts;
+        return \count($texts) > self::MAX_TEXTS ? null : $texts;
+    }
+
+    /**
+     * The texts of a node that holds no other: characters, or nothing.
+     *
+     * @throws ModelLimitException
+     *
+     * @return list<Text>|null
+     */
+    private function textsOfItem(NodeInterface $node, int $flags): ?array
+    {
+        if ($node instanceof CommentNode || $node instanceof DefineNode) {
+            return [[[], []]];
+        }
+
+        if ($node instanceof LiteralNode) {
+            $codePoints = Utf8::decode($node->value, $this->atoms->unicode) ?? throw ModelLimitException::outOfModel('A literal that is not UTF-8');
+            $this->budget?->step(\count($codePoints));
+            $text = [];
+            foreach ($codePoints as $codePoint) {
+                $text[] = $this->character($codePoint, $flags);
+            }
+
+            return [[$text, []]];
+        }
+
+        $this->budget?->step();
+        $characters = AtomReader::isCharacter($node) && !$this->atoms->readsLineCharacter($node, $flags) ? $this->atoms->runSet($node, $flags) : null;
+        if (null === $characters) {
+            return null;
+        }
+
+        $texts = [];
+        foreach ($characters->ranges as [$from, $to]) {
+            for ($codePoint = $from; $codePoint <= $to; $codePoint++) {
+                if (\count($texts) >= self::MAX_TEXTS) {
+                    return null;
+                }
+
+                $set = $this->character($codePoint, $flags);
+                $texts[$set->key()] = [[$set], []];
+            }
+        }
+
+        return array_values($texts);
+    }
+
+    /**
+     * What a character written alone matches, asked once.
+     *
+     * @throws ModelLimitException
+     */
+    private function character(int $codePoint, int $flags): CharSet
+    {
+        return $this->characters[$flags][$codePoint] ??= $this->atoms->characterSet($codePoint, $flags);
+    }
+
+    /**
+     * The index of the first of the positions, in order, at the one given or
+     * past it.
+     *
+     * @param list<int> $positions
+     */
+    private static function firstFrom(array $positions, int $position): int
+    {
+        [$low, $high] = [0, \count($positions)];
+        while ($low < $high) {
+            $middle = intdiv($low + $high, 2);
+            [$low, $high] = $positions[$middle] < $position ? [$middle + 1, $high] : [$low, $middle];
+        }
+
+        return $low;
     }
 
     /**
      * Each of the first texts followed by each of the others.
      *
-     * @param list<Text>      $first
-     * @param list<Text>|null $then
+     * @param list<Text> $first
+     * @param list<Text> $then
+     *
+     * @throws ModelLimitException
      *
      * @return list<Text>|null
      */
-    private static function followedBy(array $first, ?array $then): ?array
+    private function followedBy(array $first, array $then): ?array
     {
-        if (null === $then || \count($first) * \count($then) > self::MAX_TEXTS) {
+        if (\count($first) * \count($then) > self::MAX_TEXTS) {
             return null;
         }
 
         $texts = [];
         foreach ($first as [$text, $read]) {
             foreach ($then as [$rest, $after]) {
+                $this->budget?->step(\count($text) + \count($rest) + \count($read) + \count($after));
                 $texts[] = [[...$text, ...$rest], $after + $read];
             }
         }
@@ -383,126 +539,256 @@ final class GroupReader
     }
 
     /**
-     * first(), or, where the node may read nothing, what follows it. The
+     * The characters one of which the node starts with, where it reads any,
+     * null where they are not known, and whether it may read nothing. The
      * bytes CharSetAnalyzer::firstChars() gives are not enough: it reads
      * neither a call nor a reference, the nodes asked about first of all.
      *
      * @throws ModelLimitException
+     *
+     * @return array{CharSet|null, bool}
      */
-    private function firstRead(NodeInterface $node, int $flags, ?CharSet $then): ?CharSet
+    private function startOf(NodeInterface $node, int $flags): array
     {
-        if ($node instanceof SequenceNode) {
-            $states = [];
-            foreach ($node->children as $index => $child) {
-                $states[$index] = $flags;
-                $flags = $this->atoms->flagsAfter($child, $flags);
-            }
-
-            for ($index = \count($node->children) - 1; $index >= 0; $index--) {
-                $then = $this->firstRead($node->children[$index], $states[$index], $then);
-            }
-
-            return $then;
-        }
-
-        if ($node instanceof AlternationNode || $node instanceof ConditionalNode) {
-            $first = CharSet::empty();
-            foreach ($node instanceof AlternationNode ? $node->alternatives : [$node->yes, $node->no] as $branch) {
-                $read = $this->firstRead($branch, $flags, $then);
-                if (null === $read) {
-                    return null;
-                }
-
-                $first = $first->union($read);
-                $flags = $this->atoms->flagsAfter($branch, $flags);
-            }
-
-            return $first;
-        }
-
-        if ($node instanceof QuantifierNode) {
-            $first = $this->firstRead($node->node, $flags, $then);
-            if (0 !== ($node->bounds->min ?? 0)) {
-                return $first;
-            }
-
-            return null === $first || null === $then ? null : $first->union($then);
-        }
-
-        if ($node instanceof GroupNode) {
-            return $this->atoms->isBareOptionSetting($node) || AtomReader::isLookaround($node) ? $then : $this->firstRead($node->child, $this->atoms->innerFlags($node, $flags), $then);
-        }
-
         if ($node instanceof SubroutineNode || $node instanceof BackrefNode) {
-            return $this->firstReadAgain($node, $flags, $then);
+            return $this->startOfTarget($node, $flags);
         }
 
+        if (!$node instanceof SequenceNode && !$node instanceof AlternationNode && !$node instanceof ConditionalNode && !$node instanceof QuantifierNode && !$node instanceof GroupNode) {
+            $this->budget?->step();
+
+            return $this->startOfItem($node, $flags);
+        }
+
+        $key = self::keyOf($node, $flags).($this->readingAgain ? ' again' : '');
+        if (!isset($this->firsts[$key])) {
+            $this->budget?->step();
+            $this->firsts[$key] = match (true) {
+                $node instanceof SequenceNode => $this->startInOrder($node, $flags),
+                $node instanceof AlternationNode => $this->startOfEach($node->alternatives, $flags),
+                $node instanceof ConditionalNode => $this->startOfEach([$node->yes, $node->no], $flags),
+                $node instanceof QuantifierNode => $this->startOfRepeat($node, $flags),
+                $node instanceof GroupNode => $this->atoms->isBareOptionSetting($node) || AtomReader::isLookaround($node)
+                    ? [CharSet::empty(), true]
+                    : $this->startOf($node->child, $this->atoms->innerFlags($node, $flags)),
+            };
+        }
+
+        return $this->firsts[$key];
+    }
+
+    /**
+     * What a sequence starts with, read no further than the first item that
+     * always reads a character.
+     *
+     * @throws ModelLimitException
+     *
+     * @return array{CharSet|null, bool}
+     */
+    private function startInOrder(SequenceNode $node, int $flags): array
+    {
+        $sets = [];
+        foreach ($node->children as $child) {
+            [$set, $empty] = $this->startOf($child, $flags);
+            if (null === $set) {
+                return [null, true];
+            }
+
+            $sets[] = $set;
+            if (!$empty) {
+                return [$this->union($sets), false];
+            }
+
+            $flags = $this->atoms->flagsAfter($child, $flags);
+        }
+
+        return [$this->union($sets), true];
+    }
+
+    /**
+     * What any of the branches starts with: an option set in one holds in
+     * the ones after it.
+     *
+     * @param array<NodeInterface> $branches
+     *
+     * @throws ModelLimitException
+     *
+     * @return array{CharSet|null, bool}
+     */
+    private function startOfEach(array $branches, int $flags): array
+    {
+        $sets = [];
+        $empty = false;
+        foreach ($branches as $branch) {
+            [$set, $nothing] = $this->startOf($branch, $flags);
+            if (null === $set) {
+                return [null, true];
+            }
+
+            $sets[] = $set;
+            $empty = $empty || $nothing;
+            $flags = $this->atoms->flagsAfter($branch, $flags);
+        }
+
+        return [$this->union($sets), $empty];
+    }
+
+    /**
+     * @throws ModelLimitException
+     *
+     * @return array{CharSet|null, bool}
+     */
+    private function startOfRepeat(QuantifierNode $node, int $flags): array
+    {
+        if (0 === ($node->bounds->max ?? 1)) {
+            return [CharSet::empty(), true];
+        }
+
+        [$set, $empty] = $this->startOf($node->node, $flags);
+
+        return [$set, $empty || 0 === ($node->bounds->min ?? 0)];
+    }
+
+    /**
+     * startOf() of a node that holds no other.
+     *
+     * @throws ModelLimitException
+     *
+     * @return array{CharSet|null, bool}
+     */
+    private function startOfItem(NodeInterface $node, int $flags): array
+    {
         if ($node instanceof LiteralNode) {
             $characters = Utf8::decode($node->value, $this->atoms->unicode);
 
-            return [] === $characters ? $then : (null === $characters ? null : $this->atoms->characterSet($characters[0], $flags));
+            return [] === $characters ? [CharSet::empty(), true] : (null === $characters ? [null, true] : [$this->character($characters[0], $flags), false]);
         }
 
         if ($node instanceof AnchorNode || $node instanceof AssertionNode || $node instanceof KeepNode || $node instanceof CommentNode || $node instanceof DefineNode) {
-            return $then;
+            return [CharSet::empty(), true];
         }
 
-        if ($node instanceof CharTypeNode && 'R' === $node->value) {
-            return $this->atoms->newlines();
-        }
+        $set = $node instanceof CharTypeNode && 'R' === $node->value ? $this->atoms->newlines() : $this->atoms->runSet($node, $flags);
 
-        return $this->atoms->runSet($node, $flags);
+        return [$set, null === $set];
     }
 
     /**
-     * firstRead() of what a call runs or a reference reads, in either case
-     * where the reference is under i. Null where that starts with a call or
-     * a reference in turn.
+     * startOf() of what a call runs or a reference reads, in either case
+     * where the reference is under i: the same for each reference to a
+     * group, and read once. Not known where that starts with a call or a
+     * reference in turn.
      *
      * @throws ModelLimitException
+     *
+     * @return array{CharSet|null, bool}
      */
-    private function firstReadAgain(BackrefNode|SubroutineNode $node, int $flags, ?CharSet $then): ?CharSet
+    private function startOfTarget(BackrefNode|SubroutineNode $node, int $flags): array
     {
-        if ($this->readingFirst) {
-            return null;
+        $this->budget?->step();
+        if ($this->readingAgain) {
+            return [null, true];
         }
 
-        $first = CharSet::empty();
-        $this->readingFirst = true;
+        $index = $this->groups ??= GroupIndex::of($this->pattern);
+        if ($node instanceof SubroutineNode) {
+            $called = $index->groupsCalledBy($node);
+            $key = 'call '.([] === $called ? 'whole' : spl_object_id($called[0]));
+            if ([] === $called && !$node->callsWholePattern()) {
+                return [null, true];
+            }
+        } else {
+            $read = $index->groupsReferencedBy($node);
+            if ([] === $read) {
+                return [null, true];
+            }
+
+            $key = self::targetOf($node, $read[0], $index).' '.($flags & AtomReader::CASELESS);
+        }
+
+        if (isset($this->targets[$key])) {
+            return $this->targets[$key];
+        }
+
+        $sets = [];
+        $empty = false;
+        $this->readingAgain = true;
 
         try {
             foreach ($this->readAgainBy($node) as [$group, $options]) {
-                $read = $this->firstRead($group, $node instanceof BackrefNode ? ($options | ($flags & AtomReader::CASELESS)) & ~AtomReader::RESTRICT : $options, $then);
-                $first = null === $read ? null : $first?->union($read);
+                [$set, $nothing] = $this->startOf($group, $node instanceof BackrefNode ? ($options | ($flags & AtomReader::CASELESS)) & ~AtomReader::RESTRICT : $options);
+                if (null === $set) {
+                    return $this->targets[$key] = [null, true];
+                }
+
+                $sets[] = $set;
+                $empty = $empty || $nothing;
             }
         } finally {
-            $this->readingFirst = false;
+            $this->readingAgain = false;
         }
 
-        return $first?->isEmpty() ? null : $first;
+        return $this->targets[$key] = [$this->union($sets), $empty];
     }
 
     /**
-     * The options in force where the group at the offset stands, read from a
-     * node around it.
+     * The characters of every set, joined in one pass: one after the other,
+     * a thousand of them would cost their square.
+     *
+     * @param list<CharSet> $sets
+     *
+     * @throws ModelLimitException
      */
-    private function optionsAt(int $offset, NodeInterface $node, int $flags): int
+    private function union(array $sets): CharSet
     {
-        while ($offset !== $node->getStartPosition() || !$node instanceof GroupNode) {
-            $flags = $node instanceof GroupNode ? $this->atoms->innerFlags($node, $flags) : $flags;
-            foreach ($node->getChildren() as $child) {
-                if ($offset < $child->getEndPosition() && $offset >= $child->getStartPosition()) {
-                    $node = $child;
-
-                    continue 2;
-                }
-
-                $flags = $this->atoms->flagsAfter($child, $flags);
-            }
-
-            break;
+        if (1 === \count($sets)) {
+            return $sets[0];
         }
 
-        return $flags;
+        $ranges = [];
+        foreach ($sets as $set) {
+            $this->budget?->step(\count($set->ranges));
+            array_push($ranges, ...$set->ranges);
+        }
+
+        return CharSet::fromRanges($ranges);
+    }
+
+    /**
+     * The options in force where the group stands, those of every group
+     * read in one walk of the pattern.
+     *
+     * @throws ModelLimitException
+     */
+    private function optionsAt(GroupNode $group): int
+    {
+        if (null === $this->options) {
+            $this->options = [];
+            $this->readOptions($this->pattern, $this->atoms->startFlags);
+        }
+
+        return $this->options[spl_object_id($group)] ?? $this->atoms->startFlags;
+    }
+
+    /**
+     * @throws ModelLimitException
+     */
+    private function readOptions(NodeInterface $node, int $flags): void
+    {
+        $this->budget?->step();
+        if ($node instanceof GroupNode) {
+            $this->options[spl_object_id($node)] = $flags;
+            $flags = $this->atoms->innerFlags($node, $flags);
+        }
+
+        // A class holds no group.
+        if (AtomReader::isCharacter($node)) {
+            return;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            $this->readOptions($child, $flags);
+            $flags = $this->atoms->flagsAfter($child, $flags);
+        }
     }
 }

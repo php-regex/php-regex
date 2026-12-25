@@ -35,7 +35,9 @@ use PHPRegex\Redos\Exception\ModelLimitException;
  * "(*NOTEMPTY_ATSTART)", and runs in the interpreter whatever the JIT
  * setting. It runs under the backtrack and recursion limits PHP sets by
  * default, whatever the ini says, so that no php.ini moves a verdict, and
- * without the limits the pattern opens with (withoutLimits()).
+ * without the limits the pattern opens with (withoutLimits()). An attempt
+ * whose frames hold many captures goes less deep, for the memory they take
+ * (AttemptWeight::recursionLimit()): what it does past that is not known.
  *
  * @internal
  */
@@ -83,7 +85,9 @@ final class WitnessCheck
     /**
      * @var array<string, array<int, array<int, array<string, PcreMatch>>>> the answers of the engine
      *                                                                      by pattern, flags, offset
-     *                                                                      and subject
+     *                                                                      and subject, the whole match
+     *                                                                      and the mark alone of their
+     *                                                                      groups
      */
     private array $answers = [];
 
@@ -112,6 +116,7 @@ final class WitnessCheck
      *                                  compiles under now when null
      * @param WitnessCost|null $cost    what counts the steps of an attempt of the pattern; null
      *                                  where the engine cannot be asked
+     * @param AttemptWeight    $weight  what a step of the pattern and a call to the engine cost
      */
     public function __construct(
         string $pattern,
@@ -119,6 +124,7 @@ final class WitnessCheck
         private readonly PcreEngine $engine = new PcreEngine(),
         private readonly ?string $locale = null,
         public readonly ?WitnessCost $cost = null,
+        private readonly AttemptWeight $weight = new AttemptWeight(),
     ) {
         $this->budget = new Budget(self::MAX_STEPS, 1, $budget);
         $asked = self::withoutLimits($pattern);
@@ -217,6 +223,14 @@ final class WitnessCheck
     public function arrives(string $head, array $rest, int $offset, int $item, bool $unicode, bool $retried, ?int $end = null): ?bool
     {
         $pinned = $retried ? $this->retried : $this->pinned;
+
+        try {
+            // The pattern is read here, and compiled anew for each question.
+            $this->budget->step(2 * $this->weight->call(0));
+        } catch (ModelLimitException) {
+            return null;
+        }
+
         $parts = null === $pinned || str_contains($pinned, ':'.self::ARRIVED.')') ? null : NoJit::split($pinned);
         if (null === $parts) {
             return null;
@@ -262,7 +276,7 @@ final class WitnessCheck
         $probed = $open.substr_replace($body, $group, $at, $length).$close.$flags;
         $subject = $head.Utf8::encode($rest, $unicode);
         $match = $this->run($probed, $subject, $offset, \PREG_OFFSET_CAPTURE);
-        if (\in_array($match?->pcreError, [\PREG_BACKTRACK_LIMIT_ERROR, \PREG_RECURSION_LIMIT_ERROR], true)) {
+        if (\PREG_BACKTRACK_LIMIT_ERROR === $match?->pcreError || (\PREG_RECURSION_LIMIT_ERROR === $match?->pcreError && self::RECURSION_LIMIT === $this->weight->recursionLimit())) {
             return false;
         }
 
@@ -316,14 +330,18 @@ final class WitnessCheck
             return $match;
         }
 
-        foreach ([self::FEW_STEPS, self::BACKTRACK_LIMIT] as $limit) {
+        // Most attempts end long before the limit PHP sets: where each step
+        // may last too long to take as many, the attempt is asked for fewer,
+        // and what it does past them is not known.
+        $most = max(self::FEW_STEPS, $this->weight->affordable(self::BACKTRACK_LIMIT, \strlen($subject)));
+        foreach ([self::FEW_STEPS, $most] as $limit) {
             try {
-                $this->budget->engineRun($limit);
+                $this->budget->engineRun($limit, $this->weight->times(\strlen($subject)), $this->weight->call(\strlen($subject)));
             } catch (ModelLimitException) {
                 return null;
             }
 
-            $limits = new PcreLimits($limit, self::RECURSION_LIMIT);
+            $limits = new PcreLimits($limit, $this->weight->recursionLimit());
             CharacterTables::under($this->locale ?? CharacterTables::current(), function () use ($pattern, $subject, $offset, $flags, $limits, &$match): void {
                 $match = $this->engine->match($pattern, $subject, $flags, $offset, $limits);
             });
@@ -332,10 +350,12 @@ final class WitnessCheck
             }
         }
 
-        if (null !== $match) {
-            $this->answers[$pattern][$flags][$offset][$subject] = $match;
+        if (null === $match || ($most < self::BACKTRACK_LIMIT && \PREG_BACKTRACK_LIMIT_ERROR === $match->pcreError)) {
+            return null;
         }
 
-        return $match;
+        // A pattern may hold thousands of groups, and none but the whole
+        // match is read.
+        return $this->answers[$pattern][$flags][$offset][$subject] = new PcreMatch($match->matched, array_intersect_key($match->groups, [0 => true, 'MARK' => true]), $match->error, $match->pcreError);
     }
 }
