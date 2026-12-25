@@ -167,20 +167,21 @@ final class AttemptWeight
     private const MOST_TIMES = 10_000.0;
 
     /**
-     * @param int   $captures     how many groups a frame holds the place of
-     * @param float $walk         the longest walk between two steps
-     * @param float $lookedAt     what a character takes in a run a lookaround or an atomic group reads
-     *                            at once, where the attempt gets there more than once
-     * @param float $possessed    the same, for a possessive repeat
-     * @param float $compared     the same, for what the engine reads at once however it is written: a
-     *                            reference, "\X", a script run
-     * @param int   $patternBytes the length of the pattern
-     * @param int   $reach        the most characters the counts of the pattern name, a loop read once
-     *                            and a call as the group it names: "(?=.{1,2048}$)" reaches 2,048
-     * @param bool  $unicode      whether a character is more than a byte
-     * @param float $ways         in how many ways the counts of the pattern read a text, which is about
-     *                            the most steps a check of its length takes before it fails:
-     *                            "(?=.{1,64}.{1,255}$)" takes sixteen thousand
+     * @param int          $captures     how many groups a frame holds the place of
+     * @param float        $walk         the longest walk between two steps
+     * @param float        $lookedAt     what a character takes in a run a lookaround or an atomic group reads
+     *                                   at once, where the attempt gets there more than once
+     * @param float        $possessed    the same, for a possessive repeat
+     * @param float        $compared     the same, for what the engine reads at once however it is written: a
+     *                                   reference, "\X", a script run
+     * @param int          $patternBytes the length of the pattern
+     * @param int          $reach        the most characters the counts of the pattern name up to its last loop,
+     *                                   a loop read once and a call as the group it names:
+     *                                   "(?=.{1,2048}$)" reaches 2,048
+     * @param bool         $unicode      whether a character is more than a byte
+     * @param int          $checked      the same for what may stop an attempt on a longer text alone
+     *                                   (AttemptBound::checksOf()): nothing in "[a-z]{1,63}(\d+)+x"
+     * @param AttemptBound $bound        the most steps an attempt that is not slow takes
      */
     public function __construct(
         private readonly int $captures = 0,
@@ -191,7 +192,8 @@ final class AttemptWeight
         private readonly int $patternBytes = 0,
         public readonly int $reach = 0,
         public readonly bool $unicode = false,
-        public readonly float $ways = 1.0,
+        public readonly int $checked = 0,
+        public readonly AttemptBound $bound = new AttemptBound(),
     ) {}
 
     /**
@@ -206,7 +208,22 @@ final class AttemptWeight
         // among those read.
         $walk = max($facts['longest'], $head, $tail) * ($facts['called'] ? 2.0 : 1.0);
         $read = [];
-        [$reach, $references, $group] = self::reach($regex->pattern, $facts['groups'], $read);
+        $reach = $references = $group = 0.0;
+        $before = AttemptBound::beforeTheLastLoop($regex->pattern);
+        foreach ($before as $node) {
+            [$characters, $named, $most] = self::reach($node, $facts['groups'], $read);
+            $reach += $characters;
+            $references += $named;
+            $group = max($group, $most);
+        }
+
+        $reach = min(self::MOST, $reach + $references * $group);
+        $checked = 0.0;
+        // A call may read a check written anywhere.
+        foreach (AttemptBound::checksOf($facts['called'] ? [$regex->pattern] : $before) as $check) {
+            [$characters, $named, $most] = self::reach($check, $facts['groups'], $read);
+            $checked = max($checked, $characters + $named * $most);
+        }
 
         return new self(
             $facts['captures'],
@@ -215,9 +232,10 @@ final class AttemptWeight
             $facts['possessed'],
             $facts['compared'],
             \strlen($pattern),
-            (int) min(self::MOST, $reach + $references * $group),
+            (int) $reach,
             $regex->isUnicode(),
-            self::waysOf($regex->pattern),
+            (int) min($reach, $checked),
+            AttemptBound::of($before),
         );
     }
 
@@ -235,6 +253,16 @@ final class AttemptWeight
         $read = max($this->compared, $possesses ? $this->possessed : 0.0, $looks ? $this->lookedAt : 0.0);
 
         return 1 + (int) min(self::MOST_TIMES, floor($this->walk / self::WALK) + floor($bytes * $read / self::WALK));
+    }
+
+    /**
+     * Whether a lookaround or an atomic group may read a run at once, where
+     * the attempt gets there more than once: a step then lasts as long as
+     * the subject is.
+     */
+    public function looksAtRuns(): bool
+    {
+        return $this->lookedAt > 0.0;
     }
 
     /**
@@ -649,32 +677,6 @@ final class AttemptWeight
         }
 
         return $numbers;
-    }
-
-    /**
-     * In how many ways the bounded repeats and the branches of the node read
-     * a text, at most: those of what stands side by side multiply, and those
-     * of what a repeat holds do for each of its rounds. A loop without a
-     * bound counts for one, and a call for more than any budget holds.
-     */
-    private static function waysOf(NodeInterface $node): float
-    {
-        if ($node instanceof SubroutineNode) {
-            return self::MOST;
-        }
-
-        if ($node instanceof CharClassNode || $node instanceof ExtendedCharClassNode) {
-            return 1.0;
-        }
-
-        $ways = $node instanceof AlternationNode ? 0.0 : 1.0;
-        foreach ($node->getChildren() as $child) {
-            $ways = min(self::MOST, $node instanceof AlternationNode ? $ways + self::waysOf($child) : $ways * self::waysOf($child));
-        }
-
-        $bounds = $node instanceof QuantifierNode ? $node->bounds : null;
-
-        return null === $bounds?->max ? $ways : min(self::MOST, ($bounds->max - $bounds->min + 1) * ($ways > 1.0 ? $ways ** min($bounds->max, self::SHORT_RUN) : 1.0));
     }
 
     /**

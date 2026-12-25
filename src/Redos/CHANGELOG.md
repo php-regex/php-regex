@@ -62,6 +62,11 @@ CHANGELOG
    it by `\G` or the `A` modifier, and past the lengths the pattern counts,
    through its calls too: `/ba{16}|(?<=b)(?:a|a)*c/` and
    `/^(?=.{1,2048}$)https?:\/\/\w*\w*\/$/` are left to the heuristics.
+ * A cost is seen to grow past those lengths: on a text twice as long, a
+   quadratic attempt takes four times as many steps, and one that reads the
+   text once, then stops at a check of its length, twice as many.
+   `/^(?=(?:(.))*+)(?=.{1,1000}$)(?:a|[^b])+b/s` is left to the heuristics,
+   and `/^\s*\s*(?=\S*$)\w{1,64}@\w{1,64}$/` is `degree 2 (proven)`.
  * A repeat of any character right before `\z` is read in one step, as PCRE2
    runs it: `/^\w*.*\z(?<!a)/s` was `degree 2 (proven)` and is `safe
    (proven)`. A class of every character, `[\s\S]`, is from PCRE2 10.45 of

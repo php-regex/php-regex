@@ -161,10 +161,19 @@ final class BacktrackProver
     {
         $target ??= PcreTarget::runtime();
         $engine = new PcreEngine();
-        $rewritten = $searches[0]->holdsPossessive || [] !== $searches[0]->madePossessive || [] !== $searches[0]->runsToTheEnd;
+        $weight = AttemptWeight::of($regex, $pattern);
+        // A step that reads the rest of the text is as dear as the text is
+        // long: each character is counted then, whatever reads it.
+        $rewritten = $weight->looksAtRuns() || $searches[0]->holdsPossessive || [] !== $searches[0]->madePossessive || [] !== $searches[0]->runsToTheEnd;
         $countable = $rewritten ? SearchCostProver::countable($pattern, $regex, $searches, $target) : $pattern;
+        if ($countable !== $pattern) {
+            // A group for each character of ".{200,6000}" may be more than
+            // PCRE2 compiles.
+            $countable = null === $engine->compile($countable) ? $countable : $pattern;
+            $weight = AttemptWeight::of($regex, $countable);
+        }
+
         $isTied = str_contains($regex->flags, 'A') || \in_array(Pnfa::CONTINUATION, $searches[0]->kinds, true);
-        $weight = AttemptWeight::of($regex, $countable);
 
         return new WitnessCheck($pattern, $asking, $engine, $target->locale, WitnessCost::of($pattern, $countable, $engine, $asking, $target->locale, $isTied, $weight), $weight);
     }
