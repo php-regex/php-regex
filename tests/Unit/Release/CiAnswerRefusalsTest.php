@@ -35,6 +35,9 @@ final class CiAnswerRefusalsTest extends TestCase
         #!/usr/bin/env bash
         case "$*" in
             'run list'*"--commit $GH_REFUSES "*) exit 1 ;;
+            'run list --workflow '"$GH_KNOWS_NOT "*)
+                echo "HTTP 404: workflow $GH_KNOWS_NOT not found on the default branch (https://api.github.com/repos/o/r/actions/workflows/$GH_KNOWS_NOT)" >&2
+                exit 1 ;;
             'run list'*) printf '%s' "$GH_RUN" ;;
             *'/pulls '*)
                 [ "$GH_REFUSES" != pulls ] || exit 1
@@ -104,6 +107,23 @@ final class CiAnswerRefusalsTest extends TestCase
     {
         [$answer, $said] = $this->answer(['GH_UNKNOWN' => $this->git('rev-parse', 'HEAD')]);
 
+        $this->assertSame('unread '.$this->git('rev-parse', '--short', 'HEAD')." src/a.php\n", $answer);
+        $this->assertSame('', $said);
+    }
+
+    /**
+     * A workflow the default branch does not hold has no run to list, and
+     * GitHub says so with an error: nothing answers for a name no commit
+     * holds, and a workflow not merged yet answers for no file it reads.
+     */
+    #[Test]
+    public function test_a_workflow_github_does_not_know_has_no_run(): void
+    {
+        [$answer, $said] = $this->answer(['GH_KNOWS_NOT' => 'nosuch.yml'], 'nosuch.yml');
+        $this->assertSame("none 1\n", $answer);
+        $this->assertSame('', $said);
+
+        [$answer, $said] = $this->answer(['GH_KNOWS_NOT' => 'ci.yml']);
         $this->assertSame('unread '.$this->git('rev-parse', '--short', 'HEAD')." src/a.php\n", $answer);
         $this->assertSame('', $said);
     }
@@ -184,9 +204,9 @@ final class CiAnswerRefusalsTest extends TestCase
      *
      * @return array{string, string} what the script printed, and what it said on the error output
      */
-    private function answer(array $github): array
+    private function answer(array $github, string $workflow = 'ci.yml'): array
     {
-        [$code, $answer, $said] = $this->execute([\dirname(__DIR__, 3).'/bin/ci-answer', '--root', $this->root.'/checkout', 'ci.yml'], self::github($github));
+        [$code, $answer, $said] = $this->execute([\dirname(__DIR__, 3).'/bin/ci-answer', '--root', $this->root.'/checkout', $workflow], self::github($github));
         $this->assertSame(0, $code, $said);
 
         return [$answer, $said];
@@ -202,7 +222,7 @@ final class CiAnswerRefusalsTest extends TestCase
      */
     private static function github(array $github): array
     {
-        return $github + ['GH_REFUSES' => 'nothing', 'GH_UNKNOWN' => '', 'GH_RUN' => '', 'GH_PULL' => ''];
+        return $github + ['GH_REFUSES' => 'nothing', 'GH_KNOWS_NOT' => 'nothing', 'GH_UNKNOWN' => '', 'GH_RUN' => '', 'GH_PULL' => ''];
     }
 
     private function commit(string $message): void

@@ -211,9 +211,12 @@ pull_request_answer() { # <commit> <pull request head>
 
 # Leaves in $answer what gh lists of the workflow's runs, or nothing. Where
 # GitHub refuses, the walk ends on the commit: a run it did not list may have
-# failed, and the green run of an older commit would answer in its place.
+# failed, and the green run of an older commit would answer in its place. A
+# workflow the default branch does not hold has no run to list.
 list_runs() { # <gh run list options>...
-    if ! answer=$(gh run list --workflow "$workflow" "$@" 2>/dev/null); then
+    if ! answer=$(gh run list --workflow "$workflow" "$@" 2>"$refusal"); then
+        answer=""
+        if grep -q "workflow .* not found on the default branch" "$refusal"; then return 0; fi
         echo "refused $(git rev-parse --short "$sha")"
         exit 0
     fi
@@ -244,7 +247,8 @@ squashed_head() { # <commit>
 }
 
 changed=$(mktemp)
-trap 'rm -f "$changed"' EXIT
+refusal=$(mktemp)
+trap 'rm -f "$changed" "$refusal"' EXIT
 
 sha=$(git rev-parse HEAD)
 count=0
