@@ -1394,19 +1394,22 @@ installed inside it, in its own `vendor/` or a tool's: the application's
 A directory linked anywhere else below a configured path, as `helpers/shared`
 to a repository beside the project, is the project's own code: it is read
 whole, whatever its `composer.json` autoloads, except the same dependencies.
-What that file autoloads from another directory, or names under another
-suffix (`boot.inc`), is read too. When two of its files declare one class or
-one function, as its tests may do, the one a `composer.json` autoloads is
-used: its own, that of another linked package, or the project's. Each is read
-as Composer reads it for its class map: a link below an autoloaded directory
-is followed, and `exclude-from-classmap` leaves out a path as it is reached
-through the link, `helpers/shared/tests/`. Below a `psr-4` or `psr-0`
-directory, a file reached through such a link counts when it declares the
-class its path gives. A file none of them autoloads, a script say, counts as
-not loaded, even when a loaded file requires it: an `App\preg_match()`
-declared in one takes no call of `namespace App` from PHP's `preg_match()`. A file named under `files` counts as
-loaded. With no `composer.json`, or one that autoloads nothing, every file of
-the directory counts as loaded.
+What that file autoloads from another directory, or names under another suffix
+(`boot.inc`), is read too.
+
+When two files of that directory declare one class or one function, as its
+tests may do, the one a `composer.json` autoloads is used: its own, that of
+another linked package, or the project's. Each is read as Composer reads it
+for its class map: a link below an autoloaded directory is followed, and
+`exclude-from-classmap` leaves out a path as it is reached through the link,
+`helpers/shared/tests/`. Below a `psr-4` or `psr-0` directory, a file reached
+through such a link counts when it declares the class its path gives. The
+project's `autoload-dev` counts as its `autoload` does; that of a package it
+links does not. A file none of them autoloads, a script say, counts as not
+loaded, even when a loaded file requires it: an `App\preg_match()` declared in
+one takes no call of `namespace App` from PHP's `preg_match()`. A file named
+under `files` counts as loaded. With no `composer.json`, or one that autoloads
+nothing, every file of the directory counts as loaded.
 
 A link to the project itself, or to a directory that holds the project, is not
 followed, nor is an autoload path that leads there from a linked directory:

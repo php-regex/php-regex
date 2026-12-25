@@ -21,7 +21,8 @@ use PHPRegex\Parser\Text\Path;
  * "autoload" section of the package's own composer.json: the psr-4 and
  * psr-0 directories, the classmap paths (a "*" in one matching any
  * directory name), the files, and what "exclude-from-classmap" leaves out.
- * "autoload-dev" is the package's own concern, and is not read.
+ * "autoload-dev" is the package's own concern, and is read of the project
+ * alone, which Composer installs for: a checkout that lints loads its tests.
  *
  * Each path is spelled below the package directory as given, with "/"; one
  * that leads out of the package, "../common", from where the package really
@@ -65,8 +66,10 @@ final class AutoloadPaths
     /**
      * What the package in the directory autoloads; null when it has no
      * composer.json that is a JSON object, which says nothing about it.
+     *
+     * @param bool $isProject whether it is the project itself, and no package it installs or links
      */
-    public static function of(string $package): ?self
+    public static function of(string $package, bool $isProject = false): ?self
     {
         $manifest = $package.'/composer.json';
         $json = is_file($manifest) ? @file_get_contents($manifest) : false;
@@ -88,25 +91,27 @@ final class AutoloadPaths
 
         $package = rtrim($package, '/');
         $real = self::real($package);
-        $autoload = $data['autoload'] ?? null;
-        $autoload = \is_array($autoload) ? $autoload : [];
         /** @var list<array{string, array{'psr-4'|'psr-0', string}|null}> $paths */
         $paths = [];
-        foreach (['psr-4', 'psr-0'] as $type) {
-            $map = $autoload[$type] ?? null;
-            foreach (\is_array($map) ? $map : [] as $prefix => $directories) {
-                foreach ((array) $directories as $directory) {
-                    if (\is_string($directory)) {
-                        $paths[] = [self::spelled($package, $real, $directory), [$type, (string) $prefix]];
+        $lists = ['classmap' => [], 'files' => [], 'exclude-from-classmap' => []];
+        foreach ($isProject ? ['autoload', 'autoload-dev'] : ['autoload'] as $section) {
+            $autoload = $data[$section] ?? null;
+            $autoload = \is_array($autoload) ? $autoload : [];
+            foreach (['psr-4', 'psr-0'] as $type) {
+                $map = $autoload[$type] ?? null;
+                foreach (\is_array($map) ? $map : [] as $prefix => $directories) {
+                    foreach ((array) $directories as $directory) {
+                        if (\is_string($directory)) {
+                            $paths[] = [self::spelled($package, $real, $directory), [$type, (string) $prefix]];
+                        }
                     }
                 }
             }
-        }
 
-        $lists = [];
-        foreach (['classmap', 'files', 'exclude-from-classmap'] as $type) {
-            $list = $autoload[$type] ?? null;
-            $lists[$type] = array_filter(\is_array($list) ? $list : [], \is_string(...));
+            foreach (array_keys($lists) as $type) {
+                $list = $autoload[$type] ?? null;
+                array_push($lists[$type], ...array_values(array_filter(\is_array($list) ? $list : [], \is_string(...))));
+            }
         }
 
         foreach ($lists['classmap'] as $path) {

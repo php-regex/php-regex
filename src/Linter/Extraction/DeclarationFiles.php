@@ -75,10 +75,10 @@ final class DeclarationFiles
         $named = [];
         $installed = array_filter(array_map(realpath(...), $libraries), is_string(...));
         $projects = array_filter(array_map(static fn (string $library): string|false => realpath(\dirname($library)), $libraries), is_string(...));
-        // What the composer.json of the project autoloads, then that of each
-        // directory linked: every link is met before a file is told from
-        // the rest of its directory.
-        $autoloads = array_filter(array_map(static fn (string $project): ?AutoloadPaths => AutoloadPaths::of($project), array_values($projects)));
+        // What the composer.json of the project autoloads, its tests with
+        // it, then that of each directory linked: every link is met before
+        // a file is told from the rest of its directory.
+        $autoloads = array_filter(array_map(static fn (string $project): ?AutoloadPaths => AutoloadPaths::of($project, true), array_values($projects)));
         $loaded = null;
         // Each directory reached without a link, with the real path it has
         // unless it is a link: a link, a junction on Windows as a symlink,

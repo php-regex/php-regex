@@ -1236,6 +1236,7 @@ final class PatternFunctionPrescanTest extends TestCase
         $other = $declares('/other/', 'string $a, #[RegexPattern] string $b');
 
         yield 'psr-4' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "src/"}}}', 'shared/src/P.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
+        yield 'psr-4, its tests in its own autoload-dev' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "src/"}}, "autoload-dev": {"psr-4": {"Shared\\\\": "tests/"}}}', 'shared/src/P.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
         yield 'psr-0 below the rest' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-0": {"Shared": "a/lib"}}}', 'shared/a/lib/Shared/P.php' => $own, 'shared/a/P.php' => $other], 'expected' => '/own(/'];
         yield 'a class map with a file' => ['files' => ['shared/composer.json' => '{"autoload": {"classmap": ["one/P.php"]}}', 'shared/one/P.php' => $own, 'shared/one/P2.php' => $other], 'expected' => '/own(/'];
         // Composer reads the directories a "*" matches, not the files beside them.
@@ -1291,10 +1292,17 @@ final class PatternFunctionPrescanTest extends TestCase
      */
     public static function provideComposerFilesOfOthers(): iterable
     {
-        foreach (['another linked directory' => ['other/', '../shared/'], 'a package in vendor/' => ['package/', '../shared/'], 'the project' => ['site/', 'helpers/shared/']] as $whose => [$directory, $shared]) {
-            yield 'a directory autoloaded by '.$whose => ['files' => [$directory.'composer.json' => json_encode(['autoload' => ['psr-4' => ['Shared\\' => $shared.'lib/']]], \JSON_THROW_ON_ERROR)]];
-            yield 'a file autoloaded by '.$whose => ['files' => [$directory.'composer.json' => json_encode(['autoload' => ['files' => [$shared.'lib/P.php']]], \JSON_THROW_ON_ERROR)]];
-            yield 'a class map with an exclusion, of '.$whose => ['files' => [$directory.'composer.json' => json_encode(['autoload' => ['classmap' => [$shared], 'exclude-from-classmap' => [$shared.'tests/']]], \JSON_THROW_ON_ERROR)]];
+        // The project is what Composer installs for, its "autoload-dev" with it.
+        $others = [
+            'another linked directory' => ['other/', '../shared/', 'autoload'],
+            'a package in vendor/' => ['package/', '../shared/', 'autoload'],
+            'the project' => ['site/', 'helpers/shared/', 'autoload'],
+            'the project for its tests' => ['site/', 'helpers/shared/', 'autoload-dev'],
+        ];
+        foreach ($others as $whose => [$directory, $shared, $section]) {
+            yield 'a directory autoloaded by '.$whose => ['files' => [$directory.'composer.json' => json_encode([$section => ['psr-4' => ['Shared\\' => $shared.'lib/']]], \JSON_THROW_ON_ERROR)]];
+            yield 'a file autoloaded by '.$whose => ['files' => [$directory.'composer.json' => json_encode([$section => ['files' => [$shared.'lib/P.php']]], \JSON_THROW_ON_ERROR)]];
+            yield 'a class map with an exclusion, of '.$whose => ['files' => [$directory.'composer.json' => json_encode([$section => ['classmap' => [$shared], 'exclude-from-classmap' => [$shared.'tests/']]], \JSON_THROW_ON_ERROR)]];
         }
     }
 
@@ -1535,6 +1543,9 @@ final class PatternFunctionPrescanTest extends TestCase
                 yield 'a '.$kind.' function, after one '.$where.' marks nothing in' => ['call' => $calls, 'files' => [$loaded => $file($namespace, $neither), 'shared/bin/s.php' => $file($namespace, $second)], 'expected' => []];
             }
         }
+
+        // What the project autoloads for its tests is loaded, as the rest is.
+        yield 'a namespaced function, that the project loads for its tests' => ['call' => $calls, 'files' => ['site/composer.json' => '{"autoload-dev": {"files": ["helpers/shared/bin/s.php"]}}', 'shared/bin/s.php' => $file('App', $second), 'site/vendor/fix/declared.php' => $file('', $first)], 'expected' => ['/two(/']];
 
         // A library republishes a function of PHP under its own namespace; a
         // script that stands in for it, in the tests, changes nothing.
