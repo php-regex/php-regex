@@ -127,9 +127,16 @@ final class ControlCharacterArgumentTest extends TestCase
     public static function provideErrorsOfACommandLine(): iterable
     {
         foreach (self::provideErrorsQuotingAnArgument() as $name => $row) {
-            // The others read a pattern first, which takes a regex.
-            if (\in_array($name, ['an unknown command', 'a mistyped command', 'help of an unknown command', 'help of a mistyped command', 'an unknown option', 'an unknown option of redos', 'an unknown option of lint', 'an argument past the last', 'a theme', 'a method of compare', 'an input file'], true)) {
+            // The others read a pattern, a PHP version or a locale first,
+            // which takes a regex.
+            if (\in_array($name, ['an unknown command', 'a mistyped command', 'help of an unknown command', 'help of a mistyped command', 'an unknown option', 'an unknown option of redos', 'an unknown option of lint', 'an argument past the last', 'a theme', 'a method of compare', 'an input file', 'a PCRE2 release'], true)) {
                 yield $name => $row;
+            }
+
+            // Only a regex tells the letters past ASCII that print from the
+            // others: all of them are spelled there, after the backslash.
+            if ('a backslash and a letter past ASCII' === $name) {
+                yield $name => ['line' => 'Unknown command: App\\\x{C9}t\x{E9}'] + $row;
             }
         }
     }

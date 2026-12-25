@@ -2426,8 +2426,9 @@ Every command also exits with 1, `Error: A regex of the library gave up: …` on
 stderr, when one of the library's own regexes gives up: `pcre.backtrack_limit`
 or `pcre.recursion_limit` stands below PHP's default and `ini_set()` cannot
 raise it. No verdict is given on the pattern; raise the limit, or allow
-`ini_set()`. An error of the command line, an unknown command or option, is
-still said as such.
+`ini_set()`. An unknown command or option, a value an option does not take and
+a file not found are still said as such, but for the values of `--php-version`
+and `--locale`, which a regex of the library reads.
 
 The lint rules of error severity target patterns that compile but do not do
 what they say without `/u`: a multibyte character in a class, a quantified
