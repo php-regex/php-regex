@@ -13,6 +13,10 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Redos\Proven;
 
+use PHPRegex\Parser\Cache\StaticCaches;
+use PHPRegex\Redos\RedosAnalyzer;
+use PHPRegex\Redos\RedosProof;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -82,6 +86,42 @@ final class RedosResourceBoundsTest extends TestCase
         $seconds = $result['seconds'] ?? null;
         $this->assertIsFloat($seconds);
         $this->assertLessThan(5.0, $seconds, \sprintf('%s after %.1f s', \is_string($result['proof']) ? $result['proof'] : '?', $seconds));
+    }
+
+    /**
+     * The members of a class are joined once: joined one by one to all
+     * those before, 8,000 letters took two hundred times what 500 took,
+     * with i and without.
+     */
+    #[Test]
+    #[DataProvider('provideFlagsOfWideClasses')]
+    public function test_a_wide_class_is_judged_in_time_linear_in_its_members(string $flags, int $otherCase): void
+    {
+        $pattern = static fn (int $count): string => '/^[0-9'.self::lettersThreeApart($count).']+$/'.$flags;
+        $this->assertSame([1, $otherCase], [preg_match($pattern(8000), "\u{100}\u{103}"), preg_match($pattern(8000), "\u{101}")]);
+        $this->assertSame(RedosProof::Proven, (new RedosAnalyzer())->analyze($pattern(8000))->proof);
+
+        $judge = static function (int $count) use ($pattern): \Closure {
+            $written = $pattern($count);
+
+            return static function () use ($written): void {
+                StaticCaches::clear();
+                (new RedosAnalyzer())->analyze($written);
+            };
+        };
+        $times = CpuClock::leastInTurn(['short' => $judge(500), 'long' => $judge(8000)]);
+
+        $this->assertGreaterThan(0.0003, $times['short']);
+        $this->assertLessThan(64.0, $times['long'] / $times['short'], \sprintf('500 letters: %.1f ms; 8000 letters: %.1f ms.', 1000 * $times['short'], 1000 * $times['long']));
+    }
+
+    /**
+     * @return iterable<string, array{flags: string, otherCase: int}>
+     */
+    public static function provideFlagsOfWideClasses(): iterable
+    {
+        yield 'case-sensitive' => ['flags' => 'u', 'otherCase' => 0];
+        yield 'caseless' => ['flags' => 'iu', 'otherCase' => 1];
     }
 
     #[Test]
@@ -231,5 +271,20 @@ final class RedosResourceBoundsTest extends TestCase
         }
 
         return $result;
+    }
+
+    /**
+     * Characters three code points apart from U+0100 on, the surrogates
+     * left out.
+     */
+    private static function lettersThreeApart(int $count): string
+    {
+        $letters = '';
+        for ($index = 0; $index < $count; $index++) {
+            $codePoint = 0x100 + 3 * $index;
+            $letters .= mb_chr($codePoint < 0xD800 ? $codePoint : $codePoint + 0x800, 'UTF-8');
+        }
+
+        return $letters;
     }
 }

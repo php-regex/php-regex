@@ -2298,7 +2298,7 @@ final class PnfaBuilder
     private function membersOf(CharClassNode $node): ?CharSet
     {
         $members = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
-        $set = CharSet::empty();
+        $ranges = [];
         foreach ($members as $member) {
             if ($member instanceof RangeNode) {
                 $from = $this->singleCodePoint($member->start);
@@ -2307,7 +2307,7 @@ final class PnfaBuilder
                     return null;
                 }
 
-                $set = $set->union(CharSet::range($from, $to));
+                $ranges[] = [$from, $to];
 
                 continue;
             }
@@ -2317,8 +2317,11 @@ final class PnfaBuilder
                 return null;
             }
 
-            $set = $set->union(CharSet::single($codePoint));
+            $ranges[] = [$codePoint, $codePoint];
         }
+
+        // Joined once: a class may write thousands of members.
+        $set = CharSet::fromRanges($ranges);
 
         return $node->isNegated ? CharSet::universe($this->unicode)->subtract($set) : $set;
     }
