@@ -1,7 +1,7 @@
 {
     "repo": "elementor/elementor",
     "github": "elementor/elementor",
-    "sha": "ebe18ab20e54fb1b14b51d52ac3e89ecad40bfde",
+    "sha": "36e7c596430a77341238f1156be00719560892f2",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -44,7 +44,7 @@
                 "limit": 100000
             },
             "subject": "{{ ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  || !}",
-            "permalink": "https://github.com/elementor/elementor/blob/ebe18ab20e54fb1b14b51d52ac3e89ecad40bfde/core/files/css/base.php#L373-L379",
+            "permalink": "https://github.com/elementor/elementor/blob/36e7c596430a77341238f1156be00719560892f2/core/files/css/base.php#L373-L379",
             "snippet": [
                 {
                     "number": 373,
@@ -328,7 +328,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/ebe18ab20e54fb1b14b51d52ac3e89ecad40bfde/core/utils/svg/svg-sanitizer.php#L230-L236",
+            "permalink": "https://github.com/elementor/elementor/blob/36e7c596430a77341238f1156be00719560892f2/core/utils/svg/svg-sanitizer.php#L230-L236",
             "snippet": [
                 {
                     "number": 230,
@@ -540,7 +540,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/ebe18ab20e54fb1b14b51d52ac3e89ecad40bfde/core/utils/svg/svg-sanitizer.php#L236-L242",
+            "permalink": "https://github.com/elementor/elementor/blob/36e7c596430a77341238f1156be00719560892f2/core/utils/svg/svg-sanitizer.php#L236-L242",
             "snippet": [
                 {
                     "number": 236,
@@ -718,7 +718,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/ebe18ab20e54fb1b14b51d52ac3e89ecad40bfde/includes/db.php#L606-L612",
+            "permalink": "https://github.com/elementor/elementor/blob/36e7c596430a77341238f1156be00719560892f2/includes/db.php#L606-L612",
             "snippet": [
                 {
                     "number": 606,
@@ -918,7 +918,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/ebe18ab20e54fb1b14b51d52ac3e89ecad40bfde/includes/embed.php#L175-L181",
+            "permalink": "https://github.com/elementor/elementor/blob/36e7c596430a77341238f1156be00719560892f2/includes/embed.php#L175-L181",
             "snippet": [
                 {
                     "number": 175,
@@ -1117,7 +1117,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/ebe18ab20e54fb1b14b51d52ac3e89ecad40bfde/modules/atomic-widgets/legacy-converter/conversion-context.php#L210-L216",
+            "permalink": "https://github.com/elementor/elementor/blob/36e7c596430a77341238f1156be00719560892f2/modules/atomic-widgets/legacy-converter/conversion-context.php#L210-L216",
             "snippet": [
                 {
                     "number": 210,
@@ -1296,7 +1296,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/ebe18ab20e54fb1b14b51d52ac3e89ecad40bfde/modules/atomic-widgets/legacy-converter/style-router.php#L599-L605",
+            "permalink": "https://github.com/elementor/elementor/blob/36e7c596430a77341238f1156be00719560892f2/modules/atomic-widgets/legacy-converter/style-router.php#L599-L605",
             "snippet": [
                 {
                     "number": 599,
@@ -1483,7 +1483,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/ebe18ab20e54fb1b14b51d52ac3e89ecad40bfde/modules/mcp/abilities/appliers/v3/adapters/color-adapter.php#L16-L22",
+            "permalink": "https://github.com/elementor/elementor/blob/36e7c596430a77341238f1156be00719560892f2/modules/mcp/abilities/appliers/v3/adapters/color-adapter.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,
@@ -1742,7 +1742,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/ebe18ab20e54fb1b14b51d52ac3e89ecad40bfde/modules/mcp/media/media-mime-validator.php#L39-L45",
+            "permalink": "https://github.com/elementor/elementor/blob/36e7c596430a77341238f1156be00719560892f2/modules/mcp/media/media-mime-validator.php#L39-L45",
             "snippet": [
                 {
                     "number": 39,
@@ -1962,7 +1962,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/ebe18ab20e54fb1b14b51d52ac3e89ecad40bfde/modules/mcp/media/media-mime-validator.php#L41-L47",
+            "permalink": "https://github.com/elementor/elementor/blob/36e7c596430a77341238f1156be00719560892f2/modules/mcp/media/media-mime-validator.php#L41-L47",
             "snippet": [
                 {
                     "number": 41,
@@ -2108,7 +2108,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elementor/elementor/blob/ebe18ab20e54fb1b14b51d52ac3e89ecad40bfde/php-scoper/twig-inc.php#L31-L37",
+            "permalink": "https://github.com/elementor/elementor/blob/36e7c596430a77341238f1156be00719560892f2/php-scoper/twig-inc.php#L31-L37",
             "snippet": [
                 {
                     "number": 31,

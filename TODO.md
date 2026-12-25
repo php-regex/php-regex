@@ -11,50 +11,55 @@ then 2.0.0.
 - **A near miss of an anchored `(*SKIP:NAME)` whose mark no `(*MARK:NAME)`
   set may match under the JIT**: it is checked without it, where the skip
   ends the attempt.
-- **The optimizer removes a zero repeat that decides where PCRE2 looks for a
-  match** when `verifyWithAutomata` is off: `/(?=a)x{0}A/i` comes back
-  `/(?=a)A/i`, and PCRE2 10.50 finds nothing in `a` with the first and finds
-  it with the second. With the default options the pattern stays as written.
-  The linter leaves that repeat alone since #557: the same refusal belongs in
-  `isRemovedRepeat()`, whatever the options, with its test.
-- **`bin/status` says it reads only, and `bin/ci-answer`, which it runs,
-  fetches** the head of a squashed pull request into the checkout. Limit the
-  sentence in `bin/status` and in CONTRIBUTING.md, or compare without
-  fetching. A lookup GitHub refuses (403, rate limit, no network) is also
-  answered `unread` with nothing on stderr: say why, as the pushes probe of
-  the same script does.
-- **To check**: for a target before PCRE2 10.45, whether
-  `regex.lint.quantifier.zero` still tells `/(?=a)b?a(?:(*ACCEPT)){0}/` that
-  its repeat can be removed, and what PCRE2 10.32 to 10.44 find in `a` with
-  and without it.
 - **A transpiled pattern finds a match PCRE2 misses, and nothing says so**,
   where a lookahead asserts the character the pattern requires again:
   `/(?=a)b?A/i` and `/(?=(?:x|y){0})a?/` find nothing in `a` up to 10.50, and
   the pattern written for JavaScript finds it. Warn, as for a repeat PCRE2
   makes possessive.
-- **The optimizer loses a match under the JIT of PCRE2 10.42**:
-  `/(b(?:x){0}|)b*b/` finds `b` in `b`, and `/(b|)b*b/`, which it writes,
-  finds nothing there; the interpreter and the later releases find it.
-- **To check**: `PatternInfoAnalyzer`, `RequiredLiteralAnalyzer` and
-  `bin/regex graph` translate the pattern as the PCRE2 that runs reads it,
-  not as the release the caller names: whether an answer changes, as with
-  `\w` under `u` on each side of 10.43.
+- **A rewrite loses a match under the JIT of PCRE2 10.39 to 10.42**, whose
+  code misses one where an alternative that can match nothing stands before a
+  repeat of one character: `/(b(?:x){0}|)b*b/` finds `b` in `b`, and
+  `/(b|)b*b/`, which the optimizer writes, finds nothing there.
+  `/(?:b|^)(?:x*)+b/` finds it too, and `/(?:b|^)x*b/`, which the hint of
+  `regex.lint.quantifier.emptyRepeat` writes, does not. The interpreter and
+  the releases from 10.44 on find it.
 - **Three lint rules advise an edit that loses a match beside `\R`**:
   `regex.lint.quantifier.zero` on `/^.+(?:a){0}\R$/`, `regex.lint.group.redundant`
   on `/^(?:.)+\R$/` and `regex.lint.group.empty` on `/^.+?(?:)\R$/`. Each finds
   `"a\r"`, and nothing once edited: PCRE2 makes `.+` possessive before `\R`.
   The rules do not ask `NewlineSequencePossession`, as the optimizer does.
-- **Asking whether a pattern compiles may take for ever**: `PcreEngine::compile()`
-  matches the empty string, and `/(?:|(?=)){13}(*SKIP:n)(*F)/` takes 5 s
-  there, twice as much or more for each choice added, as each skip whose mark is not
-  found starts the attempt again. Under a backtrack limit of 1 it answers at
-  once, and an error met while matching is no compilation error already. The
-  Generator asks with the `A` modifier since #558; PHPStan, Psalm, the
-  Optimizer, Infection, Rector, PHPUnit and the Transpiler ask as before.
 - **A negative lookaround that holds inside a character is not warned of**
   when a pattern without `u` is transpiled: `/(?!^)/` and `/(?!é)/` match
   after the first byte of `é` in PCRE2, and at its end in JavaScript. It is
   the family of `\B`, which `regex transpile` warns of since #563.
+- **The security audit prints PASS on two rules it did not compare**: with
+  `^/(a|b)/\1` public, then `^/a/a` for ROLE_ADMIN, `regex:security` says "No
+  access_control conflicts detected" and exits 0, and names the skipped pair
+  under `-v` alone. The other way round, two hosts the solver gives up on
+  count as the same: a critical conflict is reported, without "Host
+  restrictions are not evaluated".
+- **An edit is offered for one call when others read the same literal**: with
+  `const RE = '/^[0-9]+$/'` read by `preg_match(self::RE)`, and by
+  `Strings::match($s, P::RE, utf8: true)`, `\d` takes more under `u`. The
+  editor misses it when the second call is in another open file, and
+  `regex lint` even when both are in one.
+- **"Flag 'i' is useless" is said at the lowest PHP of the range alone**: on
+  `"/(*UCP)[0-9]\xE9/i"` for `>=7.4` the tip drops `i`, which PHP 8.0 and later
+  read. `optimize($pattern, null, 'i')` also says it is proven, though
+  nothing compared the pattern without its flag.
+- **Calls go unread in silence** when a configured path is a link to a package
+  whose `composer.json` autoloads other folders: `helpers.php` declares a
+  parameter, and `regex lint app` reads none of its calls.
+- **A usage error prints its argument raw**: `regex $'foo\nFAIL: x' -q` writes
+  two lines where the guide says one, and an escape sequence goes through.
+- **The transpiler's oracle excuses a character by its release alone**, for any
+  property: key the table by the property as well. A test tool, no user sees
+  it.
+- **A short bounded repeat is called exponential where it costs a small
+  power**: `/^(?:a+,?){1,3}$/` takes n² steps on n `a` and `!`, 10,002 for 100
+  and 40,002 for 200, and the report says "Exponential backtracking
+  (proven)", for a repeat whose copies can read one input in two ways is
+  analysed as unbounded. The page says so; the verdict should give the degree.
 
 ## Release 2.0.0-RC2
 

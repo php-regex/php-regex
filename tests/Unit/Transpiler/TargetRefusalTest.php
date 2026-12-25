@@ -97,7 +97,7 @@ final class TargetRefusalTest extends TestCase
     #[Test]
     public function test_a_reference_spelled_otherwise_is_refused_where_it_stands(): void
     {
-        $printer = new JavaScriptPrinter(new TranspileContext('/(a)\q/', '', new TranspileOptions(), false, '(a)\q'), false, '/');
+        $printer = new JavaScriptPrinter(new TranspileContext('/(a)\q/', '', new TranspileOptions(), null, '(a)\q'), false, '/');
 
         try {
             (new BackrefNode('\q', 3, 5))->accept($printer);
@@ -114,34 +114,32 @@ final class TargetRefusalTest extends TestCase
     public static function provideConstructsATargetLacks(): iterable
     {
         foreach (['javascript' => 'JavaScript', 'python' => 'Python'] as $target => $name) {
-            // A "\n" after it may need the "\r" alone that "\R" never gives
-            // back from "\r\n": JavaScript has no spelling for that.
-            yield $name.': a line break' => ['target' => $target, 'pattern' => '/a\R\n/', 'message' => 'Unsupported character type in '.$name.': \R.', 'position' => 1];
-            yield $name.': a subroutine call' => ['target' => $target, 'pattern' => '/(a)(?1)/', 'message' => 'Subroutine calls are not supported in '.('python' === $target ? 'Python re' : $name).'.', 'position' => 3];
-            yield $name.': two flags it has no equivalent for' => ['target' => $target, 'pattern' => '/a/AJ', 'message' => 'Unsupported PCRE flag(s) for '.$name.': A, J.', 'position' => null];
+            yield $name.': a grapheme' => ['target' => $target, 'pattern' => '/a\X/', 'message' => 'Unsupported character type in '.$name.': \X.', 'position' => 1];
+            yield $name.': a subroutine call' => ['target' => $target, 'pattern' => '/(a)(?1)/', 'message' => 'Subroutine calls are not supported in '.('python' === $target ? 'Python re' : $name).'. Write the pattern of the group in place of the call, as "(a|b)(?:a|b)" for "(a|b)(?1)", unless the group calls itself.', 'position' => 3];
+            yield $name.': two flags it has no equivalent for' => ['target' => $target, 'pattern' => '/a/JX', 'message' => 'Unsupported PCRE flag(s) for '.$name.': J, X.', 'position' => null];
         }
 
-        yield 'JavaScript: a match start reset' => ['target' => 'javascript', 'pattern' => '/a\Kb/', 'message' => '\K is not supported in JavaScript.', 'position' => 1];
+        yield 'JavaScript: a match start reset' => ['target' => 'javascript', 'pattern' => '/a\Kb/', 'message' => '\K is not supported in JavaScript. Capture what follows it and read the group, as "a(b)" for "a\Kb".', 'position' => 1];
         yield 'JavaScript: a script run' => ['target' => 'javascript', 'pattern' => '/a(*sr:b)/', 'message' => 'Script run annotations are not supported in JavaScript.', 'position' => 1];
-        yield 'JavaScript: a POSIX class' => ['target' => 'javascript', 'pattern' => '/a[[:alpha:]]/', 'message' => 'POSIX character classes are not supported in JavaScript.', 'position' => 2];
-        yield 'JavaScript: a DEFINE group' => ['target' => 'javascript', 'pattern' => '/(?(DEFINE)(?<n>a))b/', 'message' => 'DEFINE subpatterns are not supported in JavaScript.', 'position' => 0];
+        yield 'JavaScript: a POSIX class' => ['target' => 'javascript', 'pattern' => '/a[[:graph:]]/u', 'message' => 'Under u no property holds what PCRE reads [:graph:] as, for JavaScript to name: write the characters to match, as [!-~] for those of ASCII.', 'position' => 2];
+        yield 'JavaScript: a DEFINE group' => ['target' => 'javascript', 'pattern' => '/(?(DEFINE)(?<n>a))b/', 'message' => 'DEFINE subpatterns are not supported in JavaScript. Write the pattern of each group it defines where the group is called, unless the group calls itself.', 'position' => 0];
         yield 'JavaScript: a match limit' => ['target' => 'javascript', 'pattern' => '/(*LIMIT_MATCH=5)a/', 'message' => 'LIMIT_MATCH is not supported in JavaScript.', 'position' => 0];
         // A relative reference is numbered, and refused as that number is.
         yield 'JavaScript: a braced relative backreference' => ['target' => 'javascript', 'pattern' => '/(a)?\g{-1}/', 'message' => 'A backreference to a group that may not have matched cannot be carried into JavaScript: there it matches the empty string, where PCRE fails.', 'position' => 4];
         yield 'JavaScript: a bare relative backreference' => ['target' => 'javascript', 'pattern' => '/(a)?\g-1/', 'message' => 'A backreference to a group that may not have matched cannot be carried into JavaScript: there it matches the empty string, where PCRE fails.', 'position' => 4];
         // No group capture switch in JavaScript: the group is refused.
-        yield 'JavaScript: an inline n' => ['target' => 'javascript', 'pattern' => '/a(?n)(b)+/', 'message' => 'Inline flags groups are not supported in JavaScript.', 'position' => 1];
+        yield 'JavaScript: an inline n' => ['target' => 'javascript', 'pattern' => '/a(?n)(b)+/', 'message' => 'The inline flags (?n) cannot be carried into JavaScript.', 'position' => 1];
 
-        yield 'Python: a match start reset' => ['target' => 'python', 'pattern' => '/a\Kb/', 'message' => '\K is not supported in Python re.', 'position' => 1];
+        yield 'Python: a match start reset' => ['target' => 'python', 'pattern' => '/a\Kb/', 'message' => '\K is not supported in Python re. Capture what follows it and read the group, as "a(b)" for "a\Kb".', 'position' => 1];
         yield 'Python: a script run' => ['target' => 'python', 'pattern' => '/a(*sr:b)/', 'message' => 'Script runs are not supported in Python re.', 'position' => 1];
-        yield 'Python: a POSIX class' => ['target' => 'python', 'pattern' => '/a[[:alpha:]]/', 'message' => 'POSIX character classes are not supported in Python re.', 'position' => 2];
-        yield 'Python: a DEFINE group' => ['target' => 'python', 'pattern' => '/(?(DEFINE)(?<n>a))b/', 'message' => 'DEFINE subpatterns are not supported in Python re.', 'position' => 0];
+        yield 'Python: a POSIX class' => ['target' => 'python', 'pattern' => '/a[[:alpha:]]/u', 'message' => 'Under u PCRE reads [:alpha:] with the Unicode properties, which Python re does not name: write the characters to match, or leave out u where they are ASCII.', 'position' => 2];
+        yield 'Python: a DEFINE group' => ['target' => 'python', 'pattern' => '/(?(DEFINE)(?<n>a))b/', 'message' => 'DEFINE subpatterns are not supported in Python re. Write the pattern of each group it defines where the group is called, unless the group calls itself.', 'position' => 0];
         yield 'Python: a match limit' => ['target' => 'python', 'pattern' => '/(*LIMIT_MATCH=5)a/', 'message' => 'LIMIT_MATCH is not supported in Python re.', 'position' => 0];
-        yield 'Python: a Unicode property' => ['target' => 'python', 'pattern' => '/a\pL/u', 'message' => 'Unicode properties (\p) are not supported in Python standard re module.', 'position' => 1];
+        yield 'Python: a case property under i' => ['target' => 'python', 'pattern' => '/a\p{Lu}/i', 'message' => 'A case property under /i cannot be carried into Python re: PCRE2 reads \p{Lu}, \p{Ll} and \p{Lt} as any cased letter from 10.45 and as themselves before.', 'position' => 1];
         yield 'Python: an inline n' => ['target' => 'python', 'pattern' => '/a(?n)(b)+/', 'message' => 'The inline flags (?n) cannot be carried into Python re.', 'position' => 1];
         yield 'Python: a relative backreference' => ['target' => 'python', 'pattern' => '/(a\g{-1})/', 'message' => 'A backreference to a group that has not closed before it cannot be carried into Python re.', 'position' => 2];
         // re tests whether a group has matched, and nothing else.
-        yield 'Python: a condition on an assertion' => ['target' => 'python', 'pattern' => '/(?(?=a)ab|c)/', 'message' => 'A condition on an assertion cannot be carried into Python re, which tests whether a group has matched alone.', 'position' => 0];
+        yield 'Python: a condition on an assertion' => ['target' => 'python', 'pattern' => '/(?(?=a)ab|c)/', 'message' => 'A condition on an assertion cannot be carried into Python re, which tests whether a group has matched alone. Write each case after the assertion or its opposite, as "(?:(?=a)ab|(?!a)c)" for "(?(?=a)ab|c)".', 'position' => 0];
         yield 'Python: a condition on recursion' => ['target' => 'python', 'pattern' => '/(?(R)a|b)/', 'message' => 'A condition on recursion cannot be carried into Python re, which tests whether a group has matched alone.', 'position' => 0];
         yield 'Python: a condition on the recursion of a group' => ['target' => 'python', 'pattern' => '/(a)(?(R1)a|b)/', 'message' => 'A condition on recursion cannot be carried into Python re, which tests whether a group has matched alone.', 'position' => 3];
         yield 'Python: a condition on the recursion of a named group' => ['target' => 'python', 'pattern' => '/(?(R&n)a|b)(?<n>c)/', 'message' => 'A condition on recursion cannot be carried into Python re, which tests whether a group has matched alone.', 'position' => 0];

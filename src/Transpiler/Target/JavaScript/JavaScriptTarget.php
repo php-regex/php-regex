@@ -26,7 +26,10 @@ use PHPRegex\Transpiler\TranspileContext;
  */
 final class JavaScriptTarget implements TargetInterface
 {
-    private const SUPPORTED_FLAGS = ['i', 's', 'u'];
+    /**
+     * The flags a pattern is given, in the order RegExp's own "flags" has.
+     */
+    private const FLAGS = ['i', 's', 'u', 'y'];
 
     public function getDefaultDelimiter(): string
     {
@@ -50,8 +53,15 @@ final class JavaScriptTarget implements TargetInterface
         $unsupported = [];
 
         foreach (Bytes::split($flags) as $flag) {
-            if (\in_array($flag, self::SUPPORTED_FLAGS, true)) {
+            if (\in_array($flag, ['i', 's', 'u'], true)) {
                 $normalized .= $flag;
+
+                continue;
+            }
+
+            if ('A' === $flag) {
+                $normalized .= 'y';
+                $context->addNote('Wrote /A as the y flag, which holds a match to lastIndex as preg_match() holds it to its offset. The RegExp keeps lastIndex from one call to the next: set it before each one. split() leaves y out, and splits at every match.');
 
                 continue;
             }
@@ -133,7 +143,7 @@ final class JavaScriptTarget implements TargetInterface
     private function normalizeFlagOrder(string $flags): string
     {
         $ordered = [];
-        foreach (self::SUPPORTED_FLAGS as $flag) {
+        foreach (self::FLAGS as $flag) {
             if (str_contains($flags, $flag)) {
                 $ordered[] = $flag;
             }

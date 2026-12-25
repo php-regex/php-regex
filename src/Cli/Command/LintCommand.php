@@ -36,6 +36,7 @@ use PHPRegex\Linter\Formatter\OutputConfiguration;
 use PHPRegex\Linter\Formatter\OutputFormatterInterface;
 use PHPRegex\Linter\Formatter\RelativePathHelper;
 use PHPRegex\Linter\Formatter\ReportSpelling;
+use PHPRegex\Linter\Formatter\SarifFormatter;
 use PHPRegex\Linter\LintReport;
 use PHPRegex\Linter\LintRequest;
 use PHPRegex\Linter\LintRunner;
@@ -141,11 +142,11 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
         // A format is named in any case, as JsonRequest reads it.
         $format = Ascii::lower($arguments->format);
         $json = 'json' === $format;
-        $formatterRegistry = new FormatterRegistry();
+        $formatterRegistry = self::formatters();
         if (!$formatterRegistry->has($format)) {
             return $this->fail($output, null, \sprintf('Unknown format: %s. Available formats: %s', $arguments->format, implode(', ', $formatterRegistry->getNames())), JsonDocument::STAGE_USAGE, self::INVALID);
         }
-        if (\in_array($format, ['checkstyle', 'junit', 'github'], true)) {
+        if (!\in_array($format, ['console', 'json'], true)) {
             // A run PHP stops still writes the document CI reads.
             Application::documentFatalErrors(static fn (string $message): string => self::failureDocument($format, $message, JsonDocument::STAGE_INTERNAL, null) ?? '');
         }
@@ -586,9 +587,9 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
     /**
      * Report an error the run cannot go past: as JSON on stdout when a JSON
      * report was asked for, so that stdout stays one JSON document, else on
-     * stderr. A checkstyle, JUnit or GitHub report asked for is written all
-     * the same, holding the error, set on the file it names: a CI step
-     * reading it gets a document, not an empty file.
+     * stderr. Any other machine report asked for is written all the same,
+     * holding the error, set on the file it names: a CI step reading it
+     * gets a document, not an empty file.
      *
      * @param string|null $format the format asked for, lowercased; null when none is known yet
      * @param string|null $file   the file or directory the error names
@@ -608,25 +609,34 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
     }
 
     /**
-     * The report of a run that stopped, in the format asked for: the JSON
-     * envelope, a checkstyle error or a GitHub annotation set on the file
-     * the error names, a failing JUnit test case; null for the console.
+     * The report of a run that stopped, in the format asked for, as the
+     * format writes a failure; null for the console and a format the
+     * command does not know.
      */
     private static function failureDocument(?string $format, string $message, string $stage, ?string $file): ?string
     {
-        if (!\in_array($format, ['json', 'checkstyle', 'junit', 'github'], true)) {
+        $formatters = self::formatters();
+        if (null === $format || 'console' === $format || !$formatters->has($format)) {
             return null;
         }
 
-        $document = (new FormatterRegistry())->formatFailure($format, $message, $stage, $file);
+        $document = $formatters->formatFailure($format, $message, $stage, $file);
 
         return str_ends_with($document, "\n") ? $document : $document."\n";
     }
 
+    private static function formatters(): FormatterRegistry
+    {
+        $formatters = new FormatterRegistry();
+        $formatters->register('sarif', new SarifFormatter(Regex::VERSION));
+
+        return $formatters;
+    }
+
     /**
-     * A machine report (json, github, checkstyle, junit) is the output asked
-     * for, a document: quiet mode silences the status lines around it, never
-     * the report itself. Only the console report is a human one.
+     * A machine report, any but the console's, is the output asked for, a
+     * document: quiet mode silences the status lines around it, never the
+     * report itself.
      */
     private function writeReport(Output $output, string $format, string $report): void
     {

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Formatter;
 
+use PHPRegex\Linter\Diagnostic;
 use PHPRegex\Linter\LintReport;
 
 /**
@@ -47,6 +48,32 @@ abstract class AbstractOutputFormatter implements OutputFormatterInterface
     protected function formatHint(string $hint): string
     {
         return $this->config->shouldShowHints() ? $hint : '';
+    }
+
+    /**
+     * What a finding says, for a format that keeps one text of it.
+     *
+     * @param string|null $location the place inside the file, "in route "home"" for instance
+     * @param bool        $link     whether the text ends with the link to the docs
+     */
+    protected static function describe(Diagnostic $problem, ?string $location, bool $snippet = true, bool $link = false): string
+    {
+        $parts = [$problem->message];
+        if (null !== $location && '' !== $location) {
+            $parts[] = 'Location: '.$location;
+        }
+        if ($snippet && null !== $problem->snippet && '' !== $problem->snippet) {
+            $parts[] = $problem->snippet;
+        }
+        if (null !== $problem->suggestion && '' !== $problem->suggestion) {
+            $parts[] = 'Suggestion: '.$problem->suggestion;
+        }
+        $docsUrl = $link ? $problem->docsUrl() : null;
+        if (null !== $docsUrl) {
+            $parts[] = 'Read more: '.$docsUrl;
+        }
+
+        return implode("\n", $parts);
     }
 
     /**

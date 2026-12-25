@@ -38,7 +38,7 @@ abstract class LinearTimeTarget implements TargetInterface
         $unsupported = [];
         foreach (Bytes::split($flags) as $flag) {
             $note = match ($flag) {
-                'i', 'm', 's', 'u' => null,
+                'A', 'i', 'm', 's', 'u' => null,
                 'D' => 'Applied /D: "$" is written for the end of the subject alone.',
                 'x' => 'Applied /x (extended mode): whitespace and comments were removed during compilation.',
                 'U' => 'Applied /U (ungreedy): greedy and lazy quantifiers were swapped.',

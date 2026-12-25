@@ -214,6 +214,21 @@ final class InlineIgnoresTest extends TestCase
     }
 
     /**
+     * PHP ends a line at a lone carriage return too, and counts the line of
+     * each token so: a marker stands on that line, and starts one there.
+     */
+    #[Test]
+    public function test_a_marker_counts_its_lines_as_php_does(): void
+    {
+        $content = "<?php\r/*\r\n * note\r * @regex-ignore-next-line\n */\rpreg_match('/a/', \$s);";
+        $lines = array_column(\PhpToken::tokenize($content), 'line', 'text');
+
+        $this->assertSame(6, $lines['preg_match']);
+        $this->assertSame([[4, 6]], array_map(static fn (IgnoreMarker $marker): array => [$marker->line, $marker->coveredLine], InlineIgnores::markers($content)));
+        $this->assertSame([6 => true], InlineIgnores::suppressedLines($content));
+    }
+
+    /**
      * One comment, given with its opener, is read on its own: a Twig
      * template hands its "{# #}" comments over this way.
      */

@@ -45,7 +45,7 @@ final class JavaScriptEngineParityTest extends TestCase
      * The refused rows that compile from a PCRE2 newer than the floor: a
      * lookbehind branch of more than one length from 10.43.
      */
-    private const NEWER_REFUSED_RELEASES = ['10.43' => ['/(?<=a?(a{1,2})b)c\1/', '/(?<=a?((?>a{1,2}))b)c\1/', '/(?<=(ab|a)b?)c/'], '10.45' => ['/\p{Lu}/iu']];
+    private const NEWER_REFUSED_RELEASES = ['10.40' => ['/\p{Bidi_Mirrored}/u'], '10.43' => ['/(?<=a?(a{1,2})b)c\1/', '/(?<=a?((?>a{1,2}))b)c\1/', '/(?<=(ab|a)b?)c/'], '10.45' => ['/\p{Lu}/iu']];
 
     /**
      * @param list<?array{int, int}>|null $spans byte offsets, as preg_match() gives them
@@ -315,6 +315,10 @@ final class JavaScriptEngineParityTest extends TestCase
             'pattern' => '/\p{Lu}/iu', 'message' => 'A case property under /i cannot be carried into JavaScript',
             'subject' => 'ı', 'spans' => [[0, 2]], 'javaScript' => 'leaves out "ı", which no uppercase letter folds to',
         ];
+        yield 'the mirrored characters' => [
+            'pattern' => '/\p{Bidi_Mirrored}/u', 'message' => 'PCRE2 reads \p{Bidi_Mirrored} as the characters that have a mirror image, and JavaScript as all that are mirrored, "∑" among them: write the characters to match.',
+            'subject' => '∑', 'spans' => null, 'javaScript' => 'matches "∑"',
+        ];
         yield 'a character above ASCII under i without u' => [
             'pattern' => '/é/i', 'message' => 'Without u, PCRE matches a character above ASCII in its own case only under /i',
             'subject' => 'É', 'spans' => null, 'javaScript' => '/é/i matches "É"',
@@ -399,7 +403,7 @@ final class JavaScriptEngineParityTest extends TestCase
      */
     public static function provideRefusalsAndTheirPositions(): iterable
     {
-        yield 'the start of the match attempt' => ['pattern' => '/\Ga/', 'options' => null, 'expected' => ['Unsupported assertion in JavaScript: \G.', '\Ga/']];
+        yield 'the start of the match attempt' => ['pattern' => '/\Ga/', 'options' => null, 'expected' => ['\G is not supported in JavaScript. Where it opens the pattern, write the A flag instead, as "/a/A" for "/\Ga/".', '\Ga/']];
         yield 'a word boundary under u without lookbehind' => ['pattern' => '/a\b/u', 'options' => new TranspileOptions(allowLookbehind: false), 'expected' => ['Lookbehind is disabled for JavaScript targets: \b under u needs one to read a Unicode word boundary.', '\b/u']];
         // The first construct JavaScript reads otherwise is the one named, and pointed at.
         yield 'a divergence inside a repetition that diverges too' => ['pattern' => '/(?:(a)|b\1)+/', 'options' => null, 'expected' => ['A backreference to a group that may not have matched cannot be carried into JavaScript: there it matches the empty string, where PCRE fails.', '\1)+/']];
