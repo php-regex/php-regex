@@ -419,6 +419,39 @@ final class ServerTargetTest extends TestCase
     }
 
     /**
+     * A flag a later PHP of the range reads is not called useless, as
+     * `regex lint` does not: PCRE2 10.33, which PHP 7.4 bundles, folds no
+     * byte past ASCII under "(*UCP)" alone, and 10.35, which PHP 8.0
+     * bundles, folds "\xE9" with "\xC9".
+     *
+     * @param list<string> $useless the flags reported
+     */
+    #[Test]
+    #[DataProvider('provideFlagsOverARange')]
+    public function test_a_flag_a_later_php_of_the_range_reads_is_not_called_useless(string $pattern, string $phpVersion, array $useless): void
+    {
+        $this->assertSame([1, 0], [preg_match('/(*UCP)[0-9]\xE9/i', "1\xC9"), preg_match('/(*UCP)[0-9]\xE9/', "1\xC9")]);
+        $this->assertSame([1, 1], [preg_match('/[0-9]_/i', '1_'), preg_match('/[0-9]_/', '1_')]);
+
+        file_put_contents($this->root.'/regex.json', (string) json_encode(['phpVersion' => $phpVersion]));
+        $this->serve(['rootUri' => $this->rootUri()], pattern: $pattern);
+
+        $codes = array_filter($this->codes(), static fn (mixed $code): bool => \is_string($code) && str_starts_with($code, 'regex.lint.flag.useless.'));
+        $this->assertSame(array_map(static fn (string $flag): string => 'regex.lint.flag.useless.'.$flag, $useless), array_values($codes));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, phpVersion: string, useless: list<string>}>
+     */
+    public static function provideFlagsOverARange(): iterable
+    {
+        yield 'a flag later versions read' => ['pattern' => '/(*UCP)[0-9]\xE9/i', 'phpVersion' => '>=7.4', 'useless' => []];
+        yield 'the one version that does not read it' => ['pattern' => '/(*UCP)[0-9]\xE9/i', 'phpVersion' => '~7.4.0', 'useless' => ['i']];
+        yield 'a flag no version reads beside it' => ['pattern' => '/(*UCP)[0-9]\xE9/im', 'phpVersion' => '>=7.4', 'useless' => ['m']];
+        yield 'a flag no version reads' => ['pattern' => '/[0-9]_/i', 'phpVersion' => '>=7.4', 'useless' => ['i']];
+    }
+
+    /**
      * @param array<string, mixed> $initializeParams
      */
     private function serve(array $initializeParams, int $extraDocuments = 0, ?Regex $regex = null, bool $hover = false, ?string $pattern = null): void
