@@ -52,7 +52,9 @@ final class TargetConstraint
      */
     public static function fromMarker(string $text): ?self
     {
-        if (1 !== LibraryPcre::match('/^\s*(?:php\s*(?<php>(?:(?!pcre).)+?))?\s*(?:pcre\s*(?<pcre>.+?))?\s*$/s', $text, $parts)) {
+        // Each part is passed over once: tried from each of its characters,
+        // a long text reaches the limits of PCRE2.
+        if (1 !== LibraryPcre::match('/^\s*+(?:php\s*+(?<php>(?:[^p]++|p(?!cre))++))?+(?:pcre\s*+(?<pcre>.++))?+$/s', $text, $parts)) {
             return null;
         }
 

@@ -351,6 +351,9 @@ CHANGELOG
  * A project, or a library, may mark any number of functions and methods: past
    some thousand names, `regex lint` stopped with
    `A regex of the library gave up` and linted nothing.
+ * A long text after `@regex-target` makes it no constraint, as a short one
+   does, and is reported so: past some thousand characters, `regex lint`
+   stopped with `A regex of the library gave up`.
  * Without `nikic/php-parser`, a constant beside a function in an array item,
    a `match` or a ternary is read as with it:
    `[$x ? fn () => 1 : self::A => self::B]`, `match ($x) { fn () => 1 => self::A }`
