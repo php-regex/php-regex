@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
-use PHPRegex\Linter\Rule\Support\JitEdits;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\GroupNode;
@@ -26,7 +25,8 @@ use PHPRegex\Parser\Node\QuantifierNode;
  * rest of the pattern with and without the assertion, so "/(?=a)?b/" matches
  * "b"; with a minimum of one or more the assertion is checked once. The
  * quantifier after "[[:<:]]" or "[[:>:]]" is one on the lookaround PCRE2
- * reads there, after a "\b" the match never skips.
+ * reads there, after a "\b" the match never skips. Not in a pattern the JIT
+ * of the target may misread (see LintContext::jitMayMisread()).
  *
  * @internal
  */
@@ -62,14 +62,18 @@ final class QuantifiedAssertionRule extends AbstractLintRule
             return [];
         }
 
+        // Before PCRE2 10.43 the JIT finds "b" with "/(?:b|^)(?=x)?y*b/",
+        // and nothing with "/(?:b|^)y*b/".
+        if ($context->jitMayMisread($node)) {
+            return [];
+        }
+
         if (0 === $bounds->min) {
             // A lookaround that captures still sets its groups when it holds.
             // In a pattern whose calls run a repeat, PCRE2's JIT reads the
             // pattern otherwise without it: "/(a+(?=a)?b)c(?1)d/" finds
-            // "abcabd" in "abcabcabd", "/(a+b)c(?1)d/" nothing. So does the
-            // JIT before PCRE2 10.43 a repeat after it: "/(?:b|^)(?=x)?y*b/"
-            // finds "b", and "/(?:b|^)y*b/" nothing.
-            if (self::captures($node->node->child) || $context->aCallRunsARepeat($node) || JitEdits::needsTheItem($node, $context)) {
+            // "abcabd" in "abcabcabd", "/(a+b)c(?1)d/" nothing.
+            if (self::captures($node->node->child) || $context->aCallRunsARepeat($node)) {
                 return [];
             }
 

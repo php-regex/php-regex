@@ -33,7 +33,8 @@ use PHPRegex\Parser\Text\Ascii;
  * alternative between two others, which no quantifier tries there, nor
  * where a "(?U)" or "(?-U)" inside the alternation decides the spelling by
  * where the quantifier is written, nor in a pattern whose calls run a part
- * that repeats something (see LintContext::aCallRunsARepeat()).
+ * that repeats something (see LintContext::aCallRunsARepeat()), nor in one
+ * the JIT of the target may misread (see LintContext::jitMayMisread()).
  *
  * @internal
  */
@@ -70,7 +71,9 @@ final class EmptyAlternationRule extends AbstractLintRule
                     '.',
                     // In a pattern whose calls run a repeat, PCRE2's JIT reads
                     // "(?:b)?" otherwise than "(?:b|)": no rewrite is offered.
-                    $context->aCallRunsARepeat($node) ? null : self::hint(0 === $index, $last === $index, $captures, $ungreedy),
+                    // Nor up to 10.37, where "/(-|)\w+a/" finds "aa" in
+                    // "a-aa", and "/(-?)\w+a/" nothing.
+                    $context->aCallRunsARepeat($node) || $context->jitMayMisread($node) ? null : self::hint(0 === $index, $last === $index, $captures, $ungreedy),
                     end: $alt->getEndPosition(),
                 );
             }

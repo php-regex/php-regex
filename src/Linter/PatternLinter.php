@@ -219,7 +219,7 @@ final class PatternLinter extends AbstractNodeVisitor
         $this->groups = PcreGroups::of($node->pattern);
         $this->collectCapturingGroupInfo($node->pattern);
 
-        $this->context = $this->createContext();
+        $this->context = $this->createContext($node->pattern);
         foreach ($this->rules as $rule) {
             $rule->begin($this->context);
         }
@@ -516,7 +516,7 @@ final class PatternLinter extends AbstractNodeVisitor
         $this->context->setActiveFlags(FlagScope::flagsAfter($node, $before));
     }
 
-    private function createContext(): LintContext
+    private function createContext(?NodeInterface $root = null): LintContext
     {
         $numbering = $this->groups->numbering();
 
@@ -528,6 +528,7 @@ final class PatternLinter extends AbstractNodeVisitor
                 $this->unicodeMode,
                 $this->source,
                 $this->use,
+                $root,
             ),
             new GroupIndex(
                 $numbering->maxGroupNumber,

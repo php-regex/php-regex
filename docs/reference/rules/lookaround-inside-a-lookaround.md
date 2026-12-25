@@ -21,9 +21,11 @@ inner lookahead. The tip keeps a group around a body that holds alternatives or 
 silent on an inner negative lookaround (`(?=a(?!b))` also holds at the end of the subject, where
 `(?=a[^b])` does not), on a lookahead that does not end its parent or a lookbehind that does not
 start it, on a lookaround of the other direction, a quantified one, a non-atomic one on either
-side (`(*napla:...)`), a body holding a verb, a callout or `\K`, and on an inner lookbehind whose
+side (`(*napla:...)`), a body holding a verb, a callout or `\K`, on an inner lookbehind whose
 body holds alternatives, which nested in the outer body would need PCRE2 10.43 when their
-lengths differ. A style rule: turn it on with `"lookaround.redundant": true` under
+lengths differ, and in a pattern
+[the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat).
+A style rule: turn it on with `"lookaround.redundant": true` under
 `checks.lint.rules`.
 
 **Message:** `"(?=b)" at offset N ends a lookahead, which can hold its body: "(?=ab)" asserts the same.`, where N is the offset of the inner lookaround in the pattern, 4 in `/(?=a(?=b))/`

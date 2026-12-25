@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\BackrefTarget;
-use PHPRegex\Linter\Rule\Support\JitEdits;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\AlternationNode;
@@ -151,9 +150,9 @@ final class UselessBackrefRule extends AbstractLintRule
             return [];
         }
 
-        // Before PCRE2 10.43 the JIT remembers no repeat past a reference,
-        // and may lose a match of the one after it once it is gone.
-        if (JitEdits::needsTheItem($node, $context)) {
+        // The JIT remembers no repeat past a reference, and may lose a match
+        // of the one after it once it is gone.
+        if ($context->jitMayMisread($node)) {
             return [];
         }
 

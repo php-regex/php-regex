@@ -17,6 +17,8 @@ rule_ids:
 
 Two branches are the same when they read the same text with the same flags. A standalone setting such as `(?i)` holds for the branches after it, so in `/(?:(?i)a|a)/` the second `a` reads caselessly too, and is reported. A branch whose own setting reaches the branches after it is not: in `/(?:(?i)a|(?-i)x|(?i)a|b)/` the second `(?i)a` makes `b` caseless, and without it the pattern no longer matches `B`. The options of `a` count too: `/(?a)(?:\d|(?-aD)\d)/u`, whose second branch alone matches a digit past ASCII, is not reported, and `/(?a)(?:\d|(?aD)\d)/u` is.
 
+The finding comes without a hint in a pattern [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat), whether it loses a match there or not. With the JIT of 10.44, which PHP 8.4 and 8.5 bundle, `/(?:b|b)b+?(*PRUNE)ab/` finds `bab` in `bbbab`, and `/(?:b)b+?(*PRUNE)ab/` finds nothing.
+
 **Example:**
 ```php
 // WARNING: Duplicate branch

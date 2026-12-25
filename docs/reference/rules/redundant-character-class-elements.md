@@ -43,6 +43,8 @@ Two classes are left alone. The first is a single letter repeated, `/[ii]/iu`, f
 
 The second is a single nonspacing mark or connector repeated, `[\x{301}\x{301}]`, in a pattern under `u` where it stands beside a repeat of `\w`, or is repeated before a `\w`, for a target of PCRE2 10.43 or later. PCRE2 reads a class of one character as that character, and makes a `\w+` before it possessive: `/^\w+[\x{301}\x{301}]$/u` finds `"a\u{301}"`, where `/^\w+[\x{301}]$/u` finds nothing. The byte 0xFF repeated beside `\w` is left alone in the same way, for a locale whose tables hold it in `\w`.
 
+The finding comes without a hint in a pattern [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat).
+
 **Fix:** Remove duplicates or merge ranges.
 
 ---

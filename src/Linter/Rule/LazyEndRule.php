@@ -34,7 +34,9 @@ use PHPRegex\Parser\Node\QuantifierType;
  * "b", "" in "bb" where "/x|/" finds "", "", "". The rule cannot know the
  * call, so it reports the quantifier only where every match that runs it
  * has read a character once it has matched its minimum, or where an
- * atomic group holds it, which the engine never enters again.
+ * atomic group holds it, which the engine never enters again. What to write
+ * instead is not said of a pattern the JIT of the target may misread (see
+ * LintContext::jitMayMisread()).
  *
  * @internal
  */
@@ -101,9 +103,11 @@ final class LazyEndRule extends AbstractLintRule
             $lazy
                 ? \sprintf(' %s, so it always matches its minimum.', $where)
                 : \sprintf(' is lazy under the U flag and %s, so it always matches its minimum.', $where),
-            0 === $bounds->min
-                ? 'Remove the quantified item, make the quantifier greedy, or anchor what must follow it.'
-                : 'Write the minimum count, make the quantifier greedy, or anchor what must follow it.',
+            match (true) {
+                $context->jitMayMisread($node) => null,
+                0 === $bounds->min => 'Remove the quantified item, make the quantifier greedy, or anchor what must follow it.',
+                default => 'Write the minimum count, make the quantifier greedy, or anchor what must follow it.',
+            },
             end: $node->getEndPosition(),
         )];
     }

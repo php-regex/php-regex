@@ -38,8 +38,9 @@ use PHPRegex\Parser\Node\SequenceNode;
  * Silent where the rewrite would not hold: an inner negative assertion, one
  * that does not end (or start) its parent, a quantified one, a non-atomic
  * one on either side ("(*napla:...)"), a body holding a verb, a callout or
- * "\K", and a lookbehind whose body holds alternatives, which nested in the
- * parent's body would need PCRE2 10.43 if their lengths differ. The body
+ * "\K", a lookbehind whose body holds alternatives, which nested in the
+ * parent's body would need PCRE2 10.43 if their lengths differ, and a pattern
+ * the JIT of the target may misread (see LintContext::jitMayMisread()). The body
  * keeps a group around it when it holds alternatives or sets an option, so
  * that neither reaches what surrounds it.
  *
@@ -70,7 +71,7 @@ final class RedundantLookaroundRule extends AbstractLintRule
         }
 
         $behind = \in_array($node->type, self::BEHIND, true);
-        if (!$behind && !\in_array($node->type, self::AHEAD, true)) {
+        if ((!$behind && !\in_array($node->type, self::AHEAD, true)) || $context->jitMayMisread($node)) {
             return [];
         }
 

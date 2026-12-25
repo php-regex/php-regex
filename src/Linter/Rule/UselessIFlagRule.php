@@ -57,6 +57,11 @@ use PHPRegex\Parser\Validation\PcreTables;
  * turns i off, or sets it again, reads its case alike with the pattern's
  * own i and without it: "a" in "/(?-i)a/i" and in "/(?i)a/i".
  *
+ * PCRE2 compiles a character otherwise under i, one without a case
+ * included, so the flag is not reported in a pattern the JIT of the target
+ * may misread (see LintContext::jitMayMisread()): that of 10.44 finds
+ * "22212" in "222212" with "/2{2}2+?(*PRUNE)12/i", and nothing without i.
+ *
  * Stateful: aggregates case-sensitivity facts during traversal and emits
  * in finish().
  *
@@ -207,7 +212,8 @@ final class UselessIFlagRule extends AbstractLintRule
 
     public function finish(LintContext $context): array
     {
-        if (!$this->flagMatters) {
+        $root = $context->pattern->root;
+        if (!$this->flagMatters && (null === $root || !$context->jitMayMisread($root))) {
             return [new RuleViolation(
                 self::ID,
                 "Flag 'i' is useless: the pattern contains no case-sensitive characters.",

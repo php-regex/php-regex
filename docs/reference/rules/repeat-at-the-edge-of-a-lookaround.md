@@ -23,8 +23,9 @@ subject at its own position, one of fixed length the real end, and `(?<=b{1,2}\z
 (`(*napla:...)`), on a possessive repeat, which the automata do not read, on a repeat of no
 minimum that writes a `\r` or a `\n` under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` (a search tries
 the start between the two only where the pattern writes one: `/(*CRLF)(?=\r*)\N*a/` finds `\na`
-in `"\r\na"`, `/(*CRLF)(?=)\N*a/` finds `a`), and past the eighth
-question it asks them about in a pattern. A perf rule: turn it on with
+in `"\r\na"`, `/(*CRLF)(?=)\N*a/` finds `a`), in a pattern
+[the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat),
+and past the eighth question it asks them about in a pattern. A perf rule: turn it on with
 `"lookaround.edgeQuantifier": true` under `checks.lint.rules`.
 
 **Example:**

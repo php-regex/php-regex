@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\PatternUse;
+use PHPRegex\Parser\Node\NodeInterface;
 
 /**
  * Immutable facts about the pattern being linted.
@@ -35,6 +36,11 @@ final class PatternInfo
          * What the call holding the pattern does with it.
          */
         public readonly PatternUse $use = PatternUse::Unknown,
+        /**
+         * The root of its tree, for a rule that answers for the pattern once
+         * the walk is over.
+         */
+        public readonly ?NodeInterface $root = null,
     ) {}
 
     public function hasFlag(string $flag): bool

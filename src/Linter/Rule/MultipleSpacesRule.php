@@ -27,7 +27,8 @@ use PHPRegex\Parser\Node\SequenceNode;
  * " {n}" says how many. Only spaces written bare are counted: under x or
  * xx they are no items at all, and quoted ("\Q  \E"), escaped or class
  * spaces are not bare. A quantifier on the last space enters the count:
- * "a  +" is "a {2,}".
+ * "a  +" is "a {2,}". The count is not given in a pattern the JIT of the
+ * target may misread (see LintContext::jitMayMisread()).
  *
  * @internal
  */
@@ -64,11 +65,11 @@ final class MultipleSpacesRule extends AbstractLintRule
                 $run[] = $child;
             }
 
-            $issues = [...$issues, ...$this->report($run)];
+            $issues = [...$issues, ...$this->report($run, !$context->jitMayMisread($node))];
             $run = [];
         }
 
-        return [...$issues, ...$this->report($run)];
+        return [...$issues, ...$this->report($run, !$context->jitMayMisread($node))];
     }
 
     /**
@@ -76,7 +77,7 @@ final class MultipleSpacesRule extends AbstractLintRule
      *
      * @return list<RuleViolation>
      */
-    private function report(array $run): array
+    private function report(array $run, bool $givesTheCount): array
     {
         if (\count($run) < 2) {
             return [];
@@ -105,7 +106,7 @@ final class MultipleSpacesRule extends AbstractLintRule
             'A run of literal spaces',
             $run[0]->getStartPosition(),
             ' is hard to count.',
-            \sprintf('Write " %s" instead.', $repeat),
+            $givesTheCount ? \sprintf('Write " %s" instead.', $repeat) : null,
             LintSeverity::Style,
             end: $last->getEndPosition(),
         )];

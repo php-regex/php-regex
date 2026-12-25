@@ -17,7 +17,6 @@ use PHPRegex\Explain\Highlighter\TokenText;
 use PHPRegex\Linter\Rule\Support\AsciiOptions;
 use PHPRegex\Linter\Rule\Support\BranchOverlaps;
 use PHPRegex\Linter\Rule\Support\FlagScope;
-use PHPRegex\Linter\Rule\Support\JitEdits;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\LoopShape;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
@@ -125,11 +124,11 @@ final class OverlappingAlternationRule extends AbstractLintRule
         // otherwise: "/(a++(?:.|\n))c(?1)d/" finds "abcabd" in "abcabcabd",
         // "/(a++[\s\S])c(?1)d/" nothing. Not under a newline convention
         // other than "\n" either, where the dot stops at another character:
-        // "/(*CR)^(?:.|\n)$/" refuses "\r", which "[\s\S]" takes. Nor where
-        // the target's JIT misses a match of "[\s\S]" repeated, before
-        // PCRE2 10.43: "/(?:19|1)(?:.|\n)+99/" finds "1999", and
-        // "/(?:19|1)[\s\S]+99/" nothing.
-        if ($this->isDotNewlineAntiPattern($node) && $this->newlineIsLf && !$context->aCallRunsARepeat($node) && !self::jitNeedsTheGroup($context)) {
+        // "/(*CR)^(?:.|\n)$/" refuses "\r", which "[\s\S]" takes. Nor in one
+        // the target's JIT may misread: before PCRE2 10.43
+        // "/(?:19|1)(?:.|\n)+99/" finds "1999", and "/(?:19|1)[\s\S]+99/"
+        // nothing.
+        if ($this->isDotNewlineAntiPattern($node) && $this->newlineIsLf && !$context->aCallRunsARepeat($node) && !$context->jitMayMisread($node)) {
             $hasSFlag = str_contains($context->activeFlags(), 's');
             $hint = $hasSFlag
                 ? 'Replace (.|\n) with [\s\S] for clarity, or remove the surrounding group if the "s" flag is already active.'
@@ -1042,18 +1041,6 @@ final class OverlappingAlternationRule extends AbstractLintRule
         }
 
         return $hasDot && $hasNewline;
-    }
-
-    /**
-     * Whether the group around the alternation being checked keeps a match
-     * a class repeated in its place would lose (see JitEdits).
-     */
-    private static function jitNeedsTheGroup(LintContext $context): bool
-    {
-        $parents = $context->parents();
-        $group = end($parents);
-
-        return $group instanceof GroupNode && JitEdits::needsTheItem($group, $context);
     }
 
     private function isNewlineEscape(NodeInterface $node): bool

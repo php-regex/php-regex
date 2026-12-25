@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\EscapeJoin;
-use PHPRegex\Linter\Rule\Support\JitEdits;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
@@ -197,8 +196,8 @@ final class EmptyRepeatRule extends AbstractLintRule
      * both repeats are greedy: "(?:a*)+", "(?:a?)*" and "(?:a{0,2})+" are
      * each "a*", where "(?:a{0})+" reads nothing. Null when no rewrite of
      * that shape applies, in a pattern whose calls run a part that repeats
-     * something (see LintContext::aCallRunsARepeat()), or where the JIT of
-     * the target loses a match of the rewrite (see JitEdits).
+     * something (see LintContext::aCallRunsARepeat()), or in one the JIT of
+     * the target may misread (see LintContext::jitMayMisread()).
      */
     private function rewrite(QuantifierNode $node, LintContext $context): ?string
     {
@@ -236,7 +235,7 @@ final class EmptyRepeatRule extends AbstractLintRule
         // "abcabcabd", "/(a*b)c(?1)d/" nothing. So does the JIT before
         // PCRE2 10.43 one that follows alternatives of two lengths:
         // "/(?:b|^)(?:x*)+b/" finds "b", and "/(?:b|^)x*b/" nothing.
-        return EscapeJoin::separates($node, $rewrite, $context) || $context->aCallRunsARepeat($node) || JitEdits::needsTheItem($node, $context) ? null : $rewrite;
+        return EscapeJoin::separates($node, $rewrite, $context) || $context->aCallRunsARepeat($node) || $context->jitMayMisread($node) ? null : $rewrite;
     }
 
     /**

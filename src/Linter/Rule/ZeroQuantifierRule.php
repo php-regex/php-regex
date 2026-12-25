@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
-use PHPRegex\Linter\Rule\Support\JitEdits;
 use PHPRegex\Linter\Rule\Support\PossessiveBrackets;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
@@ -35,8 +34,8 @@ use PHPRegex\Parser\Node\SubroutineNode;
  * otherwise without it, "/(a+(?:x){0}b)c(?1)d/" finding "abcabd" in
  * "abcabcabd" where "/(a+b)c(?1)d/" finds nothing. Nor a group in a pattern
  * that holds a repeat PCRE2 would make possessive without it (see
- * PossessiveBrackets::zeroRepeatDecides()), nor one the JIT of the target
- * finds a match with and not without (see JitEdits).
+ * PossessiveBrackets::zeroRepeatDecides()), nor any in one the JIT of the
+ * target may misread (see LintContext::jitMayMisread()).
  *
  * @internal
  */
@@ -65,7 +64,7 @@ final class ZeroQuantifierRule extends AbstractLintRule
         }
 
         [$min, $max] = QuantifierMath::parseRange($node);
-        if (0 !== $min || 0 !== $max || self::removalChangesTheMatch($node->node) || $context->aCallRunsARepeat($node)) {
+        if (0 !== $min || 0 !== $max || self::removalChangesTheMatch($node->node) || $context->aCallRunsARepeat($node) || $context->jitMayMisread($node)) {
             return [];
         }
 
@@ -79,10 +78,8 @@ final class ZeroQuantifierRule extends AbstractLintRule
 
         // The group may keep PCRE2 from making a repeat before it
         // possessive: "/^\w+(?:a){0}\p{Pc}$/u" finds "a_", and
-        // "/^\w+\p{Pc}$/u" nothing. Or, before PCRE2 10.43, the JIT from
-        // missing a match of a repeat after it: "/(b(?:x){0}|)b*b/" finds
-        // "b", and "/(b|)b*b/" nothing.
-        if (PossessiveBrackets::zeroRepeatDecides($node, $context) || JitEdits::needsTheItem($node, $context)) {
+        // "/^\w+\p{Pc}$/u" nothing.
+        if (PossessiveBrackets::zeroRepeatDecides($node, $context)) {
             return [];
         }
 

@@ -23,7 +23,7 @@ The other branch of a conditional is such a way too: `/^(?(1)\1|(a))+$/` matches
 
 A reference to a group that always captures an empty string is reported only where the group has always taken part by the time the reference runs. A reference to a group that did not take part fails, so where the group may be skipped the reference is a test: `/(\b)?a\1/` does not match `ba`, which `/(\b)?a/` matches, and it is not reported. The same holds for a group in another alternative, under a count that may be zero, or in a negative lookaround.
 
-For a target before PCRE2 10.50, a reference to an empty group also stays where [the JIT may lose a match](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat) without it. The JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, looks for no repeat past a reference, and may lose a match of one it finds after alternatives of two lengths: `/()(?:19|1)\1\d+99/` finds `1999`, where `/()(?:19|1)\d+99/` finds nothing. From 10.43 to 10.49 only a pattern with `(*PRUNE)`, `(*SKIP)` or `(*THEN)` is concerned.
+A reference to an empty group also stays in a pattern [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat), whether it loses a match there or not. With the JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, `/()(?:19|1)\1\d+99/` finds `1999`, and `/()(?:19|1)\d+99/` finds nothing.
 
 **Example:**
 ```php

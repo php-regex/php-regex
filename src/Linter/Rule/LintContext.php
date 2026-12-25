@@ -16,6 +16,7 @@ namespace PHPRegex\Linter\Rule;
 use PHPRegex\Automata\Solver\DfaCacheInterface;
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\JitMisreading;
 use PHPRegex\Linter\Rule\Support\Continuation;
 use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
@@ -131,6 +132,14 @@ final class LintContext
      * @var \WeakMap<NodeInterface, bool>|null
      */
     private ?\WeakMap $missesAnAssertedCharacter = null;
+
+    /**
+     * Whether the target's JIT may misread the pattern, read once for each
+     * pattern: every rule that says to write another one asks.
+     *
+     * @var \WeakMap<NodeInterface, bool>|null
+     */
+    private ?\WeakMap $misreadByTheJit = null;
 
     /**
      * @param (\Closure(string): bool)|null $ruleEnabled whether the configuration turns a rule on, by its
@@ -479,6 +488,21 @@ final class LintContext
             new RegexNode($pattern, $this->pattern->flags, $this->pattern->delimiter, $pattern->getStartPosition(), $pattern->getEndPosition(), source: $this->pattern->source),
             $this->target,
         );
+    }
+
+    /**
+     * Whether the JIT of the target may misread the pattern the node being
+     * checked stands in, or one an edit makes of it (see JitMisreading): no
+     * rule then says to take a part of it out, or to write one otherwise, as
+     * matching what it matches. Before PCRE2 10.43 "/(?:19|1)(?:\d)+99/"
+     * finds "1999", and "/(?:19|1)\d+99/" nothing.
+     */
+    public function jitMayMisread(NodeInterface $node): bool
+    {
+        $pattern = $this->parentStack[0] ?? $node;
+        $this->misreadByTheJit ??= new \WeakMap();
+
+        return $this->misreadByTheJit[$pattern] ??= JitMisreading::mayMisread($pattern, $this->pattern->flags, $this->target);
     }
 
     /**

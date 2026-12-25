@@ -27,6 +27,8 @@ use PHPRegex\Parser\Node\RangeNode;
  * Not in one that writes a single mark or connector several times beside a
  * "\w", which PCRE2 would read as that character alone and make a repeat
  * possessive before (see AutoPossession::writtenOnceDecidesBesideARepeat()).
+ * The elements to take out are not named in a pattern the JIT of the target
+ * may misread (see LintContext::jitMayMisread()).
  *
  * @internal
  */
@@ -164,7 +166,7 @@ final class RedundantCharClassRule extends AbstractLintRule
                 \sprintf('Character class "%s"', SourceQuote::of($node, $context)),
                 $node->startPosition,
                 ' holds redundant elements.',
-                $this->formatRedundantCharClassHint($redundantNotes, $redundantOverflow),
+                $context->jitMayMisread($node) ? null : $this->formatRedundantCharClassHint($redundantNotes, $redundantOverflow),
                 end: $node->getEndPosition(),
             )];
         }

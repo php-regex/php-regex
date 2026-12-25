@@ -284,9 +284,8 @@ final class PackageManifestTest extends TestCase
             // Nor is a repeat of no copies in a pattern where the target's
             // PCRE2 may look for an asserted character in the wrong place.
             'Automata\Transform\AssertedFirstCharacter',
-            // Nor is an item without which the target's JIT may lose a match
-            // of the repeat after it.
-            'Automata\Transform\JitEarlyFail',
+            // No rule says to change a pattern the target's JIT may misread.
+            'Automata\Transform\JitMisreading',
             // An element whose removal would leave a "[." that a ".]" closes
             // is said to go with a backslash, where the parser refuses one.
             'Parser\Syntax\PosixItem',
@@ -325,7 +324,7 @@ final class PackageManifestTest extends TestCase
             'Automata\Transform\ZeroRepeatReading',
             // A rewrite the target's JIT may lose a match of, which it finds
             // with the pattern, is not made.
-            'Automata\Transform\JitEarlyFail',
+            'Automata\Transform\JitMisreading',
         ],
         'PHPStan' => [
             'Linter\AnalysisService', 'Linter\Config\JudgedRange', 'Linter\Config\ProjectTarget',

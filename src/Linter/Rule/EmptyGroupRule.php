@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\EscapeJoin;
-use PHPRegex\Linter\Rule\Support\JitEdits;
 use PHPRegex\Linter\Rule\Support\PossessiveBrackets;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
@@ -35,9 +34,8 @@ use PHPRegex\Parser\Node\SequenceNode;
  * "aa", where "/a+(?>|b)a/" finds nothing. It enters it on its way from a
  * repeated character to a group it may skip, no further than the first
  * character that must be there: "(?:)" in "/a+x(?>(?:)|b)a/" can go.
- * For a target before PCRE2 10.43, a group nested five deep also stays
- * where the JIT finds a match with it and not without: "(?:)" in
- * "/(?:19|1)(((((?:)))))\d+99/" (see JitEdits).
+ * Every group stays in a pattern the JIT of the target may misread, as
+ * "(?:)" in "/(?:19|1)(((((?:)))))\d+99/" (see LintContext::jitMayMisread()).
  *
  * @internal
  */
@@ -62,8 +60,8 @@ final class EmptyGroupRule extends AbstractLintRule
             || !self::isEmpty($node->child)
             || EscapeJoin::groupSeparatesAnEscape($node, $context)
             || self::isQuantified($context)
+            || $context->jitMayMisread($node)
             || PossessiveBrackets::groupDecides($node, $context)
-            || JitEdits::needsTheItem($node, $context)
         ) {
             return [];
         }

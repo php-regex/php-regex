@@ -32,7 +32,8 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * "+?" is the greedy one, nor where nothing that can fail follows a
  * variable count (quantifier.lazyEnd speaks for it), nor in a pattern that
  * may match the empty string, sets a match limit, or whose calls run a part
- * that repeats something (see LintContext::aCallRunsARepeat()).
+ * that repeats something (see LintContext::aCallRunsARepeat()), nor in one
+ * the JIT of the target may misread (see LintContext::jitMayMisread()).
  *
  * @internal
  */
@@ -99,7 +100,7 @@ final class UselessLazyRule extends AbstractLintRule
         // run a repeat its JIT reads the greedy form otherwise:
         // "/b*?(a*b)c(?1)d/" finds "abcabd" in "abcabcabd", "/b*(a*b)c(?1)d/"
         // finds "bcabd".
-        if ($context->aCallRunsARepeat($node) || !$this->questions->allows() || true !== LanguageQuestions::matchTheSameFromAnyOffset($context, $end - 1, $end, '')) {
+        if ($context->aCallRunsARepeat($node) || $context->jitMayMisread($node) || !$this->questions->allows() || true !== LanguageQuestions::matchTheSameFromAnyOffset($context, $end - 1, $end, '')) {
             return [];
         }
 
